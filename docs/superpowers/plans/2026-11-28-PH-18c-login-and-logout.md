@@ -201,11 +201,12 @@
 **Interfaces:**
 - Produces: `focusRefusal(form: HTMLFormElement): void` in `form.tsx` (the first `[aria-invalid="true"]`, else the first `[role="alert"]`); `journey: readonly string[]` and `useRememberOrigin(): void` in `use-cancel.ts`; `useCancel()` keeps its signature.
 
-- [ ] **Step 1: Tests.**
+- Owner's addition (2026-11-28): the main button stands 24 px below the last field on every `FormCard` form, Cancel 12 px under it, once in `form.tsx` (`Actions`); agreed in text, no mockup; ADR 0081 decision 10.
+- [x] **Step 1: Tests.**
   - On each of the three forms: a submit with an invalid field focuses the first invalid field; a refusal from the server (register's failure alert, login's "Wrong email or password.") focuses the alert, which has `tabIndex={-1}`.
   - `use-cancel`: from Lists to `/register`, then `/register/sent`, then "Wrong address? Start again", Cancel lands on Lists; from a list's page to `/login`, Cancel lands on that list; `/login?confirmed` opened directly, Cancel lands on `/`. The same on `/register/sent`'s and `/register/resend`'s Cancel where they have one.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement:** `useRememberOrigin` called once in `AppShell`, storing `pathname + search` of every location whose pathname is not in `journey` in a module variable; `useCancel` navigates to it, `/` when empty. `focusRefusal` after `flushSync` of the errors or the failure.
-- [ ] **Step 4: Run** → PASS. **Step 5: ADR and commit:** `fix(web): focus the reason and leave the journey on cancel`.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement:** `useRememberOrigin` called once in `AppShell`, storing `pathname + search` of every location whose pathname is not in `journey` in a module variable; `useCancel` navigates to it, `/` when empty. `focusRefusal` after `flushSync` of the errors or the failure.
+- [x] **Step 4: Run** → PASS. **Step 5: ADR and commit:** `fix(web): focus the reason and leave the journey on cancel`.
 
 ### Task 7: The hovered primary button (#459)
 

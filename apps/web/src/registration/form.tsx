@@ -19,6 +19,35 @@ export function FormCard({
   );
 }
 
+// The main button and Cancel under it: 12 px apart, and 24 px (the form's gap
+// plus mt-3) below the last field, so the button does not read as another one.
+export function Actions({ children }: { children: ReactNode }) {
+  return <div className="mt-3 flex flex-col gap-3">{children}</div>;
+}
+
+// A refusal that is not a field's: tabIndex -1 gives its alert a place for
+// focus to go (focusRefusal).
+export function Alert({ children }: { children: string }) {
+  return (
+    <p
+      role="alert"
+      tabIndex={-1}
+      className="text-sm font-semibold text-destructive"
+    >
+      {children}
+    </p>
+  );
+}
+
+// After a refused submit, move focus to the reason: the first invalid field,
+// else the failure alert. Call it once the refusal is rendered (flushSync).
+export function focusRefusal(form: HTMLFormElement): void {
+  (
+    form.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+    form.querySelector<HTMLElement>('[role="alert"]')
+  )?.focus();
+}
+
 export function Card({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-100 flex-col gap-3 rounded-surface bg-card p-4 text-card-foreground">

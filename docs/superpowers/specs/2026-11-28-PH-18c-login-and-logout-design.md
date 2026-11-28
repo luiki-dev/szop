@@ -80,6 +80,7 @@ On 403 `EMAIL_NOT_VERIFIED` the page shows the "not confirmed" state with the ad
 
 - **Focus on a refused submit**, on `/register`, `/register/resend` and `/login`: to the first invalid field when a field's own check fails, else to the failure alert (which gets `tabIndex={-1}`), so a keyboard or screen-reader user lands on the reason.
 - **Cancel returns to the page before the journey.** The journey's pages are `/register`, `/register/sent`, `/register/resend` and `/login`; Cancel on any of them goes to the last page outside them, Lists if there is none, as after a reload or a page opened directly, such as `/login?confirmed` from another tab (today it goes one step back, so after "Wrong address? Start again" it lands on `/register/sent`; [ADR 0079](../../decisions/0079-registration-phase-details.md), decision 9).
+- **Spacing.** On every form of `FormCard`, the main button stands 24 px below the last field (Cancel stays 12 px under it), so it does not read as another field. Agreed in text with the owner, who declined a mockup ([ADR 0069](../../decisions/0069-ask-before-a-mockup.md)); [ADR 0081](../../decisions/0081-login-and-logout-phase-details.md), "Settled while building", decision 10.
 
 ### The account box against its mockup (OP-151)
 

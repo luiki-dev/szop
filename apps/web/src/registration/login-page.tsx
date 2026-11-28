@@ -4,7 +4,15 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import { getSession, resendLink, signIn } from "../api/auth.ts";
 import { ApiRequestError } from "../api/client.ts";
-import { Card, Field, FormCard } from "./form.tsx";
+import { flushSync } from "react-dom";
+import {
+  Actions,
+  Alert,
+  Card,
+  Field,
+  FormCard,
+  focusRefusal,
+} from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import {
   forgetRegisteredAddress,
@@ -12,19 +20,6 @@ import {
   saveRegisteredAddress,
 } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
-
-// tabIndex -1 gives a refusal's alert a place for focus to go.
-function Alert({ children }: { children: string }) {
-  return (
-    <p
-      role="alert"
-      tabIndex={-1}
-      className="text-sm font-semibold text-destructive"
-    >
-      {children}
-    </p>
-  );
-}
 
 // /login: the form of the mockup (section 4). One message for any wrong
 // credential, since the app can't say which; "Confirm your address first" only
@@ -65,14 +60,20 @@ export function LoginPage() {
     setErrors((now) => ({ ...now, [field]: checks[field](value) }));
   };
 
-  const submit = async () => {
+  const submit = async (form: HTMLFormElement) => {
     const found = {
       email: checks.email(email),
       password: checks.password(password),
     };
-    setErrors(found);
-    setFailed(undefined);
-    if (found.email ?? found.password) return;
+    const refused = Boolean(found.email ?? found.password);
+    flushSync(() => {
+      setErrors(found);
+      setFailed(undefined);
+    });
+    if (refused) {
+      focusRefusal(form);
+      return;
+    }
 
     setSending(true);
     try {
@@ -85,15 +86,21 @@ export function LoginPage() {
       } else if (result === "unverified") {
         setView("unverified");
       } else {
-        setPassword("");
-        setFailed("Wrong email or password.");
+        flushSync(() => {
+          setPassword("");
+          setFailed("Wrong email or password.");
+        });
+        focusRefusal(form);
       }
     } catch (error) {
-      setFailed(
-        error instanceof ApiRequestError && error.status === 429
-          ? "Too many tries. Wait a minute and try again."
-          : "Couldn't log in. Check your connection and try again.",
-      );
+      flushSync(() => {
+        setFailed(
+          error instanceof ApiRequestError && error.status === 429
+            ? "Too many tries. Wait a minute and try again."
+            : "Couldn't log in. Check your connection and try again.",
+        );
+      });
+      focusRefusal(form);
     } finally {
       setSending(false);
     }
@@ -142,7 +149,7 @@ export function LoginPage() {
       <FormCard
         onSubmit={(event) => {
           event.preventDefault();
-          void submit();
+          void submit(event.currentTarget);
         }}
       >
         {confirmed && (
@@ -180,12 +187,14 @@ export function LoginPage() {
             check("password", password);
           }}
         />
-        <Button type="submit" disabled={sending}>
-          Log in
-        </Button>
-        <Button type="button" variant="outline" onClick={cancel}>
-          Cancel
-        </Button>
+        <Actions>
+          <Button type="submit" disabled={sending}>
+            Log in
+          </Button>
+          <Button type="button" variant="outline" onClick={cancel}>
+            Cancel
+          </Button>
+        </Actions>
       </FormCard>
       <p className="mt-3 text-center text-sm">
         No account yet?{" "}

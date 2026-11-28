@@ -103,6 +103,7 @@ describe("LoginPage", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Wrong email or password.");
     expect(alert).toHaveAttribute("tabindex", "-1");
+    expect(alert).toHaveFocus();
     expect(screen.getByLabelText("Email")).toHaveValue("ania@example.com");
     expect(screen.getByLabelText("Password")).toHaveValue("");
   });
@@ -288,6 +289,7 @@ describe("LoginPage", () => {
     await user.click(await screen.findByRole("button", { name: "Log in" }));
     expect(screen.getByText("Enter an email address.")).toBeVisible();
     expect(screen.getByText("Enter your password.")).toBeVisible();
+    expect(screen.getByLabelText("Email")).toHaveFocus();
 
     await user.type(screen.getByLabelText("Email"), "ania");
     await user.click(submit());
@@ -295,12 +297,23 @@ describe("LoginPage", () => {
     expect(bodies).toEqual([]);
   });
 
-  it("Cancel goes back, or to Lists", async () => {
+  it("Cancel goes to the page the journey began from", async () => {
     const user = userEvent.setup();
-    const router = renderApp("/login", ["/catalog"]);
+    const router = renderApp("/catalog");
+    await screen.findByRole("heading", { name: "Catalog" });
+    await router.navigate("/login");
 
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
 
     expect(router.state.location.pathname).toBe("/catalog");
+  });
+
+  it("Cancel on /login?confirmed, opened directly, goes to Lists", async () => {
+    const user = userEvent.setup();
+    const router = renderApp("/login?confirmed");
+
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    expect(router.state.location.pathname).toBe("/");
   });
 });

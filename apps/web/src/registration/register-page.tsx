@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import {
   displayNameSchema,
@@ -9,7 +10,14 @@ import {
 import { Button } from "@/components/ui/button.tsx";
 import { getSession, getWorkspace, signUp } from "../api/auth.ts";
 import { ApiRequestError } from "../api/client.ts";
-import { Field, FormCard, Tick } from "./form.tsx";
+import {
+  Actions,
+  Alert,
+  Field,
+  FormCard,
+  focusRefusal,
+  Tick,
+} from "./form.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
 
@@ -101,15 +109,20 @@ export function RegisterPage() {
     onBlur: leave(name),
   });
 
-  const submit = async () => {
+  const submit = async (form: HTMLFormElement) => {
     const found: Errors = {};
     for (const name of fields) {
       const message = checks[name](values);
       if (message) found[name] = message;
     }
-    setErrors(found);
-    setFailed(undefined);
-    if (Object.keys(found).length > 0) return;
+    flushSync(() => {
+      setErrors(found);
+      setFailed(undefined);
+    });
+    if (Object.keys(found).length > 0) {
+      focusRefusal(form);
+      return;
+    }
 
     const hasWorkspace = workspace.data?.hasWorkspace === true;
     const body = registrationSchema.parse({
@@ -125,20 +138,23 @@ export function RegisterPage() {
       saveRegisteredAddress(body.email);
       await navigate("/register/sent", { state: { name: body.name } });
     } catch (error) {
-      if (
-        error instanceof ApiRequestError &&
-        error.code === "password_breached"
-      ) {
-        setErrors({ password: error.message });
-      } else {
-        setFailed(
+      flushSync(() => {
+        if (
           error instanceof ApiRequestError &&
-            error.status < 500 &&
-            error.status !== 401
-            ? error.message
-            : unreachable,
-        );
-      }
+          error.code === "password_breached"
+        ) {
+          setErrors({ password: error.message });
+        } else {
+          setFailed(
+            error instanceof ApiRequestError &&
+              error.status < 500 &&
+              error.status !== 401
+              ? error.message
+              : unreachable,
+          );
+        }
+      });
+      focusRefusal(form);
     } finally {
       setSending(false);
     }
@@ -149,7 +165,7 @@ export function RegisterPage() {
       <FormCard
         onSubmit={(event) => {
           event.preventDefault();
-          void submit();
+          void submit(event.currentTarget);
         }}
       >
         <Field
@@ -185,17 +201,15 @@ export function RegisterPage() {
             onChange={setKeep}
           />
         )}
-        {failed && (
-          <p role="alert" className="text-sm font-semibold text-destructive">
-            {failed}
-          </p>
-        )}
-        <Button type="submit" disabled={sending}>
-          Create account
-        </Button>
-        <Button type="button" variant="outline" onClick={cancel}>
-          Cancel
-        </Button>
+        {failed && <Alert>{failed}</Alert>}
+        <Actions>
+          <Button type="submit" disabled={sending}>
+            Create account
+          </Button>
+          <Button type="button" variant="outline" onClick={cancel}>
+            Cancel
+          </Button>
+        </Actions>
       </FormCard>
       <p className="mt-3 text-center text-sm">
         Already have an account?{" "}

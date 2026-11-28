@@ -18,6 +18,7 @@ import {
 import type { RouteHandle } from "../routes.tsx";
 import { Menu } from "./menu.tsx";
 import { Toasts } from "./toasts.tsx";
+import { useRememberOrigin } from "../registration/use-cancel.ts";
 import { desktopQuery, useMediaQuery } from "./use-media-query.ts";
 
 function isRouteHandle(handle: unknown): handle is RouteHandle {
@@ -92,6 +93,7 @@ function PhoneHeader({ title }: { title: string | undefined }) {
 export function AppShell() {
   const desktop = useMediaQuery(desktopQuery);
   const { title, header, action } = useRouteHandle();
+  useRememberOrigin();
 
   // While a change is in flight the screen cannot be left: Back and every
   // in-app link do nothing. A function, read at the moment of the navigation,
