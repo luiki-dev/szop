@@ -20,7 +20,7 @@ The `mailpit` service in `compose.yaml` ([Docker Compose](docker-compose.md#conf
 
 The API reaches it through its settings ([`apps/api/.env.example`](../../../apps/api/.env.example)): `EMAIL_TRANSPORT=smtp`, `SMTP_HOST=127.0.0.1`, not `localhost`, since Mailpit listens on IPv4 only and Node may try IPv6's `::1` first, and `SMTP_PORT=1025`. The containers of the image use `SMTP_HOST=mailpit`. Mailpit asks for no login and no TLS.
 
-In a Docker Sandbox, `compose.sandbox.yaml` publishes the UI on every interface, so `sbx ports` can reach it from Windows ([the sbx runbook](../../operations/docker-sandbox.md#ports)).
+In a Docker Sandbox, `compose.sandbox.yaml` publishes the UI on every interface, so `sbx port publish` can reach it from Windows ([the sbx runbook](../../operations/docker-sandbox.md#ports)).
 
 ## Everyday use
 

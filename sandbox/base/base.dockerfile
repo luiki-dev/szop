@@ -62,5 +62,10 @@ COPY files/claude-backup.sh files/strip-transcripts.py files/claude-setup.sh \
      files/claude-start.sh files/check-sandbox.sh files/settings-fragment.json \
      files/sandbox-notes.md /usr/local/share/claude-base/
 # Static env reaches the agent process (a mixin's ENV merges into the image).
-ENV CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+# Telemetry, error reports, auto-updates and /feedback off one by one: the catch-all
+# CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC also stops the feature flags Remote Control needs.
+ENV DISABLE_TELEMETRY=1 \
+    DISABLE_ERROR_REPORTING=1 \
+    DISABLE_AUTOUPDATER=1 \
+    DISABLE_BUG_COMMAND=1 \
     BRAINSTORM_PORT=61935
