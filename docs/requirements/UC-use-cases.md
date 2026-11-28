@@ -32,7 +32,7 @@ The user adds "Oat milk" under Dairy › Plant-based, with default unit l and a 
 
 ## UC-8 Guest becomes a user
 
-A guest with 3 lists registers and verifies their email. The lists, catalog and categories are now in their account and available on their laptop.
+A guest with 3 lists registers and verifies their email. The lists, catalog and categories are now in their account. On their laptop they log in with the same address and password and see the same lists.
 
 ## UC-9 Log in on a device with guest data
 

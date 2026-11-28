@@ -157,7 +157,7 @@ A versioned data file in `apps/api` holds the default catalog, category tree and
 
 ### Login and logout
 
-As built in [PH-18c](../roadmap.md#ph-18c-login-and-logout) ([ADR 0081](../decisions/0081-login-and-logout-phase-details.md)): `POST /api/auth/sign-in/email` is on the allowlist and runs Better Auth's own handler, with no hook of ours. Logging in sets the account's session cookie and leaves the browser's guest, its workspace and its lists in the database untouched ([ACC-3](../requirements/ACC-accounts-and-guest-mode.md#acc-3).12); [PH-19](../roadmap.md#ph-19-guest-data-on-login) decides what happens to them. Logging out is `POST /api/auth/sign-out`; the next request that needs a session signs in a new guest. A sign-in sent with a dead cookie loses its session cookie, so the SPA calls `get-session` first (decision 6 of "Settled while building").
+As built in [PH-18c](../roadmap.md#ph-18c-login-and-logout) ([ADR 0081](../decisions/0081-login-and-logout-phase-details.md)): `POST /api/auth/sign-in/email` is on the allowlist and runs Better Auth's own handler, with no hook of ours. Logging in sets the account's session cookie and leaves the browser's guest, its workspace and its lists in the database untouched ([ACC-3](../requirements/ACC-accounts-and-guest-mode.md#acc-3).12); [PH-19](../roadmap.md#ph-19-guest-data-on-login) decides what happens to them. Logging out is `POST /api/auth/sign-out`; the next request that needs a session signs in a new guest. A sign-in sent with a dead cookie loses its session cookie, so the SPA calls `get-session` first (decision 6 of "Settled while building"). In the SPA, `/login` answers a wrong password and an unknown address with one message, and the right password of an unverified account with "Confirm your address first" and "Send the link again" (decision 7); the account box's Log out resets the cached queries and goes to Lists (decision 8); a failed `/verify` offers "Try again" (decision 9); Cancel returns to the last page outside the journey, remembered by the shell (decision 3).
 
 ### Anonymous guests
 
@@ -258,7 +258,7 @@ Decided in [ADR 0013](../decisions/0013-visual-design.md) and [ADR 0022](../deci
 | `/categories` | Category tree |
 | `/units` | Units |
 | `/settings` | Profile and account settings |
-| `/login`, `/register`, `/verify-email`, `/reset-password` | Account flows |
+| `/login`, `/register`, `/verify`, `/reset-password` | Account flows |
 | `/shared` *(Later)* | Shared with me |
 | `/s/:token` *(Later)* | Opening a share link |
 
@@ -291,7 +291,7 @@ Checking, adding, editing and removing items, and the sort setting, update the T
 
 - **One scope per item.** Each item mutation has `scope: { id: itemId }`, so TanStack Query runs an item's changes one after the other, in the order made; the sort setting has the scope `list-<id>`. An answer writes the server's item into the cache only when no later change of that scope waits, so an earlier answer never puts an older state back over a later change.
 - **A refusal puts back only that item.** `onError` restores the item's previous version (or takes an added item out), shows a toast, "*name* wasn't saved. Check your connection and try again." The list is refetched once its last change settles, success or failure, so a refetch never overwrites a change still in flight. Another item's change in flight keeps its optimistic state.
-- **The toast region.** `Toasts` in `src/shell/toasts.tsx` is Base UI's Toast provider (one toast at a time, a new one replaces the shown one) and a polite live region above the add bar, centered on the haul by the CSS variables the list page sets from the bottom block (`--toast-offset`, `--haul-center`, `--haul-width`). A failure toast is `type: "error"` with `priority: "high"`, which Base UI also reads out in a hidden `role="alert"` copy. Hooks add toasts through `toastManager`, since they are not components.
+- **The toast region.** `Toasts` in `src/shell/toasts.tsx` is Base UI's Toast provider (one toast at a time, a new one replaces the shown one) and a polite live region above the add bar, centered on the shell's content column by default (the variables' fallbacks, CSS only), and on the haul where the list page sets the CSS variables from the bottom block (`--toast-offset`, `--haul-center`, `--haul-width`). A failure toast is `type: "error"` with `priority: "high"`, which Base UI also reads out in a hidden `role="alert"` copy. Hooks add toasts through `toastManager`, since they are not components.
 
 ### Offline (NET-1)
 

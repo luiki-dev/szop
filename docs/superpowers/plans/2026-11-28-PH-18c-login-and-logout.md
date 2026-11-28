@@ -236,11 +236,11 @@
 - Modify: `e2e/tests/registration.spec.ts` (imports the helper)
 - Modify: `docs/requirements/` (the criteria ✅, the counts and the index), [UC-8](../../requirements/UC-use-cases.md#uc-8-guest-becomes-a-user) completed, `docs/architecture/architecture.md` if a detail changed while building
 
-- [ ] **Step 1: The journeys**, `login.spec.ts`, each with its own address:
+- [x] **Step 1: The journeys**, `login.spec.ts`, each with its own address:
   - `ACC-3.1: register, verify, log out to an empty guest, log in again and see the lists` — after Log out, Lists shows no list and the account box offers "Log in".
   - `ACC-2.8: a second browser context logs in and sees the same lists` (`browser.newContext()`).
   - `ACC-3.2: a wrong password shows "Wrong email or password."`
   - `ACC-3.11: an unverified account's right password shows "Confirm your address first"`, and "Send the link again" reaches `/register/sent` with a second email in Mailpit.
   - `NFR-2.1: /login's states and /verify's failed state pass axe` — the form, failed, not confirmed; `/verify` with the call answered 500 by `page.route`; each with the main button hovered.
-- [ ] **Step 2: Run** `pnpm --filter @szop/e2e test` → PASS.
-- [ ] **Step 3: Docs** (the criteria ✅ with their tests) **and commit:** `test(e2e): cover logging in and out`. Then `/finish-phase`.
+- [x] **Step 2: Run** `pnpm --filter @szop/e2e test` → PASS.
+- [x] **Step 3: Docs** (the criteria ✅ with their tests) **and commit:** `test(e2e): cover logging in and out`. Then `/finish-phase`.
