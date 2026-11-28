@@ -89,6 +89,7 @@ describe("VerifyPage", () => {
   });
 
   it.each([
+    ["a spent link", () => HttpResponse.json({ verified: false })],
     [
       "a refused token",
       () =>

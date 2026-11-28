@@ -103,9 +103,10 @@ export async function getWorkspace(): Promise<{
 export type VerifyResult = "verified" | "refused" | "failed";
 
 // Better Auth's verify, with the token; plain fetch, so an error never signs
-// in a guest and retries. Only `{ verified: true }` is a success; a 4xx is the
-// link refused; no answer, the time limit, a 5xx or an unreadable answer is
-// "failed": the link may still work (OP-149).
+// in a guest and retries. Only `{ verified: true }` is a success; a 4xx or
+// `{ verified: false }` (a spent link) is the link refused; no answer, the time
+// limit, a 5xx or an unreadable answer is "failed": the link may still work
+// (OP-149).
 export async function verifyEmail(token: string): Promise<VerifyResult> {
   try {
     const response = await fetch(
@@ -117,7 +118,8 @@ export async function verifyEmail(token: string): Promise<VerifyResult> {
     const { verified } = z
       .object({ verified: z.boolean() })
       .parse(await response.json());
-    return verified ? "verified" : "failed";
+    // A spent link answers 200 { verified: false }: refused, not failed.
+    return verified ? "verified" : "refused";
   } catch {
     return "failed";
   }

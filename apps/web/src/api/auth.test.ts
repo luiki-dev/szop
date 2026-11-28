@@ -267,11 +267,15 @@ describe("verifyEmail", () => {
   it.each([
     ["a 500", () => new HttpResponse(null, { status: 500 })],
     ["no answer", () => HttpResponse.error()],
-    ["verified false", () => HttpResponse.json({ verified: false })],
     ["an unreadable 200", () => HttpResponse.text("<html>")],
   ])("%s is failed", async (_, response) => {
     answer(response);
     expect(await verifyEmail("abc")).toBe("failed");
+  });
+
+  it("a spent link, 200 { verified: false }, is refused", async () => {
+    answer(() => HttpResponse.json({ verified: false }));
+    expect(await verifyEmail("abc")).toBe("refused");
   });
 
   it("NET-1.4: the time limit is failed", async () => {

@@ -182,7 +182,7 @@
 - Modify: `docs/architecture/visual-design.md` (`/verify`'s failed state, linking `ph-18c-verify-failed.html`)
 
 **Interfaces:**
-- Produces: `verifyEmail(token: string): Promise<"verified" | "refused" | "failed">` (replaces the boolean): 2xx with `{ verified: true }` → verified; a 4xx → refused; no answer, the time limit, a 5xx, `{ verified: false }` or an unreadable 2xx → failed.
+- Produces: `verifyEmail(token: string): Promise<"verified" | "refused" | "failed">` (replaces the boolean): 2xx with `{ verified: true }` → verified; a 4xx or 2xx with `{ verified: false }` (a spent link) → refused; no answer, the time limit, a 5xx or an unreadable 2xx → failed.
 
 - [x] **Step 1: Tests.** `auth.test.ts`: each outcome above, `INVALID_TOKEN`, `TOKEN_EXPIRED` and a 401 as refused. `verify-page.test.tsx`:
   - a refused token → "Link not valid", as today;
