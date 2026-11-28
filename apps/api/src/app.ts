@@ -21,7 +21,7 @@ import { registrationRoutes } from "./registration/routes.ts";
 import { crossSite } from "./security/cross-site.ts";
 import { headers } from "./security/headers.ts";
 import { jsonOnly } from "./security/json-only.ts";
-import { requestSerializer } from "./security/log.ts";
+import { errorSerializer, requestSerializer } from "./security/log.ts";
 import { readVersion } from "./version.ts";
 import { webRoutes } from "./web/routes.ts";
 
@@ -76,7 +76,7 @@ export function buildApp({
     logger: {
       level: config.logLevel,
       stream: logStream,
-      serializers: { req: requestSerializer },
+      serializers: { req: requestSerializer, err: errorSerializer },
     },
     // The load balancer asks /api/live every 10 seconds and the watch script
     // /api/health every second; their request lines would bury everything

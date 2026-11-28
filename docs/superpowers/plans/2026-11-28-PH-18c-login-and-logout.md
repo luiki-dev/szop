@@ -116,16 +116,16 @@
 **Interfaces:**
 - Produces: `errorSerializer(error: unknown): pino.SerializedError` in `security/log.ts`, wrapping `pino.stdSerializers.err` on a copy of the chain.
 
-- [ ] **Step 1: Unit tests**, `log.test.ts`:
+- [x] **Step 1: Unit tests**, `log.test.ts`:
   - a `DrizzleQueryError("select … where token = $1", ["tok-123"], cause)` serializes with `message` = `Failed query: select … where token = $1`, no `params` key, and no `tok-123` anywhere in `JSON.stringify` of the result;
   - the same error as the cause of the cause of an `Error("request failed")`: no `tok-123` in the output, the outer message kept;
   - an error whose cause is itself (a cycle) serializes without throwing;
   - a plain `Error("x")` serializes as `pino.stdSerializers.err` does (deep equal).
-- [ ] **Step 2: The integration test:** `SEC-04: a failing session query leaves no token in the log` — an app on a database whose pool is ended, logging to `captureLog()`; `GET /api/auth/get-session` with a cookie holding a known token answers 500, and no log line contains that token.
-- [ ] **Step 3: Run** → FAIL (the token is in the line).
-- [ ] **Step 4: Implement** `errorSerializer`: walk `cause` (with a visited set); for each `DrizzleQueryError` (`instanceof`, from `drizzle-orm/errors`) make a copy with the message cut at `\nparams:` and no `params`; pass the copied head to `pino.stdSerializers.err`. Set it in `buildApp`'s logger options.
-- [ ] **Step 5: Run** `pnpm --filter @szop/api test` → PASS.
-- [ ] **Step 6: Docs and commit:** `fix(api): drop query parameters from logged errors`. 🛑 Stop for the owner.
+- [x] **Step 2: The integration test:** `SEC-04: a failing session query leaves no token in the log` — an app on a database whose pool is ended, logging to `captureLog()`; `GET /api/auth/get-session` with a cookie holding a known token answers 500, and no log line contains that token.
+- [x] **Step 3: Run** → FAIL (the token is in the line).
+- [x] **Step 4: Implement** `errorSerializer`: walk `cause` (with a visited set); for each `DrizzleQueryError` (`instanceof`, from `drizzle-orm/errors`) make a copy with the message cut at `\nparams:` and no `params`; pass the copied head to `pino.stdSerializers.err`. Set it in `buildApp`'s logger options.
+- [x] **Step 5: Run** `pnpm --filter @szop/api test` → PASS.
+- [x] **Step 6: Docs and commit:** `fix(api): drop query parameters from logged errors`. 🛑 Stop for the owner.
 
 ### Task 3: The login page
 

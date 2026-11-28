@@ -1,4 +1,6 @@
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import type { FastifyRequest } from "fastify";
+import pino from "pino";
 
 // Hides every query value and keeps the names, so no line that carries the
 // request logs a token, whatever its parameter is called. Tokens travel in the
@@ -41,4 +43,51 @@ export function requestSerializer(request: FastifyRequest): {
     remoteAddress: request.ip,
     remotePort: request.socket.remotePort,
   };
+}
+
+// Drizzle puts a failed query's parameters into the error's message, and its
+// stack and `params` property hold them too: a session lookup that fails logs
+// the session token (SEC-04). This copies the error chain with the parameters
+// cut from every DrizzleQueryError, serializes the copy as pino does, then
+// removes the "params: ..." text from the result's strings: Better Auth's
+// APIError repeats the message in its `body`. Only DrizzleQueryError is
+// covered (the threat model names the rest).
+function withoutParams(
+  error: unknown,
+  seen: Set<unknown>,
+  suffixes: string[],
+): unknown {
+  if (!(error instanceof Error) || seen.has(error)) return error;
+  seen.add(error);
+  const cause = withoutParams(error.cause, seen, suffixes);
+  if (error instanceof DrizzleQueryError) {
+    const [head = ""] = error.message.split("\nparams:");
+    suffixes.push(error.message.slice(head.length));
+    const copy = new Error(head, { cause });
+    copy.name = error.name;
+    const frames = error.stack?.indexOf("\n    at ") ?? -1;
+    copy.stack =
+      frames === -1
+        ? copy.message
+        : `${copy.name}: ${copy.message}${error.stack?.slice(frames) ?? ""}`;
+    return copy;
+  }
+  if (cause === error.cause) return error;
+  return Object.create(Object.getPrototypeOf(error) as object | null, {
+    ...Object.getOwnPropertyDescriptors(error),
+    cause: { value: cause, writable: true, configurable: true },
+  });
+}
+
+export function errorSerializer(error: unknown): pino.SerializedError {
+  const suffixes: string[] = [];
+  const serialized = pino.stdSerializers.err(
+    withoutParams(error, new Set(), suffixes) as Error,
+  );
+  if (suffixes.length === 0) return serialized;
+  let text = JSON.stringify(serialized);
+  for (const suffix of suffixes) {
+    text = text.replaceAll(JSON.stringify(suffix).slice(1, -1), "");
+  }
+  return JSON.parse(text) as pino.SerializedError;
 }
