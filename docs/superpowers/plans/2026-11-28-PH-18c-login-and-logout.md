@@ -184,13 +184,13 @@
 **Interfaces:**
 - Produces: `verifyEmail(token: string): Promise<"verified" | "refused" | "failed">` (replaces the boolean): 2xx with `{ verified: true }` → verified; a 4xx → refused; no answer, the time limit, a 5xx, `{ verified: false }` or an unreadable 2xx → failed.
 
-- [ ] **Step 1: Tests.** `auth.test.ts`: each outcome above, `INVALID_TOKEN`, `TOKEN_EXPIRED` and a 401 as refused. `verify-page.test.tsx`:
+- [x] **Step 1: Tests.** `auth.test.ts`: each outcome above, `INVALID_TOKEN`, `TOKEN_EXPIRED` and a 401 as refused. `verify-page.test.tsx`:
   - a refused token → "Link not valid", as today;
   - a 500 or a timeout → the hourglass, heading "Your address isn't confirmed yet." focused, "We couldn't reach Szop. Check your connection and try again." in a `role="alert"` region, "Try again", "Your link still works: you can also open it from the email again.";
   - "Try again" calls `verifyEmail` with the same token, shows "Confirming your address…", and on "verified" goes on as today (toast, reset, `/`);
   - the address bar has no token before the first call; with no token, "Link not valid" and no call.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement** with a state `"pending" | "refused" | "failed"`; the token stays in `useState`; the call in a function the effect and "Try again" both run.
-- [ ] **Step 4: Run** → PASS. **Step 5: Docs and commit:** `feat(web): let a failed verification be tried again`.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement** with a state `"pending" | "refused" | "failed"`; the token stays in `useState`; the call in a function the effect and "Try again" both run.
+- [x] **Step 4: Run** → PASS. **Step 5: Docs and commit:** `feat(web): let a failed verification be tried again`.
 
 ### Task 6: Focus and Cancel on the forms (OP-150)
 

@@ -9,6 +9,7 @@ import {
   signIn,
   signOut,
   signUp,
+  verifyEmail,
 } from "./auth.ts";
 
 const body = {
@@ -237,5 +238,49 @@ describe("signOut", () => {
     await vi.advanceTimersByTimeAsync(timeLimit);
 
     expect(await result).toEqual(new Error(timeoutMessage));
+  });
+});
+
+describe("verifyEmail", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function answer(response: () => Response | Promise<Response>) {
+    server.use(http.get("/api/auth/verify-email", response));
+  }
+
+  it("verified is { verified: true }", async () => {
+    answer(() => HttpResponse.json({ verified: true }));
+    expect(await verifyEmail("abc")).toBe("verified");
+  });
+
+  it.each([
+    [400, "INVALID_TOKEN"],
+    [401, "TOKEN_EXPIRED"],
+    [401, undefined],
+  ])("a %i (%s) is refused", async (status, code) => {
+    answer(() => HttpResponse.json({ code, message: "x" }, { status }));
+    expect(await verifyEmail("abc")).toBe("refused");
+  });
+
+  it.each([
+    ["a 500", () => new HttpResponse(null, { status: 500 })],
+    ["no answer", () => HttpResponse.error()],
+    ["verified false", () => HttpResponse.json({ verified: false })],
+    ["an unreadable 200", () => HttpResponse.text("<html>")],
+  ])("%s is failed", async (_, response) => {
+    answer(response);
+    expect(await verifyEmail("abc")).toBe("failed");
+  });
+
+  it("NET-1.4: the time limit is failed", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    answer(() => new Promise<Response>(() => undefined));
+    const result = verifyEmail("abc");
+
+    await vi.advanceTimersByTimeAsync(timeLimit);
+
+    expect(await result).toBe("failed");
   });
 });
