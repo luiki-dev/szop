@@ -7,7 +7,7 @@ set -euo pipefail
 # Groups of the balanced policy the owner removed (rule IDs from `sbx policy ls --wide`).
 REMOVED_GROUPS=()
 
-# Telemetry and cloud metadata hosts that kept asking in PH-48; never approved.
+# Telemetry and cloud metadata hosts that kept asking in PH-48 and ADR 0082; never approved.
 DENIED_HOSTS=(
   http-intake.logs.us5.datadoghq.com
   browser-intake-us5-datadoghq.com

@@ -24,5 +24,5 @@ The owner wanted to drive Claude Code's sessions in the Docker Sandbox (`sbx`) f
 ## Consequences
 
 - The base kit moves to 0.9.0; the variables and the hosts reach a sandbox at its next rebuild.
-- Until then, the sandbox `szop` unsets the catch-all and sets the four variables in `/etc/sandbox-persistent.sh`, a change by hand lost at the rebuild. It covers a `claude` started from a shell (VS Code's terminal, `sbx exec`), not a session started by `sbx env run`. An environment file's `env` block would reach that one without a rebuild, but no other.
+- Until then, the sandbox `szop` unsets the catch-all and sets the four variables in `/etc/sandbox-persistent.sh`, a change by hand lost at the rebuild. It covers a `claude` started from a shell (VS Code's terminal, `sbx exec`), not a session started by `sbx env run`. Until the rebuild, the sandbox still runs kit 0.8.0's `check-sandbox`, whose check "Claude Code's nonessential traffic off" fails after the hand fix, as expected. An environment file's `env` block would reach that one without a rebuild, but no other.
 - The runbook also records `sbx` 0.54.1 as the last version proven, `sbx port` in place of the deprecated `sbx ports`, and `sbx setup ssh` run again after an update.

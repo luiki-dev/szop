@@ -118,7 +118,7 @@ wsl.exe bash sandbox/host/settings.sh          # PowerShell
 
 ## The network policy
 
-`settings.sh` starts the global policy with `sbx policy init balanced` when none exists, then adds deny rules for the telemetry hosts that kept asking in PH-48 and for the cloud metadata service (`169.254.169.254`, `metadata.google.internal`), and removes the groups listed in its `REMOVED_GROUPS` array. A kit's own hosts (its `network-policy@1` capability) are added for its sandbox only.
+`settings.sh` starts the global policy with `sbx policy init balanced` when none exists, then adds deny rules for the telemetry hosts that kept asking in PH-48 and [ADR 0082](../../decisions/0082-remote-control-in-the-sandbox.md) (Claude Code's error-report host) and for the cloud metadata service (`169.254.169.254`, `metadata.google.internal`), and removes the groups listed in its `REMOVED_GROUPS` array. A kit's own hosts (its `network-policy@1` capability) are added for its sandbox only.
 
 **Never approve** `localhost`, `host.docker.internal`, a private, link-local or metadata address in the approval queue (`sbx policy approval ls`).
 
