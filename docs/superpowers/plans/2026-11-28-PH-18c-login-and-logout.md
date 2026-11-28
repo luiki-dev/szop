@@ -224,10 +224,10 @@
 - Modify: `apps/web/src/shell/toasts.tsx` (the viewport's classes and its comment); `e2e/tests/shell.spec.ts`
 - Modify: `docs/architecture/visual-design.md` (the toasts' default anchor), ADR 0081 "Settled while building" (decision 5)
 
-- [ ] **Step 1: The E2E test** in `shell.spec.ts`: on a desktop (1280 × 800) and a phone (390 × 844), a toast on Lists (an error toast from a failed request routed with `page.route`) has its horizontal center within 2 px of `main`'s; on a list's page it stays centered on the haul and above the add bar, as `items.spec.ts` checks now. Run → FAIL on the desktop.
-- [ ] **Step 2: Implement** the fallbacks of Global Constraints decision 5; `list-page.tsx` is unchanged.
-- [ ] **Step 3: Run** → PASS. **Step 4: By hand** (Chrome DevTools, `pnpm dev`): a toast on Lists, a list, `/register/sent`, `/register/resend`, `/verify`, `/login`, the log-out toast and `/design`, phone and desktop; note each screen in the commit body.
-- [ ] **Step 5: Docs and commit:** `fix(web): center toasts on the content column`.
+- [x] **Step 1: The E2E test** in `shell.spec.ts`: on a desktop (1280 × 800) and a phone (390 × 844), a toast on Lists (an error toast from a failed request routed with `page.route`) has its horizontal center within 2 px of `main`'s; on a list's page it stays centered on the haul and above the add bar, as `items.spec.ts` checks now. Run → FAIL on the desktop.
+- [x] **Step 2: Implement** the fallbacks of Global Constraints decision 5; `list-page.tsx` is unchanged.
+- [x] **Step 3: Run** → PASS. **Step 4: By hand** (Chrome DevTools, `pnpm dev`): a toast on Lists, a list, `/register/sent`, `/register/resend`, `/verify`, `/login`, the log-out toast and `/design`, phone and desktop; note each screen in the commit body.
+- [x] **Step 5: Docs and commit:** `fix(web): center toasts on the content column`.
 
 ### Task 9: The E2E journeys
 

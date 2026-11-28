@@ -50,11 +50,12 @@ function ToastList() {
 // One toast at a time: a new one replaces the shown one. The viewport is a
 // polite live region above the add bar and the haul, centered on the haul at
 // 75% of its width on a phone and 60% from lg (#414); the list page sets
-// --toast-offset, --haul-center and --haul-width, else the window's are used.
+// --toast-offset, --haul-center and --haul-width. Else the content column is
+// the anchor (#465): the window, less the 16rem sidebar from lg, up to 720px.
 export function Toasts() {
   return (
     <Toast.Provider toastManager={toastManager} limit={1}>
-      <Toast.Viewport className="fixed bottom-[calc(var(--toast-offset,5.25rem)+0.75rem)] left-[var(--haul-center,50%)] z-50 w-[calc(var(--haul-width,100vw)*0.75)] -translate-x-1/2 lg:w-[calc(var(--haul-width,100vw)*0.6)]">
+      <Toast.Viewport className="fixed bottom-[calc(var(--toast-offset,5.25rem)+0.75rem)] left-[var(--haul-center,50%)] z-50 w-[calc(var(--haul-width,min(100%,720px))*0.75)] -translate-x-1/2 lg:left-[var(--haul-center,calc(50%+8rem))] lg:w-[calc(var(--haul-width,min(100%-16rem,720px))*0.6)]">
         <ToastList />
       </Toast.Viewport>
     </Toast.Provider>
