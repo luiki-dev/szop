@@ -39,6 +39,7 @@
   3. Cancel's destination: `AppShell` records the last location outside the journey in `use-cancel.ts`, and Cancel navigates there, `/` when there is none (Task 6).
   4. A refused submit's focus: `focusRefusal(form)` in `form.tsx`, called after the errors render (`flushSync`) (Task 6).
   5. The toasts' default anchor: CSS fallbacks of the existing variables, no script: from `lg`, the center at `50% + 8rem` (half the 16 rem sidebar) and the width from `min(100% - 16rem, 720px)`; on a phone, `50%` and `min(100%, 720px)` (Task 8).
+  6. A sign-in sent with a dead cookie loses its session cookie in Better Auth 1.7.25, so the SPA calls `get-session` first; the API test pins Better Auth's behaviour (Task 1).
 - `pnpm check` passes after every task.
 
 ## Review Focus

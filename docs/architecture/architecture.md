@@ -157,7 +157,7 @@ A versioned data file in `apps/api` holds the default catalog, category tree and
 
 ### Login and logout
 
-As built in [PH-18c](../roadmap.md#ph-18c-login-and-logout) ([ADR 0081](../decisions/0081-login-and-logout-phase-details.md)): `POST /api/auth/sign-in/email` is on the allowlist and runs Better Auth's own handler, with no hook of ours. Logging in sets the account's session cookie and leaves the browser's guest, its workspace and its lists in the database untouched ([ACC-3](../requirements/ACC-accounts-and-guest-mode.md#acc-3).12); [PH-19](../roadmap.md#ph-19-guest-data-on-login) decides what happens to them. Logging out is `POST /api/auth/sign-out`; the next request that needs a session signs in a new guest. A sign-in sent with a dead cookie loses its session cookie, so the SPA calls `get-session` first (decision 2 of "Settled while building").
+As built in [PH-18c](../roadmap.md#ph-18c-login-and-logout) ([ADR 0081](../decisions/0081-login-and-logout-phase-details.md)): `POST /api/auth/sign-in/email` is on the allowlist and runs Better Auth's own handler, with no hook of ours. Logging in sets the account's session cookie and leaves the browser's guest, its workspace and its lists in the database untouched ([ACC-3](../requirements/ACC-accounts-and-guest-mode.md#acc-3).12); [PH-19](../roadmap.md#ph-19-guest-data-on-login) decides what happens to them. Logging out is `POST /api/auth/sign-out`; the next request that needs a session signs in a new guest. A sign-in sent with a dead cookie loses its session cookie, so the SPA calls `get-session` first (decision 6 of "Settled while building").
 
 ### Anonymous guests
 
