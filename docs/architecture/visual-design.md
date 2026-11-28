@@ -84,6 +84,8 @@ The accent is **sage**; neutrals come from Tailwind's **`gray`**, and the light 
 | `destructive` / `destructive-foreground` | Deleting, and the text on it | `red-600` / `white` | `red-400` / `gray-950` |
 | `warning` / `warning-foreground` | The offline banner ([NET-1](../requirements/NET-connectivity.md#net-1)) and its text | `amber-100` / `amber-900` | `amber-950` / `amber-200` |
 
+**The main button's hover** mixes 15% of `foreground` into `primary` (`color-mix` in sRGB), so it darkens in light and lightens in dark: 6.4:1 and 8.4:1 against `primary-foreground`, where the earlier `primary/90` over the fur page was 4.46:1 in light ([#459](https://github.com/luiki-dev/szop/issues/459)).
+
 **Contrast:** every text pair meets 4.5:1 and every UI part (checkbox borders, the focus ring, the progress fill) 3:1 against its background, in both schemes ([NFR-2](../requirements/NFR-non-functional-requirements.md#nfr-2)). The narrowest are `primary` on `accent` (4.6:1) and the focus ring on the fur page (3.6:1); every pair is listed in the [redesign spec](../superpowers/specs/2026-10-07-ring-tail-redesign-design.md#contrast). `gray-400` borders on white are only about 2.5:1, which is why `input` is `gray-500` in light mode, and `primary` on the fur page is only 3.6:1, which is why sage text on the page uses `link`. axe checks every page in light and dark, and an E2E test checks every pair of the roles, UI parts included, in both schemes ([testing guide](../development/testing.md#the-token-contrast-test)); a new pair joins its table.
 
 ### Dark mode

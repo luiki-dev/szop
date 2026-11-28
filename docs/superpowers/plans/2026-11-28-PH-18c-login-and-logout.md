@@ -214,9 +214,9 @@
 - Modify: `apps/web/src/components/ui/button.tsx` (the `default` variant's hover), `apps/web/src/index.css` (a token, if one is added), `e2e/tests/registration.spec.ts` (the `page.mouse.move(0, 0)` workaround and its comment go)
 - Modify: `docs/architecture/visual-design.md` (the primary button's hover)
 
-- [ ] **Step 1: The check.** In `registration.spec.ts`'s `NFR-2.1` test, remove the mouse move, so axe runs with "Back to my lists" hovered, in both schemes as the suite does. Run `pnpm --filter @szop/e2e test registration` → FAIL at 4.46:1 in light.
-- [ ] **Step 2: Implement** a hover background from the existing tokens (such as `color-mix` of `--primary` with `--foreground` in light) that keeps at least 4.5:1 with `--primary-foreground` in light and dark; state both ratios in the commit body.
-- [ ] **Step 3: Run** → PASS; `pnpm check`. **Step 4: Docs and commit:** `fix(web): keep the hovered primary button readable`.
+- [x] **Step 1: The check.** In `registration.spec.ts`'s `NFR-2.1` test, remove the mouse move, so axe runs with "Back to my lists" hovered, in both schemes as the suite does. Run `pnpm --filter @szop/e2e test registration` → FAIL at 4.46:1 in light.
+- [x] **Step 2: Implement** a hover background from the existing tokens (such as `color-mix` of `--primary` with `--foreground` in light) that keeps at least 4.5:1 with `--primary-foreground` in light and dark; state both ratios in the commit body.
+- [x] **Step 3: Run** → PASS; `pnpm check`. **Step 4: Docs and commit:** `fix(web): keep the hovered primary button readable`.
 
 ### Task 8: Toasts centered on the content (#465)
 

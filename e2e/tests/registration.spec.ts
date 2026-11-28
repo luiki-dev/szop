@@ -99,10 +99,6 @@ test("NFR-2.1: the registration pages pass axe", async ({ page }) => {
   await expectAccessible(page);
 
   await register(page, `${randomUUID()}@example.com`);
-  // The pointer is still where Create account was, now over "Back to my
-  // lists": hovered, the primary button is 4.46:1 in light, below AA. A
-  // finding on Button's hover state (reported, not fixed here).
-  await page.mouse.move(0, 0);
   await expectAccessible(page);
 
   await page.goto("/register/resend");
