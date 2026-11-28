@@ -31,6 +31,12 @@ export function createAuth(options: {
   log: FastifyBaseLogger;
   // Asks the breach service; the global fetch when left out, a fake in tests.
   breachFetch?: typeof fetch;
+  // Better Auth's own hasher when left out; tests pass one that counts, to
+  // show a failed sign-in costs one hash on every path (ACC-3.2).
+  password?: {
+    hash(password: string): Promise<string>;
+    verify(input: { hash: string; password: string }): Promise<boolean>;
+  };
 }) {
   const { email, log } = options;
   const https = options.origin.startsWith("https:");
@@ -75,6 +81,7 @@ export function createAuth(options: {
       minPasswordLength: passwordLimits.min,
       maxPasswordLength: passwordLimits.max,
       autoSignIn: false,
+      ...(options.password && { password: options.password }),
       // A real user's ID is a UUIDv7 from the database; Better Auth's own
       // would be a v4 and tell an existing address from a new one (ACC-2.5).
       customSyntheticUser: ({ coreFields, additionalFields }) => ({

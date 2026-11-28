@@ -389,6 +389,7 @@ Used in the [functional requirements](requirements/functional-requirements.md), 
 | **Type-aware linting** | Linting that uses TypeScript's type information, so a rule can know, for example, that a call returns a promise. |
 | **Type stripping** | Running TypeScript by deleting the type annotations instead of compiling it, which Node.js does itself, stably since Node 24.12. It does not check types. The API runs this way in production ([ADR 0023](decisions/0023-production-build-and-serving-details.md)) and the Claude Code push hook always does (see ADR 0016); in development the API uses tsx instead, for its watch mode (see ADR 0005). |
 | **Utility class** | A CSS class that does one thing, such as `p-4` for padding. Tailwind CSS is built on them. |
+| **User enumeration** | Finding out which addresses have an account from how a login or sign-up answers (a different message, status or time). Szop's failed login answers the same for every case so it reveals none ([ACC-3](requirements/ACC-accounts-and-guest-mode.md#acc-3).2). |
 | **uv** | A fast Python package and tool manager. Szop uses it only to install zizmor (`uv tool install`), which is a Python tool (see the [setup guide](development/setup.md#9-actionlint-zizmor-and-uv)). |
 | **V8** | The JavaScript engine inside Chrome and Node.js. Vitest measures test coverage with V8's built-in instrumentation. |
 | **Variable font** | One font file containing every weight (and sometimes width), instead of one file per weight. |

@@ -49,6 +49,9 @@ export interface AppDeps {
   // The breach check's fetch; the global one when left out. Tests pass a fake
   // so none reaches the network.
   breachFetch?: typeof fetch;
+  // Better Auth's password hasher; its own when left out. Tests pass one that
+  // counts its calls.
+  password?: Parameters<typeof createAuth>[0]["password"];
 }
 
 export function buildApp({
@@ -58,6 +61,7 @@ export function buildApp({
   logStream,
   email = createEmailSender(config.email),
   breachFetch,
+  password,
 }: AppDeps): FastifyInstance {
   const app = Fastify({
     // By address, never a hop count or true (ADR 0025, decision 7).
@@ -111,6 +115,7 @@ export function buildApp({
     email,
     log: app.log,
     breachFetch,
+    password,
   });
   app.register(authRoutes, { prefix: "/api", auth });
 

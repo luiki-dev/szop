@@ -43,7 +43,7 @@
 
 ## Review Focus
 
-1. **Logging in while a stale or expired cookie is sent** (an old session row deleted). Expected: the sign-in answers as with no cookie and sets the account's cookie. Task 1 tests a sign-in with a cookie whose session row is gone.
+1. **Logging in while a stale or expired cookie is sent** (an old session row deleted). Expected: Better Auth 1.7.25's anonymous plugin clears the session cookie of a sign-in sent with a dead cookie, so the SPA calls `get-session` first (it clears the dead cookie) and then signs in with none, which sets the account's cookie. Task 1 pins both behaviours with a cookie whose session row is gone; Task 3 tests the order of the calls.
 2. **Log out clicked twice, or in two tabs** (the second sign-out finds no session). Expected: both end on Lists as a new guest, no error toast. Task 4 tests a 401 from sign-out as success.
 3. **An address typed with spaces or in another case** (` Ada@Example.com `) on `/login`. Expected: the account is found: the page trims, Better Auth lowercases. Task 3 tests that the trimmed address is sent; Task 1 tests a sign-in in another case.
 4. **A Drizzle error wrapped twice, or not an `Error` at all** (a string thrown, a cause cycle). Expected: the serializer does not throw or loop, and other errors log as before. Task 2 tests a cause chain two levels deep and a cycle.
@@ -89,21 +89,21 @@
   signInRequest(app, body: { email: string; password: string }, options?: { cookie?: string; ip?: string }): Promise<LightMyRequest.Response>
   ```
 
-- [ ] **Step 1: The tests.** `sign-in.test.ts`, each case on its own IP and address, with `fakeEmail()` and a counting hasher (`{ hash: (p) => { hashes++; return hashPassword(p); }, verify: (i) => { verifies++; return verifyPassword(i); } }`):
+- [x] **Step 1: The tests.** `sign-in.test.ts`, each case on its own IP and address, with `fakeEmail()` and a counting hasher (`{ hash: (p) => { hashes++; return hashPassword(p); }, verify: (i) => { verifies++; return verifyPassword(i); } }`):
   - `ACC-3.1: a verified account signs in, and after sign-out the next request is a new guest` — 200 with a `set-cookie`; `get-session` with it returns the account's email, `isAnonymous` false; `POST /api/auth/sign-out` with it answers 200 and clears the cookie; `get-session` with the old cookie returns `null`; `POST /api/auth/sign-in/anonymous` with no cookie makes a user with no workspace.
   - `ACC-3.2: an unknown address, a guest's and a wrong password answer the same, each with one password hash` — the three answers share status 401 and an identical body (`code: "INVALID_EMAIL_OR_PASSWORD"`); `hashes + verifies` grows by exactly 1 for each.
   - `ACC-3.11: an unverified account with the right password answers 403 EMAIL_NOT_VERIFIED and sends no email` — `fake.sent` unchanged; with a wrong password, the 401 body of ACC-3.2.
   - `ACC-3.12: signing in with a guest's cookie leaves the guest and its workspace untouched` — the guest made a list; after the sign-in the guest's `users` row and workspace still exist, unchanged, and `GET /api/lists` with the new cookie does not list the guest's list.
   - `ACC-2.8: the account's lists read from two sign-ins are the same` — a list created with the first cookie is in `GET /api/lists` with the second.
-  - Review Focus 1: a sign-in with a cookie whose session row was deleted answers 200 with the account's cookie.
+  - Review Focus 1: (a) pin Better Auth 1.7.25's behaviour: a sign-in with a cookie whose session row is gone answers 200 but its `set-cookie` clears `session_token`; (b) `GET /api/auth/get-session` with that cookie, then the sign-in with the cookies it left (none), answers 200 with the account's session cookie, and `get-session` with it returns the account.
   - Review Focus 3: a sign-in with the address in upper case answers 200.
   - Review Focus 5: a sign-in with a converted guest's cookie (`converted_at` set) answers 200, and `GET /api/lists` with the new cookie answers 200, not `guest_converted`.
   - No line of `captureLog()` holds the address or the password, for a failed and a successful sign-in.
   - `routes.test.ts`: `NFR-4.12: /sign-in/email is open` (not 404), and an unlisted path still 404.
-- [ ] **Step 2: Run** `pnpm --filter @szop/api test src/auth` → FAIL (404 on `/sign-in/email`).
-- [ ] **Step 3: Implement.** Add the path to `allowed`; thread `password` through `AppDeps` → `createAuth` → `emailAndPassword.password` (only when given). Nothing else in `auth.ts` changes.
-- [ ] **Step 4: Run** `pnpm --filter @szop/api test` → PASS. If an ACC-3.2 or ACC-3.11 case fails, stop and report (Global Constraints).
-- [ ] **Step 5: Docs and commit:** `feat(api): open email sign-in, pinned by tests of its answers`. 🛑 Stop for the owner.
+- [x] **Step 2: Run** `pnpm --filter @szop/api test src/auth` → FAIL (404 on `/sign-in/email`).
+- [x] **Step 3: Implement.** Add the path to `allowed`; thread `password` through `AppDeps` → `createAuth` → `emailAndPassword.password` (only when given). Nothing else in `auth.ts` changes.
+- [x] **Step 4: Run** `pnpm --filter @szop/api test` → PASS. If an ACC-3.2 or ACC-3.11 case fails, stop and report (Global Constraints).
+- [x] **Step 5: Docs and commit:** `feat(api): open email sign-in, pinned by tests of its answers`. 🛑 Stop for the owner.
 
 ### Task 2: Tokens out of the log (SEC-04)
 
@@ -141,7 +141,7 @@
   signIn(email: string, password: string): Promise<SignInResult> // throws ApiRequestError (429, 5xx) or the timeout's Error
   ```
 
-- [ ] **Step 1: Client tests**, `auth.test.ts`: `signIn` posts `{ email, password }` to `/api/auth/sign-in/email`; 200 → `"signed-in"`; 401 → `"wrong"`; 403 with `code: "EMAIL_NOT_VERIFIED"` → `"unverified"`; 429 and 500 throw an `ApiRequestError` with the status; the deadline aborts after `timeLimit`.
+- [ ] **Step 1: Client tests**, `auth.test.ts`: `signIn` posts `{ email, password }` to `/api/auth/sign-in/email`; 200 → `"signed-in"`; 401 → `"wrong"`; 403 with `code: "EMAIL_NOT_VERIFIED"` → `"unverified"`; 429 and 500 throw an `ApiRequestError` with the status; the deadline aborts after `timeLimit`; `signIn` calls `getSession()` (from `apps/web/src/api`) first and posts only after it answers, a test checks the order (Review Focus 1).
 - [ ] **Step 2: Page tests**, `login-page.test.tsx` (replacing the PH-18b placeholder's first test):
   - `ACC-3.1: the form logs in, resets the cache and goes to Lists with no toast` — fields "Email", "Password" (Show), "Log in", Cancel, "No account yet? Create account"; no "Forgot your password?", no "Logging in comes with the next update."; on success `resetQueries` was called, the registered address is gone, the route is `/` (replaced), no toast.
   - `ACC-3.2: a refused login shows one message, keeps the email and clears the password` — "Wrong email or password." in a `role="alert"`.
@@ -152,7 +152,7 @@
   - Review Focus 3: ` Ada@Example.com ` is sent trimmed.
   - Field checks: an empty or invalid email shows `emailError`'s message; an empty password "Enter your password." No call.
 - [ ] **Step 3: Run** `pnpm --filter @szop/web test src/api src/registration` → FAIL.
-- [ ] **Step 4: Implement** `signIn` with `send` and `deadline()` like `signUp` (no guest sign-in first), and `LoginPage` on `FormCard` with a state `"form" | "unverified"` and a failure message; the session check as `RegisterPage` does it (`useQuery(["session"])`, `<Navigate to="/" replace />`).
+- [ ] **Step 4: Implement** `signIn` with `send` and `deadline()` like `signUp`: it first calls `getSession()`, which clears a dead cookie, then posts (no guest sign-in), and `LoginPage` on `FormCard` with a state `"form" | "unverified"` and a failure message; the session check as `RegisterPage` does it (`useQuery(["session"])`, `<Navigate to="/" replace />`).
 - [ ] **Step 5: Run** → PASS; `pnpm check`.
 - [ ] **Step 6: Docs and commit:** `feat(web): log in from the login page`.
 

@@ -155,6 +155,10 @@ A versioned data file in `apps/api` holds the default catalog, category tree and
 
 **IDs since [PH-16b](../roadmap.md#ph-16b-workspace-from-the-default-data)** ([ADR 0060](../decisions/0060-workspace-from-default-data-phase-details.md), decision 2): each entry's ID is a UUIDv5 of its trimmed, lower-cased name in a fixed namespace per kind (`seedNamespaces` in `seed.ts`), not a number from the file's order. The IDs are the same on every start, do not change when an entry is added before another, and are valid for the `uuid` columns that a workspace's copy is written into.
 
+### Login and logout
+
+As built in [PH-18c](../roadmap.md#ph-18c-login-and-logout) ([ADR 0081](../decisions/0081-login-and-logout-phase-details.md)): `POST /api/auth/sign-in/email` is on the allowlist and runs Better Auth's own handler, with no hook of ours. Logging in sets the account's session cookie and leaves the browser's guest, its workspace and its lists in the database untouched ([ACC-3](../requirements/ACC-accounts-and-guest-mode.md#acc-3).12); [PH-19](../roadmap.md#ph-19-guest-data-on-login) decides what happens to them. Logging out is `POST /api/auth/sign-out`; the next request that needs a session signs in a new guest. A sign-in sent with a dead cookie loses its session cookie, so the SPA calls `get-session` first (decision 2 of "Settled while building").
+
 ### Anonymous guests
 
 - **Lazy creation ([ACC-1](../requirements/ACC-accounts-and-guest-mode.md#acc-1)).** A visitor without a session has no user and no workspace. Read requests without a session get the **seed data** (catalog, categories, units), which the API keeps in memory, read-only, and an empty set of lists and templates. Nothing is written to the database.

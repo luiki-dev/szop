@@ -7,6 +7,7 @@ import type { Auth } from "./auth.ts";
 // Better Auth upgrade adds stays closed until it is listed here.
 const allowed = new Set([
   "POST /api/auth/sign-in/anonymous",
+  "POST /api/auth/sign-in/email",
   "GET /api/auth/get-session",
   "POST /api/auth/sign-out",
   "POST /api/auth/sign-up/email",
