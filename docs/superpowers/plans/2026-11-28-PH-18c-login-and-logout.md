@@ -142,8 +142,8 @@
   signIn(email: string, password: string): Promise<SignInResult> // throws ApiRequestError (429, 5xx) or the timeout's Error
   ```
 
-- [ ] **Step 1: Client tests**, `auth.test.ts`: `signIn` posts `{ email, password }` to `/api/auth/sign-in/email`; 200 → `"signed-in"`; 401 → `"wrong"`; 403 with `code: "EMAIL_NOT_VERIFIED"` → `"unverified"`; 429 and 500 throw an `ApiRequestError` with the status; the deadline aborts after `timeLimit`; `signIn` calls `getSession()` (from `apps/web/src/api`) first and posts only after it answers, a test checks the order (Review Focus 1).
-- [ ] **Step 2: Page tests**, `login-page.test.tsx` (replacing the PH-18b placeholder's first test):
+- [x] **Step 1: Client tests**, `auth.test.ts`: `signIn` posts `{ email, password }` to `/api/auth/sign-in/email`; 200 → `"signed-in"`; 401 → `"wrong"`; 403 with `code: "EMAIL_NOT_VERIFIED"` → `"unverified"`; 429 and 500 throw an `ApiRequestError` with the status; the deadline aborts after `timeLimit`; `signIn` calls `getSession()` (from `apps/web/src/api`) first and posts only after it answers, a test checks the order (Review Focus 1).
+- [x] **Step 2: Page tests**, `login-page.test.tsx` (replacing the PH-18b placeholder's first test):
   - `ACC-3.1: the form logs in, resets the cache and goes to Lists with no toast` — fields "Email", "Password" (Show), "Log in", Cancel, "No account yet? Create account"; no "Forgot your password?", no "Logging in comes with the next update."; on success `resetQueries` was called, the registered address is gone, the route is `/` (replaced), no toast.
   - `ACC-3.2: a refused login shows one message, keeps the email and clears the password` — "Wrong email or password." in a `role="alert"`.
   - `ACC-3.11: an unverified account shows "Confirm your address first"` with the address typed, "Send the link again" and Cancel, no form; "Send the link again" calls `resendLink` with the address, saves it, goes to `/register/sent`; a failed resend shows `/register/sent`'s error alert ("The link wasn't sent. Wait a minute and try again.") on this state.
@@ -152,10 +152,10 @@
   - An account's session → `/` (replaced); a guest's, a converted guest's (Review Focus 5) and a loading session show the form.
   - Review Focus 3: ` Ada@Example.com ` is sent trimmed.
   - Field checks: an empty or invalid email shows `emailError`'s message; an empty password "Enter your password." No call.
-- [ ] **Step 3: Run** `pnpm --filter @szop/web test src/api src/registration` → FAIL.
-- [ ] **Step 4: Implement** `signIn` with `send` and `deadline()` like `signUp`: it first calls `getSession()`, which clears a dead cookie, then posts (no guest sign-in), and `LoginPage` on `FormCard` with a state `"form" | "unverified"` and a failure message; the session check as `RegisterPage` does it (`useQuery(["session"])`, `<Navigate to="/" replace />`).
-- [ ] **Step 5: Run** → PASS; `pnpm check`.
-- [ ] **Step 6: Docs and commit:** `feat(web): log in from the login page`.
+- [x] **Step 3: Run** `pnpm --filter @szop/web test src/api src/registration` → FAIL.
+- [x] **Step 4: Implement** `signIn` with `send` and `deadline()` like `signUp`: it first calls `getSession()`, which clears a dead cookie, then posts (no guest sign-in), and `LoginPage` on `FormCard` with a state `"form" | "unverified"` and a failure message; the session check as `RegisterPage` does it (`useQuery(["session"])`, `<Navigate to="/" replace />`).
+- [x] **Step 5: Run** → PASS; `pnpm check`.
+- [x] **Step 6: Docs and commit:** `feat(web): log in from the login page`.
 
 ### Task 4: Log out in the account box (and OP-151)
 

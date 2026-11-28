@@ -14,6 +14,28 @@ export async function signUp(body: Registration): Promise<void> {
   if (!response.ok) throw await failure("POST", path, response);
 }
 
+export type SignInResult = "signed-in" | "wrong" | "unverified";
+
+// 401 is any wrong credential; 403 comes only after the right password. The
+// get-session call first makes Better Auth clear a dead cookie, which would
+// otherwise overwrite the new session's cookie (ADR 0081, "Settled while
+// building"). A failed get-session throws: no sign-in is posted.
+export async function signIn(
+  email: string,
+  password: string,
+): Promise<SignInResult> {
+  const path = "/api/auth/sign-in/email";
+  await getSession();
+  const response = await send("POST", path, { email, password }, deadline());
+  if (response.ok) return "signed-in";
+  const error = await failure("POST", path, response);
+  if (error.status === 401) return "wrong";
+  if (error.status === 403 && error.code === "EMAIL_NOT_VERIFIED") {
+    return "unverified";
+  }
+  throw error;
+}
+
 // 204 whatever the address; 400 and 429 answer in the app's shape.
 export async function resendLink(email: string): Promise<void> {
   const path = "/api/registration/resend";
