@@ -36,6 +36,15 @@ export async function signIn(
   throw error;
 }
 
+// Ends this browser's session. 401 means it was already gone: logged out too.
+export async function signOut(): Promise<void> {
+  const path = "/api/auth/sign-out";
+  const response = await send("POST", path, {}, deadline());
+  if (!response.ok && response.status !== 401) {
+    throw await failure("POST", path, response);
+  }
+}
+
 // 204 whatever the address; 400 and 429 answer in the app's shape.
 export async function resendLink(email: string): Promise<void> {
   const path = "/api/registration/resend";

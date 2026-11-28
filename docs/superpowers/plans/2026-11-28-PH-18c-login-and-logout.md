@@ -166,14 +166,14 @@
 **Interfaces:**
 - Produces: `signOut(): Promise<void>` in `api/auth.ts`: 200 and 401 resolve; anything else throws.
 
-- [ ] **Step 1: Tests.** `auth.test.ts`: `signOut` posts `{}` to `/api/auth/sign-out`; 200 and 401 resolve; 500 and a timeout reject. `account-box.test.tsx`:
+- [x] **Step 1: Tests.** `auth.test.ts`: `signOut` posts `{}` to `/api/auth/sign-out`; 200 and 401 resolve; 500 and a timeout reject. `account-box.test.tsx`:
   - `ACC-3.1: Log out ends the session, resets the cache and goes to Lists` — "Log out" (outline) under the name and email; after a click `resetQueries` was called, the route is `/`, `onNavigate` was called; with a cached list in the query client, Lists shows no list afterwards (the spec's Risks).
   - Review Focus 2: a 401 from sign-out does the same, with no toast.
   - A 500 or a timeout: nothing changes, a toast "Couldn't log out. Check your connection and try again." (`showError`).
   - OP-151: on its own page an entry has `aria-current="page"` and none of `buttonVariants()`'s hover classes.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement**; the button disabled while the request runs.
-- [ ] **Step 4: OP-151 in a browser** (Chrome DevTools, `pnpm dev`): the box against section 1 of `ph-18b-journey-v5.html`, light and dark, on `/login`, `/register` and Lists, as a guest and logged in: padding, gap, text size, the button's height, the link colour. Fix what differs; list each difference better kept as built, with a screenshot pair, in the task's report for the owner.
-- [ ] **Step 5: Run** `pnpm check` → PASS. **Step 6: Docs and commit:** `feat(web): log out from the account box`. 🛑 Stop: the owner rules on the listed differences.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement**; the button disabled while the request runs.
+- [x] **Step 4: OP-151 in a browser** (Chrome DevTools, `pnpm dev`): the box against section 1 of `ph-18b-journey-v5.html`, light and dark, on `/login`, `/register` and Lists, as a guest and logged in: padding, gap, text size, the button's height, the link colour. Fix what differs; list each difference better kept as built, with a screenshot pair, in the task's report for the owner.
+- [x] **Step 5: Run** `pnpm check` → PASS. **Step 6: Docs and commit:** `feat(web): log out from the account box`. 🛑 Stop: the owner rules on the listed differences.
 
 ### Task 5: A failed verification call (OP-149)
 

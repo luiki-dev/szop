@@ -7,6 +7,7 @@ import {
   getWorkspace,
   resendLink,
   signIn,
+  signOut,
   signUp,
 } from "./auth.ts";
 
@@ -191,6 +192,47 @@ describe("signIn", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     server.use(http.post("/api/auth/sign-in/email", () => delay("infinite")));
     const result = signIn("a@b.co", "pw").catch((e: unknown) => e);
+
+    await vi.advanceTimersByTimeAsync(timeLimit);
+
+    expect(await result).toEqual(new Error(timeoutMessage));
+  });
+});
+
+describe("signOut", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("ACC-3.1: posts an empty body, and 200 and 401 resolve", async () => {
+    for (const status of [200, 401]) {
+      const bodies: unknown[] = [];
+      server.use(
+        http.post("/api/auth/sign-out", async ({ request }) => {
+          bodies.push(await request.json());
+          return HttpResponse.json({}, { status });
+        }),
+      );
+
+      await expect(signOut()).resolves.toBeUndefined();
+      expect(bodies).toEqual([{}]);
+    }
+  });
+
+  it("rejects on a 500", async () => {
+    server.use(
+      http.post("/api/auth/sign-out", () =>
+        HttpResponse.json({ message: "No" }, { status: 500 }),
+      ),
+    );
+
+    await expect(signOut()).rejects.toMatchObject({ status: 500 });
+  });
+
+  it("NET-1.4: aborts after the time limit", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    server.use(http.post("/api/auth/sign-out", () => delay("infinite")));
+    const result = signOut().catch((e: unknown) => e);
 
     await vi.advanceTimersByTimeAsync(timeLimit);
 
