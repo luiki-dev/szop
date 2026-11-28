@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import { getSession, resendLink, signIn } from "../api/auth.ts";
 import { ApiRequestError } from "../api/client.ts";
-import { flushSync } from "react-dom";
 import {
   Actions,
   Alert,

@@ -8,6 +8,8 @@ export const journey: readonly string[] = [
   "/register/sent",
   "/register/resend",
   "/login",
+  // Not a journey page, but not a page to go back to: its token is spent.
+  "/verify",
 ];
 
 // Lists when the journey is all the browser has opened (a reload, or a page

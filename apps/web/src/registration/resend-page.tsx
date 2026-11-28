@@ -1,8 +1,8 @@
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import { resendLink } from "../api/auth.ts";
-import { flushSync } from "react-dom";
 import { Actions, Field, FormCard, focusRefusal } from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";

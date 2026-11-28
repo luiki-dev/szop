@@ -116,6 +116,20 @@ describe("VerifyPage", () => {
     },
   );
 
+  it("Cancel after Send a new link skips /verify and lands on Lists", async () => {
+    stubVerify(() => HttpResponse.json({ verified: true }));
+    const user = userEvent.setup();
+    const router = renderApp("/");
+    await router.navigate("/verify");
+
+    await user.click(
+      await screen.findByRole("link", { name: "Send a new link" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    expect(router.state.location.pathname).toBe("/");
+  });
+
   it("with no token, or after a reload without it, shows Link not valid with no call", async () => {
     const seen = stubVerify(() => HttpResponse.json({ verified: true }));
     renderApp("/verify");
