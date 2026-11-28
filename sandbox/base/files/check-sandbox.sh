@@ -59,7 +59,8 @@ check "git's pager exists" bash -c 'command -v "$(git var GIT_PAGER)"'
 check "the time zone is set, as glibc and Node see it" \
   env -u TZ bash -c 'z="$(cat /etc/timezone)" && test /etc/localtime -ef "/usr/share/zoneinfo/$z" &&
     test "$(node -p "Intl.DateTimeFormat().resolvedOptions().timeZone")" = "$z"'
-check "Claude Code's nonessential traffic off" test "${CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:-}" = 1
+check "Claude Code's error reports off" test "${DISABLE_ERROR_REPORTING:-}" = 1
+check "Claude Code's feature flags on (Remote Control)" test -z "${CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:-}${CLAUDE_CODE_DISABLE_FEATURE_FLAGS:-}${DISABLE_TELEMETRY:-}"
 
 if ((${#failed[@]})); then
   echo "check-sandbox: ${#failed[@]} failed: $(IFS=';'; echo "${failed[*]}")"

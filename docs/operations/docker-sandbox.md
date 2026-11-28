@@ -242,7 +242,7 @@ COMPOSE_FILE=compose.yaml:compose.sandbox.yaml pnpm check:prodlike --keep    # t
 COMPOSE_FILE=compose.yaml:compose.sandbox.yaml pnpm db:up    # then http://localhost:8025 (Mailpit's UI)
 ```
 
-Another port for a while, such as a report's server: WSL `sbx.exe ports szop --publish 9000:9000`, PowerShell `sbx ports szop --publish 9000:9000`; `--unpublish 9000:9000` takes it away, `sbx ports szop` lists them. A service in the sandbox must listen on `0.0.0.0` for its port to reach Windows.
+Another port for a while, such as a report's server: WSL `sbx.exe port publish szop 9000:9000`, PowerShell `sbx port publish szop 9000:9000`; `sbx port unpublish szop 9000` takes it away, `sbx port ls szop` lists them. A service in the sandbox must listen on `0.0.0.0` for its port to reach Windows.
 
 ### Network approvals
 
@@ -263,7 +263,7 @@ Put each change in the right layer: `sandbox/base/` if any project needs it, `sa
 | Change | Where |
 |---|---|
 | A new tool | The layer's Dockerfile, in the build stage: a self-contained release, its version pinned and its checksum checked, as the others there. Its download hosts, if not in `balanced`, go in the layer's descriptor |
-| A port published for good | `ports` in the layer's environment file (`sandbox/<layer>/<layer>.sbxenv.yaml`). For a while only, `sbx ports` ([Ports](#ports)) needs no change |
+| A port published for good | `ports` in the layer's environment file (`sandbox/<layer>/<layer>.sbxenv.yaml`). For a while only, `sbx port publish` ([Ports](#ports)) needs no change |
 | A network host the layer needs | `network-policy@1` in the layer's descriptor (`sandbox/<layer>/<layer>.yaml`) |
 | A setting the kit already sets | Claude's settings and hooks of the base layer: `sandbox/base/files/settings-fragment.json`; a system file (`/etc/bash.bashrc`, apt's sources): the descriptor's install hook; git's configuration and the plugins: `claude-setup.sh` |
 | A new step or script | A file in `sandbox/<layer>/files/`, copied in by the layer's Dockerfile; a step that needs the token, the network or Docker in the layer's setup script (`claude-setup.sh`, `szop-setup.sh`) |
@@ -335,7 +335,7 @@ Raise the layer's `version` in its descriptor with every change. The owner's own
    `szop` starts again when VS Code connects to `szop.sbx` ([Starting and stopping](#starting-and-stopping)).
 9. **After the merge:** `git pull` on the host's checkout, then bring `szop` to the new definition in one of two ways:
    - **[Rebuild](#the-lost-sandbox-the-rebuild)**, the default.
-   - **By hand, when the change is small** (a port: `sbx ports szop --publish`; a file or a line of a script: the same edit in the sandbox, with `sudo` where it is the system's). The test sandbox has proved the definition, and the next rebuild takes it anyway. A change to the workload's version, the network policy or the lifecycle hooks always means a rebuild.
+   - **By hand, when the change is small** (a port: `sbx port publish szop`; a file or a line of a script: the same edit in the sandbox, with `sudo` where it is the system's). The test sandbox has proved the definition, and the next rebuild takes it anyway. A change to the workload's version, the network policy or the lifecycle hooks always means a rebuild.
 
 ## Updating sbx
 
@@ -361,7 +361,7 @@ Raise the layer's `version` in its descriptor with every change. The owner's own
    wsl.exe bash sandbox/host/settings.sh          # PowerShell
    ```
 
-   Then start the sandbox and run `check-sandbox` and `check-szop` in it. If the release needs a new sandbox, [rebuild](#the-lost-sandbox-the-rebuild).
+   Then start the sandbox and run `check-sandbox` and `check-szop` in it, and `sbx setup ssh` again with its `Include` line checked, as in [step 5 of the rebuild](#5-vs-code): 0.54.0 changed what it writes. If the release needs a new sandbox, [rebuild](#the-lost-sandbox-the-rebuild).
 5. **Record** the version and the date in [Last version proven](#last-version-proven), through a PR.
 6. **If it breaks:** back to the version written down, in PowerShell, then the settings script again:
 
@@ -375,6 +375,7 @@ Raise the layer's `version` in its descriptor with every change. The owner's own
 
 | `sbx` | Date | What proved it |
 |---|---|---|
+| 0.54.1 | 2026-11-28 | The update from 0.51.0 by this runbook: `settings.sh` run again, `sbx policy ls` unchanged but for the rules' IDs, `check-sandbox` and `check-szop` passed |
 | 0.51.0 | 2026-11-14 | PH-49's rebuild from this runbook: steps 2 to 5 in 7 minutes, and every check in [The checks](#6-the-checks) passed |
 
 ## Going back to WSL

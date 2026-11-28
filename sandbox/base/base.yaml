@@ -9,7 +9,7 @@ kind: mixin
 displayName: Claude Code base
 description: The generic setup for working with Claude Code in a Docker Sandbox
 sourceUrl: https://github.com/luiki-dev/szop/tree/main/sandbox/base
-version: "0.8.0"
+version: "0.9.0"
 
 args:
   gitName:
@@ -45,6 +45,9 @@ capabilities:
           - mcp.context7.com:443
           # context7's sign-in: OAuth client registration and tokens (Clerk).
           - clerk.context7.com:443
+          # claude.ai (its account, which Remote Control works through) and Claude Code's documentation.
+          - claude.ai:443
+          - code.claude.com:443
 
   - type: com.docker.sandbox/lifecycle@1
     config:
