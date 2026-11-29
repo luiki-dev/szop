@@ -29,8 +29,11 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
       return;
     }
     void queryClient.resetQueries();
-    void navigate("/");
+    await navigate("/");
     onNavigate?.();
+    // The button is gone (on a wide screen it is the menu's own): keep the
+    // focus in the page, not on the body.
+    document.querySelector("main")?.focus();
   };
   if (user) {
     return (
