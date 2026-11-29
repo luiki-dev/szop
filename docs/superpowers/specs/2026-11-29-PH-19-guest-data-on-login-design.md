@@ -147,7 +147,7 @@ Following [testing.md](../../development/testing.md), each test of a criterion n
 
 ## Documentation
 
-- [ACC](../../requirements/ACC-accounts-and-guest-mode.md), [UC](../../requirements/UC-use-cases.md) ([UC-9](../../requirements/UC-use-cases.md#uc-9-log-in-on-a-device-with-guest-data) completed) and the [index](../../requirements/functional-requirements.md): ACC-4.6 and ACC-4.7 added, ACC-4.5 to [PH-20](../../roadmap.md#ph-20-quotas-and-rate-limits) and the statuses, in this commit; the criteria ✅ as they are delivered.
+- [ACC](../../requirements/ACC-accounts-and-guest-mode.md), [UC](../../requirements/UC-use-cases.md) ([UC-9](../../requirements/UC-use-cases.md#uc-9-log-in-on-a-device-with-guest-data) completed) and the [index](../../requirements/functional-requirements.md): ACC-4.6, ACC-4.7 and ACC-4.8 added, ACC-4.5 to [PH-20](../../roadmap.md#ph-20-quotas-and-rate-limits) and the statuses, in this commit; the criteria ✅ as they are delivered.
 - [`architecture.md`](../../architecture/architecture.md): "Data model highlights" gets `sessions.guest_user_id` and the full-path matching rule; "Anonymous guests" loses the unsettled note of [OP-038](https://github.com/luiki-dev/szop/issues/97) and describes the import as built; a section on the import routes and the copy.
 - [`threat-model.md`](../../architecture/threat-model.md): the import routes as an entry point, guarded by the session's own `guest_user_id`, never an ID from the request.
 - [`stack-overview.md`](../../architecture/stack-overview.md): copying rows between workspaces with remapped references, and the row lock that serializes two tabs.

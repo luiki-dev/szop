@@ -352,7 +352,7 @@ What is built in which order, and how far along it is. Each **phase** is one sup
 | [PH-18a Sending email](#ph-18a-sending-email) | ✅ Done | [Spec](superpowers/specs/2026-11-16-PH-18a-sending-email-design.md) | [Plan](superpowers/plans/2026-11-18-PH-18a-sending-email.md) | [#457](https://github.com/luiki-dev/szop/pull/457) | [#446](https://github.com/luiki-dev/szop/issues/446) |
 | [PH-18b Registration](#ph-18b-registration) | ✅ Done | [Spec](superpowers/specs/2026-11-20-PH-18b-registration-design.md) | [Plan](superpowers/plans/2026-11-20-PH-18b-registration.md) | [#464](https://github.com/luiki-dev/szop/pull/464) | [#447](https://github.com/luiki-dev/szop/issues/447) |
 | [PH-18c Login and logout](#ph-18c-login-and-logout) | ✅ Done | [Spec](superpowers/specs/2026-11-28-PH-18c-login-and-logout-design.md) | [Plan](superpowers/plans/2026-11-28-PH-18c-login-and-logout.md) | [#474](https://github.com/luiki-dev/szop/pull/474) | [#458](https://github.com/luiki-dev/szop/issues/458) |
-| [PH-19 Guest data on login](#ph-19-guest-data-on-login) | 🚧 In progress | — | — | — | [#48](https://github.com/luiki-dev/szop/issues/48) |
+| [PH-19 Guest data on login](#ph-19-guest-data-on-login) | 🚧 In progress | [Spec](superpowers/specs/2026-11-29-PH-19-guest-data-on-login-design.md) | — | — | [#48](https://github.com/luiki-dev/szop/issues/48) |
 | [PH-39 Redis in the stack](#ph-39-redis-in-the-stack) | ⬜ Not started | — | — | — | [#235](https://github.com/luiki-dev/szop/issues/235) |
 | [PH-20 Quotas and rate limits](#ph-20-quotas-and-rate-limits) | ⬜ Not started | — | — | — | [#49](https://github.com/luiki-dev/szop/issues/49) |
 | [PH-21 Shop in a store](#ph-21-shop-in-a-store) | ⬜ Not started | — | — | — | [#50](https://github.com/luiki-dev/szop/issues/50) |
@@ -571,7 +571,7 @@ What is built in which order, and how far along it is. Each **phase** is one sup
 ### PH-19 Guest data on login
 
 - **Goal:** logging into an existing account from a browser that holds guest data offers to import the guest's lists or to discard them. Imported items find the account's categories by name.
-- **Delivers:** [ACC-4](requirements/ACC-accounts-and-guest-mode.md#acc-4) (part: lists; [PH-28](#ph-28-templates) adds templates); completes [UC-9](requirements/UC-use-cases.md#uc-9-log-in-on-a-device-with-guest-data).
+- **Delivers:** [ACC-4](requirements/ACC-accounts-and-guest-mode.md#acc-4) (part: lists, without ACC-4.5; [PH-28](#ph-28-templates) adds templates, [PH-20](#ph-20-quotas-and-rate-limits) ACC-4.5) ([ADR 0083](decisions/0083-guest-data-on-login-phase-details.md)); completes [UC-9](requirements/UC-use-cases.md#uc-9-log-in-on-a-device-with-guest-data).
 - **Depends on:** —
 - **Owner steps:** none.
 - **Expected path:** full.
@@ -589,7 +589,7 @@ What is built in which order, and how far along it is. Each **phase** is one sup
 ### PH-20 Quotas and rate limits
 
 - **Goal:** a workspace cannot outgrow its quotas, and a script cannot flood the API, guest creation, registration or login. A user who hits a limit is told which one and what to do about it.
-- **Delivers:** [LIM-1](requirements/LIM-limits.md#lim-1) (part: lists and items), [LIM-3](requirements/LIM-limits.md#lim-3), [LIM-4](requirements/LIM-limits.md#lim-4) (part: everything except password reset); `@fastify/rate-limit`; both limiters counting in Redis, so a limit holds across tasks, with a test across two instances ([ADR 0036](decisions/0036-scalability-and-isolation.md), decision 8). Later phases add their own quotas and limits.
+- **Delivers:** [LIM-1](requirements/LIM-limits.md#lim-1) (part: lists and items), [LIM-3](requirements/LIM-limits.md#lim-3), [LIM-4](requirements/LIM-limits.md#lim-4) (part: everything except password reset), [ACC-4](requirements/ACC-accounts-and-guest-mode.md#acc-4) (part: ACC-4.5, the import over a quota, from [PH-19](#ph-19-guest-data-on-login)); `@fastify/rate-limit`; both limiters counting in Redis, so a limit holds across tasks, with a test across two instances ([ADR 0036](decisions/0036-scalability-and-isolation.md), decision 8). Later phases add their own quotas and limits.
 - **Depends on:** PH-39: Redis.
 - **Owner steps:** none.
 - **Expected path:** full.
