@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
@@ -40,12 +40,17 @@ export function LoginPage() {
   const [view, setView] = useState<"form" | "unverified">("form");
   const [failed, setFailed] = useState<string>();
   const [sending, setSending] = useState(false);
+  const notice = useRef<HTMLParagraphElement>(null);
 
   const session = useQuery({
     queryKey: ["session"],
     queryFn: getSession,
     retry: false,
   });
+  // The form is gone when this shows: move focus to its reason.
+  useEffect(() => {
+    if (view === "unverified") notice.current?.focus();
+  }, [view]);
   // An account's session: nothing to log in to.
   if (session.data && !session.data.user.isAnonymous) {
     return <Navigate to="/" replace />;
@@ -123,7 +128,11 @@ export function LoginPage() {
   if (view === "unverified") {
     return (
       <Card>
-        <p>
+        <p
+          ref={notice}
+          tabIndex={-1}
+          className="rounded-surface bg-warning px-3 py-2.5 text-[13px] leading-snug text-warning-foreground"
+        >
           Confirm your address first. Open the link we sent to{" "}
           <b className="break-all">{email.trim()}</b>.
         </p>
