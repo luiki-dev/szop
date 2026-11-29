@@ -1,16 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { expectAccessible } from "../support/accessibility.ts";
+import { guestList } from "../support/list.ts";
 import { register } from "../support/registration.ts";
 import { expect, test } from "../support/test.ts";
-type Page = import("@playwright/test").Page;
-
-async function guestList(page: Page) {
-  await page.goto("/lists/new");
-  const name = page.getByRole("textbox", { name: "List name" });
-  await name.fill("Weekend groceries");
-  await name.press("Enter");
-  await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
-}
 
 test("ACC-2.1 ACC-2.7: a guest with a list registers, opens the link and sees that list as the account's", async ({
   page,

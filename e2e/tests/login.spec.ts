@@ -1,17 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { expectAccessible } from "../support/accessibility.ts";
+import { guestList } from "../support/list.ts";
+import { emailCount } from "../support/mailpit.ts";
 import { openMenu } from "../support/menu.ts";
 import { password, register } from "../support/registration.ts";
-import { expect, test } from "../support/test.ts";
+import { expect, guardContext, test } from "../support/test.ts";
 type Page = import("@playwright/test").Page;
-
-async function createList(page: Page) {
-  await page.goto("/lists/new");
-  const name = page.getByRole("textbox", { name: "List name" });
-  await name.fill("Weekend groceries");
-  await name.press("Enter");
-  await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
-}
 
 async function logIn(page: Page, email: string, secret: string) {
   await page.goto("/login");
@@ -22,7 +16,7 @@ async function logIn(page: Page, email: string, secret: string) {
 
 // A verified account with a list, signed in in this page's context.
 async function verifiedWithList(page: Page, email: string, secret: string) {
-  await createList(page);
+  await guestList(page);
   await page.goto(await register(page, email, secret));
   await expect(page).toHaveURL("/");
   await expect(page.getByText("Weekend groceries")).toBeVisible();
@@ -58,18 +52,13 @@ test("ACC-2.8: a second browser context logs in and sees the same lists", async 
   await verifiedWithList(page, email, secret);
 
   const second = await browser.newContext(testInfo.project.use);
+  const check = await guardContext(second, []);
   try {
-    // Its own client address for the sign-in rate limit, as support/test.ts does.
-    const octets = Array.from({ length: 3 }, () =>
-      Math.floor(Math.random() * 256),
-    );
-    await second.setExtraHTTPHeaders({
-      "X-Forwarded-For": `10.${octets.join(".")}`,
-    });
     const other = await second.newPage();
     await logIn(other, email, secret);
     await expect(other).toHaveURL("/");
     await expect(other.getByText("Weekend groceries")).toBeVisible();
+    await check();
   } finally {
     await second.close();
   }
@@ -92,15 +81,7 @@ test("ACC-3.11: an unverified account's right password shows Confirm your addres
   await expect(page.getByText("Confirm your address first.")).toBeVisible();
   await page.getByRole("button", { name: "Send the link again" }).click();
   await expect(page).toHaveURL(/\/register\/sent$/);
-  await expect
-    .poll(async () => {
-      const response = await fetch(
-        `http://localhost:8025/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
-      );
-      return ((await response.json()) as { messages: unknown[] }).messages
-        .length;
-    })
-    .toBe(2);
+  await expect.poll(() => emailCount(email)).toBe(2);
 });
 
 test("NFR-2.1: /login's states and /verify's failed state pass axe", async ({

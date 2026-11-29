@@ -52,3 +52,12 @@ export async function openKeyboard(page: Page) {
     document.activeElement?.scrollIntoView({ block: "nearest" });
   });
 }
+
+// A guest's list, named "Weekend groceries", opened on its page.
+export async function guestList(page: Page) {
+  await page.goto("/lists/new");
+  const name = page.getByRole("textbox", { name: "List name" });
+  await name.fill("Weekend groceries");
+  await name.press("Enter");
+  await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
+}

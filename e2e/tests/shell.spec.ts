@@ -291,16 +291,19 @@ test("APP-3.1: a toast is centered on the content column, on a phone and a deskt
     await page.getByRole("button", { name: "Log out" }).click();
     const toast = page.locator('[role="alertdialog"][data-type="error"]');
     await expect(toast).toBeVisible();
-    // The toast slides in: wait for it to settle.
-    await page.waitForTimeout(1000);
-    const box = (await toast.boundingBox()) ?? { x: 0, width: 0 };
-    const main = (await page.locator("main").boundingBox()) ?? {
-      x: 0,
-      width: 0,
-    };
-    expect(
-      Math.abs(box.x + box.width / 2 - (main.x + main.width / 2)),
-      `${String(size.width)}: centered on main`,
-    ).toBeLessThanOrEqual(2);
+    // The toast slides in: poll until it is centered.
+    await expect
+      .poll(
+        async () => {
+          const box = await toast.boundingBox();
+          const main = await page.locator("main").boundingBox();
+          expect(box).not.toBeNull();
+          expect(main).not.toBeNull();
+          if (!box || !main) return Infinity;
+          return Math.abs(box.x + box.width / 2 - (main.x + main.width / 2));
+        },
+        { message: `${String(size.width)}: centered on main` },
+      )
+      .toBeLessThanOrEqual(2);
   }
 });
