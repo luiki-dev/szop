@@ -1,7 +1,7 @@
-# Used only in a Docker Sandbox (PH-49, ADR 0076): `sbx ports` reaches a port
+# Used only in a Docker Sandbox (PH-49, ADR 0076): `sbx port` reaches a port
 # published on every interface, not on 127.0.0.1, so the production-like
 # environment's nginx and Mailpit's UI are published on 0.0.0.0 here. The
-# sandbox's VM is reachable only through `sbx ports`. compose.yaml stays as it
+# sandbox's VM is reachable only through `sbx port`. compose.yaml stays as it
 # is.
 #   COMPOSE_FILE=compose.yaml:compose.sandbox.yaml pnpm check:prodlike --keep
 #   COMPOSE_FILE=compose.yaml:compose.sandbox.yaml pnpm db:up
