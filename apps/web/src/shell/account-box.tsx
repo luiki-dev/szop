@@ -80,6 +80,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
           className={cn(
             // Stryker disable next-line StringLiteral: jsdom applies no CSS
             "inline-flex min-h-12 items-center text-sm font-semibold underline",
+            // Stryker disable next-line StringLiteral: jsdom applies no CSS; aria-current carries the behaviour
             current("/register") ? "text-accent-foreground" : "text-link",
           )}
         >
