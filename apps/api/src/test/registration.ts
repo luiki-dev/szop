@@ -72,6 +72,11 @@ export async function verifiedAccount(
   return account;
 }
 
+// A counter, not a random number, so two calls in one test never share an IP
+// (Better Auth allows 3 sign-ins in 10 seconds per IP). Its own range, apart
+// from the sign-up helpers' random addresses.
+let signInIp = 0;
+
 // POST /api/auth/sign-in/email, on its own IP unless one is given.
 export function signInRequest(
   app: FastifyInstance,
@@ -83,7 +88,8 @@ export function signInRequest(
     url: "/api/auth/sign-in/email",
     headers: {
       ...sameOrigin,
-      "x-forwarded-for": options.ip ?? `203.0.113.${String(randomInt(1, 255))}`,
+      "x-forwarded-for":
+        options.ip ?? `192.0.2.${String((signInIp++ % 254) + 1)}`,
       ...(options.cookie ? { cookie: options.cookie } : {}),
     },
     payload: body,

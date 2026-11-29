@@ -232,7 +232,7 @@ describe("sign-in and sign-out", () => {
     expect(await names(second)).toEqual(await names(first));
   });
 
-  it("Better Auth 1.7.25's anonymous plugin: a sign-in with a cookie whose session row is gone answers 200 but clears the session cookie", async () => {
+  it("Review Focus 1: Better Auth 1.7.25's anonymous plugin: a sign-in with a cookie whose session row is gone answers 200 but clears the session cookie", async () => {
     start();
     const account = await verifiedAccount(app, fake);
     const stale = await signIn(app);
@@ -249,7 +249,7 @@ describe("sign-in and sign-out", () => {
     ).toBe(false);
   });
 
-  it("a get-session first clears a dead cookie, so the sign-in after it answers 200 with the account's cookie", async () => {
+  it("Review Focus 1: a get-session first clears a dead cookie, so the sign-in after it answers 200 with the account's cookie", async () => {
     start();
     const account = await verifiedAccount(app, fake);
     const stale = await signIn(app);

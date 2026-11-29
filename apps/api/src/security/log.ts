@@ -62,7 +62,8 @@ function withoutParams(
   const cause = withoutParams(error.cause, seen, suffixes);
   if (error instanceof DrizzleQueryError) {
     const [head = ""] = error.message.split("\nparams:");
-    suffixes.push(error.message.slice(head.length));
+    const suffix = error.message.slice(head.length);
+    if (suffix !== "") suffixes.push(suffix);
     const copy = new Error(head, { cause });
     copy.name = error.name;
     const frames = error.stack?.indexOf("\n    at ") ?? -1;
@@ -75,6 +76,8 @@ function withoutParams(
   if (cause === error.cause) return error;
   return Object.create(Object.getPrototypeOf(error) as object | null, {
     ...Object.getOwnPropertyDescriptors(error),
+    // On Node 24 `stack` is an accessor that would not survive the copy.
+    stack: { value: error.stack, writable: true, configurable: true },
     cause: { value: cause, writable: true, configurable: true },
   });
 }
@@ -85,9 +88,20 @@ export function errorSerializer(error: unknown): pino.SerializedError {
     withoutParams(error, new Set(), suffixes) as Error,
   );
   if (suffixes.length === 0) return serialized;
-  let text = JSON.stringify(serialized);
-  for (const suffix of suffixes) {
-    text = text.replaceAll(JSON.stringify(suffix).slice(1, -1), "");
+  const strip = (text: string) =>
+    suffixes.reduce((rest, suffix) => rest.replaceAll(suffix, ""), text);
+  try {
+    let text = JSON.stringify(serialized);
+    for (const suffix of suffixes) {
+      text = text.replaceAll(JSON.stringify(suffix).slice(1, -1), "");
+    }
+    return JSON.parse(text) as pino.SerializedError;
+  } catch {
+    // A cycle or a BigInt in a property: keep what a reader needs, never throw.
+    return {
+      type: serialized.type,
+      message: strip(serialized.message),
+      stack: strip(serialized.stack),
+    };
   }
-  return JSON.parse(text) as pino.SerializedError;
 }

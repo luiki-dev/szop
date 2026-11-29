@@ -116,6 +116,7 @@ describe("SEC-04: errorSerializer", () => {
     const out = errorSerializer(outer);
 
     expect(out.message).toMatch(/^request failed: middle: Failed query: /);
+    expect(out.stack).toMatch(/^Error: request failed/);
     expect(JSON.stringify(out)).not.toContain("tok-123");
   });
 
@@ -125,6 +126,36 @@ describe("SEC-04: errorSerializer", () => {
 
     expect(errorSerializer(loop).message).toMatch(/^loop/);
   });
+
+  it("drops the parameters from a query error that is its own cause", () => {
+    const d = failed();
+    d.cause = d;
+
+    const out = errorSerializer(d);
+
+    expect(JSON.stringify(out)).not.toContain("tok-123");
+  });
+
+  it("does not throw when the serialized error cannot be stringified, and still hides the parameters", () => {
+    const outer = new Error("request failed", { cause: failed() });
+    Object.assign(outer, { big: 1n });
+
+    const out = errorSerializer(outer);
+
+    expect(out.message).toMatch(/^request failed: Failed query: /);
+    expect(out.type).toBe("Error");
+    expect(out.stack).toMatch(/^Error: request failed/);
+    expect(JSON.stringify(out)).not.toContain("tok-123");
+  });
+
+  it.each([["a string"], [undefined]])(
+    "passes %j through as pino does",
+    (value) => {
+      expect(errorSerializer(value)).toEqual(
+        pino.stdSerializers.err(value as Error),
+      );
+    },
+  );
 
   it("serializes a plain error as pino does", () => {
     const error = new Error("x");
@@ -142,13 +173,13 @@ describe("SEC-04: the error log", () => {
   });
 
   it("SEC-04: a failing session query leaves no token in the log", async () => {
-    const guest = await signIn(
-      buildApp({
-        config: testConfig(),
-        db: database.db,
-        catalog: testCatalog,
-      }),
-    );
+    const signInApp = buildApp({
+      config: testConfig(),
+      db: database.db,
+      catalog: testCatalog,
+    });
+    const guest = await signIn(signInApp);
+    await signInApp.close();
     const token = decodeURIComponent(guest.split("=")[1] ?? "").split(".")[0];
     expect(token).toBeTruthy();
     const dead = createDatabase(
