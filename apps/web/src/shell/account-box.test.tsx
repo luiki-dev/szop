@@ -225,6 +225,37 @@ describe("PH-18c: Log out", () => {
     expect(screen.getByRole("button", { name: "Log out" })).toBeDisabled();
   });
 
+  it("#475: Log out works again after logging in again, the box still mounted", async () => {
+    let loggedIn = true;
+    server.use(
+      http.get("/api/auth/get-session", () =>
+        HttpResponse.json({
+          user: {
+            name: "Ania",
+            email: "ania@example.com",
+            isAnonymous: !loggedIn,
+          },
+        }),
+      ),
+      http.post("/api/auth/sign-out", () => {
+        loggedIn = false;
+        return HttpResponse.json({});
+      }),
+    );
+    const queryClient = renderBox();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Log out" }),
+    );
+    await screen.findByRole("link", { name: "Log in" });
+    loggedIn = true;
+    await queryClient.resetQueries();
+
+    expect(
+      await screen.findByRole("button", { name: "Log out" }),
+    ).toBeEnabled();
+  });
+
   it("changes nothing and toasts when sign-out fails", async () => {
     signOutAnswers(500);
     const { reset, onNavigate } = renderLoggedIn();

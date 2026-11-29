@@ -35,6 +35,8 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
     // focus in the page, not on the body.
     // Stryker disable next-line OptionalChaining: the shell always renders main
     document.querySelector("main")?.focus();
+    // On a wide screen the box stays mounted for the next login (#475).
+    setLeaving(false);
   };
   if (user) {
     return (
