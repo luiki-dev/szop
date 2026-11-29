@@ -123,7 +123,10 @@ describe("LoginPage", () => {
     await fill(user);
     await user.click(submit());
 
-    expect(await screen.findByText(/Confirm your address first/)).toBeVisible();
+    const banner = await screen.findByText(/Confirm your address first/);
+    expect(banner).toBeVisible();
+    expect(banner).toHaveFocus();
+    expect(banner).toHaveClass("bg-warning", "text-warning-foreground");
     expect(screen.getByText("ania@example.com")).toBeVisible();
     expect(screen.queryByLabelText("Email")).toBeNull();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
@@ -178,7 +181,16 @@ describe("LoginPage", () => {
   });
 
   it("a timeout says it could not reach the server", async () => {
-    server.use(http.post("/api/auth/sign-in/email", () => delay("infinite")));
+    let reached = () => {};
+    const posting = new Promise<void>((resolve) => {
+      reached = resolve;
+    });
+    server.use(
+      http.post("/api/auth/sign-in/email", () => {
+        reached();
+        return delay("infinite");
+      }),
+    );
     const user = userEvent.setup({ delay: null });
     renderApp("/login");
     await fill(user);
@@ -188,6 +200,9 @@ describe("LoginPage", () => {
     try {
       // Not awaited: Testing Library's own wait uses the faked setTimeout.
       void user.click(submit());
+      // get-session has answered and the POST hangs: the deadline that fires
+      // is the POST's.
+      await posting;
       await vi.advanceTimersByTimeAsync(timeLimit);
     } finally {
       vi.useRealTimers();
@@ -306,6 +321,20 @@ describe("LoginPage", () => {
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
 
     expect(router.state.location.pathname).toBe("/catalog");
+  });
+
+  it("Cancel from a list page comes back to it with its search", async () => {
+    const user = userEvent.setup();
+    const router = renderApp("/lists/x?foo=1");
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/lists/x");
+    });
+    await router.navigate("/login");
+
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    expect(router.state.location.pathname).toBe("/lists/x");
+    expect(router.state.location.search).toBe("?foo=1");
   });
 
   it("Cancel on /login?confirmed, opened directly, goes to Lists", async () => {

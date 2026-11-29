@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
+import { buttonVariants } from "@/components/ui/button.tsx";
 import { ListsPage } from "../lists/lists-page.tsx";
 import { server } from "../test/server.ts";
 import { AccountBox } from "./account-box.tsx";
@@ -132,6 +133,7 @@ describe("PH-18c: Log out", () => {
           <Toasts />
           <AccountBox onNavigate={onNavigate} />
           <Where />
+          <main tabIndex={-1} />
           <Routes>
             <Route path="/" element={<ListsPage />} />
           </Routes>
@@ -158,6 +160,7 @@ describe("PH-18c: Log out", () => {
       });
       expect(calls).toHaveBeenCalledOnce();
       expect(reset).toHaveBeenCalled();
+      expect(screen.getByRole("main")).toHaveFocus();
       expect(onNavigate).toHaveBeenCalled();
       expect(screen.queryByText("Cached list")).not.toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -224,7 +227,12 @@ describe("OP-151: the page's own entry", () => {
       const entry = await screen.findByRole("link", { name });
 
       expect(entry).toHaveAttribute("aria-current", "page");
-      expect(entry.className).not.toContain("hover:bg-primary");
+      // The hover classes the default button carries.
+      const pressable = buttonVariants()
+        .split(" ")
+        .filter((name) => name.startsWith("hover:"));
+      expect(pressable).not.toEqual([]);
+      for (const name of pressable) expect(entry.className).not.toContain(name);
     },
   );
 });

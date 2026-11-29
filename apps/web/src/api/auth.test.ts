@@ -191,8 +191,20 @@ describe("signIn", () => {
 
   it("NET-1.4: aborts after the time limit", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    server.use(http.post("/api/auth/sign-in/email", () => delay("infinite")));
+    // Advance only once get-session has answered and the POST hangs, so
+    // the deadline that fires is the POST's.
+    let reached = () => {};
+    const posting = new Promise<void>((resolve) => {
+      reached = resolve;
+    });
+    server.use(
+      http.post("/api/auth/sign-in/email", () => {
+        reached();
+        return delay("infinite");
+      }),
+    );
     const result = signIn("a@b.co", "pw").catch((e: unknown) => e);
+    await posting;
 
     await vi.advanceTimersByTimeAsync(timeLimit);
 
