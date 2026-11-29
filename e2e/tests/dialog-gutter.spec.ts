@@ -1,4 +1,5 @@
 import { listWith } from "../support/list.ts";
+import { redLevel } from "../support/pixel.ts";
 import { expect, test } from "../support/test.ts";
 
 // Headless Chromium hides scrollbars by default, which hides #424 too: the
@@ -20,21 +21,9 @@ test("#424: a dialog's backdrop dims the whole window, the scrollbar's gutter to
   // like the one 40 px in. Polled: the backdrop fades in. A tint rounds off by
   // a level or two; the bug is about 20.
   const width = await page.evaluate(() => window.innerWidth);
-  const level = async (x: number) => {
-    const png = await page.screenshot({
-      clip: { x, y: 100, width: 1, height: 1 },
-    });
-    return page.evaluate(async (base64) => {
-      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-      const bitmap = await createImageBitmap(new Blob([bytes]));
-      const context = new OffscreenCanvas(1, 1).getContext("2d");
-      context?.drawImage(bitmap, 0, 0);
-      return context?.getImageData(0, 0, 1, 1).data[0] ?? 0;
-    }, png.toString("base64"));
-  };
   await expect(async () => {
-    const gutter = await level(width - 1);
-    const dimmed = await level(width - 40);
+    const gutter = await redLevel(page, width - 1, 100);
+    const dimmed = await redLevel(page, width - 40, 100);
     expect(Math.abs(gutter - dimmed)).toBeLessThanOrEqual(2);
   }).toPass();
 });
@@ -74,4 +63,22 @@ test("#476: closing the menu takes the tint off the window at once", async ({
   expect(seen).toBe("fading, clear");
   await expect(backdrop).toHaveCount(0);
   expect(await state()).toBe("gone, clear");
+});
+
+test("#476: the open menu dims a short page evenly, below its content too", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto("/");
+  await expect(page.getByText("Create your first list")).toBeVisible();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(page.locator('[data-slot="sheet-overlay"]')).toBeVisible();
+
+  // Right of the menu: 100 px down, beside the title, and 800 px down, below
+  // the empty state. Polled: the backdrop fades in. The bug is about 40 levels.
+  await expect(async () => {
+    const high = await redLevel(page, 380, 100);
+    const low = await redLevel(page, 380, 800);
+    expect(Math.abs(high - low)).toBeLessThanOrEqual(2);
+  }).toPass();
 });
