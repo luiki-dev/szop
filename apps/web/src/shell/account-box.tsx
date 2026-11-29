@@ -40,7 +40,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
     return (
       <div className="flex flex-col gap-1.5 rounded-surface bg-muted p-2.5">
         <span className="text-sm font-bold break-words">{user.name}</span>
-        <span className="text-xs break-all text-muted-foreground">
+        <span className="text-xs wrap-anywhere text-muted-foreground">
           {user.email}
         </span>
         <Button

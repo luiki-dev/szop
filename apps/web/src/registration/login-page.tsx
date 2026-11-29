@@ -140,7 +140,7 @@ export function LoginPage() {
           className="rounded-surface bg-warning px-3 py-2.5 text-[13px] leading-snug text-warning-foreground"
         >
           Confirm your address first. Open the link we sent to{" "}
-          <b className="break-all">{email.trim()}</b>.
+          <b className="wrap-anywhere">{email.trim()}</b>.
         </p>
         {failed && <Alert>{failed}</Alert>}
         <Button

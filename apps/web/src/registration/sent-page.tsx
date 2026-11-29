@@ -35,7 +35,7 @@ export function SentPage() {
         <p className="text-center">
           We sent a link to
           <br />
-          <b className="break-all">{address}</b>.
+          <b className="wrap-anywhere">{address}</b>.
           <br />
           Open it to confirm your address.
         </p>
