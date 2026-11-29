@@ -154,6 +154,19 @@ describe("signIn", () => {
     },
   );
 
+  it.each([
+    [403, "INVALID_ORIGIN"],
+    [400, "EMAIL_NOT_VERIFIED"],
+  ])("a %i with code %s throws, naming the request", async (status, code) => {
+    answer(status, { code });
+    const error = await signIn("a@b.co", "pw").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiRequestError);
+    expect(error).toMatchObject({
+      status,
+      message: `POST /api/auth/sign-in/email answered ${String(status)}`,
+    });
+  });
+
   it("asks get-session first, so a dead cookie is cleared, and posts after it answers", async () => {
     const calls: string[] = [];
     server.use(
@@ -242,6 +255,19 @@ describe("signOut", () => {
     await expect(signOut()).rejects.toMatchObject({ status: 500 });
   });
 
+  it("names the request when the body has no message", async () => {
+    server.use(
+      http.post(
+        "/api/auth/sign-out",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+
+    await expect(signOut()).rejects.toMatchObject({
+      message: "POST /api/auth/sign-out answered 500",
+    });
+  });
+
   it("NET-1.4: aborts after the time limit", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     server.use(http.post("/api/auth/sign-out", () => delay("infinite")));
@@ -282,6 +308,11 @@ describe("verifyEmail", () => {
     ["an unreadable 200", () => HttpResponse.text("<html>")],
   ])("%s is failed", async (_, response) => {
     answer(response);
+    expect(await verifyEmail("abc")).toBe("failed");
+  });
+
+  it("a 5xx whose body says verified is still failed", async () => {
+    answer(() => HttpResponse.json({ verified: true }, { status: 500 }));
     expect(await verifyEmail("abc")).toBe("failed");
   });
 

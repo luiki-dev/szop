@@ -167,6 +167,37 @@ describe("PH-18c: Log out", () => {
     },
   );
 
+  it("ACC-3.1: Log out from a nested route lands on Lists, and with no onNavigate still focuses the page", async () => {
+    server.use(
+      account(),
+      http.post("/api/auth/sign-out", () => HttpResponse.json({})),
+      http.get("/api/lists", () => HttpResponse.json({ lists: [] })),
+    );
+    const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/lists/1"]}>
+          <Where />
+          <main tabIndex={-1} />
+          <Routes>
+            <Route path="/lists/:id" element={<AccountBox />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Log out" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("where")).toHaveTextContent(/^\/$/);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("main")).toHaveFocus();
+    });
+  });
+
   it("shows Log out under the name and email", async () => {
     signOutAnswers(200);
     renderLoggedIn();

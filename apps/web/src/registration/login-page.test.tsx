@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { createMemoryRouter } from "react-router";
@@ -126,6 +126,10 @@ describe("LoginPage", () => {
     const banner = await screen.findByText(/Confirm your address first/);
     expect(banner).toBeVisible();
     expect(banner).toHaveFocus();
+    expect(banner).toHaveAttribute("tabindex", "-1");
+    expect(banner.textContent).toBe(
+      "Confirm your address first. Open the link we sent to ania@example.com.",
+    );
     expect(banner).toHaveClass("bg-warning", "text-warning-foreground");
     expect(screen.getByText("ania@example.com")).toBeVisible();
     expect(screen.queryByLabelText("Email")).toBeNull();
@@ -175,7 +179,9 @@ describe("LoginPage", () => {
     await fill(user);
     await user.click(submit());
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(message);
+    expect(alert).toHaveFocus();
     expect(screen.getByLabelText("Email")).toHaveValue("ania@example.com");
     expect(screen.getByLabelText("Password")).toHaveValue(password);
   });
@@ -208,9 +214,11 @@ describe("LoginPage", () => {
       vi.useRealTimers();
     }
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
       "Couldn't log in. Check your connection and try again.",
     );
+    expect(alert).toHaveFocus();
   });
 
   it("ACC-2.11: /login?confirmed keeps the notice and fills the email from the saved address", async () => {
@@ -283,17 +291,181 @@ describe("LoginPage", () => {
     expect(await screen.findByLabelText("Email")).toBeVisible();
   });
 
+  // The email input drops surrounding spaces as the user types, so only an
+  // address kept with them (the saved one) reaches the form untrimmed.
   it("sends the address trimmed", async () => {
     const user = userEvent.setup();
     const bodies = captureSignIn();
-    renderApp("/login");
+    saveRegisteredAddress("  Ada@Example.com  ");
+    renderApp("/login?confirmed");
+    await user.type(await screen.findByLabelText("Password"), password);
 
-    await fill(user, " Ada@Example.com ");
     await user.click(submit());
 
     await waitFor(() => {
       expect(bodies).toEqual([{ email: "Ada@Example.com", password }]);
     });
+  });
+
+  it("ACC-3.11: shows, sends again and saves the address trimmed", async () => {
+    const user = userEvent.setup();
+    captureSignIn(403, { code: "EMAIL_NOT_VERIFIED", message: "x" });
+    const resent: unknown[] = [];
+    server.use(
+      http.post("/api/registration/resend", async ({ request }) => {
+        resent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    saveRegisteredAddress("  ada@example.com  ");
+    const router = renderApp("/login?confirmed");
+    await user.type(await screen.findByLabelText("Password"), password);
+    await user.click(submit());
+
+    const banner = await screen.findByText(/Confirm your address first/);
+    expect(banner.querySelector("b")?.textContent).toBe("ada@example.com");
+    await user.click(
+      screen.getByRole("button", { name: "Send the link again" }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/register/sent");
+    });
+    expect(resent).toEqual([{ email: "ada@example.com" }]);
+    expect(registeredAddress()).toBe("ada@example.com");
+  });
+
+  it("shows an email error on leaving the field, and takes it away once the value is valid", async () => {
+    const user = userEvent.setup();
+    renderApp("/login");
+    const email = await screen.findByLabelText("Email");
+
+    await user.type(email, "an");
+    expect(screen.queryByText("Enter a valid email address.")).toBeNull();
+    await user.tab();
+    expect(screen.getByText("Enter a valid email address.")).toBeVisible();
+    await user.type(email, "ia@example.com");
+
+    expect(screen.queryByText("Enter a valid email address.")).toBeNull();
+  });
+
+  it("shows a password error on leaving the field, and takes it away once the value is valid", async () => {
+    const user = userEvent.setup();
+    renderApp("/login");
+    const field = await screen.findByLabelText("Password");
+
+    await user.type(field, "x");
+    await user.clear(field);
+    expect(screen.queryByText("Enter your password.")).toBeNull();
+    await user.tab();
+    expect(screen.getByText("Enter your password.")).toBeVisible();
+    await user.type(field, "x");
+
+    expect(screen.queryByText("Enter your password.")).toBeNull();
+  });
+
+  it.each([
+    [
+      "an invalid email and a password",
+      "ania",
+      password,
+      "Enter a valid email address.",
+    ],
+    [
+      "an email and no password",
+      "ania@example.com",
+      "",
+      "Enter your password.",
+    ],
+  ])("%s makes no call and says why", async (_, email, secret, message) => {
+    const user = userEvent.setup();
+    const bodies = captureSignIn();
+    renderApp("/login");
+    await user.type(await screen.findByLabelText("Email"), email);
+    if (secret) await user.type(screen.getByLabelText("Password"), secret);
+
+    await user.click(submit());
+
+    expect(screen.getByText(message)).toBeVisible();
+    expect(bodies).toEqual([]);
+  });
+
+  it("disables Log in while the request is pending, and takes the old failure away", async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    server.use(
+      http.post("/api/auth/sign-in/email", () =>
+        ++calls === 1
+          ? HttpResponse.json({ message: "x" }, { status: 500 })
+          : delay("infinite"),
+      ),
+    );
+    renderApp("/login");
+    await fill(user);
+    await user.click(submit());
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(submit()).toBeEnabled();
+
+    await user.click(submit());
+
+    await waitFor(() => {
+      expect(submit()).toBeDisabled();
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("ACC-3.11: disables Send the link again while pending, clears the old failure, and enables it after a failure", async () => {
+    const user = userEvent.setup();
+    captureSignIn(403, { code: "EMAIL_NOT_VERIFIED", message: "x" });
+    let calls = 0;
+    let release = () => {};
+    server.use(
+      http.post("/api/registration/resend", () => {
+        if (++calls === 1) return HttpResponse.json({}, { status: 429 });
+        return new Promise<Response>((resolve) => {
+          release = () => {
+            resolve(HttpResponse.json({}, { status: 429 }));
+          };
+        });
+      }),
+    );
+    renderApp("/login");
+    await fill(user);
+    await user.click(submit());
+    const again = await screen.findByRole("button", {
+      name: "Send the link again",
+    });
+    await user.click(again);
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(again).toBeEnabled();
+
+    await user.click(again);
+
+    await waitFor(() => {
+      expect(again).toBeDisabled();
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    release();
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(again).toBeEnabled();
+  });
+
+  it("stops the browser's own form submission", async () => {
+    renderApp("/login");
+    const form = (await screen.findByLabelText("Email")).closest("form");
+
+    // dispatchEvent answers false when a listener called preventDefault.
+    expect(fireEvent.submit(form as HTMLFormElement)).toBe(false);
+  });
+
+  it("offers an account's creation after a space", async () => {
+    renderApp("/login");
+
+    const link = await screen.findByRole("link", { name: "Create account" });
+
+    expect(link.parentElement?.textContent).toBe(
+      "No account yet? Create account",
+    );
   });
 
   it("checks the fields and makes no call", async () => {
@@ -315,6 +487,18 @@ describe("LoginPage", () => {
   it("Cancel goes to the page the journey began from", async () => {
     const user = userEvent.setup();
     const router = renderApp("/catalog");
+    await screen.findByRole("heading", { name: "Catalog" });
+    await router.navigate("/login");
+
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    expect(router.state.location.pathname).toBe("/catalog");
+  });
+
+  it("Cancel goes to the last page visited inside the app, not the first", async () => {
+    const user = userEvent.setup();
+    const router = renderApp("/");
+    await router.navigate("/catalog");
     await screen.findByRole("heading", { name: "Catalog" });
     await router.navigate("/login");
 

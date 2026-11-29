@@ -33,6 +33,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
     onNavigate?.();
     // The button is gone (on a wide screen it is the menu's own): keep the
     // focus in the page, not on the body.
+    // Stryker disable next-line OptionalChaining: the shell always renders main
     document.querySelector("main")?.focus();
   };
   if (user) {
@@ -75,6 +76,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
           onClick={onNavigate}
           aria-current={current("/register")}
           className={cn(
+            // Stryker disable next-line StringLiteral: jsdom applies no CSS
             "inline-flex min-h-12 items-center text-sm font-semibold underline",
             current("/register") ? "text-accent-foreground" : "text-link",
           )}

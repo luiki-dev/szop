@@ -1,9 +1,16 @@
-import { screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { StrictMode } from "react";
+import { renderToString } from "react-dom/server";
+import { createMemoryRouter, MemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import { beforeEach, describe, expect, it } from "vitest";
+import { routes } from "../routes.tsx";
 import { renderApp } from "../test/render-app.tsx";
 import { server } from "../test/server.ts";
+import { VerifyPage } from "./verify-page.tsx";
 import {
   registeredAddress,
   saveRegisteredAddress,
@@ -49,6 +56,42 @@ describe("VerifyPage", () => {
     });
     expect(seen.urls[0]).toContain("token=abc");
     expect(seen.addressAtCall).toEqual(["/verify"]);
+  });
+
+  it("makes the call once under StrictMode's double effect", async () => {
+    const seen = stubVerify(() => HttpResponse.json({ verified: true }));
+    server.use(
+      http.get("/api/lists", () =>
+        HttpResponse.json({ lists: [], hasWorkspace: false }),
+      ),
+    );
+    render(
+      <StrictMode>
+        <QueryClientProvider client={new QueryClient()}>
+          <RouterProvider
+            router={createMemoryRouter(routes, {
+              initialEntries: ["/verify?token=abc"],
+            })}
+          />
+        </QueryClientProvider>
+      </StrictMode>,
+    );
+
+    expect(await screen.findByText("Welcome!")).toBeVisible();
+    expect(seen.urls).toHaveLength(1);
+  });
+
+  it("the first render, before any effect, says Confirming, not Link not valid", () => {
+    const html = renderToString(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/verify?token=abc"]}>
+          <VerifyPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(html).toContain("Confirming your address…");
+    expect(html).not.toContain("Link not valid");
   });
 
   it("shows the hourglass while the call runs", async () => {
@@ -157,6 +200,7 @@ describe("VerifyPage", () => {
         await waitFor(() => {
           expect(heading).toHaveFocus();
         });
+        expect(heading).toHaveAttribute("tabindex", "-1");
         expect(screen.getByRole("alert")).toHaveTextContent(
           "We couldn't reach Szop. Check your connection and try again.",
         );

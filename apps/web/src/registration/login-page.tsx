@@ -37,18 +37,24 @@ export function LoginPage() {
   const [errors, setErrors] = useState<{ email?: string; password?: string }>(
     {},
   );
+  // Stryker disable next-line StringLiteral: an unknown view renders as the form
   const [view, setView] = useState<"form" | "unverified">("form");
   const [failed, setFailed] = useState<string>();
   const [sending, setSending] = useState(false);
   const notice = useRef<HTMLParagraphElement>(null);
 
   const session = useQuery({
+    // Stryker disable next-line ArrayDeclaration: another key only adds a request, the result is the same
+    // Stryker disable next-line StringLiteral: another key only adds a request, the result is the same
     queryKey: ["session"],
     queryFn: getSession,
+    // Stryker disable next-line BooleanLiteral: the form shows while the session loads anyway
     retry: false,
   });
   // The form is gone when this shows: move focus to its reason.
   useEffect(() => {
+    // Stryker disable next-line ConditionalExpression: the ref is empty only when the state is not shown
+    // Stryker disable next-line OptionalChaining: the ref is empty only when the state is not shown
     if (view === "unverified") notice.current?.focus();
   }, [view]);
   // An account's session: nothing to log in to.

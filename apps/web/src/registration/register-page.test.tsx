@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse, type JsonBodyType } from "msw";
+import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { renderApp } from "../test/render-app.tsx";
 import { threeLists } from "../test/lists.ts";
@@ -178,6 +178,44 @@ describe("RegisterPage", () => {
       "Couldn't create the account. Check your connection and try again.",
     );
     expect(alert).toHaveFocus();
+  });
+
+  it.each([
+    [499, "Nope."],
+    [500, "Couldn't create the account. Check your connection and try again."],
+    [401, "Couldn't create the account. Check your connection and try again."],
+  ])("a sign-up answered %i with a message shows %j", async (status, shown) => {
+    captureSignUp(status, { message: "Nope." });
+    const user = userEvent.setup();
+    renderApp("/register");
+
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(shown);
+  });
+
+  it("takes the old failure away while the next try is pending", async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    server.use(
+      http.post("/api/auth/sign-up/email", () =>
+        ++calls === 1
+          ? HttpResponse.json({ message: "Nope." }, { status: 429 })
+          : delay("infinite"),
+      ),
+    );
+    renderApp("/register");
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nope.");
+
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+    expect(calls).toBe(2);
   });
 
   it("ACC-2.7: the checkbox shows, ticked, with the list count when hasWorkspace", async () => {

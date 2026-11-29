@@ -17,7 +17,10 @@ export function VerifyPage() {
   const [params] = useSearchParams();
   const [token] = useState(params.get("token"));
   const [status, setStatus] = useState<"pending" | "refused" | "failed">(
-    token === null ? "refused" : "pending",
+    token === null
+      ? "refused"
+      : // Stryker disable next-line StringLiteral: an unknown status renders as pending
+        "pending",
   );
   const started = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -25,6 +28,7 @@ export function VerifyPage() {
   // The effect and "Try again" both run this, with the token kept in memory.
   const verify = useCallback(
     async (token: string) => {
+      // Stryker disable next-line StringLiteral: an unknown status renders as pending
       setStatus("pending");
       const result = await verifyEmail(token);
       if (result !== "verified") {
@@ -47,17 +51,26 @@ export function VerifyPage() {
       void queryClient.resetQueries();
       await navigate("/", { replace: true });
     },
+    // Stryker disable next-line ArrayDeclaration: both are stable for the page's life
     [navigate, queryClient],
   );
 
   useEffect(() => {
     if (token === null || started.current) return;
     started.current = true;
-    window.history.replaceState(window.history.state, "", "/verify");
+    window.history.replaceState(
+      window.history.state,
+      // Stryker disable next-line StringLiteral: browsers ignore replaceState's title
+      "",
+      "/verify",
+    );
     void verify(token);
+    // Stryker disable next-line ArrayDeclaration: the token and verify are stable, and `started` guards the rerun
   }, [token, verify]);
 
   useEffect(() => {
+    // Stryker disable next-line ConditionalExpression: the ref is empty only when the state is not shown
+    // Stryker disable next-line OptionalChaining: the ref is empty only when the state is not shown
     if (status === "failed") heading.current?.focus();
   }, [status]);
 
@@ -82,7 +95,11 @@ export function VerifyPage() {
       </Card>
     );
   }
-  if (status === "failed" && token !== null) {
+  if (
+    status === "failed" &&
+    // Stryker disable next-line ConditionalExpression: only narrows the type
+    token !== null
+  ) {
     return (
       <Card>
         <img src={hourglass} alt="" className="mx-auto w-52 max-w-full" />

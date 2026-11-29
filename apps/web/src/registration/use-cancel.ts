@@ -14,11 +14,12 @@ export const journey: readonly string[] = [
 
 // Lists when the journey is all the browser has opened (a reload, or a page
 // opened directly, such as /login?confirmed from another tab).
-let origin = "/";
+const lists = "/";
+let origin = lists;
 
 // Tests only: the variable outlives a test's router.
 export function resetOrigin(): void {
-  origin = "/";
+  origin = lists;
 }
 
 // Called once, in AppShell, which stays mounted across every navigation.
