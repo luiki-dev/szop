@@ -120,6 +120,58 @@ describe("SEC-04: errorSerializer", () => {
     expect(JSON.stringify(out)).not.toContain("tok-123");
   });
 
+  describe("the stack of a failed query", () => {
+    const query =
+      "Error: Failed query: select * from sessions where token = $1";
+    const cause = "Error: closed\n    at cause (cause.ts:1:1)";
+    const withStack = (stack: string | undefined) => {
+      const error = new DrizzleQueryError(
+        "select * from sessions where token = $1",
+        ["tok-123"],
+        new Error("closed"),
+      );
+      Object.assign(error.cause as Error, { stack: cause });
+      error.stack = stack;
+      return error;
+    };
+
+    it("keeps the original frames under the head line, and the causes after them", () => {
+      const out = errorSerializer(
+        withStack(
+          `${query}\nparams: tok-123\n    at query (query.ts:1:1)\n    at run (run.ts:2:2)`,
+        ),
+      );
+
+      expect(out.stack).toBe(
+        `${query}\n    at query (query.ts:1:1)\n    at run (run.ts:2:2)\ncaused by: ${cause}`,
+      );
+    });
+
+    it.each([
+      ["no stack", undefined],
+      ["a stack with no frames", "Error: Failed query\nparams: tok-123"],
+    ])("has only the head line and the causes with %s", (_, stack) => {
+      const out = errorSerializer(withStack(stack));
+
+      expect(out.stack).toBe(
+        `Failed query: select * from sessions where token = $1\ncaused by: ${cause}`,
+      );
+    });
+  });
+
+  it("keeps the non-params part of a field that repeats the message, as Better Auth's APIError does with its body", () => {
+    const query = failed();
+    const outer = new Error("request failed", { cause: query });
+    Object.assign(outer, { body: query.message });
+
+    const out = errorSerializer(outer);
+
+    expect(out).toMatchObject({
+      body: "Failed query: select * from sessions where token = $1",
+    });
+    expect(JSON.stringify(out)).not.toContain("params");
+  });
+
   it("serializes an error that is its own cause", () => {
     const loop = new Error("loop");
     loop.cause = loop;
@@ -137,14 +189,18 @@ describe("SEC-04: errorSerializer", () => {
   });
 
   it("does not throw when the serialized error cannot be stringified, and still hides the parameters", () => {
-    const outer = new Error("request failed", { cause: failed() });
+    const query = failed();
+    const outer = new Error(`wrapped ${query.message}`, { cause: query });
     Object.assign(outer, { big: 1n });
 
     const out = errorSerializer(outer);
 
-    expect(out.message).toMatch(/^request failed: Failed query: /);
+    expect(out.message).toBe(
+      "wrapped Failed query: select * from sessions where token = $1: Failed query: select * from sessions where token = $1: connection closed",
+    );
     expect(out.type).toBe("Error");
-    expect(out.stack).toMatch(/^Error: request failed/);
+    expect(out.stack).toMatch(/^Error: wrapped Failed query/);
+    expect(out.stack).not.toContain("params");
     expect(JSON.stringify(out)).not.toContain("tok-123");
   });
 
