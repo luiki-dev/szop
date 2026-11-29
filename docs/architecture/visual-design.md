@@ -267,7 +267,7 @@ A path that is not a page, and a list that cannot be opened, show one layout: th
 - **The checkbox "Keep this browser's lists"** is a 24 px square with the 8 px radius, `primary` with a check mark when ticked, and its hint beside it. It shows only when the guest has a workspace. It is not the round checkbox of the list's items: it states a choice in a form, as the mockup draws it.
 - **Buttons** are the usual 48 px ones: "Create account", "Send link" as the primary, "Cancel" as the outline button below it. A line under the card, centered and 14 px, holds the other way out ("Already have an account? Log in", "Nothing arrived? Send the link again"), its link in `link`, underlined.
 - **A failure that is not a field's** is one line in `destructive` above the buttons, announced as an alert.
-- **The mailbox** (`brand/mailbox.svg`, the raccoon diving into a mailbox, about 200 px wide, centered, decorative) heads `/register/sent`, as the trash can heads the not-found pages. The hourglass and the broken link of the verification pages follow the same rule.
+- **The mailbox** (`brand/mailbox.svg`, the raccoon diving into a mailbox, 208 px wide, centered, decorative) heads `/register/sent`, as the trash can heads the not-found pages. The hourglass of `/verify` is 144 px tall (about 83 px wide), since a slim picture at the mailbox's width stood far taller than it. Both keep 32 px from the card's top and 28 px to the text under them ([`ph-18c-card-images.html`](visual-design/ph-18c-card-images.html)). The broken link of the verification pages follows the same rule.
 
 ### The login page
 

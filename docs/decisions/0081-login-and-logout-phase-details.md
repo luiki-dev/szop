@@ -58,6 +58,7 @@
     - No page-level time-limit case on `/verify`: the unit test covers it.
     - `resetOrigin` is a test-only export: a plain reset for `setup.ts`.
     - Decision 13's row lacks `/verify`: entry 3 covers it.
+13. **The card images get room, and the hourglass shrinks** (the demo check). The owner found the hourglass on `/verify` far too big and both card images too close to the card's top and the text. The hourglass is 144 px tall (`h-36`, 40 % of its size at the mailbox's 208 px width); the mailbox on `/register/sent` stays 208 px wide; both have `my-4`, 32 px from the card's top and 28 px to the text. Mockup: [`ph-18c-card-images.html`](../architecture/visual-design/ph-18c-card-images.html). Options considered: the hourglass at the mailbox's height (60 %), which the owner found still too big.
     - The toast constants repeat the shell's: noted in the comment, and the E2E catches drift.
     - The toasts on `/register/sent` and `/login` are not checked by hand: left to the demo check.
     - The plan's nonexistent `pnpm --filter @szop/e2e test`: the plan is a record.

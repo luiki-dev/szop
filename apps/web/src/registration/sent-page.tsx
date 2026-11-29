@@ -31,7 +31,7 @@ export function SentPage() {
   return (
     <>
       <Card>
-        <img src={mailbox} alt="" className="mx-auto w-52 max-w-full" />
+        <img src={mailbox} alt="" className="mx-auto my-4 w-52 max-w-full" />
         <p className="text-center">
           We sent a link to
           <br />

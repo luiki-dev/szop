@@ -105,7 +105,11 @@ export function VerifyPage() {
   ) {
     return (
       <Card>
-        <img src={hourglass} alt="" className="mx-auto w-52 max-w-full" />
+        <img
+          src={hourglass}
+          alt=""
+          className="mx-auto my-4 h-36 w-auto max-w-full"
+        />
         <div role="alert" className="text-center">
           <h2 ref={heading} tabIndex={-1} className="text-lg font-bold">
             Your address isn't confirmed yet.
@@ -127,7 +131,11 @@ export function VerifyPage() {
   }
   return (
     <Card>
-      <img src={hourglass} alt="" className="mx-auto w-52 max-w-full" />
+      <img
+        src={hourglass}
+        alt=""
+        className="mx-auto my-4 h-36 w-auto max-w-full"
+      />
       <p role="status" className="text-center">
         Confirming your address…
       </p>

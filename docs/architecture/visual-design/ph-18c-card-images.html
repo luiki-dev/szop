@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PH-18c · card images</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px 32px 64px;
+        background: #e5e7eb;
+        font-family: Gabarito, system-ui, sans-serif;
+        color: #1f2937;
+      }
+      h1 {
+        font-size: 26px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 36px 0 4px;
+      }
+      .sub {
+        color: #4b5563;
+        max-width: 1000px;
+        font-size: 15px;
+        margin: 0 0 16px;
+      }
+      .flow {
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+      .addr {
+        font:
+          12px ui-monospace,
+          monospace;
+        color: #4b5563;
+        margin: 0 0 6px 4px;
+      }
+      .phone {
+        width: 390px;
+        min-height: 760px;
+        background: #cbd0d6;
+        border-radius: 28px;
+        padding: 0 16px 24px;
+        box-sizing: border-box;
+      }
+      .titlerow {
+        height: 56px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-weight: 800;
+        font-size: 20px;
+      }
+      .ham {
+        font-weight: 400;
+      }
+      .card {
+        background: #fff;
+        border-radius: 18px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+      .c {
+        text-align: center;
+        margin: 0;
+      }
+      .c p {
+        margin: 0;
+      }
+      h3 {
+        font-size: 18px;
+        margin: 0;
+      }
+      .xs {
+        font-size: 12px;
+        color: #4b5563;
+      }
+      .sm {
+        font-size: 14px;
+      }
+      .lnk {
+        color: #2f5a43;
+        font-weight: 600;
+        text-decoration: underline;
+      }
+      .btn {
+        min-height: 48px;
+        border-radius: 12px;
+        background: #3f7357;
+        color: #fff;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .dyn {
+        background: #fff;
+        border-radius: 12px;
+        padding: 12px 16px;
+        max-width: 1000px;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>PH-18c · the card images on /register/sent and /verify</h1>
+    <p class="sub">
+      Real images at real size, in CSS pixels, on a 390 px wide phone. The
+      raccoon in the mailbox keeps its size; the hourglass shrinks to 40 % of
+      now. Both get more room above and below.
+    </p>
+    <h2>Now</h2>
+    <p class="sub">
+      Both images are 208 px wide. The mailbox is 221 px tall, the hourglass 359
+      px. 16 px from the card's top to the image, 12 px from the image to the
+      text.
+    </p>
+    <div class="flow">
+      <div class="shot">
+        <p class="addr">/register/sent · now</p>
+        <div class="phone">
+          <div class="titlerow">
+            <span class="ham">☰</span>Check your inbox
+          </div>
+          <div class="card">
+            <img
+              src="../../../apps/web/src/brand/mailbox.svg"
+              alt=""
+              style="
+                display: block;
+                margin: 0 auto;
+                width: 208px;
+                max-width: 100%;
+              "
+            />
+            <p class="c">
+              We sent a link to<br /><b>ania@example.com</b>.<br />Open it to
+              confirm your address.
+            </p>
+            <p class="c xs">
+              Until then you stay a guest, and your lists stay in this browser.
+            </p>
+            <div class="btn">Back to my lists</div>
+            <p class="c lnk">Wrong address? Start again</p>
+          </div>
+        </div>
+      </div>
+      <div class="shot">
+        <p class="addr">/verify · confirming · now</p>
+        <div class="phone">
+          <div class="titlerow">
+            <span class="ham">☰</span>Confirm your address
+          </div>
+          <div class="card">
+            <img
+              src="../../../apps/web/src/brand/hourglass.svg"
+              alt=""
+              style="
+                display: block;
+                margin: 0 auto;
+                width: 208px;
+                max-width: 100%;
+              "
+            />
+            <p class="c">Confirming your address…</p>
+          </div>
+        </div>
+      </div>
+      <div class="shot">
+        <p class="addr">/verify · failed · now</p>
+        <div class="phone">
+          <div class="titlerow">
+            <span class="ham">☰</span>Confirm your address
+          </div>
+          <div class="card">
+            <img
+              src="../../../apps/web/src/brand/hourglass.svg"
+              alt=""
+              style="
+                display: block;
+                margin: 0 auto;
+                width: 208px;
+                max-width: 100%;
+              "
+            />
+            <div class="c">
+              <h3>Your address isn't confirmed yet.</h3>
+              <p>
+                We couldn't reach Szop. Check your connection and try again.
+              </p>
+            </div>
+            <div class="btn">Try again</div>
+            <p class="c sm">
+              Your link still works: you can also open it from the email again.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2>Proposed</h2>
+    <p class="sub">
+      The mailbox as now, 208 px wide (<code>w-52</code>). The hourglass 144 px
+      tall (<code>h-36</code>), 83 px wide: 40 % of now. 32 px from the card's
+      top to the image, 28 px from the image to the text.
+    </p>
+    <div class="flow">
+      <div class="shot">
+        <p class="addr">/register/sent · proposed</p>
+        <div class="phone">
+          <div class="titlerow">
+            <span class="ham">☰</span>Check your inbox
+          </div>
+          <div class="card">
+            <img
+              src="../../../apps/web/src/brand/mailbox.svg"
+              alt=""
+              style="
+                display: block;
+                margin: 16px auto;
+                width: 208px;
+                max-width: 100%;
+              "
+            />
+            <p class="c">
+              We sent a link to<br /><b>ania@example.com</b>.<br />Open it to
+              confirm your address.
+            </p>
+            <p class="c xs">
+              Until then you stay a guest, and your lists stay in this browser.
+            </p>
+            <div class="btn">Back to my lists</div>
+            <p class="c lnk">Wrong address? Start again</p>
+          </div>
+        </div>
+      </div>
+      <div class="shot">
+        <p class="addr">/verify · confirming · proposed</p>
+        <div class="phone">
+          <div class="titlerow">
+            <span class="ham">☰</span>Confirm your address
+          </div>
+          <div class="card">
+            <img
+              src="../../../apps/web/src/brand/hourglass.svg"
+              alt=""
+              style="
+                display: block;
+                margin: 16px auto;
+                height: 144px;
+                width: auto;
+                max-width: 100%;
+              "
+            />
+            <p class="c">Confirming your address…</p>
+          </div>
+        </div>
+      </div>
+      <div class="shot">
+        <p class="addr">/verify · failed · proposed</p>
+        <div class="phone">
+          <div class="titlerow">
+            <span class="ham">☰</span>Confirm your address
+          </div>
+          <div class="card">
+            <img
+              src="../../../apps/web/src/brand/hourglass.svg"
+              alt=""
+              style="
+                display: block;
+                margin: 16px auto;
+                height: 144px;
+                width: auto;
+                max-width: 100%;
+              "
+            />
+            <div class="c">
+              <h3>Your address isn't confirmed yet.</h3>
+              <p>
+                We couldn't reach Szop. Check your connection and try again.
+              </p>
+            </div>
+            <div class="btn">Try again</div>
+            <p class="c sm">
+              Your link still works: you can also open it from the email again.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2>What changes over time</h2>
+    <div class="dyn">
+      Nothing new. "Confirming your address…" shows while the link is checked
+      (usually a fraction of a second), then the page goes to Lists with
+      "Welcome!", or to the failed state. "Try again" goes back to "Confirming…"
+      with the same layout. The same height and spacing hold on a desktop, where
+      the card is at most 400 px wide.
+    </div>
+  </body>
+</html>
