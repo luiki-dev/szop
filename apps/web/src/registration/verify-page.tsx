@@ -55,18 +55,21 @@ export function VerifyPage() {
     [navigate, queryClient],
   );
 
-  useEffect(() => {
-    if (token === null || started.current) return;
-    started.current = true;
-    window.history.replaceState(
-      window.history.state,
-      // Stryker disable next-line StringLiteral: browsers ignore replaceState's title
-      "",
-      "/verify",
-    );
-    void verify(token);
+  useEffect(
+    () => {
+      if (token === null || started.current) return;
+      started.current = true;
+      window.history.replaceState(
+        window.history.state,
+        // Stryker disable next-line StringLiteral: browsers ignore replaceState's title
+        "",
+        "/verify",
+      );
+      void verify(token);
+    },
     // Stryker disable next-line ArrayDeclaration: the token and verify are stable, and `started` guards the rerun
-  }, [token, verify]);
+    [token, verify],
+  );
 
   useEffect(() => {
     // Stryker disable next-line ConditionalExpression: the ref is empty only when the state is not shown

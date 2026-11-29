@@ -347,6 +347,8 @@ describe("LoginPage", () => {
     await user.type(email, "ia@example.com");
 
     expect(screen.queryByText("Enter a valid email address.")).toBeNull();
+    expect(email).toBeVisible();
+    expect(email).not.toBeInvalid();
   });
 
   it("shows a password error on leaving the field, and takes it away once the value is valid", async () => {
@@ -362,6 +364,9 @@ describe("LoginPage", () => {
     await user.type(field, "x");
 
     expect(screen.queryByText("Enter your password.")).toBeNull();
+    // Still rendered: a throw while checking would unmount the page.
+    expect(field).toBeVisible();
+    expect(field).not.toBeInvalid();
   });
 
   it.each([

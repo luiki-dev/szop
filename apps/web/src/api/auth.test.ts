@@ -157,13 +157,17 @@ describe("signIn", () => {
   it.each([
     [403, "INVALID_ORIGIN"],
     [400, "EMAIL_NOT_VERIFIED"],
-  ])("a %i with code %s throws, naming the request", async (status, code) => {
-    answer(status, { code });
+  ])("a %i with code %s throws", async (status, code) => {
+    answer(status, { code, message: "No" });
     const error = await signIn("a@b.co", "pw").catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiRequestError);
-    expect(error).toMatchObject({
-      status,
-      message: `POST /api/auth/sign-in/email answered ${String(status)}`,
+    expect(error).toMatchObject({ status, code });
+  });
+
+  it("names the POST in the message of an error with no body", async () => {
+    answer(500);
+    await expect(signIn("a@b.co", "pw")).rejects.toMatchObject({
+      message: "POST /api/auth/sign-in/email answered 500",
     });
   });
 
