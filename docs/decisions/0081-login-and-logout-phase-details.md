@@ -44,6 +44,23 @@
 9. **How the failed verification state settles what the brief left open** (Task 5). (a) `verifyEmail` answers "refused" for any 4xx or `{ verified: false }` and "failed" for no answer, the time limit, a 5xx or an unreadable 2xx; `{ verified: false }` is "refused", since a spent link answers 200 `{ verified: false }` (Better Auth signs in only on the first use) and a retry could never succeed. (b) "Try again" sets the page back to "Confirming your address…" and runs the same call with the token kept in `useState`; the address bar is not touched again, so the token never returns to it. (c) The alert region (`role="alert"`) holds the heading and the sentence under it, the heading takes focus when the state shows, and the reassurance line sits outside the region, since it is not news. (d) A failed move of the guest's workspace after "verified" is not a failed call: the page goes on with "Welcome!", as before.
 10. **The main button stands 24 px below the last field** (Task 6). The owner found it too close to the last field, so that it read as another field. Every form of `FormCard` (`/login`, `/register`, `/register/resend`) wraps the main button and Cancel in one shared `Actions` (`form.tsx`): 24 px above the main button (the form's 12 px gap plus `mt-3`), Cancel still 12 px under it. Agreed in text; the owner declined a mockup ([ADR 0069](0069-ask-before-a-mockup.md)).
 11. **The hovered main button mixes in `foreground`** (Task 7). The `default` button's hover is `color-mix(in srgb, var(--primary), var(--foreground) 15%)`, no new token: 6.4:1 (light) and 8.4:1 (dark) against `primary-foreground`. Options considered: `primary/90` (4.46:1 in light, over the fur page); a new `primary-hover` token (a role for one state).
+12. **Declined in the finishing triage.** Findings of the whole-branch review the owner dropped, each with its reason:
+    - Log out during an in-flight mutation: the window is milliseconds.
+    - ADR numbering read 1, 6: entries 1 to 11 are now complete.
+    - Plan Task 2 still names `get-session`: the plan is a record, and entry 2 explains.
+    - The converted-guest component test mocks `get-session` as 401: the API test of Review Focus 5 proves the login completes.
+    - The cached-list assertion in the account box passes without the reset: the `resetQueries` spy proves it.
+    - No UI timeout case for Log out: the unit test covers it.
+    - Two synchronous clicks send two sign-outs: the second 401 is harmless.
+    - No StrictMode test of `/verify`'s single call: the ref guards it.
+    - `void verify(token)` may leave an unhandled rejection: pre-existing, only if `navigate` throws.
+    - `&& token !== null` only narrows the type.
+    - No page-level time-limit case on `/verify`: the unit test covers it.
+    - `resetOrigin` is a test-only export: a plain reset for `setup.ts`.
+    - Decision 13's row lacks `/verify`: entry 3 covers it.
+    - The toast constants repeat the shell's: noted in the comment, and the E2E catches drift.
+    - The toasts on `/register/sent` and `/login` are not checked by hand: left to the demo check.
+    - The plan's nonexistent `pnpm --filter @szop/e2e test`: the plan is a record.
 
 ## Consequences
 
