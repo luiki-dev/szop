@@ -260,3 +260,50 @@ test("APP-1.10: a page opened from the menu starts at the top; Back returns to w
   await expect(heading("Design system")).toBeVisible();
   await expect.poll(scrollY).toBe(scrolled);
 });
+
+test("APP-3.1: a toast is centered on the content column, on a phone and a desktop (#465)", async ({
+  page,
+}) => {
+  // An account's session, and a log-out that fails: the error toast, on Lists.
+  await page.route("**/api/auth/get-session", (route) =>
+    route.fulfill({
+      json: {
+        user: {
+          id: "u1",
+          name: "Test",
+          email: "test@example.com",
+          isAnonymous: false,
+        },
+        session: { id: "s1" },
+      },
+    }),
+  );
+  await page.route("**/api/auth/sign-out", (route) => route.abort());
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    if (size.width < 1024) {
+      await page.getByRole("button", { name: "Open menu" }).click();
+    }
+    await page.getByRole("button", { name: "Log out" }).click();
+    const toast = page.locator('[role="alertdialog"][data-type="error"]');
+    await expect(toast).toBeVisible();
+    // The toast slides in: poll until it is centered.
+    await expect
+      .poll(
+        async () => {
+          const box = await toast.boundingBox();
+          const main = await page.locator("main").boundingBox();
+          expect(box).not.toBeNull();
+          expect(main).not.toBeNull();
+          if (!box || !main) return Infinity;
+          return Math.abs(box.x + box.width / 2 - (main.x + main.width / 2));
+        },
+        { message: `${String(size.width)}: centered on main` },
+      )
+      .toBeLessThanOrEqual(2);
+  }
+});

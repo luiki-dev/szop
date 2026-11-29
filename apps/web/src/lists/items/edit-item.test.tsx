@@ -351,11 +351,20 @@ describe("EditItem, the focus after closing (#415)", () => {
     const gone = document.createElement("button");
     render(<Harness opener={gone} ringOnClose />);
 
-    await cancel();
-    expect(document.body).toHaveFocus();
     const row = document.createElement("button");
     row.dataset["itemId"] = bananas.id;
-    document.body.append(row);
+    // Drawn in the next frame, as the list is: this callback is queued before
+    // the dialog's own, so the row is there when the dialog looks for it. A
+    // test that appended it after `await cancel()` raced that frame.
+    const drawn = new Promise((resolve) =>
+      requestAnimationFrame(() => {
+        document.body.append(row);
+        resolve(undefined);
+      }),
+    );
+
+    await cancel();
+    await drawn;
 
     await waitFor(() => {
       expect(row).toHaveFocus();

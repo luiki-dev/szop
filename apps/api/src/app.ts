@@ -21,7 +21,7 @@ import { registrationRoutes } from "./registration/routes.ts";
 import { crossSite } from "./security/cross-site.ts";
 import { headers } from "./security/headers.ts";
 import { jsonOnly } from "./security/json-only.ts";
-import { requestSerializer } from "./security/log.ts";
+import { errorSerializer, requestSerializer } from "./security/log.ts";
 import { readVersion } from "./version.ts";
 import { webRoutes } from "./web/routes.ts";
 
@@ -49,6 +49,9 @@ export interface AppDeps {
   // The breach check's fetch; the global one when left out. Tests pass a fake
   // so none reaches the network.
   breachFetch?: typeof fetch;
+  // Better Auth's password hasher; its own when left out. Tests pass one that
+  // counts its calls.
+  password?: Parameters<typeof createAuth>[0]["password"];
 }
 
 export function buildApp({
@@ -58,6 +61,7 @@ export function buildApp({
   logStream,
   email = createEmailSender(config.email),
   breachFetch,
+  password,
 }: AppDeps): FastifyInstance {
   const app = Fastify({
     // By address, never a hop count or true (ADR 0025, decision 7).
@@ -72,7 +76,7 @@ export function buildApp({
     logger: {
       level: config.logLevel,
       stream: logStream,
-      serializers: { req: requestSerializer },
+      serializers: { req: requestSerializer, err: errorSerializer },
     },
     // The load balancer asks /api/live every 10 seconds and the watch script
     // /api/health every second; their request lines would bury everything
@@ -111,6 +115,7 @@ export function buildApp({
     email,
     log: app.log,
     breachFetch,
+    password,
   });
   app.register(authRoutes, { prefix: "/api", auth });
 

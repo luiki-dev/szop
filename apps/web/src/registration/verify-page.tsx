@@ -1,9 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import brokenLink from "@/brand/broken-link.svg";
 import hourglass from "@/brand/hourglass.svg";
-import { buttonVariants } from "@/components/ui/button.tsx";
+import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { getWorkspace, verifyEmail } from "../api/auth.ts";
 import { toastManager } from "../shell/toasts.tsx";
 import { Card } from "./form.tsx";
@@ -16,16 +16,23 @@ export function VerifyPage() {
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const [token] = useState(params.get("token"));
-  const [invalid, setInvalid] = useState(token === null);
+  const [status, setStatus] = useState<"pending" | "refused" | "failed">(
+    token === null
+      ? "refused"
+      : // Stryker disable next-line StringLiteral: an unknown status renders as pending
+        "pending",
+  );
   const started = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
-    if (token === null || started.current) return;
-    started.current = true;
-    window.history.replaceState(window.history.state, "", "/verify");
-    void (async () => {
-      if (!(await verifyEmail(token))) {
-        setInvalid(true);
+  // The effect and "Try again" both run this, with the token kept in memory.
+  const verify = useCallback(
+    async (token: string) => {
+      // Stryker disable next-line StringLiteral: an unknown status renders as pending
+      setStatus("pending");
+      const result = await verifyEmail(token);
+      if (result !== "verified") {
+        setStatus(result);
         return;
       }
       forgetRegisteredAddress();
@@ -43,10 +50,34 @@ export function VerifyPage() {
       // The cookie is the account's now: drop the guest's cached answers.
       void queryClient.resetQueries();
       await navigate("/", { replace: true });
-    })();
-  }, [token, navigate, queryClient]);
+    },
+    // Stryker disable next-line ArrayDeclaration: both are stable for the page's life
+    [navigate, queryClient],
+  );
 
-  if (invalid) {
+  useEffect(
+    () => {
+      if (token === null || started.current) return;
+      started.current = true;
+      window.history.replaceState(
+        window.history.state,
+        // Stryker disable next-line StringLiteral: browsers ignore replaceState's title
+        "",
+        "/verify",
+      );
+      void verify(token);
+    },
+    // Stryker disable next-line ArrayDeclaration: the token and verify are stable, and `started` guards the rerun
+    [token, verify],
+  );
+
+  useEffect(() => {
+    // Stryker disable next-line ConditionalExpression: the ref is empty only when the state is not shown
+    // Stryker disable next-line OptionalChaining: the ref is empty only when the state is not shown
+    if (status === "failed") heading.current?.focus();
+  }, [status]);
+
+  if (status === "refused") {
     return (
       <Card>
         <img src={brokenLink} alt="" className="mx-auto w-52 max-w-full" />
@@ -67,9 +98,44 @@ export function VerifyPage() {
       </Card>
     );
   }
+  if (
+    status === "failed" &&
+    // Stryker disable next-line ConditionalExpression: only narrows the type
+    token !== null
+  ) {
+    return (
+      <Card>
+        <img
+          src={hourglass}
+          alt=""
+          className="mx-auto my-4 h-36 w-auto max-w-full"
+        />
+        <div role="alert" className="text-center">
+          <h2 ref={heading} tabIndex={-1} className="text-lg font-bold">
+            Your address isn't confirmed yet.
+          </h2>
+          <p>We couldn't reach Szop. Check your connection and try again.</p>
+        </div>
+        <Button
+          onClick={() => {
+            void verify(token);
+          }}
+        >
+          Try again
+        </Button>
+        <p className="text-center text-sm">
+          Your link still works: you can also open it from the email again.
+        </p>
+      </Card>
+    );
+  }
   return (
     <Card>
-      <img src={hourglass} alt="" className="mx-auto w-52 max-w-full" />
+      <img
+        src={hourglass}
+        alt=""
+        className="mx-auto my-4 h-36 w-auto max-w-full"
+      />
       <p role="status" className="text-center">
         Confirming your address…
       </p>

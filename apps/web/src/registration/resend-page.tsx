@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import { resendLink } from "../api/auth.ts";
-import { Field, FormCard } from "./form.tsx";
+import { Actions, Field, FormCard, focusRefusal } from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
@@ -17,10 +18,15 @@ export function ResendPage() {
   const [error, setError] = useState<string>();
   const [sending, setSending] = useState(false);
 
-  const submit = async () => {
+  const submit = async (form: HTMLFormElement) => {
     const message = emailError(email);
-    setError(message);
-    if (message) return;
+    flushSync(() => {
+      setError(message);
+    });
+    if (message) {
+      focusRefusal(form);
+      return;
+    }
     setSending(true);
     const address = email.trim();
     saveRegisteredAddress(address);
@@ -32,7 +38,7 @@ export function ResendPage() {
     <FormCard
       onSubmit={(event) => {
         event.preventDefault();
-        void submit();
+        void submit(event.currentTarget);
       }}
     >
       <p className="text-xs text-muted-foreground">
@@ -53,12 +59,14 @@ export function ResendPage() {
           setError(emailError(email));
         }}
       />
-      <Button type="submit" disabled={sending}>
-        Send link
-      </Button>
-      <Button type="button" variant="outline" onClick={cancel}>
-        Cancel
-      </Button>
+      <Actions>
+        <Button type="submit" disabled={sending}>
+          Send link
+        </Button>
+        <Button type="button" variant="outline" onClick={cancel}>
+          Cancel
+        </Button>
+      </Actions>
     </FormCard>
   );
 }

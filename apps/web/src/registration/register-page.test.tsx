@@ -1,11 +1,14 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse, type JsonBodyType } from "msw";
+import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { renderApp } from "../test/render-app.tsx";
 import { threeLists } from "../test/lists.ts";
 import { server } from "../test/server.ts";
-import { registeredAddress } from "./registered-address.ts";
+import {
+  registeredAddress,
+  saveRegisteredAddress,
+} from "./registered-address.ts";
 
 const password = "a long enough phrase";
 
@@ -83,6 +86,7 @@ describe("RegisterPage", () => {
     expect(screen.getByText("Use at least 15 characters.")).toBeVisible();
     expect(screen.getByText("The passwords don't match.")).toBeVisible();
     expect(screen.getByLabelText("Your name")).toBeInvalid();
+    expect(screen.getByLabelText("Your name")).toHaveFocus();
   });
 
   it("ACC-2.2: counts the password as the server does, an emoji as 2", async () => {
@@ -154,6 +158,7 @@ describe("RegisterPage", () => {
       ),
     ).toBeVisible();
     expect(screen.getByLabelText("Password")).toBeInvalid();
+    expect(screen.getByLabelText("Password")).toHaveFocus();
     expect(router.state.location.pathname).toBe("/register");
     expect(registeredAddress()).toBeNull();
   });
@@ -168,9 +173,49 @@ describe("RegisterPage", () => {
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
       "Couldn't create the account. Check your connection and try again.",
     );
+    expect(alert).toHaveFocus();
+  });
+
+  it.each([
+    [499, "Nope."],
+    [500, "Couldn't create the account. Check your connection and try again."],
+    [401, "Couldn't create the account. Check your connection and try again."],
+  ])("a sign-up answered %i with a message shows %j", async (status, shown) => {
+    captureSignUp(status, { message: "Nope." });
+    const user = userEvent.setup();
+    renderApp("/register");
+
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(shown);
+  });
+
+  it("takes the old failure away while the next try is pending", async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    server.use(
+      http.post("/api/auth/sign-up/email", () =>
+        ++calls === 1
+          ? HttpResponse.json({ message: "Nope." }, { status: 429 })
+          : delay("infinite"),
+      ),
+    );
+    renderApp("/register");
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nope.");
+
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+    expect(calls).toBe(2);
   });
 
   it("ACC-2.7: the checkbox shows, ticked, with the list count when hasWorkspace", async () => {
@@ -215,9 +260,16 @@ describe("RegisterPage", () => {
     expect(bodies[0]).toMatchObject({ keepGuestData: true });
   });
 
-  it("Cancel goes back to the page the user came from, or to Lists", async () => {
+  it("Cancel goes to the page before the journey, however far in it", async () => {
     const user = userEvent.setup();
-    const router = renderApp("/register", ["/catalog"]);
+    saveRegisteredAddress("ania@example.com");
+    const router = renderApp("/catalog");
+    await screen.findByRole("heading", { name: "Catalog" });
+    await router.navigate("/register");
+    await router.navigate({ pathname: "/register/sent" });
+    await user.click(
+      await screen.findByRole("link", { name: "Wrong address? Start again" }),
+    );
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(router.state.location.pathname).toBe("/catalog");
   });

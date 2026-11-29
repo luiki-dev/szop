@@ -351,7 +351,7 @@ What is built in which order, and how far along it is. Each **phase** is one sup
 | [PH-49 Reproducible Docker Sandbox setup](#ph-49-reproducible-docker-sandbox-setup) | 🚧 In progress | [Spec](superpowers/specs/2026-11-12-PH-49-docker-sandbox-setup-design.md) | [Plan](superpowers/plans/2026-11-12-PH-49-docker-sandbox-setup.md) | [#439](https://github.com/luiki-dev/szop/pull/439) | [#429](https://github.com/luiki-dev/szop/issues/429) |
 | [PH-18a Sending email](#ph-18a-sending-email) | ✅ Done | [Spec](superpowers/specs/2026-11-16-PH-18a-sending-email-design.md) | [Plan](superpowers/plans/2026-11-18-PH-18a-sending-email.md) | [#457](https://github.com/luiki-dev/szop/pull/457) | [#446](https://github.com/luiki-dev/szop/issues/446) |
 | [PH-18b Registration](#ph-18b-registration) | 🚧 In progress | [Spec](superpowers/specs/2026-11-20-PH-18b-registration-design.md) | [Plan](superpowers/plans/2026-11-20-PH-18b-registration.md) | [#464](https://github.com/luiki-dev/szop/pull/464) | [#447](https://github.com/luiki-dev/szop/issues/447) |
-| [PH-18c Login and logout](#ph-18c-login-and-logout) | ⬜ Not started | — | — | — | [#458](https://github.com/luiki-dev/szop/issues/458) |
+| [PH-18c Login and logout](#ph-18c-login-and-logout) | 🚧 In progress | [Spec](superpowers/specs/2026-11-28-PH-18c-login-and-logout-design.md) | [Plan](superpowers/plans/2026-11-28-PH-18c-login-and-logout.md) | [#474](https://github.com/luiki-dev/szop/pull/474) | [#458](https://github.com/luiki-dev/szop/issues/458) |
 | [PH-19 Guest data on login](#ph-19-guest-data-on-login) | ⬜ Not started | — | — | — | [#48](https://github.com/luiki-dev/szop/issues/48) |
 | [PH-39 Redis in the stack](#ph-39-redis-in-the-stack) | ⬜ Not started | — | — | — | [#235](https://github.com/luiki-dev/szop/issues/235) |
 | [PH-20 Quotas and rate limits](#ph-20-quotas-and-rate-limits) | ⬜ Not started | — | — | — | [#49](https://github.com/luiki-dev/szop/issues/49) |
@@ -561,7 +561,7 @@ What is built in which order, and how far along it is. Each **phase** is one sup
 ### PH-18c Login and logout
 
 - **Goal:** a registered user logs in and out, on any device, from the screens [PH-18b](#ph-18b-registration) designed.
-- **Delivers:** [ACC-2](requirements/ACC-accounts-and-guest-mode.md#acc-2) (part: ACC-2.8, which finalizes its list), [ACC-3](requirements/ACC-accounts-and-guest-mode.md#acc-3) (part: ACC-3.1, 3.2 and 3.11); the login form and Log out; SEC-04's code ([#344](https://github.com/luiki-dev/szop/issues/344)); completes [UC-8](requirements/UC-use-cases.md#uc-8-guest-becomes-a-user).
+- **Delivers:** [ACC-2](requirements/ACC-accounts-and-guest-mode.md#acc-2) (part: ACC-2.8, which finalizes its list), [ACC-3](requirements/ACC-accounts-and-guest-mode.md#acc-3) (part: ACC-3.1, 3.2, 3.11 and 3.12); the login form and Log out; SEC-04's code ([#344](https://github.com/luiki-dev/szop/issues/344)); the registration's loose ends from PH-18b's finishing triage and two minor web bugs ([ADR 0081](decisions/0081-login-and-logout-phase-details.md)); completes [UC-8](requirements/UC-use-cases.md#uc-8-guest-becomes-a-user).
 - **Split from:** PH-18b Registration and login (see [PH-18b](#ph-18b-registration)).
 - **Depends on:** [PH-18b](#ph-18b-registration).
 - **Owner steps:** none known yet.

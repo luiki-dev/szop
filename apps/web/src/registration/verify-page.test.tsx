@@ -1,8 +1,16 @@
-import { screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { StrictMode } from "react";
+import { renderToString } from "react-dom/server";
+import { createMemoryRouter, MemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import { beforeEach, describe, expect, it } from "vitest";
+import { routes } from "../routes.tsx";
 import { renderApp } from "../test/render-app.tsx";
 import { server } from "../test/server.ts";
+import { VerifyPage } from "./verify-page.tsx";
 import {
   registeredAddress,
   saveRegisteredAddress,
@@ -50,6 +58,42 @@ describe("VerifyPage", () => {
     expect(seen.addressAtCall).toEqual(["/verify"]);
   });
 
+  it("makes the call once under StrictMode's double effect", async () => {
+    const seen = stubVerify(() => HttpResponse.json({ verified: true }));
+    server.use(
+      http.get("/api/lists", () =>
+        HttpResponse.json({ lists: [], hasWorkspace: false }),
+      ),
+    );
+    render(
+      <StrictMode>
+        <QueryClientProvider client={new QueryClient()}>
+          <RouterProvider
+            router={createMemoryRouter(routes, {
+              initialEntries: ["/verify?token=abc"],
+            })}
+          />
+        </QueryClientProvider>
+      </StrictMode>,
+    );
+
+    expect(await screen.findByText("Welcome!")).toBeVisible();
+    expect(seen.urls).toHaveLength(1);
+  });
+
+  it("the first render, before any effect, says Confirming, not Link not valid", () => {
+    const html = renderToString(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/verify?token=abc"]}>
+          <VerifyPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(html).toContain("Confirming your address…");
+    expect(html).not.toContain("Link not valid");
+  });
+
   it("shows the hourglass while the call runs", async () => {
     stubVerify(() => new Promise<Response>(() => undefined));
     renderApp("/verify?token=abc");
@@ -88,9 +132,9 @@ describe("VerifyPage", () => {
   });
 
   it.each([
-    ["not verified", () => HttpResponse.json({ verified: false })],
+    ["a spent link", () => HttpResponse.json({ verified: false })],
     [
-      "an error",
+      "a refused token",
       () =>
         HttpResponse.json(
           { code: "TOKEN_EXPIRED", message: "x" },
@@ -116,11 +160,111 @@ describe("VerifyPage", () => {
     },
   );
 
+  it("Cancel after Send a new link skips /verify and lands on Lists", async () => {
+    stubVerify(() => HttpResponse.json({ verified: true }));
+    const user = userEvent.setup();
+    const router = renderApp("/");
+    await router.navigate("/verify");
+
+    await user.click(
+      await screen.findByRole("link", { name: "Send a new link" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    expect(router.state.location.pathname).toBe("/");
+  });
+
   it("with no token, or after a reload without it, shows Link not valid with no call", async () => {
     const seen = stubVerify(() => HttpResponse.json({ verified: true }));
     renderApp("/verify");
 
     expect(await screen.findByText("Link not valid")).toBeVisible();
     expect(seen.urls).toEqual([]);
+  });
+
+  describe("a failed call (OP-149)", () => {
+    const failing = [
+      ["a 500", () => new HttpResponse(null, { status: 500 })],
+      ["no answer", () => HttpResponse.error()],
+    ] as const;
+
+    it.each(failing)(
+      "%s shows the hourglass state, focused, and signs in no guest",
+      async (_, answer) => {
+        const seen = stubVerify(answer);
+        renderApp("/verify?token=abc");
+
+        const heading = await screen.findByRole("heading", {
+          name: "Your address isn't confirmed yet.",
+        });
+        await waitFor(() => {
+          expect(heading).toHaveFocus();
+        });
+        expect(heading).toHaveAttribute("tabindex", "-1");
+        expect(screen.getByRole("alert")).toHaveTextContent(
+          "We couldn't reach Szop. Check your connection and try again.",
+        );
+        expect(screen.getByRole("alert")).toContainElement(heading);
+        expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+        expect(
+          screen.getByText(
+            "Your link still works: you can also open it from the email again.",
+          ),
+        ).toBeVisible();
+        expect(screen.getByRole("presentation")).toHaveAttribute("alt", "");
+        expect(screen.queryByText("Link not valid")).toBeNull();
+        expect(seen.signIns).toBe(0);
+        expect(window.location.search).toBe("");
+      },
+    );
+
+    it("Try again repeats the call with the same token and goes on when verified", async () => {
+      let calls = 0;
+      const seen = stubVerify(() =>
+        ++calls === 1
+          ? new HttpResponse(null, { status: 500 })
+          : HttpResponse.json({ verified: true }),
+      );
+      server.use(
+        http.get("/api/lists", () =>
+          HttpResponse.json({ lists: [], hasWorkspace: false }),
+        ),
+      );
+      const router = renderApp("/verify?token=abc");
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Try again" }),
+      );
+
+      expect(await screen.findByText("Welcome!")).toBeVisible();
+      expect(router.state.location.pathname).toBe("/");
+      expect(seen.urls).toHaveLength(2);
+      expect(seen.urls[1]).toBe(seen.urls[0]);
+      expect(seen.addressAtCall).toEqual(["/verify", "/verify"]);
+    });
+
+    it("Try again shows Confirming while it runs, then Link not valid if refused", async () => {
+      let calls = 0;
+      let release = () => undefined;
+      stubVerify(() => {
+        if (++calls === 1) return new HttpResponse(null, { status: 500 });
+        return new Promise<Response>((resolve) => {
+          release = () => {
+            resolve(
+              HttpResponse.json({ code: "TOKEN_EXPIRED" }, { status: 401 }),
+            );
+          };
+        });
+      });
+      renderApp("/verify?token=abc");
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Try again" }),
+      );
+
+      expect(await screen.findByText("Confirming your address…")).toBeVisible();
+      release();
+      expect(await screen.findByText("Link not valid")).toBeVisible();
+    });
   });
 });

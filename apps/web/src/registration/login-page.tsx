@@ -1,25 +1,222 @@
-import { useSearchParams } from "react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
-import { Card } from "./form.tsx";
+import { getSession, resendLink, signIn } from "../api/auth.ts";
+import { ApiRequestError } from "../api/client.ts";
+import {
+  Actions,
+  Alert,
+  Card,
+  Field,
+  FormCard,
+  focusRefusal,
+} from "./form.tsx";
+import { emailError } from "./register-page.tsx";
+import {
+  forgetRegisteredAddress,
+  registeredAddress,
+  saveRegisteredAddress,
+} from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
 
-// /login until PH-18c: the notice a converted guest is sent here with, and no
-// form yet.
+// /login: the form of the mockup (section 4). One message for any wrong
+// credential, since the app can't say which; "Confirm your address first" only
+// after the right password.
 export function LoginPage() {
+  const navigate = useNavigate();
   const cancel = useCancel();
+  const queryClient = useQueryClient();
   const [params] = useSearchParams();
-  return (
-    <Card>
-      {params.has("confirmed") && (
-        <p role="status" className="font-semibold">
-          Your address was confirmed in another browser. Log in here to see your
-          lists.
+  const confirmed = params.has("confirmed");
+  const [email, setEmail] = useState(
+    (confirmed ? registeredAddress() : null) ?? "",
+  );
+  const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>(
+    {},
+  );
+  // Stryker disable next-line StringLiteral: an unknown view renders as the form
+  const [view, setView] = useState<"form" | "unverified">("form");
+  const [failed, setFailed] = useState<string>();
+  const [sending, setSending] = useState(false);
+  const notice = useRef<HTMLParagraphElement>(null);
+
+  const session = useQuery({
+    // Stryker disable next-line ArrayDeclaration: another key only adds a request, the result is the same
+    // Stryker disable next-line StringLiteral: another key only adds a request, the result is the same
+    queryKey: ["session"],
+    queryFn: getSession,
+    // Stryker disable next-line BooleanLiteral: the form shows while the session loads anyway
+    retry: false,
+  });
+  // The form is gone when this shows: move focus to its reason.
+  useEffect(() => {
+    // Stryker disable next-line ConditionalExpression: the ref is empty only when the state is not shown
+    // Stryker disable next-line OptionalChaining: the ref is empty only when the state is not shown
+    if (view === "unverified") notice.current?.focus();
+  }, [view]);
+  // An account's session: nothing to log in to.
+  if (session.data && !session.data.user.isAnonymous) {
+    return <Navigate to="/" replace />;
+  }
+
+  const checks = {
+    email: (value: string) => emailError(value),
+    password: (value: string) =>
+      value === "" ? "Enter your password." : undefined,
+  };
+  const check = (field: "email" | "password", value: string) => {
+    setErrors((now) => ({ ...now, [field]: checks[field](value) }));
+  };
+
+  const submit = async (form: HTMLFormElement) => {
+    const found = {
+      email: checks.email(email),
+      password: checks.password(password),
+    };
+    const refused = Boolean(found.email ?? found.password);
+    flushSync(() => {
+      setErrors(found);
+      setFailed(undefined);
+    });
+    if (refused) {
+      focusRefusal(form);
+      return;
+    }
+
+    setSending(true);
+    try {
+      const result = await signIn(email.trim(), password);
+      if (result === "signed-in") {
+        forgetRegisteredAddress();
+        // The cookie is the account's now: drop the guest's cached answers.
+        void queryClient.resetQueries();
+        await navigate("/", { replace: true });
+      } else if (result === "unverified") {
+        setView("unverified");
+      } else {
+        flushSync(() => {
+          setPassword("");
+          setFailed("Wrong email or password.");
+        });
+        focusRefusal(form);
+      }
+    } catch (error) {
+      flushSync(() => {
+        setFailed(
+          error instanceof ApiRequestError && error.status === 429
+            ? "Too many tries. Wait a minute and try again."
+            : "Couldn't log in. Check your connection and try again.",
+        );
+      });
+      focusRefusal(form);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const again = async () => {
+    setSending(true);
+    setFailed(undefined);
+    try {
+      await resendLink(email.trim());
+      saveRegisteredAddress(email.trim());
+      await navigate("/register/sent");
+    } catch {
+      setFailed("The link wasn't sent. Wait a minute and try again.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  if (view === "unverified") {
+    return (
+      <Card>
+        <p
+          ref={notice}
+          tabIndex={-1}
+          className="rounded-surface bg-warning px-3 py-2.5 text-[13px] leading-snug text-warning-foreground"
+        >
+          Confirm your address first. Open the link we sent to{" "}
+          <b className="wrap-anywhere">{email.trim()}</b>.
         </p>
-      )}
-      <p>Logging in comes with the next update.</p>
-      <Button type="button" variant="outline" onClick={cancel}>
-        Cancel
-      </Button>
-    </Card>
+        {failed && <Alert>{failed}</Alert>}
+        <Button
+          type="button"
+          disabled={sending}
+          onClick={() => {
+            void again();
+          }}
+        >
+          Send the link again
+        </Button>
+        <Button type="button" variant="outline" onClick={cancel}>
+          Cancel
+        </Button>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <FormCard
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit(event.currentTarget);
+        }}
+      >
+        {confirmed && (
+          <p role="status" className="font-semibold">
+            Your address was confirmed in another browser. Log in here to see
+            your lists.
+          </p>
+        )}
+        {failed && <Alert>{failed}</Alert>}
+        <Field
+          label="Email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          error={errors.email}
+          onChange={(value) => {
+            setEmail(value);
+            if (errors.email) check("email", value);
+          }}
+          onBlur={() => {
+            check("email", email);
+          }}
+        />
+        <Field
+          label="Password"
+          secret
+          autoComplete="current-password"
+          value={password}
+          error={errors.password}
+          onChange={(value) => {
+            setPassword(value);
+            if (errors.password) check("password", value);
+          }}
+          onBlur={() => {
+            check("password", password);
+          }}
+        />
+        <Actions>
+          <Button type="submit" disabled={sending}>
+            Log in
+          </Button>
+          <Button type="button" variant="outline" onClick={cancel}>
+            Cancel
+          </Button>
+        </Actions>
+      </FormCard>
+      <p className="mt-3 text-center text-sm">
+        No account yet?{" "}
+        <Link to="/register" className="font-semibold text-link underline">
+          Create account
+        </Link>
+      </p>
+    </>
   );
 }

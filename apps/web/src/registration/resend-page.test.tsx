@@ -18,6 +18,7 @@ describe("ResendPage", () => {
     await user.click(await screen.findByRole("button", { name: "Send link" }));
 
     expect(screen.getByText("Enter an email address.")).toBeVisible();
+    expect(screen.getByLabelText("Email")).toHaveFocus();
     expect(router.state.location.pathname).toBe("/register/resend");
   });
 
@@ -62,10 +63,21 @@ describe("ResendPage", () => {
     });
   });
 
-  it("Cancel goes back, or to Lists", async () => {
+  it("Cancel goes to the page before the journey, or to Lists", async () => {
     const user = userEvent.setup();
     const router = renderApp("/register/resend");
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("Cancel returns to the recorded origin", async () => {
+    const user = userEvent.setup();
+    const router = renderApp("/catalog");
+    await screen.findByRole("heading", { name: "Catalog" });
+    await router.navigate("/register/resend");
+
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    expect(router.state.location.pathname).toBe("/catalog");
   });
 });

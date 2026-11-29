@@ -1,4 +1,6 @@
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import type { FastifyRequest } from "fastify";
+import pino from "pino";
 
 // Hides every query value and keeps the names, so no line that carries the
 // request logs a token, whatever its parameter is called. Tokens travel in the
@@ -41,4 +43,73 @@ export function requestSerializer(request: FastifyRequest): {
     remoteAddress: request.ip,
     remotePort: request.socket.remotePort,
   };
+}
+
+// Drizzle puts a failed query's parameters into the error's message, and its
+// stack and `params` property hold them too: a session lookup that fails logs
+// the session token (SEC-04). This copies the error chain with the parameters
+// cut from every DrizzleQueryError, serializes the copy as pino does, then
+// removes the "params: ..." text from the result's strings: Better Auth's
+// APIError repeats the message in its `body`. Only DrizzleQueryError is
+// covered (the threat model names the rest).
+function withoutParams(
+  error: unknown,
+  seen: Set<unknown>,
+  suffixes: string[],
+): unknown {
+  if (!(error instanceof Error) || seen.has(error)) return error;
+  seen.add(error);
+  const cause = withoutParams(error.cause, seen, suffixes);
+  if (error instanceof DrizzleQueryError) {
+    // Stryker disable next-line StringLiteral: split always returns one element, so the default is never used
+    const [head = ""] = error.message.split("\nparams:");
+    const suffix = error.message.slice(head.length);
+    // Stryker disable next-line ConditionalExpression: pushing an empty suffix replaces nothing
+    // Stryker disable next-line StringLiteral: pushing an empty suffix replaces nothing
+    if (suffix !== "") suffixes.push(suffix);
+    const copy = new Error(head, { cause });
+    copy.name = error.name;
+    const frames = error.stack?.indexOf("\n    at ") ?? -1;
+    // Stryker disable next-line OptionalChaining: with frames found, the stack is defined
+    // Stryker disable next-line StringLiteral: with frames found, the stack is defined
+    const rest = error.stack?.slice(frames) ?? "";
+    copy.stack =
+      frames === -1 ? copy.message : `${copy.name}: ${copy.message}${rest}`;
+    return copy;
+  }
+  // Stryker disable next-line ConditionalExpression: pino serializes a cause only into the stack text, which the text pass cleans
+  if (cause === error.cause) return error;
+  return Object.create(Object.getPrototypeOf(error) as object | null, {
+    ...Object.getOwnPropertyDescriptors(error),
+    // On Node 24 `stack` is an accessor that would not survive the copy.
+    // Stryker disable next-line BooleanLiteral: the serializer only reads the copy
+    stack: { value: error.stack, writable: true, configurable: true },
+    // Stryker disable next-line BooleanLiteral: the serializer only reads the copy
+    cause: { value: cause, writable: true, configurable: true },
+  });
+}
+
+export function errorSerializer(error: unknown): pino.SerializedError {
+  const suffixes: string[] = [];
+  const serialized = pino.stdSerializers.err(
+    withoutParams(error, new Set(), suffixes) as Error,
+  );
+  if (suffixes.length === 0) return serialized;
+  const strip = (text: string) =>
+    suffixes.reduce((rest, suffix) => rest.replaceAll(suffix, ""), text);
+  try {
+    let text = JSON.stringify(serialized);
+    for (const suffix of suffixes) {
+      text = text.replaceAll(JSON.stringify(suffix).slice(1, -1), "");
+    }
+    return JSON.parse(text) as pino.SerializedError;
+  } catch {
+    // A cycle or a BigInt in a property: keep what a reader needs, never throw.
+    return {
+      type: serialized.type,
+      message: strip(serialized.message),
+      stack: strip(serialized.stack),
+      // `raw` is non-enumerable and never logged: left out on purpose.
+    } as pino.SerializedError;
+  }
 }

@@ -14,6 +14,37 @@ export async function signUp(body: Registration): Promise<void> {
   if (!response.ok) throw await failure("POST", path, response);
 }
 
+export type SignInResult = "signed-in" | "wrong" | "unverified";
+
+// 401 is any wrong credential; 403 comes only after the right password. The
+// get-session call first makes Better Auth clear a dead cookie, which would
+// otherwise overwrite the new session's cookie (ADR 0081, "Settled while
+// building"). A failed get-session throws: no sign-in is posted.
+export async function signIn(
+  email: string,
+  password: string,
+): Promise<SignInResult> {
+  const path = "/api/auth/sign-in/email";
+  await getSession();
+  const response = await send("POST", path, { email, password }, deadline());
+  if (response.ok) return "signed-in";
+  const error = await failure("POST", path, response);
+  if (error.status === 401) return "wrong";
+  if (error.status === 403 && error.code === "EMAIL_NOT_VERIFIED") {
+    return "unverified";
+  }
+  throw error;
+}
+
+// Ends this browser's session. 401 means it was already gone: logged out too.
+export async function signOut(): Promise<void> {
+  const path = "/api/auth/sign-out";
+  const response = await send("POST", path, {}, deadline());
+  if (!response.ok && response.status !== 401) {
+    throw await failure("POST", path, response);
+  }
+}
+
 // 204 whatever the address; 400 and 429 answer in the app's shape.
 export async function resendLink(email: string): Promise<void> {
   const path = "/api/registration/resend";
@@ -69,18 +100,27 @@ export async function getWorkspace(): Promise<{
   };
 }
 
+export type VerifyResult = "verified" | "refused" | "failed";
+
 // Better Auth's verify, with the token; plain fetch, so an error never signs
-// in a guest and retries. Only `{ verified: true }` is a success.
-export async function verifyEmail(token: string): Promise<boolean> {
+// in a guest and retries. Only `{ verified: true }` is a success; a 4xx or
+// `{ verified: false }` (a spent link) is the link refused; no answer, the time
+// limit, a 5xx or an unreadable answer is "failed": the link may still work
+// (OP-149).
+export async function verifyEmail(token: string): Promise<VerifyResult> {
   try {
     const response = await fetch(
       `/api/auth/verify-email?token=${encodeURIComponent(token)}`,
       { signal: deadline() },
     );
-    if (!response.ok) return false;
-    return z.object({ verified: z.boolean() }).parse(await response.json())
-      .verified;
+    if (response.status >= 400 && response.status < 500) return "refused";
+    if (!response.ok) return "failed";
+    const { verified } = z
+      .object({ verified: z.boolean() })
+      .parse(await response.json());
+    // A spent link answers 200 { verified: false }: refused, not failed.
+    return verified ? "verified" : "refused";
   } catch {
-    return false;
+    return "failed";
   }
 }

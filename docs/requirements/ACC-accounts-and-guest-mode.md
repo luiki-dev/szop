@@ -34,7 +34,7 @@ A guest can use the app without registering. Until their first change, they see 
 
 ## ACC-2
 
-🎯 [MVP] · 🚧 In progress (11 of 12) · ❔ Criteria not finalized
+🎯 [MVP] · ✅ Done (12 of 12) · ✅ Criteria finalized ([PH-18c](../roadmap.md#ph-18c-login-and-logout))
 
 Register with a display name, an email address and a password, with email verification. On registration, the guest's anonymous workspace in that browser can become the account's workspace. Passwords are 15 to 128 characters, with no rules about which characters they must contain, and are refused if they appear in known data breaches. The app never reveals whether an email address already has an account: registration always asks the user to check their inbox, and an address that already has an account receives an email saying so, with a link to log in (and to reset the password, from [PH-29](../roadmap.md#ph-29-password-reset-and-change)).
 
@@ -47,7 +47,7 @@ Register with a display name, an email address and a password, with email verifi
 | ACC-2.5 | Registration always answers "check your inbox", whether or not the address already has an account. | ✅ [PH-18b](../roadmap.md#ph-18b-registration) |
 | ACC-2.6 | An address that already has a verified account receives an email saying so, with a link to log in. | ✅ [PH-18b](../roadmap.md#ph-18b-registration) |
 | ACC-2.7 | When this browser's guest has a workspace, registration shows "Keep this browser's lists", ticked by default; ticked, the guest workspace, with its lists, templates, catalog and categories, becomes the account's at verification. | ✅ [PH-18b](../roadmap.md#ph-18b-registration) · [OP-038](https://github.com/luiki-dev/szop/issues/97) |
-| ACC-2.8 | Once verified, the account's data is available on every device the user logs in from. | ❔ Draft · [PH-18c](../roadmap.md#ph-18c-login-and-logout) |
+| ACC-2.8 | Once verified, the account's data is available on every device the user logs in from. | ✅ [PH-18c](../roadmap.md#ph-18c-login-and-logout) |
 | ACC-2.9 | A sign-up for an address whose account is not verified replaces that account, and the verification link goes to the address. | ✅ [PH-18b](../roadmap.md#ph-18b-registration) |
 | ACC-2.10 | Unticked, the account starts with the default data, and the guest's data is left to expire. | ✅ [PH-18b](../roadmap.md#ph-18b-registration) |
 | ACC-2.11 | A link opened in another browser signs that browser in, and the registering browser's guest workspace becomes the account's; that other browser's own guest data is not touched, and the registering browser then says the address was confirmed elsewhere and offers to log in. | ✅ [PH-18b](../roadmap.md#ph-18b-registration) |
@@ -55,14 +55,14 @@ Register with a display name, an email address and a password, with email verifi
 
 ## ACC-3
 
-🎯 [MVP] · 🚧 In progress (1 of 11) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (5 of 12) · ❔ Criteria not finalized
 
 Log in and log out. Reset a forgotten password via email. Change the password while logged in. A failed login, a reset request and a request to resend the verification email answer the same way whether or not the address has an account. Changing or resetting the password logs out every other session.
 
 | ID | Criterion | Status |
 |---|---|---|
-| ACC-3.1 | A registered user logs in with their email address and password, and logs out, after which the browser is a new guest with no lists. | ❔ Draft · [PH-18c](../roadmap.md#ph-18c-login-and-logout) |
-| ACC-3.2 | A failed login answers the same, in about the same time, for an unknown address and for a wrong password. | ❔ Draft · [PH-18c](../roadmap.md#ph-18c-login-and-logout) |
+| ACC-3.1 | A registered user logs in with their email address and password, and logs out, after which the browser is a new guest with no lists. | ✅ [PH-18c](../roadmap.md#ph-18c-login-and-logout) |
+| ACC-3.2 | A failed login answers the same, in about the same time, for an unknown address and for a wrong password. | ✅ [PH-18c](../roadmap.md#ph-18c-login-and-logout) |
 | ACC-3.3 | A user who forgot their password asks for a reset link by email, and sets a new password through it. | ❔ Draft |
 | ACC-3.4 | A reset request answers the same whether or not the address has an account. | ❔ Draft |
 | ACC-3.5 | A request to resend the verification email answers the same whether or not the address has an account. | ✅ [PH-18b](../roadmap.md#ph-18b-registration) |
@@ -71,7 +71,8 @@ Log in and log out. Reset a forgotten password via email. Change the password wh
 | ACC-3.8 | Changing or resetting the password logs out every other session of the account at once. | ❔ Draft · [OP-055](https://github.com/luiki-dev/szop/issues/109) |
 | ACC-3.9 | Verification and reset links work once, and expire; a verification link after 24 hours. | 🚧 [PH-18b](../roadmap.md#ph-18b-registration) · the verification link; the reset link in [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
 | ACC-3.10 | The "already have an account" email also links to the password reset. | ❔ Draft · [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
-| ACC-3.11 | Signing in to an unverified account with the right password asks to confirm the address first and offers to send the link again; a wrong password answers as any failed login. | ❔ Draft · [PH-18c](../roadmap.md#ph-18c-login-and-logout) |
+| ACC-3.11 | Signing in to an unverified account with the right password asks to confirm the address first and offers to send the link again; a wrong password answers as any failed login. | ✅ [PH-18c](../roadmap.md#ph-18c-login-and-logout) |
+| ACC-3.12 | Logging in from a browser whose guest has lists goes straight to Lists; the guest's lists stay in the browser, unseen, until [PH-19](../roadmap.md#ph-19-guest-data-on-login) asks about them. | ✅ [PH-18c](../roadmap.md#ph-18c-login-and-logout) |
 
 ## ACC-4
 

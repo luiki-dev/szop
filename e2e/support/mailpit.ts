@@ -3,6 +3,16 @@
 // own random address, so a search by recipient finds only its own mail.
 const mailpit = "http://localhost:8025/api/v1";
 
+// How many emails Mailpit holds for an address.
+export async function emailCount(to: string): Promise<number> {
+  const search = await fetch(
+    `${mailpit}/search?query=${encodeURIComponent(`to:${to}`)}`,
+  );
+  if (!search.ok)
+    throw new Error(`Mailpit search answered ${String(search.status)}`);
+  return ((await search.json()) as { messages: unknown[] }).messages.length;
+}
+
 export async function latestEmail(
   to: string,
   { timeoutMs = 10_000 }: { timeoutMs?: number } = {},

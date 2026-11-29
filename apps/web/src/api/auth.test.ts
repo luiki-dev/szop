@@ -1,8 +1,16 @@
-import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { delay, http, HttpResponse } from "msw";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "../test/server.ts";
-import { ApiRequestError } from "./client.ts";
-import { getSession, getWorkspace, resendLink, signUp } from "./auth.ts";
+import { ApiRequestError, timeLimit, timeoutMessage } from "./client.ts";
+import {
+  getSession,
+  getWorkspace,
+  resendLink,
+  signIn,
+  signOut,
+  signUp,
+  verifyEmail,
+} from "./auth.ts";
 
 const body = {
   name: "Ania",
@@ -97,5 +105,233 @@ describe("getWorkspace", () => {
       lists: 0,
       hasWorkspace: false,
     });
+  });
+});
+
+describe("signIn", () => {
+  const answer = (status: number, body: unknown = {}) => {
+    server.use(
+      http.post("/api/auth/sign-in/email", () =>
+        HttpResponse.json(body as object, { status }),
+      ),
+    );
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("ACC-3.1: posts the email and password, and 200 is signed in", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post("/api/auth/sign-in/email", async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ token: "t" });
+      }),
+    );
+
+    expect(await signIn("ania@example.com", "pw")).toBe("signed-in");
+    expect(bodies).toEqual([{ email: "ania@example.com", password: "pw" }]);
+  });
+
+  it("ACC-3.2: 401 is wrong", async () => {
+    answer(401, { code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid" });
+    expect(await signIn("a@b.co", "pw")).toBe("wrong");
+  });
+
+  it("ACC-3.11: 403 EMAIL_NOT_VERIFIED is unverified", async () => {
+    answer(403, { code: "EMAIL_NOT_VERIFIED", message: "Not verified" });
+    expect(await signIn("a@b.co", "pw")).toBe("unverified");
+  });
+
+  it.each([429, 500])(
+    "%i throws an ApiRequestError with the status",
+    async (status) => {
+      answer(status, { message: "No" });
+      const error = await signIn("a@b.co", "pw").catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ApiRequestError);
+      expect(error).toMatchObject({ status });
+    },
+  );
+
+  it.each([
+    [403, "INVALID_ORIGIN"],
+    [400, "EMAIL_NOT_VERIFIED"],
+  ])("a %i with code %s throws", async (status, code) => {
+    answer(status, { code, message: "No" });
+    const error = await signIn("a@b.co", "pw").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiRequestError);
+    expect(error).toMatchObject({ status, code });
+  });
+
+  it("names the POST in the message of an error with no body", async () => {
+    answer(500);
+    await expect(signIn("a@b.co", "pw")).rejects.toMatchObject({
+      message: "POST /api/auth/sign-in/email answered 500",
+    });
+  });
+
+  it("asks get-session first, so a dead cookie is cleared, and posts after it answers", async () => {
+    const calls: string[] = [];
+    server.use(
+      http.get("/api/auth/get-session", async () => {
+        await delay(20);
+        calls.push("get-session");
+        return HttpResponse.json(null);
+      }),
+      http.post("/api/auth/sign-in/email", () => {
+        calls.push("sign-in");
+        return HttpResponse.json({});
+      }),
+    );
+
+    await signIn("a@b.co", "pw");
+
+    expect(calls).toEqual(["get-session", "sign-in"]);
+  });
+
+  it("does not post when get-session fails", async () => {
+    const posted = vi.fn();
+    server.use(
+      http.get("/api/auth/get-session", () =>
+        HttpResponse.json({ message: "down" }, { status: 500 }),
+      ),
+      http.post("/api/auth/sign-in/email", () => {
+        posted();
+        return HttpResponse.json({});
+      }),
+    );
+
+    await expect(signIn("a@b.co", "pw")).rejects.toMatchObject({ status: 500 });
+    expect(posted).not.toHaveBeenCalled();
+  });
+
+  it("NET-1.4: aborts after the time limit", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    // Advance only once get-session has answered and the POST hangs, so
+    // the deadline that fires is the POST's.
+    let reached = () => {};
+    const posting = new Promise<void>((resolve) => {
+      reached = resolve;
+    });
+    server.use(
+      http.post("/api/auth/sign-in/email", () => {
+        reached();
+        return delay("infinite");
+      }),
+    );
+    const result = signIn("a@b.co", "pw").catch((e: unknown) => e);
+    await posting;
+
+    await vi.advanceTimersByTimeAsync(timeLimit);
+
+    expect(await result).toEqual(new Error(timeoutMessage));
+  });
+});
+
+describe("signOut", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("ACC-3.1: posts an empty body, and 200 and 401 resolve", async () => {
+    for (const status of [200, 401]) {
+      const bodies: unknown[] = [];
+      server.use(
+        http.post("/api/auth/sign-out", async ({ request }) => {
+          bodies.push(await request.json());
+          return HttpResponse.json({}, { status });
+        }),
+      );
+
+      await expect(signOut()).resolves.toBeUndefined();
+      expect(bodies).toEqual([{}]);
+    }
+  });
+
+  it("rejects on a 500", async () => {
+    server.use(
+      http.post("/api/auth/sign-out", () =>
+        HttpResponse.json({ message: "No" }, { status: 500 }),
+      ),
+    );
+
+    await expect(signOut()).rejects.toMatchObject({ status: 500 });
+  });
+
+  it("names the request when the body has no message", async () => {
+    server.use(
+      http.post(
+        "/api/auth/sign-out",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+
+    await expect(signOut()).rejects.toMatchObject({
+      message: "POST /api/auth/sign-out answered 500",
+    });
+  });
+
+  it("NET-1.4: aborts after the time limit", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    server.use(http.post("/api/auth/sign-out", () => delay("infinite")));
+    const result = signOut().catch((e: unknown) => e);
+
+    await vi.advanceTimersByTimeAsync(timeLimit);
+
+    expect(await result).toEqual(new Error(timeoutMessage));
+  });
+});
+
+describe("verifyEmail", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function answer(response: () => Response | Promise<Response>) {
+    server.use(http.get("/api/auth/verify-email", response));
+  }
+
+  it("verified is { verified: true }", async () => {
+    answer(() => HttpResponse.json({ verified: true }));
+    expect(await verifyEmail("abc")).toBe("verified");
+  });
+
+  it.each([
+    [400, "INVALID_TOKEN"],
+    [401, "TOKEN_EXPIRED"],
+    [401, undefined],
+  ])("a %i (%s) is refused", async (status, code) => {
+    answer(() => HttpResponse.json({ code, message: "x" }, { status }));
+    expect(await verifyEmail("abc")).toBe("refused");
+  });
+
+  it.each([
+    ["a 500", () => new HttpResponse(null, { status: 500 })],
+    ["no answer", () => HttpResponse.error()],
+    ["an unreadable 200", () => HttpResponse.text("<html>")],
+  ])("%s is failed", async (_, response) => {
+    answer(response);
+    expect(await verifyEmail("abc")).toBe("failed");
+  });
+
+  it("a 5xx whose body says verified is still failed", async () => {
+    answer(() => HttpResponse.json({ verified: true }, { status: 500 }));
+    expect(await verifyEmail("abc")).toBe("failed");
+  });
+
+  it("a spent link, 200 { verified: false }, is refused", async () => {
+    answer(() => HttpResponse.json({ verified: false }));
+    expect(await verifyEmail("abc")).toBe("refused");
+  });
+
+  it("NET-1.4: the time limit is failed", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    answer(() => new Promise<Response>(() => undefined));
+    const result = verifyEmail("abc");
+
+    await vi.advanceTimersByTimeAsync(timeLimit);
+
+    expect(await result).toBe("failed");
   });
 });

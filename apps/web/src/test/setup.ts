@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
+import { resetOrigin } from "../registration/use-cancel.ts";
 import { stubMatchMedia } from "./match-media.ts";
 import { server } from "./server.ts";
 
@@ -11,6 +12,7 @@ window.scrollTo = () => undefined;
 // another answer stubs it again.
 beforeEach(() => {
   stubMatchMedia();
+  resetOrigin();
 });
 
 // A request nobody wrote a handler for must fail the test, not reach a real

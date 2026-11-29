@@ -1,0 +1,18 @@
+import { randomUUID } from "node:crypto";
+import type { Page } from "@playwright/test";
+import { latestEmail } from "./mailpit.ts";
+import { expect } from "./test.ts";
+
+// Long and random, so it is never in a breach list.
+export const password = () => `${randomUUID()}-${randomUUID()}`;
+
+export async function register(page: Page, email: string, secret = password()) {
+  await page.goto("/register");
+  await page.getByRole("textbox", { name: "Your name" }).fill("Ada");
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(secret);
+  await page.getByLabel("Repeat password", { exact: true }).fill(secret);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/register\/sent$/);
+  return (await latestEmail(email)).verifyLink;
+}

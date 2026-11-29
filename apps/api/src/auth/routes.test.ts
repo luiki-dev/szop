@@ -203,6 +203,27 @@ describe("/api/auth", () => {
     expect(send.json()).toMatchObject({ error: { code: "not_found" } });
   });
 
+  it("NFR-4.12: /sign-in/email is open, and an unlisted sign-in path still answers 404", async () => {
+    app = start();
+    const open = await app.inject({
+      method: "POST",
+      url: "/api/auth/sign-in/email",
+      headers: sameOrigin,
+      payload: {
+        email: "nobody@example.com",
+        password: "correct horse battery",
+      },
+    });
+    expect(open.statusCode).not.toBe(404);
+    const closed = await app.inject({
+      method: "POST",
+      url: "/api/auth/sign-in/social",
+      headers: sameOrigin,
+      payload: {},
+    });
+    expect(closed.statusCode).toBe(404);
+  });
+
   it("NFR-4.13: a body larger than 16 KiB answers 413, on an auth route and on another", async () => {
     app = start();
     const cookie = await signIn(app);

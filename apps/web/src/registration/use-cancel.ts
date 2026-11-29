@@ -1,12 +1,38 @@
+import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 
-// Cancel goes back to the page the user came from, or to Lists when this page
-// was the first the browser opened ("default" is the history's first key).
+// The pages of the registration and login journey: Cancel on any of them
+// leaves it, to the last page outside it.
+export const journey: readonly string[] = [
+  "/register",
+  "/register/sent",
+  "/register/resend",
+  "/login",
+  // Not a journey page, but not a page to go back to: its token is spent.
+  "/verify",
+];
+
+// Lists when the journey is all the browser has opened (a reload, or a page
+// opened directly, such as /login?confirmed from another tab).
+const lists = "/";
+let origin = lists;
+
+// Tests only: the variable outlives a test's router.
+export function resetOrigin(): void {
+  origin = lists;
+}
+
+// Called once, in AppShell, which stays mounted across every navigation.
+export function useRememberOrigin(): void {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    if (!journey.includes(pathname)) origin = pathname + search;
+  }, [pathname, search]);
+}
+
 export function useCancel(): () => void {
   const navigate = useNavigate();
-  const { key } = useLocation();
   return () => {
-    if (key === "default") void navigate("/");
-    else void navigate(-1);
+    void navigate(origin);
   };
 }

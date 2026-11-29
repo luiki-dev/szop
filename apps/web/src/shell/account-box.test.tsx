@@ -1,10 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
-import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { describe, expect, it, vi } from "vitest";
+import { buttonVariants } from "@/components/ui/button.tsx";
+import { ListsPage } from "../lists/lists-page.tsx";
 import { server } from "../test/server.ts";
 import { AccountBox } from "./account-box.tsx";
+import { Toasts } from "./toasts.tsx";
 
 function renderBox(path = "/") {
   const queryClient = new QueryClient();
@@ -103,4 +107,194 @@ describe("PH-18b: the menu's account box", () => {
 
     expect(await screen.findByText("Ania")).toBeInTheDocument();
   });
+});
+
+describe("PH-18c: Log out", () => {
+  const signOutAnswers = (status: number) => {
+    const calls = vi.fn();
+    server.use(
+      account(),
+      http.post("/api/auth/sign-out", () => {
+        calls();
+        return HttpResponse.json({}, { status });
+      }),
+    );
+    return calls;
+  };
+
+  function renderLoggedIn(onNavigate = vi.fn()) {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(["lists"], [{ id: "1", name: "Cached list" }]);
+    const reset = vi.spyOn(queryClient, "resetQueries");
+    const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/lists/1"]}>
+          <Toasts />
+          <AccountBox onNavigate={onNavigate} />
+          <Where />
+          <main tabIndex={-1} />
+          <Routes>
+            <Route path="/" element={<ListsPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    return { reset, onNavigate };
+  }
+
+  it.each([200, 401])(
+    "ACC-3.1: Log out ends the session, resets the cache and goes to Lists (sign-out answers %i)",
+    async (status) => {
+      const calls = signOutAnswers(status);
+      server.use(
+        http.get("/api/lists", () => HttpResponse.json({ lists: [] })),
+      );
+      const { reset, onNavigate } = renderLoggedIn();
+      await screen.findByText("ania@example.com");
+
+      await userEvent.click(screen.getByRole("button", { name: "Log out" }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId("where")).toHaveTextContent(/^\/$/);
+      });
+      expect(calls).toHaveBeenCalledOnce();
+      expect(reset).toHaveBeenCalled();
+      expect(screen.getByRole("main")).toHaveFocus();
+      expect(onNavigate).toHaveBeenCalled();
+      expect(screen.queryByText("Cached list")).not.toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    },
+  );
+
+  it("ACC-3.1: Log out from a nested route lands on Lists, and with no onNavigate still focuses the page", async () => {
+    server.use(
+      account(),
+      http.post("/api/auth/sign-out", () => HttpResponse.json({})),
+      http.get("/api/lists", () => HttpResponse.json({ lists: [] })),
+    );
+    const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/lists/1"]}>
+          <Where />
+          <main tabIndex={-1} />
+          <Routes>
+            <Route path="/lists/:id" element={<AccountBox />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Log out" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("where")).toHaveTextContent(/^\/$/);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("main")).toHaveFocus();
+    });
+  });
+
+  it("shows Log out under the name and email", async () => {
+    signOutAnswers(200);
+    renderLoggedIn();
+    const button = await screen.findByRole("button", { name: "Log out" });
+
+    expect(
+      button.compareDocumentPosition(screen.getByText("ania@example.com")),
+    ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+  });
+
+  it("disables the button while the request runs", async () => {
+    server.use(
+      account(),
+      http.post("/api/auth/sign-out", async () => {
+        await delay("infinite");
+        return HttpResponse.json({});
+      }),
+    );
+    renderLoggedIn();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Log out" }),
+    );
+
+    expect(screen.getByRole("button", { name: "Log out" })).toBeDisabled();
+  });
+
+  it("#475: Log out works again after logging in again, the box still mounted", async () => {
+    let loggedIn = true;
+    server.use(
+      http.get("/api/auth/get-session", () =>
+        HttpResponse.json({
+          user: {
+            name: "Ania",
+            email: "ania@example.com",
+            isAnonymous: !loggedIn,
+          },
+        }),
+      ),
+      http.post("/api/auth/sign-out", () => {
+        loggedIn = false;
+        return HttpResponse.json({});
+      }),
+    );
+    const queryClient = renderBox();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Log out" }),
+    );
+    await screen.findByRole("link", { name: "Log in" });
+    loggedIn = true;
+    await queryClient.resetQueries();
+
+    expect(
+      await screen.findByRole("button", { name: "Log out" }),
+    ).toBeEnabled();
+  });
+
+  it("changes nothing and toasts when sign-out fails", async () => {
+    signOutAnswers(500);
+    const { reset, onNavigate } = renderLoggedIn();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Log out" }),
+    );
+
+    expect(
+      await within(screen.getByRole("region")).findByText(
+        "Couldn't log out. Check your connection and try again.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("where")).toHaveTextContent("/lists/1");
+    expect(reset).not.toHaveBeenCalled();
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(screen.getByText("ania@example.com")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Log out" })).toBeEnabled();
+  });
+});
+
+describe("OP-151: the page's own entry", () => {
+  it.each([
+    ["/login", "Log in"],
+    ["/register", "Create account"],
+  ])(
+    "on %s the entry has no hover of a pressable button",
+    async (path, name) => {
+      renderBox(path);
+
+      const entry = await screen.findByRole("link", { name });
+
+      expect(entry).toHaveAttribute("aria-current", "page");
+      // The hover classes the default button carries.
+      const pressable = buttonVariants()
+        .split(" ")
+        .filter((name) => name.startsWith("hover:"));
+      expect(pressable).not.toEqual([]);
+      for (const name of pressable) expect(entry.className).not.toContain(name);
+    },
+  );
 });
