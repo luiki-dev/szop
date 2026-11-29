@@ -38,3 +38,40 @@ test("#424: a dialog's backdrop dims the whole window, the scrollbar's gutter to
     expect(Math.abs(gutter - dimmed)).toBeLessThanOrEqual(2);
   }).toPass();
 });
+
+test("#476: closing the menu takes the tint off the window at once", async ({
+  page,
+}) => {
+  // The menu is a sheet below lg; a short page leaves the window's background
+  // showing under it, where a tint left behind is a dark band.
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto("/");
+  const untinted = await page.evaluate(
+    () => getComputedStyle(document.documentElement).backgroundColor,
+  );
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const backdrop = page.locator('[data-slot="sheet-overlay"]');
+  await expect(backdrop).toBeVisible();
+
+  await page.getByRole("button", { name: "Close menu" }).click();
+
+  // Read in one go: is the backdrop still there, and is the window tinted?
+  const state = () =>
+    page.evaluate((untinted) => {
+      const tint =
+        getComputedStyle(document.documentElement).backgroundColor === untinted
+          ? "clear"
+          : "tinted";
+      const fading = document.querySelector('[data-slot="sheet-overlay"]');
+      return `${fading ? "fading" : "gone"}, ${tint}`;
+    }, untinted);
+  // While the backdrop fades out, the window shows the page's own background,
+  // and keeps it once the backdrop is gone: Firefox kept the tint for good.
+  let seen = "";
+  await expect
+    .poll(async () => (seen = await state()), { intervals: [10] })
+    .not.toBe("fading, tinted");
+  expect(seen).toBe("fading, clear");
+  await expect(backdrop).toHaveCount(0);
+  expect(await state()).toBe("gone, clear");
+});
