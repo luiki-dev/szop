@@ -61,23 +61,30 @@ function withoutParams(
   seen.add(error);
   const cause = withoutParams(error.cause, seen, suffixes);
   if (error instanceof DrizzleQueryError) {
+    // Stryker disable next-line StringLiteral: split always returns one element, so the default is never used
     const [head = ""] = error.message.split("\nparams:");
     const suffix = error.message.slice(head.length);
+    // Stryker disable next-line ConditionalExpression: pushing an empty suffix replaces nothing
+    // Stryker disable next-line StringLiteral: pushing an empty suffix replaces nothing
     if (suffix !== "") suffixes.push(suffix);
     const copy = new Error(head, { cause });
     copy.name = error.name;
     const frames = error.stack?.indexOf("\n    at ") ?? -1;
+    // Stryker disable next-line OptionalChaining: with frames found, the stack is defined
+    // Stryker disable next-line StringLiteral: with frames found, the stack is defined
+    const rest = error.stack?.slice(frames) ?? "";
     copy.stack =
-      frames === -1
-        ? copy.message
-        : `${copy.name}: ${copy.message}${error.stack?.slice(frames) ?? ""}`;
+      frames === -1 ? copy.message : `${copy.name}: ${copy.message}${rest}`;
     return copy;
   }
+  // Stryker disable next-line ConditionalExpression: pino serializes a cause only into the stack text, which the text pass cleans
   if (cause === error.cause) return error;
   return Object.create(Object.getPrototypeOf(error) as object | null, {
     ...Object.getOwnPropertyDescriptors(error),
     // On Node 24 `stack` is an accessor that would not survive the copy.
+    // Stryker disable next-line BooleanLiteral: the serializer only reads the copy
     stack: { value: error.stack, writable: true, configurable: true },
+    // Stryker disable next-line BooleanLiteral: the serializer only reads the copy
     cause: { value: cause, writable: true, configurable: true },
   });
 }
