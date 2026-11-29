@@ -152,7 +152,7 @@ describe("SEC-04: errorSerializer", () => {
     "passes %j through as pino does",
     (value) => {
       expect(errorSerializer(value)).toEqual(
-        pino.stdSerializers.err(value as Error),
+        pino.stdSerializers.err(value as unknown as Error),
       );
     },
   );

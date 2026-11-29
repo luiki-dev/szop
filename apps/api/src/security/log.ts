@@ -102,6 +102,7 @@ export function errorSerializer(error: unknown): pino.SerializedError {
       type: serialized.type,
       message: strip(serialized.message),
       stack: strip(serialized.stack),
-    };
+      // `raw` is non-enumerable and never logged: left out on purpose.
+    } as pino.SerializedError;
   }
 }
