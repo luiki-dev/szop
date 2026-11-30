@@ -1,0 +1,58 @@
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+import {
+  discardGuestLists,
+  getImportSummary,
+  importLists,
+} from "../api/client.ts";
+
+// Asked once per start of the app and session: the answer does not change
+// until Import or Discard, so nothing refetches it by itself.
+export function useImportSummary(enabled: boolean) {
+  return useQuery({
+    queryKey: ["import"],
+    queryFn: getImportSummary,
+    enabled,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  });
+}
+
+// The guest is gone: nothing to ask any more, and the lists have changed.
+function answered(queryClient: QueryClient) {
+  queryClient.setQueryData(["import"], null);
+  void queryClient.invalidateQueries({ queryKey: ["import"] });
+  void queryClient.invalidateQueries({ queryKey: ["lists"] });
+}
+
+// networkMode "always": the write is tried even when the browser thinks it is
+// offline, so the failure comes back as an error to show, not a silent pause.
+export function useImportLists() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: importLists,
+    // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
+    networkMode: "always",
+    onSuccess: () => {
+      answered(queryClient);
+    },
+  });
+}
+
+export function useDiscardGuestLists() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: discardGuestLists,
+    // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
+    networkMode: "always",
+    onSuccess: () => {
+      answered(queryClient);
+    },
+  });
+}

@@ -178,14 +178,14 @@
 - Produces, in `toasts.tsx`: `showNotice(description: string): void` → `toastManager.add({ description })`.
 - Produces: `useImportRedirect(): void`, called in `AppShell`; `ImportPage` at the route `import` with the handle `{ title: "Lists in this browser" }`; `DiscardDialog({ count, open, pending, onOpenChange, onConfirm })` in the shape of `DeleteListsDialog`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `client.test.ts`: `getImportSummary` answers null on 204 and the summary on 200; `importLists` sends `{ listIds }` and answers the count; `discardGuestLists` sends `{}`.
   - `import-page.test.tsx`, `"ACC-4.7: …"` for: all ticked on opening ("3 of 3 ticked", "Deselect all", "Import 3 lists"); untick one (counts follow, "Select all", "The unticked list is deleted."); one ticked ("Import 1 list"); none ticked ("Import 0 lists" disabled, the hint); "1 item", "3 items" and "No items"; a tap on the row's name toggles; the three wordings are all in the DOM, the non-current ones `aria-hidden="true"`; importing ("Importing…", checkboxes, Select all and Discard disabled); a failed import shows the `role="alert"` banner with the spec's copy and keeps the ticks, and the next try removes it; success navigates to `/` with the toast "2 lists imported"; a 409 navigates to `/` without a toast; Discard opens "Discard 3 lists?" (every list, ticked or not), Cancel keeps the ticks, confirming shows "Discarding…" then `/` with "3 lists discarded"; a failed discard closes the dialog and shows "The lists weren't discarded."; a 204, a 404 and a 500 from the GET go to `/`.
   - `use-import-redirect.test.tsx` (in the shell, with `renderApp`): `"ACC-4.8: an account session with guest lists is sent to /import at start, with replace"`; a deep link at start is replaced by `/import`; none for a guest's session or a 204; leaving `/import` within the same start does not bring it back; after a login (the session becoming an account's, `resetQueries`) it asks and redirects; a session going account → guest → account asks again.
-- [ ] **Step 2: Run** `pnpm test apps/web/src/import client toasts` → FAIL.
-- [ ] **Step 3: Implement** the client functions, `showNotice`, the hooks, `DiscardDialog`, `ImportPage` (ticks in `useState`, every list ticked on mount; the rows the lists page's label-around-checkbox markup, no `Link`; the text area a CSS grid of one cell, each wording `[grid-area:1/1]`, the non-current ones `invisible` and `aria-hidden`; at most 400 px wide from `lg`; navigation and toasts in the `mutate` callbacks) and `useImportRedirect`; add the route and the call in `AppShell`.
-- [ ] **Step 4: Run** `pnpm check` → PASS.
-- [ ] **Step 5: Docs, then commit:** `feat(web): ask which guest lists to import after a login`. 🛑 Stop for the owner: compare the page with the mockup and list each difference.
+- [x] **Step 2: Run** `pnpm test apps/web/src/import client toasts` → FAIL.
+- [x] **Step 3: Implement** the client functions, `showNotice`, the hooks, `DiscardDialog`, `ImportPage` (ticks in `useState`, every list ticked on mount; the rows the lists page's label-around-checkbox markup, no `Link`; the text area a CSS grid of one cell, each wording `[grid-area:1/1]`, the non-current ones `invisible` and `aria-hidden`; at most 400 px wide from `lg`; navigation and toasts in the `mutate` callbacks) and `useImportRedirect`; add the route and the call in `AppShell`.
+- [x] **Step 4: Run** `pnpm check` → PASS.
+- [x] **Step 5: Docs, then commit:** `feat(web): ask which guest lists to import after a login`. 🛑 Stop for the owner: compare the page with the mockup and list each difference.
 
 ### Task 6: The E2E journeys and the docs
 

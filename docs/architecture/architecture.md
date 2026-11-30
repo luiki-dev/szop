@@ -265,6 +265,7 @@ Decided in [ADR 0013](../decisions/0013-visual-design.md) and [ADR 0022](../deci
 | `/lists/:id` | A list (`src/lists/list-page.tsx`) |
 | `/archive` | Archived lists |
 | `/templates`, `/templates/:id` | Templates, a template |
+| `/import` | The guest's lists after a login (`src/import/import-page.tsx`) |
 | `/catalog` | Catalog |
 | `/categories` | Category tree |
 | `/units` | Units |
@@ -273,7 +274,7 @@ Decided in [ADR 0013](../decisions/0013-visual-design.md) and [ADR 0022](../deci
 | `/shared` *(Later)* | Shared with me |
 | `/s/:token` *(Later)* | Opening a share link |
 
-Only `/` (the lists), `/lists/new`, `/lists/:id`, `/catalog` and `/design` exist so far; the table above is the target. Any other path matches a catch-all route (`*`) last among the shell's children, which shows `NotFound` (`src/not-found/`): the trash can, "Nothing here", "This page doesn't exist." and a link to `/`, with the route title "Not found" ([ADR 0066](../decisions/0066-managing-lists-phase-details.md), decision 6). `/lists/:id` shows the same component with "This list doesn't exist or was deleted." when the ID is not a UUID (checked with `listSchema.shape.id`, and the query is then disabled so no request leaves) and when the API answers `404`. The API client also applies `encodeURIComponent` to every list ID it puts into a path.
+Only `/` (the lists), `/lists/new`, `/lists/:id`, `/import`, `/catalog` and `/design` exist so far; the table above is the target. Any other path matches a catch-all route (`*`) last among the shell's children, which shows `NotFound` (`src/not-found/`): the trash can, "Nothing here", "This page doesn't exist." and a link to `/`, with the route title "Not found" ([ADR 0066](../decisions/0066-managing-lists-phase-details.md), decision 6). `/lists/:id` shows the same component with "This list doesn't exist or was deleted." when the ID is not a UUID (checked with `listSchema.shape.id`, and the query is then disabled so no request leaves) and when the API answers `404`. The API client also applies `encodeURIComponent` to every list ID it puts into a path.
 
 As built in PH-15a, the app shell renders React Router's `ScrollRestoration`: a page opened from the menu or a link starts at the top, and Back and Forward return to where the page was scrolled ([APP-1](../requirements/APP-app-wide-behavior.md#app-1), criterion APP-1.10), except the catalog's expansion and search, left to [OP-112](https://github.com/luiki-dev/szop/issues/305). The router keeps the positions in `sessionStorage`; in this single-page mode the component renders no script, so the Content Security Policy is untouched.
 
@@ -293,6 +294,8 @@ The rate-limit (429) and quota (`quota_exceeded`) errors are shown as clear mess
 | **Device preference** | the color scheme and the checkboxes' side | `localStorage` |
 
 **The selection mode** of the lists page ([LST-1](../requirements/LST-shopping-lists.md#lst-1).6) lives in the history entry's state: starting it pushes an entry, so Back stops it without leaving `/`, and every other way out (Cancel selection, Esc, a successful delete, the last deselect after a long-press start) runs `navigate(-1)` to remove that entry. The shell reads the same state to draw no header while the page shows its selection bar. The selected IDs live in the page's `useState` and are cleared when the mode ends; only the lists still returned by the query are counted.
+
+**The import question** ([PH-19](../roadmap.md#ph-19-guest-data-on-login)) is the query `["import"]` (`src/import/use-import.ts`): `staleTime: Infinity`, no refetch on focus or reconnect, no retry, so it is asked once per start of the app and session. The shell's `useImportRedirect` (`src/import/use-import-redirect.ts`) turns it on for an account's session only (not a guest's, not while the session loads); the first answer with lists sends the app to `/import` with `replace`, and a ref, cleared whenever the session is not an account's, keeps it from firing again within that start, so leaving `/import` is allowed. A login's `resetQueries()` and a logout followed by a login ask again. Import and Discard are mutations that set `["import"]` to `null` and refresh `["import"]` and `["lists"]`; the page navigates to `/` in their callbacks. `/import` itself goes to `/` when the answer is 204 [No Content] or a failure.
 
 There is no global client-state library (Redux, Zustand). One is added only when a real need appears.
 

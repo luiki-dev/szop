@@ -15,6 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet.tsx";
+import { useImportRedirect } from "../import/use-import-redirect.ts";
 import type { RouteHandle } from "../routes.tsx";
 import { Menu } from "./menu.tsx";
 import { Toasts } from "./toasts.tsx";
@@ -94,6 +95,7 @@ export function AppShell() {
   const desktop = useMediaQuery(desktopQuery);
   const { title, header, action } = useRouteHandle();
   useRememberOrigin();
+  useImportRedirect();
 
   // While a change is in flight the screen cannot be left: Back and every
   // in-app link do nothing. A function, read at the moment of the navigation,

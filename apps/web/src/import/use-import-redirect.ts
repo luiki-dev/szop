@@ -1,0 +1,27 @@
+import { useEffect, useRef } from "react";
+import { useNavigate } from "react-router";
+import { useSession } from "../shell/use-session.ts";
+import { useImportSummary } from "./use-import.ts";
+
+// The shell's question (ACC-4.8): an account session asks once whether this
+// browser's guest has lists to import, and the first answer with lists sends
+// the app to /import, replacing the page it opened on. The ref says the answer
+// was acted on; it is cleared whenever the session is not an account's, so a
+// login, or a logout and a login, asks again.
+export function useImportRedirect(): void {
+  const { user } = useSession();
+  const account = user !== null;
+  const summary = useImportSummary(account);
+  const navigate = useNavigate();
+  const acted = useRef(false);
+
+  useEffect(() => {
+    if (!account) {
+      acted.current = false;
+      return;
+    }
+    if (acted.current || summary.isPending) return;
+    acted.current = true;
+    if (summary.data) void navigate("/import", { replace: true });
+  }, [account, summary.isPending, summary.data, navigate]);
+}

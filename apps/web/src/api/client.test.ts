@@ -11,10 +11,13 @@ import {
   deleteItem,
   deleteList,
   deleteLists,
+  discardGuestLists,
   getCatalog,
   getHealth,
+  getImportSummary,
   getList,
   getLists,
+  importLists,
   notSaved,
   renameList,
   updateItem,
@@ -766,5 +769,95 @@ describe("ACC-2.11: a converted guest", () => {
 
     expect(assign).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("the import calls", () => {
+  const summary = {
+    lists: [
+      {
+        id: "0198a000-0000-7000-8000-000000000003",
+        name: "Party",
+        itemCount: 2,
+      },
+    ],
+    accountListCount: 1,
+  };
+
+  it("getImportSummary answers null on 204 and the summary on 200", async () => {
+    server.use(
+      http.get("/api/import", () => new HttpResponse(null, { status: 204 })),
+    );
+    await expect(getImportSummary()).resolves.toBeNull();
+
+    server.use(http.get("/api/import", () => HttpResponse.json(summary)));
+    await expect(getImportSummary()).resolves.toEqual(summary);
+  });
+
+  it("getImportSummary rejects a failure, and a body of another shape", async () => {
+    server.use(
+      http.get("/api/import", () => new HttpResponse(null, { status: 404 })),
+    );
+    await expect(getImportSummary()).rejects.toMatchObject({ status: 404 });
+
+    server.use(http.get("/api/import", () => HttpResponse.json({ x: 1 })));
+    await expect(getImportSummary()).rejects.toThrow(
+      "The import came in a shape this page does not know",
+    );
+  });
+
+  it("importLists sends the IDs and answers the count", async () => {
+    let body: unknown;
+    server.use(
+      http.post("/api/import", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ imported: 2 });
+      }),
+    );
+
+    await expect(importLists(["a", "b"])).resolves.toBe(2);
+    expect(body).toEqual({ listIds: ["a", "b"] });
+  });
+
+  it("discardGuestLists sends an empty object and answers the count", async () => {
+    let body: unknown;
+    server.use(
+      http.post("/api/import/discard", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ discarded: 3 });
+      }),
+    );
+
+    await expect(discardGuestLists()).resolves.toBe(3);
+    expect(body).toEqual({});
+  });
+
+  it("a 409 is an ApiRequestError with the code nothing_to_import", async () => {
+    const conflict = () =>
+      HttpResponse.json(
+        { error: { code: "nothing_to_import", message: "Nothing to import." } },
+        { status: 409 },
+      );
+    server.use(
+      http.post("/api/import", conflict),
+      http.post("/api/import/discard", conflict),
+    );
+
+    await expect(importLists(["a"])).rejects.toMatchObject({
+      status: 409,
+      code: "nothing_to_import",
+    });
+    await expect(discardGuestLists()).rejects.toMatchObject({
+      status: 409,
+      code: "nothing_to_import",
+    });
+  });
+
+  it("a success whose body is not a count is an error", async () => {
+    server.use(http.post("/api/import", () => HttpResponse.json({})));
+
+    await expect(importLists(["a"])).rejects.toThrow(
+      "The answer came in a shape this page does not know",
+    );
   });
 });
