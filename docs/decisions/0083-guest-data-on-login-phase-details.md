@@ -43,3 +43,7 @@
 - The matching rule holds after [PH-27](../roadmap.md#ph-27-categories)'s own categories; a default category renamed in the account loses the guest's items to "uncategorized".
 - Until [PH-31](../roadmap.md#ph-31-automatic-cleanup) cleans up guests, an unanswered question comes back for as long as the account's session lives.
 - [PH-28](../roadmap.md#ph-28-templates) adds templates to the copy, and [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) its quotas.
+
+## Settled while building
+
+1. **The workspace helpers take `Pick<SessionUser, "id">`** (Task 1). `WorkspaceContext.user`, `findOwnWorkspace` and `ownWorkspace` take `Pick<SessionUser, "id">`, since `SessionUser` now also holds `sessionId` and `isAnonymous` and the tests that build `{ id }` need not change.

@@ -76,18 +76,18 @@
 **Interfaces:**
 - Produces: `sessions.guestUserId` (Drizzle column `guest_user_id`, `uuid`, nullable, foreign key `sessions_guest_user_id_fkey` to `users(id)` `ON DELETE SET NULL`); `SessionUser { id: string; sessionId: string; isAnonymous: boolean }`, set by `sessionHook` from `response.session.id` and `response.user.isAnonymous`; `rememberGuest(db: Database, log: FastifyBaseLogger)`, returning a function of the plugin's own `onLinkAccount` argument (`{ anonymousUser, newUser, ctx }`), typed from `anonymous`'s options.
 
-- [ ] **Step 1: Write the failing tests** in `guest-at-sign-in.test.ts`, with `verifiedAccount`, `signInRequest`, `signIn` and `registerAndGetLink`, reading `guest_user_id` with SQL by the new session's token:
+- [x] **Step 1: Write the failing tests** in `guest-at-sign-in.test.ts`, with `verifiedAccount`, `signInRequest`, `signIn` and `registerAndGetLink`, reading `guest_user_id` with SQL by the new session's token:
   - `"a sign-in with a live guest's cookie records the guest on the new session, and the guest survives"`: `guest_user_id` equals the guest's ID; the guest's `users` row still exists.
   - `"a sign-in without a guest leaves guest_user_id null"`.
   - `"a verification in the registering browser and in another browser records nothing"`: both verification sessions have `guest_user_id` null.
   - `"get-session before the sign-in keeps a live guest's cookie, so the sign-in records the guest"`: `GET /api/auth/get-session` with the guest's cookie answers no `Set-Cookie` clearing it; the sign-in after it with that cookie records the guest.
   - `"deleting the guest sets guest_user_id to null"`.
-- [ ] **Step 2: Run** `pnpm test guest-at-sign-in` → FAIL (no column).
-- [ ] **Step 3: Add the column** in `auth-schema.ts` (with the foreign key in the table's extras, as `users_registered_by_guest_fkey`) and run `pnpm --filter @szop/api db:generate`; read the SQL: one `ALTER TABLE` adding the column and its constraint.
-- [ ] **Step 4: Implement `rememberGuest`**: only when `ctx.path === "/sign-in/email"`, `UPDATE sessions SET guest_user_id = <anonymousUser.user.id> WHERE id = <newUser.session.id>`; a failure is caught and logged with a message only (`log.error("Couldn't record the guest at sign-in")`). Pass it as `anonymous({ disableDeleteAnonymousUser: true, onLinkAccount: rememberGuest(options.db, log) })`.
-- [ ] **Step 5: Widen `SessionUser`** in `sessionHook` and narrow `WorkspaceContext.user`, `findOwnWorkspace` and `ownWorkspace` to `Pick<SessionUser, "id">`; update `session.test.ts` where it compares `request.user`.
-- [ ] **Step 6: Run** `pnpm test apps/api` → PASS, the PH-18c sign-in tests (ACC-3.12 among them) unchanged.
-- [ ] **Step 7: Docs, then commit:** `feat(api): remember the browser's guest on the session at sign-in`.
+- [x] **Step 2: Run** `pnpm test guest-at-sign-in` → FAIL (no column).
+- [x] **Step 3: Add the column** in `auth-schema.ts` (with the foreign key in the table's extras, as `users_registered_by_guest_fkey`) and run `pnpm --filter @szop/api db:generate`; read the SQL: one `ALTER TABLE` adding the column and its constraint.
+- [x] **Step 4: Implement `rememberGuest`**: only when `ctx.path === "/sign-in/email"`, `UPDATE sessions SET guest_user_id = <anonymousUser.user.id> WHERE id = <newUser.session.id>`; a failure is caught and logged with a message only (`log.error("Couldn't record the guest at sign-in")`). Pass it as `anonymous({ disableDeleteAnonymousUser: true, onLinkAccount: rememberGuest(options.db, log) })`.
+- [x] **Step 5: Widen `SessionUser`** in `sessionHook` and narrow `WorkspaceContext.user`, `findOwnWorkspace` and `ownWorkspace` to `Pick<SessionUser, "id">`; update `session.test.ts` where it compares `request.user`.
+- [x] **Step 6: Run** `pnpm test apps/api` → PASS, the PH-18c sign-in tests (ACC-3.12 among them) unchanged.
+- [x] **Step 7: Docs, then commit:** `feat(api): remember the browser's guest on the session at sign-in`.
 
 ### Task 2: The summary for /import
 

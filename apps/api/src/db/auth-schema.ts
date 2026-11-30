@@ -67,6 +67,7 @@ export const sessions = pgTable(
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
     userId: uuid("user_id").notNull(),
+    guestUserId: uuid("guest_user_id"),
   },
   (table) => [
     unique("sessions_token_key").on(table.token),
@@ -76,6 +77,11 @@ export const sessions = pgTable(
       foreignColumns: [users.id],
     }).onDelete("cascade"),
     index("sessions_user_id_idx").on(table.userId),
+    foreignKey({
+      name: "sessions_guest_user_id_fkey",
+      columns: [table.guestUserId],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
   ],
 );
 
