@@ -37,6 +37,19 @@ describe("categoryMatcher", () => {
     expect(categoryMatcher(guest, account)("g-milk")).toBe("a-milk");
   });
 
+  it("ACC-4.3: the full path wins over a name the account uses twice", () => {
+    const twice = [...account, cat("a-drinks-milk", "Milk", "a-drinks")];
+    const guest = [cat("g-dairy", "Dairy"), cat("g-milk", "Milk", "g-dairy")];
+    expect(categoryMatcher(guest, twice)("g-milk")).toBe("a-milk");
+  });
+
+  it("ACC-4.3: a name used twice gives none when the path matches neither", () => {
+    const twice = [...account, cat("a-drinks-milk", "Milk", "a-drinks")];
+    expect(categoryMatcher([cat("g", "Milk")], twice)("g")).toBeNull();
+    const guest = [cat("g-x", "Shop"), cat("g-milk", "Milk", "g-x")];
+    expect(categoryMatcher(guest, twice)("g-milk")).toBeNull();
+  });
+
   it("ACC-4.3: a name used twice in the account gives none", () => {
     const twice = [...account, cat("a-milk2", "Milk", "a-drinks")];
     const guest = [cat("g-milk", "Milk")];
