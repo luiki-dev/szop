@@ -403,4 +403,52 @@ describe("POST /api/import", () => {
     expect(guest.statusCode).toBe(404);
     expect(guest.json()).toMatchObject({ error: { code: "not_found" } });
   });
+
+  const discard = (cookie?: string, payload: object = {}) =>
+    app.inject({
+      method: "POST",
+      url: "/api/import/discard",
+      headers: { ...sameOrigin, ...(cookie ? { cookie } : {}) },
+      payload,
+    });
+
+  it("ACC-4.4: discarding deletes the guest, its workspace and lists; GET answers 204 and a second discard 409", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+    const guestWs = (await workspaceOf(guest.userId)) ?? "";
+
+    const answer = await discard(cookie);
+
+    expect(answer.statusCode).toBe(200);
+    expect(answer.json()).toEqual({ discarded: 2 });
+    expect(
+      await rows(sql`SELECT 1 FROM users WHERE id = ${guest.userId}`),
+    ).toHaveLength(0);
+    expect(
+      await rows(sql`SELECT 1 FROM lists WHERE workspace_id = ${guestWs}`),
+    ).toHaveLength(0);
+    expect((await request("GET", cookie)).statusCode).toBe(204);
+    const again = await discard(cookie);
+    expect(again.statusCode).toBe(409);
+    expect(again.json()).toMatchObject({
+      error: { code: "nothing_to_import" },
+    });
+  });
+
+  it("a discard and an import at once: one 200, one 409", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+
+    const answers = await Promise.all([
+      discard(cookie),
+      request("POST", cookie, { listIds: guest.listIds }),
+    ]);
+
+    expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  });
+
+  it("POST /api/import/discard answers 401 without a session and 404 for a guest's session", async () => {
+    expect((await discard()).statusCode).toBe(401);
+    const guest = await discard(await signIn(app));
+    expect(guest.statusCode).toBe(404);
+    expect(guest.json()).toMatchObject({ error: { code: "not_found" } });
+  });
 });

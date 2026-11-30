@@ -152,6 +152,19 @@ export async function insertCopies(
   return copies.lists.length;
 }
 
+// How many lists the guest has; 0 when it has no workspace.
+export async function countGuestLists(
+  tx: Executor,
+  guestId: string,
+): Promise<number> {
+  const [row] = await tx
+    .select({ n: count() })
+    .from(workspaces)
+    .innerJoin(lists, eq(lists.workspaceId, workspaces.id))
+    .where(eq(workspaces.userId, guestId));
+  return row?.n ?? 0;
+}
+
 // Deleting the user takes its workspace, lists, items and sessions with it.
 export async function deleteUser(tx: Executor, id: string): Promise<void> {
   await tx.delete(users).where(eq(users.id, id));

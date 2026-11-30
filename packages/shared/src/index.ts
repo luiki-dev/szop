@@ -58,6 +58,8 @@ export {
   importSummarySchema,
   importListsSchema,
   importedSchema,
+  discardListsSchema,
+  discardedSchema,
   type ImportSummary,
   type ImportLists,
 } from "./import.ts";

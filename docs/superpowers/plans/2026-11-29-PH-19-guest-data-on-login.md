@@ -158,11 +158,11 @@
 - Consumes: `findImportGuest`, `deleteUser`, the guard (Tasks 2 and 3).
 - Produces: `discardedSchema = z.object({ discarded: z.number().int() })`; the route `POST /api/import/discard` with the body `{}` (`z.object({}).strict()`) → 200 `{ discarded }`, the number of the guest's lists.
 
-- [ ] **Step 1: Write the failing tests:** `"ACC-4.4: discarding deletes the guest, its workspace and lists; GET answers 204 and a second discard 409"`; `"a discard and an import at once: one 200, one 409"`; `"POST /api/import/discard answers 401 without a session and 404 for a guest's session"`.
-- [ ] **Step 2: Run** `pnpm test import/import` → FAIL.
-- [ ] **Step 3: Implement** the route: one transaction, `findImportGuest` with `lock`, count the guest's lists, `deleteUser`.
-- [ ] **Step 4: Run** `pnpm check` → PASS.
-- [ ] **Step 5: Docs, then commit:** `feat(api): discard the guest's lists`.
+- [x] **Step 1: Write the failing tests:** `"ACC-4.4: discarding deletes the guest, its workspace and lists; GET answers 204 and a second discard 409"`; `"a discard and an import at once: one 200, one 409"`; `"POST /api/import/discard answers 401 without a session and 404 for a guest's session"`.
+- [x] **Step 2: Run** `pnpm test import/import` → FAIL.
+- [x] **Step 3: Implement** the route: one transaction, `findImportGuest` with `lock`, count the guest's lists, `deleteUser`.
+- [x] **Step 4: Run** `pnpm check` → PASS.
+- [x] **Step 5: Docs, then commit:** `feat(api): discard the guest's lists`.
 
 ### Task 5: The page and its redirect
 

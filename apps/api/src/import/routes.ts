@@ -1,4 +1,6 @@
 import {
+  discardedSchema,
+  discardListsSchema,
   importedSchema,
   importListsSchema,
   importSummarySchema,
@@ -13,6 +15,7 @@ import type { Database } from "../db/database.ts";
 import { sendError } from "../errors.ts";
 import { findOwnWorkspace, ownWorkspace } from "../access/workspace.ts";
 import {
+  countGuestLists,
   deleteUser,
   findImportGuest,
   insertCopies,
@@ -101,6 +104,32 @@ export function importRoutes(
         return sendError(reply, 400, "unknown_list", "Unknown list");
       }
       return { imported: result };
+    },
+  );
+
+  // Deletes the guest and its lists without copying. The same lock as the
+  // import, so a discard and an import at once do one of the two.
+  typed.post(
+    "/import/discard",
+    {
+      schema: { body: discardListsSchema, response: { 200: discardedSchema } },
+    },
+    async (request, reply) => {
+      const user = guard(request, reply);
+      if (user === null) return reply;
+      const discarded = await db.transaction(async (tx) => {
+        const guestId = await findImportGuest(tx, user.sessionId, {
+          lock: true,
+        });
+        if (guestId === null) return null;
+        const n = await countGuestLists(tx, guestId);
+        await deleteUser(tx, guestId);
+        return n;
+      });
+      if (discarded === null) {
+        return sendError(reply, 409, "nothing_to_import", "Nothing to import");
+      }
+      return { discarded };
     },
   );
 }

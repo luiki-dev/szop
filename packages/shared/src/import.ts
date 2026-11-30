@@ -25,4 +25,8 @@ export const importListsSchema = z.object({
 
 export const importedSchema = z.object({ imported: z.number().int() });
 
+export const discardListsSchema = z.object({}).strict();
+
+export const discardedSchema = z.object({ discarded: z.number().int() });
+
 export type ImportLists = z.infer<typeof importListsSchema>;
