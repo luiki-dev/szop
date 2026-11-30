@@ -102,16 +102,16 @@
 - Produces, in `import/repository.ts`: `findImportGuest(db: Executor, sessionId: string, options?: { lock?: boolean }): Promise<string | null>` (the guest's user ID when the session's `guest_user_id` points to a user with `is_anonymous` and `converted_at IS NULL`; with `lock`, `FOR UPDATE OF sessions`); `readSummary(db: Executor, guestId: string, account: Pick<SessionUser, "id">): Promise<ImportSummary | null>` (null when the guest has no workspace or no list; lists by `created_at DESC, id DESC`).
 - Produces, in `import/routes.ts`: `importRoutes(app: FastifyInstance, options: ImportRoutesOptions)` with `ImportRoutesOptions { db: Database; auth: Auth; catalog: Catalog }`, registered in `app.ts` under `/api` after the lists routes; its own `preHandler` is `sessionHook`, and a `guard(request, reply)` answers 401 and 404 for every route.
 
-- [ ] **Step 1: Write the failing tests** in `routes.test.ts` (a helper `guestThenAccount()` makes a guest with lists, a verified account, and signs in with the guest's cookie, returning the account's cookie and the guest's context):
+- [x] **Step 1: Write the failing tests** in `routes.test.ts` (a helper `guestThenAccount()` makes a guest with lists, a verified account, and signs in with the guest's cookie, returning the account's cookie and the guest's context):
   - `"ACC-4.1: GET /api/import answers the guest's lists with item counts and the account's count"`: lists with 2 items and 0 items (an empty list is offered), in `created_at DESC` order, `accountListCount` of the account's lists.
   - `"ACC-4.1: GET /api/import answers 204 for a guest without lists, a guest that never wrote, and a sign-in without a guest"`.
   - `"a converted guest's lists are not offered"`: after `UPDATE users SET converted_at = now()` on the guest, 204.
   - `"GET /api/import answers 401 without a session and 404 for a guest's session"`.
   - `"two browsers with their own guests each see their own guest's lists"`: two guests sign into one account; each cookie's GET lists only its guest's.
-- [ ] **Step 2: Run** `pnpm test import/routes` → FAIL.
-- [ ] **Step 3: Implement** the schema, `findImportGuest`, `readSummary` (one query for the lists with `count(list_items.id)` grouped, one for the account's count) and the GET route answering 200 with the summary or `reply.code(204).send()`.
-- [ ] **Step 4: Run** `pnpm test apps/api` → PASS.
-- [ ] **Step 5: Docs, then commit:** `feat(api): answer the guest's lists to import`.
+- [x] **Step 2: Run** `pnpm test import/routes` → FAIL.
+- [x] **Step 3: Implement** the schema, `findImportGuest`, `readSummary` (one query for the lists with `count(list_items.id)` grouped, one for the account's count) and the GET route answering 200 with the summary or `reply.code(204).send()`.
+- [x] **Step 4: Run** `pnpm test apps/api` → PASS.
+- [x] **Step 5: Docs, then commit:** `feat(api): answer the guest's lists to import`.
 
 ### Task 3: The import
 

@@ -54,3 +54,4 @@ export {
   registrationSchema,
   type Registration,
 } from "./accounts.ts";
+export { importSummarySchema, type ImportSummary } from "./import.ts";

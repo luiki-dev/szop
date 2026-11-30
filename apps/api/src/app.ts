@@ -14,6 +14,7 @@ import type { Database } from "./db/database.ts";
 import { readJournal } from "./db/schema-version.ts";
 import { errorHandler } from "./errors.ts";
 import { healthRoutes } from "./health/routes.ts";
+import { importRoutes } from "./import/routes.ts";
 import { instanceId } from "./instance.ts";
 import { itemsRoutes } from "./items/routes.ts";
 import { listsRoutes } from "./lists/routes.ts";
@@ -135,6 +136,8 @@ export function buildApp({
   app.register(catalogRoutes, { prefix: "/api", db, auth, catalog });
 
   app.register(listsRoutes, { prefix: "/api", db, auth, catalog });
+
+  app.register(importRoutes, { prefix: "/api", db, auth, catalog });
 
   app.register(itemsRoutes, { prefix: "/api", db, auth });
 

@@ -47,3 +47,4 @@
 ## Settled while building
 
 1. **The workspace helpers take `Pick<SessionUser, "id">`** (Task 1). `WorkspaceContext.user`, `findOwnWorkspace` and `ownWorkspace` take `Pick<SessionUser, "id">`, since `SessionUser` now also holds `sessionId` and `isAnonymous` and the tests that build `{ id }` need not change.
+2. **Where the import's code lives** (Task 2). `apps/api/src/import/` holds `routes.ts`, `repository.ts` (SQL), `matching.ts` and `remap.ts` (pure); the shared schemas are in `packages/shared/src/import.ts`.
