@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -33,7 +33,13 @@ export function ImportPage() {
   // Unticked, not ticked: every list starts ticked, whatever the lists are.
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
   const [asking, setAsking] = useState(false);
-  const [failed, setFailed] = useState<"import" | "discard">();
+  const [failed, setFailed] = useState(false);
+  // tabIndex -1 gives the alert a place for focus to go, as in the forms.
+  const alert = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (failed) alert.current?.focus();
+  }, [failed]);
 
   if (query.isError || query.data === null) {
     return <Navigate to="/" replace />;
@@ -51,7 +57,7 @@ export function ImportPage() {
   };
 
   const submit = () => {
-    setFailed(undefined);
+    setFailed(false);
     importing.mutate(
       ticked.map((list) => list.id),
       {
@@ -61,23 +67,20 @@ export function ImportPage() {
         },
         onError: (error) => {
           if (nothingToImport(error)) toLists();
-          else setFailed("import");
+          else setFailed(true);
         },
       },
     );
   };
 
   const discard = () => {
-    setFailed(undefined);
     discarding.mutate(undefined, {
       onSuccess: (discarded) => {
         showNotice(`${plural(discarded, "list", "lists")} discarded`);
         toLists();
       },
       onError: (error) => {
-        setAsking(false);
         if (nothingToImport(error)) toLists();
-        else setFailed("discard");
       },
     });
   };
@@ -104,21 +107,6 @@ export function ImportPage() {
 
   return (
     <section className="mx-auto mt-4 flex w-full flex-col gap-3 rounded-surface bg-card p-4 text-card-foreground lg:mx-0 lg:max-w-100">
-      {failed ? (
-        <p
-          role="alert"
-          className="rounded-control bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          <b>
-            {failed === "import"
-              ? "The lists weren't imported."
-              : "The lists weren't discarded."}
-          </b>
-          {failed === "import"
-            ? " Nothing has changed: check your connection and try again."
-            : ""}
-        </p>
-      ) : null}
       <p className="text-center font-bold">
         This browser has {plural(lists.length, "list", "lists")} from before you
         logged in.
@@ -145,7 +133,7 @@ export function ImportPage() {
           <li key={list.id}>
             <label
               className={cn(
-                "flex min-h-12 cursor-pointer items-center gap-3 rounded-surface bg-background px-3 py-2",
+                "flex min-h-12 cursor-pointer items-center gap-3 rounded-surface bg-muted px-3 py-2",
                 "has-checked:ring-2 has-checked:ring-primary has-focus-visible:ring-3 has-focus-visible:ring-ring",
                 busy && "opacity-60",
               )}
@@ -184,6 +172,17 @@ export function ImportPage() {
           </p>
         ))}
       </div>
+      {failed ? (
+        <p
+          ref={alert}
+          role="alert"
+          tabIndex={-1}
+          className="text-sm font-semibold text-destructive"
+        >
+          The lists weren't imported. Nothing has changed: check your connection
+          and try again.
+        </p>
+      ) : null}
       <Button disabled={count === 0 || busy} onClick={submit}>
         {importing.isPending
           ? "Importing…"
@@ -202,7 +201,15 @@ export function ImportPage() {
         count={lists.length}
         open={asking}
         pending={discarding.isPending}
-        onOpenChange={setAsking}
+        error={
+          discarding.isError && !nothingToImport(discarding.error)
+            ? discarding.error
+            : undefined
+        }
+        onOpenChange={(next) => {
+          if (!next) discarding.reset();
+          setAsking(next);
+        }}
         onConfirm={discard}
       />
     </section>

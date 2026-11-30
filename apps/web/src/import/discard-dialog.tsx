@@ -9,19 +9,23 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { notSaved } from "../api/client.ts";
 
 // The confirmation before every guest list is deleted. The page owns the
-// request: while it runs both buttons and Esc are off.
+// request: while it runs both buttons and Esc are off, and a failure keeps it
+// open, as Delete lists does.
 export function DiscardDialog({
   count,
   open,
   pending,
+  error,
   onOpenChange,
   onConfirm,
 }: {
   count: number;
   open: boolean;
   pending: boolean;
+  error?: Error;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }) {
@@ -46,6 +50,14 @@ export function DiscardDialog({
               : "They and their items are deleted for good."}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {one
+              ? "The list wasn't discarded."
+              : "The lists weren't discarded."}
+            {notSaved(error) ? " Check your connection and try again." : ""}
+          </p>
+        ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel ref={cancel} disabled={pending}>
             Cancel

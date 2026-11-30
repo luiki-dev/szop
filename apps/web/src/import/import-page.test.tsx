@@ -251,6 +251,11 @@ describe("/import", () => {
     expect(alert).toHaveTextContent(
       "The lists weren't imported. Nothing has changed: check your connection and try again.",
     );
+    expect(alert).toHaveFocus();
+    expect(
+      alert.compareDocumentPosition(importButton("Import 2 lists")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByText("2 of 3 ticked")).toBeInTheDocument();
     expect(box("Hardware store")).not.toBeChecked();
     expect(importButton("Import 2 lists")).toBeEnabled();
@@ -331,9 +336,9 @@ describe("/import", () => {
     expect(router.state.location.pathname).toBe("/");
   });
 
-  it("ACC-4.7: a failed discard closes the dialog and shows the banner", async () => {
+  it("ACC-4.7: a failed discard keeps the dialog open with the alert, and Discard tries again", async () => {
     const user = userEvent.setup();
-    open();
+    const router = open();
     server.use(
       http.post(
         "/api/import/discard",
@@ -346,12 +351,55 @@ describe("/import", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Discard" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The lists weren't discarded.",
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The lists weren't discarded. Check your connection and try again.",
     );
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(screen.getByText("3 of 3 ticked")).toBeInTheDocument();
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     expect(screen.queryByText(failureBanner)).not.toBeInTheDocument();
+
+    server.use(
+      http.post("/api/import/discard", () =>
+        HttpResponse.json({ discarded: 3 }),
+      ),
+      http.get("/api/import", () => new HttpResponse(null, { status: 204 })),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+
+    expect(await screen.findByText("3 lists discarded")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("ACC-4.7: a failed discard of one list says so in the singular", async () => {
+    const user = userEvent.setup();
+    open({
+      lists: [{ id: weekly, name: "Weekly shop", itemCount: 3 }],
+      accountListCount: 0,
+    });
+    server.use(http.post("/api/import/discard", () => refuse(500)));
+    await screen.findByText("1 of 1 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    const dialog = await screen.findByRole("alertdialog");
+
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The list wasn't discarded. Check your connection and try again.",
+    );
+  });
+
+  it("ACC-4.7: a failed discard that is not a lost connection leaves out that sentence", async () => {
+    const user = userEvent.setup();
+    open();
+    server.use(http.post("/api/import/discard", () => refuse(400, "bad")));
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    const dialog = await screen.findByRole("alertdialog");
+
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent("The lists weren't discarded.");
+    expect(alert).not.toHaveTextContent("connection");
   });
 
   it("ACC-4.7: a 409 on Discard goes to Lists with no toast", async () => {
