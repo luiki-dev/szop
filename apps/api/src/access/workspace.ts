@@ -1,8 +1,8 @@
 import type { Catalog, List } from "@szop/shared";
 import { eq } from "drizzle-orm";
 import { insertCatalog } from "../catalog/repository.ts";
-import type { Database } from "../db/database.ts";
 import { workspaces } from "../db/schema.ts";
+import type { Database } from "../db/database.ts";
 import { findList } from "../lists/repository.ts";
 import type { SessionUser } from "../auth/session.ts";
 
