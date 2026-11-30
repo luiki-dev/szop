@@ -93,6 +93,8 @@ Follow [ADR 0052](docs/decisions/0052-working-with-claude.md) and the guide in `
 ## Writing style for docs and explanations
 
 - Spell out niche acronyms on first use (for example "single-page application (SPA)") and add them to `docs/glossary.md`. Common ones like API, UI, HTTP, JSON and SQL need no expansion.
+- When using a HTTP response code, always put its meaning in the brackets next to the code. Example: 
+404 [Not found].
 - **Every written status or outcome gets its icon**, placed before the word, which stays (`✅ Accepted`, `⬜ Open`, `🎯 [MVP]`), so searching and screen readers still work. Legends list each icon with its word. No icons in headings: they change the heading's anchor. Use one vocabulary everywhere, and extend this list when a new status appears:
   - ✅ done or in force: ADR accepted, open point closed, finding fixed, phase done, `✅ Done` on the project
   - ⬜ open or not started: open point open, phase not started, `⬜ Backlog` on the project
