@@ -1,5 +1,5 @@
 import type { ImportSummary } from "@szop/shared";
-import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import {
   findOwnWorkspace,
   type Executor,
@@ -7,7 +7,7 @@ import {
 } from "../access/workspace.ts";
 import type { SessionUser } from "../auth/session.ts";
 import { readCatalog } from "../catalog/repository.ts";
-import { listItems, lists, users, workspaces } from "../db/schema.ts";
+import { listItems, lists, sessions, users, workspaces } from "../db/schema.ts";
 import { categoryMatcher, unitMatcher } from "./matching.ts";
 import { remapLists, type GuestItem, type GuestList } from "./remap.ts";
 
@@ -20,12 +20,20 @@ export async function findImportGuest(
   sessionId: string,
   { lock = false }: { lock?: boolean } = {},
 ): Promise<string | null> {
-  const { rows } = await db.execute<{ id: string }>(sql`
-    SELECT u.id FROM sessions s
-    JOIN users u ON u.id = s.guest_user_id
-    WHERE s.id = ${sessionId} AND u.is_anonymous AND u.converted_at IS NULL
-    ${lock ? sql`FOR UPDATE OF s` : sql``}`);
-  return rows[0]?.id ?? null;
+  const query = db
+    .select({ id: users.id })
+    .from(sessions)
+    .innerJoin(users, eq(users.id, sessions.guestUserId))
+    .where(
+      and(
+        eq(sessions.id, sessionId),
+        eq(users.isAnonymous, true),
+        isNull(users.convertedAt),
+      ),
+    )
+    .$dynamic();
+  const [row] = await (lock ? query.for("update", { of: sessions }) : query);
+  return row?.id ?? null;
 }
 
 // The guest's lists, newest first, with their item counts; null when the
@@ -45,7 +53,10 @@ export async function readSummary(
     .innerJoin(lists, eq(lists.workspaceId, workspaces.id))
     .leftJoin(
       listItems,
-      sql`${listItems.workspaceId} = ${lists.workspaceId} AND ${listItems.listId} = ${lists.id}`,
+      and(
+        eq(listItems.workspaceId, lists.workspaceId),
+        eq(listItems.listId, lists.id),
+      ),
     )
     .where(eq(workspaces.userId, guestId))
     .groupBy(lists.workspaceId, lists.id)

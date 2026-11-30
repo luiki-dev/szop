@@ -1,7 +1,8 @@
-import { sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { AnonymousOptions } from "better-auth/plugins";
 import type { FastifyBaseLogger } from "fastify";
 import type { Database } from "../db/database.ts";
+import { sessions } from "../db/schema.ts";
 
 type LinkAccount = NonNullable<AnonymousOptions["onLinkAccount"]>;
 
@@ -16,9 +17,10 @@ export function rememberGuest(
   return async ({ anonymousUser, newUser, ctx }) => {
     if (ctx.path !== "/sign-in/email") return;
     try {
-      await db.execute(
-        sql`UPDATE sessions SET guest_user_id = ${anonymousUser.user.id} WHERE id = ${newUser.session.id}`,
-      );
+      await db
+        .update(sessions)
+        .set({ guestUserId: anonymousUser.user.id })
+        .where(eq(sessions.id, newUser.session.id));
     } catch {
       log.error("Couldn't record the guest at sign-in");
     }
