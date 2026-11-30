@@ -1,4 +1,9 @@
-import { importSummarySchema, type Catalog } from "@szop/shared";
+import {
+  importedSchema,
+  importListsSchema,
+  importSummarySchema,
+  type Catalog,
+} from "@szop/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -6,7 +11,14 @@ import type { Auth } from "../auth/auth.ts";
 import { sessionHook, type SessionUser } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
 import { sendError } from "../errors.ts";
-import { findImportGuest, readSummary } from "./repository.ts";
+import { findOwnWorkspace, ownWorkspace } from "../access/workspace.ts";
+import {
+  deleteUser,
+  findImportGuest,
+  insertCopies,
+  readGuestLists,
+  readSummary,
+} from "./repository.ts";
 
 export interface ImportRoutesOptions {
   db: Database;
@@ -35,7 +47,7 @@ export function guard(
 // the session's own guest_user_id, never from the request.
 export function importRoutes(
   app: FastifyInstance,
-  { db, auth }: ImportRoutesOptions,
+  { db, auth, catalog }: ImportRoutesOptions,
 ): void {
   app.addHook("preHandler", sessionHook(auth, db));
   const typed = app.withTypeProvider<ZodTypeProvider>();
@@ -52,6 +64,43 @@ export function importRoutes(
       if (summary) return summary;
       reply.code(204);
       return null;
+    },
+  );
+
+  // Copies the ticked lists into the account and deletes the guest, all in one
+  // transaction. The session row is locked first, so two tabs import once.
+  typed.post(
+    "/import",
+    {
+      schema: {
+        body: importListsSchema,
+        response: { 200: importedSchema },
+      },
+    },
+    async (request, reply) => {
+      const user = guard(request, reply);
+      if (user === null) return reply;
+      const { listIds } = request.body;
+      const result = await db.transaction(async (tx) => {
+        const guestId = await findImportGuest(tx, user.sessionId, {
+          lock: true,
+        });
+        if (guestId === null) return "nothing_to_import" as const;
+        const from = await findOwnWorkspace(tx, { id: guestId });
+        const rows = from && (await readGuestLists(tx, from, listIds));
+        if (!from || !rows) return "unknown_list" as const;
+        const to = await ownWorkspace(tx, user, catalog);
+        const imported = await insertCopies(tx, from, to, rows);
+        await deleteUser(tx, guestId);
+        return imported;
+      });
+      if (result === "nothing_to_import") {
+        return sendError(reply, 409, "nothing_to_import", "Nothing to import");
+      }
+      if (result === "unknown_list") {
+        return sendError(reply, 400, "unknown_list", "Unknown list");
+      }
+      return { imported: result };
     },
   );
 }

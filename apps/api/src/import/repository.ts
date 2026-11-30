@@ -1,8 +1,15 @@
 import type { ImportSummary } from "@szop/shared";
-import { count, desc, eq, sql } from "drizzle-orm";
-import { findOwnWorkspace, type Executor } from "../access/workspace.ts";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import {
+  findOwnWorkspace,
+  type Executor,
+  type WorkspaceContext,
+} from "../access/workspace.ts";
 import type { SessionUser } from "../auth/session.ts";
-import { listItems, lists, workspaces } from "../db/schema.ts";
+import { readCatalog } from "../catalog/repository.ts";
+import { listItems, lists, users, workspaces } from "../db/schema.ts";
+import { categoryMatcher, unitMatcher } from "./matching.ts";
+import { remapLists, type GuestItem, type GuestList } from "./remap.ts";
 
 // The guest this session's sign-in remembered, or null when there is none,
 // it is gone, or its address was confirmed (converted). With `lock` the
@@ -53,4 +60,88 @@ export async function readSummary(
         .where(eq(lists.workspaceId, context.workspaceId))
     : [];
   return { lists: guestLists, accountListCount: own?.n ?? 0 };
+}
+
+// The guest's lists with these IDs and their items; null when any ID is not a
+// list of `from`, so nothing foreign is ever copied.
+export async function readGuestLists(
+  tx: Executor,
+  from: WorkspaceContext,
+  listIds: string[],
+): Promise<{ lists: GuestList[]; items: GuestItem[] } | null> {
+  const guestLists = await tx
+    .select({
+      id: lists.id,
+      name: lists.name,
+      sortByCategory: lists.sortByCategory,
+      createdAt: lists.createdAt,
+    })
+    .from(lists)
+    .where(
+      and(eq(lists.workspaceId, from.workspaceId), inArray(lists.id, listIds)),
+    );
+  if (guestLists.length !== listIds.length) return null;
+  const items = await tx
+    .select({
+      id: listItems.id,
+      listId: listItems.listId,
+      name: listItems.name,
+      quantity: listItems.quantity,
+      unitId: listItems.unitId,
+      price: listItems.price,
+      categoryId: listItems.categoryId,
+      note: listItems.note,
+      checkedAt: listItems.checkedAt,
+      createdAt: listItems.createdAt,
+    })
+    .from(listItems)
+    .where(
+      and(
+        eq(listItems.workspaceId, from.workspaceId),
+        inArray(listItems.listId, listIds),
+      ),
+    );
+  return { lists: guestLists, items };
+}
+
+// Copies the rows into `to`, categories and units matched by name, and answers
+// the number of lists. Items go in chunks to stay under the driver's limit of
+// bound parameters.
+export async function insertCopies(
+  tx: Executor,
+  from: WorkspaceContext,
+  to: WorkspaceContext,
+  rows: { lists: GuestList[]; items: GuestItem[] },
+): Promise<number> {
+  const [guestCatalog, accountCatalog] = await Promise.all([
+    readCatalog(tx, from),
+    readCatalog(tx, to),
+  ]);
+  const copies = remapLists({
+    ...rows,
+    start: Date.now(),
+    category: categoryMatcher(
+      guestCatalog.categories,
+      accountCatalog.categories,
+    ),
+    unit: unitMatcher(guestCatalog.units, accountCatalog.units),
+  });
+  await tx
+    .insert(lists)
+    .values(copies.lists.map((l) => ({ ...l, workspaceId: to.workspaceId })));
+  for (let i = 0; i < copies.items.length; i += 1000) {
+    await tx
+      .insert(listItems)
+      .values(
+        copies.items
+          .slice(i, i + 1000)
+          .map((item) => ({ ...item, workspaceId: to.workspaceId })),
+      );
+  }
+  return copies.lists.length;
+}
+
+// Deleting the user takes its workspace, lists, items and sessions with it.
+export async function deleteUser(tx: Executor, id: string): Promise<void> {
+  await tx.delete(users).where(eq(users.id, id));
 }

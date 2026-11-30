@@ -48,3 +48,4 @@
 
 1. **The workspace helpers take `Pick<SessionUser, "id">`** (Task 1). `WorkspaceContext.user`, `findOwnWorkspace` and `ownWorkspace` take `Pick<SessionUser, "id">`, since `SessionUser` now also holds `sessionId` and `isAnonymous` and the tests that build `{ id }` need not change.
 2. **Where the import's code lives** (Task 2). `apps/api/src/import/` holds `routes.ts`, `repository.ts` (SQL), `matching.ts` and `remap.ts` (pure); the shared schemas are in `packages/shared/src/import.ts`.
+3. **How the tests fail the last step and race two tabs** (Task 3). The rollback test makes the deletion of the guest fail with a `BEFORE DELETE` trigger on `users` that raises only for the guest's ID; the test creates it and drops it. The two-tab test sends two `app.inject` calls with one cookie through `Promise.all`.

@@ -13,3 +13,16 @@ export const importSummarySchema = z.object({
 });
 
 export type ImportSummary = z.infer<typeof importSummarySchema>;
+
+export const importListsSchema = z.object({
+  listIds: z
+    .array(z.uuid())
+    .min(1)
+    .refine((ids) => new Set(ids).size === ids.length, {
+      message: "IDs must be unique",
+    }),
+});
+
+export const importedSchema = z.object({ imported: z.number().int() });
+
+export type ImportLists = z.infer<typeof importListsSchema>;

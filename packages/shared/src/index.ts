@@ -12,7 +12,7 @@ export {
   type CatalogUnit,
   type OrderedCategory,
 } from "./catalog.ts";
-export { compareNames } from "./names.ts";
+export { compareNames, sameNameKey } from "./names.ts";
 export { uuidv7 } from "./uuid.ts";
 export {
   listNameSchema,
@@ -54,4 +54,10 @@ export {
   registrationSchema,
   type Registration,
 } from "./accounts.ts";
-export { importSummarySchema, type ImportSummary } from "./import.ts";
+export {
+  importSummarySchema,
+  importListsSchema,
+  importedSchema,
+  type ImportSummary,
+  type ImportLists,
+} from "./import.ts";

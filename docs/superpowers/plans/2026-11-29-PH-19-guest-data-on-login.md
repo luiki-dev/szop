@@ -128,14 +128,14 @@
 - Produces, in `repository.ts`: `readGuestLists(tx: Executor, from: WorkspaceContext, listIds: string[]): Promise<{ lists: GuestList[]; items: GuestItem[] } | null>` (null when any ID is not a list of `from`); `insertCopies(tx: Executor, from: WorkspaceContext, to: WorkspaceContext, rows: { lists: GuestList[]; items: GuestItem[] }): Promise<number>` (reads both catalogs, matches, remaps with `start = Date.now()`, multi-row inserts, an empty item array skipped; answers the number of lists); `deleteUser(tx: Executor, id: string): Promise<void>`.
 - Produces the route `POST /api/import` → 200 `{ imported }`.
 
-- [ ] **Step 1: Write the failing unit tests:**
+- [x] **Step 1: Write the failing unit tests:**
   - `names.test.ts`: `sameNameKey(" Café ")` equals `sameNameKey("CAFÉ")` (NFD) and `"café"`.
   - `matching.test.ts`, with small trees built in the test: `"ACC-4.3: the same full path matches"`; `"the same path in another case matches"`; `"a moved category is found by its unique name"`; `"a name used twice in the account gives none"`; `"a missing category gives none"`; `"a renamed default category with the guest's ID gives none"` (same ID, other name); `"a guest category with a broken chain matches by name"`; `"a cycle in the guest chain matches by name and ends"`; `"two account categories with the same path give none"`; `"null stays null"`. Units, `"ACC-4.6: …"`: same name; a renamed unit with the guest's ID gives none; none; two with the name give none.
   - `remap.test.ts`: `"ACC-4.2: new IDs in the originals' order"` (two lists with the same `createdAt`; their new IDs sort as the originals by `createdAt, id`; items likewise by `id`); `"items move under their new lists"`; `"every field is copied and category and unit are mapped"`.
-- [ ] **Step 2: Run** `pnpm test names matching remap` → FAIL.
-- [ ] **Step 3: Implement** `sameNameKey`, `categoryMatcher`, `unitMatcher`, `remapLists`.
-- [ ] **Step 4: Run** the same → PASS.
-- [ ] **Step 5: Write the failing integration tests** in `import.test.ts`, with Task 2's `guestThenAccount()`:
+- [x] **Step 2: Run** `pnpm test names matching remap` → FAIL.
+- [x] **Step 3: Implement** `sameNameKey`, `categoryMatcher`, `unitMatcher`, `remapLists`.
+- [x] **Step 4: Run** the same → PASS.
+- [x] **Step 5: Write the failing integration tests** in `import.test.ts`, with Task 2's `guestThenAccount()`:
   - `"ACC-4.2, ACC-4.3, ACC-4.6, ACC-4.7: importing two of three lists copies them with their items and fields, maps categories and units, and deletes the guest with the third"`: the account's workspace has a renamed category and a deleted unit compared with the seed; the two lists and their items are in the account with the copied fields; each item's `category_id` and `unit_id` by the rule; the guest's `users`, `workspaces` and lists rows are gone.
   - `"the import creates the account's workspace when it had none"`.
   - `"ACC-4.4: after an import, GET answers 204 and a second POST 409 nothing_to_import"`.
@@ -143,10 +143,10 @@
   - `"a failure after the insert leaves both workspaces as they were"`: the trigger of Global Constraints, decision 3; the answer is 500; the account has no new list and the guest still has three.
   - `"two imports at once on one session: one 200, one 409, the lists copied once"`.
   - `"POST /api/import answers 401 without a session and 404 for a guest's session"`.
-- [ ] **Step 6: Run** `pnpm test import/import` → FAIL.
-- [ ] **Step 7: Implement** the three functions and the route, in one `db.transaction`: `findImportGuest(tx, sessionId, { lock: true })` (none → 409); the guest's context by `findOwnWorkspace(tx, { id: guestId })` and `readGuestLists` (no workspace or null → 400 `unknown_list`, before anything is written); `ownWorkspace(tx, request.user, catalog)`; `insertCopies`; `deleteUser(tx, guestId)`.
-- [ ] **Step 8: Run** `pnpm check` → PASS.
-- [ ] **Step 9: Docs, then commit:** `feat(api): import the ticked guest lists into the account`. 🛑 Stop for the owner.
+- [x] **Step 6: Run** `pnpm test import/import` → FAIL.
+- [x] **Step 7: Implement** the three functions and the route, in one `db.transaction`: `findImportGuest(tx, sessionId, { lock: true })` (none → 409); the guest's context by `findOwnWorkspace(tx, { id: guestId })` and `readGuestLists` (no workspace or null → 400 `unknown_list`, before anything is written); `ownWorkspace(tx, request.user, catalog)`; `insertCopies`; `deleteUser(tx, guestId)`.
+- [x] **Step 8: Run** `pnpm check` → PASS.
+- [x] **Step 9: Docs, then commit:** `feat(api): import the ticked guest lists into the account`. 🛑 Stop for the owner.
 
 ### Task 4: The discard
 
