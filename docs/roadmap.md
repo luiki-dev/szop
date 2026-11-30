@@ -51,6 +51,7 @@ What is built in which order, and how far along it is. Each **phase** is one sup
   - [PH-18b Registration](#ph-18b-registration)
   - [PH-18c Login and logout](#ph-18c-login-and-logout)
   - [PH-19 Guest data on login](#ph-19-guest-data-on-login)
+  - [PH-50 Visual design review and standardization](#ph-50-visual-design-review-and-standardization)
   - [PH-39 Redis in the stack](#ph-39-redis-in-the-stack)
   - [PH-20 Quotas and rate limits](#ph-20-quotas-and-rate-limits)
   - [PH-21 Shop in a store](#ph-21-shop-in-a-store)
@@ -353,6 +354,7 @@ What is built in which order, and how far along it is. Each **phase** is one sup
 | [PH-18b Registration](#ph-18b-registration) | ✅ Done | [Spec](superpowers/specs/2026-11-20-PH-18b-registration-design.md) | [Plan](superpowers/plans/2026-11-20-PH-18b-registration.md) | [#464](https://github.com/luiki-dev/szop/pull/464) | [#447](https://github.com/luiki-dev/szop/issues/447) |
 | [PH-18c Login and logout](#ph-18c-login-and-logout) | ✅ Done | [Spec](superpowers/specs/2026-11-28-PH-18c-login-and-logout-design.md) | [Plan](superpowers/plans/2026-11-28-PH-18c-login-and-logout.md) | [#474](https://github.com/luiki-dev/szop/pull/474) | [#458](https://github.com/luiki-dev/szop/issues/458) |
 | [PH-19 Guest data on login](#ph-19-guest-data-on-login) | 🚧 In progress | [Spec](superpowers/specs/2026-11-29-PH-19-guest-data-on-login-design.md) | [Plan](superpowers/plans/2026-11-29-PH-19-guest-data-on-login.md) | — | [#48](https://github.com/luiki-dev/szop/issues/48) |
+| [PH-50 Visual design review and standardization](#ph-50-visual-design-review-and-standardization) | ⬜ Not started | — | — | — | [#478](https://github.com/luiki-dev/szop/issues/478) |
 | [PH-39 Redis in the stack](#ph-39-redis-in-the-stack) | ⬜ Not started | — | — | — | [#235](https://github.com/luiki-dev/szop/issues/235) |
 | [PH-20 Quotas and rate limits](#ph-20-quotas-and-rate-limits) | ⬜ Not started | — | — | — | [#49](https://github.com/luiki-dev/szop/issues/49) |
 | [PH-21 Shop in a store](#ph-21-shop-in-a-store) | ⬜ Not started | — | — | — | [#50](https://github.com/luiki-dev/szop/issues/50) |
@@ -576,6 +578,15 @@ What is built in which order, and how far along it is. Each **phase** is one sup
 - **Owner steps:** none.
 - **Expected path:** full.
 - **Open points:** the sub-issues of [#48](https://github.com/luiki-dev/szop/issues/48).
+
+### PH-50 Visual design review and standardization
+
+- **Goal:** every screen built so far follows one design standard, and later phases have a guide that keeps new screens in it.
+- **Delivers:** a review, in the code and on screen, of every screen and use case built so far, each case with several solutions settled with the owner; one guide for screens in later phases, from the design system's present rules, which are partly inconsistent and too weakly enforced; the fixes of the differences found, among them [OP-154](https://github.com/luiki-dev/szop/issues/479) and [OP-155](https://github.com/luiki-dev/szop/issues/480); a way to extend the standard when a new component or visual element appears.
+- **Depends on:** [PH-19](#ph-19-guest-data-on-login).
+- **Owner steps:** none.
+- **Expected path:** full.
+- **Open points:** the sub-issues of [#478](https://github.com/luiki-dev/szop/issues/478).
 
 ### PH-39 Redis in the stack
 
