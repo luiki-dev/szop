@@ -85,7 +85,7 @@ export function ImportPage() {
   // The three wordings above the buttons share one grid cell, and only the
   // current one shows: the area keeps the height of the tallest, so the
   // buttons do not move while ticking.
-  const target = count === 1 ? "this list" : `these ${String(count)} lists`;
+  const target = count === 1 ? "this list" : `these ${String(count)}`;
   const sentence =
     accountListCount === 0
       ? `Your account has no lists yet. Importing adds ${target} to it; names stay as they are.`

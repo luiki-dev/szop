@@ -80,7 +80,7 @@ describe("/import", () => {
     }
     expect(current()).toHaveLength(1);
     expect(current()[0]).toHaveTextContent(
-      "Your account has 5 lists. Importing adds these 3 lists next to them; names stay as they are.",
+      "Your account has 5 lists. Importing adds these 3 next to them; names stay as they are.",
     );
     expect(current()[0]).not.toHaveTextContent("unticked");
   });
@@ -113,7 +113,7 @@ describe("/import", () => {
     ).toBeInTheDocument();
     expect(importButton("Import 2 lists")).toBeEnabled();
     expect(current()[0]).toHaveTextContent(
-      "Your account has 5 lists. Importing adds these 2 lists next to them; names stay as they are. The unticked list is deleted.",
+      "Your account has 5 lists. Importing adds these 2 next to them; names stay as they are. The unticked list is deleted.",
     );
 
     await user.click(box("Party"));
@@ -152,7 +152,7 @@ describe("/import", () => {
     open({ ...summary, accountListCount: 1 });
     await screen.findByText("3 of 3 ticked");
     expect(current()[0]).toHaveTextContent(
-      "Your account has 1 list. Importing adds these 3 lists next to it;",
+      "Your account has 1 list. Importing adds these 3 next to it;",
     );
   });
 
@@ -160,7 +160,7 @@ describe("/import", () => {
     open({ ...summary, accountListCount: 0 });
     await screen.findByText("3 of 3 ticked");
     expect(current()[0]).toHaveTextContent(
-      "Your account has no lists yet. Importing adds these 3 lists to it; names stay as they are.",
+      "Your account has no lists yet. Importing adds these 3 to it; names stay as they are.",
     );
   });
 
