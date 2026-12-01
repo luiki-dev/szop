@@ -197,12 +197,12 @@
 **Interfaces:**
 - Consumes: `register`, `password` (`e2e/support/registration.ts`), `guestList`, `listWith` (`e2e/support/list.ts`), `expectAccessible` (`e2e/support/accessibility.ts`), `openMenu`, and the `logIn` steps of `login.spec.ts` (move them to `e2e/support/registration.ts` as `logIn(page, email, secret)` if both specs use them).
 
-- [ ] **Step 1: Write the journeys:**
+- [x] **Step 1: Write the journeys:**
   - `"ACC-4.1, ACC-4.2, ACC-4.4, ACC-4.7: a guest with two lists logs in, unticks one, imports and sees the other among the account's lists with its items; a reload does not ask again"`: the account made and logged out first in another context; the toast "1 list imported".
   - `"ACC-4.4, ACC-4.8, UC-9: a guest with a list logs in, reloads without answering and is asked again, then discards after the confirmation"`.
   - `"the buttons do not move while ticking"`: the Import button's `boundingBox()` is the same with all, some and none ticked, on the phone and desktop projects.
   - `"/import and the discard dialog pass the axe checks, light and dark"`.
-- [ ] **Step 2: Run** `pnpm test:e2e import` → PASS (the code is in place), then `pnpm test:e2e` → PASS.
-- [ ] **Step 3: Update the docs** named above; criteria ✅ as delivered.
-- [ ] **Step 4: Run** `pnpm check` → PASS.
-- [ ] **Step 5: Commit:** `test(e2e): the guest data journeys after a login`, and `docs(requirements): deliver the PH-19 criteria` for the docs.
+- [x] **Step 2: Run** `pnpm test:e2e import` → PASS (the code is in place), then `pnpm test:e2e` → PASS.
+- [x] **Step 3: Update the docs** named above; criteria ✅ as delivered.
+- [x] **Step 4: Run** `pnpm check` → PASS.
+- [x] **Step 5: Commit:** `test(e2e): the guest data journeys after a login`, and `docs(requirements): deliver the PH-19 criteria` for the docs.
