@@ -52,6 +52,7 @@ export function ImportPage() {
     importing.mutate(
       ticked.map((list) => list.id),
       {
+        // The per-call onSuccess shows the toast before the page's <Navigate> unmounts it.
         onSuccess: (imported) => {
           showNotice(`${plural(imported, "list", "lists")} imported`);
         },

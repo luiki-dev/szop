@@ -29,9 +29,8 @@ export function useImportSummary(enabled: boolean) {
 // goes to Lists, which asks for its lists afresh (they are stale at once).
 function answered(queryClient: QueryClient) {
   queryClient.setQueryData(["import"], null);
-  // Stryker disable next-line ArrayDeclaration: an empty key invalidates every query, the import one too, and nothing here tells the others apart
-  // Stryker disable next-line ObjectLiteral: no filter invalidates every query, the import one too, and nothing here tells the others apart
   void queryClient.invalidateQueries({ queryKey: ["import"] });
+  void queryClient.invalidateQueries({ queryKey: ["lists"] });
 }
 
 // The server has no guest for this session any more: not a failure.
