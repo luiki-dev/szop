@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -249,7 +249,7 @@ describe("/import", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
-      "The lists weren't imported. Nothing has changed: check your connection and try again.",
+      "The lists weren't imported. Nothing has changed. Check your connection and try again.",
     );
     expect(alert).toHaveFocus();
     expect(
@@ -288,6 +288,59 @@ describe("/import", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.queryByText(/imported/)).not.toBeInTheDocument();
   });
+
+  it("ACC-4.7: a failed import that is not a lost connection leaves out that sentence", async () => {
+    const user = userEvent.setup();
+    open();
+    server.use(http.post("/api/import", () => refuse(400, "bad")));
+    await screen.findByText("3 of 3 ticked");
+
+    await user.click(importButton("Import 3 lists"));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The lists weren't imported.");
+    expect(alert).not.toHaveTextContent("connection");
+  });
+
+  it.each([
+    ["Import", "/api/import", "Import 3 lists"],
+    ["Discard", "/api/import/discard", "Discard them"],
+  ])(
+    "ACC-4.7: after a 409 on %s, opening /import again does not show the old lists",
+    async (_name, url, button) => {
+      const user = userEvent.setup();
+      const router = open();
+      // The server answers the question until it refuses, then has no guest.
+      let gone = false;
+      server.use(
+        http.post(url, () => {
+          gone = true;
+          return refuse(409, "nothing_to_import");
+        }),
+        http.get("/api/import", () =>
+          gone
+            ? new HttpResponse(null, { status: 204 })
+            : HttpResponse.json(summary),
+        ),
+      );
+      await screen.findByText("3 of 3 ticked");
+      await user.click(screen.getByRole("button", { name: button }));
+      if (url.endsWith("discard")) {
+        await user.click(
+          within(await screen.findByRole("alertdialog")).getByRole("button", {
+            name: "Discard",
+          }),
+        );
+      }
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe("/");
+      });
+      await act(() => router.navigate("/import"));
+
+      // At once, before any new answer: the cache holds none.
+      expect(screen.queryByText("Weekly shop")).not.toBeInTheDocument();
+    },
+  );
 
   it("ACC-4.7: Discard asks first, for every list, ticked or not; Cancel keeps the ticks", async () => {
     const user = userEvent.setup();
@@ -427,12 +480,15 @@ describe("/import", () => {
     ["204 [No Content]", () => new HttpResponse(null, { status: 204 })],
     ["404 [Not found]", () => refuse(404, "not_found")],
     ["500 [Internal server error]", () => refuse(500)],
-  ])("goes to Lists when the question answers %s", async (_name, answer) => {
-    server.use(session(), http.get("/api/import", answer));
-    const router = renderApp("/import");
+  ])(
+    "ACC-4.7: goes to Lists when the question answers %s",
+    async (_name, answer) => {
+      server.use(session(), http.get("/api/import", answer));
+      const router = renderApp("/import");
 
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/");
-    });
-  });
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe("/");
+      });
+    },
+  );
 });

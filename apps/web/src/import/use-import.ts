@@ -5,6 +5,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import {
+  ApiRequestError,
   discardGuestLists,
   getImportSummary,
   importLists,
@@ -31,6 +32,10 @@ function answered(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: ["lists"] });
 }
 
+// The server has no guest for this session any more: not a failure.
+export const nothingToImport = (error: Error) =>
+  error instanceof ApiRequestError && error.code === "nothing_to_import";
+
 // networkMode "always": the write is tried even when the browser thinks it is
 // offline, so the failure comes back as an error to show, not a silent pause.
 export function useImportLists() {
@@ -41,6 +46,9 @@ export function useImportLists() {
     networkMode: "always",
     onSuccess: () => {
       answered(queryClient);
+    },
+    onError: (error: Error) => {
+      if (nothingToImport(error)) answered(queryClient);
     },
   });
 }
@@ -53,6 +61,9 @@ export function useDiscardGuestLists() {
     networkMode: "always",
     onSuccess: () => {
       answered(queryClient);
+    },
+    onError: (error: Error) => {
+      if (nothingToImport(error)) answered(queryClient);
     },
   });
 }

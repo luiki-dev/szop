@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
-import { ApiRequestError } from "../api/client.ts";
+import { notSaved } from "../api/client.ts";
 import { showNotice } from "../shell/toasts.tsx";
 import { DiscardDialog } from "./discard-dialog.tsx";
 import {
+  nothingToImport,
   useDiscardGuestLists,
   useImportLists,
   useImportSummary,
@@ -16,10 +17,6 @@ const plural = (count: number, one: string, many: string) =>
 
 const items = (count: number) =>
   count === 0 ? "No items" : plural(count, "item", "items");
-
-// The server has no guest for this session any more: not a failure.
-const nothingToImport = (error: Error) =>
-  error instanceof ApiRequestError && error.code === "nothing_to_import";
 
 // /import (ACC-4.7): the guest's lists, each with a checkbox, ticked at first.
 // A row is a label around its checkbox, as on the lists page while selecting.
@@ -33,7 +30,7 @@ export function ImportPage() {
   // Unticked, not ticked: every list starts ticked, whatever the lists are.
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
   const [asking, setAsking] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<Error | null>(null);
   // tabIndex -1 gives the alert a place for focus to go, as in the forms.
   const alert = useRef<HTMLParagraphElement>(null);
 
@@ -57,7 +54,7 @@ export function ImportPage() {
   };
 
   const submit = () => {
-    setFailed(false);
+    setFailed(null);
     importing.mutate(
       ticked.map((list) => list.id),
       {
@@ -67,7 +64,7 @@ export function ImportPage() {
         },
         onError: (error) => {
           if (nothingToImport(error)) toLists();
-          else setFailed(true);
+          else setFailed(error);
         },
       },
     );
@@ -89,12 +86,15 @@ export function ImportPage() {
   // current one shows: the area keeps the height of the tallest, so the
   // buttons do not move while ticking.
   const target = count === 1 ? "this list" : `these ${String(count)}`;
-  const sentence =
+  const have =
     accountListCount === 0
-      ? `Your account has no lists yet. Importing adds ${target} to it; names stay as they are.`
-      : `Your account has ${plural(accountListCount, "list", "lists")}. Importing adds ${target} next to ${accountListCount === 1 ? "it" : "them"}; names stay as they are.`;
+      ? "Your account has no lists yet."
+      : `Your account has ${plural(accountListCount, "list", "lists")}.`;
+  const adds = (what: string) =>
+    `Importing adds ${what} ${accountListCount === 0 ? "to it" : `next to ${accountListCount === 1 ? "it" : "them"}`}; names stay as they are.`;
+  const sentence = `${have} ${adds(target)}`;
   // What a hidden wording holds, so the area keeps one height whatever the count.
-  const longest = `${accountListCount === 0 ? "Your account has no lists yet." : `Your account has ${plural(accountListCount, "list", "lists")}.`} Importing adds these ${String(lists.length)} ${accountListCount === 0 ? "to it" : `next to ${accountListCount === 1 ? "it" : "them"}`}; names stay as they are. The unticked lists are deleted.`;
+  const longest = `${have} ${adds(`these ${String(lists.length)}`)} The unticked lists are deleted.`;
   const wordings = [
     { shown: all && count > 0, text: sentence },
     {
@@ -181,8 +181,8 @@ export function ImportPage() {
           tabIndex={-1}
           className="text-sm font-semibold text-destructive"
         >
-          The lists weren't imported. Nothing has changed: check your connection
-          and try again.
+          The lists weren't imported. Nothing has changed.
+          {notSaved(failed) ? " Check your connection and try again." : ""}
         </p>
       ) : null}
       <Button disabled={count === 0 || busy} onClick={submit}>
