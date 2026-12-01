@@ -76,6 +76,7 @@ export function importRoutes(
     {
       schema: {
         body: importListsSchema,
+        // Stryker disable next-line ObjectLiteral: the schema only documents and strips, and the handler returns exactly its fields
         response: { 200: importedSchema },
       },
     },
@@ -111,7 +112,11 @@ export function importRoutes(
   typed.post(
     "/import/discard",
     {
-      schema: { body: discardListsSchema, response: { 200: discardedSchema } },
+      schema: {
+        body: discardListsSchema,
+        // Stryker disable next-line ObjectLiteral: the schema only documents and strips, and the handler returns exactly its fields
+        response: { 200: discardedSchema },
+      },
     },
     async (request, reply) => {
       const user = guard(request, reply);

@@ -66,13 +66,13 @@ export async function readSummary(
   if (guestLists.length === 0) return null;
 
   const context = await findOwnWorkspace(db, account);
-  // Stryker disable next-line ArrayDeclaration: destructuring any other array leaves `own` without `n`, which reads as 0 as well
   const [own] = context
     ? await db
         .select({ n: count() })
         .from(lists)
         .where(eq(lists.workspaceId, context.workspaceId))
-    : [];
+    : // Stryker disable next-line ArrayDeclaration: destructuring any other array leaves `own` without `n`, which reads as 0 as well
+      [];
   return { lists: guestLists, accountListCount: own?.n ?? 0 };
 }
 

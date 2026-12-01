@@ -155,6 +155,20 @@ describe("the shell's import question", () => {
     expect(asked).toBeGreaterThan(before);
   });
 
+  it("ACC-4.8: a later answer with lists does not send the app back to /import", async () => {
+    const user = userEvent.setup();
+    const { router, queryClient } = setup();
+    await screen.findByRole("heading", { name: "Lists in this browser" });
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    await user.click(await screen.findByRole("link", { name: "Catalog" }));
+
+    answer = { ...summary, accountListCount: 3 };
+    await queryClient.invalidateQueries({ queryKey: ["import"] });
+    await settle();
+
+    expect(router.state.location.pathname).toBe("/catalog");
+  });
+
   it("ACC-4.8: a stale answer is not asked again when the window gets focus or the connection returns", async () => {
     const { queryClient } = setup();
     await screen.findByRole("heading", { name: "Lists in this browser" });

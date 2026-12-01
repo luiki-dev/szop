@@ -13,6 +13,7 @@ export function useImportRedirect(): void {
   const account = user !== null;
   const summary = useImportSummary(account);
   const navigate = useNavigate();
+  // Stryker disable next-line BooleanLiteral: the session is loading at first, and the effect clears the ref there
   const acted = useRef(false);
 
   useEffect(() => {

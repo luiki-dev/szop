@@ -27,14 +27,17 @@ const session = (isAnonymous = false) =>
   );
 
 // The server's answer to the question: the summary until it is answered.
+let asked = 0;
 function open(answer: ImportSummary | null = summary) {
+  asked = 0;
   server.use(
     session(),
-    http.get("/api/import", () =>
-      answer
+    http.get("/api/import", () => {
+      asked += 1;
+      return answer
         ? HttpResponse.json(answer)
-        : new HttpResponse(null, { status: 204 }),
-    ),
+        : new HttpResponse(null, { status: 204 });
+    }),
   );
   return renderApp("/import");
 }
@@ -272,7 +275,7 @@ describe("/import", () => {
 
   it("ACC-4.7: a failed import shows an alert, keeps the ticks, and the next try removes it", async () => {
     const user = userEvent.setup();
-    const router = open();
+    open();
     server.use(
       http.post("/api/import", () => new HttpResponse(null, { status: 500 })),
     );
@@ -287,8 +290,9 @@ describe("/import", () => {
     );
     expect(alert).toHaveFocus();
     expect(alert).toHaveAttribute("tabindex", "-1");
+    // A failure is not an answer: the question is not asked again.
     await settle();
-    expect(router.state.location.pathname).toBe("/import");
+    expect(asked).toBe(1);
     expect(
       alert.compareDocumentPosition(importButton("Import 2 lists")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -486,22 +490,6 @@ describe("/import", () => {
     expect(router.state.location.pathname).toBe("/");
   });
 
-  it("ACC-4.7: a failed discard keeps the dialog open and the page where it is", async () => {
-    const user = userEvent.setup();
-    const router = open();
-    server.use(http.post("/api/import/discard", () => refuse(500)));
-    await screen.findByText("3 of 3 ticked");
-    await user.click(screen.getByRole("button", { name: "Discard them" }));
-    const dialog = await screen.findByRole("alertdialog");
-
-    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
-    await within(dialog).findByRole("alert");
-    await settle();
-
-    expect(router.state.location.pathname).toBe("/import");
-    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
-  });
-
   it("ACC-4.7: closing the dialog after a failed discard forgets the failure", async () => {
     const user = userEvent.setup();
     open();
@@ -541,6 +529,9 @@ describe("/import", () => {
       "The lists weren't discarded. Check your connection and try again.",
     );
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    // A failure is not an answer: the question is not asked again.
+    await settle();
+    expect(asked).toBe(1);
     expect(screen.queryByText(failureBanner)).not.toBeInTheDocument();
 
     server.use(

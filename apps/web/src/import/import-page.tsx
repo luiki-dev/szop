@@ -6,7 +6,6 @@ import { notSaved } from "../api/client.ts";
 import { showNotice } from "../shell/toasts.tsx";
 import { DiscardDialog } from "./discard-dialog.tsx";
 import {
-  nothingToImport,
   useDiscardGuestLists,
   useImportLists,
   useImportSummary,
@@ -57,9 +56,9 @@ export function ImportPage() {
           showNotice(`${plural(imported, "list", "lists")} imported`);
         },
         // A 409 answers the question: the hook has cleared it, and the page
-        // goes to Lists by itself.
+        // goes to Lists before the failure shows.
         onError: (error) => {
-          if (!nothingToImport(error)) setFailed(error);
+          setFailed(error);
         },
       },
     );
