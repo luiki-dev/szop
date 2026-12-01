@@ -14,7 +14,7 @@ StrykerJS is a **mutation testing** tool. It changes the application's code in s
 
 ## Why Szop uses it
 
-[ADR 0007](../../decisions/0007-testing-strategy.md), decision 19, chose it to judge whether the tests check anything, the tests Claude writes above all. The score is measured, never gated. [ADR 0055](../../decisions/0055-mutation-testing-phase-details.md) settles what is mutated, that it runs only locally, and how a survivor is dealt with. The rules for survivors are in [the testing guide](../testing.md#mutation-testing).
+[ADR 0007](../../decisions/0007-testing-strategy.md), decision 19, chose it to judge whether the tests check anything, the tests Claude writes above all. The score is measured, never gated. [ADR 0055](../../decisions/0055-mutation-testing-phase-details.md) settles what is mutated, that it runs only locally, and how a survivor is dealt with ([ADR 0084](../../decisions/0084-mutation-survivor-triage.md) extends it: the triage). The rules for survivors are in [the testing guide](../testing.md#mutation-testing).
 
 ## The configuration
 
@@ -43,7 +43,7 @@ Stryker runs several processes at once, and each runs the API's test setup. `tes
 
 ## Reading the report
 
-The terminal table lists each file with its score and the counts: **killed**, **timeout** (the mutant made the code loop; counted as killed), **survived**, **no cov** (no test reaches it) and **errors**. Open `reports/mutation/mutation.html` in a browser: it shows each file's source with every mutant on its line, the change it made, and the tests that ran against it. A survivor is either a missing check (write the test) or an **equivalent mutant**, a change that cannot alter the behavior (accept it with a comment). A `next-line` comment works on the syntax node that follows it, so it must sit directly above a statement or a property; inside a method chain, before an `else` or a `catch`, or on the `}, [])` line of an effect, it is not picked up, and the code is arranged so it can be: a constant, braces around the `else` branch, or a named function passed to the effect (as in PH-16a).
+The terminal table lists each file with its score and the counts: **killed**, **timeout** (the mutant made the code loop; counted as killed), **survived**, **no cov** (no test reaches it) and **errors**. Open `reports/mutation/mutation.html` in a browser: it shows each file's source with every mutant on its line, the change it made, and the tests that ran against it. Each survivor is first triaged against the requirements, the spec and the ADRs, as the testing guide's Mutation testing section says ([ADR 0084](../../decisions/0084-mutation-survivor-triage.md)); the triage picks one of six ways. One of them is accepting an **equivalent mutant**, a change that cannot alter the behavior, with a comment. A `next-line` comment works on the syntax node that follows it, so it must sit directly above a statement or a property; inside a method chain, before an `else` or a `catch`, or on the `}, [])` line of an effect, it is not picked up, and the code is arranged so it can be: a constant, braces around the `else` branch, or a named function passed to the effect (as in PH-16a).
 
 ## A long run
 
