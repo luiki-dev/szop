@@ -80,7 +80,7 @@
 
 **Files:** none in the repository.
 
-- [ ] **Step 1: Run `/phase-tracking`** for a new open point: title `Review past mutation survivors against the requirements`; the body names the two parts and links ADR 0084: (1) the `// Stryker disable` comments in `apps/` and `packages/` (168 at the time of writing): equivalent, removable by a simpler form, or hiding an undecided behavior; (2) the tests added by the commits that killed survivors (`git log -i -E --grep="kill|surviv|mutant"`, 41 commits at the time of writing): an expected value taken from a source, or pinned to the code's output.
-- [ ] **Step 2: Tick this plan's boxes**, commit `docs(plan): tick the mutation triage plan`, then push.
+- [x] **Step 1: Run `/phase-tracking`** for a new open point: title `Review past mutation survivors against the requirements`; the body names the two parts and links ADR 0084: (1) the `// Stryker disable` comments in `apps/` and `packages/` (168 at the time of writing): equivalent, removable by a simpler form, or hiding an undecided behavior; (2) the tests added by the commits that killed survivors (`git log -i -E --grep="kill|surviv|mutant"`, 41 commits at the time of writing): an expected value taken from a source, or pinned to the code's output.
+- [x] **Step 2: Tick this plan's boxes**, commit `docs(plan): tick the mutation triage plan`, then push.
 
 After Task 4: `/finish-phase`.
