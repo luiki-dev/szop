@@ -76,14 +76,14 @@ Log in and log out. Reset a forgotten password via email. Change the password wh
 
 ## ACC-4
 
-🎯 [MVP] · 🚧 In progress (7 of 8) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (5 of 8) · ❔ Criteria not finalized
 
 When logging into an *existing* account from a browser whose guest workspace holds data, the app offers to import the guest's lists and templates or to discard them. Imported items are matched to the account's categories and units by name. Unmatched items become uncategorized and have no unit.
 
 | ID | Criterion | Status |
 |---|---|---|
-| ACC-4.1 | Logging into an existing account asks whether to import or discard the guest's data only when this browser's guest workspace holds at least one list or template, even an empty one; otherwise the user goes straight on, with no question. | ✅ [PH-19](../roadmap.md#ph-19-guest-data-on-login) · lists; templates in [PH-28](../roadmap.md#ph-28-templates) |
-| ACC-4.2 | Importing copies the guest's lists and templates into the account's workspace. | ✅ [PH-19](../roadmap.md#ph-19-guest-data-on-login) · lists; templates in [PH-28](../roadmap.md#ph-28-templates) |
+| ACC-4.1 | Logging into an existing account asks whether to import or discard the guest's data only when this browser's guest workspace holds at least one list or template, even an empty one; otherwise the user goes straight on, with no question. | 🚧 [PH-19](../roadmap.md#ph-19-guest-data-on-login) · lists; templates in [PH-28](../roadmap.md#ph-28-templates) |
+| ACC-4.2 | Importing copies the guest's lists and templates into the account's workspace. | 🚧 [PH-19](../roadmap.md#ph-19-guest-data-on-login) · lists; templates in [PH-28](../roadmap.md#ph-28-templates) |
 | ACC-4.3 | An imported item keeps its category when the account has a category with the same full path, or with the same name when only one category has it; otherwise it becomes uncategorized. | ✅ [PH-19](../roadmap.md#ph-19-guest-data-on-login) · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
 | ACC-4.4 | Discarding deletes the guest's data, and so does importing once the copy is made; either way the question does not come back at the next login. | ✅ [PH-19](../roadmap.md#ph-19-guest-data-on-login) |
 | ACC-4.5 | An import that would pass one of the account's quotas imports nothing, and says which limit it would pass. | ❔ Draft · [OP-047](https://github.com/luiki-dev/szop/issues/111) · [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
