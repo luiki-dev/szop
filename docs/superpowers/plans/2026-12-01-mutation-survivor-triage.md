@@ -48,11 +48,11 @@
 - Create: `docs/decisions/0084-mutation-survivor-triage.md`
 - Modify: `docs/decisions/0055-mutation-testing-phase-details.md` (decision 4's Outcome cell)
 
-- [ ] **Step 1: Check the number** with the command in `/new-adr`. Expected: `0084`. Another number means renaming the branch, this plan and every link to the ADR.
-- [ ] **Step 2: Write ADR 0084** in the shape `/new-adr` gives, with the header `Extends: [ADR 0055](0055-mutation-testing-phase-details.md), decision 4`. Context: the question that started it (survivors were killed or accepted without asking which behavior is right; the commit history shows almost only `test:` and accept commits; a test written from the code's output pins the code's behavior, wrong or not; ADR 0055's "Settled while building" shows redundant guards already removed without a rule). Decisions: the five of the Global Constraints, one row each, each _(the owner's choice)_. Consequences: the files Tasks 2 and 3 change; the review of past survivors as an open point.
-- [ ] **Step 3: Note it on ADR 0055**, decision 4's Outcome cell: `<br>➕ **Extended by [ADR 0084](0084-mutation-survivor-triage.md), decisions 1 to 4:** a survivor is first triaged against the requirements, the spec and the ADRs; fixing or simplifying the code and asking the owner join killing, accepting and an open point.`
-- [ ] **Step 4: Create the `adr` issue** as `/new-adr`, Tracking, says: title `ADR 0084 Mutation survivor triage`; the body links the ADR on `main` and says it lands in this branch's PR; add it to the project.
-- [ ] **Step 5: Commit** `docs(adr): add ADR 0084 on triaging surviving mutants`, then push with `git push -u origin docs/adr-0084-mutation-survivor-triage`.
+- [x] **Step 1: Check the number** with the command in `/new-adr`. Expected: `0084`. Another number means renaming the branch, this plan and every link to the ADR.
+- [x] **Step 2: Write ADR 0084** in the shape `/new-adr` gives, with the header `Extends: [ADR 0055](0055-mutation-testing-phase-details.md), decision 4`. Context: the question that started it (survivors were killed or accepted without asking which behavior is right; the commit history shows almost only `test:` and accept commits; a test written from the code's output pins the code's behavior, wrong or not; ADR 0055's "Settled while building" shows redundant guards already removed without a rule). Decisions: the five of the Global Constraints, one row each, each _(the owner's choice)_. Consequences: the files Tasks 2 and 3 change; the review of past survivors as an open point.
+- [x] **Step 3: Note it on ADR 0055**, decision 4's Outcome cell: `<br>➕ **Extended by [ADR 0084](0084-mutation-survivor-triage.md), decisions 1 to 4:** a survivor is first triaged against the requirements, the spec and the ADRs; fixing or simplifying the code and asking the owner join killing, accepting and an open point.`
+- [x] **Step 4: Create the `adr` issue** as `/new-adr`, Tracking, says: title `ADR 0084 Mutation survivor triage`; the body links the ADR on `main` and says it lands in this branch's PR; add it to the project.
+- [x] **Step 5: Commit** `docs(adr): add ADR 0084 on triaging surviving mutants`, then push with `git push -u origin docs/adr-0084-mutation-survivor-triage`.
 
 ### Task 2: The rule, the definition of done and the PR template
 
