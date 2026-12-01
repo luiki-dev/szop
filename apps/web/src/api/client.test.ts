@@ -408,6 +408,15 @@ describe("lists", () => {
 
       expect(await result).toEqual(new Error(timeoutMessage));
     });
+
+    it("NET-1.4: the import question with no answer fails after the limit", async () => {
+      server.use(http.get("/api/import", () => delay("infinite")));
+      const result = getImportSummary().catch((error: unknown) => error);
+
+      await vi.advanceTimersByTimeAsync(timeLimit);
+
+      expect(await result).toEqual(new Error(timeoutMessage));
+    });
   });
 
   it("renames a list with a session", async () => {
@@ -798,7 +807,10 @@ describe("the import calls", () => {
     server.use(
       http.get("/api/import", () => new HttpResponse(null, { status: 404 })),
     );
-    await expect(getImportSummary()).rejects.toMatchObject({ status: 404 });
+    await expect(getImportSummary()).rejects.toMatchObject({
+      status: 404,
+      message: "GET /api/import answered 404",
+    });
 
     server.use(http.get("/api/import", () => HttpResponse.json({ x: 1 })));
     await expect(getImportSummary()).rejects.toThrow(
@@ -850,6 +862,17 @@ describe("the import calls", () => {
     await expect(discardGuestLists()).rejects.toMatchObject({
       status: 409,
       code: "nothing_to_import",
+    });
+  });
+
+  it("a failure of a write with no body names the request and the status", async () => {
+    server.use(
+      http.post("/api/import", () => new HttpResponse(null, { status: 500 })),
+    );
+
+    await expect(importLists(["a"])).rejects.toMatchObject({
+      status: 500,
+      message: "POST /api/import answered 500",
     });
   });
 

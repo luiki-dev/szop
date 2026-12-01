@@ -154,4 +154,21 @@ describe("the shell's import question", () => {
     });
     expect(asked).toBeGreaterThan(before);
   });
+
+  it("ACC-4.8: a stale answer is not asked again when the window gets focus or the connection returns", async () => {
+    const { queryClient } = setup();
+    await screen.findByRole("heading", { name: "Lists in this browser" });
+    await queryClient.invalidateQueries({
+      queryKey: ["import"],
+      refetchType: "none",
+    });
+    expect(asked).toBe(1);
+
+    window.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("offline"));
+    window.dispatchEvent(new Event("online"));
+    await settle();
+
+    expect(asked).toBe(1);
+  });
 });
