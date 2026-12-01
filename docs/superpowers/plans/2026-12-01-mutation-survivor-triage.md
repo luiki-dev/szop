@@ -59,11 +59,11 @@
 **Files:**
 - Modify: `docs/development/testing.md` (the bullet "A survivor is dealt with in one of three ways" in `## Mutation testing`, and the section's opening paragraph if it says "three"), `docs/development/definition-of-done.md` (item 2), `.github/pull_request_template.md`
 
-- [ ] **Step 1: Rewrite the survivor bullet** of `testing.md` as decisions 1 to 4 of the Global Constraints: a lead-in for the triage and the sources in their order, then the six ways as sub-bullets in the order of decision 3. Keep the existing *Accept it* text and its Tailwind sub-bullet word for word. *Kill it* adds: the `describe` names the criterion's ID when one covers the behavior. *Ask the owner* names the PR section "Questions from mutants" and what each entry holds: the line, the two behaviors, the proposal, the test that follows it. Link ADR 0084 from the bullet.
-- [ ] **Step 2: Update DoD item 2:** the meaning says each survivor was triaged (testing.md#mutation-testing) and killed, fixed, simplified away, accepted with a reason in the code, recorded as an open point or asked in the PR's "Questions from mutants"; the PR states the score and what was done. The source column adds `ADR 0084`.
-- [ ] **Step 3: Add the PR template's section** `## Questions from mutants` after `## Definition of done`, with a comment: each survivor no source decides, as `testing.md#mutation-testing` says; "none" when there are none; a PR whose Mutants item is `➖ N/A` leaves the section out.
-- [ ] **Step 4: Run** `pnpm check`. Expected: PASS.
-- [ ] **Step 5: Commit** `docs: triage surviving mutants against the requirements before acting`, then push.
+- [x] **Step 1: Rewrite the survivor bullet** of `testing.md` as decisions 1 to 4 of the Global Constraints: a lead-in for the triage and the sources in their order, then the six ways as sub-bullets in the order of decision 3. Keep the existing *Accept it* text and its Tailwind sub-bullet word for word. *Kill it* adds: the `describe` names the criterion's ID when one covers the behavior. *Ask the owner* names the PR section "Questions from mutants" and what each entry holds: the line, the two behaviors, the proposal, the test that follows it. Link ADR 0084 from the bullet.
+- [x] **Step 2: Update DoD item 2:** the meaning says each survivor was triaged (testing.md#mutation-testing) and killed, fixed, simplified away, accepted with a reason in the code, recorded as an open point or asked in the PR's "Questions from mutants"; the PR states the score and what was done. The source column adds `ADR 0084`.
+- [x] **Step 3: Add the PR template's section** `## Questions from mutants` after `## Definition of done`, with a comment: each survivor no source decides, as `testing.md#mutation-testing` says; "none" when there are none; a PR whose Mutants item is `➖ N/A` leaves the section out.
+- [x] **Step 4: Run** `pnpm check`. Expected: PASS.
+- [x] **Step 5: Commit** `docs: triage surviving mutants against the requirements before acting`, then push.
 
 ### Task 3: The implementers, the plans and /finish-phase
 
