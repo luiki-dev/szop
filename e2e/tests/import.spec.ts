@@ -5,6 +5,7 @@ import { expect, guardContext, test } from "../support/test.ts";
 // Type-only imports, as in login.spec.ts: the lint rule bars the package name.
 type Browser = import("@playwright/test").Browser;
 type Page = import("@playwright/test").Page;
+type Locator = import("@playwright/test").Locator;
 
 async function newList(page: Page, name: string) {
   await page.goto("/lists/new");
@@ -40,6 +41,14 @@ async function accountElsewhere(browser: Browser, use: Use) {
   return { email, secret };
 }
 
+// ACC-4.4: after an answer a fresh start of the app goes to the lists, not back to the question.
+async function expectNotAskedAgain(page: Page, onLists: Locator) {
+  await page.goto("/");
+  await expect(onLists).toBeVisible();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByText("Lists in this browser")).toHaveCount(0);
+}
+
 async function guestWithLogin(
   page: Page,
   browser: Browser,
@@ -72,8 +81,7 @@ test("ACC-4.1, ACC-4.2, ACC-4.4, ACC-4.7: a guest with two lists logs in, untick
   await page.getByText("Weekend groceries").click();
   await expect(page.getByText("Milk")).toBeVisible();
 
-  await page.reload();
-  await expect(page).not.toHaveURL(/\/import$/);
+  await expectNotAskedAgain(page, page.getByText("Weekend groceries"));
 });
 
 test("ACC-4.4, ACC-4.8, UC-9: a guest with a list logs in, reloads without answering and is asked again, then discards after the confirmation", async ({
@@ -95,6 +103,7 @@ test("ACC-4.4, ACC-4.8, UC-9: a guest with a list logs in, reloads without answe
   await expect(page).toHaveURL("/");
   await expect(page.getByText("1 list discarded")).toBeVisible();
   await expect(page.getByText("Weekend groceries")).toHaveCount(0);
+  await expectNotAskedAgain(page, page.getByText("Create your first list"));
 });
 
 test("the buttons do not move while ticking", async ({
