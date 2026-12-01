@@ -1,0 +1,134 @@
+import { randomUUID } from "node:crypto";
+import { expectAccessible } from "../support/accessibility.ts";
+import { logIn, password, register } from "../support/registration.ts";
+import { expect, guardContext, test } from "../support/test.ts";
+// Type-only imports, as in login.spec.ts: the lint rule bars the package name.
+type Browser = import("@playwright/test").Browser;
+type Page = import("@playwright/test").Page;
+
+async function newList(page: Page, name: string) {
+  await page.goto("/lists/new");
+  const field = page.getByRole("textbox", { name: "List name" });
+  await field.fill(name);
+  await field.press("Enter");
+  await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
+  const add = page.getByRole("textbox", {
+    name: `Add an item to ${name}`,
+  });
+  await add.fill("Milk");
+  await add.press("Enter");
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
+}
+
+// A verified account made in a context of its own and closed again, so the
+// page under test is still a guest.
+type Use = Parameters<Browser["newContext"]>[0];
+
+async function accountElsewhere(browser: Browser, use: Use) {
+  const email = `${randomUUID()}@example.com`;
+  const secret = password();
+  const context = await browser.newContext(use);
+  const check = await guardContext(context, []);
+  try {
+    const other = await context.newPage();
+    await other.goto(await register(other, email, secret));
+    await expect(other).toHaveURL("/");
+    await check();
+  } finally {
+    await context.close();
+  }
+  return { email, secret };
+}
+
+async function guestWithLogin(
+  page: Page,
+  browser: Browser,
+  use: Use,
+  names: string[],
+) {
+  const { email, secret } = await accountElsewhere(browser, use);
+  for (const name of names) await newList(page, name);
+  await logIn(page, email, secret);
+  await expect(page).toHaveURL(/\/import$/);
+}
+
+test("ACC-4.1, ACC-4.2, ACC-4.4, ACC-4.7: a guest with two lists logs in, unticks one, imports and sees the other among the account's lists with its items; a reload does not ask again", async ({
+  page,
+  browser,
+}, testInfo) => {
+  await guestWithLogin(page, browser, testInfo.project.use, [
+    "Weekend groceries",
+    "Hardware store",
+  ]);
+  await expect(page.getByText("2 of 2 ticked")).toBeVisible();
+
+  await page.getByRole("checkbox", { name: /Hardware store/ }).uncheck();
+  await page.getByRole("button", { name: "Import 1 list" }).click();
+
+  await expect(page).toHaveURL("/");
+  await expect(page.getByText("1 list imported")).toBeVisible();
+  await expect(page.getByText("Weekend groceries")).toBeVisible();
+  await expect(page.getByText("Hardware store")).toHaveCount(0);
+  await page.getByText("Weekend groceries").click();
+  await expect(page.getByText("Milk")).toBeVisible();
+
+  await page.reload();
+  await expect(page).not.toHaveURL(/\/import$/);
+});
+
+test("ACC-4.4, ACC-4.8, UC-9: a guest with a list logs in, reloads without answering and is asked again, then discards after the confirmation", async ({
+  page,
+  browser,
+}, testInfo) => {
+  await guestWithLogin(page, browser, testInfo.project.use, [
+    "Weekend groceries",
+  ]);
+  await page.reload();
+  await expect(page).toHaveURL(/\/import$/);
+
+  await page.getByRole("button", { name: "Discard them" }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page).toHaveURL(/\/import$/);
+
+  await page.getByRole("button", { name: "Discard them" }).click();
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByText("1 list discarded")).toBeVisible();
+  await expect(page.getByText("Weekend groceries")).toHaveCount(0);
+});
+
+test("the buttons do not move while ticking", async ({
+  page,
+  browser,
+}, testInfo) => {
+  await guestWithLogin(page, browser, testInfo.project.use, [
+    "Weekend groceries",
+    "Hardware store",
+  ]);
+  const button = page.getByRole("button", { name: /^Import / });
+  // Relative to the page: ticking a row may scroll the viewport on a phone.
+  const top = async () =>
+    ((await button.boundingBox())?.y ?? 0) +
+    (await page.evaluate(() => window.scrollY));
+  const all = await top();
+  await page.getByRole("checkbox", { name: /Hardware store/ }).uncheck();
+  expect(await top()).toBe(all);
+  await page.getByRole("checkbox", { name: /Weekend groceries/ }).uncheck();
+  expect(await top()).toBe(all);
+});
+
+test("NFR-2.1: /import and the discard dialog pass the axe checks, light and dark", async ({
+  page,
+  browser,
+}, testInfo) => {
+  await guestWithLogin(page, browser, testInfo.project.use, [
+    "Weekend groceries",
+    "Hardware store",
+  ]);
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Discard them" }).click();
+  await expect(
+    page.getByRole("alertdialog", { name: "Discard 2 lists?" }),
+  ).toBeVisible();
+  await expectAccessible(page);
+});
