@@ -55,6 +55,37 @@ describe("remapLists", () => {
     ).toEqual(["Item x", "Item y", "Item z"]);
   });
 
+  it("ACC-4.2: lists of one moment and items keep the ID order, whatever order they come in", () => {
+    const ids = ["a", "b", "c", "d"];
+    const orders = [ids, [...ids].reverse(), ["c", "a", "d", "b"]];
+    for (const order of orders) {
+      const out = remapLists({
+        lists: order.map((id) => list(id, id.toUpperCase())),
+        items: order.map((id) => item(id, "a")),
+        start,
+        ...same,
+      });
+      expect(out.lists.map((l) => l.name)).toEqual(["A", "B", "C", "D"]);
+      expect(out.items.map((i) => i.name)).toEqual([
+        "Item a",
+        "Item b",
+        "Item c",
+        "Item d",
+      ]);
+    }
+  });
+
+  it("ACC-4.2: an item whose list is not among the lists is refused, naming the list", () => {
+    expect(() =>
+      remapLists({
+        lists: [list("a", "A")],
+        items: [item("1", "other")],
+        start,
+        ...same,
+      }),
+    ).toThrow("Item of a list not copied: other");
+  });
+
   it("ACC-4.2: items move under their new lists", () => {
     const out = remapLists({
       lists: [list("a", "A"), list("b", "B", new Date(at.getTime() + 1))],

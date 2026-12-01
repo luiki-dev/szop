@@ -21,8 +21,8 @@ export function remapLists(input: {
   category: (id: string | null) => string | null;
   unit: (id: string | null) => string | null;
 }): { lists: GuestList[]; items: GuestItem[] } {
-  const byId = (a: { id: string }, b: { id: string }) =>
-    a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  // Stryker disable next-line EqualityOperator: IDs are unique, so `<=` and `<` differ only for equal IDs, which are never compared
+  const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
   const ordered = [...input.lists].sort(
     (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || byId(a, b),
   );

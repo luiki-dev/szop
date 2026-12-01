@@ -8,8 +8,12 @@ import { sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
+import { captureLog } from "../test/log.ts";
 import { guestThenAccount } from "../test/guest-then-account.ts";
 import { fakeEmail, signInRequest } from "../test/registration.ts";
+
+// Any message with a word in it: the body's message is for people to read.
+const someText = expect.stringMatching(/\S/) as string;
 
 const DAIRY = "00000000-0000-5000-8000-000000000001";
 const MILK = "00000000-0000-5000-8000-000000000002";
@@ -209,7 +213,10 @@ describe("POST /api/import", () => {
     const again = await request("POST", cookie, { listIds: guest.listIds });
     expect(again.statusCode).toBe(409);
     expect(again.json()).toMatchObject({
-      error: { code: "nothing_to_import" },
+      error: {
+        code: "nothing_to_import",
+        message: someText,
+      },
     });
   });
 
@@ -232,14 +239,16 @@ describe("POST /api/import", () => {
       const response = await request("POST", first.cookie, { listIds });
       expect(response.statusCode).toBe(400);
       expect(response.json()).toMatchObject({
-        error: { code: "unknown_list" },
+        error: { code: "unknown_list", message: someText },
       });
     }
     const noBody = await request("POST", first.cookie, {});
     expect(noBody.statusCode).toBe(400);
     expect(noBody.json()).toMatchObject({ error: { code: "invalid_input" } });
     const unknown = await request("POST", first.cookie, { listIds: [other] });
-    expect(unknown.json()).toMatchObject({ error: { code: "unknown_list" } });
+    expect(unknown.json()).toMatchObject({
+      error: { code: "unknown_list", message: someText },
+    });
 
     expect(
       (await rows(sql`SELECT 1 FROM users WHERE id = ${first.guest.userId}`))
@@ -441,11 +450,16 @@ describe("POST /api/import", () => {
   it("POST /api/import answers 401 without a session and 404 for a guest's session", async () => {
     const none = await request("POST", undefined, { listIds: [randomUUID()] });
     expect(none.statusCode).toBe(401);
+    expect(none.json()).toMatchObject({
+      error: { code: "unauthorized", message: someText },
+    });
     const guest = await request("POST", await signIn(app), {
       listIds: [randomUUID()],
     });
     expect(guest.statusCode).toBe(404);
-    expect(guest.json()).toMatchObject({ error: { code: "not_found" } });
+    expect(guest.json()).toMatchObject({
+      error: { code: "not_found", message: someText },
+    });
   });
 
   const discard = (cookie?: string, payload: object = {}) =>
@@ -482,7 +496,10 @@ describe("POST /api/import", () => {
     const again = await discard(cookie);
     expect(again.statusCode).toBe(409);
     expect(again.json()).toMatchObject({
-      error: { code: "nothing_to_import" },
+      error: {
+        code: "nothing_to_import",
+        message: someText,
+      },
     });
   });
 
@@ -509,9 +526,156 @@ describe("POST /api/import", () => {
   });
 
   it("POST /api/import/discard answers 401 without a session and 404 for a guest's session", async () => {
-    expect((await discard()).statusCode).toBe(401);
+    const none = await discard();
+    expect(none.statusCode).toBe(401);
+    expect(none.json()).toMatchObject({
+      error: { code: "unauthorized", message: someText },
+    });
     const guest = await discard(await signIn(app));
     expect(guest.statusCode).toBe(404);
-    expect(guest.json()).toMatchObject({ error: { code: "not_found" } });
+    expect(guest.json()).toMatchObject({
+      error: { code: "not_found", message: someText },
+    });
+  });
+});
+
+describe("the import routes under load and refusal", () => {
+  const database = useTestDatabase();
+  let app: FastifyInstance;
+  let fake: ReturnType<typeof fakeEmail>;
+  let log: ReturnType<typeof captureLog>;
+
+  beforeEach(() => {
+    fake = fakeEmail();
+    log = captureLog();
+    app = buildApp({
+      config: testConfig({ logLevel: "error" }),
+      db: database.db,
+      catalog: testCatalog,
+      email: fake.sender,
+      logStream: log.stream,
+      breachFetch: () => Promise.resolve(new Response("")),
+    });
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const call = (
+    method: "GET" | "POST",
+    url: string,
+    cookie?: string,
+    payload?: object,
+  ) =>
+    app.inject({
+      method,
+      url,
+      headers: { ...sameOrigin, ...(cookie ? { cookie } : {}) },
+      ...(payload ? { payload } : {}),
+    });
+
+  it.each([
+    ["GET", "/api/import", undefined],
+    ["POST", "/api/import", { listIds: [randomUUID()] }],
+    ["POST", "/api/import/discard", {}],
+  ] as const)(
+    "%s %s: a refusal stops the handler, so nothing is logged as a failure",
+    async (method, url, payload) => {
+      const guest = await signIn(app);
+
+      expect((await call(method, url, undefined, payload)).statusCode).toBe(
+        401,
+      );
+      expect((await call(method, url, guest, payload)).statusCode).toBe(404);
+
+      expect(log.lines()).toEqual([]);
+    },
+  );
+
+  // Holds the guest's row locked in another transaction, and deletes the guest
+  // there, until `release` is called: whoever waits for the lock then finds no
+  // guest, and one that did not wait has already answered.
+  async function holdingGuest(guestId: string) {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let locked = () => {};
+    const isLocked = new Promise<void>((resolve) => {
+      locked = resolve;
+    });
+    const holder = database.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT id FROM users WHERE id = ${guestId} FOR UPDATE`,
+      );
+      await tx.execute(sql`DELETE FROM users WHERE id = ${guestId}`);
+      locked();
+      await released;
+    });
+    await isLocked;
+    return { release, holder };
+  }
+  const wait = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+  it.each([
+    ["an import", "/api/import", (ids: string[]) => ({ listIds: ids })],
+    ["a discard", "/api/import/discard", () => ({})],
+  ] as const)(
+    "ACC-4.4: %s waits for the guest's row, and finds the guest gone when it is released",
+    async (_name, url, payload) => {
+      const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+      const { release, holder } = await holdingGuest(guest.userId);
+
+      let answered = false;
+      const answer = call("POST", url, cookie, payload(guest.listIds)).then(
+        (r) => {
+          answered = true;
+          return r;
+        },
+      );
+      await wait(300);
+      expect(answered).toBe(false);
+      release();
+      await holder;
+
+      expect((await answer).statusCode).toBe(409);
+    },
+  );
+
+  it("GET /api/import reads without waiting for a lock on the guest", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+    const { release, holder } = await holdingGuest(guest.userId);
+
+    const answer = await Promise.race([
+      call("GET", "/api/import", cookie),
+      wait(1500).then(() => "blocked" as const),
+    ]);
+    release();
+    await holder;
+
+    expect(answer).not.toBe("blocked");
+  });
+
+  it("ACC-4.2: a guest list of exactly 2000 items is copied whole", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake, {
+      itemCounts: [0],
+    });
+    await database.db
+      .execute(sql`INSERT INTO list_items (workspace_id, id, list_id, name)
+      SELECT l.workspace_id, gen_random_uuid(), l.id, 'Item ' || n
+      FROM lists l, generate_series(1, 2000) n WHERE l.id = ${guest.listIds[0]}`);
+
+    const answer = await call("POST", "/api/import", cookie, {
+      listIds: guest.listIds,
+    });
+
+    expect(answer.statusCode).toBe(200);
+    const { rows } = await database.db.execute<{ n: string }>(
+      sql`SELECT count(*) AS n FROM list_items i JOIN workspaces w ON w.id = i.workspace_id
+        JOIN users u ON u.id = w.user_id WHERE u.is_anonymous = false`,
+    );
+    expect(rows[0]?.n).toBe("2000");
   });
 });

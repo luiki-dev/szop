@@ -12,6 +12,7 @@ function index<T extends { id: string }>(
   const map = new Map<string, string[]>();
   for (const row of rows) {
     const k = key(row);
+    // Stryker disable next-line ConditionalExpression: a null key is stored but never looked up, since only a path that exists is read
     if (k === null) continue;
     map.set(k, [...(map.get(k) ?? []), row.id]);
   }
@@ -27,6 +28,7 @@ function pathKeys(rows: CatalogCategory[]): Map<string, string | null> {
   const byId = new Map(rows.map((c) => [c.id, c]));
   const keys = new Map<string, string | null>();
   for (const row of rows) {
+    // Stryker disable next-line ArrayDeclaration: a name every path starts with changes no comparison between paths
     const names: string[] = [];
     const seen = new Set<string>();
     let current: CatalogCategory | undefined = row;
@@ -60,6 +62,7 @@ export function categoryMatcher(
   const byName = index(account, (c) => sameNameKey(c.name));
   const guestById = new Map(guest.map((c) => [c.id, c]));
   return (guestId) => {
+    // Stryker disable next-line ConditionalExpression: `get(null)` finds nothing, as `undefined` does
     const row = guestId === null ? undefined : guestById.get(guestId);
     if (!row) return null;
     const path = guestPaths.get(row.id);
@@ -78,6 +81,7 @@ export function unitMatcher(
   const byName = index(account, (u) => sameNameKey(u.name));
   const guestById = new Map(guest.map((u) => [u.id, u]));
   return (guestId) => {
+    // Stryker disable next-line ConditionalExpression: `get(null)` finds nothing, as `undefined` does
     const row = guestId === null ? undefined : guestById.get(guestId);
     return row ? only(byName.get(sameNameKey(row.name))) : null;
   };

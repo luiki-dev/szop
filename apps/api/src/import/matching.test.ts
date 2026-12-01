@@ -78,6 +78,22 @@ describe("categoryMatcher", () => {
     expect(categoryMatcher(guest, account)("g2")).toBe("a-dairy");
   });
 
+  it("ACC-4.3: a cycle in the guest chain gives no path, so the name decides", () => {
+    // A path read off the cycle would be Dairy > Milk and find the one Milk
+    // under Dairy; the name Milk is used twice, so the answer is none.
+    const twice = [...account, cat("a-drinks-milk", "Milk", "a-drinks")];
+    const guest = [cat("g1", "Milk", "g2"), cat("g2", "Dairy", "g1")];
+    expect(categoryMatcher(guest, twice)("g1")).toBeNull();
+  });
+
+  it("ACC-4.3: a missing parent gives no path, so the name decides", () => {
+    // A path read off the chain would be Milk alone and find the top-level
+    // Milk; the name Milk is used twice, so the answer is none.
+    const twice = [...account, cat("a-top-milk", "Milk")];
+    const guest = [cat("g-milk", "Milk", "missing")];
+    expect(categoryMatcher(guest, twice)("g-milk")).toBeNull();
+  });
+
   it("ACC-4.3: a cycle in the account chain does not hang", () => {
     const loop = [cat("a1", "Milk", "a2"), cat("a2", "Dairy", "a1")];
     expect(categoryMatcher([cat("g", "Milk")], loop)("g")).toBe("a1");

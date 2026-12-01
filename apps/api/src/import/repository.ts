@@ -66,6 +66,7 @@ export async function readSummary(
   if (guestLists.length === 0) return null;
 
   const context = await findOwnWorkspace(db, account);
+  // Stryker disable next-line ArrayDeclaration: destructuring any other array leaves `own` without `n`, which reads as 0 as well
   const [own] = context
     ? await db
         .select({ n: count() })
@@ -164,6 +165,7 @@ export async function countGuestLists(
     .from(workspaces)
     .innerJoin(lists, eq(lists.workspaceId, workspaces.id))
     .where(eq(workspaces.userId, guestId));
+  // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
   return row?.n ?? 0;
 }
 

@@ -1,6 +1,9 @@
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { FastifyBaseLogger } from "fastify";
+import type { Database } from "../db/database.ts";
+import { rememberGuest } from "./guest-at-sign-in.ts";
 import { buildApp } from "../app.ts";
 import { sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
@@ -132,5 +135,29 @@ describe("the guest remembered at sign-in", () => {
     await database.db.execute(sql`DELETE FROM users WHERE id = ${id}`);
 
     expect(await guestOf(cookie)).toBeNull();
+  });
+});
+
+describe("rememberGuest when the database fails", () => {
+  it("logs the failure and lets the sign-in go on", async () => {
+    const error = vi.fn();
+    const db = {
+      update: () => {
+        throw new Error("database down");
+      },
+    } as unknown as Database;
+    const remember = rememberGuest(db, {
+      error,
+    } as unknown as FastifyBaseLogger);
+
+    await expect(
+      remember({
+        anonymousUser: { user: { id: "guest" } },
+        newUser: { session: { id: "session" } },
+        ctx: { path: "/sign-in/email" },
+      } as unknown as Parameters<typeof remember>[0]),
+    ).resolves.toBeUndefined();
+
+    expect(error).toHaveBeenCalledWith("Couldn't record the guest at sign-in");
   });
 });

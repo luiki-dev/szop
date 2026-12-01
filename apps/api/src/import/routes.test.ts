@@ -10,6 +10,9 @@ import { useTestDatabase } from "../test/database.ts";
 import { guestThenAccount } from "../test/guest-then-account.ts";
 import { fakeEmail, signInRequest } from "../test/registration.ts";
 
+// Any message with a word in it: the body's message is for people to read.
+const someText = expect.stringMatching(/\S/) as string;
+
 describe("the import routes", () => {
   const database = useTestDatabase();
   let app: FastifyInstance;
@@ -134,12 +137,16 @@ describe("the import routes", () => {
   it("GET /api/import answers 401 without a session and 404 for a guest's session", async () => {
     const none = await get();
     expect(none.statusCode).toBe(401);
-    expect(none.json()).toMatchObject({ error: { code: "unauthorized" } });
+    expect(none.json()).toMatchObject({
+      error: { code: "unauthorized", message: someText },
+    });
 
     const guestCookie = await signIn(app);
     const guest = await get(guestCookie);
     expect(guest.statusCode).toBe(404);
-    expect(guest.json()).toMatchObject({ error: { code: "not_found" } });
+    expect(guest.json()).toMatchObject({
+      error: { code: "not_found", message: someText },
+    });
   });
 
   it("two browsers with their own guests each see their own guest's lists", async () => {
