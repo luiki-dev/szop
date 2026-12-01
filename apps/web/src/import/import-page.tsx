@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Navigate } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
 import { notSaved } from "../api/client.ts";
@@ -26,7 +26,6 @@ export function ImportPage() {
   const query = useImportSummary(true);
   const importing = useImportLists();
   const discarding = useDiscardGuestLists();
-  const navigate = useNavigate();
   // Unticked, not ticked: every list starts ticked, whatever the lists are.
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
   const [asking, setAsking] = useState(false);
@@ -35,7 +34,7 @@ export function ImportPage() {
   const alert = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
-    if (failed) alert.current?.focus();
+    alert.current?.focus();
   }, [failed]);
 
   if (query.isError || query.data === null) {
@@ -49,10 +48,6 @@ export function ImportPage() {
   const all = count === lists.length;
   const busy = importing.isPending || discarding.isPending;
 
-  const toLists = () => {
-    void navigate("/", { replace: true });
-  };
-
   const submit = () => {
     setFailed(null);
     importing.mutate(
@@ -60,11 +55,11 @@ export function ImportPage() {
       {
         onSuccess: (imported) => {
           showNotice(`${plural(imported, "list", "lists")} imported`);
-          toLists();
         },
+        // A 409 answers the question: the hook has cleared it, and the page
+        // goes to Lists by itself.
         onError: (error) => {
-          if (nothingToImport(error)) toLists();
-          else setFailed(error);
+          if (!nothingToImport(error)) setFailed(error);
         },
       },
     );
@@ -74,10 +69,6 @@ export function ImportPage() {
     discarding.mutate(undefined, {
       onSuccess: (discarded) => {
         showNotice(`${plural(discarded, "list", "lists")} discarded`);
-        toLists();
-      },
-      onError: (error) => {
-        if (nothingToImport(error)) toLists();
       },
     });
   };
@@ -94,9 +85,10 @@ export function ImportPage() {
     `Importing adds ${what} ${accountListCount === 0 ? "to it" : `next to ${accountListCount === 1 ? "it" : "them"}`}; names stay as they are.`;
   const sentence = `${have} ${adds(target)}`;
   // What a hidden wording holds, so the area keeps one height whatever the count.
+  // Stryker disable next-line StringLiteral: only the hidden wordings hold it, and jsdom has no layout to measure
   const longest = `${have} ${adds(`these ${String(lists.length)}`)} The unticked lists are deleted.`;
   const wordings = [
-    { shown: all && count > 0, text: sentence },
+    { shown: all, text: sentence },
     {
       shown: !all && count > 0,
       text: `${sentence} ${lists.length - count === 1 ? "The unticked list is deleted." : "The unticked lists are deleted."}`,
@@ -135,7 +127,9 @@ export function ImportPage() {
           <li key={list.id}>
             <label
               className={cn(
+                // Stryker disable next-line StringLiteral: jsdom applies no CSS, so a class string changes nothing a test sees
                 "flex min-h-12 cursor-pointer items-center gap-3 rounded-surface bg-muted px-3 py-2",
+                // Stryker disable next-line StringLiteral: jsdom applies no CSS, so a class string changes nothing a test sees
                 "has-checked:ring-2 has-checked:ring-primary has-focus-visible:ring-3 has-focus-visible:ring-ring",
                 busy && "opacity-60",
               )}
@@ -203,13 +197,9 @@ export function ImportPage() {
         count={lists.length}
         open={asking}
         pending={discarding.isPending}
-        error={
-          discarding.isError && !nothingToImport(discarding.error)
-            ? discarding.error
-            : undefined
-        }
+        error={discarding.error ?? undefined}
         onOpenChange={(next) => {
-          if (!next) discarding.reset();
+          discarding.reset();
           setAsking(next);
         }}
         onConfirm={discard}
