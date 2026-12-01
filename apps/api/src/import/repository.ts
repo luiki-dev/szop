@@ -13,8 +13,10 @@ import { remapLists, type GuestItem, type GuestList } from "./remap.ts";
 
 // The guest this session's sign-in remembered, or null when there is none,
 // it is gone, or its address was confirmed (converted). With `lock` the
-// session row is locked, so two imports of one session run one after the
-// other.
+// guest's row is locked, so two imports of one session, or of two sessions
+// that remember one guest, run one after the other. Not the session row:
+// deleting the guest updates the sessions that remember it, so a transaction
+// holding another session's lock would deadlock with it.
 export async function findImportGuest(
   db: Executor,
   sessionId: string,
@@ -32,7 +34,7 @@ export async function findImportGuest(
       ),
     )
     .$dynamic();
-  const [row] = await (lock ? query.for("update", { of: sessions }) : query);
+  const [row] = await (lock ? query.for("update", { of: users }) : query);
   return row?.id ?? null;
 }
 

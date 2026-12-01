@@ -35,9 +35,15 @@ export function remapLists(input: {
   const items = [...input.items].sort(byId).map((item, i) => ({
     ...item,
     id: uuidv7(input.start + i),
-    listId: newListId.get(item.listId) ?? item.listId,
+    listId: copiedListId(newListId, item.listId),
     categoryId: input.category(item.categoryId),
     unitId: input.unit(item.unitId),
   }));
   return { lists, items };
+}
+
+function copiedListId(newListId: Map<string, string>, id: string): string {
+  const copy = newListId.get(id);
+  if (copy === undefined) throw new Error(`Item of a list not copied: ${id}`);
+  return copy;
 }

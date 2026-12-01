@@ -59,7 +59,8 @@ export async function guestThenAccount(
   const { rows } = await db.execute<{ id: string }>(
     sql`SELECT user_id AS id FROM sessions WHERE token = ${tokenOf(guestCookie)}`,
   );
-  const userId = rows[0]?.id ?? "";
+  const userId = rows[0]?.id;
+  if (userId === undefined) throw new Error("The guest has no session");
 
   const who = account ?? (await verifiedAccount(app, fake));
   const response = await signInRequest(app, who, { cookie: guestCookie });

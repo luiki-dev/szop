@@ -54,6 +54,12 @@ describe("the import routes", () => {
       payload: { id: crypto.randomUUID(), name: "Mine" },
     });
 
+    // Distinct creation times, so the order does not depend on the clock.
+    await database.db.execute(sql`UPDATE lists SET created_at = CASE id
+      WHEN ${guest.listIds[0]} THEN '2026-01-01T10:00:00Z'::timestamptz
+      ELSE '2026-01-02T10:00:00Z'::timestamptz END
+      WHERE id IN (${guest.listIds[0]}, ${guest.listIds[1]})`);
+
     const response = await get(cookie);
 
     expect(response.statusCode).toBe(200);
@@ -91,6 +97,27 @@ describe("the import routes", () => {
       .map((c) => `${c.name}=${c.value}`)
       .join("; ");
     expect((await get(plainCookie)).statusCode).toBe(204);
+  });
+
+  it("ACC-4.1: GET /api/import answers 204 for a guest whose lists were all deleted", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+    expect((await get(cookie)).statusCode).toBe(200);
+
+    await database.db.execute(
+      sql`DELETE FROM lists WHERE workspace_id IN (SELECT id FROM workspaces WHERE user_id = ${guest.userId})`,
+    );
+
+    expect((await get(cookie)).statusCode).toBe(204);
+  });
+
+  it("ACC-4.1: GET /api/import answers 204 when the recorded user is not an anonymous guest", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+
+    await database.db.execute(
+      sql`UPDATE users SET is_anonymous = false WHERE id = ${guest.userId}`,
+    );
+
+    expect((await get(cookie)).statusCode).toBe(204);
   });
 
   it("a converted guest's lists are not offered", async () => {

@@ -58,20 +58,19 @@ export function importRoutes(
   typed.get(
     "/import",
     // Stryker disable next-line ObjectLiteral: the response schema documents and strips; the handler already returns exactly its fields, so `{}` behaves the same
-    { schema: { response: { 200: importSummarySchema, 204: z.null() } } },
+    { schema: { response: { 200: importSummarySchema, 204: z.void() } } },
     async (request, reply) => {
       const user = guard(request, reply);
       if (user === null) return reply;
       const guestId = await findImportGuest(db, user.sessionId);
       const summary = guestId && (await readSummary(db, guestId, user));
       if (summary) return summary;
-      reply.code(204);
-      return null;
+      return reply.code(204).send();
     },
   );
 
   // Copies the ticked lists into the account and deletes the guest, all in one
-  // transaction. The session row is locked first, so two tabs import once.
+  // transaction. The guest's row is locked first, so two tabs or two sessions import once.
   typed.post(
     "/import",
     {

@@ -82,6 +82,7 @@ export const sessions = pgTable(
       columns: [table.guestUserId],
       foreignColumns: [users.id],
     }).onDelete("set null"),
+    index("sessions_guest_user_id_idx").on(table.guestUserId),
   ],
 );
 

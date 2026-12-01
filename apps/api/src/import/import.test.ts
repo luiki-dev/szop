@@ -9,7 +9,7 @@ import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { guestThenAccount } from "../test/guest-then-account.ts";
-import { fakeEmail } from "../test/registration.ts";
+import { fakeEmail, signInRequest } from "../test/registration.ts";
 
 const DAIRY = "00000000-0000-5000-8000-000000000001";
 const MILK = "00000000-0000-5000-8000-000000000002";
@@ -221,11 +221,23 @@ describe("POST /api/import", () => {
     const [mine] = first.guest.listIds;
     const [other] = second.guest.listIds;
 
-    for (const listIds of [[], [mine, mine], [mine, other], [randomUUID()]]) {
+    for (const listIds of [[], [mine, mine]]) {
       const response = await request("POST", first.cookie, { listIds });
       expect(response.statusCode).toBe(400);
+      expect(response.json()).toMatchObject({
+        error: { code: "invalid_input" },
+      });
     }
-    expect((await request("POST", first.cookie, {})).statusCode).toBe(400);
+    for (const listIds of [[mine, other], [randomUUID()]]) {
+      const response = await request("POST", first.cookie, { listIds });
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toMatchObject({
+        error: { code: "unknown_list" },
+      });
+    }
+    const noBody = await request("POST", first.cookie, {});
+    expect(noBody.statusCode).toBe(400);
+    expect(noBody.json()).toMatchObject({ error: { code: "invalid_input" } });
     const unknown = await request("POST", first.cookie, { listIds: [other] });
     expect(unknown.json()).toMatchObject({ error: { code: "unknown_list" } });
 
@@ -304,6 +316,38 @@ describe("POST /api/import", () => {
     const answers = await Promise.all([
       request("POST", cookie, { listIds: guest.listIds }),
       request("POST", cookie, { listIds: guest.listIds }),
+    ]);
+
+    expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+    expect(
+      (await rows(sql`SELECT 1 FROM lists WHERE workspace_id = ${accountWs}`))
+        .length,
+    ).toBe(3);
+    expect(
+      (
+        await rows(
+          sql`SELECT 1 FROM list_items WHERE workspace_id = ${accountWs}`,
+        )
+      ).length,
+    ).toBe(3);
+  });
+
+  it("two sign-ins with one guest's cookie, imports at once: one 200, one 409, the lists copied once", async () => {
+    const { cookie, guest, account } = await guestThenAccount(
+      app,
+      database.db,
+      fake,
+      { itemCounts: [2, 1] },
+    );
+    const accountWs = (await accountWorkspace(cookie, account.email)) ?? "";
+    const second = await signInRequest(app, account, { cookie: guest.cookie });
+    const secondCookie = second.cookies
+      .map((c) => `${c.name}=${c.value}`)
+      .join("; ");
+
+    const answers = await Promise.all([
+      request("POST", cookie, { listIds: guest.listIds }),
+      request("POST", secondCookie, { listIds: guest.listIds }),
     ]);
 
     expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
@@ -413,8 +457,13 @@ describe("POST /api/import", () => {
     });
 
   it("ACC-4.4: discarding deletes the guest, its workspace and lists; GET answers 204 and a second discard 409", async () => {
-    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+    const { cookie, guest, account } = await guestThenAccount(
+      app,
+      database.db,
+      fake,
+    );
     const guestWs = (await workspaceOf(guest.userId)) ?? "";
+    const accountWs = (await accountWorkspace(cookie, account.email)) ?? "";
 
     const answer = await discard(cookie);
 
@@ -426,12 +475,26 @@ describe("POST /api/import", () => {
     expect(
       await rows(sql`SELECT 1 FROM lists WHERE workspace_id = ${guestWs}`),
     ).toHaveLength(0);
+    expect(
+      await rows(sql`SELECT 1 FROM lists WHERE workspace_id = ${accountWs}`),
+    ).toHaveLength(1);
     expect((await request("GET", cookie)).statusCode).toBe(204);
     const again = await discard(cookie);
     expect(again.statusCode).toBe(409);
     expect(again.json()).toMatchObject({
       error: { code: "nothing_to_import" },
     });
+  });
+
+  it("a discard with a body is refused with 400 and deletes nothing", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+
+    const answer = await discard(cookie, { x: 1 });
+
+    expect(answer.statusCode).toBe(400);
+    expect(
+      await rows(sql`SELECT 1 FROM users WHERE id = ${guest.userId}`),
+    ).toHaveLength(1);
   });
 
   it("a discard and an import at once: one 200, one 409", async () => {
