@@ -70,11 +70,11 @@
 **Files:**
 - Modify: `docs/superpowers/plans/CLAUDE.md`, `.claude/skills/finish-phase/SKILL.md`
 
-- [ ] **Step 1: Add a repo-wide rule** to `plans/CLAUDE.md`, after "Review findings": **Mutation survivors:** triage each one as [`testing.md`](../../development/testing.md#mutation-testing) says before writing a test or a disable comment; a test's expected value comes from the requirement, the spec or the ADR, never from what the code returns now. When no source decides it, don't pick silently and don't stop: write the test to Claude's proposal and report the question with it; the coordinating session writes it into the ledger's `## Findings` with the source `Mutation question` (in a native run too), and `/finish-phase` puts it in the PR.
-- [ ] **Step 2: Add to "What a plan holds"** in `plans/CLAUDE.md`: **The mutation run task** points its survivors' step at the triage in `testing.md#mutation-testing` instead of "kill or accept", and lists the requirement areas and ADRs its files fall under.
-- [ ] **Step 3: Update `/finish-phase`:** step 3 keeps rows of the source `Mutation question` out of the merged list; step 8 fills the PR's "Questions from mutants" from them (or leaves the section out when Mutants is `➖ N/A`).
-- [ ] **Step 4: Run** `pnpm check`. Expected: PASS.
-- [ ] **Step 5: Commit** `docs(claude): make implementers and /finish-phase triage surviving mutants`, then push.
+- [x] **Step 1: Add a repo-wide rule** to `plans/CLAUDE.md`, after "Review findings": **Mutation survivors:** triage each one as [`testing.md`](../../development/testing.md#mutation-testing) says before writing a test or a disable comment; a test's expected value comes from the requirement, the spec or the ADR, never from what the code returns now. When no source decides it, don't pick silently and don't stop: write the test to Claude's proposal and report the question with it; the coordinating session writes it into the ledger's `## Findings` with the source `Mutation question` (in a native run too), and `/finish-phase` puts it in the PR.
+- [x] **Step 2: Add to "What a plan holds"** in `plans/CLAUDE.md`: **The mutation run task** points its survivors' step at the triage in `testing.md#mutation-testing` instead of "kill or accept", and lists the requirement areas and ADRs its files fall under.
+- [x] **Step 3: Update `/finish-phase`:** step 3 keeps rows of the source `Mutation question` out of the merged list; step 8 fills the PR's "Questions from mutants" from them (or leaves the section out when Mutants is `➖ N/A`).
+- [x] **Step 4: Run** `pnpm check`. Expected: PASS.
+- [x] **Step 5: Commit** `docs(claude): make implementers and /finish-phase triage surviving mutants`, then push.
 
 ### Task 4: The open point for the review of past survivors
 
