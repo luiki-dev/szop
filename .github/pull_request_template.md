@@ -30,6 +30,10 @@ Closes:
 - [ ] Conventional Commits
 - [ ] Screenshots
 
+## Questions from mutants
+
+<!-- Each surviving mutant no source decides, as docs/development/testing.md#mutation-testing says: the line, the two behaviors, Claude's proposal and the test that follows it; "none" when there are none. A PR whose Mutants item is ➖ N/A leaves this section out. -->
+
 ## Token usage
 
 <!-- For phase PRs: the output of `scripts/token-usage.py --branch <the phase branch>`. A PR outside a phase leaves this section out. -->
