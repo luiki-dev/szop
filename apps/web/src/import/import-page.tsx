@@ -93,6 +93,8 @@ export function ImportPage() {
     accountListCount === 0
       ? `Your account has no lists yet. Importing adds ${target} to it; names stay as they are.`
       : `Your account has ${plural(accountListCount, "list", "lists")}. Importing adds ${target} next to ${accountListCount === 1 ? "it" : "them"}; names stay as they are.`;
+  // What a hidden wording holds, so the area keeps one height whatever the count.
+  const longest = `${accountListCount === 0 ? "Your account has no lists yet." : `Your account has ${plural(accountListCount, "list", "lists")}.`} Importing adds these ${String(lists.length)} ${accountListCount === 0 ? "to it" : `next to ${accountListCount === 1 ? "it" : "them"}`}; names stay as they are. The unticked lists are deleted.`;
   const wordings = [
     { shown: all && count > 0, text: sentence },
     {
@@ -162,13 +164,13 @@ export function ImportPage() {
         ))}
       </ul>
       <div className="grid text-sm text-muted-foreground">
-        {wordings.map(({ shown, text }) => (
+        {wordings.map(({ shown, text }, index) => (
           <p
-            key={text}
+            key={index}
             className={cn("[grid-area:1/1]", !shown && "invisible")}
             aria-hidden={shown ? undefined : true}
           >
-            {text}
+            {shown ? text : longest}
           </p>
         ))}
       </div>
