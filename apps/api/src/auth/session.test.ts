@@ -66,10 +66,16 @@ describe("sessionHook", () => {
   it("answers the user's ID after sign-in", async () => {
     const cookie = await signIn(app);
     const response = await whoami(cookie);
-    const users = await database.db.execute<{ id: string }>(
-      sql`SELECT id FROM users`,
+    const ids = await database.db.execute<{ id: string; sid: string }>(
+      sql`SELECT user_id AS id, id AS sid FROM sessions`,
     );
-    expect(response.json()).toEqual({ user: { id: users.rows[0]?.id } });
+    expect(response.json()).toEqual({
+      user: {
+        id: ids.rows[0]?.id,
+        sessionId: ids.rows[0]?.sid,
+        isAnonymous: true,
+      },
+    });
   });
 
   it("ACC-1.7: a session lasts 30 days", async () => {

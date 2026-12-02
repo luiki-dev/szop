@@ -36,7 +36,7 @@ A guest with 3 lists registers and verifies their email. The lists, catalog and 
 
 ## UC-9 Log in on a device with guest data
 
-A user logs in on a borrowed tablet that holds guest lists. The app asks whether to import or discard them. The user discards them.
+A user logs in on a borrowed tablet that holds guest lists. The app asks whether to import or discard them. The user chooses to discard them and confirms; the lists are deleted and the question does not come back.
 
 ## UC-10 Share with a household member
 

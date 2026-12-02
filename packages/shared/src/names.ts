@@ -32,3 +32,9 @@ export const nameSchema = (emptyMessage: string, max = 100) =>
         message: "Name can't contain control characters",
       },
     );
+
+// Two names are "the same" when they differ only in outer spaces, case or
+// Unicode form (ACC-4.3, ADR 0083, decision 3).
+export function sameNameKey(name: string): string {
+  return name.trim().normalize("NFC").toLowerCase();
+}
