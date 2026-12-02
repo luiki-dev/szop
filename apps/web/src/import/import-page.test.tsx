@@ -1,0 +1,638 @@
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { delay, http, HttpResponse } from "msw";
+import { describe, expect, it } from "vitest";
+import type { ImportSummary } from "@szop/shared";
+import { server } from "../test/server.ts";
+import { renderApp } from "../test/render-app.tsx";
+
+const weekly = "0198a000-0000-7000-8000-000000000001";
+const party = "0198a000-0000-7000-8000-000000000002";
+const hardware = "0198a000-0000-7000-8000-000000000003";
+
+const summary = {
+  lists: [
+    { id: weekly, name: "Weekly shop", itemCount: 3 },
+    { id: party, name: "Party", itemCount: 7 },
+    { id: hardware, name: "Hardware store", itemCount: 0 },
+  ],
+  accountListCount: 5,
+} satisfies ImportSummary;
+
+const session = (isAnonymous = false) =>
+  http.get("/api/auth/get-session", () =>
+    HttpResponse.json({
+      user: { name: "Ania", email: "ania@example.com", isAnonymous },
+    }),
+  );
+
+// The server's answer to the question: the summary until it is answered.
+let asked = 0;
+function open(answer: ImportSummary | null = summary) {
+  asked = 0;
+  server.use(
+    session(),
+    http.get("/api/import", () => {
+      asked += 1;
+      return answer
+        ? HttpResponse.json(answer)
+        : new HttpResponse(null, { status: 204 });
+    }),
+  );
+  return renderApp("/import");
+}
+
+const box = (name: string) =>
+  screen.getByRole("checkbox", { name: new RegExp(name) });
+const importButton = (name: string) => screen.getByRole("button", { name });
+const settle = () => new Promise((resolve) => setTimeout(resolve, 80));
+const failureBanner = "Nothing has changed";
+const refuse = (status: number, code?: string) =>
+  HttpResponse.json(
+    { error: { code: code ?? "x", message: "No." } },
+    { status },
+  );
+
+// The text above the buttons keeps its height by holding all its wordings in
+// one cell; the visible one is the one not hidden from the accessibility tree.
+function wordings() {
+  return screen.getAllByText(
+    /names stay as they are|Tick the lists you want to keep/,
+  );
+}
+const current = () => wordings().filter((w) => !w.hasAttribute("aria-hidden"));
+
+describe("/import", () => {
+  it("ACC-4.7: opens with every list ticked", async () => {
+    open();
+
+    expect(
+      await screen.findByText(
+        "This browser has 3 lists from before you logged in.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Lists in this browser" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("3 of 3 ticked")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Deselect all" }),
+    ).toBeInTheDocument();
+    expect(importButton("Import 3 lists")).toBeEnabled();
+    for (const name of ["Weekly shop", "Party", "Hardware store"]) {
+      expect(box(name)).toBeChecked();
+    }
+    expect(current()).toHaveLength(1);
+    expect(current()[0]).toHaveTextContent(
+      "Your account has 5 lists. Importing adds these 3 next to them; names stay as they are.",
+    );
+    expect(current()[0]).not.toHaveTextContent("unticked");
+  });
+
+  it("ACC-4.7: shows the items of each list, in the singular too", async () => {
+    open({
+      lists: [
+        { id: weekly, name: "Weekly shop", itemCount: 3 },
+        { id: party, name: "Party", itemCount: 1 },
+        { id: hardware, name: "Hardware store", itemCount: 0 },
+      ],
+      accountListCount: 5,
+    });
+
+    expect(await screen.findByText("3 items")).toBeInTheDocument();
+    expect(screen.getByText("1 item")).toBeInTheDocument();
+    expect(screen.getByText("No items")).toBeInTheDocument();
+  });
+
+  it("ACC-4.7: unticking a list follows in the counts, the sentence and the button", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByText("3 of 3 ticked");
+
+    await user.click(box("Hardware store"));
+
+    expect(screen.getByText("2 of 3 ticked")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Select all" }),
+    ).toBeInTheDocument();
+    expect(importButton("Import 2 lists")).toBeEnabled();
+    expect(current()[0]).toHaveTextContent(
+      "Your account has 5 lists. Importing adds these 2 next to them; names stay as they are. The unticked list is deleted.",
+    );
+
+    await user.click(box("Party"));
+    expect(current()[0]).toHaveTextContent(
+      "Importing adds this list next to them; names stay as they are. The unticked lists are deleted.",
+    );
+    expect(importButton("Import 1 list")).toBeEnabled();
+  });
+
+  it("ACC-4.7: with none ticked, Import is off and a hint replaces the sentence", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByText("3 of 3 ticked");
+
+    await user.click(screen.getByRole("button", { name: "Deselect all" }));
+
+    expect(screen.getByText("0 of 3 ticked")).toBeInTheDocument();
+    expect(importButton("Import 0 lists")).toBeDisabled();
+    expect(current()[0]).toHaveTextContent(
+      "Tick the lists you want to keep, or discard them.",
+    );
+    await user.click(screen.getByRole("button", { name: "Select all" }));
+    expect(screen.getByText("3 of 3 ticked")).toBeInTheDocument();
+  });
+
+  it("ACC-4.7: a tap on a row's name toggles it", async () => {
+    const user = userEvent.setup();
+    open();
+
+    await user.click(await screen.findByText("Party"));
+
+    expect(box("Party")).not.toBeChecked();
+  });
+
+  it("ACC-4.7: words the sentence for one account list, and for none", async () => {
+    open({ ...summary, accountListCount: 1 });
+    await screen.findByText("3 of 3 ticked");
+    expect(current()[0]).toHaveTextContent(
+      "Your account has 1 list. Importing adds these 3 next to it;",
+    );
+  });
+
+  it("ACC-4.7: words the sentence for an account with no lists", async () => {
+    open({ ...summary, accountListCount: 0 });
+    await screen.findByText("3 of 3 ticked");
+    expect(current()[0]).toHaveTextContent(
+      "Your account has no lists yet. Importing adds these 3 to it; names stay as they are.",
+    );
+  });
+
+  it("ACC-4.7: keeps all three wordings in the DOM, the other two hidden from assistive technology", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByText("3 of 3 ticked");
+
+    expect(wordings()).toHaveLength(3);
+    expect(wordings().filter((w) => w.ariaHidden === "true")).toHaveLength(2);
+    // Hidden ones keep their place in the cell, and only invisible.
+    for (const w of wordings()) {
+      expect(w).toHaveClass("[grid-area:1/1]");
+      expect(w.classList.contains("invisible")).toBe(w.ariaHidden === "true");
+    }
+
+    await user.click(box("Party"));
+    expect(wordings()).toHaveLength(3);
+    expect(current()).toHaveLength(1);
+    expect(current()[0]).toHaveTextContent("The unticked list is deleted.");
+  });
+
+  it("ACC-4.7: while importing, the button says so and the controls are off", async () => {
+    const user = userEvent.setup();
+    open();
+    server.use(
+      http.post("/api/import", async () => {
+        await delay("infinite");
+        return HttpResponse.json({ imported: 3 });
+      }),
+    );
+    await screen.findByText("3 of 3 ticked");
+
+    await user.click(importButton("Import 3 lists"));
+
+    expect(importButton("Importing…")).toBeDisabled();
+    expect(box("Party")).toBeDisabled();
+    expect(box("Party").closest("label")).toHaveClass("opacity-60");
+    expect(screen.getByRole("button", { name: "Deselect all" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Discard them" })).toBeDisabled();
+  });
+
+  it("ACC-4.7: imports only the ticked lists, then goes to Lists with a toast", async () => {
+    const user = userEvent.setup();
+    const router = open();
+    let body: unknown;
+    server.use(
+      http.post("/api/import", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ imported: 2 });
+      }),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(box("Hardware store"));
+
+    server.use(
+      http.get("/api/import", () => new HttpResponse(null, { status: 204 })),
+    );
+    await user.click(importButton("Import 2 lists"));
+
+    expect(await screen.findByText("2 lists imported")).toBeInTheDocument();
+    expect(body).toEqual({ listIds: [weekly, party] });
+    expect(router.state.location.pathname).toBe("/");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Lists" }),
+    ).toBeInTheDocument();
+  });
+
+  it("ACC-4.7: says 1 list in the toast for one", async () => {
+    const user = userEvent.setup();
+    open();
+    server.use(
+      http.post("/api/import", () => HttpResponse.json({ imported: 1 })),
+    );
+    await screen.findByText("3 of 3 ticked");
+
+    await user.click(importButton("Import 3 lists"));
+
+    expect(await screen.findByText("1 list imported")).toBeInTheDocument();
+  });
+
+  it("ACC-4.7: says 1 list for a single list, in the heading, the count and the button", async () => {
+    open({
+      lists: [{ id: weekly, name: "Weekly shop", itemCount: 3 }],
+      accountListCount: 0,
+    });
+
+    expect(
+      await screen.findByText(
+        "This browser has 1 list from before you logged in.",
+      ),
+    ).toBeInTheDocument();
+    expect(importButton("Import 1 list")).toBeEnabled();
+  });
+
+  it("ACC-4.7: a list unticked and ticked again is ticked", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByText("3 of 3 ticked");
+
+    await user.click(box("Party"));
+    await user.click(box("Party"));
+
+    expect(box("Party")).toBeChecked();
+    expect(screen.getByText("3 of 3 ticked")).toBeInTheDocument();
+    expect(box("Party").closest("label")).not.toHaveClass("opacity-60");
+  });
+
+  it("ACC-4.7: a failed import shows an alert, keeps the ticks, and the next try removes it", async () => {
+    const user = userEvent.setup();
+    open();
+    server.use(
+      http.post("/api/import", () => new HttpResponse(null, { status: 500 })),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(box("Hardware store"));
+
+    await user.click(importButton("Import 2 lists"));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "The lists weren't imported. Nothing has changed. Check your connection and try again.",
+    );
+    expect(alert).toHaveFocus();
+    expect(alert).toHaveAttribute("tabindex", "-1");
+    // A failure is not an answer: the question is not asked again.
+    await settle();
+    expect(asked).toBe(1);
+    expect(
+      alert.compareDocumentPosition(importButton("Import 2 lists")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText("2 of 3 ticked")).toBeInTheDocument();
+    expect(box("Hardware store")).not.toBeChecked();
+    expect(importButton("Import 2 lists")).toBeEnabled();
+
+    server.use(
+      http.post("/api/import", async () => {
+        await delay("infinite");
+        return HttpResponse.json({ imported: 2 });
+      }),
+    );
+    await user.click(importButton("Import 2 lists"));
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+  });
+
+  it("ACC-4.7: a 409 goes to Lists with no toast and no error", async () => {
+    const user = userEvent.setup();
+    const router = open();
+    let gone = false;
+    server.use(
+      http.post("/api/import", () => {
+        gone = true;
+        return refuse(409, "nothing_to_import");
+      }),
+      http.get("/api/import", () =>
+        gone
+          ? new HttpResponse(null, { status: 204 })
+          : HttpResponse.json(summary),
+      ),
+    );
+    await screen.findByText("3 of 3 ticked");
+
+    await user.click(importButton("Import 3 lists"));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByText(/imported/)).not.toBeInTheDocument();
+  });
+
+  it("ACC-4.7: a failed import that is not a lost connection leaves out that sentence", async () => {
+    const user = userEvent.setup();
+    open();
+    server.use(http.post("/api/import", () => refuse(400, "bad")));
+    await screen.findByText("3 of 3 ticked");
+
+    await user.click(importButton("Import 3 lists"));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      /^The lists weren't imported\. Nothing has changed\.$/,
+    );
+  });
+
+  it.each([
+    [
+      "Import",
+      "/api/import",
+      "Import 3 lists",
+      refuse(409, "nothing_to_import"),
+    ],
+    [
+      "Discard",
+      "/api/import/discard",
+      "Discard them",
+      refuse(409, "nothing_to_import"),
+    ],
+    [
+      "Import",
+      "/api/import",
+      "Import 3 lists",
+      HttpResponse.json({ imported: 3 }),
+    ],
+    [
+      "Discard",
+      "/api/import/discard",
+      "Discard them",
+      HttpResponse.json({ discarded: 3 }),
+    ],
+  ])(
+    "ACC-4.7: after a %s answered (%#), opening /import again does not show the old lists",
+    async (_name, url, button, answer) => {
+      const user = userEvent.setup();
+      const router = open();
+      // The server answers the question until the guest is gone, then takes
+      // its time to answer again.
+      let gone = false;
+      let asked = 0;
+      server.use(
+        http.post(url, () => {
+          gone = true;
+          return answer.clone();
+        }),
+        http.get("/api/import", async () => {
+          asked += 1;
+          if (!gone) return HttpResponse.json(summary);
+          await delay("infinite");
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+      await screen.findByText("3 of 3 ticked");
+      await user.click(screen.getByRole("button", { name: button }));
+      if (url.endsWith("discard")) {
+        await user.click(
+          within(await screen.findByRole("alertdialog")).getByRole("button", {
+            name: "Discard",
+          }),
+        );
+      }
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe("/");
+      });
+      expect(router.state.historyAction).toBe("REPLACE");
+      // The answer is asked again, for the cache to hold the server's.
+      await waitFor(() => {
+        expect(asked).toBe(2);
+      });
+      await act(() => router.navigate("/import"));
+
+      // At once, before any new answer: the cache holds none.
+      expect(screen.queryByText("Weekly shop")).not.toBeInTheDocument();
+    },
+  );
+
+  it("ACC-4.7: Discard asks first, for every list, ticked or not; Cancel keeps the ticks", async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByText("3 of 3 ticked");
+    await user.click(box("Hardware store"));
+
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Discard 3 lists?",
+    });
+    expect(dialog).toHaveTextContent(
+      "They and their items are deleted for good.",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("2 of 3 ticked")).toBeInTheDocument();
+    expect(box("Hardware store")).not.toBeChecked();
+  });
+
+  it("ACC-4.7: says 1 list in the toast for one discarded", async () => {
+    const user = userEvent.setup();
+    open();
+    server.use(
+      http.post("/api/import/discard", () =>
+        HttpResponse.json({ discarded: 1 }),
+      ),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Discard",
+      }),
+    );
+
+    expect(await screen.findByText("1 list discarded")).toBeInTheDocument();
+  });
+
+  it("ACC-4.7: confirming shows Discarding…, then goes to Lists with a toast", async () => {
+    const user = userEvent.setup();
+    const router = open();
+    server.use(
+      http.post("/api/import/discard", async () => {
+        await delay(50);
+        return HttpResponse.json({ discarded: 3 });
+      }),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    const dialog = await screen.findByRole("alertdialog");
+
+    server.use(
+      http.get("/api/import", () => new HttpResponse(null, { status: 204 })),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+
+    expect(
+      await within(dialog).findByRole("button", { name: "Discarding…" }),
+    ).toBeDisabled();
+    expect(await screen.findByText("3 lists discarded")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("ACC-4.7: closing the dialog after a failed discard forgets the failure", async () => {
+    const user = userEvent.setup();
+    open();
+    server.use(http.post("/api/import/discard", () => refuse(500)));
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+    await within(dialog).findByRole("alert");
+
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+
+    const again = await screen.findByRole("alertdialog");
+    expect(within(again).queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("ACC-4.7: a failed discard keeps the dialog open with the alert, and Discard tries again", async () => {
+    const user = userEvent.setup();
+    const router = open();
+    server.use(
+      http.post(
+        "/api/import/discard",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    const dialog = await screen.findByRole("alertdialog");
+
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The lists weren't discarded. Check your connection and try again.",
+    );
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    // A failure is not an answer: the question is not asked again.
+    await settle();
+    expect(asked).toBe(1);
+    expect(screen.queryByText(failureBanner)).not.toBeInTheDocument();
+
+    server.use(
+      http.post("/api/import/discard", () =>
+        HttpResponse.json({ discarded: 3 }),
+      ),
+      http.get("/api/import", () => new HttpResponse(null, { status: 204 })),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+
+    expect(await screen.findByText("3 lists discarded")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("ACC-4.7: a failed discard of one list says so in the singular", async () => {
+    const user = userEvent.setup();
+    open({
+      lists: [{ id: weekly, name: "Weekly shop", itemCount: 3 }],
+      accountListCount: 0,
+    });
+    server.use(http.post("/api/import/discard", () => refuse(500)));
+    await screen.findByText("1 of 1 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    const dialog = await screen.findByRole("alertdialog");
+
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The list wasn't discarded. Check your connection and try again.",
+    );
+  });
+
+  it("ACC-4.7: a failed discard that is not a lost connection leaves out that sentence", async () => {
+    const user = userEvent.setup();
+    open();
+    server.use(http.post("/api/import/discard", () => refuse(400, "bad")));
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    const dialog = await screen.findByRole("alertdialog");
+
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent(/^The lists weren't discarded\.$/);
+  });
+
+  it("ACC-4.7: a 409 on Discard goes to Lists with no toast", async () => {
+    const user = userEvent.setup();
+    const router = open();
+    let gone = false;
+    server.use(
+      http.post("/api/import/discard", () => {
+        gone = true;
+        return refuse(409, "nothing_to_import");
+      }),
+      http.get("/api/import", () =>
+        gone
+          ? new HttpResponse(null, { status: 204 })
+          : HttpResponse.json(summary),
+      ),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Discard",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
+    expect(screen.queryByText(/discarded/)).not.toBeInTheDocument();
+  });
+
+  it("ACC-4.7: goes to Lists for a guest's session, which the page asks by itself", async () => {
+    server.use(
+      session(true),
+      http.get("/api/import", () => refuse(404, "not_found")),
+    );
+    const router = renderApp("/import");
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
+  });
+
+  it.each([
+    ["204 [No Content]", () => new HttpResponse(null, { status: 204 })],
+    ["404 [Not found]", () => refuse(404, "not_found")],
+    ["500 [Internal server error]", () => refuse(500)],
+  ])(
+    "ACC-4.7: goes to Lists when the question answers %s",
+    async (_name, answer) => {
+      server.use(session(), http.get("/api/import", answer));
+      const router = renderApp("/import");
+
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe("/");
+      });
+    },
+  );
+});

@@ -1,8 +1,8 @@
 import type { Catalog, List } from "@szop/shared";
 import { eq } from "drizzle-orm";
 import { insertCatalog } from "../catalog/repository.ts";
-import type { Database } from "../db/database.ts";
 import { workspaces } from "../db/schema.ts";
+import type { Database } from "../db/database.ts";
 import { findList } from "../lists/repository.ts";
 import type { SessionUser } from "../auth/session.ts";
 
@@ -13,7 +13,7 @@ export type Executor =
 // What a request may touch. Today only the owner of a workspace has access;
 // `role` is here for sharing to widen later (ADR 0057).
 export interface WorkspaceContext {
-  user: SessionUser;
+  user: Pick<SessionUser, "id">;
   workspaceId: string;
   role: "owner";
 }
@@ -24,7 +24,7 @@ function httpError(statusCode: number, message: string): Error {
 
 export async function findOwnWorkspace(
   db: Executor,
-  user: SessionUser | null,
+  user: Pick<SessionUser, "id"> | null,
 ): Promise<WorkspaceContext | null> {
   if (user === null) return null;
   const [row] = await db
@@ -40,7 +40,7 @@ export async function findOwnWorkspace(
 // when it may create the workspace, so a failed copy leaves no workspace.
 export async function ownWorkspace(
   db: Executor,
-  user: SessionUser | null,
+  user: Pick<SessionUser, "id"> | null,
   catalog: Catalog,
 ): Promise<WorkspaceContext> {
   if (user === null) throw httpError(401, "Sign-in required");
@@ -70,7 +70,7 @@ export async function ownWorkspace(
 // is read here, once, so a route that shows it needs no second query.
 export async function requireListAccess(
   db: Executor,
-  user: SessionUser | null,
+  user: Pick<SessionUser, "id"> | null,
   listId: string,
 ): Promise<{ context: WorkspaceContext; list: List }> {
   const context = await findOwnWorkspace(db, user);

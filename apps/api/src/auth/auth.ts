@@ -9,6 +9,7 @@ import { sendInBackground } from "../email/background.ts";
 import type { EmailSender } from "../email/sender.ts";
 import { existingAccountEmail, verificationEmail } from "../email/templates.ts";
 import { beforeVerification, verifyAfter } from "./verify.ts";
+import { rememberGuest } from "./guest-at-sign-in.ts";
 import { registeringGuest, signUpAfter, signUpBefore } from "./sign-up.ts";
 
 const day = 24 * 60 * 60;
@@ -173,7 +174,10 @@ export function createAuth(options: {
       },
     },
     plugins: [
-      anonymous({ disableDeleteAnonymousUser: true }),
+      anonymous({
+        disableDeleteAnonymousUser: true,
+        onLinkAccount: rememberGuest(options.db, log),
+      }),
       // Its own plugin, since `hooks.after` above holds only one hook.
       {
         id: "verify-answer",
