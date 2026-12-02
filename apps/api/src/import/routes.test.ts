@@ -1,0 +1,169 @@
+import { importSummarySchema } from "@szop/shared";
+import { sql } from "drizzle-orm";
+import type { FastifyInstance } from "fastify";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildApp } from "../app.ts";
+import { signIn } from "../test/auth.ts";
+import { testCatalog } from "../test/catalog.ts";
+import { testConfig } from "../test/config.ts";
+import { useTestDatabase } from "../test/database.ts";
+import { guestThenAccount } from "../test/guest-then-account.ts";
+import { fakeEmail, signInRequest } from "../test/registration.ts";
+
+// Any message with a word in it: the body's message is for people to read.
+const someText = expect.stringMatching(/\S/) as string;
+
+describe("the import routes", () => {
+  const database = useTestDatabase();
+  let app: FastifyInstance;
+  let fake: ReturnType<typeof fakeEmail>;
+
+  beforeEach(() => {
+    fake = fakeEmail();
+    app = buildApp({
+      config: testConfig(),
+      db: database.db,
+      catalog: testCatalog,
+      email: fake.sender,
+      breachFetch: () => Promise.resolve(new Response("")),
+    });
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const get = (cookie?: string) =>
+    app.inject({
+      method: "GET",
+      url: "/api/import",
+      headers: cookie ? { cookie } : {},
+    });
+
+  it("ACC-4.1: GET /api/import answers the guest's lists with item counts and the account's count", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake, {
+      itemCounts: [2, 0],
+    });
+    // The account has one list of its own.
+    await app.inject({
+      method: "POST",
+      url: "/api/lists",
+      headers: {
+        "sec-fetch-site": "same-origin",
+        origin: testConfig().appOrigin,
+        "content-type": "application/json",
+        cookie,
+      },
+      payload: { id: crypto.randomUUID(), name: "Mine" },
+    });
+
+    // Distinct creation times, so the order does not depend on the clock.
+    await database.db.execute(sql`UPDATE lists SET created_at = CASE id
+      WHEN ${guest.listIds[0]} THEN '2026-01-01T10:00:00Z'::timestamptz
+      ELSE '2026-01-02T10:00:00Z'::timestamptz END
+      WHERE id IN (${guest.listIds[0]}, ${guest.listIds[1]})`);
+
+    const response = await get(cookie);
+
+    expect(response.statusCode).toBe(200);
+    const body = importSummarySchema.parse(response.json());
+    expect(body).toEqual({
+      lists: [
+        { id: guest.listIds[1], name: "Guest list 1", itemCount: 0 },
+        { id: guest.listIds[0], name: "Guest list 0", itemCount: 2 },
+      ],
+      accountListCount: 1,
+    });
+  });
+
+  it("ACC-4.1: GET /api/import answers 204 for a guest without lists, a guest that never wrote, and a sign-in without a guest", async () => {
+    const noLists = await guestThenAccount(app, database.db, fake, {
+      itemCounts: [],
+    });
+    expect((await get(noLists.cookie)).statusCode).toBe(204);
+
+    // A guest that never wrote: its session exists, its workspace does not.
+    const idle = await signIn(app);
+    const account = await guestThenAccount(app, database.db, fake, {
+      itemCounts: [],
+    });
+    const signedIn = await signInRequest(app, account.account, {
+      cookie: idle,
+    });
+    const idleCookie = signedIn.cookies
+      .map((c) => `${c.name}=${c.value}`)
+      .join("; ");
+    expect((await get(idleCookie)).statusCode).toBe(204);
+
+    const plain = await signInRequest(app, account.account);
+    const plainCookie = plain.cookies
+      .map((c) => `${c.name}=${c.value}`)
+      .join("; ");
+    expect((await get(plainCookie)).statusCode).toBe(204);
+  });
+
+  it("ACC-4.1: GET /api/import answers 204 for a guest whose lists were all deleted", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+    expect((await get(cookie)).statusCode).toBe(200);
+
+    await database.db.execute(
+      sql`DELETE FROM lists WHERE workspace_id IN (SELECT id FROM workspaces WHERE user_id = ${guest.userId})`,
+    );
+
+    expect((await get(cookie)).statusCode).toBe(204);
+  });
+
+  it("ACC-4.1: GET /api/import answers 204 when the recorded user is not an anonymous guest", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+
+    await database.db.execute(
+      sql`UPDATE users SET is_anonymous = false WHERE id = ${guest.userId}`,
+    );
+
+    expect((await get(cookie)).statusCode).toBe(204);
+  });
+
+  it("a converted guest's lists are not offered", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+    expect((await get(cookie)).statusCode).toBe(200);
+
+    await database.db.execute(
+      sql`UPDATE users SET converted_at = now() WHERE id = ${guest.userId}`,
+    );
+
+    expect((await get(cookie)).statusCode).toBe(204);
+  });
+
+  it("GET /api/import answers 401 without a session and 404 for a guest's session", async () => {
+    const none = await get();
+    expect(none.statusCode).toBe(401);
+    expect(none.json()).toMatchObject({
+      error: { code: "unauthorized", message: someText },
+    });
+
+    const guestCookie = await signIn(app);
+    const guest = await get(guestCookie);
+    expect(guest.statusCode).toBe(404);
+    expect(guest.json()).toMatchObject({
+      error: { code: "not_found", message: someText },
+    });
+  });
+
+  it("two browsers with their own guests each see their own guest's lists", async () => {
+    const first = await guestThenAccount(app, database.db, fake, {
+      itemCounts: [1],
+    });
+    const second = await guestThenAccount(app, database.db, fake, {
+      itemCounts: [3, 3],
+      account: first.account,
+    });
+
+    const a = importSummarySchema.parse((await get(first.cookie)).json());
+    const b = importSummarySchema.parse((await get(second.cookie)).json());
+
+    expect(a.lists.map((l) => l.id)).toEqual(first.guest.listIds);
+    expect(b.lists.map((l) => l.id).sort()).toEqual(
+      [...second.guest.listIds].sort(),
+    );
+  });
+});

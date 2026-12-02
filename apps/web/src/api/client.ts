@@ -2,7 +2,10 @@ import { z } from "zod";
 import {
   apiErrorSchema,
   catalogSchema,
+  discardedSchema,
   healthSchema,
+  importedSchema,
+  importSummarySchema,
   listItemSchema,
   listSchema,
   listsResponseSchema,
@@ -11,6 +14,7 @@ import {
   type CreateItem,
   type CreateList,
   type Health,
+  type ImportSummary,
   type List,
   type ListItem,
   type ListWithItems,
@@ -337,4 +341,48 @@ export async function deleteItem(listId: string, id: string): Promise<void> {
   );
   if (response.status === 404) return;
   await expectNoContent("DELETE", path, response);
+}
+
+// What /import offers: the guest's lists, or null (204) when there is nothing
+// to ask. Plain fetch: a 401 is a failure here, never a reason to sign in as a
+// guest.
+export async function getImportSummary(): Promise<ImportSummary | null> {
+  const path = "/api/import";
+  const response = await fetch(path, { signal: deadline() });
+  if (response.status === 204) return null;
+  if (!response.ok) throw await failure("GET", path, response);
+  const body = importSummarySchema.safeParse(
+    await response.json().catch(unreadable),
+  );
+  if (!body.success) {
+    throw new Error("The import came in a shape this page does not know");
+  }
+  return body.data;
+}
+
+// Both writes answer a count. A 409 (nothing_to_import) is an ApiRequestError
+// with that code, for the page to tell from a failure.
+async function postForCount(
+  path: string,
+  body: unknown,
+  schema: typeof importedSchema | typeof discardedSchema,
+): Promise<number> {
+  const response = await send("POST", path, body, deadline());
+  if (!response.ok) throw await failure("POST", path, response);
+  const answer = schema.safeParse(await response.json().catch(unreadable));
+  if (!answer.success) {
+    throw new Error("The answer came in a shape this page does not know");
+  }
+  return "imported" in answer.data
+    ? answer.data.imported
+    : answer.data.discarded;
+}
+
+export function importLists(listIds: string[]): Promise<number> {
+  return postForCount("/api/import", { listIds }, importedSchema);
+}
+
+// `{}` and not nothing: the API refuses a JSON request with no body.
+export function discardGuestLists(): Promise<number> {
+  return postForCount("/api/import/discard", {}, discardedSchema);
 }

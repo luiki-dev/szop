@@ -17,10 +17,10 @@ allowBuilds:
   esbuild: false
 
 # Patched versions that @fastify/static 10's own ranges (glob ^13) do not
-# reach; remove once it accepts them (GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249).
+# reach; remove once it accepts them (GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, CVE-2026-140008, CVE-2026-137196).
 overrides:
-  glob: ^14.0.2
-  minimatch: ^11.0.1
+  glob: ^14.0.6
+  minimatch: ^11.0.8
   # Stryker's typed-rest-client pins qs 6.15.1 (Dependabot alerts 2 and 5; ADR 0065,
   # decision 8); remove once it accepts 6.16.1.
   qs: ^6.16.1
