@@ -25,7 +25,7 @@ const signUpBodySchema = registrationSchema
   })
   .loose()
   .refine((body) => !("registeredByGuest" in body || "convertedAt" in body), {
-    message: "Invalid request.",
+    error: "Invalid request.",
   });
 
 // The anonymous, not yet converted user of the request's session: the guest

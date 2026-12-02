@@ -19,7 +19,7 @@ export const importListsSchema = z.object({
     .array(z.uuid())
     .min(1)
     .refine((ids) => new Set(ids).size === ids.length, {
-      message: "IDs must be unique",
+      error: "IDs must be unique",
     }),
 });
 

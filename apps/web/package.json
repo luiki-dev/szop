@@ -10,17 +10,17 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@fontsource-variable/gabarito": "^5.3.0",
-    "@hookform/resolvers": "^7.0.6",
+    "@hookform/resolvers": "^7.0.8",
     "@szop/shared": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-query": "^5.107.1",
+    "@tanstack/react-query": "^5.108.4",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
-    "lucide-react": "^1.73.0",
+    "lucide-react": "^1.78.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",
-    "react-router": "^8.5.1",
+    "react-router": "^8.5.2",
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7"
   },
@@ -28,12 +28,12 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.12",
+    "@testing-library/user-event": "^14.6.13",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^31.0.1",
-    "msw": "^3.0.6",
+    "msw": "^3.0.7",
     "vite": "^8.3.8"
   }
 }

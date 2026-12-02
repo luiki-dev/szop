@@ -13,16 +13,16 @@ export const registrationSchema = z.object({
   email: z
     .email()
     .refine((email) => !email.toLowerCase().endsWith(".placeholder.invalid"), {
-      message: "Enter a valid email address.",
+      error: "Enter a valid email address.",
     }),
   // Not z.string().min(): Zod counts code points, Better Auth code units.
   password: z
     .string()
     .refine((value) => value.length >= passwordLimits.min, {
-      message: "Password is too short (at least 15 characters).",
+      error: "Password is too short (at least 15 characters).",
     })
     .refine((value) => value.length <= passwordLimits.max, {
-      message: "Password is too long (at most 128 characters).",
+      error: "Password is too long (at most 128 characters).",
     }),
   keepGuestData: z.boolean().optional(),
 });
