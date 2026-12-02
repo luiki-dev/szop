@@ -31,7 +31,7 @@ export const updateListSchema = z
     sortByCategory: z.boolean().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
-    message: "Send at least one field",
+    error: "Send at least one field",
   });
 
 export const deleteListsSchema = z.object({
@@ -40,7 +40,7 @@ export const deleteListsSchema = z.object({
     .min(1)
     .max(100)
     .refine((ids) => new Set(ids).size === ids.length, {
-      message: "IDs must be unique",
+      error: "IDs must be unique",
     }),
 });
 

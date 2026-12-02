@@ -14,7 +14,7 @@ export const itemNameSchema = nameSchema("Enter a name.", itemLimits.name);
 export const itemNoteSchema = z
   .string()
   .refine((value) => Array.from(value).length <= itemLimits.note, {
-    message: `Note is too long (at most ${String(itemLimits.note)} characters)`,
+    error: `Note is too long (at most ${String(itemLimits.note)} characters)`,
   })
   .transform((value) => (value === "" ? null : value));
 
@@ -59,7 +59,7 @@ export const updateItemSchema = z
     checked: z.boolean().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
-    message: "Send at least one field",
+    error: "Send at least one field",
   });
 
 export type ListItem = z.infer<typeof listItemSchema>;
