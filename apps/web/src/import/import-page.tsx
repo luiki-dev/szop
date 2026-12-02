@@ -100,7 +100,7 @@ export function ImportPage() {
   ];
 
   return (
-    <section className="mx-auto mt-4 flex w-full flex-col gap-3 rounded-surface bg-card p-4 text-card-foreground lg:mx-0 lg:max-w-100">
+    <section className="mx-auto mt-4 flex w-full flex-col gap-3 rounded-surface bg-card p-4 text-card-foreground lg:max-w-100">
       <p className="text-center font-bold">
         This browser has {plural(lists.length, "list", "lists")} from before you
         logged in.
