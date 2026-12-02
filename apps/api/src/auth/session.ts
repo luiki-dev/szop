@@ -7,6 +7,8 @@ import type { Auth } from "./auth.ts";
 
 export interface SessionUser {
   id: string;
+  sessionId: string;
+  isAnonymous: boolean;
 }
 
 declare module "fastify" {
@@ -45,6 +47,12 @@ export function sessionHook(
     }
     const cookies = headers.getSetCookie();
     if (cookies.length > 0) reply.header("set-cookie", cookies);
-    request.user = response ? { id: response.user.id } : null;
+    request.user = response
+      ? {
+          id: response.user.id,
+          sessionId: response.session.id,
+          isAnonymous: Boolean(response.user.isAnonymous),
+        }
+      : null;
   };
 }

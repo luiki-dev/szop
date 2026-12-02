@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { act } from "react";
 import { describe, expect, it } from "vitest";
-import { showNotSaved, toastManager, Toasts } from "./toasts.tsx";
+import { showNotice, showNotSaved, toastManager, Toasts } from "./toasts.tsx";
 
 describe("the toast region", () => {
   it("APP-7.2: says what was not saved, in a polite region, with no button", () => {
@@ -69,5 +69,21 @@ describe("the toast region", () => {
     expect(
       within(region).queryByText(/^Bananas wasn't saved/),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("showNotice", () => {
+  it("shows a neutral toast: no icon, the inverted colors, not an alert", () => {
+    render(<Toasts />);
+
+    act(() => {
+      showNotice("2 lists imported");
+    });
+
+    const toast = screen.getByRole("dialog", { hidden: true });
+    expect(toast).toHaveTextContent("2 lists imported");
+    expect(toast.querySelector("svg")).toBeNull();
+    expect(toast).toHaveClass("bg-foreground", "text-background");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

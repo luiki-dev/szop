@@ -12,6 +12,11 @@ export function showError(description: string): void {
   toastManager.add({ type: "error", priority: "high", description });
 }
 
+// A neutral message: the inverted colors, announced politely.
+export function showNotice(description: string): void {
+  toastManager.add({ description });
+}
+
 export function showNotSaved(name: string): void {
   showError(`${name} wasn't saved. ${notSaved}`);
 }

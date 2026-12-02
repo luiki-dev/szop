@@ -1,0 +1,681 @@
+import { randomUUID } from "node:crypto";
+import { importSummarySchema } from "@szop/shared";
+import { sql } from "drizzle-orm";
+import type { FastifyInstance } from "fastify";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildApp } from "../app.ts";
+import { sameOrigin, signIn } from "../test/auth.ts";
+import { testCatalog } from "../test/catalog.ts";
+import { testConfig } from "../test/config.ts";
+import { useTestDatabase } from "../test/database.ts";
+import { captureLog } from "../test/log.ts";
+import { guestThenAccount } from "../test/guest-then-account.ts";
+import { fakeEmail, signInRequest } from "../test/registration.ts";
+
+// Any message with a word in it: the body's message is for people to read.
+const someText = expect.stringMatching(/\S/) as string;
+
+const DAIRY = "00000000-0000-5000-8000-000000000001";
+const MILK = "00000000-0000-5000-8000-000000000002";
+const LITRE = "00000000-0000-5000-8000-000000000004";
+
+describe("POST /api/import", () => {
+  const database = useTestDatabase();
+
+  let app: FastifyInstance;
+  let fake: ReturnType<typeof fakeEmail>;
+
+  beforeEach(() => {
+    fake = fakeEmail();
+    app = buildApp({
+      config: testConfig(),
+      db: database.db,
+      catalog: testCatalog,
+      email: fake.sender,
+      breachFetch: () => Promise.resolve(new Response("")),
+    });
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const request = (method: "GET" | "POST", cookie?: string, payload?: object) =>
+    app.inject({
+      method,
+      url: "/api/import",
+      headers: { ...sameOrigin, ...(cookie ? { cookie } : {}) },
+      ...(payload ? { payload } : {}),
+    });
+
+  const run = async (...queries: ReturnType<typeof sql>[]) => {
+    for (const query of queries) await database.db.execute(query);
+  };
+
+  const rows = async <T extends Record<string, unknown>>(
+    query: ReturnType<typeof sql>,
+  ) => (await database.db.execute<T>(query)).rows;
+
+  const workspaceOf = async (userId: string) =>
+    (
+      await rows<{ id: string }>(
+        sql`SELECT id FROM workspaces WHERE user_id = ${userId}`,
+      )
+    )[0]?.id;
+
+  // The account's workspace: made by its first list, as in the app.
+  async function accountWorkspace(cookie: string, email: string) {
+    await app.inject({
+      method: "POST",
+      url: "/api/lists",
+      headers: { ...sameOrigin, cookie },
+      payload: { id: randomUUID(), name: "Mine" },
+    });
+    return (
+      await rows<{ id: string }>(
+        sql`SELECT w.id FROM workspaces w JOIN users u ON u.id = w.user_id WHERE u.email = ${email}`,
+      )
+    )[0]?.id;
+  }
+
+  it("ACC-4.2, ACC-4.3, ACC-4.6, ACC-4.7: importing two of three lists copies them with their items and fields, maps categories and units, and deletes the guest with the third", async () => {
+    const { cookie, guest, account } = await guestThenAccount(
+      app,
+      database.db,
+      fake,
+      {
+        itemCounts: [0, 0, 0],
+      },
+    );
+    const guestWs = (await workspaceOf(guest.userId)) ?? "";
+    const accountWs = (await accountWorkspace(cookie, account.email)) ?? "";
+    const [l0, l1, l2] = guest.listIds;
+
+    // The account's catalog differs from the guest's: Milk is renamed (same
+    // ID), the litre is gone, "pcs" and "Fruit" have other IDs.
+    const [gPcs, aPcs, gFruit, aFruit] = [
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+    ];
+    await run(
+      sql`UPDATE categories SET name = 'Cheese' WHERE workspace_id = ${accountWs} AND id = ${MILK}`,
+      sql`DELETE FROM units WHERE workspace_id = ${accountWs} AND id = ${LITRE}`,
+      sql`INSERT INTO units (workspace_id, id, name) VALUES (${guestWs}, ${gPcs}, 'pcs'), (${accountWs}, ${aPcs}, ' PCS')`,
+      sql`INSERT INTO categories (workspace_id, id, position, name) VALUES (${guestWs}, ${gFruit}, 5, 'Fruit'), (${accountWs}, ${aFruit}, 6, 'fruit')`,
+      sql`UPDATE lists SET sort_by_category = false, created_at = '2026-01-01T10:00:00Z' WHERE workspace_id = ${guestWs} AND id = ${l0}`,
+    );
+    const item = (
+      id: string,
+      listId: string | undefined,
+      name: string,
+      category: string | null,
+      unit: string | null,
+    ) => sql`INSERT INTO list_items
+      (workspace_id, id, list_id, name, quantity, unit_id, price, category_id, note, checked_at, created_at)
+      VALUES (${guestWs}, ${id}, ${listId}, ${name}, 2500, ${unit}, 199, ${category}, 'a note', '2026-01-03T10:00:00Z', '2026-01-02T10:00:00Z')`;
+    await database.db.execute(item(randomUUID(), l0, "Milky", MILK, LITRE));
+    await database.db.execute(item(randomUUID(), l0, "Dairyish", DAIRY, gPcs));
+    await database.db.execute(item(randomUUID(), l1, "Apple", gFruit, null));
+    await database.db.execute(
+      item(randomUUID(), l2, "Left behind", null, null),
+    );
+
+    const response = await request("POST", cookie, { listIds: [l0, l1] });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ imported: 2 });
+    const copied = await rows<{
+      name: string;
+      list: string;
+      sort: boolean;
+      qty: number;
+      price: number;
+      note: string;
+      category_id: string | null;
+      unit_id: string | null;
+      checked: string;
+      created: string;
+    }>(sql`SELECT i.name, l.name AS list, l.sort_by_category AS sort,
+        i.quantity AS qty, i.price, i.note, i.category_id, i.unit_id,
+        i.checked_at::text AS checked, i.created_at::text AS created
+      FROM list_items i JOIN lists l ON l.workspace_id = i.workspace_id AND l.id = i.list_id
+      WHERE i.workspace_id = ${accountWs} ORDER BY i.name`);
+    const by = Object.fromEntries(copied.map((r) => [r.name, r]));
+    expect(Object.keys(by)).toEqual(["Apple", "Dairyish", "Milky"]);
+    expect(by["Milky"]).toMatchObject({
+      list: "Guest list 0",
+      sort: false,
+      qty: 2500,
+      price: 199,
+      note: "a note",
+      category_id: null,
+      unit_id: null,
+    });
+    expect(by["Milky"]?.created).toContain("2026-01-02 10:00:00");
+    expect(by["Milky"]?.checked).toContain("2026-01-03 10:00:00");
+    expect(by["Dairyish"]).toMatchObject({ category_id: DAIRY, unit_id: aPcs });
+    expect(by["Apple"]).toMatchObject({
+      list: "Guest list 1",
+      category_id: aFruit,
+      unit_id: null,
+    });
+    const names = await rows<{ name: string; created: string }>(
+      sql`SELECT name, created_at::text AS created FROM lists WHERE workspace_id = ${accountWs} ORDER BY name`,
+    );
+    expect(names.map((r) => r.name)).toEqual([
+      "Guest list 0",
+      "Guest list 1",
+      "Mine",
+    ]);
+    expect(names[0]?.created).toContain("2026-01-01 10:00:00");
+
+    expect(
+      await rows(sql`SELECT 1 FROM users WHERE id = ${guest.userId}`),
+    ).toEqual([]);
+    expect(
+      await rows(sql`SELECT 1 FROM workspaces WHERE id = ${guestWs}`),
+    ).toEqual([]);
+    expect(
+      await rows(sql`SELECT 1 FROM lists WHERE workspace_id = ${guestWs}`),
+    ).toEqual([]);
+  });
+
+  it("the import creates the account's workspace when it had none", async () => {
+    const { cookie, account } = await guestThenAccount(app, database.db, fake, {
+      itemCounts: [1],
+    });
+    const summary = importSummarySchema.parse(
+      (await request("GET", cookie)).json(),
+    );
+
+    const response = await request("POST", cookie, {
+      listIds: summary.lists.map((l) => l.id),
+    });
+
+    expect(response.statusCode).toBe(200);
+    const own = await rows<{ n: string }>(sql`
+      SELECT count(*) AS n FROM lists l JOIN workspaces w ON w.id = l.workspace_id
+      JOIN users u ON u.id = w.user_id WHERE u.email = ${account.email}`);
+    expect(own[0]?.n).toBe("1");
+    const cats = await rows<{ n: string }>(sql`
+      SELECT count(*) AS n FROM categories c JOIN workspaces w ON w.id = c.workspace_id
+      JOIN users u ON u.id = w.user_id WHERE u.email = ${account.email}`);
+    expect(cats[0]?.n).toBe(String(testCatalog.categories.length));
+  });
+
+  it("ACC-4.4: after an import, GET answers 204 and a second POST 409 nothing_to_import", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+    await request("POST", cookie, { listIds: guest.listIds });
+
+    expect((await request("GET", cookie)).statusCode).toBe(204);
+    const again = await request("POST", cookie, { listIds: guest.listIds });
+    expect(again.statusCode).toBe(409);
+    expect(again.json()).toMatchObject({
+      error: {
+        code: "nothing_to_import",
+        message: someText,
+      },
+    });
+  });
+
+  it("POST /api/import refuses an empty array, a repeated ID and another guest's list with 400, and changes nothing", async () => {
+    const first = await guestThenAccount(app, database.db, fake);
+    const second = await guestThenAccount(app, database.db, fake, {
+      account: first.account,
+    });
+    const [mine] = first.guest.listIds;
+    const [other] = second.guest.listIds;
+
+    for (const listIds of [[], [mine, mine]]) {
+      const response = await request("POST", first.cookie, { listIds });
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toMatchObject({
+        error: { code: "invalid_input" },
+      });
+    }
+    for (const listIds of [[mine, other], [randomUUID()]]) {
+      const response = await request("POST", first.cookie, { listIds });
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toMatchObject({
+        error: { code: "unknown_list", message: someText },
+      });
+    }
+    const noBody = await request("POST", first.cookie, {});
+    expect(noBody.statusCode).toBe(400);
+    expect(noBody.json()).toMatchObject({ error: { code: "invalid_input" } });
+    const unknown = await request("POST", first.cookie, { listIds: [other] });
+    expect(unknown.json()).toMatchObject({
+      error: { code: "unknown_list", message: someText },
+    });
+
+    expect(
+      (await rows(sql`SELECT 1 FROM users WHERE id = ${first.guest.userId}`))
+        .length,
+    ).toBe(1);
+    expect(
+      (await rows(sql`SELECT 1 FROM lists WHERE name LIKE 'Guest list%'`))
+        .length,
+    ).toBe(4);
+    expect(
+      (
+        await rows(
+          sql`SELECT 1 FROM workspaces WHERE user_id IN (SELECT id FROM users WHERE email = ${first.account.email})`,
+        )
+      ).length,
+    ).toBe(0);
+  });
+
+  it("a failure after the insert leaves both workspaces as they were", async () => {
+    const { cookie, guest, account } = await guestThenAccount(
+      app,
+      database.db,
+      fake,
+      {
+        itemCounts: [1, 1, 1],
+      },
+    );
+    const accountWs = (await accountWorkspace(cookie, account.email)) ?? "";
+    // Fails the last step, the deletion of this guest.
+    await run(
+      sql.raw(`CREATE FUNCTION fail_guest_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF OLD.id = '${guest.userId}' THEN RAISE EXCEPTION 'test failure'; END IF;
+          RETURN OLD;
+        END $$`),
+      sql`CREATE TRIGGER fail_guest_delete BEFORE DELETE ON users
+        FOR EACH ROW EXECUTE FUNCTION fail_guest_delete()`,
+    );
+    try {
+      const response = await request("POST", cookie, {
+        listIds: guest.listIds.slice(0, 2),
+      });
+      expect(response.statusCode).toBe(500);
+    } finally {
+      await run(
+        sql`DROP TRIGGER fail_guest_delete ON users`,
+        sql`DROP FUNCTION fail_guest_delete()`,
+      );
+    }
+
+    const own = await rows(
+      sql`SELECT 1 FROM lists WHERE workspace_id = ${accountWs}`,
+    );
+    expect(own.length).toBe(1);
+    const guestWs = await workspaceOf(guest.userId);
+    expect(
+      (await rows(sql`SELECT 1 FROM lists WHERE workspace_id = ${guestWs}`))
+        .length,
+    ).toBe(3);
+    expect((await request("GET", cookie)).statusCode).toBe(200);
+  });
+
+  it("two imports at once on one session: one 200, one 409, the lists copied once", async () => {
+    const { cookie, guest, account } = await guestThenAccount(
+      app,
+      database.db,
+      fake,
+      {
+        itemCounts: [2, 1],
+      },
+    );
+    const accountWs = (await accountWorkspace(cookie, account.email)) ?? "";
+
+    const answers = await Promise.all([
+      request("POST", cookie, { listIds: guest.listIds }),
+      request("POST", cookie, { listIds: guest.listIds }),
+    ]);
+
+    expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+    expect(
+      (await rows(sql`SELECT 1 FROM lists WHERE workspace_id = ${accountWs}`))
+        .length,
+    ).toBe(3);
+    expect(
+      (
+        await rows(
+          sql`SELECT 1 FROM list_items WHERE workspace_id = ${accountWs}`,
+        )
+      ).length,
+    ).toBe(3);
+  });
+
+  it("two sign-ins with one guest's cookie, imports at once: one 200, one 409, the lists copied once", async () => {
+    const { cookie, guest, account } = await guestThenAccount(
+      app,
+      database.db,
+      fake,
+      { itemCounts: [2, 1] },
+    );
+    const accountWs = (await accountWorkspace(cookie, account.email)) ?? "";
+    const second = await signInRequest(app, account, { cookie: guest.cookie });
+    const secondCookie = second.cookies
+      .map((c) => `${c.name}=${c.value}`)
+      .join("; ");
+
+    const answers = await Promise.all([
+      request("POST", cookie, { listIds: guest.listIds }),
+      request("POST", secondCookie, { listIds: guest.listIds }),
+    ]);
+
+    expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+    expect(
+      (await rows(sql`SELECT 1 FROM lists WHERE workspace_id = ${accountWs}`))
+        .length,
+    ).toBe(3);
+    expect(
+      (
+        await rows(
+          sql`SELECT 1 FROM list_items WHERE workspace_id = ${accountWs}`,
+        )
+      ).length,
+    ).toBe(3);
+  });
+
+  it("ACC-4.2: lists and items made in one millisecond keep their order in the copies", async () => {
+    const { cookie, guest, account } = await guestThenAccount(
+      app,
+      database.db,
+      fake,
+      {
+        itemCounts: [0, 0, 0],
+      },
+    );
+    const guestWs = (await workspaceOf(guest.userId)) ?? "";
+    await database.db.execute(
+      sql`UPDATE lists SET created_at = '2026-01-01T10:00:00Z' WHERE workspace_id = ${guestWs}`,
+    );
+    const l0 = guest.listIds[0];
+    for (const n of [0, 1, 2, 3]) {
+      await database.db
+        .execute(sql`INSERT INTO list_items (workspace_id, id, list_id, name, created_at)
+        VALUES (${guestWs}, ${`00000000-0000-7000-8000-00000000000${String(n)}`}, ${l0}, ${`Item ${String(n)}`}, '2026-01-01T10:00:00Z')`);
+    }
+    const original = await rows<{ name: string }>(
+      sql`SELECT name FROM lists WHERE workspace_id = ${guestWs} ORDER BY created_at, id`,
+    );
+
+    await request("POST", cookie, { listIds: guest.listIds });
+
+    const copy = await rows<{ name: string }>(sql`SELECT l.name FROM lists l
+      JOIN workspaces w ON w.id = l.workspace_id JOIN users u ON u.id = w.user_id
+      WHERE u.email = ${account.email} ORDER BY l.id`);
+    expect(copy.map((r) => r.name)).toEqual(original.map((r) => r.name));
+    const items = await rows<{
+      name: string;
+    }>(sql`SELECT i.name FROM list_items i
+      JOIN workspaces w ON w.id = i.workspace_id JOIN users u ON u.id = w.user_id
+      WHERE u.email = ${account.email} ORDER BY i.id`);
+    expect(items.map((r) => r.name)).toEqual([
+      "Item 0",
+      "Item 1",
+      "Item 2",
+      "Item 3",
+    ]);
+  });
+
+  it("a guest category chain that loops copies the items by the category's name", async () => {
+    const { cookie, guest, account } = await guestThenAccount(
+      app,
+      database.db,
+      fake,
+      {
+        itemCounts: [0],
+      },
+    );
+    const guestWs = (await workspaceOf(guest.userId)) ?? "";
+    const accountWs = (await accountWorkspace(cookie, account.email)) ?? "";
+    const [a, b] = [randomUUID(), randomUUID()];
+    await run(
+      sql`INSERT INTO categories (workspace_id, id, position, name) VALUES (${guestWs}, ${a}, 7, 'Loop'), (${guestWs}, ${b}, 8, 'Other')`,
+      sql`UPDATE categories SET parent_id = ${b} WHERE workspace_id = ${guestWs} AND id = ${a}`,
+      sql`UPDATE categories SET parent_id = ${a} WHERE workspace_id = ${guestWs} AND id = ${b}`,
+      sql`INSERT INTO categories (workspace_id, id, position, name) VALUES (${accountWs}, ${randomUUID()}, 9, 'LOOP')`,
+      sql`INSERT INTO list_items (workspace_id, id, list_id, name, category_id)
+        VALUES (${guestWs}, ${randomUUID()}, ${guest.listIds[0]}, 'Looped', ${a})`,
+    );
+
+    const response = await request("POST", cookie, { listIds: guest.listIds });
+
+    expect(response.statusCode).toBe(200);
+    const [row] = await rows<{
+      name: string;
+    }>(sql`SELECT c.name FROM list_items i
+      JOIN categories c ON c.workspace_id = i.workspace_id AND c.id = i.category_id
+      WHERE i.workspace_id = ${accountWs}`);
+    expect(row?.name).toBe("LOOP");
+  });
+
+  it("POST /api/import answers 401 without a session and 404 for a guest's session", async () => {
+    const none = await request("POST", undefined, { listIds: [randomUUID()] });
+    expect(none.statusCode).toBe(401);
+    expect(none.json()).toMatchObject({
+      error: { code: "unauthorized", message: someText },
+    });
+    const guest = await request("POST", await signIn(app), {
+      listIds: [randomUUID()],
+    });
+    expect(guest.statusCode).toBe(404);
+    expect(guest.json()).toMatchObject({
+      error: { code: "not_found", message: someText },
+    });
+  });
+
+  const discard = (cookie?: string, payload: object = {}) =>
+    app.inject({
+      method: "POST",
+      url: "/api/import/discard",
+      headers: { ...sameOrigin, ...(cookie ? { cookie } : {}) },
+      payload,
+    });
+
+  it("ACC-4.4: discarding deletes the guest, its workspace and lists; GET answers 204 and a second discard 409", async () => {
+    const { cookie, guest, account } = await guestThenAccount(
+      app,
+      database.db,
+      fake,
+    );
+    const guestWs = (await workspaceOf(guest.userId)) ?? "";
+    const accountWs = (await accountWorkspace(cookie, account.email)) ?? "";
+
+    const answer = await discard(cookie);
+
+    expect(answer.statusCode).toBe(200);
+    expect(answer.json()).toEqual({ discarded: 2 });
+    expect(
+      await rows(sql`SELECT 1 FROM users WHERE id = ${guest.userId}`),
+    ).toHaveLength(0);
+    expect(
+      await rows(sql`SELECT 1 FROM lists WHERE workspace_id = ${guestWs}`),
+    ).toHaveLength(0);
+    expect(
+      await rows(sql`SELECT 1 FROM lists WHERE workspace_id = ${accountWs}`),
+    ).toHaveLength(1);
+    expect((await request("GET", cookie)).statusCode).toBe(204);
+    const again = await discard(cookie);
+    expect(again.statusCode).toBe(409);
+    expect(again.json()).toMatchObject({
+      error: {
+        code: "nothing_to_import",
+        message: someText,
+      },
+    });
+  });
+
+  it("a discard with a body is refused with 400 and deletes nothing", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+
+    const answer = await discard(cookie, { x: 1 });
+
+    expect(answer.statusCode).toBe(400);
+    expect(
+      await rows(sql`SELECT 1 FROM users WHERE id = ${guest.userId}`),
+    ).toHaveLength(1);
+  });
+
+  it("a discard and an import at once: one 200, one 409", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+
+    const answers = await Promise.all([
+      discard(cookie),
+      request("POST", cookie, { listIds: guest.listIds }),
+    ]);
+
+    expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  });
+
+  it("POST /api/import/discard answers 401 without a session and 404 for a guest's session", async () => {
+    const none = await discard();
+    expect(none.statusCode).toBe(401);
+    expect(none.json()).toMatchObject({
+      error: { code: "unauthorized", message: someText },
+    });
+    const guest = await discard(await signIn(app));
+    expect(guest.statusCode).toBe(404);
+    expect(guest.json()).toMatchObject({
+      error: { code: "not_found", message: someText },
+    });
+  });
+});
+
+describe("the import routes under load and refusal", () => {
+  const database = useTestDatabase();
+  let app: FastifyInstance;
+  let fake: ReturnType<typeof fakeEmail>;
+  let log: ReturnType<typeof captureLog>;
+
+  beforeEach(() => {
+    fake = fakeEmail();
+    log = captureLog();
+    app = buildApp({
+      config: testConfig({ logLevel: "error" }),
+      db: database.db,
+      catalog: testCatalog,
+      email: fake.sender,
+      logStream: log.stream,
+      breachFetch: () => Promise.resolve(new Response("")),
+    });
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const call = (
+    method: "GET" | "POST",
+    url: string,
+    cookie?: string,
+    payload?: object,
+  ) =>
+    app.inject({
+      method,
+      url,
+      headers: { ...sameOrigin, ...(cookie ? { cookie } : {}) },
+      ...(payload ? { payload } : {}),
+    });
+
+  it.each([
+    ["GET", "/api/import", undefined],
+    ["POST", "/api/import", { listIds: [randomUUID()] }],
+    ["POST", "/api/import/discard", {}],
+  ] as const)(
+    "%s %s: a refusal stops the handler, so nothing is logged as a failure",
+    async (method, url, payload) => {
+      const guest = await signIn(app);
+
+      expect((await call(method, url, undefined, payload)).statusCode).toBe(
+        401,
+      );
+      expect((await call(method, url, guest, payload)).statusCode).toBe(404);
+
+      expect(log.lines()).toEqual([]);
+    },
+  );
+
+  // Holds the guest's row locked in another transaction, and deletes the guest
+  // there, until `release` is called: whoever waits for the lock then finds no
+  // guest, and one that did not wait has already answered.
+  async function holdingGuest(guestId: string) {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let locked = () => {};
+    const isLocked = new Promise<void>((resolve) => {
+      locked = resolve;
+    });
+    const holder = database.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT id FROM users WHERE id = ${guestId} FOR UPDATE`,
+      );
+      await tx.execute(sql`DELETE FROM users WHERE id = ${guestId}`);
+      locked();
+      await released;
+    });
+    await isLocked;
+    return { release, holder };
+  }
+  const wait = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+  it.each([
+    ["an import", "/api/import", (ids: string[]) => ({ listIds: ids })],
+    ["a discard", "/api/import/discard", () => ({})],
+  ] as const)(
+    "ACC-4.4: %s waits for the guest's row, and finds the guest gone when it is released",
+    async (_name, url, payload) => {
+      const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+      const { release, holder } = await holdingGuest(guest.userId);
+
+      let answered = false;
+      const answer = call("POST", url, cookie, payload(guest.listIds)).then(
+        (r) => {
+          answered = true;
+          return r;
+        },
+      );
+      await wait(300);
+      expect(answered).toBe(false);
+      release();
+      await holder;
+
+      expect((await answer).statusCode).toBe(409);
+    },
+  );
+
+  it("GET /api/import reads without waiting for a lock on the guest", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+    const { release, holder } = await holdingGuest(guest.userId);
+
+    const answer = await Promise.race([
+      call("GET", "/api/import", cookie),
+      wait(1500).then(() => "blocked" as const),
+    ]);
+    release();
+    await holder;
+
+    expect(answer).not.toBe("blocked");
+  });
+
+  it("ACC-4.2: a guest list of exactly 2000 items is copied whole", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake, {
+      itemCounts: [0],
+    });
+    await database.db
+      .execute(sql`INSERT INTO list_items (workspace_id, id, list_id, name)
+      SELECT l.workspace_id, gen_random_uuid(), l.id, 'Item ' || n
+      FROM lists l, generate_series(1, 2000) n WHERE l.id = ${guest.listIds[0]}`);
+
+    const answer = await call("POST", "/api/import", cookie, {
+      listIds: guest.listIds,
+    });
+
+    expect(answer.statusCode).toBe(200);
+    const { rows } = await database.db.execute<{ n: string }>(
+      sql`SELECT count(*) AS n FROM list_items i JOIN workspaces w ON w.id = i.workspace_id
+        JOIN users u ON u.id = w.user_id WHERE u.is_anonymous = false`,
+    );
+    expect(rows[0]?.n).toBe("2000");
+  });
+});
