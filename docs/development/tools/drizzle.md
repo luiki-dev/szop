@@ -32,6 +32,18 @@ Drizzle is a TypeScript object–relational mapper (ORM) that stays close to SQL
 
 `foreignKey()` cannot write `ON DELETE SET NULL (column)` (PostgreSQL 15 and newer), which a composite reference needs so that deleting its target does not null `workspace_id`. `0002_tough_ultron.sql` adds the column list by hand to `products_workspace_id_category_id_fkey` and `products_workspace_id_unit_id_fkey`. The migration check still passes, because `db:generate` compares the schema with the snapshot in `meta/`, not with the SQL. Keep the edit if either constraint is ever regenerated; the delete test in `apps/api/src/db/schema.test.ts` fails if a later `db:generate` loses the column list.
 
+## Queries: the builder, not raw SQL
+
+Queries on Szop's tables use Drizzle's query builder (`db.select()`, `insert()`, `update()`, `delete()`, `.for("update")` for a row lock), not raw SQL through `db.execute(sql`…`)` ([ADR 0083](../../decisions/0083-guest-data-on-login-phase-details.md), "Settled while building", decision 4). The builder checks table and column names and the result's type against `schema.ts`, so a renamed column breaks the build, not a query at run time; raw SQL names columns as plain text and its result type is only a promise. A clause added only sometimes (a lock behind a flag) goes through `.$dynamic()`.
+
+Raw SQL stays where the builder cannot say it:
+
+- queries outside Szop's tables: `SHOW` settings, `drizzle.__drizzle_migrations`, PostgreSQL's catalog;
+- DDL, and test rows that must bypass the schema (a constraint or trigger test);
+- `sql` fragments inside the builder or the schema (`now()`, `uuidv7()`, `CHECK` expressions).
+
+Code written before the rule still has raw SQL; [OP-153](https://github.com/luiki-dev/szop/issues/477) rewrites it.
+
 ## Everyday use
 
 - **`pnpm --filter @szop/api db:generate`:** after changing `schema.ts`, writes the next numbered migration. Read the SQL before committing it. CI runs the same command and fails if it writes anything ([the migration check](#the-schema-and-migrations-in-ci)).

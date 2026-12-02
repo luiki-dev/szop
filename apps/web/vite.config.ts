@@ -114,6 +114,12 @@ export default defineConfig({
     },
   },
   server: {
+    // Fail on a busy port instead of moving on: the API trusts one origin,
+    // APP_ORIGIN, so another port fails with INVALID_ORIGIN.
+    strictPort: true,
+    // Listen on every interface: a Docker Sandbox's published port reaches
+    // only a server on 0.0.0.0, not the default loopback.
+    host: true,
     proxy: {
       // The API's address from apps/api/.env.example. A constant, not a
       // setting: it only exists in development, since the API serves the SPA

@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from "react";
 import type { RouteObject } from "react-router";
 import { CatalogPage } from "./catalog/catalog-page.tsx";
 import { DesignPage } from "./design/design-page.tsx";
+import { ImportPage } from "./import/import-page.tsx";
 import { ListHeader } from "./lists/list-screen.tsx";
 import { ListsPage, NewListLink } from "./lists/lists-page.tsx";
 import { NewListPage } from "./lists/new-list-page.tsx";
@@ -128,6 +129,11 @@ export const routes: RouteObject[] = [
           </Loading>
         ),
         handle: { title: "Log in" } satisfies RouteHandle,
+      },
+      {
+        path: "import",
+        element: <ImportPage />,
+        handle: { title: "Lists in this browser" } satisfies RouteHandle,
       },
       {
         path: "catalog",

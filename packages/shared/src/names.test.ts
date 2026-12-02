@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareNames } from "./names.ts";
+import { compareNames, sameNameKey } from "./names.ts";
 
 describe("compareNames", () => {
   it("ORD-2.2, ORD-2.3: sorts by Polish rules", () => {
@@ -24,5 +24,13 @@ describe("compareNames", () => {
       "Pack 2",
       "Pack 10",
     ]);
+  });
+});
+
+describe("sameNameKey", () => {
+  it("ACC-4.3: ignores outer spaces, case and Unicode form", () => {
+    const nfd = " Café ";
+    expect(sameNameKey(nfd)).toBe(sameNameKey("CAFÉ"));
+    expect(sameNameKey(nfd)).toBe("café");
   });
 });
