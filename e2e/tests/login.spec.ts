@@ -3,16 +3,9 @@ import { expectAccessible } from "../support/accessibility.ts";
 import { guestList } from "../support/list.ts";
 import { emailCount } from "../support/mailpit.ts";
 import { openMenu } from "../support/menu.ts";
-import { password, register } from "../support/registration.ts";
+import { logIn, password, register } from "../support/registration.ts";
 import { expect, guardContext, test } from "../support/test.ts";
 type Page = import("@playwright/test").Page;
-
-async function logIn(page: Page, email: string, secret: string) {
-  await page.goto("/login");
-  await page.getByRole("textbox", { name: "Email" }).fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(secret);
-  await page.getByRole("button", { name: "Log in" }).click();
-}
 
 // A verified account with a list, signed in in this page's context.
 async function verifiedWithList(page: Page, email: string, secret: string) {

@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PH-19 · /import v2</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --fur: #cbd0d6;
+        --fg: #1f2937;
+        --card: #fff;
+        --muted: #f9fafb;
+        --mfg: #4b5563;
+        --border: #e5e7eb;
+        --input: #6b7280;
+        --primary: #3f7357;
+        --accent: #e3eee7;
+        --link: #2f5a43;
+        --destr: #dc2626;
+        --warn: #fef3c7;
+        --warnfg: #78350f;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 24px 32px 64px;
+        background: #e5e7eb;
+        font-family: Gabarito, system-ui, sans-serif;
+        color: var(--fg);
+      }
+      h1 {
+        font-size: 26px;
+        margin: 0 0 4px;
+      }
+      .sub {
+        color: var(--mfg);
+        margin: 0 0 24px;
+        max-width: 900px;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 40px 0 4px;
+      }
+      .flowsub {
+        color: var(--mfg);
+        margin: 0 0 16px;
+        max-width: 1000px;
+        font-size: 15px;
+      }
+      .flow {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .arrow {
+        align-self: center;
+        font-size: 13px;
+        color: var(--mfg);
+        width: 110px;
+        text-align: center;
+        line-height: 1.3;
+      }
+      .arrow b {
+        display: block;
+        font-size: 22px;
+        color: var(--fg);
+      }
+      .shot {
+        width: 280px;
+      }
+      .addr {
+        font-size: 12px;
+        font-family: ui-monospace, monospace;
+        color: var(--mfg);
+        margin: 0 0 6px;
+        padding-left: 4px;
+      }
+      .phone {
+        width: 280px;
+        min-height: 540px;
+        background: var(--fur);
+        border-radius: 28px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow: hidden;
+        position: relative;
+      }
+      .note {
+        font-size: 13px;
+        color: var(--mfg);
+        margin: 8px 4px 0;
+        line-height: 1.35;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 6px;
+        background: #dbeafe;
+        color: #1e3a8a;
+        margin-left: 4px;
+        vertical-align: 1px;
+      }
+      .titlerow {
+        height: 40px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-weight: 800;
+        font-size: 19px;
+      }
+      .titlerow .ham {
+        font-size: 20px;
+        font-weight: 400;
+      }
+      .cardp {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      label {
+        font-size: 13px;
+        font-weight: 600;
+        display: block;
+        margin-bottom: 3px;
+      }
+      .inp {
+        height: 40px;
+        border: 1.5px solid var(--input);
+        border-radius: 12px;
+        background: #fff;
+        padding: 0 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 14px;
+        color: var(--fg);
+      }
+      .inp.err {
+        border-color: var(--destr);
+      }
+      .inp .eye {
+        font-size: 12px;
+        color: var(--link);
+        font-weight: 600;
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--mfg);
+        margin-top: 3px;
+      }
+      .errt {
+        font-size: 12px;
+        color: var(--destr);
+        margin-top: 3px;
+        font-weight: 600;
+      }
+      .btn {
+        height: 44px;
+        border-radius: 12px;
+        background: var(--primary);
+        color: #fff;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+      }
+      .btn.sec {
+        background: #fff;
+        color: var(--link);
+        border: 1.5px solid var(--border);
+      }
+      .lnk {
+        color: var(--link);
+        font-weight: 600;
+        text-decoration: underline;
+        font-size: 14px;
+      }
+      .center {
+        text-align: center;
+        font-size: 14px;
+      }
+      .banner {
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 13px;
+        line-height: 1.35;
+      }
+      .banner.err {
+        background: #fee2e2;
+        color: #7f1d1d;
+      }
+      .banner.info {
+        background: var(--accent);
+        color: var(--link);
+      }
+      .banner.warn {
+        background: var(--warn);
+        color: var(--warnfg);
+      }
+      .big {
+        font-size: 40px;
+        text-align: center;
+        margin-top: 6px;
+      }
+      .listc {
+        background: #fff;
+        border-radius: 18px;
+        padding: 12px 14px;
+      }
+      .listc b {
+        display: block;
+        font-size: 15px;
+      }
+      .listc span {
+        font-size: 12px;
+        color: var(--mfg);
+      }
+      .toast {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 14px;
+        background: #1f2937;
+        color: #fff;
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 13px;
+      }
+      .menu {
+        background: #fff;
+        width: 230px;
+        flex: 1;
+        margin: -10px 0 -10px -12px;
+        padding: 14px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        border-radius: 0 18px 18px 0;
+      }
+      .menu .logo {
+        font-weight: 700;
+        font-size: 20px;
+        color: var(--link);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .menu .logo i {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: #5f9273;
+        display: inline-block;
+      }
+      .mi {
+        padding: 9px 10px;
+        border-radius: 12px;
+        font-size: 14px;
+      }
+      .mi.on {
+        background: var(--accent);
+        color: var(--link);
+        font-weight: 600;
+      }
+      .msec {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--mfg);
+        padding: 4px 10px 0;
+      }
+      .mbottom {
+        margin-top: auto;
+        border-top: 1px solid var(--border);
+        padding-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--mfg);
+      }
+      .acct {
+        background: var(--muted);
+        border-radius: 12px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .acct .n {
+        font-weight: 700;
+        color: var(--fg);
+        font-size: 14px;
+      }
+      .acct .e {
+        font-size: 12px;
+        color: var(--mfg);
+      }
+      .dim {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        left: 230px;
+      }
+      .mail {
+        width: 330px;
+        background: #fff;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        padding: 14px;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .mail .h {
+        font-size: 11px;
+        color: var(--mfg);
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+      }
+      .mail .mbtn {
+        display: inline-block;
+        background: var(--primary);
+        color: #fff;
+        font-weight: 700;
+        border-radius: 10px;
+        padding: 8px 14px;
+        margin: 6px 0;
+      }
+      .legend {
+        font-size: 13px;
+        color: var(--mfg);
+        background: #fff;
+        border-radius: 12px;
+        padding: 10px 14px;
+        max-width: 1000px;
+      }
+      .desk {
+        width: 640px;
+        height: 360px;
+        background: var(--fur);
+        border-radius: 18px;
+        display: flex;
+        overflow: hidden;
+      }
+      .desk .side {
+        width: 170px;
+        background: #fff;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 13px;
+      }
+      .desk .main {
+        flex: 1;
+        padding: 16px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .desk .main .cardp {
+        width: 340px;
+      }
+      .dark {
+        --fg: #e5e7eb;
+        --card: #1f2937;
+        --muted: #2a3441;
+        --mfg: #9ca3af;
+        --border: #374151;
+        --input: #9ca3af;
+        --primary: #86c29c;
+        --accent: #10261a;
+        --link: #86c29c;
+        color: var(--fg);
+      }
+      .dark.phone,
+      .dark.desk {
+        background: #111827;
+      }
+      .dark .btn {
+        color: #10261a;
+      }
+      .dark .btn.sec {
+        color: var(--fg);
+        background: transparent;
+        border-color: var(--border);
+      }
+      .sel {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--muted);
+        border-radius: 14px;
+        padding: 10px 12px;
+        box-shadow: inset 0 0 0 2px var(--primary);
+      }
+      .sel.off {
+        box-shadow: none;
+      }
+      .sel b {
+        display: block;
+        font-size: 15px;
+      }
+      .sel span {
+        font-size: 12px;
+        color: var(--mfg);
+      }
+      .box {
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+        background: var(--primary);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .sel.off .box {
+        background: #fff;
+        border: 2px solid var(--input);
+      }
+      .sel.off .box::after {
+        content: "";
+      }
+      .selhead {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 13px;
+        color: var(--mfg);
+      }
+      .hold {
+        min-height: 64px;
+        outline: 1.5px dashed #93c5fd;
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+      .btn.dis {
+        opacity: 0.45;
+      }
+      .faded .sel,
+      .faded .btn.sec,
+      .faded .selhead .lnk {
+        opacity: 0.55;
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        display: flex;
+        align-items: center;
+        padding: 14px;
+      }
+      .dlg {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+      }
+      .dlg h3 {
+        margin: 0;
+        font-size: 17px;
+      }
+      .dlg p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--mfg);
+      }
+      .btn.destr {
+        background: var(--destr);
+      }
+      .prop {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 6px;
+        background: #fde68a;
+        color: #78350f;
+        margin-left: 4px;
+      }
+      .lrow {
+        background: var(--card);
+        border-radius: 14px;
+        padding: 12px 14px;
+        font-weight: 600;
+        font-size: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>PH-19 · /import: the guest's lists after a login</h1>
+    <p class="sub">
+      Builds on the approved <code>/import</code> screen of
+      <code>ph-18b-journey-v5.html</code>. New: every list has a checkbox, all
+      ticked when the page opens, and only the ticked lists are imported; the
+      counts follow the ticks. Also new: the busy, failed and
+      discard-confirmation states. "Over a limit" moves to PH-20. Wording is a
+      draft. <span class="prop">proposal</span> marks Claude's proposals for
+      cases the requirement left open.
+    </p>
+    <div class="legend">
+      <b>When the page shows:</b> right after a login, and at every start of the
+      app in this browser, while the session holds a guest with at least one
+      list, even an empty one (ACC-4.1). It stops after Import or Discard, or
+      when the guest's data expires after 30 days (ACC-7). <b>Ticks</b> are not
+      remembered: on every visit all lists are ticked again
+      <span class="prop">proposal</span>.
+    </div>
+
+    <h2>Choosing the lists</h2>
+    <p class="flowsub">
+      A row is a label around its checkbox, as in the lists page's selecting
+      mode: a tap anywhere on it toggles. The mode is always on here and cannot
+      be left. The lists can't be opened from this page.
+    </p>
+    <div class="flow">
+      <div class="shot">
+        <p class="addr">/import · all ticked (on opening)</p>
+        <div class="phone">
+          <div class="titlerow">
+            <span class="ham">☰</span>Lists in this browser
+          </div>
+          <div class="cardp">
+            <div class="center">
+              <b>This browser has 3 lists from before you logged in.</b>
+            </div>
+            <div class="selhead">
+              <span>3 of 3 ticked</span><span class="lnk">Deselect all</span>
+            </div>
+            <div class="sel">
+              <div class="box">✓</div>
+              <div><b>Weekly shop</b><span>3 items</span></div>
+            </div>
+            <div class="sel">
+              <div class="box">✓</div>
+              <div><b>Party</b><span>7 items</span></div>
+            </div>
+            <div class="sel">
+              <div class="box">✓</div>
+              <div><b>Hardware store</b><span>No items</span></div>
+            </div>
+            <div class="hint hold">
+              Your account has 5 lists. Importing adds these 3 next to them;
+              names stay as they are.
+            </div>
+            <div class="btn">Import 3 lists</div>
+            <div class="btn sec">Discard them</div>
+          </div>
+        </div>
+        <p class="note">
+          "Select all / Deselect all" as on the lists page
+          <span class="prop">proposal</span>. An empty list is shown and
+          importable like any other.
+        </p>
+      </div>
+      <div class="arrow"><b>→</b>untick "Hardware store"</div>
+      <div class="shot">
+        <p class="addr">/import · some ticked</p>
+        <div class="phone">
+          <div class="titlerow">
+            <span class="ham">☰</span>Lists in this browser
+          </div>
+          <div class="cardp">
+            <div class="center">
+              <b>This browser has 3 lists from before you logged in.</b>
+            </div>
+            <div class="selhead">
+              <span>2 of 3 ticked</span><span class="lnk">Select all</span>
+            </div>
+            <div class="sel">
+              <div class="box">✓</div>
+              <div><b>Weekly shop</b><span>3 items</span></div>
+            </div>
+            <div class="sel">
+              <div class="box">✓</div>
+              <div><b>Party</b><span>7 items</span></div>
+            </div>
+            <div class="sel off">
+              <div class="box"></div>
+              <div><b>Hardware store</b><span>No items</span></div>
+            </div>
+            <div class="hint hold">
+              Your account has 5 lists. Importing adds these 2 next to them;
+              names stay as they are. The unticked list is deleted.
+              <span class="prop">proposal</span>
+            </div>
+            <div class="btn">Import 2 lists</div>
+            <div class="btn sec">Discard them</div>
+          </div>
+        </div>
+        <p class="note">
+          The counts in the sentence and on the button follow the ticks; "1
+          list" in the singular. Unticked lists are deleted with the rest of the
+          guest's data once the import is done (ACC-4.4), and the sentence says
+          so <span class="prop">proposal</span>.
+        </p>
+      </div>
+      <div class="arrow"><b>→</b>untick the rest</div>
+      <div class="shot">
+        <p class="addr">/import · none ticked</p>
+        <div class="phone">
+          <div class="titlerow">
+            <span class="ham">☰</span>Lists in this browser
+          </div>
+          <div class="cardp">
+            <div class="center">
+              <b>This browser has 3 lists from before you logged in.</b>
+            </div>
+            <div class="selhead">
+              <span>0 of 3 ticked</span><span class="lnk">Select all</span>
+            </div>
+            <div class="sel off">
+              <div class="box"></div>
+              <div><b>Weekly shop</b><span>3 items</span></div>
+            </div>
+            <div class="sel off">
+              <div class="box"></div>
+              <div><b>Party</b><span>7 items</span></div>
+            </div>
+            <div class="sel off">
+              <div class="box"></div>
+              <div><b>Hardware store</b><span>No items</span></div>
+            </div>
+            <div class="hint hold">
+              Tick the lists you want to keep, or discard them.
+              <span class="prop">proposal</span>
+            </div>
+            <div class="btn dis">Import 0 lists</div>
+            <div class="btn sec">Discard them</div>
+          </div>
+        </div>
+        <p class="note">
+          "Import 0 lists" is disabled; only Discard is possible. The sentence
+          about the account's lists gives way to a hint, so the disabled button
+          is explained.
+        </p>
+      </div>
+    </div>
+
+    <div class="legend" style="margin-top: 16px">
+      <b>The buttons never move while ticking.</b> The text above them (the area
+      outlined in blue, shown only on this mockup) keeps the height of its
+      tallest wording: every wording sits in the same place and only the current
+      one is visible, so the card's height is the same in all three states,
+      whatever the counts and the screen's width.
+    </div>
+
+    <h2>Importing</h2>
+    <p class="flowsub">
+      One request with the ticked lists' IDs; the server copies them in one
+      transaction and then deletes the guest. It either all happens or nothing
+      does.
+    </p>
+    <div class="flow">
+      <div class="shot">
+        <p class="addr">/import · importing <span class="tag">new</span></p>
+        <div class="phone">
+          <div class="titlerow">
+            <span class="ham">☰</span>Lists in this browser
+          </div>
+          <div class="cardp faded">
+            <div class="center">
+              <b>This browser has 3 lists from before you logged in.</b>
+            </div>
+            <div class="selhead">
+              <span>2 of 3 ticked</span><span class="lnk">Select all</span>
+            </div>
+            <div class="sel">
+              <div class="box">✓</div>
+              <div><b>Weekly shop</b><span>3 items</span></div>
+            </div>
+            <div class="sel">
+              <div class="box">✓</div>
+              <div><b>Party</b><span>7 items</span></div>
+            </div>
+            <div class="sel off">
+              <div class="box"></div>
+              <div><b>Hardware store</b><span>No items</span></div>
+            </div>
+            <div class="hint hold">
+              Your account has 5 lists. Importing adds these 2 next to them;
+              names stay as they are. The unticked list is deleted.
+            </div>
+            <div class="btn">Importing…</div>
+            <div class="btn sec">Discard them</div>
+          </div>
+        </div>
+        <p class="note">
+          The button says "Importing…"; the checkboxes, Select all and Discard
+          are disabled until the answer.
+        </p>
+      </div>
+      <div class="arrow"><b>✓</b>imported</div>
+      <div class="shot">
+        <p class="addr">/</p>
+        <div class="phone">
+          <div class="titlerow"><span class="ham">☰</span>Lists</div>
+          <div class="lrow">Groceries</div>
+          <div class="lrow">Party</div>
+          <div class="lrow">Pharmacy</div>
+          <div class="lrow">Weekly shop</div>
+          <div class="lrow">…</div>
+          <div class="toast">2 lists imported</div>
+        </div>
+        <p class="note">
+          Lists, with a toast. The imported lists sit among the account's, names
+          as they were. The page doesn't come back.
+        </p>
+      </div>
+      <div class="arrow"><b>✗</b>no answer, timeout or error</div>
+      <div class="shot">
+        <p class="addr">/import · failed <span class="tag">new</span></p>
+        <div class="phone">
+          <div class="titlerow">
+            <span class="ham">☰</span>Lists in this browser
+          </div>
+          <div class="cardp">
+            <div class="banner err" role="alert">
+              <b>The lists weren't imported.</b> Nothing has changed: check your
+              connection and try again.
+            </div>
+            <div class="selhead">
+              <span>2 of 3 ticked</span><span class="lnk">Select all</span>
+            </div>
+            <div class="sel">
+              <div class="box">✓</div>
+              <div><b>Weekly shop</b><span>3 items</span></div>
+            </div>
+            <div class="sel">
+              <div class="box">✓</div>
+              <div><b>Party</b><span>7 items</span></div>
+            </div>
+            <div class="sel off">
+              <div class="box"></div>
+              <div><b>Hardware store</b><span>No items</span></div>
+            </div>
+            <div class="btn">Import 2 lists</div>
+            <div class="btn sec">Discard them</div>
+          </div>
+        </div>
+        <p class="note">
+          The ticks are kept; the Import button tries again. The banner is an
+          alert for a screen reader; it goes away on the next try.
+        </p>
+      </div>
+    </div>
+
+    <h2>Discarding</h2>
+    <p class="flowsub">
+      Discard deletes every guest list, ticked or not, so it asks first: the
+      lists can't be recovered <span class="prop">proposal</span>. The same
+      dialog as deleting a list.
+    </p>
+    <div class="flow">
+      <div class="shot">
+        <p class="addr">
+          /import · confirm discard <span class="tag">new</span>
+        </p>
+        <div class="phone">
+          <div class="titlerow">
+            <span class="ham">☰</span>Lists in this browser
+          </div>
+          <div class="cardp">
+            <div class="center">
+              <b>This browser has 3 lists from before you logged in.</b>
+            </div>
+            <div class="sel">
+              <div class="box">✓</div>
+              <div><b>Weekly shop</b></div>
+            </div>
+            <div class="sel">
+              <div class="box">✓</div>
+              <div><b>Party</b></div>
+            </div>
+          </div>
+          <div class="scrim">
+            <div class="dlg">
+              <h3>Discard 3 lists?</h3>
+              <p>They and their items are deleted for good.</p>
+              <div class="btn destr">Discard</div>
+              <div class="btn sec">Cancel</div>
+            </div>
+          </div>
+        </div>
+        <p class="note">
+          The count is every guest list, not the ticked ones. Cancel goes back
+          with the ticks as they were.
+        </p>
+      </div>
+      <div class="arrow"><b>→</b>Discard</div>
+      <div class="shot">
+        <p class="addr">/</p>
+        <div class="phone">
+          <div class="titlerow"><span class="ham">☰</span>Lists</div>
+          <div class="lrow">Groceries</div>
+          <div class="lrow">Pharmacy</div>
+          <div class="lrow">…</div>
+          <div class="toast">3 lists discarded</div>
+        </div>
+        <p class="note">
+          Lists, with a toast <span class="prop">proposal</span>. A failed
+          discard shows the same banner as a failed import, "The lists weren't
+          discarded."
+        </p>
+      </div>
+    </div>
+
+    <h2>Dark scheme</h2>
+    <div class="flow">
+      <div class="shot">
+        <p class="addr">/import · some ticked · dark</p>
+        <div class="phone dark">
+          <div class="titlerow">
+            <span class="ham">☰</span>Lists in this browser
+          </div>
+          <div class="cardp">
+            <div class="center">
+              <b>This browser has 3 lists from before you logged in.</b>
+            </div>
+            <div class="selhead">
+              <span>2 of 3 ticked</span><span class="lnk">Select all</span>
+            </div>
+            <div class="sel">
+              <div class="box" style="color: #10261a">✓</div>
+              <div><b>Weekly shop</b><span>3 items</span></div>
+            </div>
+            <div class="sel">
+              <div class="box" style="color: #10261a">✓</div>
+              <div><b>Party</b><span>7 items</span></div>
+            </div>
+            <div class="sel off">
+              <div class="box" style="background: transparent"></div>
+              <div><b>Hardware store</b><span>No items</span></div>
+            </div>
+            <div class="hint hold">
+              Your account has 5 lists. Importing adds these 2 next to them;
+              names stay as they are. The unticked list is deleted.
+            </div>
+            <div class="btn">Import 2 lists</div>
+            <div class="btn sec">Discard them</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2>On a desktop</h2>
+    <p class="flowsub">
+      The same card, 400 px wide at most, at the top of the content column.
+    </p>
+    <div class="desk" style="height: 420px">
+      <div class="side">
+        <div style="font-weight: 700; color: var(--link); font-size: 18px">
+          szop
+        </div>
+        <div class="mi">Lists</div>
+        <div class="mi">Catalog</div>
+      </div>
+      <div class="main">
+        <div class="titlerow" style="font-size: 22px">
+          Lists in this browser
+        </div>
+        <div class="cardp" style="width: 380px">
+          <div class="center">
+            <b>This browser has 3 lists from before you logged in.</b>
+          </div>
+          <div class="selhead">
+            <span>2 of 3 ticked</span><span class="lnk">Select all</span>
+          </div>
+          <div class="sel">
+            <div class="box">✓</div>
+            <div><b>Weekly shop</b><span>3 items</span></div>
+          </div>
+          <div class="sel">
+            <div class="box">✓</div>
+            <div><b>Party</b><span>7 items</span></div>
+          </div>
+          <div class="sel off">
+            <div class="box"></div>
+            <div><b>Hardware store</b><span>No items</span></div>
+          </div>
+          <div class="hint hold">
+            Your account has 5 lists. Importing adds these 2 next to them; names
+            stay as they are. The unticked list is deleted.
+          </div>
+          <div style="display: flex; gap: 10px">
+            <div class="btn" style="flex: 1">Import 2 lists</div>
+            <div class="btn sec" style="flex: 1">Discard them</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

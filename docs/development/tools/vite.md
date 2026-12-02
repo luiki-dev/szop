@@ -19,6 +19,8 @@ Vite is the build tool and development server of the web app. In development it 
 - `server.proxy`: `"/api": "http://127.0.0.1:3000"`. A request to Vite for a path starting with `/api` is forwarded to the API, and the answer is passed back. The browser therefore talks to one origin, Vite's, as it will in production, so there is no Cross-Origin Resource Sharing (CORS) setup and cookies stay first-party.
 - **Why the target is a constant:** `3000` is `PORT` in `apps/api/.env.example`. A second `.env` for one value that is the same on every machine would add a setup step, and the proxy does not exist in production, where the API serves the SPA itself. If `PORT` is changed, the page shows "Can't reach the API".
 - **No `port` setting:** Vite's default, 5173, stays.
+- `server.host: true`: Vite listens on every interface, not only on loopback. In the Docker Sandbox (sbx), a published port reaches only a server listening on `0.0.0.0`, so without it `http://localhost:5173` on the host does not load. The cost: on a plain machine the development server is reachable from the local network too.
+- `server.strictPort: true`: if 5173 is busy, for example taken by a dev server left running, Vite stops with an error instead of moving to the next free port. The API trusts one origin, `APP_ORIGIN` (`http://localhost:5173` in `apps/api/.env.example`), so on another port its sign-in calls fail with 403 [Forbidden] `INVALID_ORIGIN`.
 
 **`apps/web/index.html`** is the entry. Vite serves it at `/`, and its `<script type="module" src="/src/main.tsx">` loads the app, which `main.tsx` mounts into `<div id="root">`. Vite starts from this HTML file and follows its imports, not the other way around.
 
@@ -42,6 +44,8 @@ pnpm --filter @szop/web dev  # Vite only
 
 - Getting started: <https://vite.dev/guide/>
 - `server.proxy`: <https://vite.dev/config/server-options#server-proxy>
+- `server.strictPort`: <https://vite.dev/config/server-options#server-strictport>
+- `server.host`: <https://vite.dev/config/server-options#server-host>
 - The React plugin: <https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react>
 - The Tailwind CSS plugin: <https://tailwindcss.com/docs/installation/using-vite>
 - Features (hot module replacement, JSX): <https://vite.dev/guide/features>

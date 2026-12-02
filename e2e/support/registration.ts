@@ -16,3 +16,10 @@ export async function register(page: Page, email: string, secret = password()) {
   await expect(page).toHaveURL(/\/register\/sent$/);
   return (await latestEmail(email)).verifyLink;
 }
+
+export async function logIn(page: Page, email: string, secret: string) {
+  await page.goto("/login");
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(secret);
+  await page.getByRole("button", { name: "Log in" }).click();
+}
