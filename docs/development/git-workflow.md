@@ -100,7 +100,7 @@ gh pr create --title "feat(lists): add shopping lists"
 `gh` opens an editor with the PR template for the description.
 
 - **The PR title follows Conventional Commits**: it becomes the merge commit's message on `main`.
-- **The description follows the PR template** (`.github/pull_request_template.md`): what and why (bullets, with a link to the phase ADR or the ADR the PR adds), the acceptance criteria and the `Closes #N` lines, the definition-of-done labels, "Questions from mutants" (when the Mutants item applies), and, for a phase PR, token usage.
+- **The description follows the PR template** (`.github/pull_request_template.md`): what and why (bullets, with a link to the phase ADR or the ADR the PR adds), the acceptance criteria and the `Closes #N` lines, the definition-of-done labels, and, for a phase PR, token usage.
 - **The description closes the PR's issues** with `Closes #N`, one per line: a phase's issue, each open point it settles and, for an ADR made outside a phase, its `adr` issue. The merge closes them, and the project marks them ✅ Done ([project tracking](project-tracking.md)).
 - A phase's spec and plan are already on the branch, so the PR shows the design next to the code.
 
@@ -111,7 +111,7 @@ CI then checks the PR: what runs and how to read a failed run are in [CI/CD](ci-
 The owner reviews; Claude addresses the comments.
 
 - **Review commit by commit** in the PR's *Commits* tab, or pick a commit from the *Files changed* tab's commit menu. Each commit is one task of the plan. Look at the whole diff last.
-- **Comments are answered with new commits on the branch**, not by rewriting existing ones. Rewriting history during a review (a rebase and force push) hides what changed since the last look, and changes the hashes of commits whose images may already have been checked. The owner's answer to a question from mutants is a new commit too: it turns the answer into an acceptance criterion in the requirements, or into a line in the phase ADR where no requirement fits, and when the answer differs from the proposal, the same commit changes the test and the code ([ADR 0084](../decisions/0084-mutation-survivor-triage.md), decision 4).
+- **Comments are answered with new commits on the branch**, not by rewriting existing ones. Rewriting history during a review (a rebase and force push) hides what changed since the last look, and changes the hashes of commits whose images may already have been checked.
 - **Every conversation must be resolved** before the merge button unlocks, so no comment is skipped by accident.
 
 ### Reviewing a fork's PR
