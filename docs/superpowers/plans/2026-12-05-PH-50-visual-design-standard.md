@@ -32,7 +32,7 @@
 ## Global Constraints
 
 - The branch is `feat/ph-50-visual-design-standard`. Scopes: `web` (Tasks 1 to 11), `e2e` (Task 12), `accounts` (Task 10), no scope for the guide and the tool pages (`docs: …`, Task 13); subjects lowercase. Unit and component tests run from the root with `pnpm test <path filter>`, E2E with `pnpm test:e2e` (or `pnpm --filter @szop/e2e exec playwright test <file>` after `pnpm build`).
-- **Rhythm** ([ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 1): ❔ proposed: a stop after each task from 1 to 13, since each one changes what the owner sees; at a stop, show the changed screens (phone and desktop) next to their mockup and list each difference for the owner to rule on. The owner sets it before the execution starts.
+- **Rhythm** ([ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 1): a stop after each task from 1 to 13, since each one changes what the owner sees; at a stop, show the changed screens (phone and desktop) next to their mockup and list each difference for the owner to rule on. Executed subagent-driven: implementers on Sonnet, the whole-branch review on Opus.
 - **The mockups are the reference:** each task names the screenshot it follows; a difference from it is either fixed or put to the owner, never kept silently.
 - **No hand-written values in a page** from Task 1 on: a new radius, size, color, z-index, backdrop or column formula goes into `index.css` or a house element first. Task 11 turns this into the lint rule.
 - **Existing tests are changed for the new markup, never deleted** (spec, Risks); a test of a criterion keeps its ID in its name.
@@ -41,8 +41,8 @@
 - **Decisions this plan takes where the spec left them to the builder, to record in ADR 0086's "Settled while building" in the task that makes them:**
   1. The route table becomes `createRoutes(queryClient: QueryClient): RouteObject[]` in `routes.tsx`; `app.tsx` and `src/test/render-app.tsx` (and the tests that build a router) pass their client (Task 2).
   2. The house elements' files and names: `button.tsx` (busy), `text-action.tsx`, `action-row.tsx`, `card.tsx` (`Card`, `CardPicture`), `field.tsx` (`Field`), `checkbox.tsx`, `form-error.tsx`, `load-error.tsx`, `skeleton.tsx`, `navigation-bar.tsx`, `sheet.tsx` (one sheet for the menu and the item overlays), `alert-dialog.tsx`, all in `components/ui/`; `registration/form.tsx` keeps only `focusRefusal` (Tasks 1 to 8).
-  3. [NFR-2](../../requirements/NFR-non-functional-requirements.md#nfr-2).9's test extends the existing token contrast test in `e2e/tests/design.spec.ts`, not a Vitest unit test: Tailwind's palette is OKLCH, and that test already lets the browser convert it (Task 1). ❔ The spec says "unit"; the owner confirms this before Task 1.
-  4. The baselines come from a manual workflow, `.github/workflows/e2e-baselines.yml` (`workflow_dispatch` on a branch), which runs the screenshot tests with `--update-snapshots` on CI's runner and uploads the pictures as an artifact; they are reviewed and committed by hand (Task 12). ❔ The owner confirms this before Task 12.
+  3. [NFR-2](../../requirements/NFR-non-functional-requirements.md#nfr-2).9's test extends the existing token contrast test in `e2e/tests/design.spec.ts`, not a Vitest unit test: Tailwind's palette is OKLCH, and that test already lets the browser convert it (Task 1). The spec says "unit"; the owner chose the E2E test.
+  4. The baselines come from a manual workflow, `.github/workflows/e2e-baselines.yml` (`workflow_dispatch` on a branch), which runs the screenshot tests with `--update-snapshots` on CI's runner and uploads the pictures as an artifact; they are reviewed and committed by hand (Task 12).
   5. Screenshot tests carry the tag `@screenshot` and skip Firefox (`test.skip(browserName === "firefox")`) (Task 12).
 - `pnpm check` passes after every task.
 
