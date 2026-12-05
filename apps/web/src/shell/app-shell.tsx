@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/sheet.tsx";
 import { useImportRedirect } from "../import/use-import-redirect.ts";
 import type { RouteHandle } from "../routes.tsx";
+import { endFirstLoad } from "./first-load.ts";
 import { Menu } from "./menu.tsx";
 import { Toasts } from "./toasts.tsx";
 import { useRememberOrigin } from "../registration/use-cancel.ts";
@@ -103,6 +104,9 @@ export function AppShell() {
   // so a change that just ended (and navigates from its onSuccess) is not
   // counted.
   const queryClient = useQueryClient();
+  useEffect(() => {
+    endFirstLoad(queryClient);
+  }, [queryClient]);
   const blocker = useBlocker(() => queryClient.isMutating() > 0);
   useEffect(() => {
     if (blocker.state === "blocked") blocker.reset();

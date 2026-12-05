@@ -116,7 +116,10 @@ describe("VerifyPage", () => {
     expect(
       await screen.findByText("Welcome! Your lists are in your account now."),
     ).toBeVisible();
-    expect(router.state.location.pathname).toBe("/");
+    // The move to Lists waits for its data.
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
     expect(registeredAddress()).toBeNull();
   });
 

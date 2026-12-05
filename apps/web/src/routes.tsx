@@ -15,6 +15,7 @@ import { ImportPage } from "./import/import-page.tsx";
 import { ListsPage, NewListLink } from "./lists/lists-page.tsx";
 import { NewListPage } from "./lists/new-list-page.tsx";
 import { NotFound } from "./not-found/not-found.tsx";
+import { isFirstLoad } from "./shell/first-load.ts";
 import { AppShell } from "./shell/app-shell.tsx";
 
 // What a route tells the shell: the title of its page, shown as the h1 and
@@ -32,11 +33,7 @@ export interface RouteHandle {
 // The page's own query refetches as before and shows its LoadError on a
 // failure. So the old page stays on screen until the next one's data is in.
 type Query = [readonly string[], () => Promise<unknown>];
-// The very first loader call is the app's first load: it does not wait, so the
-// page draws at once with its own skeleton (until Task 3's HydrateFallback
-// replaces this). Every later call is a move and waits for the data.
 const makePrefetch = (queryClient: QueryClient) => {
-  let first = true;
   return (...queries: ((args: LoaderFunctionArgs) => Query | null)[]) =>
     async (args: LoaderFunctionArgs) => {
       const fetching = Promise.all(
@@ -49,8 +46,7 @@ const makePrefetch = (queryClient: QueryClient) => {
               .catch(() => undefined),
           ),
       );
-      if (!first) await fetching;
-      first = false;
+      if (!isFirstLoad(queryClient)) await fetching;
       return null;
     };
 };

@@ -12,6 +12,8 @@ import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
 import { createRoutes } from "./routes.tsx";
 import { threeLists } from "./test/lists.ts";
+import { desktopQuery } from "./shell/use-media-query.ts";
+import { stubMatchMedia } from "./test/match-media.ts";
 import { smallCatalog } from "./test/catalog.ts";
 import { server } from "./test/server.ts";
 
@@ -137,5 +139,30 @@ describe("route loaders", () => {
     expect(await row(second.name)).toBeVisible();
     expect(router.state.navigation.state).toBe("idle");
     expect(document.querySelector("[aria-busy=true]")).toBeNull();
+  });
+
+  it("NFR-3.4: a move after a first load on a page with no loader waits too", async () => {
+    let release = () => {};
+    server.use(
+      http.get("/api/lists", async () => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return HttpResponse.json({ lists: threeLists });
+      }),
+    );
+    stubMatchMedia({ [desktopQuery]: true });
+    const router = start("/design");
+    const link = await screen.findByRole("link", { name: "Lists" });
+    fireEvent.click(link);
+
+    await waitFor(() => {
+      expect(link).toHaveAttribute("aria-busy", "true");
+    });
+    expect(router.state.location.pathname).toBe("/design");
+    expect(screen.queryByTestId("skeleton-card")).toBeNull();
+
+    release();
+    expect(await row(first.name)).toBeVisible();
   });
 });
