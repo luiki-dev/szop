@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils.ts";
 // (visual-design.md, sections 2 and 3). data-focused draws the focus ring
 // without focus, for the sample on /design.
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-control border border-transparent text-base font-semibold whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 data-focused:ring-3 data-focused:ring-ring data-focused:ring-offset-2 data-focused:ring-offset-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-control border border-transparent text-base font-semibold whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 data-focused:ring-3 data-focused:ring-ring data-focused:ring-offset-2 data-focused:ring-offset-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
@@ -57,17 +57,26 @@ function Button({
       {...props}
     >
       {busy && (
-        // A zero-size slot that cancels the gap: the spinner hangs before the
-        // label without adding width, so the button keeps its size. On a
-        // button narrower than the spinner it reaches into the padding.
-        <span data-slot="button-spinner" className="relative -mr-2 size-0">
+        // Two looks, told apart by the button's own w-full: an intrinsic-width
+        // button shows the spinner centered over its invisible label; a
+        // full-width one shows it before the label, in a zero-size slot that
+        // cancels the flex gap. Either way the width is unchanged.
+        <span
+          data-slot="button-spinner"
+          className="absolute inset-0 grid place-items-center [.w-full>&]:relative [.w-full>&]:-mr-2 [.w-full>&]:block [.w-full>&]:size-0"
+        >
           <LoaderCircle
             aria-hidden="true"
-            className="absolute top-1/2 right-2 -translate-y-1/2 motion-safe:animate-spin"
+            className="motion-safe:animate-spin [.w-full>span>&]:absolute [.w-full>span>&]:top-1/2 [.w-full>span>&]:right-2 [.w-full>span>&]:-translate-y-1/2"
           />
         </span>
       )}
-      {children}
+      <span
+        data-slot="button-label"
+        className={cn("contents", busy && "[button:not(.w-full)>&]:invisible")}
+      >
+        {children}
+      </span>
     </ButtonPrimitive>
   );
 }

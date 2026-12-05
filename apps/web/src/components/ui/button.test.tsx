@@ -67,16 +67,31 @@ describe("Button", () => {
     expect(button).toHaveFocus();
   });
 
-  it("a busy button's spinner takes no room, so its width is unchanged", () => {
-    render(<Button busy>Save</Button>);
+  it("a busy button's width is unchanged: the label stays, the spinner takes no room", () => {
+    render(
+      <>
+        <Button busy>Save</Button>
+        <Button busy className="w-full">
+          Wide
+        </Button>
+      </>,
+    );
 
-    // jsdom has no layout: the guarantee is a zero-size slot that cancels the
-    // flex gap, with the spinner positioned absolutely inside it.
-    const slot = screen
-      .getByRole("button", { name: "Save" })
-      .querySelector("[data-slot=button-spinner]");
-    expect(slot).toHaveClass("size-0", "-mr-2");
-    expect(slot?.querySelector("svg")).toHaveClass("absolute");
+    // jsdom has no layout, so the guarantee is the classes. Intrinsic width:
+    // the label is invisible but in the layout (and the name), the spinner
+    // absolute over it. Full width (w-full): the label stays visible and the
+    // spinner hangs before it in a zero-size slot.
+    const narrow = screen.getByRole("button", { name: "Save" });
+    expect(narrow.querySelector("[data-slot=button-label]")).toHaveClass(
+      "contents",
+      "[button:not(.w-full)>&]:invisible",
+    );
+    expect(narrow.querySelector("[data-slot=button-spinner]")).toHaveClass(
+      "absolute",
+      "inset-0",
+      "[.w-full>&]:size-0",
+    );
+    expect(screen.getByRole("button", { name: "Wide" })).toHaveClass("w-full");
   });
 
   it("a busy submit button does not submit its form", async () => {
