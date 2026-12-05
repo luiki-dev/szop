@@ -13,7 +13,7 @@ beforeEach(() => {
 describe("SentPage", () => {
   it("shows the saved address, the mailbox and the ways on", async () => {
     saveRegisteredAddress("ania@example.com");
-    renderApp("/register/sent");
+    await renderApp("/register/sent");
 
     expect(
       await screen.findByRole("heading", { name: "Check your inbox" }),
@@ -26,7 +26,7 @@ describe("SentPage", () => {
   });
 
   it("goes to /register with no saved address", async () => {
-    const router = renderApp("/register/sent");
+    const router = await renderApp("/register/sent");
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/register");
@@ -36,7 +36,7 @@ describe("SentPage", () => {
   it("Wrong address? Start again goes back to /register with the name filled in", async () => {
     saveRegisteredAddress("ania@example.com");
     const user = userEvent.setup();
-    const router = renderApp({
+    const router = await renderApp({
       pathname: "/register/sent",
       state: { name: "Ania" },
     });
@@ -59,7 +59,7 @@ describe("SentPage", () => {
       }),
     );
     const user = userEvent.setup();
-    renderApp("/register/sent");
+    await renderApp("/register/sent");
 
     await user.click(
       await screen.findByRole("button", { name: "Send the link again" }),
@@ -84,7 +84,7 @@ describe("SentPage", () => {
       ),
     );
     const user = userEvent.setup();
-    renderApp("/register/sent");
+    await renderApp("/register/sent");
 
     await user.click(
       await screen.findByRole("button", { name: "Send the link again" }),

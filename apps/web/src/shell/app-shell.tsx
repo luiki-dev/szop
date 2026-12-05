@@ -8,6 +8,7 @@ import {
 } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button.tsx";
+import { NavigationBar } from "@/components/ui/navigation-bar.tsx";
 import { cn } from "@/lib/utils.ts";
 import {
   Sheet,
@@ -155,6 +156,7 @@ export function AppShell() {
         )}
         <Outlet />
       </main>
+      <NavigationBar />
       {/* A new page starts at the top; Back and Forward restore the scroll. */}
       <ScrollRestoration />
       <Toasts />

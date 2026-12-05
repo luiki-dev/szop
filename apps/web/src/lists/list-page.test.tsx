@@ -11,7 +11,7 @@ import type { ListItem } from "@szop/shared";
 import { bananas, milk } from "../test/items.ts";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { coarseQuery } from "../shell/use-media-query.ts";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 import { ListPage } from "./list-page.tsx";
 import { server } from "../test/server.ts";
 import { checkboxSideKey, storeCheckboxSide } from "../shell/checkbox-side.ts";
@@ -25,13 +25,16 @@ const list = {
   items: [],
 };
 
-function setup(items: ListItem[] = []) {
+// `read` answers the list's GET; the route's loader sends it as the router
+// starts, so a test that changes the answer passes it here.
+function setup(items: ListItem[] = [], read?: Parameters<typeof http.get>[1]) {
   const patches: { name: string }[] = [];
   // The server keeps a rename, so a refetch after it answers the new name.
   let name = list.name;
   server.use(
-    http.get(`/api/lists/${id}`, () =>
-      HttpResponse.json({ ...list, name, items }),
+    http.get(
+      `/api/lists/${id}`,
+      read ?? (() => HttpResponse.json({ ...list, name, items })),
     ),
     http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
     http.patch(`/api/lists/${id}`, async ({ request }) => {
@@ -41,10 +44,10 @@ function setup(items: ListItem[] = []) {
       return HttpResponse.json({ ...list, name });
     }),
   );
-  const router = createMemoryRouter(routes, {
+  const queryClient = new QueryClient();
+  const router = createMemoryRouter(createRoutes(queryClient), {
     initialEntries: [`/lists/${id}`],
   });
-  const queryClient = new QueryClient();
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
@@ -212,11 +215,12 @@ describe("ListPage", () => {
         ),
       ),
     );
-    const router = createMemoryRouter(routes, {
+    const client = new QueryClient();
+    const router = createMemoryRouter(createRoutes(client), {
       initialEntries: [`/lists/${id}`],
     });
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
@@ -232,11 +236,12 @@ describe("ListPage", () => {
 
   it("APP-5.2: an address that is not a list ID shows the same page and sends no request", async () => {
     // No handler for /api/lists/not-a-uuid: MSW fails a request nobody handles.
-    const router = createMemoryRouter(routes, {
+    const client = new QueryClient();
+    const router = createMemoryRouter(createRoutes(client), {
       initialEntries: ["/lists/not-a-uuid"],
     });
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
@@ -258,11 +263,12 @@ describe("ListPage", () => {
         ),
       ),
     );
-    const router = createMemoryRouter(routes, {
+    const client = new QueryClient();
+    const router = createMemoryRouter(createRoutes(client), {
       initialEntries: [`/lists/${id}`],
     });
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
@@ -426,11 +432,12 @@ describe("ListPage", () => {
 
   it("asks again when Try again is pressed after a failed load", async () => {
     const user = userEvent.setup();
-    let calls = 0;
+    // The route's loader and the page each ask once, so the failure lasts
+    // until Try again, not for the first request only.
+    let failing = true;
     server.use(
       http.get(`/api/lists/${id}`, () => {
-        calls += 1;
-        return calls === 1
+        return failing
           ? HttpResponse.json(
               { error: { code: "internal_error", message: "Boom" } },
               { status: 500 },
@@ -438,16 +445,19 @@ describe("ListPage", () => {
           : HttpResponse.json(list);
       }),
     );
-    const router = createMemoryRouter(routes, {
+    const client = new QueryClient();
+    const router = createMemoryRouter(createRoutes(client), {
       initialEntries: [`/lists/${id}`],
     });
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
 
-    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    failing = false;
+    await user.click(retry);
 
     expect(await field()).toHaveValue("Weekly shop");
   });
@@ -486,8 +496,9 @@ describe("ListPage", () => {
     expect(deleted).toBe(1);
     // The list's page was replaced, so Back does not return to it.
     expect(router.state.historyAction).toBe("REPLACE");
-    // No refetch of the deleted list after the DELETE.
-    expect(seen).toEqual(["GET", "DELETE"]);
+    // No refetch of the deleted list after the DELETE (the GETs before it are
+    // the route's loader and the page's own).
+    expect(seen.slice(seen.indexOf("DELETE"))).toEqual(["DELETE"]);
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Lists" })).toHaveFocus();
     });
@@ -516,12 +527,12 @@ describe("ListPage", () => {
     server.use(
       http.get(`/api/lists/${id}`, () => new Promise(() => undefined)),
     );
-    await router.navigate(`/lists/${id}`);
+    void router.navigate(`/lists/${id}`);
 
-    // With no cached list the page shows its loading heading, not the name.
-    expect(
-      await screen.findByRole("heading", { name: "List" }),
-    ).toBeInTheDocument();
+    // The move waits for the list: Lists stays on screen meanwhile (NFR-3.4),
+    // and nothing shows the old name.
+    expect(await screen.findByText("Create your first list")).toBeVisible();
+    expect(router.state.navigation.state).not.toBe("idle");
     expect(screen.queryByDisplayValue("Weekly shop")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Weekly shop" }),
@@ -748,9 +759,10 @@ describe("ListPage", () => {
 
     it("NET-1.4: a list read with no answer shows its error card", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
-      setup();
-      server.use(http.get(`/api/lists/${id}`, () => delay("infinite")));
+      setup([], () => delay("infinite"));
 
+      // The loader's request times out first; the page asks once more.
+      await vi.advanceTimersByTimeAsync(10_000);
       await vi.advanceTimersByTimeAsync(10_000);
 
       expect(
@@ -823,7 +835,8 @@ describe("ListPage", () => {
 
     it("NET-1.8: while a rename is saved, the screen cannot be left", async () => {
       const user = userEvent.setup();
-      const router = createMemoryRouter(routes, {
+      const client = new QueryClient();
+      const router = createMemoryRouter(createRoutes(client), {
         initialEntries: ["/", `/lists/${id}`],
         initialIndex: 1,
       });
@@ -836,7 +849,7 @@ describe("ListPage", () => {
       );
       const { answer } = held();
       render(
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={client}>
           <RouterProvider router={router} />
         </QueryClientProvider>,
       );

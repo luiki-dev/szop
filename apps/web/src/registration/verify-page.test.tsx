@@ -7,7 +7,7 @@ import { renderToString } from "react-dom/server";
 import { createMemoryRouter, MemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { beforeEach, describe, expect, it } from "vitest";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 import { renderApp } from "../test/render-app.tsx";
 import { server } from "../test/server.ts";
 import { VerifyPage } from "./verify-page.tsx";
@@ -49,7 +49,7 @@ describe("VerifyPage", () => {
   it("NFR-4.8: the token leaves the address before the call", async () => {
     const seen = stubVerify(() => HttpResponse.json({ verified: true }));
     window.history.replaceState(null, "", "/verify?token=abc");
-    renderApp("/verify?token=abc");
+    await renderApp("/verify?token=abc");
 
     await waitFor(() => {
       expect(seen.urls).toHaveLength(1);
@@ -65,11 +65,12 @@ describe("VerifyPage", () => {
         HttpResponse.json({ lists: [], hasWorkspace: false }),
       ),
     );
+    const strictClient = new QueryClient();
     render(
       <StrictMode>
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={strictClient}>
           <RouterProvider
-            router={createMemoryRouter(routes, {
+            router={createMemoryRouter(createRoutes(strictClient), {
               initialEntries: ["/verify?token=abc"],
             })}
           />
@@ -96,7 +97,7 @@ describe("VerifyPage", () => {
 
   it("shows the hourglass while the call runs", async () => {
     stubVerify(() => new Promise<Response>(() => undefined));
-    renderApp("/verify?token=abc");
+    await renderApp("/verify?token=abc");
 
     expect(await screen.findByText("Confirming your address…")).toBeVisible();
     expect(screen.getByRole("presentation")).toHaveAttribute("alt", "");
@@ -110,7 +111,7 @@ describe("VerifyPage", () => {
         HttpResponse.json({ lists: [], hasWorkspace: true }),
       ),
     );
-    const router = renderApp("/verify?token=abc");
+    const router = await renderApp("/verify?token=abc");
 
     expect(
       await screen.findByText("Welcome! Your lists are in your account now."),
@@ -126,7 +127,7 @@ describe("VerifyPage", () => {
         HttpResponse.json({ lists: [], hasWorkspace: false }),
       ),
     );
-    renderApp("/verify?token=abc");
+    await renderApp("/verify?token=abc");
 
     expect(await screen.findByText("Welcome!")).toBeVisible();
   });
@@ -145,7 +146,7 @@ describe("VerifyPage", () => {
     "ACC-3.9: %s shows Link not valid and signs in no guest",
     async (_, answer) => {
       const seen = stubVerify(answer);
-      renderApp("/verify?token=abc");
+      await renderApp("/verify?token=abc");
 
       expect(await screen.findByText("Link not valid")).toBeVisible();
       expect(
@@ -163,7 +164,7 @@ describe("VerifyPage", () => {
   it("Cancel after Send a new link skips /verify and lands on Lists", async () => {
     stubVerify(() => HttpResponse.json({ verified: true }));
     const user = userEvent.setup();
-    const router = renderApp("/");
+    const router = await renderApp("/");
     await router.navigate("/verify");
 
     await user.click(
@@ -176,7 +177,7 @@ describe("VerifyPage", () => {
 
   it("with no token, or after a reload without it, shows Link not valid with no call", async () => {
     const seen = stubVerify(() => HttpResponse.json({ verified: true }));
-    renderApp("/verify");
+    await renderApp("/verify");
 
     expect(await screen.findByText("Link not valid")).toBeVisible();
     expect(seen.urls).toEqual([]);
@@ -192,7 +193,7 @@ describe("VerifyPage", () => {
       "%s shows the hourglass state, focused, and signs in no guest",
       async (_, answer) => {
         const seen = stubVerify(answer);
-        renderApp("/verify?token=abc");
+        await renderApp("/verify?token=abc");
 
         const heading = await screen.findByRole("heading", {
           name: "Your address isn't confirmed yet.",
@@ -230,7 +231,7 @@ describe("VerifyPage", () => {
           HttpResponse.json({ lists: [], hasWorkspace: false }),
         ),
       );
-      const router = renderApp("/verify?token=abc");
+      const router = await renderApp("/verify?token=abc");
 
       await userEvent.click(
         await screen.findByRole("button", { name: "Try again" }),
@@ -256,7 +257,7 @@ describe("VerifyPage", () => {
           };
         });
       });
-      renderApp("/verify?token=abc");
+      await renderApp("/verify?token=abc");
 
       await userEvent.click(
         await screen.findByRole("button", { name: "Try again" }),

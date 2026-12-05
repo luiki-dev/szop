@@ -1,0 +1,141 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { delay, http, HttpResponse } from "msw";
+import { createMemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
+import { describe, expect, it } from "vitest";
+import { createRoutes } from "./routes.tsx";
+import { threeLists } from "./test/lists.ts";
+import { smallCatalog } from "./test/catalog.ts";
+import { server } from "./test/server.ts";
+
+const first = threeLists[0] as (typeof threeLists)[number];
+const second = threeLists[1] as (typeof threeLists)[number];
+const detail = (id: string, name: string) => ({
+  id,
+  name,
+  sortByCategory: true,
+  createdAt: "2026-10-30T12:00:00.000Z",
+  items: [],
+});
+
+function start(path = "/") {
+  const client = new QueryClient();
+  const router = createMemoryRouter(createRoutes(client), {
+    initialEntries: [path],
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+const row = (name: string) => screen.findByRole("link", { name });
+
+describe("route loaders", () => {
+  it("NFR-3.4: a move keeps the old page until the next one's data is in", async () => {
+    let release = () => {};
+    server.use(
+      http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
+      http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
+      http.get(`/api/lists/${first.id}`, async () => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return HttpResponse.json(detail(first.id, first.name));
+      }),
+    );
+    start();
+    const link = await row(first.name);
+    fireEvent.click(link);
+
+    await waitFor(() => {
+      expect(link).toHaveAttribute("aria-busy", "true");
+    });
+    expect(screen.getByRole("heading", { name: "Lists" })).toBeVisible();
+
+    release();
+    expect(
+      await screen.findByRole("textbox", { name: "List name" }),
+    ).toHaveValue(first.name);
+  });
+
+  it("NFR-3.4: a failed loader request still opens the page with its load error", async () => {
+    server.use(
+      http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
+      http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
+      http.get(`/api/lists/${first.id}`, () =>
+        HttpResponse.json(
+          { error: { code: "internal_error", message: "Boom" } },
+          { status: 500 },
+        ),
+      ),
+    );
+    start();
+    fireEvent.click(await row(first.name));
+
+    expect(
+      await screen.findByText("The list could not be loaded."),
+    ).toBeVisible();
+    expect(document.querySelector("[aria-busy=true]")).toBeNull();
+  });
+
+  it("NFR-3.4: the second of two moves wins", async () => {
+    server.use(
+      http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
+      http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
+      http.get(`/api/lists/${first.id}`, async () => {
+        await delay(200);
+        return HttpResponse.json(detail(first.id, first.name));
+      }),
+      http.get(`/api/lists/${second.id}`, () =>
+        HttpResponse.json(detail(second.id, second.name)),
+      ),
+    );
+    const router = start();
+    fireEvent.click(await row(first.name));
+    fireEvent.click(await row(second.name));
+
+    expect(
+      await screen.findByRole("textbox", { name: "List name" }),
+    ).toHaveValue(second.name);
+    await act(() => delay(300));
+    expect(router.state.location.pathname).toBe(`/lists/${second.id}`);
+    expect(screen.getByRole("textbox", { name: "List name" })).toHaveValue(
+      second.name,
+    );
+  });
+
+  it("NFR-3.4: Back to a page in the cache draws at once", async () => {
+    server.use(
+      http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
+      http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
+      http.get(`/api/lists/${first.id}`, () =>
+        HttpResponse.json(detail(first.id, first.name)),
+      ),
+    );
+    const router = start();
+    fireEvent.click(await row(first.name));
+    await screen.findByRole("textbox", { name: "List name" });
+    server.use(
+      http.get("/api/lists", async () => {
+        await delay("infinite");
+        return HttpResponse.json({ lists: threeLists });
+      }),
+    );
+
+    await act(() => router.navigate(-1));
+
+    expect(await row(second.name)).toBeVisible();
+    expect(router.state.navigation.state).toBe("idle");
+    expect(document.querySelector("[aria-busy=true]")).toBeNull();
+  });
+});

@@ -3,15 +3,18 @@ import { render, screen } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 import { colorRoles } from "./roles.ts";
 
 // The real route table, inside the shell, on a phone (setup.ts), so the menu
 // and its API status are not rendered and /design makes no request.
 function renderDesign() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/design"] });
+  const client = new QueryClient();
+  const router = createMemoryRouter(createRoutes(client), {
+    initialEntries: ["/design"],
+  });
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );

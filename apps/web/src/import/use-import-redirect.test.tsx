@@ -6,7 +6,7 @@ import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
 import type { ImportSummary } from "@szop/shared";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 import { server } from "../test/server.ts";
 
 const summary = {
@@ -52,8 +52,10 @@ function setup(
         : new HttpResponse(null, { status: 204 });
     }),
   );
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
   const queryClient = new QueryClient();
+  const router = createMemoryRouter(createRoutes(queryClient), {
+    initialEntries: [path],
+  });
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />

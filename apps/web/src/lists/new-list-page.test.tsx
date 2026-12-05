@@ -11,7 +11,7 @@ import { http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 import { desktopQuery } from "../shell/use-media-query.ts";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { threeLists } from "../test/lists.ts";
@@ -51,11 +51,11 @@ function setup(cachedLists: typeof threeLists = []) {
       }),
     ),
   );
-  const router = createMemoryRouter(routes, {
+  const queryClient = new QueryClient();
+  const router = createMemoryRouter(createRoutes(queryClient), {
     initialEntries: ["/", "/lists/new"],
     initialIndex: 1,
   });
-  const queryClient = new QueryClient();
   if (cachedLists.length > 0) queryClient.setQueryData(["lists"], cachedLists);
   render(
     <QueryClientProvider client={queryClient}>

@@ -1,22 +1,28 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { expect } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 
 // The real route table; a phone unless a test says otherwise (setup.ts).
-export function renderApp(
+export async function renderApp(
   path: string | { pathname: string; state: unknown },
   before: string[] = [],
 ) {
-  const router = createMemoryRouter(routes, {
+  const client = new QueryClient();
+  const router = createMemoryRouter(createRoutes(client), {
     initialEntries: [...before, path],
     initialIndex: before.length,
   });
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  // The loaders run before the first paint.
+  await waitFor(() => {
+    expect(screen.getByRole("main")).toBeInTheDocument();
+  });
   return router;
 }

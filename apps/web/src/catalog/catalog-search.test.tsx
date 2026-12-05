@@ -5,7 +5,7 @@ import { http, HttpResponse, type JsonBodyType } from "msw";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 import { smallCatalog } from "../test/catalog.ts";
 import { server } from "../test/server.ts";
 
@@ -14,9 +14,12 @@ async function renderCatalog(
   first = "Bakery",
 ) {
   server.use(http.get("/api/catalog", () => HttpResponse.json(body)));
-  const router = createMemoryRouter(routes, { initialEntries: ["/catalog"] });
+  const client = new QueryClient();
+  const router = createMemoryRouter(createRoutes(client), {
+    initialEntries: ["/catalog"],
+  });
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );

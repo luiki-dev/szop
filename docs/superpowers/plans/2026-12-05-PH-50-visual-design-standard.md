@@ -92,14 +92,14 @@ Follows `g1-loading.png` (P3) and `g9-details.png` (hover tokens, radii).
 - Produces: `NavigationBar()`, rendered once in `AppShell`: a thin bar at the top of the content column, shown when `useNavigation().state !== "idle"` for 300 ms, gone when it returns to idle; `aria-hidden="true"`.
 - Produces: `usePendingTo(to: string): boolean`: true while `useNavigation().location?.pathname` equals `to`. `ListRow` and the menu's links pass it to their busy state (P3; a row: highlighted, the spinner in place of its arrow).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `routes.test.tsx`: `"NFR-3.4: a move keeps the old page until the next one's data is in"` (a deferred `getList`; after clicking a row, Lists is still on screen and the row is `aria-busy`; after resolving, the list shows); `"NFR-3.4: a failed loader request still opens the page with its load error"` (500 → the list's error card, no busy row); `"NFR-3.4: the second of two moves wins"`; `"Back to a page in the cache draws at once"` (no busy state, no bar).
   - `shell.test.tsx`, with fake timers: `"NFR-3.4: the bar shows only after 300 ms of a pending move"` (absent at 299, present at 300, absent once idle).
   - `loading.spec.ts`, `"NFR-3.4: a move from Lists to a list keeps Lists on screen"`: `page.route` holds `GET /api/lists/*` for 1 s; the row is `aria-busy`, the bar appears, no skeleton shows, then the list.
-- [ ] **Step 2: Run** `pnpm test routes shell` → FAIL.
-- [ ] **Step 3: Implement** `createRoutes`, the loaders, route `lazy`, `NavigationBar`, `usePendingTo` and the busy row and links; check how the session gate (`useSession`, `useImportRedirect`) sits with the loaders (spec, finding 20).
-- [ ] **Step 4: Run** `pnpm check` and `loading.spec.ts`, `lists.spec.ts`, `items.spec.ts`, `catalog.spec.ts` → PASS.
-- [ ] **Step 5: Docs, then commit:** `feat(web): load route data before the move`. 🛑 Stop: moves on a slowed network (DevTools).
+- [x] **Step 2: Run** `pnpm test routes shell` → FAIL.
+- [x] **Step 3: Implement** `createRoutes`, the loaders, route `lazy`, `NavigationBar`, `usePendingTo` and the busy row and links; check how the session gate (`useSession`, `useImportRedirect`) sits with the loaders (spec, finding 20).
+- [x] **Step 4: Run** `pnpm check` and `loading.spec.ts`, `lists.spec.ts`, `items.spec.ts`, `catalog.spec.ts` → PASS.
+- [x] **Step 5: Docs, then commit:** `feat(web): load route data before the move`. 🛑 Stop: moves on a slowed network (DevTools).
 
 ### Task 3: First loads and the moves after a change
 

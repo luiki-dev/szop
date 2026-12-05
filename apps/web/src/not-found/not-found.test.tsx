@@ -3,15 +3,16 @@ import { render, screen } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 
 describe("the not-found page", () => {
   it("APP-5.1: a path that is not a page shows it inside the shell, with a way back", async () => {
-    const router = createMemoryRouter(routes, {
+    const client = new QueryClient();
+    const router = createMemoryRouter(createRoutes(client), {
       initialEntries: ["/no/such/page"],
     });
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );

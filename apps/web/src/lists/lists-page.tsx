@@ -1,4 +1,4 @@
-import { Plus, X } from "lucide-react";
+import { LoaderCircle, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { List } from "@szop/shared";
@@ -12,6 +12,7 @@ import {
 } from "../shell/use-media-query.ts";
 import { BottomBar } from "./list-screen.tsx";
 import { DeleteListsDialog } from "./delete-lists-dialog.tsx";
+import { usePendingTo } from "../shell/use-pending-to.ts";
 import { useLists } from "./use-lists.ts";
 import { useLongPress } from "./use-long-press.ts";
 
@@ -78,6 +79,7 @@ function ListRow({
   onToggle: () => void;
 }) {
   const press = useLongPress(onLongPress, { disabled: selecting });
+  const busy = usePendingTo(`/lists/${list.id}`);
   const row =
     // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
     "flex min-h-12 min-w-0 items-center rounded-surface bg-card px-4 font-semibold text-card-foreground outline-none";
@@ -111,8 +113,10 @@ function ListRow({
       ) : (
         <Link
           to={`/lists/${list.id}`}
+          aria-busy={busy || undefined}
           className={cn(
             row,
+            busy && "justify-between bg-hover",
             // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
             "focus-visible:ring-3 focus-visible:ring-ring",
             // No text selection or callout menu on a long press.
@@ -121,6 +125,12 @@ function ListRow({
           )}
         >
           <span className="truncate">{list.name}</span>
+          {busy && (
+            <LoaderCircle
+              aria-hidden="true"
+              className="size-5 shrink-0 text-primary motion-safe:animate-spin"
+            />
+          )}
         </Link>
       )}
     </li>

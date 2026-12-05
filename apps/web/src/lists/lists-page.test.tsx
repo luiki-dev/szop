@@ -16,21 +16,25 @@ import { coarseQuery, desktopQuery } from "../shell/use-media-query.ts";
 import { threeLists } from "../test/lists.ts";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { server } from "../test/server.ts";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 import { isSelecting } from "./lists-page.tsx";
 
 // The real route table; a phone unless a test says otherwise (setup.ts).
-function renderApp(path = "/", before: string[] = []) {
-  const router = createMemoryRouter(routes, {
+async function renderApp(path = "/", before: string[] = []) {
+  const client = new QueryClient();
+  const router = createMemoryRouter(createRoutes(client), {
     initialEntries: [...before, path],
     initialIndex: before.length,
   });
-  const client = new QueryClient();
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  // The loaders run before the first paint.
+  await waitFor(() => {
+    expect(screen.getByRole("main")).toBeInTheDocument();
+  });
   return { router, client };
 }
 
@@ -41,7 +45,7 @@ function serveLists(lists = threeLists) {
 describe("ListsPage", () => {
   it("LST-2.3, APP-4.2: invites to create the first list when there are none", async () => {
     serveLists([]);
-    renderApp();
+    await renderApp();
 
     expect(await screen.findByText("Create your first list")).toBeVisible();
     // The raccoon is decorative: alt="" gives it the role "presentation".
@@ -54,7 +58,7 @@ describe("ListsPage", () => {
 
   it("LST-2.1, APP-1.5: lists the server's lists in its order, each a link", async () => {
     serveLists();
-    renderApp();
+    await renderApp();
 
     const main = screen.getByRole("main");
     await within(main).findByRole("link", { name: "Party" });
@@ -84,7 +88,7 @@ describe("ListsPage", () => {
         return HttpResponse.json({ lists: threeLists });
       }),
     );
-    renderApp();
+    await renderApp();
 
     expect(screen.getAllByTestId("skeleton-card").length).toBeGreaterThan(0);
 
@@ -94,11 +98,12 @@ describe("ListsPage", () => {
   });
 
   it("APP-4.3: says the lists could not be loaded and offers Try again", async () => {
-    let answers = 0;
+    // The route's loader and the page each ask once, so the failure lasts
+    // until Try again, not for the first request only.
+    let failing = true;
     server.use(
       http.get("/api/lists", () => {
-        answers += 1;
-        return answers === 1
+        return failing
           ? HttpResponse.json(
               { error: { code: "internal_error", message: "Boom" } },
               { status: 500 },
@@ -106,11 +111,12 @@ describe("ListsPage", () => {
           : HttpResponse.json({ lists: threeLists });
       }),
     );
-    renderApp();
+    await renderApp();
 
     expect(
       await screen.findByText("The lists could not be loaded."),
     ).toBeVisible();
+    failing = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByRole("link", { name: "Party" })).toBeVisible();
@@ -121,7 +127,7 @@ describe("ListsPage", () => {
 
   it("LST-1.4, APP-1.8: on a phone the one New list link sits in the sticky bar", async () => {
     serveLists();
-    renderApp();
+    await renderApp();
 
     const link = await screen.findByRole("link", { name: "New list" });
     expect(screen.getAllByRole("link", { name: "New list" })).toHaveLength(1);
@@ -137,7 +143,7 @@ describe("ListsPage", () => {
         ),
       ),
     );
-    renderApp();
+    await renderApp();
 
     await screen.findByText("The lists could not be loaded.");
     const link = screen.getByRole("link", { name: "New list" });
@@ -147,7 +153,7 @@ describe("ListsPage", () => {
   it("LST-1.4, APP-1.8: on a desktop the one New list link sits in the header beside the h1", async () => {
     stubMatchMedia({ [desktopQuery]: true });
     serveLists();
-    renderApp();
+    await renderApp();
 
     await screen.findByRole("link", { name: "Party" });
     const links = screen.getAllByRole("link", { name: "New list" });
@@ -171,7 +177,7 @@ describe("ListsPage", () => {
 
   it("LST-1.7: Esc on the lists page, not selecting, goes nowhere", async () => {
     serveLists();
-    const { router } = renderApp("/", ["/other"]);
+    const { router } = await renderApp("/", ["/other"]);
     await screen.findByRole("link", { name: "Party" });
 
     fireEvent.keyDown(document, { key: "Escape" });
@@ -188,7 +194,7 @@ describe("ListsPage", () => {
 
     it("LST-1.6: Select shows a bar with a count and a checkbox on every list", async () => {
       serveLists();
-      renderApp();
+      await renderApp();
       await select();
 
       expect(screen.getAllByRole("checkbox")).toHaveLength(3);
@@ -213,7 +219,7 @@ describe("ListsPage", () => {
       async (desktop) => {
         stubMatchMedia({ [desktopQuery]: desktop });
         serveLists();
-        renderApp();
+        await renderApp();
         const selectButton = await screen.findByRole("button", {
           name: "Select",
         });
@@ -253,7 +259,7 @@ describe("ListsPage", () => {
 
     it("LST-1.6: Select is not shown with no lists", async () => {
       serveLists([]);
-      renderApp();
+      await renderApp();
       await screen.findByText("Create your first list");
       expect(screen.queryByRole("button", { name: "Select" })).toBeNull();
     });
@@ -261,7 +267,7 @@ describe("ListsPage", () => {
     it("LST-1.6: Space toggles the focused checkbox", async () => {
       const user = userEvent.setup();
       serveLists();
-      renderApp();
+      await renderApp();
       await select();
 
       row("Party").focus();
@@ -271,7 +277,7 @@ describe("ListsPage", () => {
 
     it("LST-1.7: Select all selects every list and becomes Deselect all", async () => {
       serveLists();
-      renderApp();
+      await renderApp();
       await select();
 
       fireEvent.click(screen.getByRole("button", { name: "Select all" }));
@@ -283,7 +289,7 @@ describe("ListsPage", () => {
 
     it("LST-1.7: the count is announced politely", async () => {
       serveLists();
-      renderApp();
+      await renderApp();
       await select();
       expect(screen.getByText("0 selected")).toHaveAttribute(
         "aria-live",
@@ -293,7 +299,7 @@ describe("ListsPage", () => {
 
     it("LST-1.7: the cancel button, Esc and Back stop selecting and keep /", async () => {
       serveLists();
-      const { router } = renderApp();
+      const { router } = await renderApp();
       await select();
       fireEvent.click(row("Party"));
 
@@ -318,7 +324,7 @@ describe("ListsPage", () => {
 
     it("LST-1.7: a repeated Esc and two quick taps on cancel go back only once", async () => {
       serveLists();
-      const { router } = renderApp();
+      const { router } = await renderApp();
       await screen.findByRole("link", { name: "Party" });
       const before = window.history.length;
       await select();
@@ -334,7 +340,7 @@ describe("ListsPage", () => {
 
     it("LST-1.7: two Esc and taps in one go leave the page only once", async () => {
       serveLists();
-      const { router } = renderApp("/", ["/other"]);
+      const { router } = await renderApp("/", ["/other"]);
       await select();
       const cancel = screen.getByRole("button", { name: "Cancel selection" });
 
@@ -350,7 +356,7 @@ describe("ListsPage", () => {
 
     it("LST-1.7: after selecting stops, Esc does nothing", async () => {
       serveLists();
-      const { router } = renderApp("/", ["/other"]);
+      const { router } = await renderApp("/", ["/other"]);
       await select();
       fireEvent.click(screen.getByRole("button", { name: "Cancel selection" }));
       await screen.findByRole("link", { name: "Party" });
@@ -362,7 +368,7 @@ describe("ListsPage", () => {
 
     it("LST-1.7: Esc in the delete dialog closes the dialog and keeps selecting", async () => {
       serveLists();
-      const { router } = renderApp("/", ["/other"]);
+      const { router } = await renderApp("/", ["/other"]);
       await select();
       fireEvent.click(row("Party"));
       fireEvent.click(screen.getByRole("button", { name: "Delete" }));
@@ -379,7 +385,7 @@ describe("ListsPage", () => {
 
     it("LST-1.7: stopping leaves the history as it was before the mode started", async () => {
       serveLists();
-      const { router } = renderApp();
+      const { router } = await renderApp();
       await screen.findByRole("link", { name: "Party" });
       const before = window.history.length;
       await select();
@@ -406,7 +412,7 @@ describe("ListsPage", () => {
           return new HttpResponse(null, { status: 204 });
         }),
       );
-      const { router } = renderApp();
+      const { router } = await renderApp();
       await select();
       fireEvent.click(row("Party"));
       fireEvent.click(row("Hardware store"));
@@ -444,7 +450,7 @@ describe("ListsPage", () => {
             return new HttpResponse(null, { status: 204 });
           }),
         );
-        const { router } = renderApp();
+        const { router } = await renderApp();
         await select();
         fireEvent.click(row("Party"));
         fireEvent.click(row("Hardware store"));
@@ -480,7 +486,7 @@ describe("ListsPage", () => {
             () => new HttpResponse(null, { status: 204 }),
           ),
         );
-        renderApp();
+        await renderApp();
         await select();
         fireEvent.click(row("Party"));
         fireEvent.click(row("Hardware store"));
@@ -506,7 +512,7 @@ describe("ListsPage", () => {
           return HttpResponse.error();
         }),
       );
-      renderApp();
+      await renderApp();
       await select();
       fireEvent.click(row("Party"));
       fireEvent.click(row("Hardware store"));
@@ -550,10 +556,11 @@ describe("ListsPage", () => {
         release = resolve;
       });
       let reads = 0;
+      let holding = false;
       server.use(
         http.get("/api/lists", async () => {
           reads += 1;
-          if (reads > 1) await gate;
+          if (holding) await gate;
           return HttpResponse.json({ lists: threeLists });
         }),
         http.get("/api/auth/get-session", () =>
@@ -564,17 +571,20 @@ describe("ListsPage", () => {
           () => new HttpResponse(null, { status: 204 }),
         ),
       );
-      renderApp();
+      await renderApp();
       await select();
       fireEvent.click(row("Party"));
       fireEvent.click(row("Hardware store"));
       fireEvent.click(screen.getByRole("button", { name: "Delete" }));
       const dialog = await screen.findByRole("alertdialog");
+      // The route's loader and the page may both have read the lists by now.
+      const before = reads;
+      holding = true;
       fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
       await waitFor(() => {
         expect(screen.queryByRole("alertdialog")).toBeNull();
-        expect(reads).toBe(2);
+        expect(reads).toBe(before + 1);
         // Leaving Select goes through the history, which settles a tick later.
         expect(screen.queryByRole("checkbox")).toBeNull();
       });
@@ -588,7 +598,7 @@ describe("ListsPage", () => {
 
     it("LST-1.8: one selected list is named in the dialog", async () => {
       serveLists();
-      renderApp();
+      await renderApp();
       await select();
       fireEvent.click(row("Party"));
       fireEvent.click(screen.getByRole("button", { name: "Delete" }));
@@ -601,7 +611,7 @@ describe("ListsPage", () => {
 
     it("LST-1.7: a selected list missing from a refetched query is not counted", async () => {
       serveLists();
-      const { client } = renderApp();
+      const { client } = await renderApp();
       await select();
       fireEvent.click(row("Party"));
       fireEvent.click(row("Weekend groceries"));
@@ -640,7 +650,7 @@ describe("ListsPage", () => {
       it("LST-1.6: a long press selects the list, and the click after it neither deselects nor opens it", async () => {
         stubMatchMedia({ [coarseQuery]: true });
         serveLists();
-        const { router } = renderApp();
+        const { router } = await renderApp();
         await screen.findByRole("link", { name: "Party" });
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         try {
@@ -671,7 +681,7 @@ describe("ListsPage", () => {
       it("LST-1.6: while selecting, a 600 ms hold on a row then the click still toggles it", async () => {
         stubMatchMedia({ [coarseQuery]: true });
         serveLists();
-        renderApp();
+        await renderApp();
         await select();
         const checkbox = row("Party");
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -692,7 +702,7 @@ describe("ListsPage", () => {
       it("LST-1.6: while selecting, a hold on a row adds no history entry", async () => {
         stubMatchMedia({ [coarseQuery]: true });
         serveLists();
-        renderApp();
+        await renderApp();
         await select();
         const checkbox = row("Party");
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -719,7 +729,7 @@ describe("ListsPage", () => {
       it("LST-1.6: a second list tapped after a long press keeps selecting", async () => {
         stubMatchMedia({ [coarseQuery]: true });
         serveLists();
-        renderApp();
+        await renderApp();
         await screen.findByRole("link", { name: "Party" });
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         try {
@@ -739,7 +749,7 @@ describe("ListsPage", () => {
       it("LST-1.6: the long-press flag does not outlive the selecting it started", async () => {
         stubMatchMedia({ [coarseQuery]: true });
         serveLists();
-        renderApp();
+        await renderApp();
         await screen.findByRole("link", { name: "Party" });
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         try {
@@ -765,7 +775,7 @@ describe("ListsPage", () => {
       it("LST-1.6: a finger that moves during the press starts nothing", async () => {
         stubMatchMedia({ [coarseQuery]: true });
         serveLists();
-        renderApp();
+        await renderApp();
         const link = await screen.findByRole("link", { name: "Party" });
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         try {
@@ -783,7 +793,7 @@ describe("ListsPage", () => {
       it("LST-1.6: selecting started by Select stays at zero", async () => {
         stubMatchMedia({ [coarseQuery]: true });
         serveLists();
-        renderApp();
+        await renderApp();
         await select();
         fireEvent.click(row("Party"));
         fireEvent.click(row("Party"));
@@ -793,7 +803,7 @@ describe("ListsPage", () => {
 
     it("LST-1.6: on a pointer that is not coarse a long press does nothing", async () => {
       serveLists();
-      renderApp();
+      await renderApp();
       const link = await screen.findByRole("link", { name: "Party" });
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       try {

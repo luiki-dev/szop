@@ -13,7 +13,7 @@ beforeEach(() => {
 describe("ResendPage", () => {
   it("asks for an address, refuses an invalid one without a call", async () => {
     const user = userEvent.setup();
-    const router = renderApp("/register/resend");
+    const router = await renderApp("/register/resend");
 
     await user.click(await screen.findByRole("button", { name: "Send link" }));
 
@@ -31,7 +31,7 @@ describe("ResendPage", () => {
       }),
     );
     const user = userEvent.setup();
-    const router = renderApp("/register/resend");
+    const router = await renderApp("/register/resend");
 
     await user.type(await screen.findByLabelText("Email"), "ania@example.com");
     await user.click(screen.getByRole("button", { name: "Send link" }));
@@ -53,7 +53,7 @@ describe("ResendPage", () => {
       ),
     );
     const user = userEvent.setup();
-    const router = renderApp("/register/resend");
+    const router = await renderApp("/register/resend");
 
     await user.type(await screen.findByLabelText("Email"), "ania@example.com");
     await user.click(screen.getByRole("button", { name: "Send link" }));
@@ -65,14 +65,14 @@ describe("ResendPage", () => {
 
   it("Cancel goes to the page before the journey, or to Lists", async () => {
     const user = userEvent.setup();
-    const router = renderApp("/register/resend");
+    const router = await renderApp("/register/resend");
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(router.state.location.pathname).toBe("/");
   });
 
   it("Cancel returns to the recorded origin", async () => {
     const user = userEvent.setup();
-    const router = renderApp("/catalog");
+    const router = await renderApp("/catalog");
     await screen.findByRole("heading", { name: "Catalog" });
     await router.navigate("/register/resend");
 

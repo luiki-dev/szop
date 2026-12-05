@@ -44,7 +44,7 @@ async function fill(user: ReturnType<typeof userEvent.setup>) {
 
 describe("RegisterPage", () => {
   it("shows the four fields, each password with Show", async () => {
-    renderApp("/register");
+    await renderApp("/register");
 
     expect(
       await screen.findByRole("heading", { name: "Create account" }),
@@ -72,7 +72,7 @@ describe("RegisterPage", () => {
 
   it("ACC-2.1: shows an error on leaving a field, and all of them on submit", async () => {
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
 
     await user.type(await screen.findByLabelText("Email"), "ania");
     await user.tab();
@@ -92,7 +92,7 @@ describe("RegisterPage", () => {
   it("ACC-2.2: counts the password as the server does, an emoji as 2", async () => {
     const bodies = captureSignUp();
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
     const emoji = "😀".repeat(7); // 14 code units
     await user.type(await screen.findByLabelText("Your name"), "Ania");
     await user.type(screen.getByLabelText("Email"), "ania@example.com");
@@ -107,7 +107,7 @@ describe("RegisterPage", () => {
   it("ACC-2.1: signs up, remembers the address and goes to the sent page", async () => {
     const bodies = captureSignUp();
     const user = userEvent.setup();
-    const router = renderApp("/register");
+    const router = await renderApp("/register");
 
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
@@ -131,7 +131,7 @@ describe("RegisterPage", () => {
       message: "Too many requests. Please try again later.",
     });
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
 
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
@@ -147,7 +147,7 @@ describe("RegisterPage", () => {
       message: "This password appears in known data leaks. Choose another.",
     });
     const user = userEvent.setup();
-    const router = renderApp("/register");
+    const router = await renderApp("/register");
 
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
@@ -168,7 +168,7 @@ describe("RegisterPage", () => {
       http.post("/api/auth/sign-up/email", () => HttpResponse.error()),
     );
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
 
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
@@ -187,7 +187,7 @@ describe("RegisterPage", () => {
   ])("a sign-up answered %i with a message shows %j", async (status, shown) => {
     captureSignUp(status, { message: "Nope." });
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
 
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
@@ -205,7 +205,7 @@ describe("RegisterPage", () => {
           : delay("infinite"),
       ),
     );
-    renderApp("/register");
+    await renderApp("/register");
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Nope.");
@@ -222,7 +222,7 @@ describe("RegisterPage", () => {
     serveWorkspace();
     const bodies = captureSignUp();
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
 
     const box = await screen.findByRole("checkbox", {
       name: "Keep this browser's lists",
@@ -249,7 +249,7 @@ describe("RegisterPage", () => {
     );
     const bodies = captureSignUp();
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
 
     await fill(user);
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
@@ -263,7 +263,7 @@ describe("RegisterPage", () => {
   it("Cancel goes to the page before the journey, however far in it", async () => {
     const user = userEvent.setup();
     saveRegisteredAddress("ania@example.com");
-    const router = renderApp("/catalog");
+    const router = await renderApp("/catalog");
     await screen.findByRole("heading", { name: "Catalog" });
     await router.navigate("/register");
     await router.navigate({ pathname: "/register/sent" });
@@ -276,7 +276,7 @@ describe("RegisterPage", () => {
 
   it("Cancel with no page before goes to Lists", async () => {
     const user = userEvent.setup();
-    const router = renderApp("/register");
+    const router = await renderApp("/register");
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(router.state.location.pathname).toBe("/");
   });
@@ -289,7 +289,7 @@ describe("RegisterPage", () => {
         }),
       ),
     );
-    const router = renderApp("/register");
+    const router = await renderApp("/register");
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/");
@@ -308,7 +308,7 @@ describe("RegisterPage", () => {
         }),
       ),
     );
-    const router = renderApp("/register");
+    const router = await renderApp("/register");
 
     expect(await screen.findByLabelText("Your name")).toBeVisible();
     expect(router.state.location.pathname).toBe("/register");
