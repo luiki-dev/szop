@@ -69,13 +69,13 @@ Follows `g1-loading.png` (P3) and `g9-details.png` (hover tokens, radii).
 - Produces, in `index.css`: radii `--radius-inner: 8px` and `--radius-sheet: 24px` in `@theme` (classes `rounded-inner`, `rounded-sheet`); roles `--primary-hover`, `--hover`, `--destructive-hover`, `--backdrop` in `:root` and `:root.dark`, mapped in `@theme inline`; `--z-page`, `--z-overlay`, `--z-toast` as `@theme` z-index values (classes `z-page`, `z-overlay`, `z-toast`); `--column-center` and `--column-width` on `:root` (the shell's column: centered in the window on a phone, past the 16rem sidebar from `lg`) replacing `--haul-center` and `--haul-width` in Task 8; `--container-column: 720px` (class `max-w-column`).
 - Produces, in `button.tsx`: `Button` gains `busy?: boolean`. Busy: the variant's full color, the children kept, a `LoaderCircle` spinner (`aria-hidden`, `motion-safe:animate-spin`) before them, `aria-busy="true"`, clicks and Enter ignored without `disabled`, the width unchanged. Hover uses `hover:bg-primary-hover`, `hover:bg-hover` and `hover:bg-destructive-hover`; no `color-mix` and no `/90`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `button.test.tsx`: `"a busy button keeps its label, shows a spinner and is aria-busy"`; `"a busy button ignores clicks"` (`onClick` not called after `userEvent.click`); `"a busy button is not disabled"` (`not.toBeDisabled()`, still focusable).
   - `design.spec.ts`, `"NFR-2.9: every hover, pressed and focused pair meets its contrast in light and dark"`: the pairs `primary-foreground` on `primary-hover` 4.5, `foreground` on `hover` 4.5, `link` on `hover` 4.5, `destructive-foreground` on `destructive-hover` 4.5, `ring` on `primary-hover` 3, `ring` on `hover` 3, `ring` on `destructive-hover` 3; the same loop as NFR-2.2.
-- [ ] **Step 2: Run** `pnpm test components/ui/button` → FAIL.
-- [ ] **Step 3: Implement** the tokens and the button; add the new roles to `roles.ts` so `/design` shows them. Pick the hover values so the pairs pass (the sage and red steps next to today's).
-- [ ] **Step 4: Run** `pnpm check` and `design.spec.ts` → PASS.
-- [ ] **Step 5: Docs, then commit:** `feat(web): add the standard's tokens and the busy button`. 🛑 Stop: `/design` in light and dark, a busy button.
+- [x] **Step 2: Run** `pnpm test components/ui/button` → FAIL.
+- [x] **Step 3: Implement** the tokens and the button; add the new roles to `roles.ts` so `/design` shows them. Pick the hover values so the pairs pass (the sage and red steps next to today's).
+- [x] **Step 4: Run** `pnpm check` and `design.spec.ts` → PASS.
+- [x] **Step 5: Docs, then commit:** `feat(web): add the standard's tokens and the busy button`. 🛑 Stop: `/design` in light and dark, a busy button.
 
 ### Task 2: Route loaders, the bar and the busy control
 

@@ -67,9 +67,34 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ["haul-accent", "haul-chip", 3],
 ];
 
-test("NFR-2.2: every color pair meets its contrast in light and dark", async ({
-  page,
-}) => {
+// The hover states (NFR-2.9). The ring is not paired with primary-hover or
+// destructive-hover: it is drawn 2 px off the button, over the page's
+// background (ring on background is above), and no color keeps 3:1 against
+// the ring and 4.5:1 for the button's text at once.
+const hoverPairs: typeof pairs = [
+  ["primary-foreground", "primary-hover", 4.5],
+  ["foreground", "hover", 4.5],
+  ["link", "hover", 4.5],
+  ["destructive-foreground", "destructive-hover", 4.5],
+  ["ring", "hover", 3],
+];
+
+for (const [name, list] of [
+  ["NFR-2.2: every color pair meets its contrast in light and dark", pairs],
+  [
+    "NFR-2.9: every hover, pressed and focused pair meets its contrast in light and dark",
+    hoverPairs,
+  ],
+] as const) {
+  test(name, async ({ page }) => {
+    await checkPairs(page, list);
+  });
+}
+
+async function checkPairs(
+  page: Parameters<typeof readRoleColors>[0],
+  pairs: typeof hoverPairs,
+) {
   expect(contrastRatio([255, 255, 255], [0, 0, 0])).toBeCloseTo(21);
 
   const roles = [...new Set(pairs.flatMap(([fg, bg]) => [fg, bg]))];
@@ -86,4 +111,4 @@ test("NFR-2.2: every color pair meets its contrast in light and dark", async ({
         .toBeGreaterThanOrEqual(minimum);
     }
   }
-});
+}

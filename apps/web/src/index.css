@@ -27,6 +27,25 @@
   /* Buttons and inputs; category cards and other surfaces. */
   --radius-control: 12px;
   --radius-surface: 18px;
+  /* Small parts inside a control (the checkbox, segmented controls); sheets
+     and the haul. */
+  --radius-inner: 8px;
+  --radius-sheet: 24px;
+
+  /* The content column's widest width. */
+  --container-column: 720px;
+}
+
+/* The layers, in order: a toast never shares one with a dialog. Tailwind has
+   no theme namespace for z-index, so each class is its own utility. */
+@utility z-page {
+  z-index: 0;
+}
+@utility z-overlay {
+  z-index: 50;
+}
+@utility z-toast {
+  z-index: 60;
 }
 
 /* The semantic roles, which components use instead of palette colors: light
@@ -59,6 +78,24 @@
   --haul-muted: var(--color-fur);
   --haul-chip: var(--color-gray-700);
   --haul-accent: var(--color-sage-300);
+  /* Hover states, each a step from its rest color; checked against the text
+     and focus ring they carry by e2e/tests/design.spec.ts (NFR-2.9). */
+  --primary-hover: var(--color-sage-800);
+  --hover: var(--color-sage-100);
+  --destructive-hover: var(--color-red-700);
+  --backdrop: rgb(0 0 0 / 40%);
+  /* The shell's content column: centered in the window on a phone, past the
+     16rem sidebar from lg. Layers over the column (toasts, dialogs, the
+     haul) center on these. */
+  --column-center: 50%;
+  --column-width: min(100%, 720px);
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --column-center: calc(50% + 8rem);
+    --column-width: min(100% - 16rem, 720px);
+  }
 }
 
 :root.dark {
@@ -93,6 +130,14 @@
   --haul-muted: var(--color-gray-400);
   --haul-chip: var(--color-gray-800);
   --haul-accent: var(--color-sage-300);
+  --primary-hover: color-mix(
+    in oklab,
+    var(--color-sage-300) 50%,
+    var(--color-sage-500)
+  );
+  --hover: var(--color-sage-950);
+  --destructive-hover: var(--color-red-300);
+  --backdrop: rgb(0 0 0 / 40%);
 }
 
 /* The roles as Tailwind colors: bg-primary, text-muted-foreground and so on.
@@ -122,6 +167,10 @@
   --color-haul-muted: var(--haul-muted);
   --color-haul-chip: var(--haul-chip);
   --color-haul-accent: var(--haul-accent);
+  --color-primary-hover: var(--primary-hover);
+  --color-hover: var(--hover);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-backdrop: var(--backdrop);
 }
 
 @layer base {

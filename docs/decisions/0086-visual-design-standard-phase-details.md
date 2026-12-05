@@ -47,3 +47,5 @@ The design system of [PH-14a](../roadmap.md#ph-14a-design-system) set tokens and
 - The mockups named here are committed as screenshots next to the spec, in [`2026-12-05-PH-50-visual-design-standard-design/`](../superpowers/specs/2026-12-05-PH-50-visual-design-standard-design/).
 
 ## Settled while building
+
+1. **NFR-2.9's test is an E2E test, and two ring pairs are left out** (Task 1). The test extends the token contrast test in `e2e/tests/design.spec.ts`, not a Vitest unit test, because Tailwind's palette is OKLCH and that test lets the browser convert it; the spec said "unit", the owner chose the E2E test. The ring is not paired with `primary-hover` or `destructive-hover`: it is drawn 2 px off the button, over the page's background (already tested), and no color gives the ring 3:1 and the button's text 4.5:1 at once in either scheme. Tailwind has no theme namespace for z-index, so `z-page`, `z-overlay` and `z-toast` are `@utility` rules in `index.css`.

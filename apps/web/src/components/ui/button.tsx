@@ -1,5 +1,6 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
+import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils.ts";
 
 // Copied in by shadcn/ui (style base-nova) and restyled to Szop's roles:
@@ -11,12 +12,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          "bg-primary text-primary-foreground hover:bg-[color-mix(in_srgb,var(--primary),var(--foreground)_15%)]",
-        outline: "border-input bg-card text-card-foreground hover:bg-accent",
-        ghost: "text-link hover:bg-accent",
+        default: "bg-primary text-primary-foreground hover:bg-primary-hover",
+        outline: "border-input bg-card text-card-foreground hover:bg-hover",
+        ghost: "text-link hover:bg-hover",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+          "bg-destructive text-destructive-foreground hover:bg-destructive-hover",
       },
       size: {
         default: "min-h-12 px-4",
@@ -34,14 +34,33 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  busy = false,
+  onClick,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props &
+  VariantProps<typeof buttonVariants> & {
+    // Waiting on the network: full color, the label kept, a spinner before
+    // it, clicks ignored. Not `disabled`, so it keeps its color and focus.
+    busy?: boolean;
+  }) {
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      aria-busy={busy || undefined}
+      onClick={(event) => {
+        // preventDefault also stops a submit button from submitting.
+        if (busy) event.preventDefault();
+        else onClick?.(event);
+      }}
       {...props}
-    />
+    >
+      {busy && (
+        <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
+      )}
+      {children}
+    </ButtonPrimitive>
   );
 }
 

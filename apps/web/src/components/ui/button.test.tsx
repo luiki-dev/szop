@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { Button, buttonVariants } from "./button.tsx";
 
 // The Button shadcn/ui copied in, restyled to Szop's roles
@@ -34,5 +35,35 @@ describe("Button", () => {
       "min-h-12",
     );
     expect(buttonVariants({ size: "icon" }).split(" ")).toContain("size-12");
+  });
+
+  it("a busy button keeps its label, shows a spinner and is aria-busy", () => {
+    render(<Button busy>Save</Button>);
+
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("a busy button ignores clicks", async () => {
+    const onClick = vi.fn();
+    render(
+      <Button busy onClick={onClick}>
+        Save
+      </Button>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("a busy button is not disabled", () => {
+    render(<Button busy>Save</Button>);
+
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button).not.toBeDisabled();
+    button.focus();
+    expect(button).toHaveFocus();
   });
 });
