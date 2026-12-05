@@ -48,6 +48,7 @@ The approved mockups are committed as screenshots in [`2026-12-05-PH-50-visual-d
 | `g2-g10-v2.png` | The lists panel and its selection row, the field and form errors, the toast's layout |
 | `g10-load-error.png` | The load-error card |
 | `g3-overlays.png` | The sheet, its header, the haul's ✕, the confirmation dialog, stacked overlays |
+| `g11-dialog-busy.png` | The confirmation dialog waiting for the server (main button busy, Cancel disabled, not closable) and after a failure |
 | `g5-action-rows.png` | Action rows on a phone and a desktop |
 | `g6-text-action.png` | The text action and the line under the card |
 | `g7-cards-forms.png` | The gap scale, the card, the form checkbox |
