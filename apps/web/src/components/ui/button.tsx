@@ -57,7 +57,15 @@ function Button({
       {...props}
     >
       {busy && (
-        <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
+        // A zero-size slot that cancels the gap: the spinner hangs before the
+        // label without adding width, so the button keeps its size. On a
+        // button narrower than the spinner it reaches into the padding.
+        <span data-slot="button-spinner" className="relative -mr-2 size-0">
+          <LoaderCircle
+            aria-hidden="true"
+            className="absolute top-1/2 right-2 -translate-y-1/2 motion-safe:animate-spin"
+          />
+        </span>
       )}
       {children}
     </ButtonPrimitive>

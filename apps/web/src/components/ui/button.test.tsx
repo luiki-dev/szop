@@ -66,4 +66,33 @@ describe("Button", () => {
     button.focus();
     expect(button).toHaveFocus();
   });
+
+  it("a busy button's spinner takes no room, so its width is unchanged", () => {
+    render(<Button busy>Save</Button>);
+
+    // jsdom has no layout: the guarantee is a zero-size slot that cancels the
+    // flex gap, with the spinner positioned absolutely inside it.
+    const slot = screen
+      .getByRole("button", { name: "Save" })
+      .querySelector("[data-slot=button-spinner]");
+    expect(slot).toHaveClass("size-0", "-mr-2");
+    expect(slot?.querySelector("svg")).toHaveClass("absolute");
+  });
+
+  it("a busy submit button does not submit its form", async () => {
+    const onSubmit = vi.fn((event: React.SyntheticEvent) => {
+      event.preventDefault();
+    });
+    render(
+      <form onSubmit={onSubmit}>
+        <Button busy type="submit">
+          Save
+        </Button>
+      </form>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });

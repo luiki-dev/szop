@@ -93,18 +93,18 @@ for (const [name, list] of [
 
 async function checkPairs(
   page: Parameters<typeof readRoleColors>[0],
-  pairs: typeof hoverPairs,
+  toCheck: typeof hoverPairs,
 ) {
   expect(contrastRatio([255, 255, 255], [0, 0, 0])).toBeCloseTo(21);
 
-  const roles = [...new Set(pairs.flatMap(([fg, bg]) => [fg, bg]))];
+  const roles = [...new Set(toCheck.flatMap(([fg, bg]) => [fg, bg]))];
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.goto("/design");
     const colors = await readRoleColors(page, roles);
     // readRoleColors throws for a role it cannot read, so every role is there.
     const color = (role: string): Rgb => colors[role] ?? [0, 0, 0];
-    for (const [foreground, background, minimum] of pairs) {
+    for (const [foreground, background, minimum] of toCheck) {
       const ratio = contrastRatio(color(foreground), color(background));
       expect
         .soft(ratio, `${foreground} on ${background} (${colorScheme})`)
