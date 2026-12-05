@@ -39,7 +39,7 @@ Every screen built so far follows one design standard, built from house elements
 
 ### The mockups
 
-The approved mockups are committed as screenshots in [`2026-12-05-PH-50-visual-design-standard-design/`](2026-12-05-PH-50-visual-design-standard-design/), one per group; the ADR's decisions name them. Each shows today next to the standard, and its notes describe what moves. Two parts were agreed in text, with the owner's consent, without a mockup ([ADR 0069](../../decisions/0069-ask-before-a-mockup.md)): the layers centered on the content column ([ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 11) and the checkboxes by meaning (decision 14).
+The approved mockups are committed as screenshots in [`2026-12-05-PH-50-visual-design-standard-design/`](2026-12-05-PH-50-visual-design-standard-design/), one per group; the ADR's decisions name them. Each shows today next to the standard, and its notes describe what moves. Two parts were agreed in text, with the owner's consent, without a mockup ([ADR 0069](../../decisions/0069-ask-before-a-mockup.md)): the layers centered on the content column ([ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 10) and the checkboxes by meaning (decision 13).
 
 | Screenshot | What it settles |
 |---|---|
@@ -59,18 +59,20 @@ The approved mockups are committed as screenshots in [`2026-12-05-PH-50-visual-d
 
 The standard lives in code as house elements in `apps/web/src/components/ui/` and as tokens in `index.css`. A screen uses them and never restyles them: no hand-written radii, sizes, colors, z-indexes, backdrops or column formulas in a page.
 
+**A lint rule guards it** ([ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 19): ESLint's `no-restricted-syntax` in `apps/web/src`, outside `components/ui/` and the tests, fails a class string with a Tailwind arbitrary value (the `data-[…]` and `aria-[…]` variants allowed), a numeric z-index, a radius other than the four named ones (`rounded-full` allowed), `backdrop-blur` or `color-mix`, and a `style` prop with anything but a value computed at run time. An exception is an `eslint-disable-next-line` with its reason.
+
 | Element | What it is |
 |---|---|
 | `Button` | Gains the busy state (P3): full color, label kept, a spinner before it, clicks ignored, `aria-busy`, its width unchanged. |
-| `TextAction` | A link or a button that reads as a link (decision 13). |
-| `ActionRow` | The row of a form's or an overlay's buttons, stacked on a phone and in a row on a desktop, with an optional destructive action apart (decision 12). |
+| `TextAction` | A link or a button that reads as a link (decision 12). |
+| `ActionRow` | The row of a form's or an overlay's buttons, stacked on a phone and in a row on a desktop, with an optional destructive action apart (decision 11). |
 | `Card` | The page card: 16 px padding, radius 18, the content's width on a phone, 400 px centered in the column on a desktop. |
 | `Field` | A label, a control and its error, one block; fields 12 px apart, 24 px above the action row. |
 | `Checkbox` | The 24 px square, in a 48 px row, for a form's yes/no and for picking several things. |
 | `FormError` | The red box of a form or a dialog. |
 | `LoadError` | The load-error card of lists, a list and the catalog. |
 | `CardPicture` | The 208 × 144 picture box with its distances. |
-| `Sheet` | One bottom sheet with its handle, header and ✕ (decision 10), for the item editor, the category picker and the haul drawer; the haul passes its surface color. |
+| `Sheet` | One bottom sheet with its handle, header and ✕ (decision 9), for the item editor, the category picker and the haul drawer; the haul passes its surface color. |
 | `AlertDialog` | Restyled to the standard: the house backdrop, title 18/700 at the left, its buttons an `ActionRow`. |
 | Toasts | 10 s, ✕ on every toast, radius 12, the actions pinned at the right. |
 | The navigation bar | The thin bar at the top during a move. |
@@ -80,7 +82,7 @@ Tokens added to `index.css`: the radii `--radius-inner` (8) and `--radius-sheet`
 
 ### Loading and transitions
 
-[NFR-3](../../requirements/NFR-non-functional-requirements.md#nfr-3).4 and bug [#433](https://github.com/luiki-dev/szop/issues/433), built as [ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decisions 5 to 7 say:
+[NFR-3](../../requirements/NFR-non-functional-requirements.md#nfr-3).4 and bug [#433](https://github.com/luiki-dev/szop/issues/433), built as [ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decisions 4 to 6 say:
 
 - **Every route with data has a `loader`** that calls `queryClient.prefetchQuery` for the queries its page reads (lists, a list with the catalog, the catalog, the import summary, the session where a page needs it). A loader never throws for a failed request, so the page's `useQuery` still shows the load-error card. Pages keep `useQuery` and find the data in the cache.
 - **The old screen stays** while the loaders and the route's code run: route `lazy` replaces `React.lazy` with `Suspense` for the list's screen and the registration pages, so the router awaits the chunk too, and no empty page or bare list header shows.
@@ -95,7 +97,7 @@ The session gate (`useSession`, the shell's import redirect) runs before any pag
 
 ### The page frame and the lists panel
 
-[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decisions 8 and 9 say:
+[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decisions 7 and 8 say:
 
 - **The content starts 16 px under the title row** on every page; no page adds a top margin of its own (today `/import`, the not-found page and the error cards do).
 - **On a desktop the title stays at the column's left edge** and the form cards are centered in the column.
@@ -104,7 +106,7 @@ The session gate (`useSession`, the shell's import redirect) runs before any pag
 
 ### Overlays and layers
 
-[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decisions 10 and 11 (and [OP-155](https://github.com/luiki-dev/szop/issues/480)) say:
+[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decisions 9 and 10 (and [OP-155](https://github.com/luiki-dev/szop/issues/480)) say:
 
 - **One backdrop:** 40 % of the backdrop color, no blur, for every sheet, the confirmation dialog and the menu drawer. When an overlay opens over another, the backdrop moves under the top one, so the overlay below is dimmed with the page; only the top layer looks active.
 - **The sheet's header:** the handle, then the title (18/700) at the left and ✕ on its line at the right, the same distances in the editor, the category picker and the haul drawer. The haul keeps its green surface and gets the ✕. Radius 24 at the top.
@@ -113,7 +115,7 @@ The session gate (`useSession`, the shell's import redirect) runs before any pag
 
 ### Action rows and text actions
 
-[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decisions 12 and 13 (and [OP-154](https://github.com/luiki-dev/szop/issues/479)) say:
+[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decisions 11 and 12 (and [OP-154](https://github.com/luiki-dev/szop/issues/479)) say:
 
 - **Action row, phone:** the main button on top at full width, Cancel under it, 8 px apart; a destructive action that is not the main one (the editor's "Remove item") is red text below them, apart.
 - **Action row, desktop:** one row at the right, the main button last, a destructive side action at the far left; no divider line.
@@ -124,7 +126,7 @@ The session gate (`useSession`, the shell's import redirect) runs before any pag
 
 ### Cards, forms and checkboxes
 
-[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 14 says:
+[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 13 says:
 
 - **One `Card`** for login, register, sent, resend, verify, `/import` and the load-error card: the content's width on a phone, 400 px centered in the column on a desktop, 16 px padding, so the card does not jump in width or height from login to `/import` (finding 21).
 - **The gaps:** field to field 12, the last field to the action row 24, button to button 8, card padding 16. A field's error sits inside its field block; the card grows below it.
@@ -132,7 +134,7 @@ The session gate (`useSession`, the shell's import redirect) runs before any pag
 
 ### Error messages and toasts
 
-[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 15 says:
+[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 14 says:
 
 - **A field's error:** the field's border red, one line under it with an icon, 14 px semibold, tied to the control with `aria-describedby`, in registration, login, the item editor and the list's name field alike.
 - **A form's or a dialog's error:** the red box (`FormError`): red border, light red fill, ⚠, 14 px semibold, `role="alert"`, focused when it appears, above the action row. It replaces the import's red line, the dialogs' plain text and the registration `Alert`. Its text and fill pass 4.5:1 in light and dark ([NFR-2](../../requirements/NFR-non-functional-requirements.md#nfr-2).2); the PH-19 tinted banner failed that, so the pair is chosen with the contrast test.
@@ -142,14 +144,14 @@ The session gate (`useSession`, the shell's import redirect) runs before any pag
 
 ### Pictures
 
-[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 16 says:
+[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 15 says:
 
 - **`CardPicture`:** a fixed 208 × 144 box, centered, the picture fitted inside it (contain); 32 px from the card's top to the box, 28 px from the box to the heading. The mailbox (sent), the broken link (verify failed), the hourglass (verify pending) and the trash can (not found) use it.
 - **The not-found pages** stay without a card, the box 32 px under the content's top. Their "Back to lists" becomes the green primary button; a list that cannot be opened uses the same layout.
 
 ### Colors, type and shapes
 
-[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 17 says:
+[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 16 says:
 
 - **Type:** 13 px goes; the warn banner and the account box use 14 px, the small size of the scale.
 - **The menu drawer and the sidebar:** every box (an entry's highlight, the account box, the controls) at 12 px from the edge, every text and icon at 24 px; the bottom block's gaps 12 px; the drawer scrolls where its controls do not fit.
@@ -158,7 +160,7 @@ The session gate (`useSession`, the shell's import redirect) runs before any pag
 
 ### A way out of /import
 
-[ACC-4](../../requirements/ACC-accounts-and-guest-mode.md#acc-4).9, [OP-158](https://github.com/luiki-dev/szop/issues/492), [ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 18:
+[ACC-4](../../requirements/ACC-accounts-and-guest-mode.md#acc-4).9, [OP-158](https://github.com/luiki-dev/szop/issues/492), [ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 17:
 
 - **Under the card:** "Not sure yet? Decide later" (a text action) and "We'll ask again next time you open Szop." on the next line, centered under the card on a desktop too.
 - **Decide later** moves to Lists inside the app and changes nothing on the server; the guest's lists stay, and the question comes back at the next start of the app ([ACC-4](../../requirements/ACC-accounts-and-guest-mode.md#acc-4).8), as after leaving with ☰ today.
@@ -166,7 +168,7 @@ The session gate (`useSession`, the shell's import redirect) runs before any pag
 
 ### The screenshot comparison
 
-[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 3 says:
+[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 2 says:
 
 - **Playwright `toHaveScreenshot`** in the E2E journeys, at the key steps of the flows: Lists (empty, with lists, selection mode), a list (with items, the item editor, the category picker over it, the haul drawer), the confirmation dialog, a toast, login, register, sent, verify, `/import` (and after a failure), the load-error card, a not-found page, the menu drawer.
 - **Pixel 7 and desktop Chromium, light; a few in dark;** Firefox runs the journeys without screenshots, since its rendering differs.
@@ -175,7 +177,7 @@ The session gate (`useSession`, the shell's import redirect) runs before any pag
 
 ### The guide and its screenshots
 
-[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decisions 2 and 4 say:
+[ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decisions 1 and 3 say:
 
 - **[`visual-design.md`](../../architecture/visual-design.md) becomes the guide:** concrete rules per element, not per screen: the house elements and when each is used, the tokens, the gap scale, the loading rule, the layers, the error messages, the pictures, the checkboxes by meaning.
 - **Screenshots of the real app** show every part of the standard (frame, overlays, layers, action rows, text actions, cards and forms, pictures, colors and shapes, errors, loading), phone and desktop, in `docs/architecture/visual-design/`, taken once the standard is built.
@@ -187,9 +189,9 @@ Every screen built so far changes; [`visual-design.md`](../../architecture/visua
 
 | Screen | Empty | Loading | Error | Offline | Long content | Dark |
 |---|---|---|---|---|---|---|
-| Lists | no panel, the empty state | first load: skeleton rows; a move: the old screen and the bar | `LoadError` | as today ([PH-22](../../roadmap.md#ph-22-offline-state)) | a 40-character list name cut with "…" in its row | yes |
+| Lists | no panel, the empty state | first load: the lists panel as a skeleton (its count row and three empty list rows); a move: the old screen and the bar | `LoadError` | as today ([PH-22](../../roadmap.md#ph-22-offline-state)) | a 40-character list name cut with "…" in its row | yes |
 | A list | the empty list | the same | `LoadError`; a list that cannot be opened as a not-found page | as today | a 40-character item name in the editor and its card | yes |
-| Overlays (editor, picker, haul, dialog) | — | the busy button | `FormError` in the dialog; field errors in the editor | as today | a long title cut in the header | yes |
+| Overlays (editor, picker, haul, dialog) | — | the editor, the picker and the haul never wait (their changes show at once); the dialog's main button busy (P3), Cancel disabled, the dialog not closable until the answer | `FormError` in the dialog; field errors in the editor | as today | a long title cut in the header | yes |
 | Login, register, sent, resend, verify | — | first load: a card skeleton; a submit: the busy button | field errors, `FormError` | as today | a long email address wraps | yes |
 | `/import` | goes to Lists | a card skeleton | `FormError` above the actions | as today | a 40-character list name cut | yes |
 | Catalog | — | skeleton | `LoadError` | as today | a long product name | yes |
@@ -217,6 +219,7 @@ Following [testing.md](../../development/testing.md), each test of a criterion n
   - [ACC-4](../../requirements/ACC-accounts-and-guest-mode.md#acc-4).9: a guest with a list logs in, chooses Decide later, lands on Lists without the guest's list, reloads and is asked again.
   - The frame: `frame.spec.ts` checks the content's top on Lists, a list, the cards and the not-found page, on a phone and a desktop.
   - The screenshot comparison at the steps listed above.
+- **Lint:** the rule fails on a sample of each forbidden form (shown once while building, not kept as a file) and passes on the whole app once the screens follow the standard; CI's lint job runs it.
 - **Accessibility:** the axe checks on every changed screen and overlay, light and dark, the selection row and `/import`'s new line included.
 
 ## Documentation
@@ -227,6 +230,7 @@ Following [testing.md](../../development/testing.md), each test of a criterion n
 - [`stack-overview.md`](../../architecture/stack-overview.md): route loaders and pending navigation in React Router, prefetching into TanStack Query's cache, screenshot comparison.
 - [`testing.md`](../../development/testing.md) and [Playwright](../../development/tools/playwright.md): writing a screenshot test, updating the baselines, reading a failed comparison.
 - [`ci-cd.md`](../../development/ci-cd.md): the screenshot pictures in the E2E report of a failed run, if the job changes.
+- [ESLint](../../development/tools/eslint.md): the rule against hand-written values, what it forbids and how to make an exception.
 - [`glossary.md`](../../glossary.md): baseline (screenshot), loader, if not there yet.
 
 ## Demo check
@@ -249,12 +253,12 @@ Checked by hand: [NFR-3](../../requirements/NFR-non-functional-requirements.md#n
 
 - New screens or features; the standard is applied to what exists.
 - The offline state ([PH-22](../../roadmap.md#ph-22-offline-state)).
-- A lint rule against hand-written values (radii, sizes, z-indexes); not decided in the brainstorm.
 - Screenshots in Firefox.
 
 ## Left to the builder
 
-- The names of the files, components, variables and tokens beyond those named here, and whether a house element lives in `components/ui/` or beside it.
+- The names of the files, components, variables and tokens beyond those named here; every house element lives in `components/ui/`, the folder the lint rule spares.
+- The lint rule's exact selectors and messages, within [ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), decision 19.
 - Which existing component (Base UI, shadcn) each house element wraps.
 - How the busy control matches the pending location, and how the bar is drawn (CSS only).
 - The exact pixel tolerance of the screenshot comparison, the masks and how the clock is fixed.
