@@ -51,7 +51,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
     return (
       <div className="flex flex-col gap-1.5 rounded-surface bg-muted p-3">
         <span className="text-sm font-bold break-words">{user.name}</span>
-        <span className="text-xs wrap-anywhere text-muted-foreground">
+        <span className="text-sm wrap-anywhere text-muted-foreground">
           {user.email}
         </span>
         <Button
@@ -68,7 +68,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
   const current = (to: string) => (pathname === to ? "page" : undefined);
   return (
     <div className="flex flex-col gap-1.5 rounded-surface bg-muted p-3">
-      <span className="text-xs">Keep your lists on every device.</span>
+      <span className="text-sm">Keep your lists on every device.</span>
       <Link
         to="/login"
         onClick={onNavigate}
