@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { logIn, password, register } from "../support/registration.ts";
 import { shot, stablePage } from "../support/screenshot.ts";
 import { expect, guardContext, test } from "../support/test.ts";
@@ -185,7 +185,12 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
   });
 
   test("register-sent", async ({ page }) => {
-    await register(page, `${randomUUID()}@example.com`);
+    // Random but always as wide: b, d, p and q share one width in the font,
+    // so the address's mask is the same box every run.
+    const name = Array.from({ length: 16 }, () => "bdpq"[randomInt(4)]).join(
+      "",
+    );
+    await register(page, `${name}@example.com`);
     await shot(page, "register-sent", page.getByRole("main"));
   });
 
