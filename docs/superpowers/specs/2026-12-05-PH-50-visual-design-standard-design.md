@@ -55,6 +55,7 @@ The approved mockups are committed as screenshots in [`2026-12-05-PH-50-visual-d
 | `g8-pictures.png`, `g8-pictures-real.png` | The 208 × 144 picture box with the four real pictures, the not-found pages |
 | `g9-details.png` | 14 px, the menu insets, the hover tokens, the radii |
 | `op158-import-exit.png` | "Decide later" under the `/import` card, also after a failure |
+| `g7-import-rows.png` | `/import`'s lists in a panel of their own, a ticked row green (added at the owner's review of Tasks 2 to 11, ADR 0086 item 29) |
 
 ### House elements and tokens
 
@@ -236,7 +237,7 @@ Following [testing.md](../../development/testing.md), each test of a criterion n
 
 ## Demo check
 
-- **Local (the production-like environment):** move between Lists, a list, the catalog and the auth pages on a slowed network (DevTools): the old screen stays, the busy control and the bar show, nothing flashes; reload each: the skeleton only past 300 ms and not as a blink; create the first list in a fresh session and go back; log out from a list; log in with guest lists, choose Decide later, reload and be asked again; open the editor, the category picker over it, the haul drawer and a confirmation dialog, close each with ✕, and see one backdrop; see the errors (a field, a form, a dialog, a load error with the API stopped, a toast with Undo and ✕) on a phone and a desktop, light and dark; walk every screen against the guide's screenshots.
+- **Local (the production-like environment):** move between Lists, a list, the catalog and the auth pages on a slowed network (DevTools): the old screen stays, the busy control and the bar show, nothing flashes; reload each: the skeleton only past 300 ms and not as a blink; create the first list in a fresh session and go back; log out from a list; log in with guest lists, choose Decide later, reload and be asked again; open the editor, the category picker over it, the haul drawer and a confirmation dialog, close each with ✕, and see each level dim what is below it once more; decide whether the loading bar's pulse stays or the moving segment of `g1-loading` comes back ([ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), item 7); see the errors (a field, a form, a dialog, a load error with the API stopped, a toast with Undo and ✕) on a phone and a desktop, light and dark; walk every screen against the guide's screenshots.
 - **AWS:** none; nothing in this phase depends on AWS.
 
 Checked by hand: [NFR-3](../../requirements/NFR-non-functional-requirements.md#nfr-3).4, [ACC-4](../../requirements/ACC-accounts-and-guest-mode.md#acc-4).9.
