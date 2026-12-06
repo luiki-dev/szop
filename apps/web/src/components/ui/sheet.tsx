@@ -90,8 +90,8 @@ function SheetContent({
   );
   return (
     <SheetPrimitive.Portal data-slot="sheet-portal">
-      {/* Always drawn, even for a sheet over another: the lower one hides
-          its own (index.css), so the top one carries the only backdrop. */}
+      {/* Always drawn, even for a sheet over another (Base UI skips a nested
+          one): each level dims everything below it once more (g3). */}
       <SheetPrimitive.Backdrop
         forceRender
         data-slot="sheet-overlay"

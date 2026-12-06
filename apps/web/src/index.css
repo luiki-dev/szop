@@ -269,14 +269,6 @@
   ) {
     background-color: color-mix(in srgb, var(--background), black 40%);
   }
-  /* A sheet over another sheet: only the top one keeps its backdrop, so the
-     one below is dimmed with the page and never twice. */
-  [data-slot="sheet-overlay"]:has(
-    ~ [data-nested-drawer-open],
-    ~ * [data-nested-drawer-open]
-  ) {
-    opacity: 0;
-  }
   /* At least the window's height: below a short page the window shows
      html's background, which a backdrop would dim a second time (#476). */
   body {

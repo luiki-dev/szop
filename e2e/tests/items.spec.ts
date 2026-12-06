@@ -823,7 +823,7 @@ test("ITM-6.1: the category picker keeps its height while searching (#406)", asy
   }
 });
 
-test("ITM-6.1: the category picker over the editor leaves one backdrop under the picker", async ({
+test("ITM-6.1: the category picker over the editor dims the editor and the page once more", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 700 });
@@ -834,17 +834,23 @@ test("ITM-6.1: the category picker over the editor leaves one backdrop under the
   await page.getByRole("button", { name: /^Category/ }).click();
   await expect(page.getByRole("dialog", { name: "Category" })).toBeVisible();
 
-  // Polled: the lower backdrop fades out.
+  // Each sheet keeps its backdrop (g3), so the page under two sheets is
+  // dimmed twice; polled while they fade in.
   const visible = () =>
     page
       .locator('[data-slot="sheet-overlay"]')
       .evaluateAll(
         (all) =>
-          all.filter((el) => Number(getComputedStyle(el).opacity) > 0.01)
+          all.filter((el) => Number(getComputedStyle(el).opacity) > 0.99)
             .length,
       );
-  await expect.poll(visible).toBe(1);
-  // The editor stays in the page, under the picker's backdrop.
+  await expect.poll(visible).toBe(2);
+  // The picker's backdrop is the top layer above the page and the editor.
+  const top = await page.evaluate(() => {
+    const overlays = document.querySelectorAll('[data-slot="sheet-overlay"]');
+    return document.elementFromPoint(195, 10) === overlays[overlays.length - 1];
+  });
+  expect(top).toBe(true);
   await expect(page.locator('[data-slot="sheet-content"]')).toHaveCount(2);
 });
 
