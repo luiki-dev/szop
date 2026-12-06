@@ -94,7 +94,7 @@ function ListRow({
   const busy = usePendingTo(`/lists/${list.id}`);
   const row =
     // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-    "flex min-h-14 min-w-0 items-center justify-between px-4 font-semibold text-card-foreground outline-none";
+    "flex min-h-14 min-w-0 items-center px-4 font-semibold text-card-foreground outline-none";
   return (
     <li
       className="min-w-0"
@@ -128,6 +128,7 @@ function ListRow({
           aria-busy={busy || undefined}
           className={cn(
             row,
+            "justify-between",
             busy && "bg-hover",
             // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
             "focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",

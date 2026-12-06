@@ -264,6 +264,10 @@ describe("ListsPage", () => {
       await select();
 
       expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+      // The name follows its checkbox (g2-g10-v2): the row is not spread.
+      expect(
+        screen.getByRole("checkbox", { name: "Party" }).closest("label"),
+      ).not.toHaveClass("justify-between");
       expect(screen.getByText("0 of 3 selected")).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "Stop selecting" }),
