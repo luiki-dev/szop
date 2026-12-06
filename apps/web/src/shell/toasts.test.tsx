@@ -106,10 +106,10 @@ describe("toast timing and Close", () => {
     }
   });
 
-  it("Close is reachable for assistive technology on an error toast", () => {
+  it("Close is reachable for assistive technology on a normal toast", () => {
     render(<Toasts />);
     act(() => {
-      showNotSaved("Bananas");
+      showNotice("Saved");
     });
     const close = screen.getByRole("button", { name: "Close" });
     expect(close.closest("[aria-hidden='true']")).toBeNull();

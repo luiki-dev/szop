@@ -44,9 +44,6 @@ function ToastList() {
       <Toast.Root
         key={toast.id}
         toast={toast}
-        // Base UI hides a high-priority toast until focused (its alert copy is
-        // the announcement), which would hide Close too.
-        aria-hidden={false}
         className={`flex items-center justify-between gap-3 rounded-control px-4 py-1 text-sm shadow-lg ${
           toast.type === "error"
             ? "bg-destructive text-destructive-foreground"
