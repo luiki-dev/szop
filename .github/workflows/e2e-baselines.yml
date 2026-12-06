@@ -35,7 +35,15 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      # The shared setup action's steps without its pnpm cache: run from main on
+      # a branch's code, a saved cache would land in main's scope, where every
+      # other run restores it (CodeQL, cache poisoning).
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: timeout 3m pnpm install --frozen-lockfile
       # The same PostgreSQL and Mailpit as ci.yml's e2e job.
       - run: cp apps/api/.env.example apps/api/.env
       - run: docker compose up -d --wait
