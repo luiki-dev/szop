@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { resendLink } from "../api/auth.ts";
-import { Actions, Field, FormCard, focusRefusal } from "./form.tsx";
+import { Field, FormCard, focusRefusal } from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
@@ -59,14 +60,20 @@ export function ResendPage() {
           setError(emailError(email));
         }}
       />
-      <Actions>
-        <Button type="submit" disabled={sending}>
-          Send link
-        </Button>
-        <Button type="button" variant="outline" onClick={cancel}>
-          Cancel
-        </Button>
-      </Actions>
+      <div className="mt-3">
+        <ActionRow
+          primary={
+            <Button type="submit" disabled={sending}>
+              Send link
+            </Button>
+          }
+          cancel={
+            <Button type="button" variant="outline" onClick={cancel}>
+              Cancel
+            </Button>
+          }
+        />
+      </div>
     </FormCard>
   );
 }

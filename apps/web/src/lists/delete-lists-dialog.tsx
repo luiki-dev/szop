@@ -5,10 +5,10 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.tsx";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { notSaved } from "../api/client.ts";
 import { useDeleteLists, useLists } from "./use-lists.ts";
@@ -79,31 +79,35 @@ export function DeleteListsDialog({
               : ""}
           </p>
         ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel ref={cancel} disabled={remove.isPending}>
-            Cancel
-          </AlertDialogCancel>
-          <Button
-            variant="destructive"
-            disabled={remove.isPending}
-            aria-busy={remove.isPending}
-            onClick={() => {
-              remove.mutate(
-                lists.map((list) => list.id),
-                {
-                  onSuccess: () => {
-                    // Stryker disable next-line CallExpression: a successful mutation renders nothing, and the next line closes the dialog
-                    remove.reset();
-                    onOpenChange(false);
-                    onDeleted();
+        <ActionRow
+          cancel={
+            <AlertDialogCancel ref={cancel} disabled={remove.isPending}>
+              Cancel
+            </AlertDialogCancel>
+          }
+          primary={
+            <Button
+              variant="destructive"
+              disabled={remove.isPending}
+              aria-busy={remove.isPending}
+              onClick={() => {
+                remove.mutate(
+                  lists.map((list) => list.id),
+                  {
+                    onSuccess: () => {
+                      // Stryker disable next-line CallExpression: a successful mutation renders nothing, and the next line closes the dialog
+                      remove.reset();
+                      onOpenChange(false);
+                      onDeleted();
+                    },
                   },
-                },
-              );
-            }}
-          >
-            {remove.isPending ? "Deleting…" : "Delete"}
-          </Button>
-        </AlertDialogFooter>
+                );
+              }}
+            >
+              {remove.isPending ? "Deleting…" : "Delete"}
+            </Button>
+          }
+        />
       </AlertDialogContent>
     </AlertDialog>
   );

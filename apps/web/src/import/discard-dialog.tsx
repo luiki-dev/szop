@@ -4,10 +4,10 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.tsx";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { notSaved } from "../api/client.ts";
 
@@ -58,19 +58,23 @@ export function DiscardDialog({
             {notSaved(error) ? " Check your connection and try again." : ""}
           </p>
         ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel ref={cancel} disabled={pending}>
-            Cancel
-          </AlertDialogCancel>
-          <Button
-            variant="destructive"
-            disabled={pending}
-            aria-busy={pending}
-            onClick={onConfirm}
-          >
-            {pending ? "Discarding…" : "Discard"}
-          </Button>
-        </AlertDialogFooter>
+        <ActionRow
+          cancel={
+            <AlertDialogCancel ref={cancel} disabled={pending}>
+              Cancel
+            </AlertDialogCancel>
+          }
+          primary={
+            <Button
+              variant="destructive"
+              disabled={pending}
+              aria-busy={pending}
+              onClick={onConfirm}
+            >
+              {pending ? "Discarding…" : "Discard"}
+            </Button>
+          }
+        />
       </AlertDialogContent>
     </AlertDialog>
   );

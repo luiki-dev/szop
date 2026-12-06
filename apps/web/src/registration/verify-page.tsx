@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import brokenLink from "@/brand/broken-link.svg";
 import hourglass from "@/brand/hourglass.svg";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { CardFooterLine } from "@/components/ui/text-action.tsx";
 import { useDelayedShow } from "@/components/ui/skeleton.tsx";
 import { getWorkspace, verifyEmail } from "../api/auth.ts";
 import { toastManager } from "../shell/toasts.tsx";
@@ -82,23 +83,22 @@ export function VerifyPage() {
 
   if (status === "refused") {
     return (
-      <Card>
-        <img src={brokenLink} alt="" className="mx-auto w-52 max-w-full" />
-        <h2 className="text-center text-lg font-bold">Link not valid</h2>
-        <p className="text-center">
-          This link no longer works. It may have expired, or you may have used
-          it already.
-        </p>
-        <Link to="/register/resend" className={buttonVariants()}>
-          Send a new link
-        </Link>
-        <p className="text-center text-sm">
-          Already confirmed your address?{" "}
-          <Link to="/login" className="font-semibold text-link underline">
-            Log in
+      <>
+        <Card>
+          <img src={brokenLink} alt="" className="mx-auto w-52 max-w-full" />
+          <h2 className="text-center text-lg font-bold">Link not valid</h2>
+          <p className="text-center">
+            This link no longer works. It may have expired, or you may have used
+            it already.
+          </p>
+          <Link to="/register/resend" className={buttonVariants()}>
+            Send a new link
           </Link>
-        </p>
-      </Card>
+        </Card>
+        <CardFooterLine question="Already confirmed your address?" to="/login">
+          Log in
+        </CardFooterLine>
+      </>
     );
   }
   if (

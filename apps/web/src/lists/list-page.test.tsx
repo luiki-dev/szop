@@ -63,6 +63,18 @@ afterEach(() => {
 const field = () => screen.findByRole("textbox", { name: "List name" });
 
 describe("ListPage", () => {
+  it("Delete is red", async () => {
+    const user = userEvent.setup();
+    setup();
+    await field();
+
+    await user.click(screen.getByRole("button", { name: "List actions" }));
+
+    expect(await screen.findByRole("menuitem", { name: "Delete" })).toHaveClass(
+      "text-destructive",
+    );
+  });
+
   it("APP-1.6: has a back link to the lists page instead of the menu, and the name in the tab", async () => {
     setup();
 

@@ -5,6 +5,7 @@ import type { List } from "@szop/shared";
 import raccoon from "@/brand/raccoon.svg";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import {
   coarseQuery,
@@ -300,9 +301,7 @@ export function ListsPage() {
                   {chosen.length}/{lists.length}
                 </span>
               </p>
-              <Button
-                variant="ghost"
-                size="row"
+              <TextAction
                 onClick={() => {
                   setSelected(
                     allChosen
@@ -312,7 +311,7 @@ export function ListsPage() {
                 }}
               >
                 {allChosen ? "Deselect all" : "Select all"}
-              </Button>
+              </TextAction>
               <Button
                 variant="destructive"
                 size="row"

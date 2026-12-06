@@ -1,5 +1,6 @@
 import { Toast } from "@base-ui/react/toast";
 import { TriangleAlert } from "lucide-react";
+import { TextAction } from "@/components/ui/text-action.tsx";
 
 // The one toast manager: hooks that are not components add toasts through it.
 export const toastManager = Toast.createToastManager();
@@ -46,7 +47,8 @@ function ToastList() {
         )}
         <Toast.Description />
         {toast.actionProps && (
-          <Toast.Action className="min-h-11 rounded-control px-3 font-semibold underline outline-none focus-visible:ring-3 focus-visible:ring-ring" />
+          // The toast is inverted, so the action keeps the toast's own color.
+          <Toast.Action render={<TextAction className="px-3 text-inherit" />} />
         )}
       </Toast.Root>
     ));

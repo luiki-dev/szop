@@ -512,9 +512,7 @@ describe("LoginPage", () => {
 
     const link = await screen.findByRole("link", { name: "Create account" });
 
-    expect(link.parentElement?.textContent).toBe(
-      "No account yet? Create account",
-    );
+    expect(link.parentElement?.textContent).toBe("No account? Create account");
   });
 
   it("checks the fields and makes no call", async () => {

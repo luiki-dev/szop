@@ -1,18 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { CardFooterLine } from "@/components/ui/text-action.tsx";
 import { getSession, resendLink, signIn } from "../api/auth.ts";
 import { ApiRequestError, getImportSummary } from "../api/client.ts";
-import {
-  Actions,
-  Alert,
-  Card,
-  Field,
-  FormCard,
-  focusRefusal,
-} from "./form.tsx";
+import { Alert, Card, Field, FormCard, focusRefusal } from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import {
   forgetRegisteredAddress,
@@ -152,18 +147,24 @@ export function LoginPage() {
           <b className="wrap-anywhere">{email.trim()}</b>.
         </p>
         {failed && <Alert>{failed}</Alert>}
-        <Button
-          type="button"
-          disabled={sending}
-          onClick={() => {
-            void again();
-          }}
-        >
-          Send the link again
-        </Button>
-        <Button type="button" variant="outline" onClick={cancel}>
-          Cancel
-        </Button>
+        <ActionRow
+          primary={
+            <Button
+              type="button"
+              disabled={sending}
+              onClick={() => {
+                void again();
+              }}
+            >
+              Send the link again
+            </Button>
+          }
+          cancel={
+            <Button type="button" variant="outline" onClick={cancel}>
+              Cancel
+            </Button>
+          }
+        />
       </Card>
     );
   }
@@ -211,21 +212,24 @@ export function LoginPage() {
             check("password", password);
           }}
         />
-        <Actions>
-          <Button type="submit" disabled={sending}>
-            Log in
-          </Button>
-          <Button type="button" variant="outline" onClick={cancel}>
-            Cancel
-          </Button>
-        </Actions>
+        <div className="mt-3">
+          <ActionRow
+            primary={
+              <Button type="submit" disabled={sending}>
+                Log in
+              </Button>
+            }
+            cancel={
+              <Button type="button" variant="outline" onClick={cancel}>
+                Cancel
+              </Button>
+            }
+          />
+        </div>
       </FormCard>
-      <p className="mt-3 text-center text-sm">
-        No account yet?{" "}
-        <Link to="/register" className="font-semibold text-link underline">
-          Create account
-        </Link>
-      </p>
+      <CardFooterLine question="No account?" to="/register">
+        Create account
+      </CardFooterLine>
     </>
   );
 }

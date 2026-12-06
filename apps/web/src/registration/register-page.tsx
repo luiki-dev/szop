@@ -1,23 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { flushSync } from "react-dom";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import {
   displayNameSchema,
   passwordLimits,
   registrationSchema,
 } from "@szop/shared";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { CardFooterLine } from "@/components/ui/text-action.tsx";
 import { getSession, getWorkspace, signUp } from "../api/auth.ts";
 import { ApiRequestError } from "../api/client.ts";
-import {
-  Actions,
-  Alert,
-  Field,
-  FormCard,
-  focusRefusal,
-  Tick,
-} from "./form.tsx";
+import { Alert, Field, FormCard, focusRefusal, Tick } from "./form.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
 
@@ -202,21 +197,24 @@ export function RegisterPage() {
           />
         )}
         {failed && <Alert>{failed}</Alert>}
-        <Actions>
-          <Button type="submit" disabled={sending}>
-            Create account
-          </Button>
-          <Button type="button" variant="outline" onClick={cancel}>
-            Cancel
-          </Button>
-        </Actions>
+        <div className="mt-3">
+          <ActionRow
+            primary={
+              <Button type="submit" disabled={sending}>
+                Create account
+              </Button>
+            }
+            cancel={
+              <Button type="button" variant="outline" onClick={cancel}>
+                Cancel
+              </Button>
+            }
+          />
+        </div>
       </FormCard>
-      <p className="mt-3 text-center text-sm">
-        Already have an account?{" "}
-        <Link to="/login" className="font-semibold text-link underline">
-          Log in
-        </Link>
-      </p>
+      <CardFooterLine question="Have an account?" to="/login">
+        Log in
+      </CardFooterLine>
     </>
   );
 }

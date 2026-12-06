@@ -256,6 +256,7 @@ export function ListPage() {
                 Rename
               </DropdownMenuItem>
               <DropdownMenuItem
+                className="text-destructive data-highlighted:text-destructive"
                 onClick={() => {
                   askDelete.current = true;
                 }}

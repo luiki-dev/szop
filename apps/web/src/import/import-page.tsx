@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import { CardSkeleton, Skeleton } from "@/components/ui/skeleton.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { notSaved } from "../api/client.ts";
 import { showNotice } from "../shell/toasts.tsx";
@@ -116,10 +117,8 @@ export function ImportPage() {
         <span>
           {count} of {lists.length} ticked
         </span>
-        <button
-          type="button"
+        <TextAction
           disabled={busy}
-          className="min-h-11 font-semibold text-link underline disabled:opacity-50"
           onClick={() => {
             setUnticked(
               all ? new Set(lists.map((list) => list.id)) : new Set(),
@@ -127,7 +126,7 @@ export function ImportPage() {
           }}
         >
           {all ? "Deselect all" : "Select all"}
-        </button>
+        </TextAction>
       </div>
       <ul className="flex flex-col gap-2">
         {lists.map((list) => (

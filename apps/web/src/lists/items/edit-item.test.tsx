@@ -218,10 +218,24 @@ describe("EditItem", () => {
     expect(patches).toEqual([]);
   });
 
+  it("Remove item is a red text action below Save and Cancel", () => {
+    setup();
+
+    const names = screen
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+    const remove = screen.getByRole("button", { name: "Remove item" });
+    expect(remove).toHaveClass("text-destructive", "underline");
+    expect(names.indexOf("Remove item")).toBeGreaterThan(
+      names.indexOf("Cancel"),
+    );
+    expect(names.indexOf("Cancel")).toBeGreaterThan(names.indexOf("Save"));
+  });
+
   it("APP-3.2: Remove takes the item off without asking", async () => {
     const { deletes, onRemoved, onOpenChange } = setup();
 
-    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove item" }));
 
     expect(onRemoved).toHaveBeenCalledWith(bananas);
     expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -336,13 +350,13 @@ describe("EditItem, the focus after closing (#415)", () => {
     stubMatchMedia({ [desktopQuery]: false });
     const { row, bar } = page();
     render(<Harness opener={row} ringOnClose />);
-    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove item" }));
     expect(bar).toHaveFocus();
 
     document.body.replaceChildren();
     const again = page();
     render(<Harness opener={again.row} />);
-    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove item" }));
     expect(again.main).toHaveFocus();
   });
 

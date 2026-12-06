@@ -1,0 +1,28 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { desktopQuery } from "../../shell/use-media-query.ts";
+import { stubMatchMedia } from "../../test/match-media.ts";
+import { ActionRow } from "./action-row.tsx";
+
+const row = () => (
+  <ActionRow
+    primary={<button>Save</button>}
+    cancel={<button>Cancel</button>}
+    side={<button>Remove item</button>}
+  />
+);
+const order = () =>
+  screen.getAllByRole("button").map((button) => button.textContent);
+
+describe("ActionRow", () => {
+  it("ActionRow stacks the main button above Cancel on a phone", () => {
+    render(row());
+    expect(order()).toEqual(["Save", "Cancel", "Remove item"]);
+  });
+
+  it("ActionRow puts Cancel before the main button and the side action first on a desktop", () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    render(row());
+    expect(order()).toEqual(["Remove item", "Cancel", "Save"]);
+  });
+});

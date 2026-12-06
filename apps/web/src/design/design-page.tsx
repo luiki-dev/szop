@@ -9,8 +9,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { colorRoles } from "./roles.ts";
 
@@ -75,13 +75,9 @@ export function DesignPage() {
           ))}
         </ul>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-          <Link to="/design" className="text-link underline">
-            A link on the page
-          </Link>
+          <TextAction to="/design">A link on the page</TextAction>
           <span className="rounded-control bg-card px-2">
-            <Link to="/design" className="text-link underline">
-              A link on a card
-            </Link>
+            <TextAction to="/design">A link on a card</TextAction>
           </span>
         </div>
         <ul className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">

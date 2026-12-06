@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { signOut } from "../api/auth.ts";
 import { showError } from "./toasts.tsx";
@@ -81,19 +82,14 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
       </Link>
       <p className="mt-2 flex flex-wrap items-center justify-center gap-1 text-center text-[13px]">
         No account?
-        <Link
+        <TextAction
           to="/register"
           onClick={onNavigate}
           aria-current={current("/register")}
-          className={cn(
-            // Stryker disable next-line StringLiteral: jsdom applies no CSS
-            "inline-flex min-h-12 items-center text-sm font-semibold underline",
-            // Stryker disable next-line StringLiteral: jsdom applies no CSS; aria-current carries the behaviour
-            current("/register") ? "text-accent-foreground" : "text-link",
-          )}
+          className="text-sm"
         >
           Create account
-        </Link>
+        </TextAction>
       </p>
     </div>
   );

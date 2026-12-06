@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
+import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 
 // The card every registration page sits in: 400 px at most on a desktop, in
@@ -17,12 +18,6 @@ export function FormCard({
       {children}
     </form>
   );
-}
-
-// The main button and Cancel under it: 12 px apart, and 24 px (the form's gap
-// plus mt-3) below the last field, so the button does not read as another one.
-export function Actions({ children }: { children: ReactNode }) {
-  return <div className="mt-3 flex flex-col gap-3">{children}</div>;
 }
 
 // A refusal that is not a field's: tabIndex -1 gives its alert a place for
@@ -101,17 +96,16 @@ export function Field({
           {...props}
         />
         {secret && (
-          <button
-            type="button"
+          <TextAction
             aria-label={`${shown ? "Hide" : "Show"} ${label.toLowerCase()}`}
             aria-pressed={shown}
             onClick={() => {
               setShown(!shown);
             }}
-            className="absolute inset-y-0 right-1 min-w-12 rounded-control px-2 text-sm font-semibold text-link outline-none focus-visible:ring-3 focus-visible:ring-ring"
+            className="absolute inset-y-0 right-1 min-w-12 justify-center px-2 text-sm"
           >
             {shown ? "Hide" : "Show"}
-          </button>
+          </TextAction>
         )}
       </div>
       <div id={`${id}-note`}>

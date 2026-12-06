@@ -157,11 +157,11 @@ Follows `g2-g10-frame-errors.png` and `g2-g10-v2.png`.
 - Produces: `TextAction(props: ({ to: To } & LinkProps) | ({ to?: undefined } & ButtonHTMLAttributes<HTMLButtonElement>), tone?: "default" | "destructive")`: a `Link` with `to`, else a `button`; link color (red with `tone="destructive"`), semibold, underlined, the surrounding size, 48 px of tap height, the buttons' focus ring.
 - Produces: the line under the card, `CardFooterLine` in `text-action.tsx`: "No account? Create account" or "Have an account? Log in", always under the card (on `/verify` it moves out of it).
 
-- [ ] **Step 1: Write the failing tests:** `"ActionRow stacks the main button above Cancel on a phone"`, `"ActionRow puts Cancel before the main button and the side action first on a desktop"`; `"TextAction is a link with to and a button without"`, `"a destructive TextAction is red"` (class); the editor's `"Remove item is a red text action below Save and Cancel"`; the list menu's `"Delete is red"`.
-- [ ] **Step 2: Run** `pnpm test action-row text-action edit-item list-page` → FAIL.
-- [ ] **Step 3: Implement** both and replace every place above; ghost buttons stay only for icons.
-- [ ] **Step 4: Run** `pnpm check` and the E2E files of the changed screens → PASS.
-- [ ] **Step 5: Commit:** `feat(web): add the action row and the text action`. 🛑 Stop.
+- [x] **Step 1: Write the failing tests:** `"ActionRow stacks the main button above Cancel on a phone"`, `"ActionRow puts Cancel before the main button and the side action first on a desktop"`; `"TextAction is a link with to and a button without"`, `"a destructive TextAction is red"` (class); the editor's `"Remove item is a red text action below Save and Cancel"`; the list menu's `"Delete is red"`.
+- [x] **Step 2: Run** `pnpm test action-row text-action edit-item list-page` → FAIL.
+- [x] **Step 3: Implement** both and replace every place above; ghost buttons stay only for icons.
+- [x] **Step 4: Run** `pnpm check` and the E2E files of the changed screens → PASS.
+- [x] **Step 5: Commit:** `feat(web): add the action row and the text action`. 🛑 Stop.
 
 ### Task 6: Cards, fields, checkboxes and pictures
 

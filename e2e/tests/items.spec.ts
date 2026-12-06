@@ -127,7 +127,7 @@ test("ITM-6.1, APP-3.1: a guest edits an item in the sheet, picks its category, 
   await row.click();
   await page
     .getByRole("dialog", { name: "Edit item" })
-    .getByRole("button", { name: "Remove" })
+    .getByRole("button", { name: "Remove item" })
     .click();
   await expect(page.getByText("Removed Bananas")).toBeVisible();
   await expect(page.getByRole("button", { name: /Bananas/ })).toHaveCount(0);
@@ -244,7 +244,7 @@ test("ITM-7.1, ORD-1.4, ORD-1.6, ORD-1.7, ORD-1.11: a guest checks items into th
   await page.getByRole("button", { name: "Bread" }).click();
   await page
     .getByRole("dialog", { name: "Edit item" })
-    .getByRole("button", { name: "Remove" })
+    .getByRole("button", { name: "Remove item" })
     .click();
   const toast = page.getByText("Removed Bread");
   await expect(toast).toBeVisible();
@@ -518,7 +518,7 @@ for (const size of [
 
     // Remove Milk and undo.
     await page.getByRole("button", { name: /Milk/ }).click();
-    await sheet.getByRole("button", { name: "Remove" }).click();
+    await sheet.getByRole("button", { name: "Remove item" }).click();
     await expect(page.getByText("Removed Milk")).toBeVisible();
     await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
     await page.getByRole("button", { name: "Undo" }).click();
@@ -700,12 +700,12 @@ test("ITM-6.1: after Remove the focus goes to the page after a tap and to the ad
   const focusedTag = () => page.evaluate(() => document.activeElement?.tagName);
 
   await page.getByRole("button", { name: /Item 1/ }).click();
-  await dialog.getByRole("button", { name: "Remove" }).click();
+  await dialog.getByRole("button", { name: "Remove item" }).click();
   await expect(dialog).toHaveCount(0);
   await expect.poll(focusedTag, "after a tap").toBe("MAIN");
 
   await page.getByRole("button", { name: /Item 2/ }).press("Enter");
-  await dialog.getByRole("button", { name: "Remove" }).press("Enter");
+  await dialog.getByRole("button", { name: "Remove item" }).press("Enter");
   await expect(dialog).toHaveCount(0);
   await expect(add, "after the keyboard").toBeFocused();
 });
@@ -778,7 +778,7 @@ test("APP-3.1: the toast is centered on the haul, at 75 % of its width on a phon
     await page.getByRole("button", { name: /Item 1/ }).click();
     await page
       .getByRole("dialog", { name: "Edit item" })
-      .getByRole("button", { name: "Remove" })
+      .getByRole("button", { name: "Remove item" })
       .click();
     // The toast's root holds its description.
     const toast = page.getByText("Removed Item 1").locator("..");

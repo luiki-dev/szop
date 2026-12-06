@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import mailbox from "@/brand/mailbox.svg";
 import { buttonVariants } from "@/components/ui/button.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
 import { resendLink } from "../api/auth.ts";
 import { showError, toastManager } from "../shell/toasts.tsx";
 import { Card } from "./form.tsx";
@@ -45,26 +46,24 @@ export function SentPage() {
         <Link to="/" className={buttonVariants()}>
           Back to my lists
         </Link>
-        <Link
+        <TextAction
           to="/register"
           state={name === undefined ? null : { name }}
-          className="text-center font-semibold text-link underline"
+          className="justify-center"
         >
           Wrong address? Start again
-        </Link>
+        </TextAction>
       </Card>
       <p className="mt-3 text-center text-sm">
         Nothing arrived?{" "}
-        <button
-          type="button"
+        <TextAction
           disabled={sending}
           onClick={() => {
             void again();
           }}
-          className="cursor-pointer font-semibold text-link underline"
         >
           Send the link again
-        </button>
+        </TextAction>
       </p>
     </>
   );

@@ -16,7 +16,9 @@ import {
   type ListItem,
   type UpdateItem,
 } from "@szop/shared";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
 import { useRemoveItem, useUpdateItem } from "../use-items.ts";
@@ -426,33 +428,32 @@ function EditForm({
             className={cn(control, "field-sizing-content py-2")}
           />
         </Field>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            className="mr-auto min-h-12 text-destructive"
-            onClick={() => {
-              remove.mutate();
-              onRemoved(item);
-              onOpenChange(false);
-            }}
-          >
-            Remove
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-12"
-            onClick={() => {
-              onOpenChange(false);
-            }}
-          >
-            Cancel
-          </Button>
-          <Button type="submit" className="min-h-12">
-            Save
-          </Button>
-        </div>
+        <ActionRow
+          primary={<Button type="submit">Save</Button>}
+          cancel={
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                onOpenChange(false);
+              }}
+            >
+              Cancel
+            </Button>
+          }
+          side={
+            <TextAction
+              tone="destructive"
+              onClick={() => {
+                remove.mutate();
+                onRemoved(item);
+                onOpenChange(false);
+              }}
+            >
+              Remove item
+            </TextAction>
+          }
+        />
       </form>
       {picking && (
         <CategoryPicker
