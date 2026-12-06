@@ -128,13 +128,18 @@ export function ImportPage() {
             {all ? "Deselect all" : "Select all"}
           </TextAction>
         </div>
-        <ul className="flex flex-col gap-2">
+        {/* The lists in a panel of their own, a ticked row green like Lists' selection (ADR 0086, item 29). */}
+        <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-control border border-border">
           {lists.map((list) => (
             <li key={list.id}>
               <Checkbox
                 checked={!unticked.has(list.id)}
                 disabled={busy}
-                className={cn(busy && "opacity-60")}
+                className={cn(
+                  // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
+                  "px-3 has-checked:bg-hover has-focus-visible:ring-inset",
+                  busy && "opacity-60",
+                )}
                 label={<span className="block truncate">{list.name}</span>}
                 hint={items(list.itemCount)}
                 onCheckedChange={() => {
