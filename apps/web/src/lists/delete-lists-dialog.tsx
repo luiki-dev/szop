@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { List } from "@szop/shared";
+import { FormError } from "@/components/ui/form-error.tsx";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -70,14 +71,9 @@ export function DeleteListsDialog({
           <AlertDialogDescription>This can't be undone.</AlertDialogDescription>
         </AlertDialogHeader>
         {remove.isError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {lists.length === 1
-              ? "Couldn't delete the list."
-              : "Couldn't delete the lists."}
-            {notSaved(remove.error)
-              ? " Check your connection and try again."
-              : ""}
-          </p>
+          <FormError>
+            {`${lists.length === 1 ? "Couldn't delete the list." : "Couldn't delete the lists."}${notSaved(remove.error) ? " Check your connection and try again." : ""}`}
+          </FormError>
         ) : null}
         <ActionRow
           cancel={

@@ -1,21 +1,29 @@
 import { Toast } from "@base-ui/react/toast";
-import { TriangleAlert } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
 import { TextAction } from "@/components/ui/text-action.tsx";
 
 // The one toast manager: hooks that are not components add toasts through it.
 export const toastManager = Toast.createToastManager();
+
+// How long a toast stays (ADR 0086), unless it is closed first.
+export const toastTimeout = 10000;
 
 const notSaved = "Check your connection and try again.";
 
 // A failure: the destructive color and a warning icon, announced at once
 // (APP-3.4). Base UI reads a high-priority toast out in a role="alert" copy.
 export function showError(description: string): void {
-  toastManager.add({ type: "error", priority: "high", description });
+  toastManager.add({
+    type: "error",
+    priority: "high",
+    description,
+    timeout: toastTimeout,
+  });
 }
 
 // A neutral message: the inverted colors, announced politely.
 export function showNotice(description: string): void {
-  toastManager.add({ description });
+  toastManager.add({ description, timeout: toastTimeout });
 }
 
 export function showNotSaved(name: string): void {
@@ -36,20 +44,32 @@ function ToastList() {
       <Toast.Root
         key={toast.id}
         toast={toast}
-        className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm shadow-lg ${
+        className={`flex items-center justify-between gap-3 rounded-control px-4 py-1 text-sm shadow-lg ${
           toast.type === "error"
             ? "bg-destructive text-destructive-foreground"
-            : "justify-between bg-foreground text-background"
+            : "bg-foreground text-background"
         }`}
       >
         {toast.type === "error" && (
           <TriangleAlert aria-hidden="true" className="size-5.5 shrink-0" />
         )}
-        <Toast.Description />
-        {toast.actionProps && (
-          // The toast is inverted, so the action keeps the toast's own color.
-          <Toast.Action render={<TextAction className="px-3 text-inherit" />} />
-        )}
+        <Toast.Description className="min-w-0 flex-1 py-2" />
+        <div className="flex shrink-0 items-center">
+          {toast.actionProps && (
+            // The toast is inverted, so the action keeps the toast's own color.
+            <Toast.Action
+              render={<TextAction className="px-3 text-inherit" />}
+            />
+          )}
+          <Toast.Close
+            aria-label="Close"
+            // Base UI hides Close until the stack expands; with one toast it is the only way out.
+            aria-hidden={false}
+            className="flex size-12 cursor-pointer items-center justify-center rounded-control outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          >
+            <X aria-hidden="true" className="size-5" />
+          </Toast.Close>
+        </div>
       </Toast.Root>
     ));
 }

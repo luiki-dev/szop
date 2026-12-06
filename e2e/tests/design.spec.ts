@@ -54,6 +54,8 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ["link", "card", 4.5],
   ["link", "muted", 3],
   ["destructive-foreground", "destructive", 4.5],
+  ["destructive-text", "destructive-surface", 4.5],
+  ["destructive-text", "card", 4.5],
   ["warning-foreground", "warning", 4.5],
   ["haul-foreground", "haul", 4.5],
   ["haul-foreground", "haul-chip", 4.5],

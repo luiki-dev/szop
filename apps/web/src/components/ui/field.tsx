@@ -76,17 +76,3 @@ export function Field({
     </div>
   );
 }
-
-// A refusal that is not a field's: tabIndex -1 gives its alert a place for
-// focus to go (focusRefusal).
-export function Alert({ children }: { children: string }) {
-  return (
-    <p
-      role="alert"
-      tabIndex={-1}
-      className="text-sm font-semibold text-destructive"
-    >
-      {children}
-    </p>
-  );
-}

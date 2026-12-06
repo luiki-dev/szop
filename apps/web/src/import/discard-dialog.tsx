@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { FormError } from "@/components/ui/form-error.tsx";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -51,12 +52,9 @@ export function DiscardDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {one
-              ? "The list wasn't discarded."
-              : "The lists weren't discarded."}
-            {notSaved(error) ? " Check your connection and try again." : ""}
-          </p>
+          <FormError>
+            {`${one ? "The list wasn't discarded." : "The lists weren't discarded."}${notSaved(error) ? " Check your connection and try again." : ""}`}
+          </FormError>
         ) : null}
         <ActionRow
           cancel={

@@ -86,6 +86,8 @@
   --primary-hover: var(--color-sage-800);
   --hover: var(--color-sage-100);
   --destructive-hover: var(--color-red-700);
+  --destructive-text: var(--color-red-700);
+  --destructive-surface: var(--color-red-50);
   --backdrop: rgb(0 0 0 / 40%);
   /* The shell's content column: centered in the window on a phone, past the
      16rem sidebar from lg. Layers over the column (toasts, dialogs, the
@@ -140,6 +142,8 @@
   );
   --hover: var(--color-sage-950);
   --destructive-hover: var(--color-red-300);
+  --destructive-text: var(--color-red-300);
+  --destructive-surface: var(--color-red-950);
   --backdrop: rgb(0 0 0 / 40%);
 }
 
@@ -173,6 +177,8 @@
   --color-primary-hover: var(--primary-hover);
   --color-hover: var(--hover);
   --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-text: var(--destructive-text);
+  --color-destructive-surface: var(--destructive-surface);
   --color-backdrop: var(--backdrop);
 }
 

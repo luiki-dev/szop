@@ -14,7 +14,8 @@ import { getSession, getWorkspace, signUp } from "../api/auth.ts";
 import { ApiRequestError } from "../api/client.ts";
 import { Card } from "@/components/ui/card.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
-import { Alert, Field } from "@/components/ui/field.tsx";
+import { Field } from "@/components/ui/field.tsx";
+import { FormError } from "@/components/ui/form-error.tsx";
 import { focusRefusal } from "./form.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
@@ -200,7 +201,7 @@ export function RegisterPage() {
             onCheckedChange={setKeep}
           />
         )}
-        {failed && <Alert>{failed}</Alert>}
+        {failed && <FormError>{failed}</FormError>}
         <div className="mt-3">
           <ActionRow
             primary={

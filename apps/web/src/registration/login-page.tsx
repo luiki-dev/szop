@@ -8,7 +8,8 @@ import { CardFooterLine } from "@/components/ui/text-action.tsx";
 import { getSession, resendLink, signIn } from "../api/auth.ts";
 import { ApiRequestError, getImportSummary } from "../api/client.ts";
 import { Card } from "@/components/ui/card.tsx";
-import { Alert, Field } from "@/components/ui/field.tsx";
+import { Field } from "@/components/ui/field.tsx";
+import { FormError } from "@/components/ui/form-error.tsx";
 import { focusRefusal } from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import {
@@ -143,12 +144,12 @@ export function LoginPage() {
         <p
           ref={notice}
           tabIndex={-1}
-          className="rounded-surface bg-warning px-3 py-2.5 text-[13px] leading-snug text-warning-foreground"
+          className="rounded-surface bg-warning px-3 py-2.5 text-sm leading-snug text-warning-foreground"
         >
           Confirm your address first. Open the link we sent to{" "}
           <b className="wrap-anywhere">{email.trim()}</b>.
         </p>
-        {failed && <Alert>{failed}</Alert>}
+        {failed && <FormError>{failed}</FormError>}
         <ActionRow
           primary={
             <Button
@@ -186,7 +187,7 @@ export function LoginPage() {
             your lists.
           </p>
         )}
-        {failed && <Alert>{failed}</Alert>}
+        {failed && <FormError>{failed}</FormError>}
         <Field
           label="Email"
           type="email"

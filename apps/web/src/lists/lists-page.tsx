@@ -5,6 +5,7 @@ import type { List } from "@szop/shared";
 import raccoon from "@/brand/raccoon.svg";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { LoadError } from "@/components/ui/load-error.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -219,19 +220,13 @@ export function ListsPage() {
   if (query.isLoadingError) {
     return (
       <>
-        <section className="rounded-surface bg-card p-4 text-card-foreground">
-          <h2 className="text-lg font-bold">The lists could not be loaded.</h2>
-          <p className="mt-1 text-muted-foreground">{query.error.message}</p>
-          <Button
-            variant="outline"
-            className="mt-4"
-            onClick={() => {
-              void query.refetch();
-            }}
-          >
-            Try again
-          </Button>
-        </section>
+        <LoadError
+          title="The lists could not be loaded."
+          message={query.error.message}
+          onRetry={() => {
+            void query.refetch();
+          }}
+        />
         {!desktop && <NewListLink sticky />}
       </>
     );

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Navigate } from "react-router";
 import { ActionRow } from "@/components/ui/action-row.tsx";
+import { FormError } from "@/components/ui/form-error.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
@@ -34,13 +35,6 @@ export function ImportPage() {
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState<Error | null>(null);
-  // tabIndex -1 gives the alert a place for focus to go, as in the forms.
-  const alert = useRef<HTMLParagraphElement>(null);
-
-  useEffect(() => {
-    alert.current?.focus();
-  }, [failed]);
-
   if (query.isError || query.data === null) {
     return <Navigate to="/" replace />;
   }
@@ -163,15 +157,9 @@ export function ImportPage() {
         ))}
       </div>
       {failed ? (
-        <p
-          ref={alert}
-          role="alert"
-          tabIndex={-1}
-          className="text-sm font-semibold text-destructive"
-        >
-          The lists weren't imported. Nothing has changed.
-          {notSaved(failed) ? " Check your connection and try again." : ""}
-        </p>
+        <FormError>
+          {`The lists weren't imported. Nothing has changed.${notSaved(failed) ? " Check your connection and try again." : ""}`}
+        </FormError>
       ) : null}
       <div className="mt-3">
         <ActionRow

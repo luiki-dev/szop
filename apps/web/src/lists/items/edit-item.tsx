@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog } from "@base-ui/react/dialog";
 import { Drawer } from "@base-ui/react/drawer";
-import { ChevronRight, Minus, Plus, X } from "lucide-react";
+import { ChevronRight, CircleAlert, Minus, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
@@ -198,8 +198,9 @@ function Field({
         <p
           id={`${htmlFor}-error`}
           role="alert"
-          className="mt-1 text-sm text-destructive"
+          className="mt-1 flex items-start gap-1 text-sm font-semibold text-destructive-text"
         >
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {error}
         </p>
       )}

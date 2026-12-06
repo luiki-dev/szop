@@ -198,11 +198,11 @@ Follows `g2-g10-v2.png` and `g10-load-error.png`.
 - Produces: `LoadError({ title, message, onRetry }: { title: string; message: string; onRetry: () => void })`: a red ⚠ and a red h2, grey text, "Try again" as the primary button.
 - Toasts: `timeout: 10000`; ✕ (`Toast.Close`, `aria-label="Close"`, 48 px) on every toast; `rounded-control`; text at the left, wrapping; Undo and ✕ one block pinned at the right; the error toast stays filled red. The warn banner becomes 14 px.
 
-- [ ] **Step 1: Write the failing tests:** `"FormError is an alert and takes focus"`; `"LoadError's Try again calls onRetry"`; `"a toast lasts 10 s"` and `"✕ closes a toast at once"` (fake timers); the editor's `"an empty name marks the field and ties the error to it"`.
-- [ ] **Step 2: Run** `pnpm test form-error load-error toasts edit-item` → FAIL.
-- [ ] **Step 3: Implement** and replace every error above.
-- [ ] **Step 4: Run** `pnpm check`, `design.spec.ts` and the E2E files of the changed screens → PASS.
-- [ ] **Step 5: Commit:** `feat(web): show every error in its house form`. 🛑 Stop.
+- [x] **Step 1: Write the failing tests:** `"FormError is an alert and takes focus"`; `"LoadError's Try again calls onRetry"`; `"a toast lasts 10 s"` and `"✕ closes a toast at once"` (fake timers); the editor's `"an empty name marks the field and ties the error to it"`.
+- [x] **Step 2: Run** `pnpm test form-error load-error toasts edit-item` → FAIL.
+- [x] **Step 3: Implement** and replace every error above.
+- [x] **Step 4: Run** `pnpm check`, `design.spec.ts` and the E2E files of the changed screens → PASS.
+- [x] **Step 5: Commit:** `feat(web): show every error in its house form`. 🛑 Stop.
 
 ### Task 8: Overlays and layers
 

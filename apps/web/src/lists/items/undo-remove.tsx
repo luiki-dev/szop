@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import type { ListItem } from "@szop/shared";
-import { toastManager } from "../../shell/toasts.tsx";
+import { toastManager, toastTimeout } from "../../shell/toasts.tsx";
 import { useRestoreItem } from "../use-items.ts";
 
-// "Removed Bananas" with Undo, for 5 seconds (APP-3.1). ListPage renders it
+// "Removed Bananas" with Undo, for 10 seconds (APP-3.1). ListPage renders it
 // with the removed item's key, so a second removal replaces the toast. Undo
 // is a create in the item's own mutation scope: it is sent after the delete.
 export function UndoRemove({
@@ -17,7 +17,7 @@ export function UndoRemove({
   useEffect(() => {
     const id = toastManager.add({
       description: `Removed ${item.name}`,
-      timeout: 5000,
+      timeout: toastTimeout,
       actionProps: {
         children: "Undo",
         onClick: () => {

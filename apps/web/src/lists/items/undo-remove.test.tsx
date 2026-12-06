@@ -72,18 +72,18 @@ describe("UndoRemove", () => {
     expect(items()?.map((i) => i.id)).toContain(checked.id);
   });
 
-  it("APP-3.2: the toast stays while hovered, then goes after 5 seconds", async () => {
+  it("APP-3.2: the toast stays while hovered, then goes after 10 seconds", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       setup(bananas);
       await screen.findByText("Removed Bananas");
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       await user.hover(screen.getByText("Removed Bananas"));
-      await act(() => vi.advanceTimersByTimeAsync(8000));
+      await act(() => vi.advanceTimersByTimeAsync(12000));
       expect(screen.getByText("Removed Bananas")).toBeInTheDocument();
 
       await user.unhover(screen.getByText("Removed Bananas"));
-      await act(() => vi.advanceTimersByTimeAsync(6000));
+      await act(() => vi.advanceTimersByTimeAsync(11000));
       await waitFor(() => {
         expect(screen.queryByText("Removed Bananas")).not.toBeInTheDocument();
       });

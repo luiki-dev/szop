@@ -1,10 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { act } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { showNotice, showNotSaved, toastManager, Toasts } from "./toasts.tsx";
 
 describe("the toast region", () => {
-  it("APP-7.2: says what was not saved, in a polite region, with no button", () => {
+  it("APP-7.2: says what was not saved, in a polite region, with only a Close button", () => {
     render(<Toasts />);
 
     act(() => {
@@ -18,7 +19,7 @@ describe("the toast region", () => {
       ),
     ).toBeInTheDocument();
     expect(region).toHaveAttribute("aria-live", "polite");
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { hidden: true })).toHaveLength(1);
   });
 
   it("APP-3.4: a failure is announced at once, in the destructive color", () => {
@@ -49,7 +50,7 @@ describe("the toast region", () => {
       toastManager.add({ description: "Bananas removed" });
     });
     const plain = screen.getByRole("dialog", { hidden: true });
-    expect(plain.querySelector("svg")).toBeNull();
+    expect(plain.querySelector("svg.lucide-triangle-alert")).toBeNull();
     expect(plain).toHaveClass("bg-foreground", "text-background");
     expect(plain).not.toHaveClass("bg-destructive");
   });
@@ -72,6 +73,35 @@ describe("the toast region", () => {
   });
 });
 
+describe("toast timing and Close", () => {
+  it("a toast lasts 10 s", async () => {
+    vi.useFakeTimers();
+    try {
+      render(<Toasts />);
+      act(() => {
+        showNotice("Saved");
+      });
+      await act(() => vi.advanceTimersByTimeAsync(9000));
+      expect(screen.getByText("Saved")).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+      expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("✕ closes a toast at once", async () => {
+    render(<Toasts />);
+    act(() => {
+      showNotice("Saved");
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => {
+      expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+    });
+  });
+});
+
 describe("showNotice", () => {
   it("shows a neutral toast: no icon, the inverted colors, not an alert", () => {
     render(<Toasts />);
@@ -82,7 +112,7 @@ describe("showNotice", () => {
 
     const toast = screen.getByRole("dialog", { hidden: true });
     expect(toast).toHaveTextContent("2 lists imported");
-    expect(toast.querySelector("svg")).toBeNull();
+    expect(toast.querySelector("svg.lucide-triangle-alert")).toBeNull();
     expect(toast).toHaveClass("bg-foreground", "text-background");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });

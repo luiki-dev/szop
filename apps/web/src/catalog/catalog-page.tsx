@@ -2,6 +2,7 @@ import { ChevronsDownUp, ChevronsUpDown, Search, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { LoadError } from "@/components/ui/load-error.tsx";
 import { CatalogTree } from "./catalog-tree.tsx";
 import { searchTree, type SearchNode } from "./search.ts";
 import {
@@ -92,19 +93,13 @@ export function CatalogPage() {
 
   if (query.isError) {
     return (
-      <section className="rounded-surface bg-card p-4 text-card-foreground">
-        <h2 className="text-lg font-bold">The catalog could not be loaded.</h2>
-        <p className="mt-1 text-muted-foreground">{query.error.message}</p>
-        <Button
-          variant="outline"
-          className="mt-4"
-          onClick={() => {
-            void query.refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </section>
+      <LoadError
+        title="The catalog could not be loaded."
+        message={query.error.message}
+        onRetry={() => {
+          void query.refetch();
+        }}
+      />
     );
   }
 

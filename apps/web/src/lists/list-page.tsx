@@ -27,6 +27,7 @@ import { AddBar } from "./items/add-bar.tsx";
 import { Haul } from "./items/haul.tsx";
 import { EditItem } from "./items/edit-item.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { LoadError } from "@/components/ui/load-error.tsx";
 import { ItemCards } from "./items/item-cards.tsx";
 import { ItemCardsSkeleton } from "./items/item-cards-skeleton.tsx";
 import { UndoRemove } from "./items/undo-remove.tsx";
@@ -128,22 +129,16 @@ export function ListPage() {
     return (
       <>
         <ListHeader field={null} />
-        <section className="mt-4 rounded-surface bg-card p-4 text-card-foreground">
-          <h1 className="text-lg font-bold">The list could not be loaded.</h1>
-          <p className="mt-1 text-muted-foreground">
-            {(query.error ?? catalog.error)?.message}
-          </p>
-          <Button
-            variant="outline"
-            className="mt-4"
-            onClick={() => {
+        <div className="mt-4">
+          <LoadError
+            title="The list could not be loaded."
+            message={(query.error ?? catalog.error)?.message ?? ""}
+            onRetry={() => {
               void query.refetch();
               void catalog.refetch();
             }}
-          >
-            Try again
-          </Button>
-        </section>
+          />
+        </div>
       </>
     );
   }

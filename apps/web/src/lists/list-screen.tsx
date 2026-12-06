@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowLeft } from "lucide-react";
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { ArrowDown, ArrowLeft, CircleAlert } from "lucide-react";
+import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useIsMutating } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { listNameSchema } from "@szop/shared";
@@ -133,6 +133,7 @@ export function TitleField({
       ? valid.error.issues[0]?.message
       : undefined;
   const message = tooLong ?? live ?? error;
+  const errorId = useId();
   const createButton = create && (
     <Button
       disabled={pending || !valid.success}
@@ -153,6 +154,7 @@ export function TitleField({
       placeholder="List name"
       aria-label="List name"
       aria-invalid={message ? true : undefined}
+      aria-describedby={message ? errorId : undefined}
       className={cn(
         // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
         "h-12 w-full truncate rounded-control px-2 text-xl font-extrabold outline-none focus:ring-3 focus:ring-ring",
@@ -200,7 +202,12 @@ export function TitleField({
       )}
       {create && !desktop && <BottomBar>{createButton}</BottomBar>}
       {message && (
-        <p role="alert" className="px-2 pt-1 text-sm text-destructive">
+        <p
+          id={errorId}
+          role="alert"
+          className="flex items-start gap-1 px-2 pt-1 text-sm font-semibold text-destructive-text"
+        >
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {message}
         </p>
       )}

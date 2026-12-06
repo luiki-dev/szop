@@ -136,6 +136,19 @@ describe("EditItem", () => {
     expect(screen.getByRole("option", { name: "No unit" })).toBeInTheDocument();
   });
 
+  it("an empty name marks the field and ties the error to it", async () => {
+    setup();
+
+    await userEvent.clear(screen.getByLabelText("Name"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const name = await screen.findByLabelText("Name");
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    const error = screen.getByRole("alert");
+    expect(error.id).toBe(name.getAttribute("aria-describedby"));
+    expect(error).toHaveTextContent(/\S/);
+  });
+
   it("ITM-6.1: + on an empty quantity gives 1, and − is disabled at 1", async () => {
     setup();
     const minus = screen.getByRole("button", { name: "Decrease quantity" });
