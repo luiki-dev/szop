@@ -92,7 +92,7 @@ export function CatalogPage() {
 
   if (query.isError) {
     return (
-      <section className="mt-4 rounded-surface bg-card p-4 text-card-foreground">
+      <section className="rounded-surface bg-card p-4 text-card-foreground">
         <h2 className="text-lg font-bold">The catalog could not be loaded.</h2>
         <p className="mt-1 text-muted-foreground">{query.error.message}</p>
         <Button
@@ -109,7 +109,7 @@ export function CatalogPage() {
   }
 
   return (
-    <div className="mt-4 flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       {catalog ? (
         <>
           <div role="search" className="relative">

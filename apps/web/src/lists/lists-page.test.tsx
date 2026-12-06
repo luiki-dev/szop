@@ -197,6 +197,60 @@ describe("ListsPage", () => {
     expect(router.state.location.pathname).toBe("/");
   });
 
+  it("the panel's first row shows the count and Select", async () => {
+    serveLists();
+    await renderApp();
+
+    const panel = (await screen.findByText("3 lists")).parentElement
+      ?.parentElement as HTMLElement;
+    expect(within(panel).getByRole("button", { name: "Select" })).toBeVisible();
+    expect(within(panel).getAllByRole("link")).toHaveLength(3);
+  });
+
+  it("the panel's count says 1 list for one list", async () => {
+    serveLists([threeLists[0] as (typeof threeLists)[number]]);
+    await renderApp();
+
+    expect(await screen.findByText("1 list")).toBeVisible();
+  });
+
+  it("without lists there is no panel", async () => {
+    serveLists([]);
+    await renderApp();
+
+    await screen.findByText("Create your first list");
+    expect(screen.queryByRole("button", { name: "Select" })).toBeNull();
+    expect(screen.queryByText(/^\d+ lists?$/)).toBeNull();
+  });
+
+  describe("selecting", () => {
+    it("in selection mode the row shows ✕, 1 of 3 selected, Select all and Delete", async () => {
+      serveLists();
+      await renderApp();
+      fireEvent.click(await screen.findByRole("button", { name: "Select" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Party" }));
+
+      expect(
+        screen.getByRole("button", { name: "Stop selecting" }),
+      ).toBeVisible();
+      expect(screen.getByText("1 of 3 selected")).toBeVisible();
+      expect(screen.getByText("1/3")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Select all" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
+    });
+
+    it("Select all becomes Deselect all when every list is selected", async () => {
+      serveLists();
+      await renderApp();
+      fireEvent.click(await screen.findByRole("button", { name: "Select" }));
+      fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+
+      expect(screen.getByText("3 of 3 selected")).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Deselect all" }));
+      expect(screen.getByText("0 of 3 selected")).toBeVisible();
+    });
+  });
+
   describe("selecting", () => {
     const [party, groceries, hardware] = threeLists;
     const row = (name: string) => screen.getByRole("checkbox", { name });
@@ -210,9 +264,9 @@ describe("ListsPage", () => {
       await select();
 
       expect(screen.getAllByRole("checkbox")).toHaveLength(3);
-      expect(screen.getByText("0 selected")).toBeInTheDocument();
+      expect(screen.getByText("0 of 3 selected")).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "Cancel selection" }),
+        screen.getByRole("button", { name: "Stop selecting" }),
       ).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
       expect(
@@ -222,7 +276,7 @@ describe("ListsPage", () => {
 
       fireEvent.click(row("Party"));
       fireEvent.click(row("Hardware store"));
-      expect(screen.getByText("2 selected")).toBeInTheDocument();
+      expect(screen.getByText("2 of 3 selected")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
     });
 
@@ -255,7 +309,7 @@ describe("ListsPage", () => {
           ).toBeVisible();
         }
         const bar = screen.getByRole("button", {
-          name: "Cancel selection",
+          name: "Stop selecting",
         }).parentElement;
         expect(bar).toBe(rowOfSelect);
         for (const name of ["Select all", "Delete"]) {
@@ -264,7 +318,7 @@ describe("ListsPage", () => {
           ).toBeVisible();
         }
         expect(
-          within(bar as HTMLElement).getByText("0 selected"),
+          within(bar as HTMLElement).getByText("0 of 3 selected"),
         ).toBeVisible();
       },
     );
@@ -293,9 +347,9 @@ describe("ListsPage", () => {
       await select();
 
       fireEvent.click(screen.getByRole("button", { name: "Select all" }));
-      expect(screen.getByText("3 selected")).toBeInTheDocument();
+      expect(screen.getByText("3 of 3 selected")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Deselect all" }));
-      expect(screen.getByText("0 selected")).toBeInTheDocument();
+      expect(screen.getByText("0 of 3 selected")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Select all" })).toBeVisible();
     });
 
@@ -303,7 +357,7 @@ describe("ListsPage", () => {
       serveLists();
       await renderApp();
       await select();
-      expect(screen.getByText("0 selected")).toHaveAttribute(
+      expect(screen.getByText("0 of 3 selected").parentElement).toHaveAttribute(
         "aria-live",
         "polite",
       );
@@ -315,7 +369,7 @@ describe("ListsPage", () => {
       await select();
       fireEvent.click(row("Party"));
 
-      fireEvent.click(screen.getByRole("button", { name: "Cancel selection" }));
+      fireEvent.click(screen.getByRole("button", { name: "Stop selecting" }));
       await screen.findByRole("link", { name: "Party" });
       expect(router.state.location.pathname).toBe("/");
 
@@ -331,7 +385,7 @@ describe("ListsPage", () => {
       expect(router.state.location.pathname).toBe("/");
 
       await select();
-      expect(screen.getByText("0 selected")).toBeInTheDocument();
+      expect(screen.getByText("0 of 3 selected")).toBeInTheDocument();
     });
 
     it("LST-1.7: a repeated Esc and two quick taps on cancel go back only once", async () => {
@@ -340,7 +394,7 @@ describe("ListsPage", () => {
       await screen.findByRole("link", { name: "Party" });
       const before = window.history.length;
       await select();
-      const cancel = screen.getByRole("button", { name: "Cancel selection" });
+      const cancel = screen.getByRole("button", { name: "Stop selecting" });
       fireEvent.click(cancel);
       fireEvent.click(cancel);
       fireEvent.keyDown(document, { key: "Escape" });
@@ -354,7 +408,7 @@ describe("ListsPage", () => {
       serveLists();
       const { router } = await renderApp("/", ["/other"]);
       await select();
-      const cancel = screen.getByRole("button", { name: "Cancel selection" });
+      const cancel = screen.getByRole("button", { name: "Stop selecting" });
 
       act(() => {
         fireEvent.click(cancel);
@@ -370,7 +424,7 @@ describe("ListsPage", () => {
       serveLists();
       const { router } = await renderApp("/", ["/other"]);
       await select();
-      fireEvent.click(screen.getByRole("button", { name: "Cancel selection" }));
+      fireEvent.click(screen.getByRole("button", { name: "Stop selecting" }));
       await screen.findByRole("link", { name: "Party" });
 
       fireEvent.keyDown(document, { key: "Escape" });
@@ -391,7 +445,7 @@ describe("ListsPage", () => {
       await waitFor(() => {
         expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
       });
-      expect(screen.getByText("1 selected")).toBeInTheDocument();
+      expect(screen.getByText("1 of 3 selected")).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/");
     });
 
@@ -403,7 +457,7 @@ describe("ListsPage", () => {
       await select();
       // Starting adds no "?index" to the address.
       expect(router.state.location.search).toBe("");
-      fireEvent.click(screen.getByRole("button", { name: "Cancel selection" }));
+      fireEvent.click(screen.getByRole("button", { name: "Stop selecting" }));
       await screen.findByRole("link", { name: "Party" });
       expect(router.state.historyAction).toBe("POP");
       expect(window.history.length).toBe(before);
@@ -472,7 +526,7 @@ describe("ListsPage", () => {
         await within(dialog).findByRole("button", { name: "Deleting…" });
 
         await act(() => router.navigate(-1));
-        expect(screen.getByText("2 selected")).toBeInTheDocument();
+        expect(screen.getByText("2 of 3 selected")).toBeInTheDocument();
 
         release();
         await waitFor(() => {
@@ -554,7 +608,7 @@ describe("ListsPage", () => {
         screen.queryByText("The lists could not be loaded."),
       ).not.toBeInTheDocument();
       expect(screen.getByRole("alertdialog")).toBeVisible();
-      expect(screen.getByText("2 selected")).toBeInTheDocument();
+      expect(screen.getByText("2 of 3 selected")).toBeInTheDocument();
       expect(screen.getAllByRole("checkbox", { hidden: true })).toHaveLength(3);
       fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
       await waitFor(() => {
@@ -627,7 +681,7 @@ describe("ListsPage", () => {
       await select();
       fireEvent.click(row("Party"));
       fireEvent.click(row("Weekend groceries"));
-      expect(screen.getByText("2 selected")).toBeInTheDocument();
+      expect(screen.getByText("2 of 3 selected")).toBeInTheDocument();
 
       server.use(
         http.get("/api/lists", () =>
@@ -637,7 +691,7 @@ describe("ListsPage", () => {
       await act(() => client.refetchQueries({ queryKey: ["lists"] }));
 
       await waitFor(() => {
-        expect(screen.getByText("1 selected")).toBeInTheDocument();
+        expect(screen.getByText("1 of 2 selected")).toBeInTheDocument();
       });
       fireEvent.click(screen.getByRole("button", { name: "Delete" }));
       expect(
@@ -672,7 +726,7 @@ describe("ListsPage", () => {
             name: "Party",
           });
           expect(checkbox).toBeChecked();
-          expect(screen.getByText("1 selected")).toBeInTheDocument();
+          expect(screen.getByText("1 of 3 selected")).toBeInTheDocument();
           expect(
             screen.queryByRole("link", { name: "New list" }),
           ).not.toBeInTheDocument();
@@ -729,9 +783,7 @@ describe("ListsPage", () => {
           vi.useRealTimers();
         }
 
-        fireEvent.click(
-          screen.getByRole("button", { name: "Cancel selection" }),
-        );
+        fireEvent.click(screen.getByRole("button", { name: "Stop selecting" }));
         expect(
           await screen.findByRole("link", { name: "Party" }),
         ).toBeVisible();
@@ -755,7 +807,7 @@ describe("ListsPage", () => {
 
         fireEvent.click(row("Hardware store"));
 
-        expect(screen.getByText("2 selected")).toBeInTheDocument();
+        expect(screen.getByText("2 of 3 selected")).toBeInTheDocument();
       });
 
       it("LST-1.6: the long-press flag does not outlive the selecting it started", async () => {
@@ -772,16 +824,14 @@ describe("ListsPage", () => {
         const held = await screen.findByRole("checkbox", { name: "Party" });
         fireEvent.pointerUp(held);
         fireEvent.click(held);
-        fireEvent.click(
-          screen.getByRole("button", { name: "Cancel selection" }),
-        );
+        fireEvent.click(screen.getByRole("button", { name: "Stop selecting" }));
         await screen.findByRole("link", { name: "Party" });
 
         await select();
         fireEvent.click(row("Party"));
         fireEvent.click(row("Party"));
 
-        expect(screen.getByText("0 selected")).toBeInTheDocument();
+        expect(screen.getByText("0 of 3 selected")).toBeInTheDocument();
       });
 
       it("LST-1.6: a finger that moves during the press starts nothing", async () => {
@@ -809,7 +859,7 @@ describe("ListsPage", () => {
         await select();
         fireEvent.click(row("Party"));
         fireEvent.click(row("Party"));
-        expect(screen.getByText("0 selected")).toBeInTheDocument();
+        expect(screen.getByText("0 of 3 selected")).toBeInTheDocument();
       });
     });
 

@@ -60,7 +60,7 @@ export function CardSkeleton() {
     <div
       aria-busy="true"
       data-testid="skeleton-card"
-      className="mx-auto mt-4 h-64 w-full rounded-surface bg-card motion-safe:animate-pulse lg:max-w-100"
+      className="mx-auto h-64 w-full rounded-surface bg-card motion-safe:animate-pulse lg:max-w-100"
     />
   );
 }

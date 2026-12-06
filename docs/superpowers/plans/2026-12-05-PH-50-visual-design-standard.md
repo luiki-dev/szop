@@ -135,13 +135,13 @@ Follows `g2-g10-frame-errors.png` and `g2-g10-v2.png`.
 **Interfaces:**
 - Produces, in `lists-page.tsx`: one panel (`rounded-surface bg-card`), its first row the count ("1 list", "3 lists") and Select; in selection mode the row holds ✕ (`aria-label="Stop selecting"`), "1 of 3 selected" (from 360 px; "1/3" below), Select all or Deselect all and Delete; the lists follow as rows divided by `border-border` lines. No panel without lists.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `lists-page.test.tsx`: `"the panel's first row shows the count and Select"`; `"in selection mode the row shows ✕, 1 of 3 selected, Select all and Delete"`; `"Select all becomes Deselect all when every list is selected"`; `"without lists there is no panel"`. Change the existing selection tests for the new row.
   - `frame.spec.ts`: `"the content starts 16 px under the title row"` on Lists, a list, login, `/import` and the not-found page, phone and desktop; `"the first element of Lists and of a list stand at one height"` (72 px on the phone).
-- [ ] **Step 2: Run** `pnpm test lists-page` → FAIL.
-- [ ] **Step 3: Implement** the frame and the panel.
-- [ ] **Step 4: Run** `pnpm check`, `frame.spec.ts`, `lists.spec.ts` → PASS.
-- [ ] **Step 5: Commit:** `feat(web): put the lists in one panel and align the page frame`. 🛑 Stop.
+- [x] **Step 2: Run** `pnpm test lists-page` → FAIL.
+- [x] **Step 3: Implement** the frame and the panel.
+- [x] **Step 4: Run** `pnpm check`, `frame.spec.ts`, `lists.spec.ts` → PASS.
+- [x] **Step 5: Commit:** `feat(web): put the lists in one panel and align the page frame`. 🛑 Stop.
 
 ### Task 5: Action rows and text actions
 

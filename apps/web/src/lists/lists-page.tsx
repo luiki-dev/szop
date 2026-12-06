@@ -1,4 +1,4 @@
-import { LoaderCircle, Plus, X } from "lucide-react";
+import { ChevronRight, LoaderCircle, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { List } from "@szop/shared";
@@ -36,17 +36,26 @@ export function NewListLink({ sticky }: { sticky?: boolean }) {
   return sticky ? <BottomBar>{link}</BottomBar> : link;
 }
 
-// The lists panel's outline: its count row and three empty list rows (until
-// the panel itself is drawn, the same shape as a loaded one).
+// The lists panel's outline: its count row and three empty list rows, the
+// same shape as the loaded panel.
 export function ListsSkeleton() {
   return (
     <div
       aria-busy="true"
-      className="flex flex-col divide-y divide-border rounded-surface bg-card motion-safe:animate-pulse"
+      className="flex flex-col divide-y divide-border overflow-hidden rounded-surface bg-card motion-safe:animate-pulse"
     >
-      <div className="h-12" />
+      <div className="flex min-h-12 items-center justify-between px-4">
+        <div className="h-3 w-16 rounded-inner bg-hover" />
+        <div className="h-3 w-12 rounded-inner bg-hover" />
+      </div>
       {[0, 1, 2].map((row) => (
-        <div key={row} data-testid="skeleton-card" className="h-18" />
+        <div
+          key={row}
+          data-testid="skeleton-card"
+          className="flex min-h-12 items-center px-4"
+        >
+          <div className="h-3 w-1/3 rounded-inner bg-hover" />
+        </div>
       ))}
     </div>
   );
@@ -85,7 +94,7 @@ function ListRow({
   const busy = usePendingTo(`/lists/${list.id}`);
   const row =
     // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-    "flex min-h-12 min-w-0 items-center rounded-surface bg-card px-4 font-semibold text-card-foreground outline-none";
+    "flex min-h-12 min-w-0 items-center px-4 font-semibold text-card-foreground outline-none";
   return (
     <li
       className="min-w-0"
@@ -102,7 +111,7 @@ function ListRow({
           className={cn(
             row,
             // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-            "cursor-pointer gap-3 has-checked:ring-2 has-checked:ring-primary has-focus-visible:ring-3 has-focus-visible:ring-ring",
+            "cursor-pointer gap-3 has-checked:bg-hover has-focus-visible:ring-3 has-focus-visible:ring-ring has-focus-visible:ring-inset",
           )}
         >
           <input
@@ -121,17 +130,22 @@ function ListRow({
             row,
             busy && "justify-between bg-hover",
             // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-            "focus-visible:ring-3 focus-visible:ring-ring",
+            "focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
             // No text selection or callout menu on a long press.
             // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
             "select-none [-webkit-touch-callout:none]",
           )}
         >
           <span className="truncate">{list.name}</span>
-          {busy && (
+          {busy ? (
             <LoaderCircle
               aria-hidden="true"
               className="size-5 shrink-0 text-primary motion-safe:animate-spin"
+            />
+          ) : (
+            <ChevronRight
+              aria-hidden="true"
+              className="size-5 shrink-0 text-muted-foreground"
             />
           )}
         </Link>
@@ -207,7 +221,7 @@ export function ListsPage() {
   if (query.isLoadingError) {
     return (
       <>
-        <section className="mt-4 rounded-surface bg-card p-4 text-card-foreground">
+        <section className="rounded-surface bg-card p-4 text-card-foreground">
           <h2 className="text-lg font-bold">The lists could not be loaded.</h2>
           <p className="mt-1 text-muted-foreground">{query.error.message}</p>
           <Button
@@ -245,76 +259,88 @@ export function ListsPage() {
   };
   return (
     <>
-      {selecting && lists ? (
-        <div className="mt-4 flex min-h-12 items-center gap-1">
-          {/* The key makes ✕ a new element: reused from the Select button, it
-              would fade from the outline look to the ghost one (#397). */}
-          <Button
-            key="cancel"
-            variant="ghost"
-            size="icon"
-            aria-label="Cancel selection"
-            onClick={stop}
-          >
-            <X aria-hidden="true" />
-          </Button>
-          <p aria-live="polite" className="min-w-0 flex-1 font-bold">
-            {chosen.length} selected
+      {!lists ? (
+        <Skeleton loading>
+          <ListsSkeleton />
+        </Skeleton>
+      ) : lists.length === 0 ? (
+        <div className="flex flex-col items-center gap-4 py-12 text-center">
+          <img
+            src={raccoon}
+            alt=""
+            width={120}
+            height={120}
+            className="opacity-55 grayscale"
+          />
+          <p className="text-xl font-semibold text-muted-foreground">
+            Create your first list
           </p>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              setSelected(
-                allChosen ? new Set() : new Set(lists.map((list) => list.id)),
-              );
-            }}
-          >
-            {allChosen ? "Deselect all" : "Select all"}
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={chosen.length === 0}
-            onClick={() => {
-              setConfirming(chosen);
-              setAsking(true);
-            }}
-          >
-            Delete
-          </Button>
         </div>
-      ) : lists && lists.length > 0 ? (
-        <div className="mt-4 flex justify-end">
-          <Button
-            key="select"
-            variant="outline"
-            onClick={() => {
-              start();
-            }}
-          >
-            Select
-          </Button>
-        </div>
-      ) : null}
-      <div className="mt-4 flex min-w-0 flex-col gap-3">
-        {!lists ? (
-          <Skeleton loading>
-            <ListsSkeleton />
-          </Skeleton>
-        ) : lists.length === 0 ? (
-          <div className="flex flex-col items-center gap-4 py-12 text-center">
-            <img
-              src={raccoon}
-              alt=""
-              width={120}
-              height={120}
-              className="opacity-55 grayscale"
-            />
-            <p className="text-xl font-semibold text-muted-foreground">
-              Create your first list
-            </p>
-          </div>
-        ) : (
-          <ul className="flex min-w-0 flex-col gap-3">
+      ) : (
+        <div className="flex min-w-0 flex-col divide-y divide-border overflow-hidden rounded-surface bg-card">
+          {selecting ? (
+            <div className="flex min-h-12 items-center gap-1 px-2">
+              {/* The key makes ✕ a new element: reused from the Select button, it
+                  would fade from the outline look to the ghost one (#397). */}
+              <Button
+                key="cancel"
+                variant="ghost"
+                size="icon"
+                aria-label="Stop selecting"
+                onClick={stop}
+              >
+                <X aria-hidden="true" />
+              </Button>
+              <p aria-live="polite" className="min-w-0 flex-1 font-bold">
+                <span className="max-xs:hidden">
+                  {chosen.length} of {lists.length} selected
+                </span>
+                <span className="xs:hidden">
+                  {chosen.length}/{lists.length}
+                </span>
+              </p>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSelected(
+                    allChosen
+                      ? new Set()
+                      : new Set(lists.map((list) => list.id)),
+                  );
+                }}
+              >
+                {allChosen ? "Deselect all" : "Select all"}
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={chosen.length === 0}
+                onClick={() => {
+                  setConfirming(chosen);
+                  setAsking(true);
+                }}
+              >
+                Delete
+              </Button>
+            </div>
+          ) : (
+            <div className="flex min-h-12 items-center justify-between px-4">
+              <p className="text-muted-foreground">
+                {lists.length === 1
+                  ? "1 list"
+                  : `${String(lists.length)} lists`}
+              </p>
+              <Button
+                key="select"
+                variant="outline"
+                onClick={() => {
+                  start();
+                }}
+              >
+                Select
+              </Button>
+            </div>
+          )}
+          <ul className="flex min-w-0 flex-col divide-y divide-border">
             {lists.map((list) => (
               <ListRow
                 key={list.id}
@@ -331,8 +357,8 @@ export function ListsPage() {
               />
             ))}
           </ul>
-        )}
-      </div>
+        </div>
+      )}
       {!desktop && !selecting && <NewListLink sticky />}
       <DeleteListsDialog
         lists={confirming}

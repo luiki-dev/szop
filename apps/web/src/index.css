@@ -34,6 +34,9 @@
 
   /* The content column's widest width. */
   --container-column: 720px;
+
+  /* Where the selection row can say "1 of 3 selected" instead of "1/3". */
+  --breakpoint-xs: 360px;
 }
 
 /* The layers, in order: a toast never shares one with a dialog. Tailwind has

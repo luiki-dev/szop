@@ -137,15 +137,16 @@ function Frame({
           header && "flex min-h-dvh flex-col",
           desktop
             ? // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-              "mx-auto w-full max-w-[720px] px-6 py-6"
+              "mx-auto w-full max-w-column px-6 py-6"
             : // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-              "mx-auto max-w-[720px] px-4 pb-6 md:px-6",
+              "mx-auto max-w-column px-4 pb-6 md:px-6",
+          !desktop && !header && "pt-4",
         )}
       >
         {desktop && !header && (
           // The row is 48 px whether or not it holds an action, so the title sits
           // at the same height on every page.
-          <div className="flex min-h-12 items-center justify-between gap-4">
+          <div className="mb-4 flex min-h-12 items-center justify-between gap-4">
             <h1
               tabIndex={-1}
               className="min-w-0 truncate text-2xl font-extrabold outline-none"

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils.ts";
 // and a way back. The shell's h1 (or the list page's) sits above it.
 export function NotFound({ message }: { message: string }) {
   return (
-    <section className="mt-8 flex flex-col items-center text-center">
+    <section className="flex flex-col items-center text-center">
       <img src={trashCan} alt="" className="w-52 max-w-full" />
       <h2 className="mt-4 text-lg font-bold">Nothing here</h2>
       <p className="mt-1 text-muted-foreground">{message}</p>

@@ -1,3 +1,4 @@
+import { listWith } from "../support/list.ts";
 import { expect, test } from "../support/test.ts";
 
 // The page frame (visual-design.md, "The page frame"): the title row stands
@@ -113,4 +114,53 @@ test("LST-1.9, OP-132: on a desktop the empty list's raccoon peeks in from under
     { x: asideRight - 10, y: r.y + r.height / 2 },
   );
   expect(onTop).toBe(true);
+});
+
+// Where a page's content starts: the top of the first thing in <main> that is
+// neither the desktop's title row nor the screen reader's h1.
+async function contentTop(page: import("@playwright/test").Page) {
+  await page.waitForLoadState("networkidle");
+  return page.evaluate(() => {
+    const main = document.querySelector("main");
+    const first = [...(main?.children ?? [])].find(
+      (child) =>
+        child.getBoundingClientRect().height > 0 &&
+        !child.matches("h1, header") &&
+        !child.querySelector(":scope > h1"),
+    );
+    if (!first) throw new Error("The page has no content");
+    return Math.round(first.getBoundingClientRect().top);
+  });
+}
+
+test("the content starts 16 px under the title row", async ({
+  page,
+  isMobile,
+}) => {
+  // The title row ends at 56 px on a phone (the header bar) and at 72 px on a
+  // desktop (24 px of padding and the 48 px row).
+  const expected = isMobile ? 72 : 88;
+  await page.goto("/lists/new");
+  await page.getByRole("textbox", { name: "List name" }).fill("Weekly shop");
+  await page.getByRole("textbox", { name: "List name" }).press("Enter");
+  await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
+  await page.goto("/");
+  expect(await contentTop(page), "Lists").toBe(expected);
+  for (const path of ["/login", "/import", "/no-such-page"]) {
+    await page.goto(path);
+    expect(await contentTop(page), path).toBe(expected);
+  }
+});
+
+test("the first element of Lists and of a list stand at one height", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "a list's header stands higher on a desktop");
+  await listWith(page, 1);
+  const list = await page.locator("main section").first().boundingBox();
+  await page.goto("/");
+  const lists = await page.locator("main > div").first().boundingBox();
+  expect(Math.round(lists?.y ?? 0)).toBe(72);
+  expect(Math.round(list?.y ?? 0)).toBe(72);
 });

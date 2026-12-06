@@ -117,7 +117,9 @@ export function ListPage() {
       <>
         <h1 className="sr-only">List</h1>
         <ListHeader field={null} />
-        <NotFound message="This list doesn't exist or was deleted." />
+        <div className="mt-4">
+          <NotFound message="This list doesn't exist or was deleted." />
+        </div>
       </>
     );
   }
