@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { ListItem } from "@szop/shared";
-import { toastManager, toastTimeout } from "../../shell/toasts.tsx";
+import { toastManager } from "../../shell/toasts.tsx";
 import { useRestoreItem } from "../use-items.ts";
 
 // "Removed Bananas" with Undo, for 10 seconds (APP-3.1). ListPage renders it
@@ -17,7 +17,6 @@ export function UndoRemove({
   useEffect(() => {
     const id = toastManager.add({
       description: `Removed ${item.name}`,
-      timeout: toastTimeout,
       actionProps: {
         children: "Undo",
         onClick: () => {

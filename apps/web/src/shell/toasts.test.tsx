@@ -90,6 +90,31 @@ describe("toast timing and Close", () => {
     }
   });
 
+  it("a toast added without a timeout lasts 10 s", async () => {
+    vi.useFakeTimers();
+    try {
+      render(<Toasts />);
+      act(() => {
+        toastManager.add({ description: "Welcome!" });
+      });
+      await act(() => vi.advanceTimersByTimeAsync(9000));
+      expect(screen.getByText("Welcome!")).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+      expect(screen.queryByText("Welcome!")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("Close is reachable for assistive technology on an error toast", () => {
+    render(<Toasts />);
+    act(() => {
+      showNotSaved("Bananas");
+    });
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(close.closest("[aria-hidden='true']")).toBeNull();
+  });
+
   it("✕ closes a toast at once", async () => {
     render(<Toasts />);
     act(() => {

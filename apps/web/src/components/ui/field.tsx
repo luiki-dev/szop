@@ -64,7 +64,7 @@ export function Field({
       <div id={`${id}-note`}>
         {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
         {error && (
-          <p className="mt-1 flex items-start gap-1 text-sm font-semibold text-destructive">
+          <p className="mt-1 flex items-start gap-1 text-sm font-semibold text-destructive-text">
             <CircleAlert
               aria-hidden="true"
               className="mt-0.5 size-4 shrink-0"

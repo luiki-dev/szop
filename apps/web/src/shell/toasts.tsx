@@ -5,7 +5,8 @@ import { TextAction } from "@/components/ui/text-action.tsx";
 // The one toast manager: hooks that are not components add toasts through it.
 export const toastManager = Toast.createToastManager();
 
-// How long a toast stays (ADR 0086), unless it is closed first.
+// How long a toast stays (ADR 0086), unless it is closed first; the provider
+// applies it to every toast added without a timeout of its own.
 export const toastTimeout = 10000;
 
 const notSaved = "Check your connection and try again.";
@@ -17,13 +18,12 @@ export function showError(description: string): void {
     type: "error",
     priority: "high",
     description,
-    timeout: toastTimeout,
   });
 }
 
 // A neutral message: the inverted colors, announced politely.
 export function showNotice(description: string): void {
-  toastManager.add({ description, timeout: toastTimeout });
+  toastManager.add({ description });
 }
 
 export function showNotSaved(name: string): void {
@@ -44,6 +44,9 @@ function ToastList() {
       <Toast.Root
         key={toast.id}
         toast={toast}
+        // Base UI hides a high-priority toast until focused (its alert copy is
+        // the announcement), which would hide Close too.
+        aria-hidden={false}
         className={`flex items-center justify-between gap-3 rounded-control px-4 py-1 text-sm shadow-lg ${
           toast.type === "error"
             ? "bg-destructive text-destructive-foreground"
@@ -81,7 +84,11 @@ function ToastList() {
 // the anchor (#465): the window, less the 16rem sidebar from lg, up to 720px.
 export function Toasts() {
   return (
-    <Toast.Provider toastManager={toastManager} limit={1}>
+    <Toast.Provider
+      toastManager={toastManager}
+      limit={1}
+      timeout={toastTimeout}
+    >
       <Toast.Viewport className="fixed bottom-[calc(var(--toast-offset,5.25rem)+0.75rem)] left-[var(--haul-center,50%)] z-50 w-[calc(var(--haul-width,min(100%,720px))*0.75)] -translate-x-1/2 lg:left-[var(--haul-center,calc(50%+8rem))] lg:w-[calc(var(--haul-width,min(100%-16rem,720px))*0.6)]">
         <ToastList />
       </Toast.Viewport>
