@@ -1,0 +1,53 @@
+# Takes the baselines of the screenshot comparison (PH-50 spec, "The
+# screenshot comparison"; ADR 0086, decision 3). Run by hand on a branch: it
+# renders the key screens in CI's own environment, the one the comparison
+# runs in, and uploads the pictures as an artifact. Download it, look at every
+# picture against its mockup, and commit them to e2e/tests/screenshots.spec.ts-snapshots/.
+# It commits nothing and has no write permission.
+name: e2e-baselines
+
+run-name: e2e-baselines ${{ inputs.ref || github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or full 40-digit commit hash; empty: the branch chosen in Use workflow from"
+        required: false
+        type: string
+
+permissions: {}
+
+# Every run: step uses bash with -e and -o pipefail; without this, GitHub's default is bash -e only.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  baselines:
+    name: baselines
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # The same PostgreSQL and Mailpit as ci.yml's e2e job.
+      - run: cp apps/api/.env.example apps/api/.env
+      - run: docker compose up -d --wait
+      # Only Chromium takes baselines; Firefox runs the journeys without them.
+      - name: Install Playwright's browsers
+        timeout-minutes: 5
+        run: pnpm --filter @szop/e2e exec playwright install chromium
+      - run: pnpm build
+      - run: pnpm --filter @szop/e2e exec playwright test --grep @screenshot --update-snapshots --project=pixel --project=desktop-chromium
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshot-baselines
+          path: e2e/tests/**/*-snapshots/
+          if-no-files-found: error
+          retention-days: 14

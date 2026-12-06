@@ -25,6 +25,15 @@ export default defineConfig({
   reporter: ci
     ? [["github"], ["html", { open: "never" }]]
     : [["list"], ["html", { open: "never" }]],
+  // Screenshot comparison (ADR 0086, decision 3): CSS animations and the
+  // caret are off, and a few anti-aliased pixels may differ.
+  expect: {
+    toHaveScreenshot: {
+      animations: "disabled",
+      caret: "hide",
+      maxDiffPixelRatio: 0.002,
+    },
+  },
   use: {
     baseURL,
     trace: "retain-on-failure",
