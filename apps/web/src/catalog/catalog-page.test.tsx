@@ -62,7 +62,10 @@ describe("CatalogPage", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Catalog" }),
     ).toBeInTheDocument();
-    expect(document.title).toBe("Catalog · Szop");
+    // The tab's title is set by an effect, after the heading draws.
+    await waitFor(() => {
+      expect(document.title).toBe("Catalog · Szop");
+    });
     expect(await screen.findByText("3 categories · 10 products")).toBeVisible();
   });
 

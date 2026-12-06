@@ -91,25 +91,45 @@ describe("route loaders", () => {
   });
 
   it("NFR-3.4: the second of two moves wins", async () => {
+    let releaseFirst = () => {};
+    let releaseSecond = () => {};
     server.use(
       http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
       http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
       http.get(`/api/lists/${first.id}`, async () => {
-        await delay(200);
+        await new Promise<void>((resolve) => {
+          releaseFirst = resolve;
+        });
         return HttpResponse.json(detail(first.id, first.name));
       }),
-      http.get(`/api/lists/${second.id}`, () =>
-        HttpResponse.json(detail(second.id, second.name)),
-      ),
+      http.get(`/api/lists/${second.id}`, async () => {
+        await new Promise<void>((resolve) => {
+          releaseSecond = resolve;
+        });
+        return HttpResponse.json(detail(second.id, second.name));
+      }),
     );
     const router = start();
-    fireEvent.click(await row(first.name));
-    fireEvent.click(await row(second.name));
+    const firstRow = await row(first.name);
+    const secondRow = await row(second.name);
+    fireEvent.click(firstRow);
+    await waitFor(() => {
+      expect(firstRow).toHaveAttribute("aria-busy", "true");
+    });
+    fireEvent.click(secondRow);
+    await waitFor(() => {
+      expect(secondRow).toHaveAttribute("aria-busy", "true");
+    });
+    expect(firstRow).not.toHaveAttribute("aria-busy");
 
+    releaseSecond();
     expect(
       await screen.findByRole("textbox", { name: "List name" }),
     ).toHaveValue(second.name);
-    await act(() => delay(300));
+
+    // The first request is still held; its move was dropped, never shown.
+    releaseFirst();
+    await act(() => delay(50));
     expect(router.state.location.pathname).toBe(`/lists/${second.id}`);
     expect(screen.getByRole("textbox", { name: "List name" })).toHaveValue(
       second.name,
