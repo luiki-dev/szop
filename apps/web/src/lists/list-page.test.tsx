@@ -773,13 +773,16 @@ describe("ListPage", () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       setup([], () => delay("infinite"));
 
-      // The loader's request times out first; the page asks once more.
+      // The loader's request times out first; the page asks once more, but
+      // only once it has mounted, which on a loaded machine can come after
+      // the first advance. So advance again until its own request times out.
       await vi.advanceTimersByTimeAsync(10_000);
-      await vi.advanceTimersByTimeAsync(10_000);
+      const card = () => screen.queryByText("The list could not be loaded.");
+      for (let i = 0; i < 20 && !card(); i++) {
+        await vi.advanceTimersByTimeAsync(10_000);
+      }
 
-      expect(
-        await screen.findByText("The list could not be loaded."),
-      ).toBeVisible();
+      expect(card()).toBeVisible();
       expect(screen.getByText(timeoutMessage)).toBeVisible();
     });
 

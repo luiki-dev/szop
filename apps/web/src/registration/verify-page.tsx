@@ -6,6 +6,7 @@ import hourglass from "@/brand/hourglass.svg";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card.tsx";
 import { CardFooterLine } from "@/components/ui/text-action.tsx";
+import { cn } from "@/lib/utils.ts";
 import { useDelayedShow } from "@/components/ui/skeleton.tsx";
 import { getWorkspace, verifyEmail } from "../api/auth.ts";
 import { toastManager } from "../shell/toasts.tsx";
@@ -90,7 +91,7 @@ export function VerifyPage() {
             This link no longer works. It may have expired, or you may have used
             it already.
           </p>
-          <Link to="/register/resend" className={buttonVariants()}>
+          <Link to="/register/resend" className={cn(buttonVariants(), "mt-3")}>
             Send a new link
           </Link>
         </Card>
@@ -114,6 +115,7 @@ export function VerifyPage() {
           <p>We couldn't reach Szop. Check your connection and try again.</p>
         </div>
         <Button
+          className="mt-3"
           onClick={() => {
             void verify(token);
           }}

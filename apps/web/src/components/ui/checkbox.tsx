@@ -39,7 +39,7 @@ export function Checkbox({
           }}
           aria-labelledby={`${id}-label`}
           aria-describedby={hint ? `${id}-hint` : undefined}
-          className="peer size-6 shrink-0 cursor-pointer appearance-none rounded-inner border-2 border-input outline-none checked:border-primary checked:bg-primary"
+          className="peer size-6 shrink-0 cursor-pointer appearance-none rounded-inner border-2 border-foreground outline-none checked:border-primary checked:bg-primary disabled:cursor-default"
         />
         <Check
           aria-hidden="true"

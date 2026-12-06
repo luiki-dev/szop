@@ -137,11 +137,7 @@ export function ImportPage() {
             <Checkbox
               checked={!unticked.has(list.id)}
               disabled={busy}
-              className={cn(
-                // Stryker disable next-line StringLiteral: jsdom applies no CSS, so a class string changes nothing a test sees
-                "rounded-surface bg-muted px-3 py-2 has-checked:ring-2 has-checked:ring-primary",
-                busy && "opacity-60",
-              )}
+              className={cn(busy && "opacity-60")}
               label={<span className="block truncate">{list.name}</span>}
               hint={items(list.itemCount)}
               onCheckedChange={() => {

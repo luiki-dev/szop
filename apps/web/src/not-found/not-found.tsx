@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import trashCan from "@/brand/trash-can.svg";
 import { buttonVariants } from "@/components/ui/button.tsx";
+import { cn } from "@/lib/utils.ts";
 import { CardPicture } from "@/components/ui/card.tsx";
 
 // A page or a list that is not there: the toppled trash can, what is wrong
@@ -13,7 +14,7 @@ export function NotFound({ message }: { message: string }) {
       <CardPicture src={trashCan} alt="" className="mb-4" />
       <h2 className="text-lg font-bold">Nothing here</h2>
       <p className="text-muted-foreground">{message}</p>
-      <Link to="/" className={buttonVariants()}>
+      <Link to="/" className={cn(buttonVariants(), "mt-3 w-full max-w-100")}>
         Back to lists
       </Link>
     </section>
