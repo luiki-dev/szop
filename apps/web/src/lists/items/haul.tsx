@@ -1,4 +1,3 @@
-import { Drawer } from "@base-ui/react/drawer";
 import { Undo2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -9,6 +8,7 @@ import {
   type CatalogUnit,
   type ListItem,
 } from "@szop/shared";
+import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
 import { useUpdateItem } from "../use-items.ts";
 import { useCheckboxSide } from "../../shell/checkbox-side.ts";
 import { fitChips } from "./fit-chips.ts";
@@ -186,7 +186,7 @@ export function Haul({
   const tray = "rounded-t-surface bg-haul px-4 text-haul-foreground md:px-6";
 
   return (
-    <Drawer.Root open={open} onOpenChange={setOpen} swipeDirection="down">
+    <Sheet open={open} onOpenChange={setOpen}>
       {folded ? (
         <button
           type="button"
@@ -263,43 +263,36 @@ export function Haul({
           )}
         </section>
       )}
-      <Drawer.Portal>
-        <Drawer.Backdrop className="fixed inset-0 z-50 bg-black/40 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-200" />
-        {/* Without the viewport, Base UI handles no swipe (#404). */}
-        <Drawer.Viewport>
-          {/* transform, not translate: Base UI's inline transform while
-              swiping replaces it rather than doubling it (#404). */}
-          <Drawer.Popup className="fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[75dvh] max-w-[720px] [transform:translateY(var(--drawer-swipe-movement-y))] flex-col rounded-t-surface bg-haul px-4 pt-3 text-haul-foreground outline-none data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] motion-safe:transition-[transform] motion-safe:duration-200 md:px-6 lg:left-64">
-            <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-haul-chip" />
-            <div className="flex items-baseline justify-between gap-2">
-              <Drawer.Title className="text-lg font-bold">
-                The haul
-              </Drawer.Title>
-              <span className="font-bold">{count}</span>
-            </div>
-            <div className="mt-2">
-              <Progress k={k} n={n} />
-            </div>
-            <p className="mt-2 pb-2 text-xs text-haul-muted">
-              Newest first · ↶ puts an item back
-            </p>
-            <ul className="min-h-0 flex-1 overflow-y-auto">
-              {haul.map((item) => (
-                <DrawerRow
-                  key={item.id}
-                  listId={listId}
-                  item={item}
-                  unitName={
-                    item.unitId === null
-                      ? null
-                      : (unitNames.get(item.unitId) ?? null)
-                  }
-                />
-              ))}
-            </ul>
-          </Drawer.Popup>
-        </Drawer.Viewport>
-      </Drawer.Portal>
-    </Drawer.Root>
+      <SheetContent
+        title="The haul"
+        side="bottom"
+        surface="haul"
+        className="h-[75dvh]"
+      >
+        <div className="flex items-baseline justify-end gap-2">
+          <span className="font-bold">{count}</span>
+        </div>
+        <div className="mt-2">
+          <Progress k={k} n={n} />
+        </div>
+        <p className="mt-2 pb-2 text-xs text-haul-muted">
+          Newest first · ↶ puts an item back
+        </p>
+        <ul className="min-h-0 flex-1 overflow-y-auto">
+          {haul.map((item) => (
+            <DrawerRow
+              key={item.id}
+              listId={listId}
+              item={item}
+              unitName={
+                item.unitId === null
+                  ? null
+                  : (unitNames.get(item.unitId) ?? null)
+              }
+            />
+          ))}
+        </ul>
+      </SheetContent>
+    </Sheet>
   );
 }

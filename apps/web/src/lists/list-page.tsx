@@ -38,26 +38,20 @@ import { useList, useRenameList } from "./use-lists.ts";
 
 // /lists/:id: the list's screen. The shell leaves its header and the tab's
 // title to this page.
-// The bottom block's (add bar and haul) height, center and width go to the
-// toast region, so toasts sit just above it, centered on the haul (#414).
-const toastVars = ["--toast-offset", "--haul-center", "--haul-width"];
+// The bottom block's (add bar and haul) height goes to the toast region, so
+// toasts sit just above it (#414).
 
 function useToastOffset() {
   return useCallback((block: HTMLElement | null) => {
     if (!block || typeof ResizeObserver === "undefined") return;
     const root = document.documentElement.style;
     const observer = new ResizeObserver(() => {
-      const { left, width } = block.getBoundingClientRect();
       root.setProperty("--toast-offset", `${String(block.offsetHeight)}px`);
-      root.setProperty("--haul-center", `${String(left + width / 2)}px`);
-      root.setProperty("--haul-width", `${String(width)}px`);
     });
     observer.observe(block);
-    // The block keeps its size while a wider window moves it sideways.
-    observer.observe(document.documentElement);
     return () => {
       observer.disconnect();
-      for (const name of toastVars) root.removeProperty(name);
+      root.removeProperty("--toast-offset");
     };
   }, []);
 }
@@ -292,7 +286,7 @@ export function ListPage() {
           unfolds the haul after the click, so the click lands here too. */}
       <div
         aria-hidden="true"
-        className={`fixed inset-0 z-5 bg-black/40 motion-safe:transition-opacity motion-safe:duration-150 ${
+        className={`fixed inset-0 z-page bg-backdrop motion-safe:transition-opacity motion-safe:duration-150 ${
           // Stryker disable next-line StringLiteral: the shown state has no class, so any other string only adds a name that jsdom applies no CSS to; the hidden one is tested
           barFocused && keyboardOpen ? "" : "pointer-events-none opacity-0"
         }`}

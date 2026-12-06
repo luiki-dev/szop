@@ -218,14 +218,14 @@ Follows `g2-g10-v2.png` and `g10-load-error.png`.
 - Produces, in `alert-dialog.tsx`: centered, no ✕, title 18/700 at the left, no ring, no centered text, no zoom; `AlertDialogContent` gains `busy?: boolean`: while busy, Escape and the backdrop do not close it. The dialogs pass the main button `busy`, disable Cancel, and show `FormError` above the action row on a failure (`g11-dialog-busy.png`).
 - Layers: toasts, dialogs, sheets and the haul use `--column-center` and `--column-width` and the z scale (`z-overlay`, `z-toast`); `--haul-center` and `--haul-width` go.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `delete-lists-dialog.test.tsx`: `"while deleting, Delete is busy with its label and Cancel is disabled"` (replaces the "Deleting…" test); `"Escape does not close the dialog while it waits"`; `"after a failure the red box shows and Escape closes the dialog"`. The same three for `DiscardDialog` in `import-page.test.tsx`.
   - `haul.test.tsx`: `"✕ closes the haul drawer"`. `sheet.test.tsx`: `"a bottom sheet shows its title and a close button"`.
   - `items.spec.ts`: `"the category picker over the editor leaves one backdrop under the picker"` (one visible backdrop element, the editor's sheet under it).
-- [ ] **Step 2: Run** `pnpm test sheet delete-lists-dialog import-page haul` → FAIL.
-- [ ] **Step 3: Implement** the sheet, the dialog, the backdrop and the layers.
-- [ ] **Step 4: Run** `pnpm check`, `items.spec.ts`, `lists.spec.ts`, `dialog-gutter.spec.ts`, `shell.spec.ts` → PASS.
-- [ ] **Step 5: Commit:** `feat(web): put every overlay on one sheet and one backdrop`. 🛑 Stop: the overlays of `g3-overlays.png` and the dialog's three states.
+- [x] **Step 2: Run** `pnpm test sheet delete-lists-dialog import-page haul` → FAIL.
+- [x] **Step 3: Implement** the sheet, the dialog, the backdrop and the layers.
+- [x] **Step 4: Run** `pnpm check`, `items.spec.ts`, `lists.spec.ts`, `dialog-gutter.spec.ts`, `shell.spec.ts` → PASS.
+- [x] **Step 5: Commit:** `feat(web): put every overlay on one sheet and one backdrop`. 🛑 Stop: the overlays of `g3-overlays.png` and the dialog's three states.
 
 ### Task 9: Colors, type and shapes
 

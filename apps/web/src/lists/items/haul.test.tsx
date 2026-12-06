@@ -215,6 +215,20 @@ describe("Haul", () => {
     });
   });
 
+  it("ORD-1.6: ✕ closes the haul drawer", async () => {
+    setup([{ ...bananas, checkedAt: at(1) }]);
+    await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
+    const dialog = await screen.findByRole("dialog", { name: "The haul" });
+
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Close" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
   it("APR-2.2: the drawer's ↶ is after the name by default and before it with Left", async () => {
     setup([{ ...bananas, checkedAt: at(1) }]);
     const undoIsFirst = async () => {

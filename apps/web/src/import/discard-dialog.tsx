@@ -36,8 +36,9 @@ export function DiscardDialog({
   return (
     <AlertDialog
       open={open}
+      busy={pending}
       onOpenChange={(next) => {
-        if (!pending) onOpenChange(next);
+        onOpenChange(next);
       }}
     >
       <AlertDialogContent initialFocus={cancel}>
@@ -63,13 +64,8 @@ export function DiscardDialog({
             </AlertDialogCancel>
           }
           primary={
-            <Button
-              variant="destructive"
-              disabled={pending}
-              aria-busy={pending}
-              onClick={onConfirm}
-            >
-              {pending ? "Discarding…" : "Discard"}
+            <Button variant="destructive" busy={pending} onClick={onConfirm}>
+              Discard
             </Button>
           }
         />

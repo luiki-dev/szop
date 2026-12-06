@@ -823,6 +823,31 @@ test("ITM-6.1: the category picker keeps its height while searching (#406)", asy
   }
 });
 
+test("ITM-6.1: the category picker over the editor leaves one backdrop under the picker", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await listWith(page, 1);
+  await page.getByRole("button", { name: /Item 1/ }).click();
+  const editor = page.getByRole("dialog", { name: "Edit item" });
+  await expect(editor).toBeVisible();
+  await page.getByRole("button", { name: /^Category/ }).click();
+  await expect(page.getByRole("dialog", { name: "Category" })).toBeVisible();
+
+  // Polled: the lower backdrop fades out.
+  const visible = () =>
+    page
+      .locator('[data-slot="sheet-overlay"]')
+      .evaluateAll(
+        (all) =>
+          all.filter((el) => Number(getComputedStyle(el).opacity) > 0.01)
+            .length,
+      );
+  await expect.poll(visible).toBe(1);
+  // The editor stays in the page, under the picker's backdrop.
+  await expect(page.locator('[data-slot="sheet-content"]')).toHaveCount(2);
+});
+
 test("ITM-6.1: in the category picker only the list of categories scrolls (#417)", async ({
   page,
 }) => {

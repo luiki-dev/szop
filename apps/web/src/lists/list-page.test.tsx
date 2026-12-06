@@ -1110,7 +1110,7 @@ describe("ListPage", () => {
       document.documentElement.removeAttribute("style");
     });
 
-    it("APP-3.4: follows the bottom block's size and place, and is cleared on leaving", async () => {
+    it("APP-3.4: follows the bottom block's size, and is cleared on leaving", async () => {
       vi.stubGlobal(
         "ResizeObserver",
         class {
@@ -1128,29 +1128,22 @@ describe("ListPage", () => {
       vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
         84,
       );
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-        left: 20,
-        width: 300,
-      } as DOMRect);
       setup();
       await field();
 
       const block = document.querySelector("[data-bottom-block]");
       const ours = observers.find((o) => o.targets.includes(block as Element));
-      expect(ours?.targets).toEqual([block, document.documentElement]);
+      expect(ours?.targets).toEqual([block]);
       act(() => {
         ours?.callback();
       });
       const style = document.documentElement.style;
       expect(style.getPropertyValue("--toast-offset")).toBe("84px");
-      expect(style.getPropertyValue("--haul-center")).toBe("170px");
-      expect(style.getPropertyValue("--haul-width")).toBe("300px");
 
       cleanup();
 
       expect(disconnect).toHaveBeenCalled();
-      for (const name of ["--toast-offset", "--haul-center", "--haul-width"])
-        expect(style.getPropertyValue(name)).toBe("");
+      expect(style.getPropertyValue("--toast-offset")).toBe("");
     });
   });
 });

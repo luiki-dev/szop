@@ -10,12 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button.tsx";
 import { NavigationBar } from "@/components/ui/navigation-bar.tsx";
 import { cn } from "@/lib/utils.ts";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet.tsx";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ListHeader } from "../lists/list-screen.tsx";
 import { useImportRedirect } from "../import/use-import-redirect.ts";
@@ -78,8 +73,11 @@ function PhoneHeader({ title }: { title: string | undefined }) {
           {title}
         </h1>
       </header>
-      <SheetContent closeLabel="Close menu" className="w-[280px] max-w-[85vw]">
-        <SheetTitle className="sr-only">Menu</SheetTitle>
+      <SheetContent
+        title="Menu"
+        closeLabel="Close menu"
+        className="w-[280px] max-w-[85vw]"
+      >
         <nav aria-label="Menu" className="h-full overflow-y-auto">
           <Menu
             onNavigate={() => {

@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog } from "@base-ui/react/dialog";
-import { Drawer } from "@base-ui/react/drawer";
 import { ChevronRight, CircleAlert, Minus, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -18,6 +17,7 @@ import {
 } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
@@ -36,7 +36,6 @@ const control =
 const stepper =
   // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS; the 48 px height is checked in E2E "ITM-6.1: Quantity is as tall as the other fields (#413)"
   "-my-0.5 h-12 w-12 shrink-0 outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-40 inline-flex items-center justify-center";
-const handle = "mx-auto mb-3 block h-1 w-10 rounded-full bg-border";
 
 // "Edit item" (ITM-6): a bottom sheet on a phone, a centered dialog from `lg`.
 // No field takes the focus on opening, so the phone's keyboard stays down.
@@ -127,7 +126,7 @@ export function EditItem({
   );
   const heading = "pr-12 text-lg font-bold";
   const backdrop =
-    "fixed inset-0 z-50 bg-black/40 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-200";
+    "fixed inset-0 z-overlay bg-backdrop data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-200";
   if (desktop) {
     return (
       <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -141,7 +140,7 @@ export function EditItem({
             ref={popup}
             className={cn(
               // Centered on the column beside the 16rem sidebar (#406).
-              "fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none lg:left-[calc(50%+8rem)]",
+              "fixed top-1/2 left-(--column-center) z-overlay max-h-[90dvh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none",
               // The picker keeps one height while its results change (#406).
               hideEdit && "h-[90dvh]",
             )}
@@ -159,21 +158,16 @@ export function EditItem({
     );
   }
   return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange} swipeDirection="down">
-      <Drawer.Portal>
-        <Drawer.Backdrop className={backdrop} />
-        <Drawer.Popup
-          initialFocus={false}
-          finalFocus={finalFocus}
-          className="fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] translate-y-(--drawer-swipe-movement-y) overflow-y-auto rounded-t-surface bg-card p-4 text-card-foreground shadow-lg outline-none data-ending-style:translate-y-full data-starting-style:translate-y-full motion-safe:transition-[translate] motion-safe:duration-200"
-        >
-          <span aria-hidden="true" className={handle} />
-          <Drawer.Title className={heading}>Edit item</Drawer.Title>
-          <Drawer.Close render={closeButton}>{close}</Drawer.Close>
-          {form}
-        </Drawer.Popup>
-      </Drawer.Portal>
-    </Drawer.Root>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        title="Edit item"
+        side="bottom"
+        initialFocus={false}
+        finalFocus={finalFocus}
+      >
+        {form}
+      </SheetContent>
+    </Sheet>
   );
 }
 

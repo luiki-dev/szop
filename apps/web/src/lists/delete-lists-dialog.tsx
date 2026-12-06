@@ -58,8 +58,8 @@ export function DeleteListsDialog({
   return (
     <AlertDialog
       open={open}
+      busy={remove.isPending}
       onOpenChange={(next) => {
-        if (remove.isPending) return;
         // Stryker disable next-line ConditionalExpression: the dialog never calls onOpenChange(true), so `true` behaves as `!next`
         if (!next) remove.reset();
         onOpenChange(next);
@@ -84,8 +84,7 @@ export function DeleteListsDialog({
           primary={
             <Button
               variant="destructive"
-              disabled={remove.isPending}
-              aria-busy={remove.isPending}
+              busy={remove.isPending}
               onClick={() => {
                 remove.mutate(
                   lists.map((list) => list.id),
@@ -100,7 +99,7 @@ export function DeleteListsDialog({
                 );
               }}
             >
-              {remove.isPending ? "Deleting…" : "Delete"}
+              Delete
             </Button>
           }
         />

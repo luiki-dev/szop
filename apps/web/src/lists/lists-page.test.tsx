@@ -527,7 +527,11 @@ describe("ListsPage", () => {
         fireEvent.click(screen.getByRole("button", { name: "Delete" }));
         const dialog = await screen.findByRole("alertdialog");
         fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-        await within(dialog).findByRole("button", { name: "Deleting…" });
+        await waitFor(() => {
+          expect(
+            within(dialog).getByRole("button", { name: "Delete" }),
+          ).toHaveAttribute("aria-busy", "true");
+        });
 
         await act(() => router.navigate(-1));
         expect(screen.getByText("2 of 3 selected")).toBeInTheDocument();

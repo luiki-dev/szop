@@ -4,8 +4,22 @@ import { cn } from "@/lib/utils.ts";
 
 import { Button } from "@/components/ui/button.tsx";
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+// `busy`: the dialog waits for the server, so Escape and the backdrop do not
+// close it (the controlled `open` stays as it is).
+function AlertDialog({
+  busy = false,
+  onOpenChange,
+  ...props
+}: AlertDialogPrimitive.Root.Props & { busy?: boolean }) {
+  return (
+    <AlertDialogPrimitive.Root
+      data-slot="alert-dialog"
+      onOpenChange={(open, details) => {
+        if (!busy) onOpenChange?.(open, details);
+      }}
+      {...props}
+    />
+  );
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
@@ -28,7 +42,7 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
       className={cn(
-        "data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs",
+        "fixed inset-0 isolate z-overlay bg-backdrop data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-100",
         className,
       )}
       {...props}
@@ -51,7 +65,7 @@ function AlertDialogContent({
         data-size={size}
         className={cn(
           // Centered on the column beside the 16rem sidebar (#406).
-          "group/alert-dialog-content data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-surface bg-card p-4 text-card-foreground ring-1 ring-foreground/10 duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm lg:left-[calc(50%+8rem)]",
+          "group/alert-dialog-content fixed top-1/2 left-(--column-center) z-overlay grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-surface bg-card p-4 text-card-foreground outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 data-[size=default]:max-w-xs data-[size=sm]:max-w-xs motion-safe:transition-opacity motion-safe:duration-100 data-[size=default]:sm:max-w-sm",
           className,
         )}
         {...props}
@@ -67,10 +81,7 @@ function AlertDialogHeader({
   return (
     <div
       data-slot="alert-dialog-header"
-      className={cn(
-        "grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-4 sm:group-data-[size=default]/alert-dialog-content:place-items-start sm:group-data-[size=default]/alert-dialog-content:text-left sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]",
-        className,
-      )}
+      className={cn("grid gap-1.5", className)}
       {...props}
     />
   );
@@ -115,10 +126,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn(
-        "text-base font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2",
-        className,
-      )}
+      className={cn("text-lg font-bold", className)}
       {...props}
     />
   );

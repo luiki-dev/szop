@@ -1,11 +1,11 @@
-import { Drawer } from "@base-ui/react/drawer";
-import { ArrowLeft, ChevronDown, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Catalog, CatalogCategory } from "@szop/shared";
 import { Highlighted } from "../../catalog/catalog-tree.tsx";
 import { searchTree, type SearchNode } from "../../catalog/search.ts";
 import { buildCatalogTree, type CatalogNode } from "../../catalog/tree.ts";
 import { Button } from "@/components/ui/button.tsx";
+import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
 import { cn } from "@/lib/utils.ts";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
 
@@ -188,15 +188,11 @@ export function CategoryPicker({
     else setBrowseOpen(flip);
   }
 
-  const title = desktop ? (
-    <h2 className="flex-1 text-lg font-bold">Category</h2>
-  ) : (
-    <Drawer.Title className="flex-1 text-lg font-bold">Category</Drawer.Title>
-  );
   const content = (
     <>
-      <div className="flex items-center gap-2">
-        {desktop && (
+      {/* On a phone the sheet draws the title and ✕. */}
+      {desktop && (
+        <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="icon"
@@ -205,19 +201,9 @@ export function CategoryPicker({
           >
             <ArrowLeft aria-hidden="true" />
           </Button>
-        )}
-        {title}
-        {!desktop && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Close"
-            onClick={onBack}
-          >
-            <X aria-hidden="true" />
-          </Button>
-        )}
-      </div>
+          <h2 className="flex-1 text-lg font-bold">Category</h2>
+        </div>
+      )}
       <input
         type="search"
         aria-label="Search categories"
@@ -267,23 +253,15 @@ export function CategoryPicker({
 
   if (desktop) return <div className="flex h-full flex-col">{content}</div>;
   return (
-    <Drawer.Root
+    <Sheet
       open
       onOpenChange={(next) => {
         if (!next) onBack();
       }}
-      swipeDirection="down"
     >
-      <Drawer.Portal>
-        <Drawer.Backdrop className="fixed inset-0 z-60 bg-black/40" />
-        <Drawer.Popup className="fixed inset-x-0 bottom-0 z-60 flex h-[90dvh] flex-col rounded-t-surface bg-card p-4 text-card-foreground shadow-lg outline-none">
-          <span
-            aria-hidden="true"
-            className="mx-auto mb-3 block h-1 w-10 rounded-full bg-border"
-          />
-          {content}
-        </Drawer.Popup>
-      </Drawer.Portal>
-    </Drawer.Root>
+      <SheetContent title="Category" side="bottom" className="h-[90dvh]">
+        {content}
+      </SheetContent>
+    </Sheet>
   );
 }

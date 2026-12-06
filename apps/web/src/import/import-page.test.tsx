@@ -480,6 +480,48 @@ describe("/import", () => {
     expect(await screen.findByText("1 list discarded")).toBeInTheDocument();
   });
 
+  it("ACC-4.7: while discarding, Discard is busy, Cancel is disabled and Escape does not close the dialog", async () => {
+    const user = userEvent.setup();
+    await open();
+    server.use(
+      http.post("/api/import/discard", async () => {
+        await new Promise(() => undefined);
+      }),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+
+    await waitFor(() => {
+      expect(
+        within(dialog).getByRole("button", { name: "Discard" }),
+      ).toHaveAttribute("aria-busy", "true");
+    });
+    expect(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    ).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("ACC-4.7: after a failed discard the red box shows and Escape closes the dialog", async () => {
+    const user = userEvent.setup();
+    await open();
+    server.use(http.post("/api/import/discard", () => refuse(500)));
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+    await within(dialog).findByRole("alert");
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+  });
+
   it("ACC-4.7: confirming shows Discarding…, then goes to Lists with a toast", async () => {
     const user = userEvent.setup();
     const router = await open();
@@ -499,8 +541,8 @@ describe("/import", () => {
     await user.click(within(dialog).getByRole("button", { name: "Discard" }));
 
     expect(
-      await within(dialog).findByRole("button", { name: "Discarding…" }),
-    ).toBeDisabled();
+      await within(dialog).findByRole("button", { name: "Discard" }),
+    ).toHaveAttribute("aria-busy", "true");
     expect(await screen.findByText("3 lists discarded")).toBeInTheDocument();
     // The move to Lists waits for its data.
     await waitFor(() => {

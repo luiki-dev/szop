@@ -1,13 +1,14 @@
-import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
+import { Drawer as SheetPrimitive } from "@base-ui/react/drawer";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
 
-// Copied in by shadcn/ui (style base-nova) and kept to what Szop uses: a
-// modal panel from the left on Base UI's Dialog, which traps focus, closes on
-// Esc and on the backdrop, and returns focus to its trigger. Restyled to the
-// roles; it slides only when the system allows motion (visual-design.md,
-// section 5).
+// The one sheet (ADR 0086, g3-overlays): the menu from the left and the item
+// overlays (editor, category picker, haul) from the bottom, on Base UI's
+// Drawer, which is a Dialog that also swipes down. It traps focus, closes on
+// Esc and on the backdrop, and returns focus to its trigger. A bottom sheet
+// draws the handle, then the title at the left and ✕ at the right, at the
+// column's center and width. It slides only when the system allows motion.
 function Sheet(props: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
 }
@@ -19,50 +20,90 @@ function SheetTrigger(props: SheetPrimitive.Trigger.Props) {
 function SheetContent({
   className,
   children,
+  title,
   closeLabel = "Close",
+  side = "left",
+  surface = "card",
   ...props
-}: SheetPrimitive.Popup.Props & { closeLabel?: string }) {
-  return (
-    <SheetPrimitive.Portal data-slot="sheet-portal">
-      <SheetPrimitive.Backdrop
-        data-slot="sheet-overlay"
-        className="fixed inset-0 z-50 bg-black/40 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-200"
-      />
-      <SheetPrimitive.Popup
-        data-slot="sheet-content"
-        className={cn(
-          "fixed inset-y-0 left-0 z-50 flex h-full flex-col border-r border-border bg-card text-card-foreground shadow-lg outline-none data-ending-style:-translate-x-full data-starting-style:-translate-x-full motion-safe:transition-[translate] motion-safe:duration-200 motion-safe:ease-out",
-          className,
-        )}
-        {...props}
-      >
-        {children}
+}: Omit<SheetPrimitive.Popup.Props, "title"> & {
+  title: string;
+  closeLabel?: string;
+  side?: "left" | "bottom";
+  surface?: "card" | "haul";
+}) {
+  const bottom = side === "bottom";
+  const haul = surface === "haul";
+  const popup = (
+    <SheetPrimitive.Popup
+      data-slot="sheet-content"
+      className={cn(
+        "fixed z-overlay flex flex-col text-card-foreground shadow-lg outline-none motion-safe:duration-200",
+        bottom
+          ? // transform, not translate: Base UI's inline transform while swiping
+            // replaces it rather than doubling it (#404), so the centering is a
+            // negative margin, not a translate.
+            "bottom-0 left-(--column-center) ml-[calc(var(--column-width)/-2)] max-h-[90dvh] w-(--column-width) [transform:translateY(var(--drawer-swipe-movement-y))] rounded-t-sheet p-4 data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] motion-safe:transition-[transform]"
+          : "inset-y-0 left-0 h-full border-r border-border data-ending-style:-translate-x-full data-starting-style:-translate-x-full motion-safe:transition-[translate] motion-safe:ease-out",
+        haul ? "bg-haul text-haul-foreground" : "bg-card",
+        className,
+      )}
+      {...props}
+    >
+      {bottom && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "mx-auto mb-3 block h-1 w-10 shrink-0 rounded-full",
+            haul ? "bg-haul-chip" : "bg-border",
+          )}
+        />
+      )}
+      <div className="flex shrink-0 items-center gap-2">
+        <SheetPrimitive.Title
+          data-slot="sheet-title"
+          className={cn("flex-1 text-lg font-bold", !bottom && "sr-only")}
+        >
+          {title}
+        </SheetPrimitive.Title>
         <SheetPrimitive.Close
           data-slot="sheet-close"
           render={
             <Button
               variant="ghost"
               size="icon"
-              className="absolute top-2 right-2"
+              className={cn(
+                bottom ? "-mr-2" : "absolute top-2 right-2",
+                haul && "text-haul-foreground hover:bg-haul-chip",
+              )}
             />
           }
         >
           <XIcon aria-hidden="true" />
           <span className="sr-only">{closeLabel}</span>
         </SheetPrimitive.Close>
-      </SheetPrimitive.Popup>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {children}
+      </div>
+    </SheetPrimitive.Popup>
+  );
+  return (
+    <SheetPrimitive.Portal data-slot="sheet-portal">
+      {/* Always drawn, even for a sheet over another: the lower one hides
+          its own (index.css), so the top one carries the only backdrop. */}
+      <SheetPrimitive.Backdrop
+        forceRender
+        data-slot="sheet-overlay"
+        className="fixed inset-0 z-overlay bg-backdrop data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-200"
+      />
+      {/* Without the viewport, Base UI handles no swipe (#404). */}
+      {bottom ? (
+        <SheetPrimitive.Viewport>{popup}</SheetPrimitive.Viewport>
+      ) : (
+        popup
+      )}
     </SheetPrimitive.Portal>
   );
 }
 
-function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
-  return (
-    <SheetPrimitive.Title
-      data-slot="sheet-title"
-      className={cn("text-base font-semibold", className)}
-      {...props}
-    />
-  );
-}
-
-export { Sheet, SheetContent, SheetTitle, SheetTrigger };
+export { Sheet, SheetContent, SheetTrigger };
