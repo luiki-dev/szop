@@ -1,8 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { listWith } from "../support/list.ts";
+import { logIn, password, register } from "../support/registration.ts";
 import { expect, test } from "../support/test.ts";
 
 // The page frame (visual-design.md, "The page frame"): the title row stands
 // at the same place on every screen, so moving between pages does not jump.
+
+type Page = import("@playwright/test").Page;
+type Browser = import("@playwright/test").Browser;
 
 async function box(locator: import("@playwright/test").Locator) {
   const found = await locator.boundingBox();
@@ -133,34 +138,54 @@ async function contentTop(page: import("@playwright/test").Page) {
   });
 }
 
+// A guest with one list who logs in to an account that has lists to import:
+// the app then asks at /import.
+async function guestAtImport(
+  page: Page,
+  browser: Browser,
+  use: Parameters<Browser["newContext"]>[0],
+) {
+  const email = `${randomUUID()}@example.com`;
+  const secret = password();
+  const context = await browser.newContext(use);
+  try {
+    const other = await context.newPage();
+    await other.goto(await register(other, email, secret));
+    await expect(other).toHaveURL("/");
+  } finally {
+    await context.close();
+  }
+  await logIn(page, email, secret);
+  await expect(page).toHaveURL(/\/import$/);
+}
+
 test("the content starts 16 px under the title row", async ({
   page,
+  browser,
   isMobile,
-}) => {
+}, testInfo) => {
   // The title row ends at 56 px on a phone (the header bar) and at 72 px on a
   // desktop (24 px of padding and the 48 px row).
   const expected = isMobile ? 72 : 88;
-  await page.goto("/lists/new");
-  await page.getByRole("textbox", { name: "List name" }).fill("Weekly shop");
-  await page.getByRole("textbox", { name: "List name" }).press("Enter");
-  await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
+  await listWith(page, 1);
+  expect(await contentTop(page), "a list").toBe(expected);
   await page.goto("/");
   expect(await contentTop(page), "Lists").toBe(expected);
-  for (const path of ["/login", "/import", "/no-such-page"]) {
+  for (const path of ["/login", "/no-such-page"]) {
     await page.goto(path);
     expect(await contentTop(page), path).toBe(expected);
   }
+  await guestAtImport(page, browser, testInfo.project.use);
+  expect(await contentTop(page), "/import").toBe(expected);
 });
 
 test("the first element of Lists and of a list stand at one height", async ({
   page,
   isMobile,
 }) => {
-  test.skip(!isMobile, "a list's header stands higher on a desktop");
   await listWith(page, 1);
-  const list = await page.locator("main section").first().boundingBox();
+  const list = await contentTop(page);
   await page.goto("/");
-  const lists = await page.locator("main > div").first().boundingBox();
-  expect(Math.round(lists?.y ?? 0)).toBe(72);
-  expect(Math.round(list?.y ?? 0)).toBe(72);
+  expect(await contentTop(page)).toBe(list);
+  expect(list).toBe(isMobile ? 72 : 88);
 });

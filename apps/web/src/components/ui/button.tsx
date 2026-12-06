@@ -20,6 +20,8 @@ const buttonVariants = cva(
       },
       size: {
         default: "min-h-12 px-4",
+        // Inside a taller row: the pill is smaller, its tap area is not.
+        row: "min-h-9 px-3 after:absolute after:inset-x-0 after:-inset-y-1.5",
         icon: "size-12",
       },
     },

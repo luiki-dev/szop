@@ -44,7 +44,7 @@ export function ListsSkeleton() {
       aria-busy="true"
       className="flex flex-col divide-y divide-border overflow-hidden rounded-surface bg-card motion-safe:animate-pulse"
     >
-      <div className="flex min-h-12 items-center justify-between px-4">
+      <div className="flex min-h-14 items-center justify-between px-4">
         <div className="h-3 w-16 rounded-inner bg-hover" />
         <div className="h-3 w-12 rounded-inner bg-hover" />
       </div>
@@ -52,7 +52,7 @@ export function ListsSkeleton() {
         <div
           key={row}
           data-testid="skeleton-card"
-          className="flex min-h-12 items-center px-4"
+          className="flex min-h-14 items-center px-4"
         >
           <div className="h-3 w-1/3 rounded-inner bg-hover" />
         </div>
@@ -94,7 +94,7 @@ function ListRow({
   const busy = usePendingTo(`/lists/${list.id}`);
   const row =
     // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-    "flex min-h-12 min-w-0 items-center px-4 font-semibold text-card-foreground outline-none";
+    "flex min-h-14 min-w-0 items-center justify-between px-4 font-semibold text-card-foreground outline-none";
   return (
     <li
       className="min-w-0"
@@ -128,7 +128,7 @@ function ListRow({
           aria-busy={busy || undefined}
           className={cn(
             row,
-            busy && "justify-between bg-hover",
+            busy && "bg-hover",
             // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
             "focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
             // No text selection or callout menu on a long press.
@@ -279,7 +279,7 @@ export function ListsPage() {
       ) : (
         <div className="flex min-w-0 flex-col divide-y divide-border overflow-hidden rounded-surface bg-card">
           {selecting ? (
-            <div className="flex min-h-12 items-center gap-1 px-2">
+            <div className="flex min-h-14 items-center gap-1 px-2">
               {/* The key makes ✕ a new element: reused from the Select button, it
                   would fade from the outline look to the ghost one (#397). */}
               <Button
@@ -292,15 +292,16 @@ export function ListsPage() {
                 <X aria-hidden="true" />
               </Button>
               <p aria-live="polite" className="min-w-0 flex-1 font-bold">
-                <span className="max-xs:hidden">
+                <span className="max-xs:sr-only">
                   {chosen.length} of {lists.length} selected
                 </span>
-                <span className="xs:hidden">
+                <span aria-hidden="true" className="xs:hidden">
                   {chosen.length}/{lists.length}
                 </span>
               </p>
               <Button
                 variant="ghost"
+                size="row"
                 onClick={() => {
                   setSelected(
                     allChosen
@@ -313,6 +314,7 @@ export function ListsPage() {
               </Button>
               <Button
                 variant="destructive"
+                size="row"
                 disabled={chosen.length === 0}
                 onClick={() => {
                   setConfirming(chosen);
@@ -323,7 +325,7 @@ export function ListsPage() {
               </Button>
             </div>
           ) : (
-            <div className="flex min-h-12 items-center justify-between px-4">
+            <div className="flex min-h-14 items-center justify-between px-4">
               <p className="text-muted-foreground">
                 {lists.length === 1
                   ? "1 list"
@@ -332,6 +334,7 @@ export function ListsPage() {
               <Button
                 key="select"
                 variant="outline"
+                size="row"
                 onClick={() => {
                   start();
                 }}
