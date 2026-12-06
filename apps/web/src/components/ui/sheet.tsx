@@ -73,7 +73,8 @@ function SheetContent({
               size="icon"
               className={cn(
                 bottom ? "-mr-2" : "absolute top-2 right-2",
-                haul && "text-haul-foreground hover:bg-haul-chip",
+                haul &&
+                  "text-haul-foreground hover:bg-haul-chip focus-visible:ring-haul-accent data-focused:ring-haul-accent",
               )}
             />
           }

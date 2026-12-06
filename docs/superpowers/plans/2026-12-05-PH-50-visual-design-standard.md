@@ -235,11 +235,11 @@ Follows `g9-details.png`.
 - Modify: `apps/web/src/shell/account-box.tsx`, `apps/web/src/registration/login-page.tsx` (13 px → `text-sm`), `apps/web/src/shell/menu.tsx` and `app-shell.tsx` (the drawer and the sidebar's insets), `color-scheme-control.tsx`, `checkbox-side-control.tsx` (`rounded-[8px]` → `rounded-inner`), every remaining `hover:bg-accent`, `/90` and hand-written radius
 - Test: `e2e/tests/shell.spec.ts`
 
-- [ ] **Step 1: Write the failing test:** `shell.spec.ts`, `"every box in the menu is 12 px from the edge and every text and icon 24 px"`, in the drawer and the sidebar (bounding boxes against the container's).
-- [ ] **Step 2: Run** it → FAIL.
-- [ ] **Step 3: Implement** the insets (the bottom block's gaps 12 px; the drawer scrolls where its controls do not fit), the type size and the radii.
-- [ ] **Step 4: Run** `pnpm check`, `shell.spec.ts`, `design.spec.ts` → PASS.
-- [ ] **Step 5: Commit:** `feat(web): bring type, insets and radii to the standard`. 🛑 Stop.
+- [x] **Step 1: Write the failing test:** `shell.spec.ts`, `"every box in the menu is 12 px from the edge and every text and icon 24 px"`, in the drawer and the sidebar (bounding boxes against the container's).
+- [x] **Step 2: Run** it → FAIL.
+- [x] **Step 3: Implement** the insets (the bottom block's gaps 12 px; the drawer scrolls where its controls do not fit), the type size and the radii.
+- [x] **Step 4: Run** `pnpm check`, `shell.spec.ts`, `design.spec.ts` → PASS.
+- [x] **Step 5: Commit:** `feat(web): bring type, insets and radii to the standard`. 🛑 Stop.
 
 ### Task 10: A way out of /import
 

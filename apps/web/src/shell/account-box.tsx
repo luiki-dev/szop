@@ -49,7 +49,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
   };
   if (user) {
     return (
-      <div className="flex flex-col gap-1.5 rounded-surface bg-muted p-2.5">
+      <div className="flex flex-col gap-1.5 rounded-surface bg-muted p-3">
         <span className="text-sm font-bold break-words">{user.name}</span>
         <span className="text-xs wrap-anywhere text-muted-foreground">
           {user.email}
@@ -67,7 +67,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
   // On its own page an entry looks like the menu's current page, not a button.
   const current = (to: string) => (pathname === to ? "page" : undefined);
   return (
-    <div className="flex flex-col gap-1.5 rounded-surface bg-muted p-2.5">
+    <div className="flex flex-col gap-1.5 rounded-surface bg-muted p-3">
       <span className="text-xs">Keep your lists on every device.</span>
       <Link
         to="/login"
@@ -80,7 +80,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
       >
         Log in
       </Link>
-      <p className="mt-2 flex flex-wrap items-center justify-center gap-1 text-center text-[13px]">
+      <p className="mt-2 flex flex-wrap items-center justify-center gap-1 text-center text-sm">
         No account?
         <TextAction
           to="/register"

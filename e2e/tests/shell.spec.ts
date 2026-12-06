@@ -111,6 +111,53 @@ test("NFR-2.3: every button and every link in the menu is at least 48 px high", 
   }
 });
 
+test("every box in the menu is 12 px from the edge and every text and icon 24 px", async ({
+  page,
+}) => {
+  const check = async (where: string) => {
+    const nav = page.getByRole("navigation", { name: "Menu" });
+    const edge = (await nav.boundingBox())?.x ?? 0;
+    const boxes = [
+      nav.getByRole("link", { name: "Lists", exact: true }),
+      nav.getByText("Keep your lists on every device.").locator(".."),
+      nav.getByRole("radiogroup").first(),
+      nav.getByRole("radiogroup").last(),
+    ];
+    const texts = [
+      nav.locator("img"),
+      nav.getByRole("link", { name: "Lists", exact: true }).locator("svg"),
+      nav.getByText("Setup"),
+      nav.getByText("Keep your lists on every device."),
+      nav.getByText("Color scheme"),
+    ];
+    for (const [index, box] of boxes.entries()) {
+      const x = (await box.boundingBox())?.x ?? NaN;
+      expect(x - edge, `${where}: box ${String(index)}`).toBeCloseTo(12, 0);
+    }
+    for (const [index, text] of texts.entries()) {
+      // The content's own box: a label's padding is not its text.
+      const x = await text.first().evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return (
+          element.matches("svg, img") ? element : range
+        ).getBoundingClientRect().x;
+      });
+      expect(x - edge, `${where}: text ${String(index)}`).toBeCloseTo(24, 0);
+    }
+  };
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await check("the sidebar");
+  await page.setViewportSize(phone);
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.waitForFunction(() =>
+    document.getAnimations().every(({ playState }) => playState !== "running"),
+  );
+  await check("the drawer");
+});
+
 test("NFR-2.4: everything focused with the keyboard shows a focus ring", async ({
   page,
 }) => {

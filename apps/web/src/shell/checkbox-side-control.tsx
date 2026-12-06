@@ -34,7 +34,7 @@ export function CheckboxSideControl() {
     <div className="flex flex-col gap-2">
       <p
         id={labelId}
-        className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+        className="px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
       >
         Checkboxes
       </p>
@@ -48,7 +48,7 @@ export function CheckboxSideControl() {
           <Radio.Root
             key={value}
             value={value}
-            className="flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[8px] text-xs font-semibold outline-none hover:bg-accent/60 focus-visible:ring-3 focus-visible:ring-ring data-checked:bg-accent data-checked:text-accent-foreground"
+            className="flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-inner text-xs font-semibold outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring data-checked:bg-accent data-checked:text-accent-foreground"
           >
             <RowPicture side={value} />
             {label}
