@@ -132,7 +132,7 @@ function ListRow({
             "focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
             // No text selection or callout menu on a long press.
             // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-            "select-none [-webkit-touch-callout:none]",
+            "select-none no-callout",
           )}
         >
           <span className="truncate">{list.name}</span>

@@ -16,7 +16,7 @@ export function BottomBar({ children }: { children: ReactNode }) {
     <>
       {/* The button's 48 px and the bar's py-3. */}
       <div className="h-18" />
-      <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[720px] bg-background px-4 py-3 md:px-6">
+      <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-column bg-background px-4 py-3 md:px-6">
         {children}
       </div>
     </>
@@ -235,7 +235,7 @@ export function EmptyList() {
         aria-hidden="true"
         width={200}
         height={200}
-        className="pointer-events-none fixed top-1/2 -left-[65px] -z-10 -translate-y-1/2 rotate-90 opacity-55 grayscale lg:left-[calc(16rem-65px)]"
+        className="pointer-events-none fixed top-1/2 decor-raccoon z-behind -translate-y-1/2 rotate-90 opacity-55 grayscale"
       />
     </>
   );

@@ -85,7 +85,7 @@ export function Toasts() {
       limit={1}
       timeout={toastTimeout}
     >
-      <Toast.Viewport className="fixed bottom-[calc(var(--toast-offset,5.25rem)+0.75rem)] left-(--column-center) z-toast w-[calc(var(--column-width)*0.75)] -translate-x-1/2 lg:w-[calc(var(--column-width)*0.6)]">
+      <Toast.Viewport className="fixed toast-viewport left-(--column-center) z-toast -translate-x-1/2">
         <ToastList />
       </Toast.Viewport>
     </Toast.Provider>

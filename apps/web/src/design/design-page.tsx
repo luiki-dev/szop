@@ -135,7 +135,7 @@ export function DesignPage() {
           Card · 18 px radius
           <p className="text-muted-foreground">Buttons and inputs 12 px</p>
         </div>
-        <div className="mt-2 rounded-t-[24px] bg-haul px-4 py-3 text-sm text-haul-foreground">
+        <div className="mt-2 rounded-t-sheet bg-haul px-4 py-3 text-sm text-haul-foreground">
           Haul · 24 px top corners
         </div>
       </Section>

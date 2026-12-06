@@ -150,7 +150,7 @@ describe("Haul", () => {
       name: "Put Extremely long caviar name back",
     });
     expect(priced).toHaveTextContent("€3.00");
-    expect(priced.firstElementChild).toHaveClass("max-w-[12ch]", "truncate");
+    expect(priced.firstElementChild).toHaveClass("max-w-chip", "truncate");
     expect(
       screen.getByRole("button", { name: "Put Milk back" }),
     ).toHaveTextContent(/^Milk$/);

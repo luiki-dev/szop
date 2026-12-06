@@ -100,7 +100,7 @@ export function AddBar({
       onSubmit={(event) => {
         void onSubmit(event);
       }}
-      className="flex gap-2 rounded-t-surface border-t border-border bg-background px-4 py-3 shadow-[0_-4px_12px_rgb(0_0_0/0.08)] md:px-6"
+      className="flex gap-2 rounded-t-surface border-t border-border bg-background px-4 py-3 shadow-bar md:px-6"
     >
       <input
         {...register("name", {

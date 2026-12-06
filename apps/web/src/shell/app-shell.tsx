@@ -73,11 +73,7 @@ function PhoneHeader({ title }: { title: string | undefined }) {
           {title}
         </h1>
       </header>
-      <SheetContent
-        title="Menu"
-        closeLabel="Close menu"
-        className="w-[280px] max-w-[85vw]"
-      >
+      <SheetContent title="Menu" closeLabel="Close menu" className="w-menu">
         <nav aria-label="Menu" className="h-full overflow-y-auto">
           <Menu
             onNavigate={() => {

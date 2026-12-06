@@ -140,9 +140,9 @@ export function EditItem({
             ref={popup}
             className={cn(
               // Centered on the column beside the 16rem sidebar (#406).
-              "fixed top-1/2 left-(--column-center) z-overlay max-h-[90dvh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none",
+              "fixed top-1/2 left-(--column-center) z-overlay max-h-sheet-tall w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none",
               // The picker keeps one height while its results change (#406).
-              hideEdit && "h-[90dvh]",
+              hideEdit && "h-sheet-tall",
             )}
           >
             <Dialog.Title className={hideEdit ? "sr-only" : heading}>

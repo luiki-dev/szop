@@ -5,6 +5,35 @@ import prettier from "eslint-config-prettier";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
+// Tailwind classes a page may not spell out, as esquery regexes (no slash
+// inside), each with the token or house element to use instead.
+const houseValueRules = [
+  {
+    pattern: String.raw`/(?<!data-|aria-)\[[^\]]+\]/`,
+    message:
+      "No Tailwind arbitrary value in a page: use a token from index.css or a house element from components/ui/ (a size or a variant prop).",
+  },
+  {
+    pattern: String.raw`/(^|[\s:!])-?z-\d/`,
+    message:
+      "No numeric z-index in a page: use a z scale token (z-overlay, ...) from index.css.",
+  },
+  {
+    pattern: String.raw`/(^|[\s:!])rounded(?!(-(t|b|l|r|tl|tr|bl|br|s|e))?-(inner|control|surface|sheet|full)(\s|$))/`,
+    message:
+      "Use a radius token: rounded-inner, rounded-control, rounded-surface, rounded-sheet or rounded-full.",
+  },
+  {
+    pattern: String.raw`/backdrop-blur/`,
+    message:
+      "No backdrop-blur in a page: the sheet and dialog elements draw the backdrop.",
+  },
+  {
+    pattern: String.raw`/color-mix/`,
+    message: "No color-mix in a page: add a color token to index.css.",
+  },
+];
+
 export default defineConfig(
   // Docs hold no code; .superpowers/ holds the brainstorm companion's
   // untracked files; coverage/ holds Vitest's generated report; dist/ holds
@@ -71,6 +100,30 @@ export default defineConfig(
   {
     files: ["apps/web/public/**/*.js"],
     extends: [tseslint.configs.disableTypeChecked],
+  },
+  // No hand-written values in a page (ADR 0086, decision 20): a radius, size,
+  // color, z-index or backdrop is a token in index.css or a house element in
+  // components/ui/, which is the only place that may spell one out.
+  {
+    files: ["apps/web/src/**/*.tsx"],
+    ignores: ["apps/web/src/components/ui/**", "**/*.test.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...houseValueRules.map(({ pattern, message }) => ({
+          // One selector per rule, so a literal inside cn() inside className
+          // is reported once.
+          selector: `:matches(JSXAttribute[name.name='className'], CallExpression[callee.name=/^(cn|cva)$/]) :matches(Literal[value=${pattern}], TemplateElement[value.raw=${pattern}])`,
+          message,
+        })),
+        {
+          selector:
+            "JSXAttribute[name.name='style'] > JSXExpressionContainer > ObjectExpression:not(:has(Property[value.type!='Literal']))",
+          message:
+            "Do not hand-write style values in a page: use a token from index.css or a house element from components/ui/ (a style that passes a variable is fine).",
+        },
+      ],
+    },
   },
   // Last: turns off the rules that would fight Prettier.
   prettier,

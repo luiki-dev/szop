@@ -222,7 +222,7 @@ export function CategoryPicker({
         aria-label="Category"
         className="mt-3 flex min-h-0 flex-col"
       >
-        <ul className="[scrollbar-width:thin] overflow-y-auto rounded-surface border border-border bg-card">
+        <ul className="scrollbar-slim overflow-y-auto rounded-surface border border-border bg-card">
           <li className="flex border-b border-border">
             <span className="w-11 shrink-0" />
             <Radio
@@ -259,7 +259,7 @@ export function CategoryPicker({
         if (!next) onBack();
       }}
     >
-      <SheetContent title="Category" side="bottom" className="h-[90dvh]">
+      <SheetContent title="Category" side="bottom" className="h-sheet-tall">
         {content}
       </SheetContent>
     </Sheet>

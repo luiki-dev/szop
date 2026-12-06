@@ -195,7 +195,7 @@ describe("/import", () => {
     expect(wordings().filter((w) => w.ariaHidden === "true")).toHaveLength(2);
     // Hidden ones keep their place in the cell, and only invisible.
     for (const w of wordings()) {
-      expect(w).toHaveClass("[grid-area:1/1]");
+      expect(w).toHaveClass("col-start-1", "row-start-1");
       expect(w.classList.contains("invisible")).toBe(w.ariaHidden === "true");
     }
 

@@ -265,11 +265,11 @@ Follows `g9-details.png`.
 - Modify: `eslint.config.js`, any place it finds
 - Docs: [ESLint](../../development/tools/eslint.md): what the rule forbids and how to make an exception
 
-- [ ] **Step 1: Write the rule:** a block for `apps/web/src/**/*.tsx`, ignoring `apps/web/src/components/ui/**` and `**/*.test.tsx`, with `no-restricted-syntax` selectors on string `Literal`s and `TemplateElement`s in `className` and in `cn(...)` / `cva(...)` calls: a Tailwind arbitrary value (`\[[^\]]+\]` not preceded by `data-` or `aria-`), a numeric z-index (`\bz-\d`), a radius other than `rounded-(inner|control|surface|sheet|full)`, `backdrop-blur`, `color-mix`; and a `JSXAttribute[name.name="style"]` whose value is an object of literals only. Each with a message naming the token or house element to use.
-- [ ] **Step 2: Show it fails:** put one sample of each forbidden form into a scratch `.tsx` under `apps/web/src`, run `pnpm lint`, see each fail, delete the file (not kept, spec, Tests).
-- [ ] **Step 3: Run** `pnpm lint` on the app → fix what remains, or an `eslint-disable-next-line` with its reason (such as Base UI's `--drawer-swipe-movement-y`).
-- [ ] **Step 4: Run** `pnpm check` → PASS.
-- [ ] **Step 5: Docs, then commit:** `build(web): fail hand-written values outside the house elements`. 🛑 Stop.
+- [x] **Step 1: Write the rule:** a block for `apps/web/src/**/*.tsx`, ignoring `apps/web/src/components/ui/**` and `**/*.test.tsx`, with `no-restricted-syntax` selectors on string `Literal`s and `TemplateElement`s in `className` and in `cn(...)` / `cva(...)` calls: a Tailwind arbitrary value (`\[[^\]]+\]` not preceded by `data-` or `aria-`), a numeric z-index (`\bz-\d`), a radius other than `rounded-(inner|control|surface|sheet|full)`, `backdrop-blur`, `color-mix`; and a `JSXAttribute[name.name="style"]` whose value is an object of literals only. Each with a message naming the token or house element to use.
+- [x] **Step 2: Show it fails:** put one sample of each forbidden form into a scratch `.tsx` under `apps/web/src`, run `pnpm lint`, see each fail, delete the file (not kept, spec, Tests).
+- [x] **Step 3: Run** `pnpm lint` on the app → fix what remains, or an `eslint-disable-next-line` with its reason (such as Base UI's `--drawer-swipe-movement-y`).
+- [x] **Step 4: Run** `pnpm check` → PASS.
+- [x] **Step 5: Docs, then commit:** `build(web): fail hand-written values outside the house elements`. 🛑 Stop.
 
 ### Task 12: The screenshot comparison
 

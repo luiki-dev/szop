@@ -152,7 +152,7 @@ export function ImportPage() {
           {wordings.map(({ shown, text }, index) => (
             <p
               key={index}
-              className={cn("[grid-area:1/1]", !shown && "invisible")}
+              className={cn("col-start-1 row-start-1", !shown && "invisible")}
               aria-hidden={shown ? undefined : true}
             >
               {shown ? text : longest}

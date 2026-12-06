@@ -29,7 +29,7 @@ function ChipContent({ item }: { item: ListItem }) {
   const total = lineTotal(item);
   return (
     <>
-      <span className="max-w-[12ch] truncate font-bold">{item.name}</span>
+      <span className="max-w-chip truncate font-bold">{item.name}</span>
       {total !== null && (
         <span className="text-xs text-haul-muted">{formatPrice(total)}</span>
       )}
@@ -55,7 +55,7 @@ function Chip({
       type="button"
       aria-label={`Put ${item.name} back`}
       onClick={putBack}
-      className={`${chipClass} outline-none focus-visible:ring-3 focus-visible:ring-haul-accent ${animate ? "motion-safe:animate-[chip-in_180ms_ease-out]" : ""}`}
+      className={`${chipClass} outline-none focus-visible:ring-3 focus-visible:ring-haul-accent ${animate ? "motion-safe:animate-chip-in" : ""}`}
     >
       <ChipContent item={item} />
     </button>
@@ -267,7 +267,7 @@ export function Haul({
         title="The haul"
         side="bottom"
         surface="haul"
-        className="h-[75dvh]"
+        className="h-sheet-mid"
       >
         <div className="flex items-baseline justify-end gap-2">
           <span className="font-bold">{count}</span>
