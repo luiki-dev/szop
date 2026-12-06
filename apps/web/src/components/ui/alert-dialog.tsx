@@ -4,8 +4,9 @@ import { cn } from "@/lib/utils.ts";
 
 import { Button } from "@/components/ui/button.tsx";
 
-// `busy`: the dialog waits for the server, so Escape and the backdrop do not
-// close it (the controlled `open` stays as it is).
+// `busy`: the dialog waits for the server, so Escape does not close it (the
+// controlled `open` stays as it is). A tap on the backdrop never closes an
+// alert dialog: Base UI disables pointer dismissal for it, busy or not.
 function AlertDialog({
   busy = false,
   onOpenChange,

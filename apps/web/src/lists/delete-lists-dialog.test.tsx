@@ -53,6 +53,13 @@ function setup(lists = one) {
   return { onDeleted };
 }
 
+const backdrop = () => {
+  const el = document.querySelector<HTMLElement>(
+    '[data-slot="alert-dialog-overlay"]',
+  );
+  if (!el) throw new Error("no backdrop");
+  return el;
+};
 const deleteButton = () => screen.getByRole("button", { name: "Delete" });
 
 describe("DeleteListsDialog", () => {
@@ -116,7 +123,7 @@ describe("DeleteListsDialog", () => {
     expect(count).toBe(1);
   });
 
-  it("NET-1.8: Escape does not close the dialog while it waits", async () => {
+  it("NET-1.8: Escape and a tap on the backdrop do not close the dialog while it waits", async () => {
     const user = userEvent.setup();
     server.use(
       http.delete(`/api/lists/${one[0]?.id ?? ""}`, async () => {
@@ -131,6 +138,7 @@ describe("DeleteListsDialog", () => {
     });
 
     await user.keyboard("{Escape}");
+    await user.click(backdrop());
 
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
@@ -148,6 +156,8 @@ describe("DeleteListsDialog", () => {
     await user.click(deleteButton());
     expect(await screen.findByRole("alert")).toBeInTheDocument();
 
+    await user.click(backdrop());
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     await user.keyboard("{Escape}");
 
     await waitFor(() => {

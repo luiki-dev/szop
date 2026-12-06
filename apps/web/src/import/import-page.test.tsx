@@ -62,6 +62,14 @@ function wordings() {
 }
 const current = () => wordings().filter((w) => !w.hasAttribute("aria-hidden"));
 
+const backdrop = () => {
+  const el = document.querySelector<HTMLElement>(
+    '[data-slot="alert-dialog-overlay"]',
+  );
+  if (!el) throw new Error("no backdrop");
+  return el;
+};
+
 describe("/import", () => {
   it("each list is a Checkbox: a square box in a 48 px row, not the native look", async () => {
     await open();
@@ -480,7 +488,7 @@ describe("/import", () => {
     expect(await screen.findByText("1 list discarded")).toBeInTheDocument();
   });
 
-  it("ACC-4.7: while discarding, Discard is busy, Cancel is disabled and Escape does not close the dialog", async () => {
+  it("ACC-4.7: while discarding, Discard is busy with its label and Cancel is disabled", async () => {
     const user = userEvent.setup();
     await open();
     server.use(
@@ -501,11 +509,33 @@ describe("/import", () => {
     expect(
       within(dialog).getByRole("button", { name: "Cancel" }),
     ).toBeDisabled();
+  });
+
+  it("ACC-4.7: Escape and a tap on the backdrop do not close the dialog while it waits", async () => {
+    const user = userEvent.setup();
+    await open();
+    server.use(
+      http.post("/api/import/discard", async () => {
+        await new Promise(() => undefined);
+      }),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+    await waitFor(() => {
+      expect(
+        within(dialog).getByRole("button", { name: "Discard" }),
+      ).toHaveAttribute("aria-busy", "true");
+    });
+
     await user.keyboard("{Escape}");
+    await user.click(backdrop());
+
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
 
-  it("ACC-4.7: after a failed discard the red box shows and Escape closes the dialog", async () => {
+  it("ACC-4.7: after a failure the red box shows, a tap on the backdrop keeps the dialog and Escape closes it", async () => {
     const user = userEvent.setup();
     await open();
     server.use(http.post("/api/import/discard", () => refuse(500)));
@@ -515,6 +545,8 @@ describe("/import", () => {
     await user.click(within(dialog).getByRole("button", { name: "Discard" }));
     await within(dialog).findByRole("alert");
 
+    await user.click(backdrop());
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     await user.keyboard("{Escape}");
 
     await waitFor(() => {
@@ -522,7 +554,7 @@ describe("/import", () => {
     });
   });
 
-  it("ACC-4.7: confirming shows Discarding…, then goes to Lists with a toast", async () => {
+  it("ACC-4.7: confirming makes Discard busy, then goes to Lists with a toast", async () => {
     const user = userEvent.setup();
     const router = await open();
     server.use(

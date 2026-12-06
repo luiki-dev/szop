@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { Button } from "./button.tsx";
 import { desktopQuery } from "../../shell/use-media-query.ts";
 import { stubMatchMedia } from "../../test/match-media.ts";
 import { ActionRow } from "./action-row.tsx";
@@ -24,5 +25,20 @@ describe("ActionRow", () => {
     stubMatchMedia({ [desktopQuery]: true });
     render(row());
     expect(order()).toEqual(["Remove item", "Cancel", "Save"]);
+  });
+
+  it("ActionRow gives a phone's buttons their own full width, and a desktop's none", () => {
+    const { unmount } = render(
+      <ActionRow primary={<Button busy>Delete</Button>} />,
+    );
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveClass(
+      "w-full",
+    );
+    unmount();
+    stubMatchMedia({ [desktopQuery]: true });
+    render(<ActionRow primary={<Button busy>Delete</Button>} />);
+    expect(screen.getByRole("button", { name: "Delete" })).not.toHaveClass(
+      "w-full",
+    );
   });
 });
