@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button.tsx";
 import { CardFooterLine } from "@/components/ui/text-action.tsx";
 import { getSession, resendLink, signIn } from "../api/auth.ts";
 import { ApiRequestError, getImportSummary } from "../api/client.ts";
-import { Alert, Card, Field, FormCard, focusRefusal } from "./form.tsx";
+import { Card } from "@/components/ui/card.tsx";
+import { Alert, Field } from "@/components/ui/field.tsx";
+import { focusRefusal } from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import {
   forgetRegisteredAddress,
@@ -171,7 +173,8 @@ export function LoginPage() {
 
   return (
     <>
-      <FormCard
+      <Card
+        as="form"
         onSubmit={(event) => {
           event.preventDefault();
           void submit(event.currentTarget);
@@ -226,7 +229,7 @@ export function LoginPage() {
             }
           />
         </div>
-      </FormCard>
+      </Card>
       <CardFooterLine question="No account?" to="/register">
         Create account
       </CardFooterLine>

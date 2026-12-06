@@ -189,3 +189,29 @@ test("the first element of Lists and of a list stand at one height", async ({
   expect(await contentTop(page)).toBe(list);
   expect(list).toBe(isMobile ? 72 : 88);
 });
+
+test("the cards keep one width from login to /import", async ({
+  page,
+  browser,
+  isMobile,
+}, testInfo) => {
+  test.skip(isMobile, "on a phone a card is the content's width");
+  const width = async () => {
+    await page.waitForLoadState("networkidle");
+    return page.evaluate(() => {
+      const card = document.querySelector("main form, main [data-card]");
+      if (!card) throw new Error("The page has no card");
+      return Math.round(card.getBoundingClientRect().width);
+    });
+  };
+  await listWith(page, 1);
+  await page.goto("/login");
+  const expected = await width();
+  expect(expected).toBe(400);
+  for (const path of ["/register", "/register/resend"]) {
+    await page.goto(path);
+    expect(await width(), path).toBe(expected);
+  }
+  await guestAtImport(page, browser, testInfo.project.use);
+  expect(await width(), "/import").toBe(expected);
+});

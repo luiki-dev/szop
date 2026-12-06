@@ -4,7 +4,9 @@ import { useNavigate } from "react-router";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { resendLink } from "../api/auth.ts";
-import { Field, FormCard, focusRefusal } from "./form.tsx";
+import { Card } from "@/components/ui/card.tsx";
+import { Field } from "@/components/ui/field.tsx";
+import { focusRefusal } from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
@@ -36,7 +38,8 @@ export function ResendPage() {
   };
 
   return (
-    <FormCard
+    <Card
+      as="form"
       onSubmit={(event) => {
         event.preventDefault();
         void submit(event.currentTarget);
@@ -74,6 +77,6 @@ export function ResendPage() {
           }
         />
       </div>
-    </FormCard>
+    </Card>
   );
 }

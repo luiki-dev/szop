@@ -4,11 +4,11 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import brokenLink from "@/brand/broken-link.svg";
 import hourglass from "@/brand/hourglass.svg";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { Card } from "@/components/ui/card.tsx";
 import { CardFooterLine } from "@/components/ui/text-action.tsx";
 import { useDelayedShow } from "@/components/ui/skeleton.tsx";
 import { getWorkspace, verifyEmail } from "../api/auth.ts";
 import { toastManager } from "../shell/toasts.tsx";
-import { Card } from "./form.tsx";
 import { forgetRegisteredAddress } from "./registered-address.ts";
 
 // /verify?token=…: the token leaves the address before the call (NFR-4.8),
@@ -84,8 +84,7 @@ export function VerifyPage() {
   if (status === "refused") {
     return (
       <>
-        <Card>
-          <img src={brokenLink} alt="" className="mx-auto w-52 max-w-full" />
+        <Card picture={{ src: brokenLink, alt: "" }}>
           <h2 className="text-center text-lg font-bold">Link not valid</h2>
           <p className="text-center">
             This link no longer works. It may have expired, or you may have used
@@ -107,12 +106,7 @@ export function VerifyPage() {
     token !== null
   ) {
     return (
-      <Card>
-        <img
-          src={hourglass}
-          alt=""
-          className="mx-auto my-4 h-36 w-auto max-w-full"
-        />
+      <Card picture={{ src: hourglass, alt: "" }}>
         <div role="alert" className="text-center">
           <h2 ref={heading} tabIndex={-1} className="text-lg font-bold">
             Your address isn't confirmed yet.
@@ -134,12 +128,7 @@ export function VerifyPage() {
   }
   if (!waiting) return null;
   return (
-    <Card>
-      <img
-        src={hourglass}
-        alt=""
-        className="mx-auto my-4 h-36 w-auto max-w-full"
-      />
+    <Card picture={{ src: hourglass, alt: "" }}>
       <p role="status" className="text-center">
         Confirming your address…
       </p>

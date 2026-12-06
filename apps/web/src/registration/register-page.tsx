@@ -12,7 +12,10 @@ import { Button } from "@/components/ui/button.tsx";
 import { CardFooterLine } from "@/components/ui/text-action.tsx";
 import { getSession, getWorkspace, signUp } from "../api/auth.ts";
 import { ApiRequestError } from "../api/client.ts";
-import { Alert, Field, FormCard, focusRefusal, Tick } from "./form.tsx";
+import { Card } from "@/components/ui/card.tsx";
+import { Checkbox } from "@/components/ui/checkbox.tsx";
+import { Alert, Field } from "@/components/ui/field.tsx";
+import { focusRefusal } from "./form.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
 
@@ -157,7 +160,8 @@ export function RegisterPage() {
 
   return (
     <>
-      <FormCard
+      <Card
+        as="form"
         onSubmit={(event) => {
           event.preventDefault();
           void submit(event.currentTarget);
@@ -189,11 +193,11 @@ export function RegisterPage() {
           {...field("repeat")}
         />
         {workspace.data?.hasWorkspace && (
-          <Tick
+          <Checkbox
             label="Keep this browser's lists"
             hint={`${lists(workspace.data.lists)} move into the account. Untick to start fresh.`}
             checked={keep}
-            onChange={setKeep}
+            onCheckedChange={setKeep}
           />
         )}
         {failed && <Alert>{failed}</Alert>}
@@ -211,7 +215,7 @@ export function RegisterPage() {
             }
           />
         </div>
-      </FormCard>
+      </Card>
       <CardFooterLine question="Have an account?" to="/login">
         Log in
       </CardFooterLine>

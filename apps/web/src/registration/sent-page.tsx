@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import mailbox from "@/brand/mailbox.svg";
 import { buttonVariants } from "@/components/ui/button.tsx";
+import { Card } from "@/components/ui/card.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { resendLink } from "../api/auth.ts";
 import { showError, toastManager } from "../shell/toasts.tsx";
-import { Card } from "./form.tsx";
 import { registeredAddress } from "./registered-address.ts";
 
 // /register/sent: "Check your inbox". The address is the one this browser
@@ -31,8 +31,7 @@ export function SentPage() {
 
   return (
     <>
-      <Card>
-        <img src={mailbox} alt="" className="mx-auto my-4 w-52 max-w-full" />
+      <Card picture={{ src: mailbox, alt: "" }}>
         <p className="text-center">
           We sent a link to
           <br />

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { Card } from "@/components/ui/card.tsx";
+import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { CardSkeleton, Skeleton } from "@/components/ui/skeleton.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -109,7 +111,7 @@ export function ImportPage() {
   ];
 
   return (
-    <section className="mx-auto flex w-full flex-col gap-3 rounded-surface bg-card p-4 text-card-foreground lg:max-w-100">
+    <Card>
       <p className="text-center font-bold">
         This browser has {plural(lists.length, "list", "lists")} from before you
         logged in.
@@ -132,35 +134,24 @@ export function ImportPage() {
       <ul className="flex flex-col gap-2">
         {lists.map((list) => (
           <li key={list.id}>
-            <label
+            <Checkbox
+              checked={!unticked.has(list.id)}
+              disabled={busy}
               className={cn(
                 // Stryker disable next-line StringLiteral: jsdom applies no CSS, so a class string changes nothing a test sees
-                "flex min-h-12 cursor-pointer items-center gap-3 rounded-surface bg-muted px-3 py-2",
-                // Stryker disable next-line StringLiteral: jsdom applies no CSS, so a class string changes nothing a test sees
-                "has-checked:ring-2 has-checked:ring-primary has-focus-visible:ring-3 has-focus-visible:ring-ring",
+                "rounded-surface bg-muted px-3 py-2 has-checked:ring-2 has-checked:ring-primary",
                 busy && "opacity-60",
               )}
-            >
-              <input
-                type="checkbox"
-                checked={!unticked.has(list.id)}
-                disabled={busy}
-                className="size-5 shrink-0 accent-primary"
-                onChange={() => {
-                  setUnticked((now) => {
-                    const next = new Set(now);
-                    if (!next.delete(list.id)) next.add(list.id);
-                    return next;
-                  });
-                }}
-              />
-              <span className="min-w-0">
-                <b className="block truncate">{list.name}</b>
-                <span className="text-xs text-muted-foreground">
-                  {items(list.itemCount)}
-                </span>
-              </span>
-            </label>
+              label={<span className="block truncate">{list.name}</span>}
+              hint={items(list.itemCount)}
+              onCheckedChange={() => {
+                setUnticked((now) => {
+                  const next = new Set(now);
+                  if (!next.delete(list.id)) next.add(list.id);
+                  return next;
+                });
+              }}
+            />
           </li>
         ))}
       </ul>
@@ -219,6 +210,6 @@ export function ImportPage() {
         }}
         onConfirm={discard}
       />
-    </section>
+    </Card>
   );
 }

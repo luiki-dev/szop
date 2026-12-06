@@ -178,11 +178,11 @@ Follows `g7-cards-forms.png`, `g8-pictures.png` and `g8-pictures-real.png`.
 - Produces: `Checkbox({ checked, onCheckedChange, label, hint? })`: the 24 px square (`rounded-inner`) in a 48 px row; used by the form's yes/no (today's `Tick`), the lists' selection and `/import`'s lists (its native box goes). The item's round tick stays.
 - The not-found pages' "Back to lists" becomes the primary button; a list that cannot be opened uses the same layout.
 
-- [ ] **Step 1: Write the failing tests:** `"Field ties its error to the control"`; `"Checkbox is a checkbox with its label and a 48 px row"`; `"Card with a picture puts it before the content"`; `/import`'s `"each list is a Checkbox"`; `frame.spec.ts`: `"the cards keep one width from login to /import"` on a desktop.
-- [ ] **Step 2: Run** `pnpm test components/ui registration import not-found` → FAIL.
-- [ ] **Step 3: Implement** the elements and move the pages onto them.
-- [ ] **Step 4: Run** `pnpm check`, `registration.spec.ts`, `login.spec.ts`, `import.spec.ts`, `frame.spec.ts` → PASS.
-- [ ] **Step 5: Commit:** `feat(web): put every card, field and checkbox on house elements`. 🛑 Stop.
+- [x] **Step 1: Write the failing tests:** `"Field ties its error to the control"`; `"Checkbox is a checkbox with its label and a 48 px row"`; `"Card with a picture puts it before the content"`; `/import`'s `"each list is a Checkbox"`; `frame.spec.ts`: `"the cards keep one width from login to /import"` on a desktop.
+- [x] **Step 2: Run** `pnpm test components/ui registration import not-found` → FAIL.
+- [x] **Step 3: Implement** the elements and move the pages onto them.
+- [x] **Step 4: Run** `pnpm check`, `registration.spec.ts`, `login.spec.ts`, `import.spec.ts`, `frame.spec.ts` → PASS.
+- [x] **Step 5: Commit:** `feat(web): put every card, field and checkbox on house elements`. 🛑 Stop.
 
 ### Task 7: Error messages and toasts
 

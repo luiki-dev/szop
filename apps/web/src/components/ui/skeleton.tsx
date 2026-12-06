@@ -1,3 +1,4 @@
+import { Card } from "./card.tsx";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 // A placeholder is worse than nothing on a fast load: it shows only after
@@ -57,10 +58,12 @@ export function Skeleton({
 // The placeholder of a page that is one card (the auth pages, /import).
 export function CardSkeleton() {
   return (
-    <div
+    <Card
       aria-busy="true"
       data-testid="skeleton-card"
-      className="mx-auto h-64 w-full rounded-surface bg-card motion-safe:animate-pulse lg:max-w-100"
-    />
+      className="h-64 motion-safe:animate-pulse"
+    >
+      {null}
+    </Card>
   );
 }

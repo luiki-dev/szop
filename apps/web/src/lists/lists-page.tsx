@@ -5,6 +5,7 @@ import type { List } from "@szop/shared";
 import raccoon from "@/brand/raccoon.svg";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import {
@@ -108,21 +109,16 @@ function ListRow({
       }}
     >
       {selecting ? (
-        <label
+        <Checkbox
+          checked={checked}
+          onCheckedChange={onToggle}
+          label={<span className="block truncate">{list.name}</span>}
           className={cn(
             row,
             // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-            "cursor-pointer gap-3 has-checked:bg-hover has-focus-visible:ring-3 has-focus-visible:ring-ring has-focus-visible:ring-inset",
+            "min-h-14 gap-3 text-base has-checked:bg-hover has-focus-visible:ring-inset",
           )}
-        >
-          <input
-            type="checkbox"
-            checked={checked}
-            onChange={onToggle}
-            className="size-5 shrink-0 accent-primary"
-          />
-          <span className="truncate">{list.name}</span>
-        </label>
+        />
       ) : (
         <Link
           to={`/lists/${list.id}`}

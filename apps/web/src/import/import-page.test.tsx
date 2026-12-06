@@ -63,6 +63,16 @@ function wordings() {
 const current = () => wordings().filter((w) => !w.hasAttribute("aria-hidden"));
 
 describe("/import", () => {
+  it("each list is a Checkbox: a square box in a 48 px row, not the native look", async () => {
+    await open();
+    await screen.findByText("3 of 3 ticked");
+
+    for (const input of screen.getAllByRole("checkbox")) {
+      expect(input.closest("label")).toHaveClass("min-h-12");
+      expect(input).toHaveClass("size-6", "appearance-none");
+    }
+  });
+
   it("ACC-4.7: opens with every list ticked", async () => {
     await open();
 
