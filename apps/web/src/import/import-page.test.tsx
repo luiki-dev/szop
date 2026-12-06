@@ -331,6 +331,72 @@ describe("/import", () => {
     });
   });
 
+  it("ACC-4.9: Decide later goes to Lists without a request", async () => {
+    const user = userEvent.setup();
+    let writes = 0;
+    const router = await open();
+    server.use(
+      http.post("/api/import", () => {
+        writes += 1;
+        return HttpResponse.json({ imported: 0 });
+      }),
+      http.delete("/api/import", () => {
+        writes += 1;
+        return HttpResponse.json({ discarded: 0 });
+      }),
+    );
+    await screen.findByText("3 of 3 ticked");
+    expect(screen.getByText(/We'll ask again next time/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Decide later" }));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Lists" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/");
+    expect(writes).toBe(0);
+  });
+
+  it("ACC-4.9: Decide later is disabled while Import runs", async () => {
+    const user = userEvent.setup();
+    await open();
+    server.use(
+      http.post("/api/import", async () => {
+        await delay("infinite");
+        return HttpResponse.json({ imported: 3 });
+      }),
+    );
+    await screen.findByText("3 of 3 ticked");
+    expect(
+      screen.getByRole("link", { name: "Decide later" }),
+    ).not.toHaveAttribute("aria-disabled");
+
+    await user.click(importButton("Import 3 lists"));
+
+    const later = await screen.findByRole("link", { name: "Decide later" });
+    expect(later).toHaveAttribute("aria-disabled", "true");
+    await user.click(later);
+    expect(screen.getByText("3 of 3 ticked")).toBeInTheDocument();
+  });
+
+  it("ACC-4.9: after a failure Decide later stays under the red box", async () => {
+    const user = userEvent.setup();
+    await open();
+    server.use(
+      http.post("/api/import", () => new HttpResponse(null, { status: 500 })),
+    );
+    await screen.findByText("3 of 3 ticked");
+
+    await user.click(importButton("Import 3 lists"));
+
+    const alert = await screen.findByRole("alert");
+    const later = screen.getByRole("link", { name: "Decide later" });
+    expect(later).not.toHaveAttribute("aria-disabled");
+    expect(
+      alert.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("ACC-4.7: a 409 goes to Lists with no toast and no error", async () => {
     const user = userEvent.setup();
     const router = await open();

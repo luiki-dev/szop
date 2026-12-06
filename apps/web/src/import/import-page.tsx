@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { CardSkeleton, Skeleton } from "@/components/ui/skeleton.tsx";
-import { TextAction } from "@/components/ui/text-action.tsx";
+import { CardFooterLine, TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { notSaved } from "../api/client.ts";
 import { showNotice } from "../shell/toasts.tsx";
@@ -105,95 +105,103 @@ export function ImportPage() {
   ];
 
   return (
-    <Card>
-      <p className="text-center font-bold">
-        This browser has {plural(lists.length, "list", "lists")} from before you
-        logged in.
-      </p>
-      <div className="flex items-baseline justify-between text-sm text-muted-foreground">
-        <span>
-          {count} of {lists.length} ticked
-        </span>
-        <TextAction
-          disabled={busy}
-          onClick={() => {
-            setUnticked(
-              all ? new Set(lists.map((list) => list.id)) : new Set(),
-            );
-          }}
-        >
-          {all ? "Deselect all" : "Select all"}
-        </TextAction>
-      </div>
-      <ul className="flex flex-col gap-2">
-        {lists.map((list) => (
-          <li key={list.id}>
-            <Checkbox
-              checked={!unticked.has(list.id)}
-              disabled={busy}
-              className={cn(busy && "opacity-60")}
-              label={<span className="block truncate">{list.name}</span>}
-              hint={items(list.itemCount)}
-              onCheckedChange={() => {
-                setUnticked((now) => {
-                  const next = new Set(now);
-                  if (!next.delete(list.id)) next.add(list.id);
-                  return next;
-                });
-              }}
-            />
-          </li>
-        ))}
-      </ul>
-      <div className="grid text-sm text-muted-foreground">
-        {wordings.map(({ shown, text }, index) => (
-          <p
-            key={index}
-            className={cn("[grid-area:1/1]", !shown && "invisible")}
-            aria-hidden={shown ? undefined : true}
+    <>
+      <Card>
+        <p className="text-center font-bold">
+          This browser has {plural(lists.length, "list", "lists")} from before
+          you logged in.
+        </p>
+        <div className="flex items-baseline justify-between text-sm text-muted-foreground">
+          <span>
+            {count} of {lists.length} ticked
+          </span>
+          <TextAction
+            disabled={busy}
+            onClick={() => {
+              setUnticked(
+                all ? new Set(lists.map((list) => list.id)) : new Set(),
+              );
+            }}
           >
-            {shown ? text : longest}
-          </p>
-        ))}
-      </div>
-      {failed ? (
-        <FormError>
-          {`The lists weren't imported. Nothing has changed.${notSaved(failed) ? " Check your connection and try again." : ""}`}
-        </FormError>
-      ) : null}
-      <div className="mt-3">
-        <ActionRow
-          primary={
-            <Button disabled={count === 0 || busy} onClick={submit}>
-              {importing.isPending
-                ? "Importing…"
-                : `Import ${plural(count, "list", "lists")}`}
-            </Button>
-          }
-          cancel={
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => {
-                setAsking(true);
-              }}
+            {all ? "Deselect all" : "Select all"}
+          </TextAction>
+        </div>
+        <ul className="flex flex-col gap-2">
+          {lists.map((list) => (
+            <li key={list.id}>
+              <Checkbox
+                checked={!unticked.has(list.id)}
+                disabled={busy}
+                className={cn(busy && "opacity-60")}
+                label={<span className="block truncate">{list.name}</span>}
+                hint={items(list.itemCount)}
+                onCheckedChange={() => {
+                  setUnticked((now) => {
+                    const next = new Set(now);
+                    if (!next.delete(list.id)) next.add(list.id);
+                    return next;
+                  });
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+        <div className="grid text-sm text-muted-foreground">
+          {wordings.map(({ shown, text }, index) => (
+            <p
+              key={index}
+              className={cn("[grid-area:1/1]", !shown && "invisible")}
+              aria-hidden={shown ? undefined : true}
             >
-              Discard them
-            </Button>
-          }
+              {shown ? text : longest}
+            </p>
+          ))}
+        </div>
+        {failed ? (
+          <FormError>
+            {`The lists weren't imported. Nothing has changed.${notSaved(failed) ? " Check your connection and try again." : ""}`}
+          </FormError>
+        ) : null}
+        <div className="mt-3">
+          <ActionRow
+            primary={
+              <Button disabled={count === 0 || busy} onClick={submit}>
+                {importing.isPending
+                  ? "Importing…"
+                  : `Import ${plural(count, "list", "lists")}`}
+              </Button>
+            }
+            cancel={
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  setAsking(true);
+                }}
+              >
+                Discard them
+              </Button>
+            }
+          />
+        </div>
+        <DiscardDialog
+          count={lists.length}
+          open={asking}
+          pending={discarding.isPending}
+          error={discarding.error ?? undefined}
+          onOpenChange={(next) => {
+            discarding.reset();
+            setAsking(next);
+          }}
+          onConfirm={discard}
         />
-      </div>
-      <DiscardDialog
-        count={lists.length}
-        open={asking}
-        pending={discarding.isPending}
-        error={discarding.error ?? undefined}
-        onOpenChange={(next) => {
-          discarding.reset();
-          setAsking(next);
-        }}
-        onConfirm={discard}
-      />
-    </Card>
+      </Card>
+      <CardFooterLine question="Not sure yet?" to="/" disabled={busy}>
+        Decide later
+      </CardFooterLine>
+      <p className="text-center text-sm text-muted-foreground">
+        We&apos;ll ask again next time you open Szop.
+      </p>
+    </>
   );
 }

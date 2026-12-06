@@ -249,13 +249,13 @@ Follows `g9-details.png`.
 - Modify: `apps/web/src/import/import-page.tsx`, `docs/requirements/ACC-accounts-and-guest-mode.md` (ACC-4.9 ✅)
 - Test: `apps/web/src/import/import-page.test.tsx`, `e2e/tests/import.spec.ts`
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `import-page.test.tsx`: `"ACC-4.9: Decide later goes to Lists without a request"`; `"ACC-4.9: Decide later is disabled while Import runs"`; `"ACC-4.9: after a failure Decide later stays under the red box"`.
   - `import.spec.ts`: `"ACC-4.9: a guest with a list logs in, decides later, lands on Lists and is asked again after a reload"`.
-- [ ] **Step 2: Run** `pnpm test import-page` → FAIL.
-- [ ] **Step 3: Implement** "Not sure yet? Decide later" (a `TextAction`) and "We'll ask again next time you open Szop." under the card, centered on a desktop too.
-- [ ] **Step 4: Run** `pnpm check`, `import.spec.ts` → PASS.
-- [ ] **Step 5: Commit:** `feat(accounts): let the import question wait for later`. 🛑 Stop.
+- [x] **Step 2: Run** `pnpm test import-page` → FAIL.
+- [x] **Step 3: Implement** "Not sure yet? Decide later" (a `TextAction`) and "We'll ask again next time you open Szop." under the card, centered on a desktop too.
+- [x] **Step 4: Run** `pnpm check`, `import.spec.ts` → PASS.
+- [x] **Step 5: Commit:** `feat(accounts): let the import question wait for later`. 🛑 Stop.
 
 ### Task 11: The lint rule
 

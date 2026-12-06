@@ -39,15 +39,26 @@ export function TextAction(
 export function CardFooterLine({
   question,
   to,
+  disabled,
   children,
 }: {
   question: string;
   to: LinkProps["to"];
+  // A link has no `disabled`: it is left inert and says so.
+  disabled?: boolean;
   children: ReactNode;
 }) {
   return (
     <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1 text-center text-sm">
-      {question} <TextAction to={to}>{children}</TextAction>
+      {question}{" "}
+      <TextAction
+        to={to}
+        aria-disabled={disabled ? true : undefined}
+        tabIndex={disabled ? -1 : undefined}
+        className={disabled ? "pointer-events-none opacity-50" : undefined}
+      >
+        {children}
+      </TextAction>
     </p>
   );
 }
