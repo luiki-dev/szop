@@ -53,18 +53,16 @@ export function SentPage() {
         >
           Wrong address? Start again
         </TextAction>
-      </Card>
-      <p className="mt-3 text-center text-sm">
-        Nothing arrived?{" "}
         <TextAction
           disabled={sending}
+          className="justify-center"
           onClick={() => {
             void again();
           }}
         >
           Send the link again
         </TextAction>
-      </p>
+      </Card>
     </>
   );
 }

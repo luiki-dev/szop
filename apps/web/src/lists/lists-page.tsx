@@ -281,7 +281,7 @@ export function ListsPage() {
       ) : (
         <div className="flex min-w-0 flex-col divide-y divide-border overflow-hidden rounded-surface bg-card">
           {selecting ? (
-            <div className="flex min-h-14 items-center gap-1 px-2">
+            <div className="flex min-h-14 items-center gap-2 px-2">
               {/* The key makes ✕ a new element: reused from the Select button, it
                   would fade from the outline look to the ghost one (#397). */}
               <Button

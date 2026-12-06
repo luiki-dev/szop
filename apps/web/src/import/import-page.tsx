@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { CardSkeleton, Skeleton } from "@/components/ui/skeleton.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
@@ -185,20 +186,28 @@ export function ImportPage() {
           {notSaved(failed) ? " Check your connection and try again." : ""}
         </p>
       ) : null}
-      <Button disabled={count === 0 || busy} onClick={submit}>
-        {importing.isPending
-          ? "Importing…"
-          : `Import ${plural(count, "list", "lists")}`}
-      </Button>
-      <Button
-        variant="outline"
-        disabled={busy}
-        onClick={() => {
-          setAsking(true);
-        }}
-      >
-        Discard them
-      </Button>
+      <div className="mt-3">
+        <ActionRow
+          primary={
+            <Button disabled={count === 0 || busy} onClick={submit}>
+              {importing.isPending
+                ? "Importing…"
+                : `Import ${plural(count, "list", "lists")}`}
+            </Button>
+          }
+          cancel={
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                setAsking(true);
+              }}
+            >
+              Discard them
+            </Button>
+          }
+        />
+      </div>
       <DiscardDialog
         count={lists.length}
         open={asking}
