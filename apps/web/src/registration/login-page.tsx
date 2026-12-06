@@ -144,7 +144,7 @@ export function LoginPage() {
         <p
           ref={notice}
           tabIndex={-1}
-          className="rounded-surface bg-warning px-3 py-2.5 text-sm leading-snug text-warning-foreground"
+          className="rounded-surface bg-warning px-3 py-2.5 text-sm leading-snug text-warning-foreground outline-none"
         >
           Confirm your address first. Open the link we sent to{" "}
           <b className="wrap-anywhere">{email.trim()}</b>.

@@ -128,6 +128,7 @@ function Frame({
         // A page with its own header (a list's screen) fills the screen, so
         // its add bar can sit at the bottom of a short page.
         className={cn(
+          "outline-none",
           header && "flex min-h-dvh flex-col",
           desktop
             ? // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart

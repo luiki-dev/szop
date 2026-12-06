@@ -109,7 +109,11 @@ export function VerifyPage() {
     return (
       <Card picture={{ src: hourglass, alt: "" }}>
         <div role="alert" className="text-center">
-          <h2 ref={heading} tabIndex={-1} className="text-lg font-bold">
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            className="text-lg font-bold outline-none"
+          >
             Your address isn't confirmed yet.
           </h2>
           <p>We couldn't reach Szop. Check your connection and try again.</p>
