@@ -19,7 +19,7 @@ const houseValueRules = [
       "No numeric z-index in a page: use a z scale token (z-overlay, ...) from index.css.",
   },
   {
-    pattern: String.raw`/(^|[\s:!])rounded(?!(-(t|b|l|r|tl|tr|bl|br|s|e))?-(inner|control|surface|sheet|full)(\s|$))/`,
+    pattern: String.raw`/(^|[\s:!])rounded(?!(-(t|b|l|r|tl|tr|bl|br|s|e|ss|se|es|ee))?-(inner|control|surface|sheet|full)!?(\s|$))/`,
     message:
       "Use a radius token: rounded-inner, rounded-control, rounded-surface, rounded-sheet or rounded-full.",
   },
@@ -113,7 +113,15 @@ export default defineConfig(
         ...houseValueRules.map(({ pattern, message }) => ({
           // One selector per rule, so a literal inside cn() inside className
           // is reported once.
-          selector: `:matches(JSXAttribute[name.name='className'], CallExpression[callee.name=/^(cn|cva)$/]) :matches(Literal[value=${pattern}], TemplateElement[value.raw=${pattern}])`,
+          selector: [
+            `:matches(JSXAttribute[name.name='className'], CallExpression[callee.name=/^(cn|cva)$/]) :matches(Literal[value=${pattern}], TemplateElement[value.raw=${pattern}])`,
+            // A class kept in a constant (chipClass, tray): the string or
+            // template that is the declarator's init, or a branch of it. A
+            // string deeper in a call (a querySelector) is not a class.
+            `VariableDeclarator > Literal[value=${pattern}]`,
+            `VariableDeclarator > TemplateLiteral > TemplateElement[value.raw=${pattern}]`,
+            `VariableDeclarator > ConditionalExpression > Literal[value=${pattern}]`,
+          ].join(", "),
           message,
         })),
         {
