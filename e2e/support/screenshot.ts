@@ -16,7 +16,9 @@ export function masks(page: Page): Locator[] {
   return [
     page.locator("time"),
     page.getByText(/@example\.com/),
-    page.getByRole("status"),
+    // CSS, not getByRole: an open overlay hides the page behind it from the
+    // accessibility tree, and role locators then miss the sidebar.
+    page.locator('[role="status"]'),
   ];
 }
 
