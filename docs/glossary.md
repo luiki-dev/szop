@@ -171,6 +171,7 @@ Used in the [functional requirements](requirements/functional-requirements.md), 
 | **awsvpc** | The network mode of Szop's ECS tasks: each task gets its own network interface with a private IP address in a subnet, so a security group attaches to the task itself and a load balancer's target group can register it by IP address. |
 | **Backend (Terraform)** | Where a root module keeps its state. Szop's modules use the S3 backend: one bucket, one key per module. |
 | **Baseline (web features)** | A label for web features that work in all major browsers. "Widely available" means they have done so for at least 30 months; Vite's default build target is based on it. |
+| **Baseline (screenshot)** | The approved picture of a screen that a screenshot test compares a new picture with; a difference of more than a few pixels fails the test. Szop's are taken in CI by the `e2e-baselines` workflow and committed under `e2e/tests/screenshots.spec.ts-snapshots/`. |
 | **Bastion host** | A server kept only as an entry point for reaching private resources (such as a database) over SSH. Szop uses ECS Exec instead. |
 | **Big design up front** | Designing a system in full detail before building any of it. Criticized because the decisions are made without feedback from working software. Szop decides direction up front and details per phase (see ADR 0004). |
 | **Bisect (git)** | `git bisect` finds the commit that introduced a bug by binary search: it checks out commits between a known good and a known bad one, and you mark each as good or bad. |

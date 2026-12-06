@@ -11,6 +11,7 @@ The checks run the PR's own code and configuration: its workflows, its `package.
   - [The merge ref](#the-merge-ref)
   - [The workflows that reach AWS](#the-workflows-that-reach-aws)
   - [demo-up, job by job](#demo-up-job-by-job)
+- [e2e-baselines: the pictures of the comparison](#e2e-baselines-the-pictures-of-the-comparison)
 - [ci-ok and the required checks](#ci-ok-and-the-required-checks)
 - [Change detection](#change-detection)
 - [Reading a failed run](#reading-a-failed-run)
@@ -112,6 +113,14 @@ Three more workflows live next to `ci.yml`. Their jobs hold or may get AWS crede
 
 **The waits** are bounded one by one, not by the job's limit alone, and each is a loop to a deadline in seconds (bash's `SECONDS`), not a count of tries, so a slow request cannot stretch it: `db-setup` up to 10 minutes (at the deadline the step stops the task, since the deploy role may `ecs:StopTask` on `db-setup`'s tasks only), the start up to 15 minutes (a redeploy can take that long, which ECS's `services-stable` waiter, giving up after 10, would not allow), and `/api/health` up to 10 minutes. Together they are 35 minutes, which is why the job's limit is 45. The start does not wait out its deadline when the deployment fails: the deployment circuit breaker marks it `FAILED` after three tasks in a row fail, and the step reads that state ([ADR 0036](../decisions/0036-scalability-and-isolation.md), decision 3).
 
+## e2e-baselines: the pictures of the comparison
+
+The `e2e` job compares the key screens with baseline pictures kept in the repository ([testing guide](testing.md#writing-a-screenshot-test)); the comparison runs only in CI. `e2e-baselines.yml` takes those baselines. It is run by hand, never by a push or a PR, and it commits nothing: it has read-only permissions, sets up the same PostgreSQL, Mailpit and Playwright (Chromium only) as the `e2e` job, builds, runs `playwright test --grep @screenshot --update-snapshots` on the `pixel` and `desktop-chromium` projects and uploads the pictures as the `screenshot-baselines` artifact (kept 14 days). Updating them step by step: [the testing guide](testing.md#updating-the-baselines).
+
+- **It runs in the context of the branch chosen in *Use workflow from*, and has no `ref` input.** A `workflow_dispatch` workflow with a `ref` input would run in the default branch's context while checking out another branch's code, and CodeQL flags that: code from a branch, which anyone who can push one can change, running with the default branch's cache (cache poisoning). Without the input, the branch's own copy of the workflow runs its own code, and what it does can reach nothing of `main`'s.
+- **It must exist on `main` to be dispatched.** GitHub lists a manually run workflow only when its file is on the default branch; before that, a branch has no *Run workflow* button for it. The workflow was therefore merged to `main` ahead of the phase that needed it ([ADR 0086](../decisions/0086-visual-design-standard-phase-details.md), item 32).
+- **The pictures of a failed comparison** are in the `e2e` job's `playwright-report` artifact like any failed test's evidence: each failed picture holds its expected, actual and diff images ([Reading a failed E2E run](#reading-a-failed-e2e-run), [the testing guide](testing.md#reading-a-failed-comparison)).
+
 ## ci-ok and the required checks
 
 The `main` ruleset requires two status checks: **`ci-ok`** and **`pr-title`**. It also has the *Require code scanning results* rule: CodeQL must have run, and a PR that adds a security alert of *high* or *critical* severity cannot be merged. The settings are listed in [GitHub settings](github-settings.md#ruleset-for-main).
@@ -174,7 +183,8 @@ The `e2e` job's log shows Playwright's output, and the `github` reporter turns i
 
 1. On the run's summary page, under *Artifacts*, download `playwright-report`. It exists only when the job failed, and is kept for 14 days.
 2. Unzip it and open it: `pnpm test:e2e:report <folder>`, where the folder is the unzipped one, given as an absolute or `~` path (`pnpm test:e2e:report ~/Downloads/playwright-report`): the script runs in `e2e/`, so a relative path is resolved from there. It serves the report on a local port and prints the address; under Windows Subsystem for Linux (WSL), open it in Windows' browser. The report lists every test per project; a failed test holds its error, screenshot and trace, one trace for each attempt.
-3. Or drop a trace's zip file on <https://trace.playwright.dev>, which opens the trace viewer in the browser without uploading the file. How to read a trace: [the testing guide](testing.md#reading-a-failed-run).
+3. A failed screenshot comparison shows its expected, actual and diff pictures in the same report ([how to read them](testing.md#reading-a-failed-comparison)).
+4. Or drop a trace's zip file on <https://trace.playwright.dev>, which opens the trace viewer in the browser without uploading the file. How to read a trace: [the testing guide](testing.md#reading-a-failed-run).
 
 **Flaky versus failed.** CI retries a failed test once. A test that fails again is counted *failed*. A test that fails and then passes on its retry is counted *flaky*, and the run still fails, because `failOnFlakyTests` is on: a flaky test is a bug, and a green check would hide it. The report holds the trace of the failed first attempt, which is the one to read. Do not just re-run the job; find the cause ([testing guide](testing.md#rules)).
 

@@ -285,9 +285,9 @@ Follows `g9-details.png`.
 
 - [x] **Step 1: Write the tests** tagged `@screenshot`, Firefox skipped, Pixel 7 and desktop Chromium, light, and dark for Lists, a list and login: Lists (empty, with lists, selection mode), a list (with items, the item editor, the category picker over it, the haul drawer), the confirmation dialog, a toast, login, register, sent, verify, `/import` (and after a failure), the load-error card, a not-found page, the menu drawer.
 - [x] **Step 2: Write `e2e-baselines.yml`:** `workflow_dispatch` with the branch as `ref`; the same setup as `ci.yml`'s `e2e` job; `playwright test --grep @screenshot --update-snapshots --project=pixel --project=desktop-chromium`; upload `e2e/tests/**/*-snapshots/` as an artifact. Run `pnpm check:workflows`.
-- [ ] **Step 3: Take the baselines:** the owner (or Claude, with the owner's yes) runs the workflow on the branch; look at every picture against its mockup; commit them.
-- [ ] **Step 4: Run** the `e2e` job on the pushed branch → PASS; change one token locally and see the comparison fail with the three pictures in the report; change it back.
-- [ ] **Step 5: Docs, then commit:** `test(e2e): compare the key screens with their baselines`. 🛑 Stop: the baselines.
+- [x] **Step 3: Take the baselines:** the owner (or Claude, with the owner's yes) runs the workflow on the branch; look at every picture against its mockup; commit them.
+- [x] **Step 4: Run** the `e2e` job on the pushed branch → PASS; change one token locally and see the comparison fail with the three pictures in the report; change it back.
+- [x] **Step 5: Docs, then commit:** `test(e2e): compare the key screens with their baselines`. 🛑 Stop: the baselines.
 
 ### Task 13: The guide and its screenshots
 
