@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { LoaderCircle } from "lucide-react";
 import { Link, type LinkProps } from "react-router";
 import { cn } from "@/lib/utils.ts";
 
@@ -40,12 +41,15 @@ export function CardFooterLine({
   question,
   to,
   disabled,
+  busy,
   children,
 }: {
   question: string;
   to: LinkProps["to"];
   // A link has no `disabled`: it is left inert and says so.
   disabled?: boolean;
+  // The move waits for its data (ADR 0086, decision 7): a spinner, no more clicks.
+  busy?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -54,9 +58,20 @@ export function CardFooterLine({
       <TextAction
         to={to}
         aria-disabled={disabled ? true : undefined}
+        aria-busy={busy || undefined}
         tabIndex={disabled ? -1 : undefined}
+        // Assistive technology fires a click that CSS cannot stop.
+        onClick={(event) => {
+          if (disabled || busy) event.preventDefault();
+        }}
         className={disabled ? "pointer-events-none opacity-50" : undefined}
       >
+        {busy && (
+          <LoaderCircle
+            aria-hidden="true"
+            className="mr-2 size-4 motion-safe:animate-spin"
+          />
+        )}
         {children}
       </TextAction>
     </p>

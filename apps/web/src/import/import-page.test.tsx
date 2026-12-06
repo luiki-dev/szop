@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -359,7 +359,7 @@ describe("/import", () => {
 
   it("ACC-4.9: Decide later is disabled while Import runs", async () => {
     const user = userEvent.setup();
-    await open();
+    const router = await open();
     server.use(
       http.post("/api/import", async () => {
         await delay("infinite");
@@ -375,8 +375,27 @@ describe("/import", () => {
 
     const later = await screen.findByRole("link", { name: "Decide later" });
     expect(later).toHaveAttribute("aria-disabled", "true");
-    await user.click(later);
-    expect(screen.getByText("3 of 3 ticked")).toBeInTheDocument();
+    // Assistive technology fires the click CSS cannot stop.
+    fireEvent.click(later);
+    await settle();
+    expect(router.state.location.pathname).toBe("/import");
+  });
+
+  it("ACC-4.9: Decide later shows busy while Lists loads", async () => {
+    const user = userEvent.setup();
+    const router = await open();
+    server.use(http.get("/api/lists", () => delay("infinite")));
+    await screen.findByText("3 of 3 ticked");
+
+    await user.click(screen.getByRole("link", { name: "Decide later" }));
+
+    const later = await screen.findByRole("link", { name: "Decide later" });
+    await waitFor(() => {
+      expect(later).toHaveAttribute("aria-busy", "true");
+    });
+    fireEvent.click(later);
+    await settle();
+    expect(router.state.location.pathname).toBe("/import");
   });
 
   it("ACC-4.9: after a failure Decide later stays under the red box", async () => {

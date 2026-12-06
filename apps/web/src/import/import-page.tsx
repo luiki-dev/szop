@@ -9,6 +9,7 @@ import { CardSkeleton, Skeleton } from "@/components/ui/skeleton.tsx";
 import { CardFooterLine, TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { notSaved } from "../api/client.ts";
+import { usePendingTo } from "../shell/use-pending-to.ts";
 import { showNotice } from "../shell/toasts.tsx";
 import { DiscardDialog } from "./discard-dialog.tsx";
 import {
@@ -34,6 +35,7 @@ export function ImportPage() {
   // Unticked, not ticked: every list starts ticked, whatever the lists are.
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
   const [asking, setAsking] = useState(false);
+  const leaving = usePendingTo("/");
   const [failed, setFailed] = useState<Error | null>(null);
   if (query.isError || query.data === null) {
     return <Navigate to="/" replace />;
@@ -196,7 +198,12 @@ export function ImportPage() {
           onConfirm={discard}
         />
       </Card>
-      <CardFooterLine question="Not sure yet?" to="/" disabled={busy}>
+      <CardFooterLine
+        question="Not sure yet?"
+        to="/"
+        disabled={busy}
+        busy={leaving}
+      >
         Decide later
       </CardFooterLine>
       <p className="text-center text-sm text-muted-foreground">
