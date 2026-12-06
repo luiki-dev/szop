@@ -297,11 +297,11 @@ Follows `g9-details.png`.
 - Modify: [`visual-design.md`](../../architecture/visual-design.md), [`architecture.md`](../../architecture/architecture.md), [`stack-overview.md`](../../architecture/stack-overview.md), [`glossary.md`](../../glossary.md), `docs/requirements/NFR-non-functional-requirements.md` and the [index](../../requirements/functional-requirements.md) (NFR-2.9, NFR-3.4 ✅)
 - Create: the guide's screenshots in `docs/architecture/visual-design/` (phone and desktop)
 
-- [ ] **Step 1: Write the guide** in `visual-design.md` from the spec's [Documentation](../specs/2026-12-05-PH-50-visual-design-standard-design.md#documentation): rules per element, not per screen; section 7 the step for extending the standard; "The page frame" the content's top and the lists panel; the radius table the four radii.
-- [ ] **Step 2: Take the screenshots** of the real app (frame, overlays, layers, action rows, text actions, cards and forms, pictures, colors and shapes, errors, loading), from the comparison's pictures or a script, and link each from its rule.
-- [ ] **Step 3: Update** the other living docs and the criteria's status; check `## Contents` of every long doc changed.
-- [ ] **Step 4: Run** `pnpm format:check` → PASS.
-- [ ] **Step 5: Commit:** `docs: write the visual design guide with screenshots of the app`. 🛑 Stop.
+- [x] **Step 1: Write the guide** in `visual-design.md` from the spec's [Documentation](../specs/2026-12-05-PH-50-visual-design-standard-design.md#documentation): rules per element, not per screen; section 7 the step for extending the standard; "The page frame" the content's top and the lists panel; the radius table the four radii.
+- [x] **Step 2: Take the screenshots** of the real app (frame, overlays, layers, action rows, text actions, cards and forms, pictures, colors and shapes, errors, loading), from the comparison's pictures or a script, and link each from its rule.
+- [x] **Step 3: Update** the other living docs and the criteria's status; check `## Contents` of every long doc changed.
+- [x] **Step 4: Run** `pnpm format:check` → PASS.
+- [x] **Step 5: Commit:** `docs: write the visual design guide with screenshots of the app`. 🛑 Stop.
 
 ### Task 14: Mutation testing
 

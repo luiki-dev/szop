@@ -104,7 +104,7 @@ Exports `openMenu(page, isMobile)`, which returns the app shell's menu (its `nav
 
 ### `support/screenshot.ts`
 
-Exports `stablePage(page)` (fixes the clock), `masks(page)` (the locators of what changes from run to run: dates, the sent page's address, the menu's API status) and `shot(page, name, ready, extraMasks?)` (waits for the screen, the menu's status and the fonts, then calls `toHaveScreenshot` with the masks). The tests that use them are in `screenshots.spec.ts`, tagged `@screenshot` and run on the phone and desktop Chromium. How to write one, retake the baselines and read a failed comparison: the [testing guide](../testing.md#writing-a-screenshot-test); the workflow that takes the baselines: [CI/CD](../ci-cd.md#e2e-baselines-the-pictures-of-the-comparison).
+Exports `stablePage(page)` (fixes the clock), `masks(page)` (the locators of what changes from run to run: dates, the sent page's address, the menu's API status, and the load-error card's ID, which `extraMasks` adds for the one picture that shows it) and `shot(page, name, ready, extraMasks?)` (waits for the screen, the menu's status and the fonts, then calls `toHaveScreenshot` with the masks). The tests that use them are in `screenshots.spec.ts`, tagged `@screenshot` and run on the phone and desktop Chromium. How to write one, retake the baselines and read a failed comparison: the [testing guide](../testing.md#writing-a-screenshot-test); the workflow that takes the baselines: [CI/CD](../ci-cd.md#e2e-baselines-the-pictures-of-the-comparison).
 
 ### The ESLint rule
 
