@@ -26,7 +26,9 @@ import { DeleteListsDialog } from "./delete-lists-dialog.tsx";
 import { AddBar } from "./items/add-bar.tsx";
 import { Haul } from "./items/haul.tsx";
 import { EditItem } from "./items/edit-item.tsx";
-import { ItemCards, ItemCardsSkeleton } from "./items/item-cards.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { ItemCards } from "./items/item-cards.tsx";
+import { ItemCardsSkeleton } from "./items/item-cards-skeleton.tsx";
 import { UndoRemove } from "./items/undo-remove.tsx";
 import { EmptyList, ListHeader, TitleField } from "./list-screen.tsx";
 import { useKeyboardOpen } from "./items/use-keyboard-open.ts";
@@ -264,7 +266,9 @@ export function ListPage() {
         }
       />
       {!query.data || !catalog.data ? (
-        <ItemCardsSkeleton />
+        <Skeleton loading>
+          <ItemCardsSkeleton />
+        </Skeleton>
       ) : query.data.items.length === 0 ? (
         <EmptyList />
       ) : (

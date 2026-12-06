@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { List } from "@szop/shared";
 import raccoon from "@/brand/raccoon.svg";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
 import {
@@ -35,15 +36,17 @@ export function NewListLink({ sticky }: { sticky?: boolean }) {
   return sticky ? <BottomBar>{link}</BottomBar> : link;
 }
 
-function Skeleton() {
+// The lists panel's outline: its count row and three empty list rows (until
+// the panel itself is drawn, the same shape as a loaded one).
+export function ListsSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-3">
-      {[0, 1, 2].map((card) => (
-        <div
-          key={card}
-          data-testid="skeleton-card"
-          className="h-14 rounded-surface bg-card motion-safe:animate-pulse"
-        />
+    <div
+      aria-busy="true"
+      className="flex flex-col divide-y divide-border rounded-surface bg-card motion-safe:animate-pulse"
+    >
+      <div className="h-12" />
+      {[0, 1, 2].map((row) => (
+        <div key={row} data-testid="skeleton-card" className="h-18" />
       ))}
     </div>
   );
@@ -294,7 +297,9 @@ export function ListsPage() {
       ) : null}
       <div className="mt-4 flex min-w-0 flex-col gap-3">
         {!lists ? (
-          <Skeleton />
+          <Skeleton loading>
+            <ListsSkeleton />
+          </Skeleton>
         ) : lists.length === 0 ? (
           <div className="flex flex-col items-center gap-4 py-12 text-center">
             <img

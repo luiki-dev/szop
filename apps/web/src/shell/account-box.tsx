@@ -17,8 +17,10 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
   const [leaving, setLeaving] = useState(false);
   // Nothing while the session loads: an account holder never sees the guest box.
   if (loading) return null;
-  // Reset, then Lists: the next request finds no session and signs in a new
-  // guest (ADR 0081, decision 9). A failure changes nothing but the toast.
+  // The guest's session and no lists, then Lists: the next request finds no
+  // session and signs in a new guest (ADR 0081, decision 9). Nothing is reset,
+  // so Lists draws at once, with no skeleton (NFR-3.4). A failure changes
+  // nothing but the toast.
   const logOut = async () => {
     setLeaving(true);
     try {
@@ -28,8 +30,14 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
       setLeaving(false);
       return;
     }
-    void queryClient.resetQueries();
+    queryClient.setQueryData(["session"], null);
+    queryClient.setQueryData(["lists"], []);
     await navigate("/");
+    // The account's other answers are not in use any more.
+    queryClient.removeQueries({
+      predicate: ({ queryKey: [first, second] }) =>
+        first === "import" || (first === "lists" && second !== undefined),
+    });
     onNavigate?.();
     // The button is gone (on a wide screen it is the menu's own): keep the
     // focus in the page, not on the body.

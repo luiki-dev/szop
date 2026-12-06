@@ -9,14 +9,15 @@ import {
   getList,
   getLists,
 } from "./api/client.ts";
-import { CatalogPage } from "./catalog/catalog-page.tsx";
+import { CatalogPage, CatalogSkeleton } from "./catalog/catalog-page.tsx";
 import { DesignPage } from "./design/design-page.tsx";
 import { ImportPage } from "./import/import-page.tsx";
-import { ListsPage, NewListLink } from "./lists/lists-page.tsx";
+import { ListsPage, ListsSkeleton, NewListLink } from "./lists/lists-page.tsx";
 import { NewListPage } from "./lists/new-list-page.tsx";
 import { NotFound } from "./not-found/not-found.tsx";
-import { isFirstLoad } from "./shell/first-load.ts";
-import { AppShell } from "./shell/app-shell.tsx";
+import { AppShell, AppShellFallback } from "./shell/app-shell.tsx";
+import { CardSkeleton } from "@/components/ui/skeleton.tsx";
+import { ItemCardsSkeleton } from "./lists/items/item-cards-skeleton.tsx";
 
 // What a route tells the shell: the title of its page, shown as the h1 and
 // in the tab; an action, shown beside the h1 on a desktop; and, for a page
@@ -26,17 +27,20 @@ export interface RouteHandle {
   title?: string;
   header?: "list";
   action?: ReactNode;
+  // The page's placeholder, which the shell draws while the first page loads.
+  skeleton?: ReactNode;
 }
 
 // The loaders only fill the cache before the move: they fetch what it lacks
 // (never what is there), never throw for a failed request, and return null.
 // The page's own query refetches as before and shows its LoadError on a
-// failure. So the old page stays on screen until the next one's data is in.
+// failure. So the old page stays on screen until the next one's data is in,
+// and on the app's first load the shell's HydrateFallback is on screen.
 type Query = [readonly string[], () => Promise<unknown>];
 const makePrefetch = (queryClient: QueryClient) => {
   return (...queries: ((args: LoaderFunctionArgs) => Query | null)[]) =>
     async (args: LoaderFunctionArgs) => {
-      const fetching = Promise.all(
+      await Promise.all(
         queries
           .map((query) => query(args))
           .filter((q) => q !== null)
@@ -46,7 +50,6 @@ const makePrefetch = (queryClient: QueryClient) => {
               .catch(() => undefined),
           ),
       );
-      if (!isFirstLoad(queryClient)) await fetching;
       return null;
     };
 };
@@ -71,6 +74,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
   return [
     {
       element: <AppShell />,
+      HydrateFallback: AppShellFallback,
       children: [
         {
           index: true,
@@ -80,6 +84,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           handle: {
             title: "Lists",
             action: <NewListLink />,
+            skeleton: <ListsSkeleton />,
           } satisfies RouteHandle,
         },
         {
@@ -103,7 +108,10 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
             },
             catalog,
           ),
-          handle: { header: "list" } satisfies RouteHandle,
+          handle: {
+            header: "list",
+            skeleton: <ItemCardsSkeleton />,
+          } satisfies RouteHandle,
         },
         {
           path: "register",
@@ -112,28 +120,40 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           }),
           shouldRevalidate: samePage,
           loader: prefetch(session),
-          handle: { title: "Create account" } satisfies RouteHandle,
+          handle: {
+            title: "Create account",
+            skeleton: <CardSkeleton />,
+          } satisfies RouteHandle,
         },
         {
           path: "register/sent",
           lazy: async () => ({
             Component: (await registration()).SentPage,
           }),
-          handle: { title: "Check your inbox" } satisfies RouteHandle,
+          handle: {
+            title: "Check your inbox",
+            skeleton: <CardSkeleton />,
+          } satisfies RouteHandle,
         },
         {
           path: "register/resend",
           lazy: async () => ({
             Component: (await registration()).ResendPage,
           }),
-          handle: { title: "Send a new link" } satisfies RouteHandle,
+          handle: {
+            title: "Send a new link",
+            skeleton: <CardSkeleton />,
+          } satisfies RouteHandle,
         },
         {
           path: "verify",
           lazy: async () => ({
             Component: (await registration()).VerifyPage,
           }),
-          handle: { title: "Confirm your address" } satisfies RouteHandle,
+          handle: {
+            title: "Confirm your address",
+            skeleton: <CardSkeleton />,
+          } satisfies RouteHandle,
         },
         {
           path: "login",
@@ -142,21 +162,30 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           }),
           shouldRevalidate: samePage,
           loader: prefetch(session),
-          handle: { title: "Log in" } satisfies RouteHandle,
+          handle: {
+            title: "Log in",
+            skeleton: <CardSkeleton />,
+          } satisfies RouteHandle,
         },
         {
           path: "import",
           element: <ImportPage />,
           shouldRevalidate: samePage,
           loader: prefetch(() => [["import"], getImportSummary]),
-          handle: { title: "Lists in this browser" } satisfies RouteHandle,
+          handle: {
+            title: "Lists in this browser",
+            skeleton: <CardSkeleton />,
+          } satisfies RouteHandle,
         },
         {
           path: "catalog",
           element: <CatalogPage />,
           shouldRevalidate: samePage,
           loader: prefetch(catalog),
-          handle: { title: "Catalog" } satisfies RouteHandle,
+          handle: {
+            title: "Catalog",
+            skeleton: <CatalogSkeleton />,
+          } satisfies RouteHandle,
         },
         {
           path: "design",

@@ -57,7 +57,16 @@ export function useCreateList() {
     mutationFn: createList,
     // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
     networkMode: "always",
-    onSuccess: (list) => remember(queryClient, list),
+    onSuccess: (list) => {
+      // The lists page, reached by Back, must not draw the old (empty) lists
+      // while the refetch runs (NFR-3.4). Lists never loaded stay unknown.
+      queryClient.setQueryData<List[]>(
+        ["lists"],
+        (lists) =>
+          lists && [list, ...lists.filter((one) => one.id !== list.id)],
+      );
+      return remember(queryClient, list);
+    },
   });
 }
 

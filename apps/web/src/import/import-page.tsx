@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
+import { CardSkeleton, Skeleton } from "@/components/ui/skeleton.tsx";
 import { cn } from "@/lib/utils.ts";
 import { notSaved } from "../api/client.ts";
 import { showNotice } from "../shell/toasts.tsx";
@@ -39,7 +40,13 @@ export function ImportPage() {
   if (query.isError || query.data === null) {
     return <Navigate to="/" replace />;
   }
-  if (!query.data) return null;
+  if (!query.data) {
+    return (
+      <Skeleton loading>
+        <CardSkeleton />
+      </Skeleton>
+    );
+  }
 
   const { lists, accountListCount } = query.data;
   const ticked = lists.filter((list) => !unticked.has(list.id));

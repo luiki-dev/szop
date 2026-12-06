@@ -45,6 +45,37 @@ async function fill(
 const submit = () => screen.getByRole("button", { name: "Log in" });
 
 describe("LoginPage", () => {
+  it("NFR-3.4: a login with guest lists goes straight to /import, not through Lists", async () => {
+    const user = userEvent.setup();
+    captureSignIn();
+    server.use(
+      http.get("/api/import", () =>
+        HttpResponse.json({
+          lists: [
+            {
+              id: "0198a000-0000-7000-8000-000000000001",
+              name: "Guest list",
+              itemCount: 1,
+            },
+          ],
+          accountListCount: 0,
+        }),
+      ),
+    );
+    saveRegisteredAddress("ania@example.com");
+    const router = await renderApp("/login?confirmed");
+    const visited: string[] = [];
+    router.subscribe((state) => visited.push(state.location.pathname));
+
+    await user.type(await screen.findByLabelText("Password"), password);
+    await user.click(submit());
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/import");
+    });
+    expect(visited).not.toContain("/");
+  });
+
   it("ACC-3.1: the form logs in, resets the cache and goes to Lists with no toast", async () => {
     const user = userEvent.setup();
     const bodies = captureSignIn();
@@ -284,10 +315,23 @@ describe("LoginPage", () => {
     expect(router.state.location.pathname).toBe("/login");
   });
 
-  it("a loading session shows the form", async () => {
-    server.use(http.get("/api/auth/get-session", () => delay("infinite")));
-    await renderApp("/login");
+  it("NFR-3.4: a session that is slow to load shows the card skeleton, then the form", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("/api/auth/get-session", async () => {
+        await gate;
+        return HttpResponse.json(null);
+      }),
+    );
+    await renderApp("/login", [], true);
 
+    expect(await screen.findByTestId("skeleton-card")).toBeVisible();
+    expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
+
+    release();
     expect(await screen.findByLabelText("Email")).toBeVisible();
   });
 

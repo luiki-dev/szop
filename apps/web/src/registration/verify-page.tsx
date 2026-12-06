@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import brokenLink from "@/brand/broken-link.svg";
 import hourglass from "@/brand/hourglass.svg";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { useDelayedShow } from "@/components/ui/skeleton.tsx";
 import { getWorkspace, verifyEmail } from "../api/auth.ts";
 import { toastManager } from "../shell/toasts.tsx";
 import { Card } from "./form.tsx";
@@ -24,6 +25,8 @@ export function VerifyPage() {
   );
   const started = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  // A confirmation that comes within 300 ms shows no wait at all (NFR-3.4).
+  const waiting = useDelayedShow(status === "pending");
 
   // The effect and "Try again" both run this, with the token kept in memory.
   const verify = useCallback(
@@ -129,6 +132,7 @@ export function VerifyPage() {
       </Card>
     );
   }
+  if (!waiting) return null;
   return (
     <Card>
       <img

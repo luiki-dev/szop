@@ -20,7 +20,7 @@ import { createRoutes } from "../routes.tsx";
 import { isSelecting } from "./lists-page.tsx";
 
 // The real route table; a phone unless a test says otherwise (setup.ts).
-async function renderApp(path = "/", before: string[] = []) {
+async function renderApp(path = "/", before: string[] = [], held = false) {
   const client = new QueryClient();
   const router = createMemoryRouter(createRoutes(client), {
     initialEntries: [...before, path],
@@ -31,7 +31,17 @@ async function renderApp(path = "/", before: string[] = []) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  // The loaders run before the first paint.
+  // The frame draws at once; the page, once the loaders are done (a test that
+  // holds a request says `held`, and the frame is what it gets).
+  if (!held) {
+    await waitFor(() => {
+      expect(router.state.initialized).toBe(true);
+    });
+    // The router draws the page in a transition, one tick after it is ready.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
   await waitFor(() => {
     expect(screen.getByRole("main")).toBeInTheDocument();
   });
@@ -88,9 +98,11 @@ describe("ListsPage", () => {
         return HttpResponse.json({ lists: threeLists });
       }),
     );
-    await renderApp();
+    await renderApp("/", [], true);
 
-    expect(screen.getAllByTestId("skeleton-card").length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByTestId("skeleton-card")).length,
+    ).toBeGreaterThan(0);
 
     release();
     expect(await screen.findByRole("link", { name: "Party" })).toBeVisible();

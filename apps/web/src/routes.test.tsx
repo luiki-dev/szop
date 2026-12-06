@@ -43,6 +43,34 @@ function start(path = "/") {
 const row = (name: string) => screen.findByRole("link", { name });
 
 describe("route loaders", () => {
+  it("NFR-3.4: a direct load of a list draws the frame and the list header at once, the skeleton past 300 ms, then the list", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
+      http.get(`/api/lists/${first.id}`, async () => {
+        await gate;
+        return HttpResponse.json(detail(first.id, first.name));
+      }),
+    );
+    start(`/lists/${first.id}`);
+
+    expect(await screen.findByRole("main")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to lists" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("skeleton-card")).not.toBeInTheDocument();
+    expect((await screen.findAllByTestId("skeleton-card")).length).toBe(3);
+
+    release();
+    expect(
+      await screen.findByRole("textbox", { name: "List name" }),
+    ).toHaveValue(first.name);
+    expect(screen.queryByTestId("skeleton-card")).not.toBeInTheDocument();
+  });
+
   it("NFR-3.4: a move keeps the old page until the next one's data is in", async () => {
     let release = () => {};
     server.use(

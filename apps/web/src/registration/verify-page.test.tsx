@@ -6,7 +6,7 @@ import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { createMemoryRouter, MemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createRoutes } from "../routes.tsx";
 import { renderApp } from "../test/render-app.tsx";
 import { server } from "../test/server.ts";
@@ -46,6 +46,31 @@ function stubVerify(answer: () => Response | Promise<Response>) {
 }
 
 describe("VerifyPage", () => {
+  it("NFR-3.4: a confirmation within 300 ms never shows Confirming your address", async () => {
+    stubVerify(() => HttpResponse.json({ verified: true }));
+    server.use(
+      http.get("/api/lists", () =>
+        HttpResponse.json({ lists: [], hasWorkspace: false }),
+      ),
+    );
+    window.history.replaceState(null, "", "/verify?token=abc");
+    const router = await renderApp("/verify?token=abc");
+    const seen = vi.fn();
+    const watcher = new MutationObserver(() => {
+      if (screen.queryByText("Confirming your address…")) seen();
+    });
+    watcher.observe(document.body, { childList: true, subtree: true });
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
+    watcher.disconnect();
+    expect(seen).not.toHaveBeenCalled();
+    expect(
+      screen.queryByText("Confirming your address…"),
+    ).not.toBeInTheDocument();
+  });
+
   it("NFR-4.8: the token leaves the address before the call", async () => {
     const seen = stubVerify(() => HttpResponse.json({ verified: true }));
     window.history.replaceState(null, "", "/verify?token=abc");
@@ -82,7 +107,7 @@ describe("VerifyPage", () => {
     expect(seen.urls).toHaveLength(1);
   });
 
-  it("the first render, before any effect, says Confirming, not Link not valid", () => {
+  it("the first render, before any effect, is not Link not valid (and shows nothing yet)", () => {
     const html = renderToString(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={["/verify?token=abc"]}>
@@ -91,7 +116,7 @@ describe("VerifyPage", () => {
       </QueryClientProvider>,
     );
 
-    expect(html).toContain("Confirming your address…");
+    expect(html).not.toContain("Confirming your address…");
     expect(html).not.toContain("Link not valid");
   });
 

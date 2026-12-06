@@ -73,6 +73,29 @@ describe("the lists hooks", () => {
     expect(calls.list).toBe(1);
   });
 
+  it("NFR-3.4: a created list is in the lists cache before the move", async () => {
+    server.use(
+      http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
+      http.get("/api/lists", () => HttpResponse.json({ lists: [] })),
+      http.post("/api/lists", () =>
+        HttpResponse.json({ ...party, name: "Fresh" }, { status: 201 }),
+      ),
+    );
+    const client = new QueryClient();
+    client.setQueryData(["lists"], []);
+    const { result } = renderHook(() => useCreateList(), {
+      wrapper: wrapper(client),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({ id, name: "Fresh" });
+    });
+
+    expect(client.getQueryData(["lists"])).toMatchObject([
+      { id, name: "Fresh" },
+    ]);
+  });
+
   it("LST-1.2: a renamed list is kept for its screen", async () => {
     server.use(
       http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),

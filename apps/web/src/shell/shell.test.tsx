@@ -30,7 +30,14 @@ async function renderApp(path = "/") {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  // The loaders run before the first paint.
+  // The frame draws at once; the page, once the loaders are done.
+  await waitFor(() => {
+    expect(router.state.initialized).toBe(true);
+  });
+  // The router draws the page in a transition, one tick after it is ready.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
   await waitFor(() => {
     expect(screen.getByRole("main")).toBeInTheDocument();
   });

@@ -1,6 +1,7 @@
 import { ChevronsDownUp, ChevronsUpDown, Search, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { CatalogTree } from "./catalog-tree.tsx";
 import { searchTree, type SearchNode } from "./search.ts";
 import {
@@ -26,7 +27,7 @@ function displayNode(found: SearchNode): CatalogNode {
   };
 }
 
-function Skeleton() {
+export function CatalogSkeleton() {
   return (
     <div aria-busy="true" className="flex flex-col gap-3">
       {[0, 1, 2, 3, 4].map((card) => (
@@ -196,7 +197,9 @@ export function CatalogPage() {
           )}
         </>
       ) : (
-        <Skeleton />
+        <Skeleton loading>
+          <CatalogSkeleton />
+        </Skeleton>
       )}
     </div>
   );

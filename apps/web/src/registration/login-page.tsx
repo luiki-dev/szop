@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import { getSession, resendLink, signIn } from "../api/auth.ts";
-import { ApiRequestError } from "../api/client.ts";
+import { ApiRequestError, getImportSummary } from "../api/client.ts";
 import {
   Actions,
   Alert,
@@ -93,7 +93,16 @@ export function LoginPage() {
         forgetRegisteredAddress();
         // The cookie is the account's now: drop the guest's cached answers.
         void queryClient.resetQueries();
-        await navigate("/", { replace: true });
+        // Guest lists to import go first: Lists would draw the account's own
+        // (empty, maybe) for the moment before the shell's redirect (NFR-3.4).
+        const guest = await queryClient
+          .query({
+            queryKey: ["import"],
+            queryFn: getImportSummary,
+            staleTime: Infinity,
+          })
+          .catch(() => null);
+        await navigate(guest ? "/import" : "/", { replace: true });
       } else if (result === "unverified") {
         setView("unverified");
       } else {

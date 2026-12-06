@@ -140,11 +140,11 @@ describe("PH-18c: Log out", () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    return { reset, onNavigate };
+    return { reset, onNavigate, queryClient };
   }
 
   it.each([200, 401])(
-    "ACC-3.1: Log out ends the session, resets the cache and goes to Lists (sign-out answers %i)",
+    "ACC-3.1: Log out ends the session, sets the guest's cache and goes to Lists (sign-out answers %i)",
     async (status) => {
       const calls = signOutAnswers(status);
       server.use(
@@ -159,13 +159,39 @@ describe("PH-18c: Log out", () => {
         expect(screen.getByTestId("where")).toHaveTextContent(/^\/$/);
       });
       expect(calls).toHaveBeenCalledOnce();
-      expect(reset).toHaveBeenCalled();
+      expect(reset).not.toHaveBeenCalled();
       expect(screen.getByRole("main")).toHaveFocus();
       expect(onNavigate).toHaveBeenCalled();
       expect(screen.queryByText("Cached list")).not.toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     },
   );
+
+  it("NFR-3.4: logging out sets the guest's session and empty lists without a refetch", async () => {
+    const sessions = vi.fn();
+    signOutAnswers(200);
+    server.use(
+      http.get("/api/auth/get-session", () => {
+        sessions();
+        return HttpResponse.json({
+          user: { name: "Ania", email: "ania@example.com", isAnonymous: false },
+        });
+      }),
+      http.get("/api/lists", () => HttpResponse.json({ lists: [] })),
+    );
+    const { queryClient } = renderLoggedIn();
+    await screen.findByText("ania@example.com");
+    queryClient.setQueryData(["lists", "1"], { id: "1", items: [] });
+    sessions.mockClear();
+
+    await userEvent.click(screen.getByRole("button", { name: "Log out" }));
+
+    expect(await screen.findByRole("link", { name: "Log in" })).toBeVisible();
+    expect(queryClient.getQueryData(["session"])).toBeNull();
+    expect(queryClient.getQueryData(["lists"])).toEqual([]);
+    expect(queryClient.getQueryData(["lists", "1"])).toBeUndefined();
+    expect(sessions).not.toHaveBeenCalled();
+  });
 
   it("ACC-3.1: Log out from a nested route lands on Lists, and with no onNavigate still focuses the page", async () => {
     server.use(

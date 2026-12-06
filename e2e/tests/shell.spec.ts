@@ -75,6 +75,8 @@ test("APP-1.7: the content is at most 720 px wide on a wide screen", async ({
 }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/");
+  // The shell draws after the load event; wait for it, then measure.
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const box = await page.getByRole("main").boundingBox();
   expect(box?.width).toBeLessThanOrEqual(720);
 });

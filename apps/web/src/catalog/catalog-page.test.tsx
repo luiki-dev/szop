@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   fireEvent,
+  act,
   render,
   screen,
   waitFor,
@@ -18,7 +19,7 @@ import { desktopQuery } from "../shell/use-media-query.ts";
 
 // The real route table, as in shell.test.tsx; a phone unless a test says
 // otherwise (setup.ts). The shell's menu asks /api/health only on a desktop.
-async function renderApp(path = "/catalog") {
+async function renderApp(path = "/catalog", held = false) {
   const client = new QueryClient();
   const router = createMemoryRouter(createRoutes(client), {
     initialEntries: [path],
@@ -28,7 +29,17 @@ async function renderApp(path = "/catalog") {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  // The loaders run before the first paint.
+  // The frame draws at once; the page, once the loaders are done (a test that
+  // holds a request says `held`, and the frame is what it gets).
+  if (!held) {
+    await waitFor(() => {
+      expect(router.state.initialized).toBe(true);
+    });
+    // The router draws the page in a transition, one tick after it is ready.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
   await waitFor(() => {
     expect(screen.getByRole("main")).toBeInTheDocument();
   });
@@ -80,9 +91,11 @@ describe("CatalogPage", () => {
         return HttpResponse.json(smallCatalog);
       }),
     );
-    await renderApp();
+    await renderApp("/catalog", true);
 
-    expect(screen.getAllByTestId("skeleton-card").length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByTestId("skeleton-card")).length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
 
     release();

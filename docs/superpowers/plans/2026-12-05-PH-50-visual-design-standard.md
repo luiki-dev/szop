@@ -115,14 +115,14 @@ Follows `g1-loading.png` (P3) and `g9-details.png` (hover tokens, radii).
 - Produces: `HydrateFallback` on the shell route: the frame and the title at once, the page's skeleton through `Skeleton`.
 - Changes: `useCreateList`'s `onSuccess` adds the list to `["lists"]` with `setQueryData` before the page navigates; the import writes the account's lists into `["lists"]` before it goes to Lists; logout sets `["session"]` to the guest's and `["lists"]` to `[]` instead of resetting the cache; `/verify` shows "Confirming your address…" through `useDelayedShow`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `skeleton.test.tsx`, fake timers: `"NFR-3.4: nothing shows when the data comes at 299 ms"`; `"NFR-3.4: data at 301 ms keeps the skeleton until 800 ms"`; `"NFR-3.4: data at 350 ms keeps it until 800 ms"`; `"NFR-3.4: data after 1 s hides it at once"`.
   - `use-lists.test.tsx`: `"a created list is in the lists cache before the move"`. `account-box.test.tsx`: `"logging out sets the guest's session and empty lists without a refetch"`. `verify-page.test.tsx`: `"a confirmation within 300 ms never shows Confirming your address"`.
   - `loading.spec.ts`: `"NFR-3.4: creating the first list and going back shows no skeleton and no Create your first list"`; `"NFR-3.4: logging out from a list shows no skeleton"`; `"NFR-3.4: a reload of a list shows the skeleton only past 300 ms"` (the API held 100 ms: none; 1 s: the skeleton); `"logging in with guest lists goes to /import without the account's empty lists first"`.
-- [ ] **Step 2: Run** `pnpm test skeleton use-lists account-box verify-page` → FAIL.
-- [ ] **Step 3: Implement** them; the Lists skeleton is the lists panel with its count row and three empty list rows (Task 4 draws the panel; until then the panel's outline).
-- [ ] **Step 4: Run** `pnpm check` and `loading.spec.ts`, `login.spec.ts`, `import.spec.ts`, `registration.spec.ts` → PASS.
-- [ ] **Step 5: Commit:** `fix(web): show skeletons only on a slow first load`. 🛑 Stop: reloads and the flows of #433.
+- [x] **Step 2: Run** `pnpm test skeleton use-lists account-box verify-page` → FAIL.
+- [x] **Step 3: Implement** them; the Lists skeleton is the lists panel with its count row and three empty list rows (Task 4 draws the panel; until then the panel's outline).
+- [x] **Step 4: Run** `pnpm check` and `loading.spec.ts`, `login.spec.ts`, `import.spec.ts`, `registration.spec.ts` → PASS.
+- [x] **Step 5: Commit:** `fix(web): show skeletons only on a slow first load`. 🛑 Stop: reloads and the flows of #433.
 
 ### Task 4: The page frame and the lists panel
 
