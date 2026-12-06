@@ -6,15 +6,12 @@
 # It commits nothing and has no write permission.
 name: e2e-baselines
 
-run-name: e2e-baselines ${{ inputs.ref || github.ref_name }}
+run-name: e2e-baselines ${{ github.ref_name }}
 
+# No ref input: run with the branch chosen in Use workflow from, so the branch's
+# code runs in its own context, never in main's (CodeQL, cache poisoning).
 on:
   workflow_dispatch:
-    inputs:
-      ref:
-        description: "Branch, tag or full 40-digit commit hash; empty: the branch chosen in Use workflow from"
-        required: false
-        type: string
 
 permissions: {}
 
@@ -33,17 +30,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
           persist-credentials: false
-      # The shared setup action's steps without its pnpm cache: run from main on
-      # a branch's code, a saved cache would land in main's scope, where every
-      # other run restores it (CodeQL, cache poisoning).
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: timeout 3m pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       # The same PostgreSQL and Mailpit as ci.yml's e2e job.
       - run: cp apps/api/.env.example apps/api/.env
       - run: docker compose up -d --wait
