@@ -163,7 +163,7 @@ function Frame({
 }
 
 // The app shell around every page (ADR 0013, decision 17; ADR 0049).
-export function AppShell() {
+export function AppShell({ onMounted }: { onMounted?: () => void }) {
   useRememberOrigin();
   useImportRedirect();
 
@@ -172,6 +172,9 @@ export function AppShell() {
   // so a change that just ended (and navigates from its onSuccess) is not
   // counted.
   const queryClient = useQueryClient();
+  useEffect(() => {
+    onMounted?.();
+  }, [onMounted]);
   const blocker = useBlocker(() => queryClient.isMutating() > 0);
   useEffect(() => {
     if (blocker.state === "blocked") blocker.reset();

@@ -16,7 +16,11 @@ import { ListsPage, ListsSkeleton, NewListLink } from "./lists/lists-page.tsx";
 import { NewListPage } from "./lists/new-list-page.tsx";
 import { NotFound } from "./not-found/not-found.tsx";
 import { AppShell, AppShellFallback } from "./shell/app-shell.tsx";
-import { CardSkeleton } from "@/components/ui/skeleton.tsx";
+import {
+  CardSkeleton,
+  SKELETON_DELAY,
+  SKELETON_MINIMUM,
+} from "@/components/ui/skeleton.tsx";
 import { ItemCardsSkeleton } from "./lists/items/item-cards-skeleton.tsx";
 
 // What a route tells the shell: the title of its page, shown as the h1 and
@@ -37,9 +41,15 @@ export interface RouteHandle {
 // failure. So the old page stays on screen until the next one's data is in,
 // and on the app's first load the shell's HydrateFallback is on screen.
 type Query = [readonly string[], () => Promise<unknown>];
-const makePrefetch = (queryClient: QueryClient) => {
+// On the app's first load the fallback's skeleton is on screen from the
+// delay; it is gone the moment the router is ready, so the loader holds the
+// router until the skeleton's minimum is over (NFR-3.4, item 9). `ended` says
+// the first load is over (the shell mounted), so later moves do not wait.
+const makePrefetch = (queryClient: QueryClient, ended: () => boolean) => {
   return (...queries: ((args: LoaderFunctionArgs) => Query | null)[]) =>
     async (args: LoaderFunctionArgs) => {
+      const first = !ended();
+      const start = Date.now();
       await Promise.all(
         queries
           .map((query) => query(args))
@@ -50,6 +60,16 @@ const makePrefetch = (queryClient: QueryClient) => {
               .catch(() => undefined),
           ),
       );
+      const took = Date.now() - start;
+      if (
+        first &&
+        took >= SKELETON_DELAY &&
+        took < SKELETON_DELAY + SKELETON_MINIMUM
+      ) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, SKELETON_DELAY + SKELETON_MINIMUM - took),
+        );
+      }
       return null;
     };
 };
@@ -66,14 +86,21 @@ const registration = () => import("./registration/pages.ts");
 // One table, used by the app and by the tests, so tests run the real routes.
 // Every page sits in the shell, a layout route without a path of its own.
 export function createRoutes(queryClient: QueryClient): RouteObject[] {
-  const prefetch = makePrefetch(queryClient);
+  let firstLoadEnded = false;
+  const prefetch = makePrefetch(queryClient, () => firstLoadEnded);
   // A change of the address's state or search (selecting, a sort) moves
   // nowhere: the cache has what the page needs, so nothing runs again.
   const samePage: RouteObject["shouldRevalidate"] = ({ currentUrl, nextUrl }) =>
     currentUrl.pathname !== nextUrl.pathname;
   return [
     {
-      element: <AppShell />,
+      element: (
+        <AppShell
+          onMounted={() => {
+            firstLoadEnded = true;
+          }}
+        />
+      ),
       HydrateFallback: AppShellFallback,
       children: [
         {

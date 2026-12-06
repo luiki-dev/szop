@@ -3,7 +3,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 // A placeholder is worse than nothing on a fast load: it shows only after
 // `delay` ms, and once shown stays at least `minimum` ms, so it never flashes
 // (NFR-3.4). Data that comes before the delay shows nothing at all.
-export function useDelayedShow(loading: boolean, delay = 300, minimum = 500) {
+export const SKELETON_DELAY = 300;
+export const SKELETON_MINIMUM = 500;
+
+export function useDelayedShow(
+  loading: boolean,
+  delay = SKELETON_DELAY,
+  minimum = SKELETON_MINIMUM,
+) {
   const [shown, setShown] = useState(false);
   const since = useRef<number>(undefined);
 

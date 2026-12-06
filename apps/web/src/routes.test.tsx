@@ -9,7 +9,7 @@ import {
 import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRoutes } from "./routes.tsx";
 import { threeLists } from "./test/lists.ts";
 import { desktopQuery } from "./shell/use-media-query.ts";
@@ -42,7 +42,70 @@ function start(path = "/") {
 
 const row = (name: string) => screen.findByRole("link", { name });
 
+const realSetTimeout = globalThis.setTimeout;
+// Lets the network answer and React draw, without moving the fake clock.
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => realSetTimeout(resolve, 150));
+  });
+
 describe("route loaders", () => {
+  describe("NFR-3.4: the first load's skeleton on the real path (fake timers)", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    // The list's request answers when `release` is called, at a fake time.
+    async function load(answerAt: number) {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.use(
+        http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
+        http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
+        http.get(`/api/lists/${first.id}`, async () => {
+          await gate;
+          return HttpResponse.json(detail(first.id, first.name));
+        }),
+      );
+      start(`/lists/${first.id}`);
+      const advance = (ms: number) =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+      await advance(answerAt);
+      release();
+      await settle();
+      return advance;
+    }
+    const skeleton = () => screen.queryAllByTestId("skeleton-card").length;
+    const field = () => screen.queryByRole("textbox", { name: "List name" });
+
+    it("data at 299 ms: no skeleton ever", async () => {
+      const advance = await load(299);
+      await settle();
+      expect(skeleton()).toBe(0);
+      expect(field()).toBeInTheDocument();
+      await advance(1000);
+      expect(skeleton()).toBe(0);
+    });
+
+    it("data at 350 ms: the skeleton shows from 300 ms and stays until 800 ms", async () => {
+      const advance = await load(350);
+      // load() ran the clock to 350 ms: the data is in, the skeleton stays.
+      expect(skeleton()).toBe(3);
+      expect(field()).not.toBeInTheDocument();
+      await advance(449);
+      expect(skeleton()).toBe(3);
+      await advance(2);
+      await settle();
+      expect(skeleton()).toBe(0);
+      expect(field()).toBeInTheDocument();
+    });
+  });
+
   it("NFR-3.4: a direct load of a list draws the frame and the list header at once, the skeleton past 300 ms, then the list", async () => {
     let release = () => {};
     const gate = new Promise<void>((resolve) => {
