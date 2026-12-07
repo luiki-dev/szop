@@ -6,7 +6,10 @@ import { cn } from "@/lib/utils.ts";
 // A link, or a button that reads as one (ADR 0086, decision 13): link color,
 // semibold, underlined, the size of the text around it, 48 px of tap height
 // and the buttons' focus ring.
-const textActionClass = (tone: "default" | "destructive", className?: string) =>
+const textActionClass = (
+  tone: "default" | "destructive" | undefined,
+  className?: string,
+) =>
   cn(
     "inline-flex min-h-12 cursor-pointer items-center rounded-control font-semibold underline outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
     tone === "destructive" ? "text-destructive" : "text-link",
@@ -22,7 +25,7 @@ export function TextAction(
   ) &
     Tone,
 ) {
-  const { tone = "default", className, ...rest } = props;
+  const { tone, className, ...rest } = props;
   if (rest.to !== undefined) {
     return <Link {...rest} className={textActionClass(tone, className)} />;
   }

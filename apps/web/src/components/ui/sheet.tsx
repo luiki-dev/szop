@@ -22,8 +22,8 @@ function SheetContent({
   children,
   title,
   closeLabel = "Close",
-  side = "left",
-  surface = "card",
+  side,
+  surface,
   ...props
 }: Omit<SheetPrimitive.Popup.Props, "title"> & {
   title: string;
@@ -37,6 +37,7 @@ function SheetContent({
     <SheetPrimitive.Popup
       data-slot="sheet-content"
       className={cn(
+        // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
         "fixed z-overlay flex flex-col text-card-foreground shadow-lg outline-none motion-safe:duration-200",
         bottom
           ? // transform, not translate: Base UI's inline transform while swiping
@@ -53,6 +54,7 @@ function SheetContent({
         <span
           aria-hidden="true"
           className={cn(
+            // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
             "mx-auto mb-3 block h-1 w-10 shrink-0 rounded-full",
             haul ? "bg-haul-chip" : "bg-border",
           )}

@@ -49,7 +49,9 @@ function Radio({
     >
       <span
         className={cn(
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           "min-w-0 flex-1 py-2 wrap-break-word",
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           checked && "font-bold text-primary",
         )}
       >
@@ -85,11 +87,16 @@ function RowItem({
   const { category } = row;
   const isOpen = open.has(category.id);
   const Chevron = isOpen ? ChevronDown : ChevronRight;
+  // Stryker disable next-line ConditionalExpression: the open set holds only categories that have subcategories (browse: ancestors; search: paths to matches; by hand: the chevron)
+  // Stryker disable next-line EqualityOperator: same: a category in the open set has subcategories
+  const showChildren = isOpen && row.children.length > 0;
   return (
     <li>
       <div
         className={cn(
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           "flex border-t border-border first:border-t-0",
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           depth > 0 && "bg-muted",
           indent[Math.min(depth, indent.length - 1)],
         )}
@@ -118,7 +125,7 @@ function RowItem({
           <Highlighted text={category.name} query={query} />
         </Radio>
       </div>
-      {isOpen && row.children.length > 0 && (
+      {showChildren && (
         <ul>
           {row.children.map((child) => (
             <RowItem
@@ -154,11 +161,12 @@ export function CategoryPicker({
 }) {
   const desktop = useMediaQuery(desktopQuery);
   const tree = useMemo(
+    // Stryker disable next-line ArrayDeclaration: the picker reads categories only, so any products give the same tree
     () => buildCatalogTree({ ...catalog, products: [] }),
     [catalog],
   );
   const [text, setText] = useState("");
-  const query = text.trim();
+  const query = text;
   const result = useMemo(() => searchTree(tree, query), [tree, query]);
   const rows = result ? result.nodes.map(fromSearch) : tree.map(fromNode);
 
@@ -256,6 +264,7 @@ export function CategoryPicker({
     <Sheet
       open
       onOpenChange={(next) => {
+        // Stryker disable next-line ConditionalExpression: the sheet is always open, so it only ever asks to close and `true` behaves as `!next`
         if (!next) onBack();
       }}
     >

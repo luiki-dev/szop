@@ -45,11 +45,7 @@ export function SentPage() {
         <Link to="/" className={buttonVariants()}>
           Back to my lists
         </Link>
-        <TextAction
-          to="/register"
-          state={name === undefined ? null : { name }}
-          className="justify-center"
-        >
+        <TextAction to="/register" state={{ name }} className="justify-center">
           Wrong address? Start again
         </TextAction>
         <TextAction

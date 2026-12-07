@@ -32,7 +32,8 @@ export function useImportSummary(enabled: boolean) {
 // again. A failed request leaves the cache for Lists to fill, as it asks.
 async function answered(queryClient: QueryClient) {
   const lists = await getLists().catch(() => undefined);
-  if (lists) queryClient.setQueryData(["lists"], lists);
+  // `undefined` (a failed request) leaves the cache as it is.
+  queryClient.setQueryData(["lists"], lists);
   queryClient.setQueryData(["import"], null);
   void queryClient.invalidateQueries({ queryKey: ["import"] });
   void queryClient.invalidateQueries({ queryKey: ["lists"] });

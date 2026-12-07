@@ -1,6 +1,7 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { useId } from "react";
+import { cn } from "@/lib/utils.ts";
 import {
   storeCheckboxSide,
   useCheckboxSide,
@@ -12,7 +13,11 @@ export function RowPicture({ side }: { side: CheckboxSide }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-4 w-10 items-center gap-1 ${side === "right" ? "flex-row-reverse" : ""}`}
+      className={cn(
+        // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+        "flex h-4 w-10 items-center gap-1",
+        side === "right" && "flex-row-reverse",
+      )}
     >
       <span className="size-3 shrink-0 rounded-full border-2 border-current" />
       <span className="h-1 flex-1 rounded-full bg-current opacity-50" />

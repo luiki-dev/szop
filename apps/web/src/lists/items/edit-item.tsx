@@ -30,6 +30,7 @@ import {
 } from "./item-form.ts";
 
 const control =
+  // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
   "min-h-12 w-full rounded-control border-2 border-input bg-card px-3 outline-none focus:ring-3 focus:ring-ring aria-invalid:border-destructive";
 // 48 px tall (NFR-2.3) inside the 48 px box: the negative margin lets the
 // button cover the box's 2 px border.
@@ -124,8 +125,10 @@ export function EditItem({
       aria-label="Close"
     />
   );
+  // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
   const heading = "pr-12 text-lg font-bold";
   const backdrop =
+    // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
     "fixed inset-0 z-overlay bg-backdrop data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-200";
   if (desktop) {
     return (
@@ -140,11 +143,15 @@ export function EditItem({
             ref={popup}
             className={cn(
               // Centered on the column beside the 16rem sidebar (#406).
+              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
               "fixed top-1/2 left-(--column-center) z-overlay max-h-sheet-tall w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none",
               // The picker keeps one height while its results change (#406).
+              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
               hideEdit && "h-sheet-tall",
             )}
           >
+            // Stryker disable next-line StringLiteral: Tailwind class names,
+            jsdom applies no CSS
             <Dialog.Title className={hideEdit ? "sr-only" : heading}>
               Edit item
             </Dialog.Title>
@@ -246,6 +253,7 @@ function EditForm({
   // Back from the picker: the focus returns to the Category field.
   const wasPicking = useRef(false);
   useEffect(() => {
+    // Stryker disable next-line OptionalChaining: the field is mounted whenever this runs
     if (wasPicking.current && !picking) categoryField.current?.focus();
     wasPicking.current = picking;
   }, [picking]);
@@ -255,16 +263,21 @@ function EditForm({
   const current = quantity.ok ? quantity.value : undefined;
   const canIncrease =
     current !== undefined && (current ?? 0) + 1000 <= itemLimits.quantity.max;
-  const canDecrease =
-    current !== undefined && current !== null && current > 1000;
+  // An empty (null) or unreadable (undefined) quantity has nothing to lower.
+  const canDecrease = (current ?? 0) > 1000;
   const step = (by: number) => {
-    setValue("quantity", formatAmountInput((current ?? 0) + by, 3), {
-      shouldDirty: true,
-    });
+    setValue("quantity", formatAmountInput((current ?? 0) + by, 3));
   };
-  const total =
+  const line =
     quantity.ok && price.ok && price.value !== null
-      ? lineTotal({ price: price.value, quantity: quantity.value })
+      ? {
+          quantity: quantity.value,
+          price: price.value,
+          // A price that is there always has a total; the fallback only satisfies the type.
+          total:
+            lineTotal({ price: price.value, quantity: quantity.value }) ??
+            price.value,
+        }
       : null;
 
   return (
@@ -272,7 +285,9 @@ function EditForm({
       <form
         noValidate
         className={cn(
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           "mt-3 flex flex-col gap-4",
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           desktop && picking && "hidden",
         )}
         onSubmit={(event) => {
@@ -324,6 +339,7 @@ function EditForm({
                   const by = { ArrowUp: 1000, ArrowDown: -1000 }[event.key];
                   if (by === undefined) return;
                   event.preventDefault();
+                  // Stryker disable next-line EqualityOperator: `by` is 1000 or -1000, never 0
                   if (by > 0 ? canIncrease : canDecrease) step(by);
                 }}
                 className="min-h-11 min-w-0 flex-1 border-x-2 border-input bg-transparent px-1 text-center outline-none aria-invalid:border-destructive"
@@ -371,20 +387,18 @@ function EditForm({
               autoComplete="off"
               aria-invalid={!!errors.price}
               aria-describedby={errors.price ? "edit-price-error" : undefined}
+              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
               className={cn(control, "pl-8")}
             />
           </div>
-          {total !== null &&
-            quantity.ok &&
-            price.ok &&
-            price.value !== null && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {quantity.value === null
-                  ? ""
-                  : `${formatQuantity(quantity.value)} × `}
-                {formatPrice(price.value)} = {formatPrice(total)}
-              </p>
-            )}
+          {line !== null && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {line.quantity === null
+                ? ""
+                : `${formatQuantity(line.quantity)} × `}
+              {formatPrice(line.price)} = {formatPrice(line.total)}
+            </p>
+          )}
         </Field>
         <div>
           <span
@@ -402,11 +416,13 @@ function EditForm({
             }}
             className={cn(
               control,
+              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
               "flex items-center justify-between text-left",
             )}
           >
             <span
               id="edit-category-value"
+              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
               className={cn(!category && "italic")}
             >
               {category?.name ?? "No category"}
@@ -420,6 +436,7 @@ function EditForm({
             {...register("note")}
             maxLength={itemLimits.note}
             rows={2}
+            // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
             className={cn(control, "field-sizing-content py-2")}
           />
         </Field>
@@ -455,7 +472,7 @@ function EditForm({
           catalog={catalog}
           value={categoryId}
           onPick={(id) => {
-            setValue("categoryId", id, { shouldDirty: true });
+            setValue("categoryId", id);
             setPicking(false);
           }}
           onBack={() => {

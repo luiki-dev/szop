@@ -29,6 +29,7 @@ type Values = {
 type Errors = Partial<Record<keyof Values, string>>;
 
 export function emailError(email: string): string | undefined {
+  // Stryker disable next-line MethodExpression: an email field strips the spaces around its value itself, so the trim never changes what arrives
   if (email.trim() === "") return "Enter an email address.";
   return registrationSchema.shape.email.safeParse(email.trim()).success
     ? undefined
@@ -40,14 +41,17 @@ export function emailError(email: string): string | undefined {
 function passwordError(password: string): string | undefined {
   if (password.length < passwordLimits.min)
     return "Use at least 15 characters.";
-  return registrationSchema.shape.password.safeParse(password).error?.issues[0]
-    ?.message;
+  const issue =
+    registrationSchema.shape.password.safeParse(password).error?.issues[0];
+  return issue?.message;
 }
 
 const checks: { [K in keyof Values]: (values: Values) => string | undefined } =
   {
-    name: ({ name }) =>
-      displayNameSchema.safeParse(name).error?.issues[0]?.message,
+    name: ({ name }) => {
+      const issue = displayNameSchema.safeParse(name).error?.issues[0];
+      return issue?.message;
+    },
     email: ({ email }) => emailError(email),
     password: ({ password }) => passwordError(password),
     repeat: ({ password, repeat }) =>
@@ -79,11 +83,15 @@ export function RegisterPage() {
   const session = useQuery({
     queryKey: ["session"],
     queryFn: getSession,
+    // Stryker disable next-line BooleanLiteral: a retry only repeats a failed request a second later; the page reads the same
     retry: false,
   });
   const workspace = useQuery({
+    // Stryker disable next-line ArrayDeclaration: no other query uses this key, so any other unique key behaves the same
+    // Stryker disable next-line StringLiteral: no other query uses this key, so any other unique key behaves the same
     queryKey: ["workspace"],
     queryFn: getWorkspace,
+    // Stryker disable next-line BooleanLiteral: a retry only repeats a failed request a second later; the page reads the same
     retry: false,
   });
 
@@ -123,9 +131,11 @@ export function RegisterPage() {
       return;
     }
 
+    // Stryker disable next-line ConditionalExpression: the box is unticked only while it shows, so the two differ only if the workspace disappears under the form
     const hasWorkspace = workspace.data?.hasWorkspace === true;
     const body = registrationSchema.parse({
       name: values.name,
+      // Stryker disable next-line MethodExpression: an email field strips the spaces around its value itself, so the trim never changes what arrives
       email: values.email.trim(),
       password: values.password,
       // No checkbox: a workspace made before the link is opened is moved too.

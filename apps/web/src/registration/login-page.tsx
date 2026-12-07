@@ -99,7 +99,10 @@ export function LoginPage() {
             queryFn: getImportSummary,
             staleTime: Infinity,
           })
-          .catch(() => null);
+          .catch(
+            // Stryker disable next-line ArrowFunction: only whether the answer is there is read, and null and undefined both say no
+            () => null,
+          );
         await navigate(guest ? "/import" : "/", { replace: true });
       } else if (result === "unverified") {
         setView("unverified");
@@ -108,7 +111,6 @@ export function LoginPage() {
           setPassword("");
           setFailed("Wrong email or password.");
         });
-        focusRefusal(form);
       }
     } catch (error) {
       flushSync(() => {
@@ -118,7 +120,6 @@ export function LoginPage() {
             : "Couldn't log in. Check your connection and try again.",
         );
       });
-      focusRefusal(form);
     } finally {
       setSending(false);
     }

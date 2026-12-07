@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils.ts";
 // (visual-design.md, sections 2 and 3). data-focused draws the focus ring
 // without focus, for the sample on /design.
 const buttonVariants = cva(
+  // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
   "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-control border border-transparent text-base font-semibold whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 data-focused:ring-3 data-focused:ring-ring data-focused:ring-offset-2 data-focused:ring-offset-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
@@ -21,6 +22,7 @@ const buttonVariants = cva(
       size: {
         default: "min-h-12 px-4",
         // Inside a taller row: the pill is smaller, its tap area is not.
+        // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
         row: "min-h-9 px-3 after:absolute after:inset-x-0 after:-inset-y-1.5",
         icon: "size-12",
       },
@@ -34,8 +36,8 @@ const buttonVariants = cva(
 
 function Button({
   className,
-  variant = "default",
-  size = "default",
+  variant,
+  size,
   busy = false,
   onClick,
   children,
