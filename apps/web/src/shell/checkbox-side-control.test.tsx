@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkboxSideKey, storeCheckboxSide } from "./checkbox-side.ts";
-import { CheckboxSideControl } from "./checkbox-side-control.tsx";
+import { CheckboxSideControl, RowPicture } from "./checkbox-side-control.tsx";
 
 afterEach(() => {
   storeCheckboxSide("right");
@@ -26,5 +26,16 @@ describe("CheckboxSideControl", () => {
 
     render(<CheckboxSideControl />);
     expect(screen.getByRole("radio", { name: "Left" })).toBeChecked();
+  });
+
+  it("APR-2: the row picture puts its circle at the side the checkboxes take", () => {
+    const { container, rerender } = render(<RowPicture side="right" />);
+    const picture = () => container.firstElementChild;
+    expect(picture()).toHaveClass("flex-row-reverse");
+    expect(picture()?.children).toHaveLength(2);
+    expect(picture()).toHaveAttribute("aria-hidden", "true");
+
+    rerender(<RowPicture side="left" />);
+    expect(picture()).not.toHaveClass("flex-row-reverse");
   });
 });

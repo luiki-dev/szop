@@ -1,7 +1,13 @@
+import { randomUUID } from "node:crypto";
+import { listWith } from "../support/list.ts";
+import { logIn, password, register } from "../support/registration.ts";
 import { expect, test } from "../support/test.ts";
 
 // The page frame (visual-design.md, "The page frame"): the title row stands
 // at the same place on every screen, so moving between pages does not jump.
+
+type Page = import("@playwright/test").Page;
+type Browser = import("@playwright/test").Browser;
 
 async function box(locator: import("@playwright/test").Locator) {
   const found = await locator.boundingBox();
@@ -113,4 +119,99 @@ test("LST-1.9, OP-132: on a desktop the empty list's raccoon peeks in from under
     { x: asideRight - 10, y: r.y + r.height / 2 },
   );
   expect(onTop).toBe(true);
+});
+
+// Where a page's content starts: the top of the first thing in <main> that is
+// neither the desktop's title row nor the screen reader's h1.
+async function contentTop(page: import("@playwright/test").Page) {
+  await page.waitForLoadState("networkidle");
+  return page.evaluate(() => {
+    const main = document.querySelector("main");
+    const first = [...(main?.children ?? [])].find(
+      (child) =>
+        child.getBoundingClientRect().height > 0 &&
+        !child.matches("h1, header") &&
+        !child.querySelector(":scope > h1"),
+    );
+    if (!first) throw new Error("The page has no content");
+    return Math.round(first.getBoundingClientRect().top);
+  });
+}
+
+// A guest with one list who logs in to an account that has lists to import:
+// the app then asks at /import.
+async function guestAtImport(
+  page: Page,
+  browser: Browser,
+  use: Parameters<Browser["newContext"]>[0],
+) {
+  const email = `${randomUUID()}@example.com`;
+  const secret = password();
+  const context = await browser.newContext(use);
+  try {
+    const other = await context.newPage();
+    await other.goto(await register(other, email, secret));
+    await expect(other).toHaveURL("/");
+  } finally {
+    await context.close();
+  }
+  await logIn(page, email, secret);
+  await expect(page).toHaveURL(/\/import$/);
+}
+
+test("the content starts 16 px under the title row", async ({
+  page,
+  browser,
+  isMobile,
+}, testInfo) => {
+  // The title row ends at 56 px on a phone (the header bar) and at 72 px on a
+  // desktop (24 px of padding and the 48 px row).
+  const expected = isMobile ? 72 : 88;
+  await listWith(page, 1);
+  expect(await contentTop(page), "a list").toBe(expected);
+  await page.goto("/");
+  expect(await contentTop(page), "Lists").toBe(expected);
+  for (const path of ["/login", "/no-such-page"]) {
+    await page.goto(path);
+    expect(await contentTop(page), path).toBe(expected);
+  }
+  await guestAtImport(page, browser, testInfo.project.use);
+  expect(await contentTop(page), "/import").toBe(expected);
+});
+
+test("the first element of Lists and of a list stand at one height", async ({
+  page,
+  isMobile,
+}) => {
+  await listWith(page, 1);
+  const list = await contentTop(page);
+  await page.goto("/");
+  expect(await contentTop(page)).toBe(list);
+  expect(list).toBe(isMobile ? 72 : 88);
+});
+
+test("the cards keep one width from login to /import", async ({
+  page,
+  browser,
+  isMobile,
+}, testInfo) => {
+  test.skip(isMobile, "on a phone a card is the content's width");
+  const width = async () => {
+    await page.waitForLoadState("networkidle");
+    return page.evaluate(() => {
+      const card = document.querySelector("main form, main [data-card]");
+      if (!card) throw new Error("The page has no card");
+      return Math.round(card.getBoundingClientRect().width);
+    });
+  };
+  await listWith(page, 1);
+  await page.goto("/login");
+  const expected = await width();
+  expect(expected).toBe(400);
+  for (const path of ["/register", "/register/resend"]) {
+    await page.goto(path);
+    expect(await width(), path).toBe(expected);
+  }
+  await guestAtImport(page, browser, testInfo.project.use);
+  expect(await width(), "/import").toBe(expected);
 });

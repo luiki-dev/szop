@@ -1,5 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -8,23 +10,38 @@ import {
 } from "@testing-library/react";
 import { createMemoryRouter, type RouteObject } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { describe, expect, it } from "vitest";
-import { AppShell } from "./app-shell.tsx";
-import { routes } from "../routes.tsx";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it, vi } from "vitest";
+import { smallCatalog } from "../test/catalog.ts";
+import { server } from "../test/server.ts";
+import { AppShell, AppShellFallback } from "./app-shell.tsx";
+import { createRoutes } from "../routes.tsx";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { desktopQuery } from "./use-media-query.ts";
 
 // The real route table; the menu's status asks the API, which MSW answers
 // as healthy. setup.ts stubs matchMedia as a phone before each test.
-function renderApp(path = "/") {
-  const router = createMemoryRouter(routes, {
+async function renderApp(path = "/") {
+  const client = new QueryClient();
+  const router = createMemoryRouter(createRoutes(client), {
     initialEntries: [path],
   });
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  // The frame draws at once; the page, once the loaders are done.
+  await waitFor(() => {
+    expect(router.state.initialized).toBe(true);
+  });
+  // The router draws the page in a transition, one tick after it is ready.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  await waitFor(() => {
+    expect(screen.getByRole("main")).toBeInTheDocument();
+  });
 }
 
 function openMenu() {
@@ -33,9 +50,9 @@ function openMenu() {
 }
 
 describe("AppShell", () => {
-  it("APP-1.2, APP-1.3, APP-2.1: shows Lists at / with its title and the menu in a sidebar on a desktop", () => {
+  it("APP-1.2, APP-1.3, APP-2.1: shows Lists at / with its title and the menu in a sidebar on a desktop", async () => {
     stubMatchMedia({ [desktopQuery]: true });
-    renderApp();
+    await renderApp();
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Lists" }),
@@ -63,9 +80,9 @@ describe("AppShell", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("APP-1.3, APP-2.1: follows a link to the design system", () => {
+  it("APP-1.3, APP-2.1: follows a link to the design system", async () => {
     stubMatchMedia({ [desktopQuery]: true });
-    renderApp();
+    await renderApp();
 
     fireEvent.click(screen.getByRole("link", { name: "Design system" }));
 
@@ -80,7 +97,7 @@ describe("AppShell", () => {
   });
 
   it("APP-1.1, NFR-2.5: opens the menu from ☰ on a phone and closes it with Esc", async () => {
-    renderApp();
+    await renderApp();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
 
     const dialog = openMenu();
@@ -101,7 +118,7 @@ describe("AppShell", () => {
   it.each(["Szop, Lists", "Lists", "Design system"])(
     "APP-1.1: closes the drawer after following %s",
     async (name) => {
-      renderApp("/design");
+      await renderApp("/design");
 
       fireEvent.click(within(openMenu()).getByRole("link", { name }));
 
@@ -113,7 +130,7 @@ describe("AppShell", () => {
 
   it("APP-1.2: swaps the drawer for the sidebar when the screen grows past lg", async () => {
     const media = stubMatchMedia();
-    renderApp();
+    await renderApp();
     openMenu();
 
     media.set(desktopQuery, true);
@@ -138,7 +155,7 @@ describe("AppShell", () => {
 
   it("APP-1.2: keeps the page mounted when the screen crosses lg", async () => {
     const media = stubMatchMedia();
-    renderApp("/design");
+    await renderApp("/design");
     const button = screen.getByRole("button", { name: "Primary" });
     button.focus();
 
@@ -155,8 +172,8 @@ describe("AppShell", () => {
     expect(button).toHaveFocus();
   });
 
-  it("APP-2.2: cuts a long title and keeps ☰ whole", () => {
-    renderApp();
+  it("APP-2.2: cuts a long title and keeps ☰ whole", async () => {
+    await renderApp();
 
     const title = screen.getByRole("heading", { level: 1 });
     expect(title).toHaveClass("min-w-0", "truncate");
@@ -190,6 +207,46 @@ describe("AppShell title", () => {
     renderWith(undefined);
 
     expect(document.title).toBe("Szop");
+    // The shell with no onMounted draws its page, with no error screen.
+    expect(screen.getByText("Page")).toBeVisible();
+  });
+
+  it("APP-2.1: the page's main and the title's h1 take focus by script only", () => {
+    renderWith({ title: "Party" });
+
+    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveAttribute(
+      "tabindex",
+      "-1",
+    );
+  });
+
+  it("APP-2.1: on a desktop the h1 also takes focus by script only", () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    renderWith({ title: "Party" });
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveAttribute(
+      "tabindex",
+      "-1",
+    );
+    expect(screen.getByRole("main")).not.toHaveClass("pt-4");
+    expect(screen.getByRole("main")).not.toHaveClass("flex");
+  });
+
+  it("APP-2.1: a phone's page sits under the header, and a page with its own header fills the screen", () => {
+    renderWith({ title: "Party" });
+    expect(screen.getByRole("main")).toHaveClass("pt-4");
+    expect(screen.getByRole("main")).not.toHaveClass("flex");
+    expect(screen.getByRole("main")).not.toHaveClass("min-h-dvh");
+    cleanup();
+
+    renderWith({ header: "list" });
+    expect(screen.getByRole("main")).toHaveClass(
+      "flex",
+      "min-h-dvh",
+      "flex-col",
+    );
+    expect(screen.getByRole("main")).not.toHaveClass("pt-4");
   });
 
   it("APP-2.1: leaves the header and the tab's title to a page that asks for it", () => {
@@ -228,9 +285,9 @@ describe("AppShell title", () => {
 });
 
 describe("Menu", () => {
-  it("APP-1.3: marks only the current page's link as active", () => {
+  it("APP-1.3: marks only the current page's link as active", async () => {
     stubMatchMedia({ [desktopQuery]: true });
-    renderApp("/design");
+    await renderApp("/design");
 
     const menu = screen.getByRole("navigation", { name: "Menu" });
     expect(
@@ -239,5 +296,70 @@ describe("Menu", () => {
     expect(within(menu).getByRole("link", { name: "Lists" })).not.toHaveClass(
       "bg-accent",
     );
+  });
+});
+
+describe("NavigationBar", () => {
+  it("NFR-3.4: the bar shows only after 300 ms of a pending move", async () => {
+    let release = () => {};
+    server.use(
+      http.get("/api/catalog", async () => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return HttpResponse.json(smallCatalog);
+      }),
+    );
+    stubMatchMedia({ [desktopQuery]: true });
+    await renderApp();
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    try {
+      fireEvent.click(
+        within(screen.getByRole("navigation", { name: "Menu" })).getByRole(
+          "link",
+          { name: "Catalog" },
+        ),
+      );
+      await act(() => vi.advanceTimersByTimeAsync(299));
+      expect(document.querySelector("[data-slot=navigation-bar]")).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(
+        document.querySelector("[data-slot=navigation-bar]"),
+      ).toHaveAttribute("aria-hidden", "true");
+      release();
+      await act(() => vi.advanceTimersByTimeAsync(50));
+      expect(document.querySelector("[data-slot=navigation-bar]")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("AppShellFallback", () => {
+  it("NFR-3.4: its placeholder is the deepest one a route gives, past a route that gives none", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      const table: RouteObject[] = [
+        {
+          element: <AppShellFallback />,
+          handle: { skeleton: <p>Placeholder</p> },
+          children: [
+            { index: true, element: null, handle: { title: "Lists" } },
+          ],
+        },
+      ];
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <RouterProvider router={createMemoryRouter(table)} />
+        </QueryClientProvider>,
+      );
+      expect(screen.queryByText("Placeholder")).toBeNull();
+
+      await act(() => vi.advanceTimersByTimeAsync(300));
+
+      expect(screen.getByText("Placeholder")).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

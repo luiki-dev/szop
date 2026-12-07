@@ -1,6 +1,8 @@
 import { ChevronsDownUp, ChevronsUpDown, Search, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { LoadError } from "@/components/ui/load-error.tsx";
 import { CatalogTree } from "./catalog-tree.tsx";
 import { searchTree, type SearchNode } from "./search.ts";
 import {
@@ -26,7 +28,7 @@ function displayNode(found: SearchNode): CatalogNode {
   };
 }
 
-function Skeleton() {
+export function CatalogSkeleton() {
   return (
     <div aria-busy="true" className="flex flex-col gap-3">
       {[0, 1, 2, 3, 4].map((card) => (
@@ -91,24 +93,18 @@ export function CatalogPage() {
 
   if (query.isError) {
     return (
-      <section className="mt-4 rounded-surface bg-card p-4 text-card-foreground">
-        <h2 className="text-lg font-bold">The catalog could not be loaded.</h2>
-        <p className="mt-1 text-muted-foreground">{query.error.message}</p>
-        <Button
-          variant="outline"
-          className="mt-4"
-          onClick={() => {
-            void query.refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </section>
+      <LoadError
+        title="The catalog could not be loaded."
+        message={query.error.message}
+        onRetry={() => {
+          void query.refetch();
+        }}
+      />
     );
   }
 
   return (
-    <div className="mt-4 flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       {catalog ? (
         <>
           <div role="search" className="relative">
@@ -131,7 +127,7 @@ export function CatalogPage() {
                   changeText("");
                 }
               }}
-              className="min-h-12 w-full rounded-surface border border-input bg-card py-2 pr-12 pl-11 text-card-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
+              className="no-search-cancel min-h-12 w-full rounded-surface border border-input bg-card py-2 pr-12 pl-11 text-card-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
             />
             {text !== "" && (
               <button
@@ -196,7 +192,9 @@ export function CatalogPage() {
           )}
         </>
       ) : (
-        <Skeleton />
+        <Skeleton loading>
+          <CatalogSkeleton />
+        </Skeleton>
       )}
     </div>
   );

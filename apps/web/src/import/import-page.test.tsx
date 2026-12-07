@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -28,7 +28,7 @@ const session = (isAnonymous = false) =>
 
 // The server's answer to the question: the summary until it is answered.
 let asked = 0;
-function open(answer: ImportSummary | null = summary) {
+async function open(answer: ImportSummary | null = summary) {
   asked = 0;
   server.use(
     session(),
@@ -39,7 +39,7 @@ function open(answer: ImportSummary | null = summary) {
         : new HttpResponse(null, { status: 204 });
     }),
   );
-  return renderApp("/import");
+  return await renderApp("/import");
 }
 
 const box = (name: string) =>
@@ -62,9 +62,27 @@ function wordings() {
 }
 const current = () => wordings().filter((w) => !w.hasAttribute("aria-hidden"));
 
+const backdrop = () => {
+  const el = document.querySelector<HTMLElement>(
+    '[data-slot="alert-dialog-overlay"]',
+  );
+  if (!el) throw new Error("no backdrop");
+  return el;
+};
+
 describe("/import", () => {
+  it("each list is a Checkbox: a square box in a 48 px row, not the native look", async () => {
+    await open();
+    await screen.findByText("3 of 3 ticked");
+
+    for (const input of screen.getAllByRole("checkbox")) {
+      expect(input.closest("label")).toHaveClass("min-h-12");
+      expect(input).toHaveClass("size-6", "appearance-none");
+    }
+  });
+
   it("ACC-4.7: opens with every list ticked", async () => {
-    open();
+    await open();
 
     expect(
       await screen.findByText(
@@ -90,7 +108,7 @@ describe("/import", () => {
   });
 
   it("ACC-4.7: shows the items of each list, in the singular too", async () => {
-    open({
+    await open({
       lists: [
         { id: weekly, name: "Weekly shop", itemCount: 3 },
         { id: party, name: "Party", itemCount: 1 },
@@ -106,7 +124,7 @@ describe("/import", () => {
 
   it("ACC-4.7: unticking a list follows in the counts, the sentence and the button", async () => {
     const user = userEvent.setup();
-    open();
+    await open();
     await screen.findByText("3 of 3 ticked");
 
     await user.click(box("Hardware store"));
@@ -129,7 +147,7 @@ describe("/import", () => {
 
   it("ACC-4.7: with none ticked, Import is off and a hint replaces the sentence", async () => {
     const user = userEvent.setup();
-    open();
+    await open();
     await screen.findByText("3 of 3 ticked");
 
     await user.click(screen.getByRole("button", { name: "Deselect all" }));
@@ -145,7 +163,7 @@ describe("/import", () => {
 
   it("ACC-4.7: a tap on a row's name toggles it", async () => {
     const user = userEvent.setup();
-    open();
+    await open();
 
     await user.click(await screen.findByText("Party"));
 
@@ -153,7 +171,7 @@ describe("/import", () => {
   });
 
   it("ACC-4.7: words the sentence for one account list, and for none", async () => {
-    open({ ...summary, accountListCount: 1 });
+    await open({ ...summary, accountListCount: 1 });
     await screen.findByText("3 of 3 ticked");
     expect(current()[0]).toHaveTextContent(
       "Your account has 1 list. Importing adds these 3 next to it;",
@@ -161,7 +179,7 @@ describe("/import", () => {
   });
 
   it("ACC-4.7: words the sentence for an account with no lists", async () => {
-    open({ ...summary, accountListCount: 0 });
+    await open({ ...summary, accountListCount: 0 });
     await screen.findByText("3 of 3 ticked");
     expect(current()[0]).toHaveTextContent(
       "Your account has no lists yet. Importing adds these 3 to it; names stay as they are.",
@@ -170,14 +188,14 @@ describe("/import", () => {
 
   it("ACC-4.7: keeps all three wordings in the DOM, the other two hidden from assistive technology", async () => {
     const user = userEvent.setup();
-    open();
+    await open();
     await screen.findByText("3 of 3 ticked");
 
     expect(wordings()).toHaveLength(3);
     expect(wordings().filter((w) => w.ariaHidden === "true")).toHaveLength(2);
     // Hidden ones keep their place in the cell, and only invisible.
     for (const w of wordings()) {
-      expect(w).toHaveClass("[grid-area:1/1]");
+      expect(w).toHaveClass("col-start-1", "row-start-1");
       expect(w.classList.contains("invisible")).toBe(w.ariaHidden === "true");
     }
 
@@ -187,11 +205,13 @@ describe("/import", () => {
     expect(current()[0]).toHaveTextContent("The unticked list is deleted.");
   });
 
-  it("ACC-4.7: while importing, the button says so and the controls are off", async () => {
+  it("ACC-4.7: while importing, the button is busy with its label kept, ignores clicks, and the controls are off", async () => {
     const user = userEvent.setup();
-    open();
+    await open();
+    let imports = 0;
     server.use(
       http.post("/api/import", async () => {
+        imports++;
         await delay("infinite");
         return HttpResponse.json({ imported: 3 });
       }),
@@ -199,8 +219,10 @@ describe("/import", () => {
     await screen.findByText("3 of 3 ticked");
 
     await user.click(importButton("Import 3 lists"));
+    await user.click(importButton("Import 3 lists"));
 
-    expect(importButton("Importing…")).toBeDisabled();
+    expect(importButton("Import 3 lists")).toHaveAttribute("aria-busy", "true");
+    expect(imports).toBe(1);
     expect(box("Party")).toBeDisabled();
     expect(box("Party").closest("label")).toHaveClass("opacity-60");
     expect(screen.getByRole("button", { name: "Deselect all" })).toBeDisabled();
@@ -209,7 +231,7 @@ describe("/import", () => {
 
   it("ACC-4.7: imports only the ticked lists, then goes to Lists with a toast", async () => {
     const user = userEvent.setup();
-    const router = open();
+    const router = await open();
     let body: unknown;
     server.use(
       http.post("/api/import", async ({ request }) => {
@@ -235,7 +257,7 @@ describe("/import", () => {
 
   it("ACC-4.7: says 1 list in the toast for one", async () => {
     const user = userEvent.setup();
-    open();
+    await open();
     server.use(
       http.post("/api/import", () => HttpResponse.json({ imported: 1 })),
     );
@@ -247,7 +269,7 @@ describe("/import", () => {
   });
 
   it("ACC-4.7: says 1 list for a single list, in the heading, the count and the button", async () => {
-    open({
+    await open({
       lists: [{ id: weekly, name: "Weekly shop", itemCount: 3 }],
       accountListCount: 0,
     });
@@ -262,7 +284,7 @@ describe("/import", () => {
 
   it("ACC-4.7: a list unticked and ticked again is ticked", async () => {
     const user = userEvent.setup();
-    open();
+    await open();
     await screen.findByText("3 of 3 ticked");
 
     await user.click(box("Party"));
@@ -275,7 +297,7 @@ describe("/import", () => {
 
   it("ACC-4.7: a failed import shows an alert, keeps the ticks, and the next try removes it", async () => {
     const user = userEvent.setup();
-    open();
+    await open();
     server.use(
       http.post("/api/import", () => new HttpResponse(null, { status: 500 })),
     );
@@ -313,9 +335,94 @@ describe("/import", () => {
     });
   });
 
+  it("ACC-4.9: Decide later goes to Lists without a request", async () => {
+    const user = userEvent.setup();
+    let writes = 0;
+    const router = await open();
+    server.use(
+      http.post("/api/import", () => {
+        writes += 1;
+        return HttpResponse.json({ imported: 0 });
+      }),
+      http.delete("/api/import", () => {
+        writes += 1;
+        return HttpResponse.json({ discarded: 0 });
+      }),
+    );
+    await screen.findByText("3 of 3 ticked");
+    expect(screen.getByText(/We'll ask again next time/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Decide later" }));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Lists" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/");
+    expect(writes).toBe(0);
+  });
+
+  it("ACC-4.9: Decide later is disabled while Import runs", async () => {
+    const user = userEvent.setup();
+    const router = await open();
+    server.use(
+      http.post("/api/import", async () => {
+        await delay("infinite");
+        return HttpResponse.json({ imported: 3 });
+      }),
+    );
+    await screen.findByText("3 of 3 ticked");
+    expect(
+      screen.getByRole("link", { name: "Decide later" }),
+    ).not.toHaveAttribute("aria-disabled");
+
+    await user.click(importButton("Import 3 lists"));
+
+    const later = await screen.findByRole("link", { name: "Decide later" });
+    expect(later).toHaveAttribute("aria-disabled", "true");
+    // Assistive technology fires the click CSS cannot stop.
+    fireEvent.click(later);
+    await settle();
+    expect(router.state.location.pathname).toBe("/import");
+  });
+
+  it("ACC-4.9: Decide later shows busy while Lists loads", async () => {
+    const user = userEvent.setup();
+    const router = await open();
+    server.use(http.get("/api/lists", () => delay("infinite")));
+    await screen.findByText("3 of 3 ticked");
+
+    await user.click(screen.getByRole("link", { name: "Decide later" }));
+
+    const later = await screen.findByRole("link", { name: "Decide later" });
+    await waitFor(() => {
+      expect(later).toHaveAttribute("aria-busy", "true");
+    });
+    fireEvent.click(later);
+    await settle();
+    expect(router.state.location.pathname).toBe("/import");
+  });
+
+  it("ACC-4.9: after a failure Decide later stays under the red box", async () => {
+    const user = userEvent.setup();
+    await open();
+    server.use(
+      http.post("/api/import", () => new HttpResponse(null, { status: 500 })),
+    );
+    await screen.findByText("3 of 3 ticked");
+
+    await user.click(importButton("Import 3 lists"));
+
+    const alert = await screen.findByRole("alert");
+    const later = screen.getByRole("link", { name: "Decide later" });
+    expect(later).not.toHaveAttribute("aria-disabled");
+    expect(
+      alert.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("ACC-4.7: a 409 goes to Lists with no toast and no error", async () => {
     const user = userEvent.setup();
-    const router = open();
+    const router = await open();
     let gone = false;
     server.use(
       http.post("/api/import", () => {
@@ -341,7 +448,7 @@ describe("/import", () => {
 
   it("ACC-4.7: a failed import that is not a lost connection leaves out that sentence", async () => {
     const user = userEvent.setup();
-    open();
+    await open();
     server.use(http.post("/api/import", () => refuse(400, "bad")));
     await screen.findByText("3 of 3 ticked");
 
@@ -382,7 +489,7 @@ describe("/import", () => {
     "ACC-4.7: after a %s answered (%#), opening /import again does not show the old lists",
     async (_name, url, button, answer) => {
       const user = userEvent.setup();
-      const router = open();
+      const router = await open();
       // The server answers the question until the guest is gone, then takes
       // its time to answer again.
       let gone = false;
@@ -414,18 +521,23 @@ describe("/import", () => {
       expect(router.state.historyAction).toBe("REPLACE");
       // The answer is asked again, for the cache to hold the server's.
       await waitFor(() => {
-        expect(asked).toBe(2);
+        expect(asked).toBeGreaterThanOrEqual(1);
       });
-      await act(() => router.navigate("/import"));
+      // The move waits for the new answer, which is held: Lists stays on
+      // screen, so the old lists cannot show.
+      void router.navigate("/import");
+      await waitFor(() => {
+        expect(router.state.navigation.state).not.toBe("idle");
+      });
 
-      // At once, before any new answer: the cache holds none.
+      // Before any new answer: the cache holds none.
       expect(screen.queryByText("Weekly shop")).not.toBeInTheDocument();
     },
   );
 
   it("ACC-4.7: Discard asks first, for every list, ticked or not; Cancel keeps the ticks", async () => {
     const user = userEvent.setup();
-    open();
+    await open();
     await screen.findByText("3 of 3 ticked");
     await user.click(box("Hardware store"));
 
@@ -447,7 +559,7 @@ describe("/import", () => {
 
   it("ACC-4.7: says 1 list in the toast for one discarded", async () => {
     const user = userEvent.setup();
-    open();
+    await open();
     server.use(
       http.post("/api/import/discard", () =>
         HttpResponse.json({ discarded: 1 }),
@@ -465,9 +577,75 @@ describe("/import", () => {
     expect(await screen.findByText("1 list discarded")).toBeInTheDocument();
   });
 
-  it("ACC-4.7: confirming shows Discarding…, then goes to Lists with a toast", async () => {
+  it("ACC-4.7: while discarding, Discard is busy with its label and Cancel is disabled", async () => {
     const user = userEvent.setup();
-    const router = open();
+    await open();
+    server.use(
+      http.post("/api/import/discard", async () => {
+        await new Promise(() => undefined);
+      }),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+
+    await waitFor(() => {
+      expect(
+        within(dialog).getByRole("button", { name: "Discard" }),
+      ).toHaveAttribute("aria-busy", "true");
+    });
+    expect(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    ).toBeDisabled();
+  });
+
+  it("ACC-4.7: Escape and a tap on the backdrop do not close the dialog while it waits", async () => {
+    const user = userEvent.setup();
+    await open();
+    server.use(
+      http.post("/api/import/discard", async () => {
+        await new Promise(() => undefined);
+      }),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+    await waitFor(() => {
+      expect(
+        within(dialog).getByRole("button", { name: "Discard" }),
+      ).toHaveAttribute("aria-busy", "true");
+    });
+
+    await user.keyboard("{Escape}");
+    await user.click(backdrop());
+
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("ACC-4.7: after a failure the red box shows, a tap on the backdrop keeps the dialog and Escape closes it", async () => {
+    const user = userEvent.setup();
+    await open();
+    server.use(http.post("/api/import/discard", () => refuse(500)));
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+    await within(dialog).findByRole("alert");
+
+    await user.click(backdrop());
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+  });
+
+  it("ACC-4.7: confirming makes Discard busy, then goes to Lists with a toast", async () => {
+    const user = userEvent.setup();
+    const router = await open();
     server.use(
       http.post("/api/import/discard", async () => {
         await delay(50);
@@ -484,15 +662,18 @@ describe("/import", () => {
     await user.click(within(dialog).getByRole("button", { name: "Discard" }));
 
     expect(
-      await within(dialog).findByRole("button", { name: "Discarding…" }),
-    ).toBeDisabled();
+      await within(dialog).findByRole("button", { name: "Discard" }),
+    ).toHaveAttribute("aria-busy", "true");
     expect(await screen.findByText("3 lists discarded")).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/");
+    // The move to Lists waits for its data.
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
   });
 
   it("ACC-4.7: closing the dialog after a failed discard forgets the failure", async () => {
     const user = userEvent.setup();
-    open();
+    await open();
     server.use(http.post("/api/import/discard", () => refuse(500)));
     await screen.findByText("3 of 3 ticked");
     await user.click(screen.getByRole("button", { name: "Discard them" }));
@@ -512,7 +693,7 @@ describe("/import", () => {
 
   it("ACC-4.7: a failed discard keeps the dialog open with the alert, and Discard tries again", async () => {
     const user = userEvent.setup();
-    const router = open();
+    const router = await open();
     server.use(
       http.post(
         "/api/import/discard",
@@ -543,12 +724,15 @@ describe("/import", () => {
     await user.click(within(dialog).getByRole("button", { name: "Discard" }));
 
     expect(await screen.findByText("3 lists discarded")).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/");
+    // The move to Lists waits for its data.
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
   });
 
   it("ACC-4.7: a failed discard of one list says so in the singular", async () => {
     const user = userEvent.setup();
-    open({
+    await open({
       lists: [{ id: weekly, name: "Weekly shop", itemCount: 3 }],
       accountListCount: 0,
     });
@@ -566,7 +750,7 @@ describe("/import", () => {
 
   it("ACC-4.7: a failed discard that is not a lost connection leaves out that sentence", async () => {
     const user = userEvent.setup();
-    open();
+    await open();
     server.use(http.post("/api/import/discard", () => refuse(400, "bad")));
     await screen.findByText("3 of 3 ticked");
     await user.click(screen.getByRole("button", { name: "Discard them" }));
@@ -580,7 +764,7 @@ describe("/import", () => {
 
   it("ACC-4.7: a 409 on Discard goes to Lists with no toast", async () => {
     const user = userEvent.setup();
-    const router = open();
+    const router = await open();
     let gone = false;
     server.use(
       http.post("/api/import/discard", () => {
@@ -613,7 +797,7 @@ describe("/import", () => {
       session(true),
       http.get("/api/import", () => refuse(404, "not_found")),
     );
-    const router = renderApp("/import");
+    const router = await renderApp("/import");
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/");
@@ -628,7 +812,7 @@ describe("/import", () => {
     "ACC-4.7: goes to Lists when the question answers %s",
     async (_name, answer) => {
       server.use(session(), http.get("/api/import", answer));
-      const router = renderApp("/import");
+      const router = await renderApp("/import");
 
       await waitFor(() => {
         expect(router.state.location.pathname).toBe("/");

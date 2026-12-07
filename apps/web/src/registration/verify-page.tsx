@@ -4,9 +4,12 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import brokenLink from "@/brand/broken-link.svg";
 import hourglass from "@/brand/hourglass.svg";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { Card } from "@/components/ui/card.tsx";
+import { CardFooterLine } from "@/components/ui/text-action.tsx";
+import { cn } from "@/lib/utils.ts";
+import { useDelayedShow } from "@/components/ui/skeleton.tsx";
 import { getWorkspace, verifyEmail } from "../api/auth.ts";
 import { toastManager } from "../shell/toasts.tsx";
-import { Card } from "./form.tsx";
 import { forgetRegisteredAddress } from "./registered-address.ts";
 
 // /verify?token=…: the token leaves the address before the call (NFR-4.8),
@@ -24,6 +27,8 @@ export function VerifyPage() {
   );
   const started = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  // A confirmation that comes within 300 ms shows no wait at all (NFR-3.4).
+  const waiting = useDelayedShow(status === "pending");
 
   // The effect and "Try again" both run this, with the token kept in memory.
   const verify = useCallback(
@@ -40,6 +45,7 @@ export function VerifyPage() {
       // account that has one now is the one holding them.
       const kept = await getWorkspace().then(
         (workspace) => workspace.hasWorkspace,
+        // Stryker disable next-line ArrowFunction: only whether the lists were kept is read, and false and undefined both say no
         () => false,
       );
       toastManager.add({
@@ -79,23 +85,25 @@ export function VerifyPage() {
 
   if (status === "refused") {
     return (
-      <Card>
-        <img src={brokenLink} alt="" className="mx-auto w-52 max-w-full" />
-        <h2 className="text-center text-lg font-bold">Link not valid</h2>
-        <p className="text-center">
-          This link no longer works. It may have expired, or you may have used
-          it already.
-        </p>
-        <Link to="/register/resend" className={buttonVariants()}>
-          Send a new link
-        </Link>
-        <p className="text-center text-sm">
-          Already confirmed your address?{" "}
-          <Link to="/login" className="font-semibold text-link underline">
-            Log in
+      <>
+        <Card picture={{ src: brokenLink, alt: "" }}>
+          <h2 className="text-center text-lg font-bold">Link not valid</h2>
+          <p className="text-center">
+            This link no longer works. It may have expired, or you may have used
+            it already.
+          </p>
+          <Link
+            to="/register/resend"
+            // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+            className={cn(buttonVariants(), "mt-3")}
+          >
+            Send a new link
           </Link>
-        </p>
-      </Card>
+        </Card>
+        <CardFooterLine question="Already confirmed your address?" to="/login">
+          Log in
+        </CardFooterLine>
+      </>
     );
   }
   if (
@@ -104,19 +112,19 @@ export function VerifyPage() {
     token !== null
   ) {
     return (
-      <Card>
-        <img
-          src={hourglass}
-          alt=""
-          className="mx-auto my-4 h-36 w-auto max-w-full"
-        />
+      <Card picture={{ src: hourglass, alt: "" }}>
         <div role="alert" className="text-center">
-          <h2 ref={heading} tabIndex={-1} className="text-lg font-bold">
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            className="text-lg font-bold outline-none"
+          >
             Your address isn't confirmed yet.
           </h2>
           <p>We couldn't reach Szop. Check your connection and try again.</p>
         </div>
         <Button
+          className="mt-3"
           onClick={() => {
             void verify(token);
           }}
@@ -129,13 +137,9 @@ export function VerifyPage() {
       </Card>
     );
   }
+  if (!waiting) return null;
   return (
-    <Card>
-      <img
-        src={hourglass}
-        alt=""
-        className="mx-auto my-4 h-36 w-auto max-w-full"
-      />
+    <Card picture={{ src: hourglass, alt: "" }}>
       <p role="status" className="text-center">
         Confirming your address…
       </p>

@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { signOut } from "../api/auth.ts";
 import { showError } from "./toasts.tsx";
@@ -17,8 +18,10 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
   const [leaving, setLeaving] = useState(false);
   // Nothing while the session loads: an account holder never sees the guest box.
   if (loading) return null;
-  // Reset, then Lists: the next request finds no session and signs in a new
-  // guest (ADR 0081, decision 9). A failure changes nothing but the toast.
+  // The guest's session and no lists, then Lists: the next request finds no
+  // session and signs in a new guest (ADR 0081, decision 9). Nothing is reset,
+  // so Lists draws at once, with no skeleton (NFR-3.4). A failure changes
+  // nothing but the toast.
   const logOut = async () => {
     setLeaving(true);
     try {
@@ -28,8 +31,14 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
       setLeaving(false);
       return;
     }
-    void queryClient.resetQueries();
+    queryClient.setQueryData(["session"], null);
+    queryClient.setQueryData(["lists"], []);
     await navigate("/");
+    // The account's other answers are not in use any more.
+    queryClient.removeQueries({
+      predicate: ({ queryKey: [first, second] }) =>
+        first === "import" || (first === "lists" && second !== undefined),
+    });
     onNavigate?.();
     // The button is gone (on a wide screen it is the menu's own): keep the
     // focus in the page, not on the body.
@@ -40,16 +49,12 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
   };
   if (user) {
     return (
-      <div className="flex flex-col gap-1.5 rounded-surface bg-muted p-2.5">
+      <div className="flex flex-col gap-1.5 rounded-surface bg-muted p-3">
         <span className="text-sm font-bold break-words">{user.name}</span>
-        <span className="text-xs wrap-anywhere text-muted-foreground">
+        <span className="text-sm wrap-anywhere text-muted-foreground">
           {user.email}
         </span>
-        <Button
-          variant="outline"
-          disabled={leaving}
-          onClick={() => void logOut()}
-        >
+        <Button variant="outline" busy={leaving} onClick={() => void logOut()}>
           Log out
         </Button>
       </div>
@@ -58,8 +63,8 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
   // On its own page an entry looks like the menu's current page, not a button.
   const current = (to: string) => (pathname === to ? "page" : undefined);
   return (
-    <div className="flex flex-col gap-1.5 rounded-surface bg-muted p-2.5">
-      <span className="text-xs">Keep your lists on every device.</span>
+    <div className="flex flex-col gap-1.5 rounded-surface bg-muted p-3">
+      <span className="text-sm">Keep your lists on every device.</span>
       <Link
         to="/login"
         onClick={onNavigate}
@@ -71,21 +76,16 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
       >
         Log in
       </Link>
-      <p className="mt-2 flex flex-wrap items-center justify-center gap-1 text-center text-[13px]">
+      <p className="mt-2 flex flex-wrap items-center justify-center gap-1 text-center text-sm">
         No account?
-        <Link
+        <TextAction
           to="/register"
           onClick={onNavigate}
           aria-current={current("/register")}
-          className={cn(
-            // Stryker disable next-line StringLiteral: jsdom applies no CSS
-            "inline-flex min-h-12 items-center text-sm font-semibold underline",
-            // Stryker disable next-line StringLiteral: jsdom applies no CSS; aria-current carries the behaviour
-            current("/register") ? "text-accent-foreground" : "text-link",
-          )}
+          className="text-sm"
         >
           Create account
-        </Link>
+        </TextAction>
       </p>
     </div>
   );

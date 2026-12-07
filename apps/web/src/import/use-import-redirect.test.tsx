@@ -6,7 +6,7 @@ import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
 import type { ImportSummary } from "@szop/shared";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 import { server } from "../test/server.ts";
 
 const summary = {
@@ -52,8 +52,10 @@ function setup(
         : new HttpResponse(null, { status: 204 });
     }),
   );
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
   const queryClient = new QueryClient();
+  const router = createMemoryRouter(createRoutes(queryClient), {
+    initialEntries: [path],
+  });
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
@@ -172,6 +174,18 @@ describe("the shell's import question", () => {
   it("ACC-4.8: a stale answer is not asked again when the window gets focus or the connection returns", async () => {
     const { queryClient } = setup();
     await screen.findByRole("heading", { name: "Lists in this browser" });
+    // The heading draws before the page's own observer subscribes (an
+    // effect). Invalidating in that gap would make its mount refetch, which
+    // is not what this test checks: wait for both observers (the shell's and
+    // the page's) first.
+    await waitFor(() => {
+      expect(
+        queryClient
+          .getQueryCache()
+          .find({ queryKey: ["import"] })
+          ?.getObserversCount(),
+      ).toBe(2);
+    });
     await queryClient.invalidateQueries({
       queryKey: ["import"],
       refetchType: "none",

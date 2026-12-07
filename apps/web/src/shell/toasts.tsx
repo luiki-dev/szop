@@ -1,15 +1,24 @@
 import { Toast } from "@base-ui/react/toast";
-import { TriangleAlert } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
+import { TextAction } from "@/components/ui/text-action.tsx";
 
 // The one toast manager: hooks that are not components add toasts through it.
 export const toastManager = Toast.createToastManager();
+
+// How long a toast stays (ADR 0086), unless it is closed first; the provider
+// applies it to every toast added without a timeout of its own.
+export const toastTimeout = 10000;
 
 const notSaved = "Check your connection and try again.";
 
 // A failure: the destructive color and a warning icon, announced at once
 // (APP-3.4). Base UI reads a high-priority toast out in a role="alert" copy.
 export function showError(description: string): void {
-  toastManager.add({ type: "error", priority: "high", description });
+  toastManager.add({
+    type: "error",
+    priority: "high",
+    description,
+  });
 }
 
 // A neutral message: the inverted colors, announced politely.
@@ -35,32 +44,48 @@ function ToastList() {
       <Toast.Root
         key={toast.id}
         toast={toast}
-        className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm shadow-lg ${
+        className={`flex items-center justify-between gap-3 rounded-control px-4 py-1 text-sm shadow-lg ${
           toast.type === "error"
             ? "bg-destructive text-destructive-foreground"
-            : "justify-between bg-foreground text-background"
+            : "bg-foreground text-background"
         }`}
       >
         {toast.type === "error" && (
           <TriangleAlert aria-hidden="true" className="size-5.5 shrink-0" />
         )}
-        <Toast.Description />
-        {toast.actionProps && (
-          <Toast.Action className="min-h-11 rounded-control px-3 font-semibold underline outline-none focus-visible:ring-3 focus-visible:ring-ring" />
-        )}
+        <Toast.Description className="min-w-0 flex-1 py-2" />
+        <div className="flex shrink-0 items-center">
+          {toast.actionProps && (
+            // The toast is inverted, so the action keeps the toast's own color.
+            <Toast.Action
+              render={<TextAction className="px-3 text-inherit" />}
+            />
+          )}
+          <Toast.Close
+            aria-label="Close"
+            // Base UI hides Close until the stack expands; with one toast it is the only way out.
+            aria-hidden={false}
+            className="flex size-12 cursor-pointer items-center justify-center rounded-control outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          >
+            <X aria-hidden="true" className="size-5" />
+          </Toast.Close>
+        </div>
       </Toast.Root>
     ));
 }
 
 // One toast at a time: a new one replaces the shown one. The viewport is a
-// polite live region above the add bar and the haul, centered on the haul at
-// 75% of its width on a phone and 60% from lg (#414); the list page sets
-// --toast-offset, --haul-center and --haul-width. Else the content column is
-// the anchor (#465): the window, less the 16rem sidebar from lg, up to 720px.
+// polite live region above the add bar and the haul, centered on the content
+// column (--column-center, --column-width) at 75% of its width on a phone and
+// 60% from lg (#414, #465); the list page sets --toast-offset.
 export function Toasts() {
   return (
-    <Toast.Provider toastManager={toastManager} limit={1}>
-      <Toast.Viewport className="fixed bottom-[calc(var(--toast-offset,5.25rem)+0.75rem)] left-[var(--haul-center,50%)] z-50 w-[calc(var(--haul-width,min(100%,720px))*0.75)] -translate-x-1/2 lg:left-[var(--haul-center,calc(50%+8rem))] lg:w-[calc(var(--haul-width,min(100%-16rem,720px))*0.6)]">
+    <Toast.Provider
+      toastManager={toastManager}
+      limit={1}
+      timeout={toastTimeout}
+    >
+      <Toast.Viewport className="fixed toast-viewport left-(--column-center) z-toast -translate-x-1/2">
         <ToastList />
       </Toast.Viewport>
     </Toast.Provider>

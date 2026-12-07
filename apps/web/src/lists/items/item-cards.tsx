@@ -2,20 +2,6 @@ import type { CatalogUnit, ItemCard, ListItem } from "@szop/shared";
 import { ItemCheckbox } from "./item-checkbox.tsx";
 import { ItemRow } from "./item-row.tsx";
 
-export function ItemCardsSkeleton() {
-  return (
-    <div aria-busy="true" className="mt-4 flex flex-col gap-3">
-      {[0, 1, 2].map((card) => (
-        <div
-          key={card}
-          data-testid="skeleton-card"
-          className="h-28 rounded-surface bg-card motion-safe:animate-pulse"
-        />
-      ))}
-    </div>
-  );
-}
-
 // One card per category with unchecked items (ORD-2), or the one card of a
 // list that is not sorted (ORD-5.5). The card's header names the category and
 // counts what is left.
@@ -56,6 +42,7 @@ export function ItemCards({
                 key={item.id}
                 item={item}
                 unitName={
+                  // Stryker disable next-line ConditionalExpression: no unit has a null ID, so the lookup alone gives null
                   item.unitId === null
                     ? null
                     : (unitNames.get(item.unitId) ?? null)

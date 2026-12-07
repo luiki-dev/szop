@@ -26,7 +26,10 @@ import { DeleteListsDialog } from "./delete-lists-dialog.tsx";
 import { AddBar } from "./items/add-bar.tsx";
 import { Haul } from "./items/haul.tsx";
 import { EditItem } from "./items/edit-item.tsx";
-import { ItemCards, ItemCardsSkeleton } from "./items/item-cards.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { LoadError } from "@/components/ui/load-error.tsx";
+import { ItemCards } from "./items/item-cards.tsx";
+import { ItemCardsSkeleton } from "./items/item-cards-skeleton.tsx";
 import { UndoRemove } from "./items/undo-remove.tsx";
 import { EmptyList, ListHeader, TitleField } from "./list-screen.tsx";
 import { useKeyboardOpen } from "./items/use-keyboard-open.ts";
@@ -35,28 +38,26 @@ import { useList, useRenameList } from "./use-lists.ts";
 
 // /lists/:id: the list's screen. The shell leaves its header and the tab's
 // title to this page.
-// The bottom block's (add bar and haul) height, center and width go to the
-// toast region, so toasts sit just above it, centered on the haul (#414).
-const toastVars = ["--toast-offset", "--haul-center", "--haul-width"];
+// The bottom block's (add bar and haul) height goes to the toast region, so
+// toasts sit just above it (#414).
 
 function useToastOffset() {
-  return useCallback((block: HTMLElement | null) => {
-    if (!block || typeof ResizeObserver === "undefined") return;
-    const root = document.documentElement.style;
-    const observer = new ResizeObserver(() => {
-      const { left, width } = block.getBoundingClientRect();
-      root.setProperty("--toast-offset", `${String(block.offsetHeight)}px`);
-      root.setProperty("--haul-center", `${String(left + width / 2)}px`);
-      root.setProperty("--haul-width", `${String(width)}px`);
-    });
-    observer.observe(block);
-    // The block keeps its size while a wider window moves it sideways.
-    observer.observe(document.documentElement);
-    return () => {
-      observer.disconnect();
-      for (const name of toastVars) root.removeProperty(name);
-    };
-  }, []);
+  return useCallback(
+    (block: HTMLElement | null) => {
+      if (!block || typeof ResizeObserver === "undefined") return;
+      const root = document.documentElement.style;
+      const observer = new ResizeObserver(() => {
+        root.setProperty("--toast-offset", `${String(block.offsetHeight)}px`);
+      });
+      observer.observe(block);
+      return () => {
+        observer.disconnect();
+        root.removeProperty("--toast-offset");
+      };
+    },
+    // Stryker disable next-line ArrayDeclaration: the callback uses nothing from the render, so a constant item gives the same stable callback
+    [],
+  );
 }
 
 export function ListPage() {
@@ -115,7 +116,9 @@ export function ListPage() {
       <>
         <h1 className="sr-only">List</h1>
         <ListHeader field={null} />
-        <NotFound message="This list doesn't exist or was deleted." />
+        <div className="mt-4">
+          <NotFound message="This list doesn't exist or was deleted." />
+        </div>
       </>
     );
   }
@@ -124,22 +127,18 @@ export function ListPage() {
     return (
       <>
         <ListHeader field={null} />
-        <section className="mt-4 rounded-surface bg-card p-4 text-card-foreground">
-          <h1 className="text-lg font-bold">The list could not be loaded.</h1>
-          <p className="mt-1 text-muted-foreground">
-            {(query.error ?? catalog.error)?.message}
-          </p>
-          <Button
-            variant="outline"
-            className="mt-4"
-            onClick={() => {
+        <div className="mt-4">
+          <LoadError
+            title="The list could not be loaded."
+            // Stryker disable next-line OptionalChaining: one of the two errors is set whenever this card shows
+            // Stryker disable next-line StringLiteral: one of the two errors is set whenever this card shows
+            message={(query.error ?? catalog.error)?.message ?? ""}
+            onRetry={() => {
               void query.refetch();
               void catalog.refetch();
             }}
-          >
-            Try again
-          </Button>
-        </section>
+          />
+        </div>
       </>
     );
   }
@@ -159,7 +158,8 @@ export function ListPage() {
           orderCategories(catalog.data.categories),
           query.data.sortByCategory,
         )
-      : [];
+      : // Stryker disable next-line ArrayDeclaration: the cards are drawn only once both answers are in
+        [];
 
   return (
     <>
@@ -215,6 +215,7 @@ export function ListPage() {
               }}
             >
               <DropdownMenuCheckboxItem
+                // Stryker disable next-line BooleanLiteral: the screen is drawn only once the list is in, so the default is never read
                 checked={query.data?.sortByCategory ?? true}
                 onCheckedChange={(checked) => {
                   sort.mutate(checked);
@@ -228,6 +229,9 @@ export function ListPage() {
                 <DropdownMenuRadioGroup
                   value={checkboxSide}
                   onValueChange={(side: unknown) => {
+                    // Stryker disable next-line ConditionalExpression: the group offers only these two values; the check narrows the type
+                    // Stryker disable next-line EqualityOperator: the group offers only these two values; the check narrows the type
+                    // Stryker disable next-line StringLiteral: the group offers only these two values; the check narrows the type
                     if (side === "left" || side === "right")
                       storeCheckboxSide(side);
                   }}
@@ -252,6 +256,7 @@ export function ListPage() {
                 Rename
               </DropdownMenuItem>
               <DropdownMenuItem
+                className="text-destructive data-highlighted:text-destructive"
                 onClick={() => {
                   askDelete.current = true;
                 }}
@@ -264,7 +269,9 @@ export function ListPage() {
         }
       />
       {!query.data || !catalog.data ? (
-        <ItemCardsSkeleton />
+        <Skeleton loading>
+          <ItemCardsSkeleton />
+        </Skeleton>
       ) : query.data.items.length === 0 ? (
         <EmptyList />
       ) : (
@@ -290,7 +297,7 @@ export function ListPage() {
           unfolds the haul after the click, so the click lands here too. */}
       <div
         aria-hidden="true"
-        className={`fixed inset-0 z-5 bg-black/40 motion-safe:transition-opacity motion-safe:duration-150 ${
+        className={`fixed inset-0 z-page bg-backdrop motion-safe:transition-opacity motion-safe:duration-150 ${
           // Stryker disable next-line StringLiteral: the shown state has no class, so any other string only adds a name that jsdom applies no CSS to; the hidden one is tested
           barFocused && keyboardOpen ? "" : "pointer-events-none opacity-0"
         }`}
@@ -299,7 +306,7 @@ export function ListPage() {
       <div
         ref={bottomBlock}
         data-bottom-block
-        className="sticky bottom-0 z-10 -mx-4 mt-auto -mb-6 md:-mx-6"
+        className="sticky bottom-0 z-raised -mx-4 mt-auto -mb-6 md:-mx-6"
       >
         <AddBar listId={id} listName={name} onFocusChange={setBarFocused} />
         {query.data && catalog.data && (
@@ -320,9 +327,11 @@ export function ListPage() {
           ringOnClose={editing.keyboard}
           open
           onOpenChange={(open) => {
+            // Stryker disable next-line ConditionalExpression: the sheet only ever asks to close, so `true` behaves as `!open`
             if (!open) setEditing(null);
           }}
           onRemoved={(item) => {
+            // Stryker disable next-line ArithmeticOperator: the count only has to differ from the last, and counting down does
             setRemoved((last) => ({ item, n: (last?.n ?? 0) + 1 }));
           }}
           units={catalog.data.units}
@@ -342,6 +351,7 @@ export function ListPage() {
         }}
         onDeleted={() => {
           deleted.current = true;
+          // Stryker disable next-line BooleanLiteral: the lists page reads only whether the `deleted` key is there
           void navigate("/", { replace: true, state: { deleted: true } });
         }}
       />

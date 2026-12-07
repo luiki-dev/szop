@@ -11,7 +11,7 @@ import { http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 import { desktopQuery } from "../shell/use-media-query.ts";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { threeLists } from "../test/lists.ts";
@@ -51,11 +51,11 @@ function setup(cachedLists: typeof threeLists = []) {
       }),
     ),
   );
-  const router = createMemoryRouter(routes, {
+  const queryClient = new QueryClient();
+  const router = createMemoryRouter(createRoutes(queryClient), {
     initialEntries: ["/", "/lists/new"],
     initialIndex: 1,
   });
-  const queryClient = new QueryClient();
   if (cachedLists.length > 0) queryClient.setQueryData(["lists"], cachedLists);
   render(
     <QueryClientProvider client={queryClient}>
@@ -162,8 +162,21 @@ describe("NewListPage", () => {
       await screen.findByText("Name can't contain control characters"),
     ).toBeVisible();
 
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+
     await user.clear(field());
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(field()).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("LST-1.5: a name of spaces shows no reason while it is typed", async () => {
+    const user = userEvent.setup();
+    const { field } = setup();
+
+    await user.type(field(), "   ");
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(field()).not.toHaveAttribute("aria-invalid");
   });
 
   it("NET-1.7: after a failed create the name stays and Create sends it again", async () => {
@@ -277,13 +290,17 @@ describe("NewListPage", () => {
     await user.click(screen.getByRole("button", { name: "Create" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Creating…" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Create" })).toHaveAttribute(
+        "aria-busy",
+        "true",
+      );
     });
+    await user.click(screen.getByRole("button", { name: "Create" }));
     expect(posts).toHaveLength(1);
     release();
   });
 
-  it("NET-1.8: while a list is created, Create reads Creating… and the screen cannot be left", async () => {
+  it("NET-1.8: while a list is created, Create is busy and the screen cannot be left", async () => {
     const user = userEvent.setup();
     let release = () => {};
     const gate = new Promise<void>((resolve) => {
@@ -307,7 +324,12 @@ describe("NewListPage", () => {
 
     await user.type(field(), "Weekly shop");
     await user.click(screen.getByRole("button", { name: "Create" }));
-    await screen.findByRole("button", { name: "Creating…" });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Create" })).toHaveAttribute(
+        "aria-busy",
+        "true",
+      );
+    });
 
     expect(screen.getByRole("link", { name: "Back to lists" })).toHaveAttribute(
       "aria-disabled",

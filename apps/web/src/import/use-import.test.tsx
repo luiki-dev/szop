@@ -3,6 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
+import { threeLists } from "../test/lists.ts";
 import { server } from "../test/server.ts";
 import { useDiscardGuestLists, useImportLists } from "./use-import.ts";
 
@@ -49,4 +50,52 @@ describe("the import and discard mutations", () => {
       expect(queryClient.getQueryData(["import"])).toBeNull();
     },
   );
+
+  it.each([
+    ["import", "/api/import", () => HttpResponse.json({ imported: 1 })],
+    ["discard", "/api/import/discard", conflict],
+  ])(
+    "NFR-3.4: after a %s the account's lists are in the cache before Lists draws",
+    async (name, path, reply) => {
+      server.use(
+        http.post(path, reply),
+        http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
+      );
+      const queryClient = new QueryClient();
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      );
+      const { result } = renderHook(
+        () => (name === "import" ? useImportLists() : useDiscardGuestLists()),
+        { wrapper },
+      );
+
+      result.current.mutate([] as never);
+
+      await waitFor(() => {
+        expect(queryClient.getQueryData(["lists"])).toEqual(threeLists);
+      });
+    },
+  );
+
+  it("NFR-3.4: when the lists cannot be read the cache keeps what it had", async () => {
+    server.use(
+      http.post("/api/import", () => HttpResponse.json({ imported: 1 })),
+      http.get("/api/lists", () => new HttpResponse(null, { status: 500 })),
+    );
+    const queryClient = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useImportLists(), { wrapper });
+
+    result.current.mutate([] as never);
+
+    await waitFor(() => {
+      expect(queryClient.getQueryData(["import"])).toBeNull();
+    });
+    expect(queryClient.getQueryData(["lists"])).toBeUndefined();
+  });
 });

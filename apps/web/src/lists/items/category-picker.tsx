@@ -1,11 +1,11 @@
-import { Drawer } from "@base-ui/react/drawer";
-import { ArrowLeft, ChevronDown, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Catalog, CatalogCategory } from "@szop/shared";
 import { Highlighted } from "../../catalog/catalog-tree.tsx";
 import { searchTree, type SearchNode } from "../../catalog/search.ts";
 import { buildCatalogTree, type CatalogNode } from "../../catalog/tree.ts";
 import { Button } from "@/components/ui/button.tsx";
+import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
 import { cn } from "@/lib/utils.ts";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
 
@@ -49,7 +49,9 @@ function Radio({
     >
       <span
         className={cn(
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           "min-w-0 flex-1 py-2 wrap-break-word",
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           checked && "font-bold text-primary",
         )}
       >
@@ -85,11 +87,16 @@ function RowItem({
   const { category } = row;
   const isOpen = open.has(category.id);
   const Chevron = isOpen ? ChevronDown : ChevronRight;
+  // Stryker disable next-line ConditionalExpression: the open set holds only categories that have subcategories (browse: ancestors; search: paths to matches; by hand: the chevron)
+  // Stryker disable next-line EqualityOperator: same: a category in the open set has subcategories
+  const showChildren = isOpen && row.children.length > 0;
   return (
     <li>
       <div
         className={cn(
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           "flex border-t border-border first:border-t-0",
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           depth > 0 && "bg-muted",
           indent[Math.min(depth, indent.length - 1)],
         )}
@@ -118,7 +125,7 @@ function RowItem({
           <Highlighted text={category.name} query={query} />
         </Radio>
       </div>
-      {isOpen && row.children.length > 0 && (
+      {showChildren && (
         <ul>
           {row.children.map((child) => (
             <RowItem
@@ -154,11 +161,12 @@ export function CategoryPicker({
 }) {
   const desktop = useMediaQuery(desktopQuery);
   const tree = useMemo(
+    // Stryker disable next-line ArrayDeclaration: the picker reads categories only, so any products give the same tree
     () => buildCatalogTree({ ...catalog, products: [] }),
     [catalog],
   );
   const [text, setText] = useState("");
-  const query = text.trim();
+  const query = text;
   const result = useMemo(() => searchTree(tree, query), [tree, query]);
   const rows = result ? result.nodes.map(fromSearch) : tree.map(fromNode);
 
@@ -188,15 +196,11 @@ export function CategoryPicker({
     else setBrowseOpen(flip);
   }
 
-  const title = desktop ? (
-    <h2 className="flex-1 text-lg font-bold">Category</h2>
-  ) : (
-    <Drawer.Title className="flex-1 text-lg font-bold">Category</Drawer.Title>
-  );
   const content = (
     <>
-      <div className="flex items-center gap-2">
-        {desktop && (
+      {/* On a phone the sheet draws the title and ✕. */}
+      {desktop && (
+        <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="icon"
@@ -205,19 +209,9 @@ export function CategoryPicker({
           >
             <ArrowLeft aria-hidden="true" />
           </Button>
-        )}
-        {title}
-        {!desktop && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Close"
-            onClick={onBack}
-          >
-            <X aria-hidden="true" />
-          </Button>
-        )}
-      </div>
+          <h2 className="flex-1 text-lg font-bold">Category</h2>
+        </div>
+      )}
       <input
         type="search"
         aria-label="Search categories"
@@ -236,7 +230,7 @@ export function CategoryPicker({
         aria-label="Category"
         className="mt-3 flex min-h-0 flex-col"
       >
-        <ul className="[scrollbar-width:thin] overflow-y-auto rounded-surface border border-border bg-card">
+        <ul className="scrollbar-slim overflow-y-auto rounded-surface border border-border bg-card">
           <li className="flex border-b border-border">
             <span className="w-11 shrink-0" />
             <Radio
@@ -267,23 +261,16 @@ export function CategoryPicker({
 
   if (desktop) return <div className="flex h-full flex-col">{content}</div>;
   return (
-    <Drawer.Root
+    <Sheet
       open
       onOpenChange={(next) => {
+        // Stryker disable next-line ConditionalExpression: the sheet is always open, so it only ever asks to close and `true` behaves as `!next`
         if (!next) onBack();
       }}
-      swipeDirection="down"
     >
-      <Drawer.Portal>
-        <Drawer.Backdrop className="fixed inset-0 z-60 bg-black/40" />
-        <Drawer.Popup className="fixed inset-x-0 bottom-0 z-60 flex h-[90dvh] flex-col rounded-t-surface bg-card p-4 text-card-foreground shadow-lg outline-none">
-          <span
-            aria-hidden="true"
-            className="mx-auto mb-3 block h-1 w-10 rounded-full bg-border"
-          />
-          {content}
-        </Drawer.Popup>
-      </Drawer.Portal>
-    </Drawer.Root>
+      <SheetContent title="Category" side="bottom" className="h-sheet-tall">
+        {content}
+      </SheetContent>
+    </Sheet>
   );
 }

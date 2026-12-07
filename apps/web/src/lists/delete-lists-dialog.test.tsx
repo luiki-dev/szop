@@ -53,8 +53,14 @@ function setup(lists = one) {
   return { onDeleted };
 }
 
+const backdrop = () => {
+  const el = document.querySelector<HTMLElement>(
+    '[data-slot="alert-dialog-overlay"]',
+  );
+  if (!el) throw new Error("no backdrop");
+  return el;
+};
 const deleteButton = () => screen.getByRole("button", { name: "Delete" });
-const deletingButton = () => screen.getByRole("button", { name: "Deleting…" });
 
 describe("DeleteListsDialog", () => {
   it("APP-3.3: names the list, or the count, and focuses Cancel", async () => {
@@ -96,7 +102,7 @@ describe("DeleteListsDialog", () => {
     expect(onDeleted).not.toHaveBeenCalled();
   });
 
-  it("NET-1.8: while lists are deleted, Delete reads Deleting…", async () => {
+  it("NET-1.8: while deleting, Delete is busy with its label and Cancel is disabled", async () => {
     const user = userEvent.setup();
     let count = 0;
     server.use(
@@ -110,14 +116,53 @@ describe("DeleteListsDialog", () => {
 
     await user.click(deleteButton());
     await waitFor(() => {
-      expect(deletingButton()).toBeDisabled();
+      expect(deleteButton()).toHaveAttribute("aria-busy", "true");
     });
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    await user.click(deleteButton());
+    expect(count).toBe(1);
+  });
+
+  it("NET-1.8: Escape and a tap on the backdrop do not close the dialog while it waits", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.delete(`/api/lists/${one[0]?.id ?? ""}`, async () => {
+        await new Promise(() => undefined);
+      }),
+    );
+    setup();
+    await screen.findByRole("alertdialog");
+    await user.click(deleteButton());
+    await waitFor(() => {
+      expect(deleteButton()).toHaveAttribute("aria-busy", "true");
+    });
+
     await user.keyboard("{Escape}");
-    await user.click(deletingButton());
+    await user.click(backdrop());
 
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
-    expect(count).toBe(1);
+  });
+
+  it("NET-1.7: after a failure the red box shows and Escape closes the dialog", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.delete(
+        `/api/lists/${one[0]?.id ?? ""}`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    setup();
+    await screen.findByRole("alertdialog");
+    await user.click(deleteButton());
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+    await user.click(backdrop());
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
   });
 
   it("NET-1.7: a failed delete keeps the dialog and its message, and Delete sends again", async () => {

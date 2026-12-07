@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { resendLink } from "../api/auth.ts";
-import { Actions, Field, FormCard, focusRefusal } from "./form.tsx";
+import { Card } from "@/components/ui/card.tsx";
+import { Field } from "@/components/ui/field.tsx";
+import { focusRefusal } from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
@@ -28,6 +31,7 @@ export function ResendPage() {
       return;
     }
     setSending(true);
+    // Stryker disable next-line MethodExpression: an email field strips the spaces around its value itself, so the trim never changes what arrives
     const address = email.trim();
     saveRegisteredAddress(address);
     await resendLink(address).catch(() => undefined);
@@ -35,7 +39,8 @@ export function ResendPage() {
   };
 
   return (
-    <FormCard
+    <Card
+      as="form"
       onSubmit={(event) => {
         event.preventDefault();
         void submit(event.currentTarget);
@@ -59,14 +64,20 @@ export function ResendPage() {
           setError(emailError(email));
         }}
       />
-      <Actions>
-        <Button type="submit" disabled={sending}>
-          Send link
-        </Button>
-        <Button type="button" variant="outline" onClick={cancel}>
-          Cancel
-        </Button>
-      </Actions>
-    </FormCard>
+      <div className="mt-3">
+        <ActionRow
+          primary={
+            <Button type="submit" busy={sending}>
+              Send link
+            </Button>
+          }
+          cancel={
+            <Button type="button" variant="outline" onClick={cancel}>
+              Cancel
+            </Button>
+          }
+        />
+      </div>
+    </Card>
   );
 }

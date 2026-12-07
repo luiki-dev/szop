@@ -23,7 +23,7 @@ StrykerJS is a **mutation testing** tool. It changes the application's code in s
 - **`testRunner: "vitest"` and `vitest.configFile`:** Stryker runs the Vitest runner on the root `vitest.config.ts`, so it runs the same projects as `pnpm test`.
 - **`plugins`:** names the runner by its resolved path. pnpm does not put the runner where Stryker looks for plugins by default, and without the line Stryker stops with "Cannot find TestRunner plugin".
 - **`coverageAnalysis: "perTest"`:** Stryker first runs the suite once to learn which tests reach which mutant, then runs for each mutant only those tests. A mutant no test reaches is reported as "no coverage" without running anything.
-- **`mutate`:** the application sources of `apps/api`, `apps/web` and `packages/shared`, minus the tests, `apps/*/src/test/`, declaration files and the shadcn/ui components.
+- **`mutate`:** the application sources of `apps/api`, `apps/web` and `packages/shared`, minus the tests, `apps/*/src/test/`, declaration files and `apps/web/src/components/ui/dropdown-menu.tsx`, the one shadcn/ui component that holds no Szop logic.
 - **`reporters`:** `clear-text` (the table in the terminal), `progress`, and `html` into `reports/mutation/mutation.html`.
 - **No threshold:** there is no `thresholds.break`, so a low score never fails the run.
 

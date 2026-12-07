@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { Button, buttonVariants } from "./button.tsx";
 
 // The Button shadcn/ui copied in, restyled to Szop's roles
@@ -34,5 +35,79 @@ describe("Button", () => {
       "min-h-12",
     );
     expect(buttonVariants({ size: "icon" }).split(" ")).toContain("size-12");
+  });
+
+  it("a busy button keeps its label, shows a spinner and is aria-busy", () => {
+    render(<Button busy>Save</Button>);
+
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("a busy button ignores clicks", async () => {
+    const onClick = vi.fn();
+    render(
+      <Button busy onClick={onClick}>
+        Save
+      </Button>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("a busy button is not disabled", () => {
+    render(<Button busy>Save</Button>);
+
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button).not.toBeDisabled();
+    button.focus();
+    expect(button).toHaveFocus();
+  });
+
+  it("a busy button's width is unchanged: the label stays, the spinner takes no room", () => {
+    render(
+      <>
+        <Button busy>Save</Button>
+        <Button busy className="w-full">
+          Wide
+        </Button>
+      </>,
+    );
+
+    // jsdom has no layout, so the guarantee is the classes. Intrinsic width:
+    // the label is invisible but in the layout (and the name), the spinner
+    // absolute over it. Full width (w-full): the label stays visible and the
+    // spinner hangs before it in a zero-size slot.
+    const narrow = screen.getByRole("button", { name: "Save" });
+    expect(narrow.querySelector("[data-slot=button-label]")).toHaveClass(
+      "contents",
+      "[button:not(.w-full)>&]:invisible",
+    );
+    expect(narrow.querySelector("[data-slot=button-spinner]")).toHaveClass(
+      "absolute",
+      "inset-0",
+      "[.w-full>&]:size-0",
+    );
+    expect(screen.getByRole("button", { name: "Wide" })).toHaveClass("w-full");
+  });
+
+  it("a busy submit button does not submit its form", async () => {
+    const onSubmit = vi.fn((event: React.SyntheticEvent) => {
+      event.preventDefault();
+    });
+    render(
+      <form onSubmit={onSubmit}>
+        <Button busy type="submit">
+          Save
+        </Button>
+      </form>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

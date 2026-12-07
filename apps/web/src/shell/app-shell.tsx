@@ -1,5 +1,5 @@
 import { Menu as MenuIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Outlet,
   ScrollRestoration,
@@ -8,13 +8,11 @@ import {
 } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button.tsx";
+import { NavigationBar } from "@/components/ui/navigation-bar.tsx";
 import { cn } from "@/lib/utils.ts";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet.tsx";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { ListHeader } from "../lists/list-screen.tsx";
 import { useImportRedirect } from "../import/use-import-redirect.ts";
 import type { RouteHandle } from "../routes.tsx";
 import { Menu } from "./menu.tsx";
@@ -35,7 +33,12 @@ function useRouteHandle(): RouteHandle {
     .filter(isRouteHandle);
   const named = handles.findLast((handle) => typeof handle.title === "string");
   const header = handles.findLast((handle) => handle.header)?.header;
+  const skeleton = handles.findLast(
+    (handle) => handle.skeleton !== undefined,
+  )?.skeleton;
   return {
+    // Stryker disable next-line ConditionalExpression: only the value is read, so a `skeleton: undefined` key behaves like no key
+    ...(skeleton === undefined ? {} : { skeleton }),
     ...(named?.title === undefined ? {} : { title: named.title }),
     // Stryker disable next-line ConditionalExpression: only the truthiness of header is read, so a `header: undefined` key behaves like no key
     ...(header === undefined ? {} : { header }),
@@ -71,8 +74,7 @@ function PhoneHeader({ title }: { title: string | undefined }) {
           {title}
         </h1>
       </header>
-      <SheetContent closeLabel="Close menu" className="w-[280px] max-w-[85vw]">
-        <SheetTitle className="sr-only">Menu</SheetTitle>
+      <SheetContent title="Menu" closeLabel="Close menu" className="w-menu">
         <nav aria-label="Menu" className="h-full overflow-y-auto">
           <Menu
             onNavigate={() => {
@@ -85,27 +87,22 @@ function PhoneHeader({ title }: { title: string | undefined }) {
   );
 }
 
-// The app shell around every page (ADR 0013, decision 17; ADR 0049): on a
-// phone a header bar with ☰ and a drawer, from lg a permanent sidebar. Only
-// one of the two is rendered, so the menu is never in the page twice. The
+// The frame around a page: on a phone a header bar with ☰ and a drawer, from
+// lg a permanent sidebar (only one of the two is rendered, so the menu is
+// never in the page twice), and the page's <main> with the shell's h1. The
 // shell owns the page's h1 and the tab's title. The page's <main> keeps its
 // place in the tree whichever chrome surrounds it, so crossing lg (a tablet
-// rotating) does not rebuild the page and lose what it holds.
-export function AppShell() {
+// rotating) does not rebuild the page and lose what it holds. `after` is
+// what sits beside <main>.
+function Frame({
+  children,
+  after,
+}: {
+  children: ReactNode;
+  after?: ReactNode;
+}) {
   const desktop = useMediaQuery(desktopQuery);
   const { title, header, action } = useRouteHandle();
-  useRememberOrigin();
-  useImportRedirect();
-
-  // While a change is in flight the screen cannot be left: Back and every
-  // in-app link do nothing. A function, read at the moment of the navigation,
-  // so a change that just ended (and navigates from its onSuccess) is not
-  // counted.
-  const queryClient = useQueryClient();
-  const blocker = useBlocker(() => queryClient.isMutating() > 0);
-  useEffect(() => {
-    if (blocker.state === "blocked") blocker.reset();
-  }, [blocker]);
 
   useEffect(() => {
     // A page with its own header sets the tab's title itself.
@@ -132,18 +129,23 @@ export function AppShell() {
         // A page with its own header (a list's screen) fills the screen, so
         // its add bar can sit at the bottom of a short page.
         className={cn(
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+          "outline-none",
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           header && "flex min-h-dvh flex-col",
           desktop
             ? // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-              "mx-auto w-full max-w-[720px] px-6 py-6"
+              "mx-auto w-full max-w-column px-6 py-6"
             : // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-              "mx-auto max-w-[720px] px-4 pb-6 md:px-6",
+              "mx-auto max-w-column px-4 pb-6 md:px-6",
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+          !desktop && !header && "pt-4",
         )}
       >
         {desktop && !header && (
           // The row is 48 px whether or not it holds an action, so the title sits
           // at the same height on every page.
-          <div className="flex min-h-12 items-center justify-between gap-4">
+          <div className="mb-4 flex min-h-12 items-center justify-between gap-4">
             <h1
               tabIndex={-1}
               className="min-w-0 truncate text-2xl font-extrabold outline-none"
@@ -153,11 +155,60 @@ export function AppShell() {
             {action}
           </div>
         )}
-        <Outlet />
+        {children}
       </main>
-      {/* A new page starts at the top; Back and Forward restore the scroll. */}
-      <ScrollRestoration />
-      <Toasts />
+      {after}
     </div>
+  );
+}
+
+// The app shell around every page (ADR 0013, decision 17; ADR 0049).
+export function AppShell({ onMounted }: { onMounted?: () => void }) {
+  useRememberOrigin();
+  useImportRedirect();
+
+  // While a change is in flight the screen cannot be left: Back and every
+  // in-app link do nothing. A function, read at the moment of the navigation,
+  // so a change that just ended (and navigates from its onSuccess) is not
+  // counted.
+  const queryClient = useQueryClient();
+  useEffect(
+    () => {
+      onMounted?.();
+    },
+    // Stryker disable next-line ArrayDeclaration: the one caller's function is made once and never changes
+    [onMounted],
+  );
+  const blocker = useBlocker(() => queryClient.isMutating() > 0);
+  useEffect(() => {
+    if (blocker.state === "blocked") blocker.reset();
+  }, [blocker]);
+
+  return (
+    <Frame
+      after={
+        <>
+          <NavigationBar />
+          {/* A new page starts at the top; Back and Forward restore the scroll. */}
+          <ScrollRestoration />
+          <Toasts />
+        </>
+      }
+    >
+      <Outlet />
+    </Frame>
+  );
+}
+
+// What the router draws while the app's first page loads: the frame and the
+// title at once, then the page's placeholder, which shows only if the load
+// is slow (NFR-3.4). A list has its own header, so it gets its bare one.
+export function AppShellFallback() {
+  const { header, skeleton } = useRouteHandle();
+  return (
+    <Frame>
+      {header && <ListHeader field={null} />}
+      <Skeleton loading>{skeleton}</Skeleton>
+    </Frame>
   );
 }

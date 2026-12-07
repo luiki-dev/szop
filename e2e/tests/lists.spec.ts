@@ -125,10 +125,10 @@ test("LST-1.6, LST-1.7, LST-1.8: a guest selects lists with Select and deletes t
   await createList(page, "Party");
 
   await page.getByRole("button", { name: "Select" }).click();
-  await expect(page.getByText("0 selected")).toBeVisible();
+  await expect(page.getByText(/^0 of \d+ selected$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete" })).toBeDisabled();
   await page.getByRole("checkbox", { name: "Party" }).check();
-  await expect(page.getByText("1 selected")).toBeVisible();
+  await expect(page.getByText(/^1 of \d+ selected$/)).toBeVisible();
   await expectAccessible(page);
 
   // Esc stops selecting and keeps the page.
@@ -138,7 +138,7 @@ test("LST-1.6, LST-1.7, LST-1.8: a guest selects lists with Select and deletes t
 
   await page.getByRole("button", { name: "Select" }).click();
   await page.getByRole("button", { name: "Select all" }).click();
-  await expect(page.getByText("2 selected")).toBeVisible();
+  await expect(page.getByText(/^2 of \d+ selected$/)).toBeVisible();
   await page.getByRole("button", { name: "Delete" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Delete 2 lists?" });
   await expect(dialog).toBeVisible();
@@ -158,7 +158,7 @@ test("OP-131: selecting lists does not move them", async ({ page }) => {
   const before = (await card.boundingBox())?.y;
   expect(typeof before).toBe("number");
   await page.getByRole("button", { name: "Select" }).click();
-  await expect(page.getByText("0 selected")).toBeVisible();
+  await expect(page.getByText(/^0 of \d+ selected$/)).toBeVisible();
   await expect(
     page.getByRole("heading", { level: 1, name: "Lists" }),
   ).toBeVisible();
@@ -181,7 +181,7 @@ test("LST-1.6, LST-1.7: on a phone a long press selects a list, and Back stops s
   await link.dispatchEvent("pointerdown", touch);
   await page.waitForTimeout(600);
   await link.dispatchEvent("pointerup", touch);
-  await expect(page.getByText("1 selected")).toBeVisible();
+  await expect(page.getByText(/^1 of \d+ selected$/)).toBeVisible();
   await expect(
     page.getByRole("checkbox", { name: "Weekly shop" }),
   ).toBeChecked();
@@ -305,7 +305,7 @@ test("#397: ✕ shows no background when Select starts", async ({ page }) => {
     const w = window as unknown as { samples: string[] };
     w.samples = [];
     const sample = () => {
-      const cancel = document.querySelector('[aria-label="Cancel selection"]');
+      const cancel = document.querySelector('[aria-label="Stop selecting"]');
       if (cancel) {
         const style = getComputedStyle(cancel);
         w.samples.push(
@@ -317,7 +317,7 @@ test("#397: ✕ shows no background when Select starts", async ({ page }) => {
     requestAnimationFrame(sample);
   });
   await page.getByRole("button", { name: "Select" }).click();
-  await expect(page.getByText("0 selected")).toBeVisible();
+  await expect(page.getByText(/^0 of \d+ selected$/)).toBeVisible();
   await page.waitForTimeout(800);
   const samples = await page.evaluate(
     () => (window as unknown as { samples: string[] }).samples,

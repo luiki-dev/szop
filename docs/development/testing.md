@@ -25,6 +25,9 @@ How Szop is tested **now**: the layers, how to run them, how to write each kind 
   - [The accessibility check](#the-accessibility-check)
   - [The token contrast test](#the-token-contrast-test)
   - [Reading a failed run](#reading-a-failed-run)
+- [Writing a screenshot test](#writing-a-screenshot-test)
+  - [Updating the baselines](#updating-the-baselines)
+  - [Reading a failed comparison](#reading-a-failed-comparison)
 - [Mutation testing](#mutation-testing)
 - [Checking on a phone over USB](#checking-on-a-phone-over-usb)
   - [Once per computer and phone](#once-per-computer-and-phone)
@@ -456,11 +459,39 @@ A failed test leaves three pieces of evidence, kept for each attempt:
 
 **Flaky and failed.** In CI each failed test is retried once ([ADR 0026](../decisions/0026-first-e2e-journey-details.md), decision 4). A test that fails twice is **failed**. A test that fails and then passes on its retry is **flaky**, and with `failOnFlakyTests` the run fails anyway, because a flaky test is a bug ([Rules](#rules)); the report labels it *Flaky* and holds the trace of the failed attempt. Locally there is no retry: a failure is a failure.
 
+## Writing a screenshot test
+
+A screenshot test compares a picture of a screen with a **baseline** (a picture of the same screen saved in the repository and approved by the owner), so a change to a design token or a component shows up as a failure instead of passing unnoticed ([ADR 0086](../decisions/0086-visual-design-standard-phase-details.md), decision 3). All of them are in `e2e/tests/screenshots.spec.ts`; the helpers are in `e2e/support/screenshot.ts`.
+
+- **The tag and the projects.** The tests sit in `test.describe("screenshots", { tag: "@screenshot" })`, so `--grep @screenshot` selects them. They run on the phone (`pixel`) and desktop Chromium only: Firefox skips them (`test.skip(browserName !== "chromium")`), because a second browser engine would draw every picture differently and need baselines of its own.
+- **Light, and dark for three screens.** Pictures are light; Lists, a list and login also have a dark one, taken with `page.emulateMedia({ colorScheme: "dark" })` before the first `goto`.
+- **`stablePage(page)`** in `beforeEach`, before the first `goto`: it fixes the clock (`page.clock.setFixedTime`), so nothing printed from the date changes between runs.
+- **`shot(page, name, ready, extraMasks?)`** takes the picture. It waits for `ready`, a locator for something that shows only when the screen is in the state to capture (the data, the open overlay), then for the menu's API status to finish loading and for the fonts, and then compares. A name is a file: `shot(page, "lists-dark", …)` is `lists-dark.png`, kept per project.
+- **Masks.** A mask paints a box over what changes from run to run, in the baseline and in the picture alike. `masks(page)` covers `time`, any text with `@example.com` and `[role="status"]` (the menu's API status: its version and schema change with releases). A screen with its own random value passes `extraMasks`, such as the list's ID in a load error's message. The locators are CSS or text ones on purpose: while an overlay is open, the page behind it is hidden from the accessibility tree, and `getByRole` would miss the sidebar.
+- **Fixed data, no randomness a mask must cover.** Lists and items are made through the screen with fixed names. A random value should be shaped so that its box is the same every run: the sent page's address is 16 letters from b, d, p and q, which share one width in the font, so its mask never changes size.
+- **Where it compares.** `ignoreSnapshots: !ci` in the config: the comparison happens only when the `CI` variable is set. Locally the same tests run as journeys and compare nothing, because a local machine draws the fonts differently from CI's (up to 243 pixels in one picture), so a local comparison would fail on every picture. Do not commit pictures taken locally.
+- **The tolerance** is `maxDiffPixels: 20`, the number of pixels that may differ in one picture. Two CI runs agree to 0 pixels, except `/import` (5 to 6); changing `--radius-control` from 12 to 10 px moved 21 to 124 pixels on 21 of the 45 pictures. A ratio of the picture's size was tried first (0.002, up to 1843 pixels) and let that change pass; zero would fail `/import` ([ADR 0086](../decisions/0086-visual-design-standard-phase-details.md), item 31). A token that touches only a few pixels can pass; the comparison is a net, not a proof.
+
+### Updating the baselines
+
+The baselines must come from CI's own environment, so they are taken by the manual `e2e-baselines` workflow ([CI/CD](ci-cd.md#e2e-baselines-the-pictures-of-the-comparison)):
+
+1. Push the branch. On GitHub, *Actions*, *e2e-baselines*, *Run workflow*: set **Use workflow from** to the branch (there is no other input).
+2. When it finishes, download the `screenshot-baselines` artifact from the run's page and unzip it.
+3. **Look at every picture** against its mockup or the previous baseline: the intended screen, in the intended state, with the masks in place and nothing else changed.
+4. Copy into `e2e/tests/screenshots.spec.ts-snapshots/` only the pictures that changed, and commit them. A picture that differs by a few pixels without a reason is noise: leave the old one.
+
+A new screenshot test fails in CI until its baselines are committed this way.
+
+### Reading a failed comparison
+
+The `e2e` job fails the test and its HTML report ([Reading a failed run](#reading-a-failed-run)) shows three pictures under the error: **expected** (the baseline), **actual** (what the run drew) and **diff** (the pixels that differ, in red), with a slider to flip between them. Read the diff first. If the change is intended, retake the baselines as above; if not, the token or component change is the cause.
+
 ## Mutation testing
 
 Mutation testing judges the tests, not the code: a **mutant** is a small change StrykerJS makes to the code, and a test that fails on it *kills* it. A **survivor** is a mutant every test passed on, so no test checks the behavior it changed. Run `pnpm test:mutation` when a phase adds or changes logic that is mutated ([definition of done](definition-of-done.md), item 2), and deal with every survivor in the code, never only in the PR ([ADR 0055](../decisions/0055-mutation-testing-phase-details.md), decisions 1, 3 and 4).
 
-- **What is mutated:** every source file under `apps/api/src`, `apps/web/src` and `packages/shared/src`, except the tests, `apps/*/src/test/` and the shadcn/ui components.
+- **What is mutated:** every source file under `apps/api/src`, `apps/web/src` and `packages/shared/src`, except the tests, `apps/*/src/test/` and `components/ui/dropdown-menu.tsx`, the one shadcn/ui component still as copied (the house elements in `components/ui`, the restyled Button, Sheet and AlertDialog among them, are mutated).
 - **A file opts out** when it holds no logic a test should check (wiring, configuration, plain rendering). Its first line is `// Stryker disable all: <reason>`. An opt-out is never for speed or to hide a weak test.
 - **A new wiring file starts with its opt-out,** written with the file, so the report never fills with noise from files nobody means to test.
 - **A survivor in logic is triaged before anything is done with it:** which behavior is right, the original code's or the mutant's ([ADR 0084](../decisions/0084-mutation-survivor-triage.md)). The sources, in this order: the requirements in [`docs/requirements/`](../requirements/functional-requirements.md) (the area's acceptance criteria, the NFRs, the use cases, the assumptions and domain concepts in `functional-requirements.md`); then the phase's spec and ADR; for code no requirement covers (wiring, migrations, security headers), the ADR that set it. The triage chooses one of six ways:
@@ -468,7 +499,7 @@ Mutation testing judges the tests, not the code: a **mutant** is a small change 
   - *Fix the code:* the source picks the mutant, so the code has a bug. A `fix` commit with a test that the original code fails; when an acceptance criterion covers the behavior, the test's name starts with its ID.
   - *Ask the owner:* no source decides, or two sources disagree. Write the test to Claude's proposal and record the question in the ledger: the line, the two behaviors, the proposal and the test that follows it. `/finish-phase` asks it in the conversation, before the PR opens ([ADR 0085](../decisions/0085-mutation-questions-in-the-conversation.md)). The owner's answer becomes an acceptance criterion in the requirements, or a line in the phase ADR where no requirement fits; a different answer also changes the test and the code.
   - *Simplify the code:* the mutant is equivalent, and a simpler form of the code removes it (a redundant guard, a fallback that cannot be reached). A `refactor` commit.
-  - *Accept it:* when the mutant is equivalent (no test could tell it apart from the code), put `// Stryker disable next-line <Mutator>: <reason>` above the line. Name one mutator (a second one gets its own comment line, stacked above), cover one line and give the reason. The comment hides every mutant of that mutator on the line, so put the equivalent expression on a line of its own, and run the file without the comment once to see that only the equivalent mutant survives. Never `all`: a comment that hides only one mutator cannot hide a new, real survivor on the same line later.
+  - *Accept it:* when the mutant is equivalent (no test could tell it apart from the code), put `// Stryker disable next-line <Mutator>: <reason>` above the line. Name one mutator (a second one gets its own comment line, stacked above), cover one line and give the reason. The comment hides every mutant of that mutator on the line, so put the equivalent expression on a line of its own, and run the file without the comment once to see that only the equivalent mutant survives. StrykerJS reads the comment only as the leading comment of a code node, so a JSX `{/* … */}` comment or one above a closing `}, []);` does nothing: put a dependency array on a line of its own, and a class name of a JSX child on its own attribute line ([ADR 0086](../decisions/0086-visual-design-standard-phase-details.md), "Settled while building", item 38). Never `all`: a comment that hides only one mutator cannot hide a new, real survivor on the same line later.
     - *Tailwind class names:* jsdom applies no CSS, so a mutant of a class-name string is equivalent for every test. It is accepted line by line with `// Stryker disable next-line StringLiteral: <reason>` (the same rule, one mutator on one line), never for a whole file: strings that carry behaviour (the document title, a message, a label) stay mutated and tested ([ADR 0055](../decisions/0055-mutation-testing-phase-details.md), "Settled while building").
   - *Record it as an open point:* when the fix is larger than a small change.
 - **The PR states the score and what was done;** the reasons live in the code, so the next run shows only new survivors.

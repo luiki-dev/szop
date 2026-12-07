@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   fireEvent,
+  act,
   render,
   screen,
   waitFor,
@@ -10,7 +11,7 @@ import { http, HttpResponse, type JsonBodyType } from "msw";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { smallCatalog, longName } from "../test/catalog.ts";
 import { server } from "../test/server.ts";
@@ -18,13 +19,30 @@ import { desktopQuery } from "../shell/use-media-query.ts";
 
 // The real route table, as in shell.test.tsx; a phone unless a test says
 // otherwise (setup.ts). The shell's menu asks /api/health only on a desktop.
-function renderApp(path = "/catalog") {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+async function renderApp(path = "/catalog", held = false) {
+  const client = new QueryClient();
+  const router = createMemoryRouter(createRoutes(client), {
+    initialEntries: [path],
+  });
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  // The frame draws at once; the page, once the loaders are done (a test that
+  // holds a request says `held`, and the frame is what it gets).
+  if (!held) {
+    await waitFor(() => {
+      expect(router.state.initialized).toBe(true);
+    });
+    // The router draws the page in a transition, one tick after it is ready.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+  await waitFor(() => {
+    expect(screen.getByRole("main")).toBeInTheDocument();
+  });
 }
 
 function serveCatalog(body: JsonBodyType = smallCatalog) {
@@ -38,7 +56,7 @@ describe("CatalogPage", () => {
   it("PRD-2.1, APP-1.9: Catalog sits under Setup in the menu and opens the page", async () => {
     stubMatchMedia({ [desktopQuery]: true });
     serveCatalog();
-    renderApp("/");
+    await renderApp("/");
 
     const menu = screen.getByRole("navigation", { name: "Menu" });
     const setup = within(menu).getByText("Setup");
@@ -53,9 +71,12 @@ describe("CatalogPage", () => {
     fireEvent.click(link);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Catalog" }),
+      await screen.findByRole("heading", { level: 1, name: "Catalog" }),
     ).toBeInTheDocument();
-    expect(document.title).toBe("Catalog · Szop");
+    // The tab's title is set by an effect, after the heading draws.
+    await waitFor(() => {
+      expect(document.title).toBe("Catalog · Szop");
+    });
     expect(await screen.findByText("3 categories · 10 products")).toBeVisible();
   });
 
@@ -70,9 +91,11 @@ describe("CatalogPage", () => {
         return HttpResponse.json(smallCatalog);
       }),
     );
-    renderApp();
+    await renderApp("/catalog", true);
 
-    expect(screen.getAllByTestId("skeleton-card").length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByTestId("skeleton-card")).length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
 
     release();
@@ -84,7 +107,7 @@ describe("CatalogPage", () => {
 
   it("PRD-2.2, PRD-2.3: shows the top-level categories collapsed, with their counts", async () => {
     serveCatalog();
-    renderApp();
+    await renderApp();
 
     for (const name of [
       "Dairy & eggs, 7 products",
@@ -102,7 +125,7 @@ describe("CatalogPage", () => {
 
   it("PRD-2.2, PRD-2.5: opens a category to its products first, then its subcategories", async () => {
     serveCatalog();
-    renderApp();
+    await renderApp();
     fireEvent.click(await screen.findByRole("button", { name: /^Dairy/ }));
 
     const panel = document.getElementById(
@@ -123,7 +146,7 @@ describe("CatalogPage", () => {
 
   it("announces the number of matches in a status region", async () => {
     serveCatalog();
-    renderApp();
+    await renderApp();
     await screen.findByRole("button", { name: /^Dairy/ });
     expect(screen.getByRole("status")).toHaveTextContent("3 categories");
 
@@ -138,7 +161,7 @@ describe("CatalogPage", () => {
 
   it("PRD-2.4: expands and collapses everything", async () => {
     serveCatalog();
-    renderApp();
+    await renderApp();
     await screen.findByRole("button", { name: /^Dairy/ });
 
     const expand = screen.getByRole("button", { name: "Expand all" });
@@ -173,7 +196,7 @@ describe("CatalogPage", () => {
 
   it("PRD-2.2: keeps a child open when its parent is closed and reopened", async () => {
     serveCatalog();
-    renderApp();
+    await renderApp();
     const dairy = await screen.findByRole("button", { name: /^Dairy/ });
     fireEvent.click(dairy);
     fireEvent.click(category("Milk"));
@@ -189,11 +212,12 @@ describe("CatalogPage", () => {
   });
 
   it("PRD-2.8, APP-4.3: says the catalog could not be loaded and offers Try again", async () => {
-    let answers = 0;
+    // The route's loader and the page each ask once, so the failure lasts
+    // until Try again, not for the first request only.
+    let failing = true;
     server.use(
       http.get("/api/catalog", () => {
-        answers += 1;
-        return answers === 1
+        return failing
           ? HttpResponse.json(
               {
                 error: {
@@ -206,20 +230,23 @@ describe("CatalogPage", () => {
           : HttpResponse.json(smallCatalog);
       }),
     );
-    renderApp();
+    await renderApp();
 
     expect(
       await screen.findByText("The catalog could not be loaded."),
     ).toBeVisible();
     expect(screen.getByText("Internal server error")).toBeVisible();
+    failing = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(
-      await screen.findByRole("button", { name: /^Bakery/ }),
-    ).toBeVisible();
+    fireEvent.click(await screen.findByRole("button", { name: /^Bakery/ }));
     expect(
       screen.queryByText("The catalog could not be loaded."),
     ).not.toBeInTheDocument();
+    // The units come from the catalog that arrived after the retry.
+    expect(screen.getByText("Croissant").closest("li")).toHaveTextContent(
+      "Croissantpcs",
+    );
   });
 
   it("PRD-2.8: shows the same error card for a body that does not match the schema", async () => {
@@ -227,7 +254,7 @@ describe("CatalogPage", () => {
       ...smallCatalog,
       categories: [{ id: "c1", parentId: null, position: 0 }],
     });
-    renderApp();
+    await renderApp();
 
     expect(
       await screen.findByText("The catalog could not be loaded."),
@@ -237,7 +264,7 @@ describe("CatalogPage", () => {
 
   it("PRD-2.9: wraps a long product name", async () => {
     serveCatalog();
-    renderApp();
+    await renderApp();
     fireEvent.click(await screen.findByRole("button", { name: /^Bakery/ }));
 
     const name = screen.getByText(longName);
@@ -247,7 +274,7 @@ describe("CatalogPage", () => {
 
   it("shows no unit text for a product without a unit", async () => {
     serveCatalog();
-    renderApp();
+    await renderApp();
     fireEvent.click(await screen.findByRole("button", { name: /^Bakery/ }));
 
     const bread = screen.getByText("Bread").closest("li");
@@ -259,7 +286,7 @@ describe("CatalogPage", () => {
 
   it("opens a category with nothing in it without an error", async () => {
     serveCatalog();
-    renderApp();
+    await renderApp();
     const empty = await screen.findByRole("button", { name: /^Empty shelf/ });
 
     fireEvent.click(empty);

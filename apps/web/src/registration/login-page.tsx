@@ -1,18 +1,16 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { CardFooterLine } from "@/components/ui/text-action.tsx";
 import { getSession, resendLink, signIn } from "../api/auth.ts";
-import { ApiRequestError } from "../api/client.ts";
-import {
-  Actions,
-  Alert,
-  Card,
-  Field,
-  FormCard,
-  focusRefusal,
-} from "./form.tsx";
+import { ApiRequestError, getImportSummary } from "../api/client.ts";
+import { Card } from "@/components/ui/card.tsx";
+import { Field } from "@/components/ui/field.tsx";
+import { FormError } from "@/components/ui/form-error.tsx";
+import { focusRefusal } from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import {
   forgetRegisteredAddress,
@@ -93,7 +91,19 @@ export function LoginPage() {
         forgetRegisteredAddress();
         // The cookie is the account's now: drop the guest's cached answers.
         void queryClient.resetQueries();
-        await navigate("/", { replace: true });
+        // Guest lists to import go first: Lists would draw the account's own
+        // (empty, maybe) for the moment before the shell's redirect (NFR-3.4).
+        const guest = await queryClient
+          .query({
+            queryKey: ["import"],
+            queryFn: getImportSummary,
+            staleTime: Infinity,
+          })
+          .catch(
+            // Stryker disable next-line ArrowFunction: only whether the answer is there is read, and null and undefined both say no
+            () => null,
+          );
+        await navigate(guest ? "/import" : "/", { replace: true });
       } else if (result === "unverified") {
         setView("unverified");
       } else {
@@ -101,7 +111,6 @@ export function LoginPage() {
           setPassword("");
           setFailed("Wrong email or password.");
         });
-        focusRefusal(form);
       }
     } catch (error) {
       flushSync(() => {
@@ -111,7 +120,6 @@ export function LoginPage() {
             : "Couldn't log in. Check your connection and try again.",
         );
       });
-      focusRefusal(form);
     } finally {
       setSending(false);
     }
@@ -137,31 +145,38 @@ export function LoginPage() {
         <p
           ref={notice}
           tabIndex={-1}
-          className="rounded-surface bg-warning px-3 py-2.5 text-[13px] leading-snug text-warning-foreground"
+          className="rounded-surface bg-warning px-3 py-2.5 text-sm leading-snug text-warning-foreground outline-none"
         >
           Confirm your address first. Open the link we sent to{" "}
           <b className="wrap-anywhere">{email.trim()}</b>.
         </p>
-        {failed && <Alert>{failed}</Alert>}
-        <Button
-          type="button"
-          disabled={sending}
-          onClick={() => {
-            void again();
-          }}
-        >
-          Send the link again
-        </Button>
-        <Button type="button" variant="outline" onClick={cancel}>
-          Cancel
-        </Button>
+        {failed && <FormError>{failed}</FormError>}
+        <ActionRow
+          primary={
+            <Button
+              type="button"
+              busy={sending}
+              onClick={() => {
+                void again();
+              }}
+            >
+              Send the link again
+            </Button>
+          }
+          cancel={
+            <Button type="button" variant="outline" onClick={cancel}>
+              Cancel
+            </Button>
+          }
+        />
       </Card>
     );
   }
 
   return (
     <>
-      <FormCard
+      <Card
+        as="form"
         onSubmit={(event) => {
           event.preventDefault();
           void submit(event.currentTarget);
@@ -173,7 +188,7 @@ export function LoginPage() {
             your lists.
           </p>
         )}
-        {failed && <Alert>{failed}</Alert>}
+        {failed && <FormError>{failed}</FormError>}
         <Field
           label="Email"
           type="email"
@@ -202,21 +217,24 @@ export function LoginPage() {
             check("password", password);
           }}
         />
-        <Actions>
-          <Button type="submit" disabled={sending}>
-            Log in
-          </Button>
-          <Button type="button" variant="outline" onClick={cancel}>
-            Cancel
-          </Button>
-        </Actions>
-      </FormCard>
-      <p className="mt-3 text-center text-sm">
-        No account yet?{" "}
-        <Link to="/register" className="font-semibold text-link underline">
-          Create account
-        </Link>
-      </p>
+        <div className="mt-3">
+          <ActionRow
+            primary={
+              <Button type="submit" busy={sending}>
+                Log in
+              </Button>
+            }
+            cancel={
+              <Button type="button" variant="outline" onClick={cancel}>
+                Cancel
+              </Button>
+            }
+          />
+        </div>
+      </Card>
+      <CardFooterLine question="No account?" to="/register">
+        Create account
+      </CardFooterLine>
     </>
   );
 }

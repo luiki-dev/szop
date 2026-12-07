@@ -57,7 +57,16 @@ export function useCreateList() {
     mutationFn: createList,
     // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
     networkMode: "always",
-    onSuccess: (list) => remember(queryClient, list),
+    onSuccess: (list) => {
+      // The lists page, reached by Back, must not draw the old (empty) lists
+      // while the refetch runs (NFR-3.4). Lists never loaded stay unknown.
+      queryClient.setQueryData<List[]>(
+        ["lists"],
+        (lists) =>
+          lists && [list, ...lists.filter((one) => one.id !== list.id)],
+      );
+      return remember(queryClient, list);
+    },
   });
 }
 
@@ -133,7 +142,7 @@ export function useDeleteLists() {
         });
       // The deleted lists leave the cache at once, so they do not flash back;
       // the refetch runs in the background (awaiting it would keep the dialog
-      // on "Deleting…").
+      // open and its Delete button busy).
       queryClient.setQueryData<List[]>(["lists"], (lists) =>
         lists?.filter((list) => !ids.includes(list.id)),
       );

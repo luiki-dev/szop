@@ -6,7 +6,7 @@ import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { timeLimit } from "../api/client.ts";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 import * as toasts from "../shell/toasts.tsx";
 import { renderApp } from "../test/render-app.tsx";
 import { server } from "../test/server.ts";
@@ -45,6 +45,42 @@ async function fill(
 const submit = () => screen.getByRole("button", { name: "Log in" });
 
 describe("LoginPage", () => {
+  it("NFR-3.4: a login with guest lists goes straight to /import, not through Lists", async () => {
+    const user = userEvent.setup();
+    captureSignIn();
+    let asked = 0;
+    server.use(
+      http.get("/api/import", () => {
+        asked += 1;
+        return HttpResponse.json({
+          lists: [
+            {
+              id: "0198a000-0000-7000-8000-000000000001",
+              name: "Guest list",
+              itemCount: 1,
+            },
+          ],
+          accountListCount: 0,
+        });
+      }),
+    );
+    saveRegisteredAddress("ania@example.com");
+    const router = await renderApp("/login?confirmed");
+    const visited: string[] = [];
+    router.subscribe((state) => visited.push(state.location.pathname));
+
+    await user.type(await screen.findByLabelText("Password"), password);
+    await user.click(submit());
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/import");
+    });
+    expect(visited).not.toContain("/");
+    // The login's own question is the answer /import draws from: asked once.
+    expect(await screen.findByText("Guest list")).toBeVisible();
+    expect(asked).toBe(1);
+  });
+
   it("ACC-3.1: the form logs in, resets the cache and goes to Lists with no toast", async () => {
     const user = userEvent.setup();
     const bodies = captureSignIn();
@@ -52,7 +88,7 @@ describe("LoginPage", () => {
     const client = new QueryClient();
     const reset = vi.spyOn(client, "resetQueries");
     const added = vi.spyOn(toasts.toastManager, "add");
-    const router = createMemoryRouter(routes, {
+    const router = createMemoryRouter(createRoutes(client), {
       initialEntries: ["/catalog", "/login"],
       initialIndex: 1,
     });
@@ -95,7 +131,7 @@ describe("LoginPage", () => {
   it("ACC-3.2: a refused login shows one message, keeps the email and clears the password", async () => {
     const user = userEvent.setup();
     captureSignIn(401, { code: "INVALID_EMAIL_OR_PASSWORD", message: "x" });
-    renderApp("/login");
+    await renderApp("/login");
 
     await fill(user);
     await user.click(submit());
@@ -118,7 +154,7 @@ describe("LoginPage", () => {
         return new HttpResponse(null, { status: 204 });
       }),
     );
-    const router = renderApp("/login");
+    const router = await renderApp("/login");
 
     await fill(user);
     await user.click(submit());
@@ -154,7 +190,7 @@ describe("LoginPage", () => {
         HttpResponse.json({ message: "no" }, { status: 429 }),
       ),
     );
-    const router = renderApp("/login");
+    const router = await renderApp("/login");
 
     await fill(user);
     await user.click(submit());
@@ -174,7 +210,7 @@ describe("LoginPage", () => {
   ])("%s keeps the form filled and says so", async (_, status, message) => {
     const user = userEvent.setup();
     captureSignIn(status, { message: "x" });
-    renderApp("/login");
+    await renderApp("/login");
 
     await fill(user);
     await user.click(submit());
@@ -198,7 +234,7 @@ describe("LoginPage", () => {
       }),
     );
     const user = userEvent.setup({ delay: null });
-    renderApp("/login");
+    await renderApp("/login");
     await fill(user);
 
     // Only now, so the deadline of the click's request is the faked one.
@@ -223,14 +259,14 @@ describe("LoginPage", () => {
 
   it("ACC-2.11: /login?confirmed keeps the notice and fills the email from the saved address", async () => {
     saveRegisteredAddress("ania@example.com");
-    renderApp("/login?confirmed");
+    await renderApp("/login?confirmed");
 
     expect(await screen.findByText(notice)).toBeVisible();
     expect(screen.getByLabelText("Email")).toHaveValue("ania@example.com");
   });
 
   it("no notice without ?confirmed", async () => {
-    renderApp("/login");
+    await renderApp("/login");
 
     await screen.findByLabelText("Email");
     expect(screen.queryByText(notice)).toBeNull();
@@ -244,7 +280,7 @@ describe("LoginPage", () => {
         }),
       ),
     );
-    const router = renderApp("/login", ["/catalog"]);
+    const router = await renderApp("/login", ["/catalog"]);
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/");
@@ -261,7 +297,7 @@ describe("LoginPage", () => {
         }),
       ),
     );
-    renderApp("/login");
+    await renderApp("/login");
 
     expect(await screen.findByLabelText("Email")).toBeVisible();
   });
@@ -278,16 +314,29 @@ describe("LoginPage", () => {
         HttpResponse.json(converted, { status: 401 }),
       ),
     );
-    const router = renderApp("/login");
+    const router = await renderApp("/login");
 
     expect(await screen.findByLabelText("Email")).toBeVisible();
     expect(router.state.location.pathname).toBe("/login");
   });
 
-  it("a loading session shows the form", async () => {
-    server.use(http.get("/api/auth/get-session", () => delay("infinite")));
-    renderApp("/login");
+  it("NFR-3.4: a session that is slow to load shows the card skeleton, then the form", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("/api/auth/get-session", async () => {
+        await gate;
+        return HttpResponse.json(null);
+      }),
+    );
+    await renderApp("/login", [], true);
 
+    expect(await screen.findByTestId("skeleton-card")).toBeVisible();
+    expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
+
+    release();
     expect(await screen.findByLabelText("Email")).toBeVisible();
   });
 
@@ -297,7 +346,7 @@ describe("LoginPage", () => {
     const user = userEvent.setup();
     const bodies = captureSignIn();
     saveRegisteredAddress("  Ada@Example.com  ");
-    renderApp("/login?confirmed");
+    await renderApp("/login?confirmed");
     await user.type(await screen.findByLabelText("Password"), password);
 
     await user.click(submit());
@@ -318,7 +367,7 @@ describe("LoginPage", () => {
       }),
     );
     saveRegisteredAddress("  ada@example.com  ");
-    const router = renderApp("/login?confirmed");
+    const router = await renderApp("/login?confirmed");
     await user.type(await screen.findByLabelText("Password"), password);
     await user.click(submit());
 
@@ -337,7 +386,7 @@ describe("LoginPage", () => {
 
   it("shows an email error on leaving the field, and takes it away once the value is valid", async () => {
     const user = userEvent.setup();
-    renderApp("/login");
+    await renderApp("/login");
     const email = await screen.findByLabelText("Email");
 
     await user.type(email, "an");
@@ -353,7 +402,7 @@ describe("LoginPage", () => {
 
   it("shows a password error on leaving the field, and takes it away once the value is valid", async () => {
     const user = userEvent.setup();
-    renderApp("/login");
+    await renderApp("/login");
     const field = await screen.findByLabelText("Password");
 
     await user.type(field, "x");
@@ -385,7 +434,7 @@ describe("LoginPage", () => {
   ])("%s makes no call and says why", async (_, email, secret, message) => {
     const user = userEvent.setup();
     const bodies = captureSignIn();
-    renderApp("/login");
+    await renderApp("/login");
     await user.type(await screen.findByLabelText("Email"), email);
     if (secret) await user.type(screen.getByLabelText("Password"), secret);
 
@@ -395,7 +444,7 @@ describe("LoginPage", () => {
     expect(bodies).toEqual([]);
   });
 
-  it("disables Log in while the request is pending, and takes the old failure away", async () => {
+  it("makes Log in busy while the request is pending, ignores a second click, and takes the old failure away", async () => {
     const user = userEvent.setup();
     let calls = 0;
     server.use(
@@ -405,7 +454,7 @@ describe("LoginPage", () => {
           : delay("infinite"),
       ),
     );
-    renderApp("/login");
+    await renderApp("/login");
     await fill(user);
     await user.click(submit());
     expect(await screen.findByRole("alert")).toBeVisible();
@@ -414,12 +463,14 @@ describe("LoginPage", () => {
     await user.click(submit());
 
     await waitFor(() => {
-      expect(submit()).toBeDisabled();
+      expect(submit()).toHaveAttribute("aria-busy", "true");
     });
+    await user.click(submit());
+    expect(calls).toBe(2);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("ACC-3.11: disables Send the link again while pending, clears the old failure, and enables it after a failure", async () => {
+  it("ACC-3.11: makes Send the link again busy while pending, clears the old failure, and enables it after a failure", async () => {
     const user = userEvent.setup();
     captureSignIn(403, { code: "EMAIL_NOT_VERIFIED", message: "x" });
     let calls = 0;
@@ -434,7 +485,7 @@ describe("LoginPage", () => {
         });
       }),
     );
-    renderApp("/login");
+    await renderApp("/login");
     await fill(user);
     await user.click(submit());
     const again = await screen.findByRole("button", {
@@ -447,8 +498,10 @@ describe("LoginPage", () => {
     await user.click(again);
 
     await waitFor(() => {
-      expect(again).toBeDisabled();
+      expect(again).toHaveAttribute("aria-busy", "true");
     });
+    await user.click(again);
+    expect(calls).toBe(2);
     expect(screen.queryByRole("alert")).toBeNull();
     release();
     expect(await screen.findByRole("alert")).toBeVisible();
@@ -456,7 +509,7 @@ describe("LoginPage", () => {
   });
 
   it("stops the browser's own form submission", async () => {
-    renderApp("/login");
+    await renderApp("/login");
     const form = (await screen.findByLabelText("Email")).closest("form");
 
     // dispatchEvent answers false when a listener called preventDefault.
@@ -464,19 +517,17 @@ describe("LoginPage", () => {
   });
 
   it("offers an account's creation after a space", async () => {
-    renderApp("/login");
+    await renderApp("/login");
 
     const link = await screen.findByRole("link", { name: "Create account" });
 
-    expect(link.parentElement?.textContent).toBe(
-      "No account yet? Create account",
-    );
+    expect(link.parentElement?.textContent).toBe("No account? Create account");
   });
 
   it("checks the fields and makes no call", async () => {
     const user = userEvent.setup();
     const bodies = captureSignIn();
-    renderApp("/login");
+    await renderApp("/login");
 
     await user.click(await screen.findByRole("button", { name: "Log in" }));
     expect(screen.getByText("Enter an email address.")).toBeVisible();
@@ -491,7 +542,7 @@ describe("LoginPage", () => {
 
   it("Cancel goes to the page the journey began from", async () => {
     const user = userEvent.setup();
-    const router = renderApp("/catalog");
+    const router = await renderApp("/catalog");
     await screen.findByRole("heading", { name: "Catalog" });
     await router.navigate("/login");
 
@@ -502,7 +553,7 @@ describe("LoginPage", () => {
 
   it("Cancel goes to the last page visited inside the app, not the first", async () => {
     const user = userEvent.setup();
-    const router = renderApp("/");
+    const router = await renderApp("/");
     await router.navigate("/catalog");
     await screen.findByRole("heading", { name: "Catalog" });
     await router.navigate("/login");
@@ -514,7 +565,7 @@ describe("LoginPage", () => {
 
   it("Cancel from a list page comes back to it with its search", async () => {
     const user = userEvent.setup();
-    const router = renderApp("/lists/x?foo=1");
+    const router = await renderApp("/lists/x?foo=1");
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/lists/x");
     });
@@ -528,7 +579,7 @@ describe("LoginPage", () => {
 
   it("Cancel on /login?confirmed, opened directly, goes to Lists", async () => {
     const user = userEvent.setup();
-    const router = renderApp("/login?confirmed");
+    const router = await renderApp("/login?confirmed");
 
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
 

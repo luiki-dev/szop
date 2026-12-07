@@ -8,6 +8,7 @@ import {
   ApiRequestError,
   discardGuestLists,
   getImportSummary,
+  getLists,
   importLists,
 } from "../api/client.ts";
 
@@ -25,9 +26,14 @@ export function useImportSummary(enabled: boolean) {
   });
 }
 
-// The guest is gone: nothing to ask any more. The page that holds the answer
-// goes to Lists, which asks for its lists afresh (they are stale at once).
-function answered(queryClient: QueryClient) {
+// The guest is gone: nothing to ask any more. The account's lists are written
+// into the cache before the page that holds the answer goes to Lists, so Lists
+// draws them at once, not a skeleton (NFR-3.4); they stay stale, so it asks
+// again. A failed request leaves the cache for Lists to fill, as it asks.
+async function answered(queryClient: QueryClient) {
+  const lists = await getLists().catch(() => undefined);
+  // `undefined` (a failed request) leaves the cache as it is.
+  queryClient.setQueryData(["lists"], lists);
   queryClient.setQueryData(["import"], null);
   void queryClient.invalidateQueries({ queryKey: ["import"] });
   void queryClient.invalidateQueries({ queryKey: ["lists"] });
@@ -45,11 +51,9 @@ export function useImportLists() {
     mutationFn: importLists,
     // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
     networkMode: "always",
-    onSuccess: () => {
-      answered(queryClient);
-    },
+    onSuccess: () => answered(queryClient),
     onError: (error: Error) => {
-      if (nothingToImport(error)) answered(queryClient);
+      if (nothingToImport(error)) return answered(queryClient);
     },
   });
 }
@@ -60,11 +64,9 @@ export function useDiscardGuestLists() {
     mutationFn: discardGuestLists,
     // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
     networkMode: "always",
-    onSuccess: () => {
-      answered(queryClient);
-    },
+    onSuccess: () => answered(queryClient),
     onError: (error: Error) => {
-      if (nothingToImport(error)) answered(queryClient);
+      if (nothingToImport(error)) return answered(queryClient);
     },
   });
 }

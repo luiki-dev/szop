@@ -25,6 +25,18 @@ export default defineConfig({
   reporter: ci
     ? [["github"], ["html", { open: "never" }]]
     : [["list"], ["html", { open: "never" }]],
+  // Screenshot comparison (ADR 0086, decision 3): CSS animations and the
+  // caret are off. Compared in CI only: a local machine renders fonts up to
+  // 243 px apart from CI's baselines, so locally the journeys run unchecked.
+  ignoreSnapshots: !ci,
+  expect: {
+    toHaveScreenshot: {
+      animations: "disabled",
+      caret: "hide",
+      // CI against CI differs by 0 to 6 px; a token change moves many by 20+.
+      maxDiffPixels: 20,
+    },
+  },
   use: {
     baseURL,
     trace: "retain-on-failure",

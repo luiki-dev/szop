@@ -3,10 +3,16 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ListWithItems } from "@szop/shared";
 import { listId, listWith } from "../../test/items.ts";
 import { server } from "../../test/server.ts";
@@ -33,7 +39,7 @@ function setup() {
     }),
   );
   const onFocusChange = vi.fn();
-  render(
+  const { unmount } = render(
     <QueryClientProvider client={new QueryClient()}>
       <AddBar
         listId={listId}
@@ -45,6 +51,7 @@ function setup() {
   return {
     posts,
     onFocusChange,
+    unmount,
     field: () =>
       screen.getByRole("textbox", { name: "Add an item to Weekend groceries" }),
   };
@@ -168,4 +175,111 @@ describe("AddBar", () => {
       expect(onFocusChange.mock.calls).toEqual([[true], [false]]);
     });
   });
+});
+
+describe("AddBar, the tap that blurs the field", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  // Fake timers and a clock the test moves, so a tap's age is exact.
+  function tapSetup() {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let now = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const view = setup();
+    act(() => {
+      view.field().focus();
+    });
+    return {
+      ...view,
+      at: (ms: number) => {
+        now = ms;
+      },
+      blur: () => {
+        act(() => {
+          view.field().blur();
+        });
+      },
+      advance: (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms)),
+    };
+  }
+  const closed = (calls: unknown[][]) =>
+    calls.filter(([focused]) => focused === false).length;
+
+  it("ORD-1.8: a blur 500 ms after a pointer down is still a tap, 501 ms is not", async () => {
+    const tap = tapSetup();
+    tap.at(1000);
+    fireEvent.pointerDown(document.body);
+    tap.at(1500);
+    tap.blur();
+    expect(closed(tap.onFocusChange.mock.calls)).toBe(0);
+    fireEvent.click(document.body);
+    await tap.advance(0);
+    expect(closed(tap.onFocusChange.mock.calls)).toBe(1);
+
+    act(() => {
+      tap.field().focus();
+    });
+    tap.at(2000);
+    fireEvent.pointerDown(document.body);
+    tap.at(2501);
+    tap.blur();
+    expect(closed(tap.onFocusChange.mock.calls)).toBe(2);
+  });
+
+  it("ORD-1.8: the haul unfolds once however many clicks follow, and a cancelled pointer ends the tap too", async () => {
+    const tap = tapSetup();
+    fireEvent.pointerDown(document.body);
+    tap.blur();
+    fireEvent.click(document.body);
+    fireEvent.click(document.body);
+    await tap.advance(2000);
+    fireEvent.click(document.body);
+    await tap.advance(2000);
+    expect(closed(tap.onFocusChange.mock.calls)).toBe(1);
+
+    act(() => {
+      tap.field().focus();
+    });
+    fireEvent.pointerDown(document.body);
+    tap.blur();
+    fireEvent(document.body, new Event("pointercancel", { bubbles: true }));
+    await tap.advance(0);
+    expect(closed(tap.onFocusChange.mock.calls)).toBe(2);
+    fireEvent(document.body, new Event("pointercancel", { bubbles: true }));
+    fireEvent.click(document.body);
+    await tap.advance(2000);
+    expect(closed(tap.onFocusChange.mock.calls)).toBe(2);
+  });
+
+  it("ORD-1.8: a tap with no click unfolds after a second, once", async () => {
+    const tap = tapSetup();
+    fireEvent.pointerDown(document.body);
+    tap.blur();
+    await tap.advance(999);
+    expect(closed(tap.onFocusChange.mock.calls)).toBe(0);
+    await tap.advance(1);
+    await tap.advance(2000);
+    expect(closed(tap.onFocusChange.mock.calls)).toBe(1);
+  });
+
+  it.each([
+    ["after the click", true],
+    ["before any click", false],
+  ])(
+    "ORD-1.8: the bar leaving the page %s cancels an unfold that is waiting",
+    async (_when, clicked) => {
+      const tap = tapSetup();
+      fireEvent.pointerDown(document.body);
+      tap.blur();
+      if (clicked) fireEvent.click(document.body);
+
+      tap.unmount();
+      await tap.advance(2000);
+
+      expect(closed(tap.onFocusChange.mock.calls)).toBe(0);
+    },
+  );
 });

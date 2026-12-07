@@ -1,0 +1,70 @@
+import { Card } from "./card.tsx";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+// A placeholder is worse than nothing on a fast load: it shows only after
+// `delay` ms, and once shown stays at least `minimum` ms, so it never flashes
+// (NFR-3.4). Data that comes before the delay shows nothing at all.
+export const SKELETON_DELAY = 300;
+export const SKELETON_MINIMUM = 500;
+
+export function useDelayedShow(
+  loading: boolean,
+  delay = SKELETON_DELAY,
+  minimum = SKELETON_MINIMUM,
+) {
+  const [shown, setShown] = useState(false);
+  const since = useRef<number>(undefined);
+
+  useEffect(() => {
+    if (loading) {
+      // Already shown: a new load keeps it, with its first start.
+      if (since.current !== undefined) return;
+      const timer = setTimeout(() => {
+        since.current = Date.now();
+        setShown(true);
+      }, delay);
+      return () => {
+        clearTimeout(timer);
+      };
+    }
+    // Stryker disable next-line ConditionalExpression: equivalent, without the guard a timer hides a skeleton that is already hidden
+    if (since.current === undefined) return;
+    const timer = setTimeout(
+      () => {
+        since.current = undefined;
+        setShown(false);
+      },
+      Math.max(0, since.current + minimum - Date.now()),
+    );
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [loading, delay, minimum]);
+
+  return shown;
+}
+
+// The page's placeholder (`children`), drawn only while the page loads and
+// only past the delay of `useDelayedShow`.
+export function Skeleton({
+  loading,
+  children,
+}: {
+  loading: boolean;
+  children: ReactNode;
+}) {
+  return useDelayedShow(loading) ? children : null;
+}
+
+// The placeholder of a page that is one card (the auth pages, /import).
+export function CardSkeleton() {
+  return (
+    <Card
+      aria-busy="true"
+      data-testid="skeleton-card"
+      className="h-64 motion-safe:animate-pulse"
+    >
+      {null}
+    </Card>
+  );
+}

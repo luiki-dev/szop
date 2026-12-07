@@ -76,7 +76,7 @@ Log in and log out. Reset a forgotten password via email. Change the password wh
 
 ## ACC-4
 
-🎯 [MVP] · 🚧 In progress (5 of 8) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (6 of 9) · ❔ Criteria not finalized
 
 When logging into an *existing* account from a browser whose guest workspace holds data, the app offers to import the guest's lists and templates or to discard them. Imported items are matched to the account's categories and units by name. Unmatched items become uncategorized and have no unit.
 
@@ -90,6 +90,7 @@ When logging into an *existing* account from a browser whose guest workspace hol
 | ACC-4.6 | An imported item keeps its unit when the account has a unit with the same name, and only one; otherwise it has none. | ✅ [PH-19](../roadmap.md#ph-19-guest-data-on-login) |
 | ACC-4.7 | The question lists every guest list with a checkbox, all ticked at first; only the ticked lists are imported, and the unticked ones are deleted with the rest of the guest's data. | ✅ [PH-19](../roadmap.md#ph-19-guest-data-on-login) |
 | ACC-4.8 | An unanswered question is asked again at every start of the app in this browser, until it is answered or the guest's data expires. | ✅ [PH-19](../roadmap.md#ph-19-guest-data-on-login) |
+| ACC-4.9 | The question can be left without an answer ("Decide later"), which goes to Lists and changes nothing; it is asked again as ACC-4.8 says. | ✅ [PH-50](../roadmap.md#ph-50-visual-design-review-and-standardization) · [OP-158](https://github.com/luiki-dev/szop/issues/492) |
 
 ## ACC-5
 

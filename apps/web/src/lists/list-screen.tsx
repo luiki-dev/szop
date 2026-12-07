@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowLeft } from "lucide-react";
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { ArrowDown, ArrowLeft, CircleAlert } from "lucide-react";
+import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useIsMutating } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { listNameSchema } from "@szop/shared";
@@ -16,7 +16,7 @@ export function BottomBar({ children }: { children: ReactNode }) {
     <>
       {/* The button's 48 px and the bar's py-3. */}
       <div className="h-18" />
-      <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-[720px] bg-background px-4 py-3 md:px-6">
+      <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-column bg-background px-4 py-3 md:px-6">
         {children}
       </div>
     </>
@@ -130,17 +130,20 @@ export function TitleField({
   // With create, the reason Create is disabled shows as soon as it is typed.
   const live =
     create && value.trim() !== "" && !valid.success
-      ? valid.error.issues[0]?.message
+      ? // Stryker disable next-line OptionalChaining: a failed parse has at least one issue
+        valid.error.issues[0]?.message
       : undefined;
   const message = tooLong ?? live ?? error;
+  const errorId = useId();
   const createButton = create && (
     <Button
-      disabled={pending || !valid.success}
+      disabled={!valid.success}
+      busy={pending}
       // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
       className={desktop ? "shrink-0" : "w-full"}
       onClick={commit}
     >
-      {pending ? "Creating…" : "Create"}
+      Create
     </Button>
   );
   const input = (
@@ -153,6 +156,7 @@ export function TitleField({
       placeholder="List name"
       aria-label="List name"
       aria-invalid={message ? true : undefined}
+      aria-describedby={message ? errorId : undefined}
       className={cn(
         // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
         "h-12 w-full truncate rounded-control px-2 text-xl font-extrabold outline-none focus:ring-3 focus:ring-ring",
@@ -200,7 +204,12 @@ export function TitleField({
       )}
       {create && !desktop && <BottomBar>{createButton}</BottomBar>}
       {message && (
-        <p role="alert" className="px-2 pt-1 text-sm text-destructive">
+        <p
+          id={errorId}
+          role="alert"
+          className="flex items-start gap-1 px-2 pt-1 text-sm font-semibold text-destructive-text"
+        >
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {message}
         </p>
       )}
@@ -228,7 +237,7 @@ export function EmptyList() {
         aria-hidden="true"
         width={200}
         height={200}
-        className="pointer-events-none fixed top-1/2 -left-[65px] -z-10 -translate-y-1/2 rotate-90 opacity-55 grayscale lg:left-[calc(16rem-65px)]"
+        className="pointer-events-none fixed top-1/2 decor-raccoon z-behind -translate-y-1/2 rotate-90 opacity-55 grayscale"
       />
     </>
   );

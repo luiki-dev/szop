@@ -1,7 +1,14 @@
-import { List, ListTree, Palette, type LucideIcon } from "lucide-react";
+import {
+  List,
+  ListTree,
+  LoaderCircle,
+  Palette,
+  type LucideIcon,
+} from "lucide-react";
 import { Link, NavLink } from "react-router";
 import logo from "@/brand/logo.svg";
 import { cn } from "@/lib/utils.ts";
+import { usePendingTo } from "./use-pending-to.ts";
 import { AccountBox } from "./account-box.tsx";
 import { ApiStatus } from "./api-status.tsx";
 import { CheckboxSideControl } from "./checkbox-side-control.tsx";
@@ -18,21 +25,29 @@ function MenuLink({
   label: string;
   onNavigate?: (() => void) | undefined;
 }) {
+  const busy = usePendingTo(to);
   return (
     <NavLink
       to={to}
       end
+      aria-busy={busy || undefined}
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
           // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-          "flex min-h-12 items-center gap-3 rounded-control px-3 font-semibold outline-none hover:bg-accent/60 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-          isActive && "bg-accent text-accent-foreground",
+          "flex min-h-12 items-center gap-3 rounded-control px-3 font-semibold outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          (isActive || busy) && "bg-accent text-accent-foreground",
         )
       }
     >
       <Icon aria-hidden="true" className="size-5" />
       {label}
+      {busy && (
+        <LoaderCircle
+          aria-hidden="true"
+          className="ml-auto size-5 motion-safe:animate-spin"
+        />
+      )}
     </NavLink>
   );
 }
@@ -47,7 +62,7 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
         to="/"
         onClick={onNavigate}
         aria-label="Szop, Lists"
-        className="flex min-h-12 items-center gap-2 self-start rounded-control px-1 outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="flex min-h-12 items-center gap-2 self-start rounded-control px-3 outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <img src={logo} alt="" width={48} height={48} />
         <span className="text-2xl font-bold text-link">szop</span>
@@ -87,9 +102,11 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
           </li>
         </ul>
       </div>
-      <div className="mt-auto flex flex-col gap-4 border-t border-border px-3 pt-4">
+      <div className="mt-auto flex flex-col gap-3 border-t border-border pt-3">
         <AccountBox onNavigate={onNavigate} />
-        <ApiStatus />
+        <div className="px-3">
+          <ApiStatus />
+        </div>
         <ColorSchemeControl />
         <CheckboxSideControl />
       </div>

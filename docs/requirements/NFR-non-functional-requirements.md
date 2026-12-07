@@ -14,7 +14,7 @@ The qualities every part of Szop must have. The reasoning and the alternatives a
 
 ## NFR-2
 
-🎯 [MVP] · 🚧 In progress (8 of 8) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (9 of 9) · ❔ Criteria not finalized
 
 **Accessibility:** Szop meets the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA, in light and dark mode.
 
@@ -28,10 +28,11 @@ The qualities every part of Szop must have. The reasoning and the alternatives a
 | NFR-2.6 | While a dialog or drawer is open, focus stays inside it. | ✅ [PH-14b](../roadmap.md#ph-14b-app-shell) |
 | NFR-2.7 | Motion lasts 150 to 200 ms and is off when the system asks for reduced motion. | ✅ [PH-14b](../roadmap.md#ph-14b-app-shell) |
 | NFR-2.8 | The focus ring is drawn in the `ring` color, on links as on buttons. | ✅ [PH-15a](../roadmap.md#ph-15a-seed-catalog-read-only) · wording confirmed by the owner ([OP-107](https://github.com/luiki-dev/szop/issues/292)) |
+| NFR-2.9 | Every pair of color roles meets its contrast in the hover, pressed and focused states too, in light and dark mode; a test checks every pair. | ✅ [PH-50](../roadmap.md#ph-50-visual-design-review-and-standardization) |
 
 ## NFR-3
 
-🎯 [MVP] · 🚧 In progress (3 of 3) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (4 of 4) · ❔ Criteria not finalized
 
 **Performance:** on a mid-range phone with a slow 4G connection, as Lighthouse's default mobile profile simulates it, Szop's Core Web Vitals are in the "good" range: the main content appears within 2.5 seconds (Largest Contentful Paint), taps get a visible response within 200 milliseconds (Interaction to Next Paint), and content does not jump around while loading (Cumulative Layout Shift at most 0.1). The JavaScript needed for the first screen is at most 200 KB compressed.
 
@@ -40,6 +41,7 @@ The qualities every part of Szop must have. The reasoning and the alternatives a
 | NFR-3.1 | The JavaScript the first screen needs is at most 200 KB compressed with Brotli; a build over it fails. | ✅ [PH-06a](../roadmap.md#ph-06a-production-build-and-serving) |
 | NFR-3.2 | The app's files are sent compressed with Brotli or gzip; files with a content hash in their name are cached for a year, and `index.html` is never cached. | ✅ [PH-06a](../roadmap.md#ph-06a-production-build-and-serving) |
 | NFR-3.3 | On Lighthouse's mobile profile, on the demo, Largest Contentful Paint is at most 2.5 s and Cumulative Layout Shift at most 0.1, with Total Blocking Time standing in for Interaction to Next Paint. | ✅ [PH-12c](../roadmap.md#ph-12c-app-on-ecs-and-rds) · checked at the demo |
+| NFR-3.4 | Moving between screens inside the app keeps the old screen until the new one is ready, with a thin bar at the top after 300 ms and the control that started the move shown busy; skeletons show only on a page's first load, after 300 ms and for at least 500 ms. | ✅ [PH-50](../roadmap.md#ph-50-visual-design-review-and-standardization) |
 
 ## NFR-4
 

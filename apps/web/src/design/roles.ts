@@ -36,6 +36,18 @@ export const colorRoles: readonly ColorRole[] = [
       className: "text-accent-foreground",
     },
   },
+  { name: "primary-hover", className: "bg-primary-hover" },
+  { name: "hover", className: "bg-hover" },
+  { name: "destructive-hover", className: "bg-destructive-hover" },
+  {
+    name: "destructive-surface",
+    className: "bg-destructive-surface",
+    foreground: {
+      name: "destructive-text",
+      className: "text-destructive-text",
+    },
+  },
+  { name: "backdrop", className: "bg-backdrop" },
   { name: "muted", className: "bg-muted" },
   { name: "muted-foreground", className: "bg-muted-foreground" },
   { name: "border", className: "bg-border" },

@@ -106,6 +106,23 @@ test("ACC-4.4, ACC-4.8, UC-9: a guest with a list logs in, reloads without answe
   await expectNotAskedAgain(page, page.getByText("Create your first list"));
 });
 
+test("ACC-4.9: a guest with a list logs in, decides later, lands on Lists and is asked again after a reload", async ({
+  page,
+  browser,
+}, testInfo) => {
+  await guestWithLogin(page, browser, testInfo.project.use, [
+    "Weekend groceries",
+  ]);
+
+  await page.getByRole("link", { name: "Decide later" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { name: "Lists" })).toBeVisible();
+
+  await page.reload();
+  await expect(page).toHaveURL(/\/import$/);
+  await expect(page.getByText("1 of 1 ticked")).toBeVisible();
+});
+
 test("the buttons do not move while ticking", async ({
   page,
   browser,

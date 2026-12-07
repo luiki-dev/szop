@@ -1,7 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog } from "@base-ui/react/dialog";
-import { Drawer } from "@base-ui/react/drawer";
-import { ChevronRight, Minus, Plus, X } from "lucide-react";
+import { ChevronRight, CircleAlert, Minus, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
@@ -16,7 +15,10 @@ import {
   type ListItem,
   type UpdateItem,
 } from "@szop/shared";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
 import { useRemoveItem, useUpdateItem } from "../use-items.ts";
@@ -28,13 +30,13 @@ import {
 } from "./item-form.ts";
 
 const control =
+  // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
   "min-h-12 w-full rounded-control border-2 border-input bg-card px-3 outline-none focus:ring-3 focus:ring-ring aria-invalid:border-destructive";
 // 48 px tall (NFR-2.3) inside the 48 px box: the negative margin lets the
 // button cover the box's 2 px border.
 const stepper =
   // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS; the 48 px height is checked in E2E "ITM-6.1: Quantity is as tall as the other fields (#413)"
   "-my-0.5 h-12 w-12 shrink-0 outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-40 inline-flex items-center justify-center";
-const handle = "mx-auto mb-3 block h-1 w-10 rounded-full bg-border";
 
 // "Edit item" (ITM-6): a bottom sheet on a phone, a centered dialog from `lg`.
 // No field takes the focus on opening, so the phone's keyboard stays down.
@@ -123,9 +125,13 @@ export function EditItem({
       aria-label="Close"
     />
   );
+  // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
   const heading = "pr-12 text-lg font-bold";
+  // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+  const titleClass = hideEdit ? "sr-only" : heading;
   const backdrop =
-    "fixed inset-0 z-50 bg-black/40 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-200";
+    // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+    "fixed inset-0 z-overlay bg-backdrop data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-200";
   if (desktop) {
     return (
       <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -139,14 +145,14 @@ export function EditItem({
             ref={popup}
             className={cn(
               // Centered on the column beside the 16rem sidebar (#406).
-              "fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none lg:left-[calc(50%+8rem)]",
+              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+              "fixed top-1/2 left-(--column-center) z-overlay max-h-sheet-tall w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none",
               // The picker keeps one height while its results change (#406).
-              hideEdit && "h-[90dvh]",
+              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+              hideEdit && "h-sheet-tall",
             )}
           >
-            <Dialog.Title className={hideEdit ? "sr-only" : heading}>
-              Edit item
-            </Dialog.Title>
+            <Dialog.Title className={titleClass}>Edit item</Dialog.Title>
             {!hideEdit && (
               <Dialog.Close render={closeButton}>{close}</Dialog.Close>
             )}
@@ -157,21 +163,16 @@ export function EditItem({
     );
   }
   return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange} swipeDirection="down">
-      <Drawer.Portal>
-        <Drawer.Backdrop className={backdrop} />
-        <Drawer.Popup
-          initialFocus={false}
-          finalFocus={finalFocus}
-          className="fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] translate-y-(--drawer-swipe-movement-y) overflow-y-auto rounded-t-surface bg-card p-4 text-card-foreground shadow-lg outline-none data-ending-style:translate-y-full data-starting-style:translate-y-full motion-safe:transition-[translate] motion-safe:duration-200"
-        >
-          <span aria-hidden="true" className={handle} />
-          <Drawer.Title className={heading}>Edit item</Drawer.Title>
-          <Drawer.Close render={closeButton}>{close}</Drawer.Close>
-          {form}
-        </Drawer.Popup>
-      </Drawer.Portal>
-    </Drawer.Root>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        title="Edit item"
+        side="bottom"
+        initialFocus={false}
+        finalFocus={finalFocus}
+      >
+        {form}
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -196,8 +197,9 @@ function Field({
         <p
           id={`${htmlFor}-error`}
           role="alert"
-          className="mt-1 text-sm text-destructive"
+          className="mt-1 flex items-start gap-1 text-sm font-semibold text-destructive-text"
         >
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {error}
         </p>
       )}
@@ -249,6 +251,7 @@ function EditForm({
   // Back from the picker: the focus returns to the Category field.
   const wasPicking = useRef(false);
   useEffect(() => {
+    // Stryker disable next-line OptionalChaining: the field is mounted whenever this runs
     if (wasPicking.current && !picking) categoryField.current?.focus();
     wasPicking.current = picking;
   }, [picking]);
@@ -258,16 +261,21 @@ function EditForm({
   const current = quantity.ok ? quantity.value : undefined;
   const canIncrease =
     current !== undefined && (current ?? 0) + 1000 <= itemLimits.quantity.max;
-  const canDecrease =
-    current !== undefined && current !== null && current > 1000;
+  // An empty (null) or unreadable (undefined) quantity has nothing to lower.
+  const canDecrease = (current ?? 0) > 1000;
   const step = (by: number) => {
-    setValue("quantity", formatAmountInput((current ?? 0) + by, 3), {
-      shouldDirty: true,
-    });
+    setValue("quantity", formatAmountInput((current ?? 0) + by, 3));
   };
-  const total =
+  const line =
     quantity.ok && price.ok && price.value !== null
-      ? lineTotal({ price: price.value, quantity: quantity.value })
+      ? {
+          quantity: quantity.value,
+          price: price.value,
+          // A price that is there always has a total; the fallback only satisfies the type.
+          total:
+            lineTotal({ price: price.value, quantity: quantity.value }) ??
+            price.value,
+        }
       : null;
 
   return (
@@ -275,7 +283,9 @@ function EditForm({
       <form
         noValidate
         className={cn(
-          "mt-3 flex flex-col gap-4",
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+          "mt-3 flex flex-col gap-3",
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           desktop && picking && "hidden",
         )}
         onSubmit={(event) => {
@@ -327,6 +337,7 @@ function EditForm({
                   const by = { ArrowUp: 1000, ArrowDown: -1000 }[event.key];
                   if (by === undefined) return;
                   event.preventDefault();
+                  // Stryker disable next-line EqualityOperator: `by` is 1000 or -1000, never 0
                   if (by > 0 ? canIncrease : canDecrease) step(by);
                 }}
                 className="min-h-11 min-w-0 flex-1 border-x-2 border-input bg-transparent px-1 text-center outline-none aria-invalid:border-destructive"
@@ -374,20 +385,18 @@ function EditForm({
               autoComplete="off"
               aria-invalid={!!errors.price}
               aria-describedby={errors.price ? "edit-price-error" : undefined}
+              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
               className={cn(control, "pl-8")}
             />
           </div>
-          {total !== null &&
-            quantity.ok &&
-            price.ok &&
-            price.value !== null && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {quantity.value === null
-                  ? ""
-                  : `${formatQuantity(quantity.value)} × `}
-                {formatPrice(price.value)} = {formatPrice(total)}
-              </p>
-            )}
+          {line !== null && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {line.quantity === null
+                ? ""
+                : `${formatQuantity(line.quantity)} × `}
+              {formatPrice(line.price)} = {formatPrice(line.total)}
+            </p>
+          )}
         </Field>
         <div>
           <span
@@ -405,11 +414,13 @@ function EditForm({
             }}
             className={cn(
               control,
+              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
               "flex items-center justify-between text-left",
             )}
           >
             <span
               id="edit-category-value"
+              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
               className={cn(!category && "italic")}
             >
               {category?.name ?? "No category"}
@@ -423,35 +434,37 @@ function EditForm({
             {...register("note")}
             maxLength={itemLimits.note}
             rows={2}
+            // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
             className={cn(control, "field-sizing-content py-2")}
           />
         </Field>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            className="mr-auto min-h-12 text-destructive"
-            onClick={() => {
-              remove.mutate();
-              onRemoved(item);
-              onOpenChange(false);
-            }}
-          >
-            Remove
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-12"
-            onClick={() => {
-              onOpenChange(false);
-            }}
-          >
-            Cancel
-          </Button>
-          <Button type="submit" className="min-h-12">
-            Save
-          </Button>
+        <div className="mt-3">
+          <ActionRow
+            primary={<Button type="submit">Save</Button>}
+            cancel={
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  onOpenChange(false);
+                }}
+              >
+                Cancel
+              </Button>
+            }
+            side={
+              <TextAction
+                tone="destructive"
+                onClick={() => {
+                  remove.mutate();
+                  onRemoved(item);
+                  onOpenChange(false);
+                }}
+              >
+                Remove item
+              </TextAction>
+            }
+          />
         </div>
       </form>
       {picking && (
@@ -459,7 +472,7 @@ function EditForm({
           catalog={catalog}
           value={categoryId}
           onPick={(id) => {
-            setValue("categoryId", id, { shouldDirty: true });
+            setValue("categoryId", id);
             setPicking(false);
           }}
           onBack={() => {

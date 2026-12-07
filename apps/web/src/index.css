@@ -27,6 +27,89 @@
   /* Buttons and inputs; category cards and other surfaces. */
   --radius-control: 12px;
   --radius-surface: 18px;
+  /* Small parts inside a control (the checkbox, segmented controls); sheets
+     and the haul. */
+  --radius-inner: 8px;
+  --radius-sheet: 24px;
+
+  /* The content column's widest width. */
+  --container-column: 720px;
+  /* A haul chip's widest name, before it truncates. */
+  --container-chip: 12ch;
+
+  --shadow-bar: 0 -4px 12px rgb(0 0 0 / 0.08);
+  --animate-chip-in: chip-in 180ms ease-out;
+  --animate-bar-slide: bar-slide 1.2s ease-in-out infinite;
+
+  /* Where the selection row can say "1 of 3 selected" instead of "1/3". */
+  --breakpoint-xs: 360px;
+}
+
+/* The layers, in order: a toast never shares one with a dialog. Tailwind has
+   no theme namespace for z-index, so each class is its own utility. */
+@utility z-page {
+  z-index: 0;
+}
+/* The add bar and the haul, above the page and its backdrop; behind, the
+   decorative raccoon. */
+@utility z-raised {
+  z-index: 10;
+}
+@utility z-behind {
+  z-index: -10;
+}
+@utility z-overlay {
+  z-index: 50;
+}
+@utility z-toast {
+  z-index: 60;
+}
+
+/* Sheet heights: a tall sheet (the category picker, the editor beside it)
+   and a middle one (the haul). */
+@utility h-sheet-tall {
+  height: 90dvh;
+}
+@utility max-h-sheet-tall {
+  max-height: 90dvh;
+}
+@utility h-sheet-mid {
+  height: 75dvh;
+}
+/* The menu's width: 280 px, or 85% of a narrow screen. */
+@utility w-menu {
+  width: 280px;
+  max-width: 85vw;
+}
+/* The toasts' row: above the add bar, as wide as 75% of the column (60% on a
+   desktop). */
+@utility toast-viewport {
+  bottom: calc(var(--toast-offset, 5.25rem) + 0.75rem);
+  width: calc(var(--column-width) * 0.75);
+  @media (min-width: 1024px) {
+    width: calc(var(--column-width) * 0.6);
+  }
+}
+/* The raccoon peeking in from the left edge, past the sidebar on a desktop. */
+@utility decor-raccoon {
+  left: -65px;
+  @media (min-width: 1024px) {
+    left: calc(16rem - 65px);
+  }
+}
+/* A slim scrollbar, for a list inside a card. */
+@utility scrollbar-slim {
+  scrollbar-width: thin;
+}
+/* A search field with its own clear button: hides WebKit's. */
+@utility no-search-cancel {
+  &::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+/* No iOS callout on a long press (a press selects a list's row instead). */
+@utility no-callout {
+  -webkit-touch-callout: none;
 }
 
 /* The semantic roles, which components use instead of palette colors: light
@@ -59,6 +142,26 @@
   --haul-muted: var(--color-fur);
   --haul-chip: var(--color-gray-700);
   --haul-accent: var(--color-sage-300);
+  /* Hover states, each a step from its rest color; checked against the text
+     and focus ring they carry by e2e/tests/design.spec.ts (NFR-2.9). */
+  --primary-hover: var(--color-sage-800);
+  --hover: var(--color-sage-100);
+  --destructive-hover: var(--color-red-700);
+  --destructive-text: var(--color-red-700);
+  --destructive-surface: var(--color-red-50);
+  --backdrop: rgb(0 0 0 / 40%);
+  /* The shell's content column: centered in the window on a phone, past the
+     16rem sidebar from lg. Layers over the column (toasts, dialogs, the
+     haul) center on these. */
+  --column-center: 50%;
+  --column-width: min(100%, 720px);
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --column-center: calc(50% + 8rem);
+    --column-width: min(100% - 16rem, 720px);
+  }
 }
 
 :root.dark {
@@ -93,6 +196,15 @@
   --haul-muted: var(--color-gray-400);
   --haul-chip: var(--color-gray-800);
   --haul-accent: var(--color-sage-300);
+  --primary-hover: color-mix(
+    in oklab,
+    var(--color-sage-300) 50%,
+    var(--color-sage-500)
+  );
+  --hover: var(--color-sage-950);
+  --destructive-hover: var(--color-red-300);
+  --destructive-text: var(--color-red-300);
+  --destructive-surface: var(--color-red-950);
 }
 
 /* The roles as Tailwind colors: bg-primary, text-muted-foreground and so on.
@@ -122,6 +234,12 @@
   --color-haul-muted: var(--haul-muted);
   --color-haul-chip: var(--haul-chip);
   --color-haul-accent: var(--haul-accent);
+  --color-primary-hover: var(--primary-hover);
+  --color-hover: var(--hover);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-text: var(--destructive-text);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-backdrop: var(--backdrop);
 }
 
 @layer base {
@@ -141,13 +259,14 @@
   /* A dialog's scroll lock removes the scrollbar, but its gutter stays, and
      a fixed backdrop cannot paint there: only the page's own background
      shows. So the background takes the backdrops' tint while one is open
-     (10% black for a dialog, 40% for the menu sheet) (#424). Not while it
+     (40% black, like every backdrop) (#424). Not while it
      fades out: under a short page the tint stood as a dark band, and Firefox
      kept it after the backdrop was gone (#476). */
-  html:has([data-slot="alert-dialog-overlay"]:not([data-ending-style])) {
-    background-color: color-mix(in srgb, var(--background), black 10%);
-  }
-  html:has([data-slot="sheet-overlay"]:not([data-ending-style])) {
+  html:has(
+    :is([data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"]):not(
+      [data-ending-style]
+    )
+  ) {
     background-color: color-mix(in srgb, var(--background), black 40%);
   }
   /* At least the window's height: below a short page the window shows
@@ -165,6 +284,17 @@
 }
 .base-ui-disable-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* The navigation bar's segment crosses the column (NFR-3.4, g1-loading); used
+   under motion-safe: only, so with reduced motion it stays at the left. */
+@keyframes bar-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
 }
 
 /* A chip arrives in the haul (ORD-1.1); used under motion-safe: only. */

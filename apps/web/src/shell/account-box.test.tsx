@@ -140,11 +140,11 @@ describe("PH-18c: Log out", () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    return { reset, onNavigate };
+    return { reset, onNavigate, queryClient };
   }
 
   it.each([200, 401])(
-    "ACC-3.1: Log out ends the session, resets the cache and goes to Lists (sign-out answers %i)",
+    "ACC-3.1: Log out ends the session, sets the guest's cache and goes to Lists (sign-out answers %i)",
     async (status) => {
       const calls = signOutAnswers(status);
       server.use(
@@ -159,13 +159,55 @@ describe("PH-18c: Log out", () => {
         expect(screen.getByTestId("where")).toHaveTextContent(/^\/$/);
       });
       expect(calls).toHaveBeenCalledOnce();
-      expect(reset).toHaveBeenCalled();
+      expect(reset).not.toHaveBeenCalled();
       expect(screen.getByRole("main")).toHaveFocus();
       expect(onNavigate).toHaveBeenCalled();
       expect(screen.queryByText("Cached list")).not.toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     },
   );
+
+  it("NFR-3.4: logging out sets the guest's session and empty lists without a refetch", async () => {
+    const sessions = vi.fn();
+    signOutAnswers(200);
+    server.use(
+      http.get("/api/auth/get-session", () => {
+        sessions();
+        return HttpResponse.json({
+          user: { name: "Ania", email: "ania@example.com", isAnonymous: false },
+        });
+      }),
+      http.get("/api/lists", () => HttpResponse.json({ lists: [] })),
+    );
+    const { queryClient } = renderLoggedIn();
+    await screen.findByText("ania@example.com");
+    queryClient.setQueryData(["lists", "1"], { id: "1", items: [] });
+    queryClient.setQueryData(["import"], { lists: [] });
+    queryClient.setQueryData(["catalog"], { units: [] });
+    queryClient.setQueryData(["catalog", "search"], { units: [] });
+    const listsEntry = queryClient
+      .getQueryCache()
+      .find({ queryKey: ["lists"], exact: true });
+    sessions.mockClear();
+
+    await userEvent.click(screen.getByRole("button", { name: "Log out" }));
+
+    expect(await screen.findByRole("link", { name: "Log in" })).toBeVisible();
+    expect(queryClient.getQueryData(["session"])).toBeNull();
+    expect(queryClient.getQueryData(["lists"])).toEqual([]);
+    // The lists query itself stays: it is set, not removed and made again.
+    expect(
+      queryClient.getQueryCache().find({ queryKey: ["lists"], exact: true }),
+    ).toBe(listsEntry);
+    expect(queryClient.getQueryData(["lists", "1"])).toBeUndefined();
+    // The account's other answers go; what is not the account's stays.
+    expect(queryClient.getQueryData(["import"])).toBeUndefined();
+    expect(queryClient.getQueryData(["catalog"])).toEqual({ units: [] });
+    expect(queryClient.getQueryData(["catalog", "search"])).toEqual({
+      units: [],
+    });
+    expect(sessions).not.toHaveBeenCalled();
+  });
 
   it("ACC-3.1: Log out from a nested route lands on Lists, and with no onNavigate still focuses the page", async () => {
     server.use(
@@ -208,10 +250,12 @@ describe("PH-18c: Log out", () => {
     ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
   });
 
-  it("disables the button while the request runs", async () => {
+  it("makes the button busy while the request runs, and ignores a second click", async () => {
+    let calls = 0;
     server.use(
       account(),
       http.post("/api/auth/sign-out", async () => {
+        calls++;
         await delay("infinite");
         return HttpResponse.json({});
       }),
@@ -222,7 +266,12 @@ describe("PH-18c: Log out", () => {
       await screen.findByRole("button", { name: "Log out" }),
     );
 
-    expect(screen.getByRole("button", { name: "Log out" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Log out" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Log out" }));
+    expect(calls).toBe(1);
   });
 
   it("#475: Log out works again after logging in again, the box still mounted", async () => {
@@ -251,13 +300,13 @@ describe("PH-18c: Log out", () => {
     loggedIn = true;
     await queryClient.resetQueries();
 
-    expect(
-      await screen.findByRole("button", { name: "Log out" }),
-    ).toBeEnabled();
+    const logOut = await screen.findByRole("button", { name: "Log out" });
+    expect(logOut).toBeEnabled();
+    expect(logOut).not.toHaveAttribute("aria-busy");
   });
 
   it("changes nothing and toasts when sign-out fails", async () => {
-    signOutAnswers(500);
+    const calls = signOutAnswers(500);
     const { reset, onNavigate } = renderLoggedIn();
 
     await userEvent.click(
@@ -273,7 +322,13 @@ describe("PH-18c: Log out", () => {
     expect(reset).not.toHaveBeenCalled();
     expect(onNavigate).not.toHaveBeenCalled();
     expect(screen.getByText("ania@example.com")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Log out" })).toBeEnabled();
+    const logOut = screen.getByRole("button", { name: "Log out" });
+    expect(logOut).toBeEnabled();
+    expect(logOut).not.toHaveAttribute("aria-busy");
+    await userEvent.click(logOut);
+    await waitFor(() => {
+      expect(calls).toHaveBeenCalledTimes(2);
+    });
   });
 });
 

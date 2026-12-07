@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
@@ -11,7 +17,7 @@ import type { ListItem } from "@szop/shared";
 import { bananas, milk } from "../test/items.ts";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { coarseQuery } from "../shell/use-media-query.ts";
-import { routes } from "../routes.tsx";
+import { createRoutes } from "../routes.tsx";
 import { ListPage } from "./list-page.tsx";
 import { server } from "../test/server.ts";
 import { checkboxSideKey, storeCheckboxSide } from "../shell/checkbox-side.ts";
@@ -25,13 +31,16 @@ const list = {
   items: [],
 };
 
-function setup(items: ListItem[] = []) {
+// `read` answers the list's GET; the route's loader sends it as the router
+// starts, so a test that changes the answer passes it here.
+function setup(items: ListItem[] = [], read?: Parameters<typeof http.get>[1]) {
   const patches: { name: string }[] = [];
   // The server keeps a rename, so a refetch after it answers the new name.
   let name = list.name;
   server.use(
-    http.get(`/api/lists/${id}`, () =>
-      HttpResponse.json({ ...list, name, items }),
+    http.get(
+      `/api/lists/${id}`,
+      read ?? (() => HttpResponse.json({ ...list, name, items })),
     ),
     http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
     http.patch(`/api/lists/${id}`, async ({ request }) => {
@@ -41,10 +50,10 @@ function setup(items: ListItem[] = []) {
       return HttpResponse.json({ ...list, name });
     }),
   );
-  const router = createMemoryRouter(routes, {
+  const queryClient = new QueryClient();
+  const router = createMemoryRouter(createRoutes(queryClient), {
     initialEntries: [`/lists/${id}`],
   });
-  const queryClient = new QueryClient();
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
@@ -60,6 +69,18 @@ afterEach(() => {
 const field = () => screen.findByRole("textbox", { name: "List name" });
 
 describe("ListPage", () => {
+  it("Delete is red", async () => {
+    const user = userEvent.setup();
+    setup();
+    await field();
+
+    await user.click(screen.getByRole("button", { name: "List actions" }));
+
+    expect(await screen.findByRole("menuitem", { name: "Delete" })).toHaveClass(
+      "text-destructive",
+    );
+  });
+
   it("APP-1.6: has a back link to the lists page instead of the menu, and the name in the tab", async () => {
     setup();
 
@@ -212,11 +233,12 @@ describe("ListPage", () => {
         ),
       ),
     );
-    const router = createMemoryRouter(routes, {
+    const client = new QueryClient();
+    const router = createMemoryRouter(createRoutes(client), {
       initialEntries: [`/lists/${id}`],
     });
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
@@ -232,11 +254,12 @@ describe("ListPage", () => {
 
   it("APP-5.2: an address that is not a list ID shows the same page and sends no request", async () => {
     // No handler for /api/lists/not-a-uuid: MSW fails a request nobody handles.
-    const router = createMemoryRouter(routes, {
+    const client = new QueryClient();
+    const router = createMemoryRouter(createRoutes(client), {
       initialEntries: ["/lists/not-a-uuid"],
     });
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
@@ -249,6 +272,76 @@ describe("ListPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("APP-1.6: a list that loads but whose catalog does not shows the error card with the catalog's message", async () => {
+    server.use(
+      http.get("/api/catalog", () =>
+        HttpResponse.json(
+          { error: { code: "internal_error", message: "Catalog boom" } },
+          { status: 500 },
+        ),
+      ),
+    );
+    setup([milk]);
+
+    expect(
+      await screen.findByText("The list could not be loaded."),
+    ).toBeVisible();
+    expect(screen.getByText("Catalog boom")).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "List name" })).toBeNull();
+  });
+
+  it("NET-1.4: a catalog refetch that fails keeps the list on the screen", async () => {
+    const { queryClient } = setup([milk]);
+    await screen.findByText("Milk");
+    server.use(
+      http.get("/api/catalog", () =>
+        HttpResponse.json(
+          { error: { code: "internal_error", message: "Boom" } },
+          { status: 500 },
+        ),
+      ),
+    );
+
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ["catalog"] });
+    });
+
+    expect(screen.getByText("Milk")).toBeVisible();
+    expect(
+      screen.queryByText("The list could not be loaded."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("NFR-3.4: while the list loads the screen is a bare header, titled Szop, with no add bar", async () => {
+    document.title = "";
+    // Only the page, with no loader: its own request is the one that waits.
+    const router = createMemoryRouter(
+      [{ path: "/lists/:id", element: <ListPage /> }],
+      { initialEntries: [`/lists/${id}`] },
+    );
+    server.use(http.get(`/api/lists/${id}`, () => delay("infinite")));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "List" }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe("Szop");
+    expect(
+      screen.queryByRole("textbox", { name: /Add an item/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("ORD-1.9: the haul line is not shown while an item is unchecked", async () => {
+    setup([milk]);
+
+    expect(await screen.findByText("Milk")).toBeVisible();
+    expect(screen.queryByText("Everything's in the haul")).toBeNull();
+  });
+
   it("APP-1.6: a list that fails to load still has a way back", async () => {
     server.use(
       http.get(`/api/lists/${id}`, () =>
@@ -258,11 +351,12 @@ describe("ListPage", () => {
         ),
       ),
     );
-    const router = createMemoryRouter(routes, {
+    const client = new QueryClient();
+    const router = createMemoryRouter(createRoutes(client), {
       initialEntries: [`/lists/${id}`],
     });
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
@@ -390,6 +484,42 @@ describe("ListPage", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("LIM-2.2: a pasted name over 100 is refused on leaving, with its reason, and Esc takes it away", async () => {
+    const user = userEvent.setup();
+    const { patches } = setup();
+    const input = await field();
+
+    await user.click(input);
+    fireEvent.change(input, { target: { value: "a".repeat(101) } });
+    await user.click(document.body);
+
+    expect(
+      await screen.findByText("Name is too long (at most 100 characters)"),
+    ).toBeVisible();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(patches).toHaveLength(0);
+
+    // Esc takes a reason away, and restores the name.
+    await user.click(input);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText(/is too long/)).toBeNull();
+    expect(input).toHaveValue("Weekly shop");
+
+    // A valid name saved afterwards clears a reason too.
+    await user.click(input);
+    fireEvent.change(input, { target: { value: "a".repeat(101) } });
+    await user.click(document.body);
+    expect(await screen.findByText(/is too long/)).toBeVisible();
+    await user.click(input);
+    fireEvent.change(input, { target: { value: "Weekly shop 2" } });
+    await user.click(document.body);
+    await waitFor(() => {
+      expect(patches).toEqual([{ name: "Weekly shop 2" }]);
+    });
+    expect(screen.queryByText(/is too long/)).toBeNull();
+    expect(input).not.toHaveAttribute("aria-invalid");
+  });
+
   it("LST-1.2: editing again after Esc saves on leaving the field", async () => {
     const user = userEvent.setup();
     const { patches } = setup();
@@ -426,11 +556,12 @@ describe("ListPage", () => {
 
   it("asks again when Try again is pressed after a failed load", async () => {
     const user = userEvent.setup();
-    let calls = 0;
+    // The route's loader and the page each ask once, so the failure lasts
+    // until Try again, not for the first request only.
+    let failing = true;
     server.use(
       http.get(`/api/lists/${id}`, () => {
-        calls += 1;
-        return calls === 1
+        return failing
           ? HttpResponse.json(
               { error: { code: "internal_error", message: "Boom" } },
               { status: 500 },
@@ -438,16 +569,19 @@ describe("ListPage", () => {
           : HttpResponse.json(list);
       }),
     );
-    const router = createMemoryRouter(routes, {
+    const client = new QueryClient();
+    const router = createMemoryRouter(createRoutes(client), {
       initialEntries: [`/lists/${id}`],
     });
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
 
-    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    failing = false;
+    await user.click(retry);
 
     expect(await field()).toHaveValue("Weekly shop");
   });
@@ -486,8 +620,9 @@ describe("ListPage", () => {
     expect(deleted).toBe(1);
     // The list's page was replaced, so Back does not return to it.
     expect(router.state.historyAction).toBe("REPLACE");
-    // No refetch of the deleted list after the DELETE.
-    expect(seen).toEqual(["GET", "DELETE"]);
+    // No refetch of the deleted list after the DELETE (the GETs before it are
+    // the route's loader and the page's own).
+    expect(seen.slice(seen.indexOf("DELETE"))).toEqual(["DELETE"]);
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Lists" })).toHaveFocus();
     });
@@ -516,12 +651,12 @@ describe("ListPage", () => {
     server.use(
       http.get(`/api/lists/${id}`, () => new Promise(() => undefined)),
     );
-    await router.navigate(`/lists/${id}`);
+    void router.navigate(`/lists/${id}`);
 
-    // With no cached list the page shows its loading heading, not the name.
-    expect(
-      await screen.findByRole("heading", { name: "List" }),
-    ).toBeInTheDocument();
+    // The move waits for the list: Lists stays on screen meanwhile (NFR-3.4),
+    // and nothing shows the old name.
+    expect(await screen.findByText("Create your first list")).toBeVisible();
+    expect(router.state.navigation.state).not.toBe("idle");
     expect(screen.queryByDisplayValue("Weekly shop")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Weekly shop" }),
@@ -748,14 +883,18 @@ describe("ListPage", () => {
 
     it("NET-1.4: a list read with no answer shows its error card", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
-      setup();
-      server.use(http.get(`/api/lists/${id}`, () => delay("infinite")));
+      setup([], () => delay("infinite"));
 
+      // The loader's request times out first; the page asks once more, but
+      // only once it has mounted, which on a loaded machine can come after
+      // the first advance. So advance again until its own request times out.
       await vi.advanceTimersByTimeAsync(10_000);
+      const card = () => screen.queryByText("The list could not be loaded.");
+      for (let i = 0; i < 20 && !card(); i++) {
+        await vi.advanceTimersByTimeAsync(10_000);
+      }
 
-      expect(
-        await screen.findByText("The list could not be loaded."),
-      ).toBeVisible();
+      expect(card()).toBeVisible();
       expect(screen.getByText(timeoutMessage)).toBeVisible();
     });
 
@@ -823,7 +962,8 @@ describe("ListPage", () => {
 
     it("NET-1.8: while a rename is saved, the screen cannot be left", async () => {
       const user = userEvent.setup();
-      const router = createMemoryRouter(routes, {
+      const client = new QueryClient();
+      const router = createMemoryRouter(createRoutes(client), {
         initialEntries: ["/", `/lists/${id}`],
         initialIndex: 1,
       });
@@ -836,7 +976,7 @@ describe("ListPage", () => {
       );
       const { answer } = held();
       render(
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={client}>
           <RouterProvider router={router} />
         </QueryClientProvider>,
       );
@@ -1016,6 +1156,79 @@ describe("ListPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("ITM-6.3: Esc closes the edit sheet and leaves the list as it was", async () => {
+    const user = userEvent.setup();
+    setup([milk]);
+    await user.click(await screen.findByRole("button", { name: /Milk/ }));
+    expect(
+      await screen.findByRole("dialog", { name: "Edit item" }),
+    ).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", { name: "Edit item" }),
+      ).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("Milk")).toBeVisible();
+  });
+
+  it("ITM-7.3: removing an item from its edit sheet offers Undo, a second removal replaces the toast, and the same item removed again offers it again", async () => {
+    const user = userEvent.setup();
+    setup([milk, bananas]);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    // The server keeps the removals, so a refetch after one does not bring
+    // the item back.
+    let kept: ListItem[] = [milk, bananas];
+    let bananaDeletes = 0;
+    server.use(
+      http.get(`/api/lists/${id}`, () =>
+        HttpResponse.json({ ...list, items: kept }),
+      ),
+      http.delete(`/api/lists/${id}/items/:itemId`, ({ params }) => {
+        kept = kept.filter((item) => item.id !== params["itemId"]);
+        if (params["itemId"] === bananas.id) bananaDeletes += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      // The restore is answered late, so the item in the cache is still the
+      // one that was removed when it goes a second time.
+      http.post(`/api/lists/${id}/items`, async ({ request }) => {
+        await gate;
+        return HttpResponse.json(await request.json(), { status: 201 });
+      }),
+    );
+    const remove = async (name: RegExp) => {
+      await user.click(await screen.findByRole("button", { name }));
+      await user.click(
+        await screen.findByRole("button", { name: "Remove item" }),
+      );
+    };
+
+    await remove(/Milk/);
+    expect(await screen.findByText("Removed Milk")).toBeVisible();
+
+    await remove(/Bananas/);
+    expect(await screen.findByText("Removed Bananas")).toBeVisible();
+    expect(screen.queryByText("Removed Milk")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => {
+      expect(screen.queryByText("Removed Bananas")).not.toBeInTheDocument();
+    });
+    await screen.findByRole("button", { name: /Bananas/ });
+    await remove(/Bananas/);
+    expect(await screen.findByText("Removed Bananas")).toBeVisible();
+    // Let the restore and the second removal reach the server before the test ends.
+    release();
+    await waitFor(() => {
+      expect(bananaDeletes).toBe(2);
+    });
+  });
+
   describe("while the phone's keyboard is open for the add bar", () => {
     const checked = { ...bananas, checkedAt: "2026-10-30T12:00:00.000Z" };
     const addBar = () =>
@@ -1082,7 +1295,7 @@ describe("ListPage", () => {
       document.documentElement.removeAttribute("style");
     });
 
-    it("APP-3.4: follows the bottom block's size and place, and is cleared on leaving", async () => {
+    it("APP-3.4: follows the bottom block's size, and is cleared on leaving", async () => {
       vi.stubGlobal(
         "ResizeObserver",
         class {
@@ -1100,29 +1313,22 @@ describe("ListPage", () => {
       vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
         84,
       );
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-        left: 20,
-        width: 300,
-      } as DOMRect);
       setup();
       await field();
 
       const block = document.querySelector("[data-bottom-block]");
       const ours = observers.find((o) => o.targets.includes(block as Element));
-      expect(ours?.targets).toEqual([block, document.documentElement]);
+      expect(ours?.targets).toEqual([block]);
       act(() => {
         ours?.callback();
       });
       const style = document.documentElement.style;
       expect(style.getPropertyValue("--toast-offset")).toBe("84px");
-      expect(style.getPropertyValue("--haul-center")).toBe("170px");
-      expect(style.getPropertyValue("--haul-width")).toBe("300px");
 
       cleanup();
 
       expect(disconnect).toHaveBeenCalled();
-      for (const name of ["--toast-offset", "--haul-center", "--haul-width"])
-        expect(style.getPropertyValue(name)).toBe("");
+      expect(style.getPropertyValue("--toast-offset")).toBe("");
     });
   });
 });

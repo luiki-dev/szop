@@ -1,13 +1,14 @@
 import { useRef } from "react";
+import { FormError } from "@/components/ui/form-error.tsx";
 import {
   AlertDialog,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.tsx";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { notSaved } from "../api/client.ts";
 
@@ -35,8 +36,9 @@ export function DiscardDialog({
   return (
     <AlertDialog
       open={open}
+      busy={pending}
       onOpenChange={(next) => {
-        if (!pending) onOpenChange(next);
+        onOpenChange(next);
       }}
     >
       <AlertDialogContent initialFocus={cancel}>
@@ -51,26 +53,22 @@ export function DiscardDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {one
-              ? "The list wasn't discarded."
-              : "The lists weren't discarded."}
-            {notSaved(error) ? " Check your connection and try again." : ""}
-          </p>
+          <FormError>
+            {`${one ? "The list wasn't discarded." : "The lists weren't discarded."}${notSaved(error) ? " Check your connection and try again." : ""}`}
+          </FormError>
         ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel ref={cancel} disabled={pending}>
-            Cancel
-          </AlertDialogCancel>
-          <Button
-            variant="destructive"
-            disabled={pending}
-            aria-busy={pending}
-            onClick={onConfirm}
-          >
-            {pending ? "Discarding…" : "Discard"}
-          </Button>
-        </AlertDialogFooter>
+        <ActionRow
+          cancel={
+            <AlertDialogCancel ref={cancel} disabled={pending}>
+              Cancel
+            </AlertDialogCancel>
+          }
+          primary={
+            <Button variant="destructive" busy={pending} onClick={onConfirm}>
+              Discard
+            </Button>
+          }
+        />
       </AlertDialogContent>
     </AlertDialog>
   );

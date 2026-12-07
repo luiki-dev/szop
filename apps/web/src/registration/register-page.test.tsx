@@ -1,10 +1,13 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse, type JsonBodyType } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderApp } from "../test/render-app.tsx";
 import { threeLists } from "../test/lists.ts";
 import { server } from "../test/server.ts";
+// Loaded here, not on the first route that needs it, so that Stryker counts
+// the module's own top-level code as static and runs every test on it.
+import "./register-page.tsx";
 import {
   registeredAddress,
   saveRegisteredAddress,
@@ -44,7 +47,7 @@ async function fill(user: ReturnType<typeof userEvent.setup>) {
 
 describe("RegisterPage", () => {
   it("shows the four fields, each password with Show", async () => {
-    renderApp("/register");
+    await renderApp("/register");
 
     expect(
       await screen.findByRole("heading", { name: "Create account" }),
@@ -72,7 +75,7 @@ describe("RegisterPage", () => {
 
   it("ACC-2.1: shows an error on leaving a field, and all of them on submit", async () => {
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
 
     await user.type(await screen.findByLabelText("Email"), "ania");
     await user.tab();
@@ -92,7 +95,7 @@ describe("RegisterPage", () => {
   it("ACC-2.2: counts the password as the server does, an emoji as 2", async () => {
     const bodies = captureSignUp();
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
     const emoji = "😀".repeat(7); // 14 code units
     await user.type(await screen.findByLabelText("Your name"), "Ania");
     await user.type(screen.getByLabelText("Email"), "ania@example.com");
@@ -107,7 +110,7 @@ describe("RegisterPage", () => {
   it("ACC-2.1: signs up, remembers the address and goes to the sent page", async () => {
     const bodies = captureSignUp();
     const user = userEvent.setup();
-    const router = renderApp("/register");
+    const router = await renderApp("/register");
 
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
@@ -131,7 +134,7 @@ describe("RegisterPage", () => {
       message: "Too many requests. Please try again later.",
     });
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
 
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
@@ -147,7 +150,7 @@ describe("RegisterPage", () => {
       message: "This password appears in known data leaks. Choose another.",
     });
     const user = userEvent.setup();
-    const router = renderApp("/register");
+    const router = await renderApp("/register");
 
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
@@ -168,7 +171,7 @@ describe("RegisterPage", () => {
       http.post("/api/auth/sign-up/email", () => HttpResponse.error()),
     );
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
 
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
@@ -187,7 +190,7 @@ describe("RegisterPage", () => {
   ])("a sign-up answered %i with a message shows %j", async (status, shown) => {
     captureSignUp(status, { message: "Nope." });
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
 
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
@@ -205,7 +208,7 @@ describe("RegisterPage", () => {
           : delay("infinite"),
       ),
     );
-    renderApp("/register");
+    await renderApp("/register");
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Nope.");
@@ -222,7 +225,7 @@ describe("RegisterPage", () => {
     serveWorkspace();
     const bodies = captureSignUp();
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
 
     const box = await screen.findByRole("checkbox", {
       name: "Keep this browser's lists",
@@ -249,7 +252,7 @@ describe("RegisterPage", () => {
     );
     const bodies = captureSignUp();
     const user = userEvent.setup();
-    renderApp("/register");
+    await renderApp("/register");
 
     await fill(user);
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
@@ -263,7 +266,7 @@ describe("RegisterPage", () => {
   it("Cancel goes to the page before the journey, however far in it", async () => {
     const user = userEvent.setup();
     saveRegisteredAddress("ania@example.com");
-    const router = renderApp("/catalog");
+    const router = await renderApp("/catalog");
     await screen.findByRole("heading", { name: "Catalog" });
     await router.navigate("/register");
     await router.navigate({ pathname: "/register/sent" });
@@ -276,7 +279,7 @@ describe("RegisterPage", () => {
 
   it("Cancel with no page before goes to Lists", async () => {
     const user = userEvent.setup();
-    const router = renderApp("/register");
+    const router = await renderApp("/register");
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(router.state.location.pathname).toBe("/");
   });
@@ -289,7 +292,7 @@ describe("RegisterPage", () => {
         }),
       ),
     );
-    const router = renderApp("/register");
+    const router = await renderApp("/register");
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/");
@@ -308,9 +311,166 @@ describe("RegisterPage", () => {
         }),
       ),
     );
-    const router = renderApp("/register");
+    const router = await renderApp("/register");
 
     expect(await screen.findByLabelText("Your name")).toBeVisible();
     expect(router.state.location.pathname).toBe("/register");
+  });
+
+  it("ACC-2.12: each field is checked on leaving it, and a valid one shows no error", async () => {
+    const user = userEvent.setup();
+    await renderApp("/register");
+    const name = await screen.findByLabelText("Your name");
+    const email = screen.getByLabelText("Email");
+    const pass = screen.getByLabelText("Password");
+    const repeat = screen.getByLabelText("Repeat password");
+    const refused = (field: HTMLElement) =>
+      field.getAttribute("aria-invalid") === "true";
+
+    await user.click(name);
+    await user.tab();
+    expect(screen.getByText("Enter your name.")).toBeVisible();
+    await user.type(name, "Ania");
+    await user.tab();
+    expect(refused(name)).toBe(false);
+
+    await user.type(email, "   ");
+    await user.tab();
+    expect(screen.getByText("Enter an email address.")).toBeVisible();
+    await user.clear(email);
+    await user.type(email, "ania@example.com");
+    await user.tab();
+    expect(refused(email)).toBe(false);
+
+    // 14 characters are refused, 15 are enough.
+    await user.type(pass, "a".repeat(14));
+    await user.tab();
+    expect(screen.getByText("Use at least 15 characters.")).toBeVisible();
+    await user.type(pass, "a");
+    await user.tab();
+    expect(refused(pass)).toBe(false);
+
+    await user.type(repeat, "b");
+    await user.tab();
+    expect(screen.getByText("The passwords don't match.")).toBeVisible();
+    await user.clear(repeat);
+    await user.type(repeat, "a".repeat(15));
+    await user.tab();
+    expect(refused(repeat)).toBe(false);
+  });
+
+  it("ACC-2.1: an error is rechecked as the field changes, and goes once the value is valid", async () => {
+    const user = userEvent.setup();
+    await renderApp("/register");
+    const email = await screen.findByLabelText("Email");
+
+    // No error yet: typing shows none.
+    await user.type(email, "ania");
+    expect(email).not.toHaveAttribute("aria-invalid");
+    await user.tab();
+    expect(email).toHaveAttribute("aria-invalid", "true");
+
+    await user.type(email, "@example.com");
+    expect(email).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText("Enter a valid email address.")).toBeNull();
+    // The other fields' errors stay as they were.
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(screen.getByLabelText("Your name")).toBeInvalid();
+    await user.type(screen.getByLabelText("Your name"), "A");
+    expect(screen.getByLabelText("Your name")).not.toHaveAttribute(
+      "aria-invalid",
+    );
+    expect(screen.getByLabelText("Password")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  });
+
+  it("ACC-2.1: sends the address trimmed, takes the browser's own submit over, and the name comes back on Start again", async () => {
+    const bodies = captureSignUp();
+    const user = userEvent.setup();
+    const router = await renderApp("/register");
+    await fill(user);
+    await user.type(screen.getByLabelText("Email"), "  ");
+    await user.click(screen.getByLabelText("Email"));
+    await user.keyboard("{Home}  ");
+    const form = screen.getByLabelText("Email").closest("form");
+    expect(fireEvent.submit(form as HTMLFormElement)).toBe(false);
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/register/sent");
+    });
+    expect(bodies).toMatchObject([{ email: "ania@example.com" }]);
+    expect(registeredAddress()).toBe("ania@example.com");
+
+    await user.click(
+      await screen.findByRole("link", { name: "Wrong address? Start again" }),
+    );
+    expect(await screen.findByLabelText("Your name")).toHaveValue("Ania");
+  });
+
+  it("makes Create account busy while the call runs, and ignores a second click", async () => {
+    let calls = 0;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.post("/api/auth/sign-up/email", async () => {
+        calls++;
+        await gate;
+        return HttpResponse.json({ token: null });
+      }),
+    );
+    const user = userEvent.setup();
+    const router = await renderApp("/register");
+    await fill(user);
+    expect(
+      screen.getByRole("button", { name: "Create account" }),
+    ).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(
+      screen.getByRole("button", { name: "Create account" }),
+    ).toHaveAttribute("aria-busy", "true");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(calls).toBe(1);
+    release();
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/register/sent");
+    });
+  });
+
+  it.each([
+    [[], /^Your catalog move into the account/],
+    [threeLists.slice(0, 1), /^1 list and your catalog move into/],
+  ])("ACC-2.7: says what moves into the account (%j)", async (lists, text) => {
+    serveWorkspace(lists);
+    await renderApp("/register");
+
+    expect(await screen.findByText(text)).toBeVisible();
+  });
+
+  it("NFR-3.4: with an account's session the form is never drawn", async () => {
+    server.use(
+      http.get("/api/auth/get-session", () =>
+        HttpResponse.json({
+          user: { name: "Ania", email: "ania@example.com", isAnonymous: false },
+        }),
+      ),
+    );
+    const seen = vi.fn();
+    const watcher = new MutationObserver(() => {
+      if (screen.queryByLabelText("Your name")) seen();
+    });
+    watcher.observe(document.body, { childList: true, subtree: true });
+    const router = await renderApp("/register");
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
+    watcher.disconnect();
+    expect(seen).not.toHaveBeenCalled();
   });
 });

@@ -1,23 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { flushSync } from "react-dom";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import {
   displayNameSchema,
   passwordLimits,
   registrationSchema,
 } from "@szop/shared";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { CardFooterLine } from "@/components/ui/text-action.tsx";
 import { getSession, getWorkspace, signUp } from "../api/auth.ts";
 import { ApiRequestError } from "../api/client.ts";
-import {
-  Actions,
-  Alert,
-  Field,
-  FormCard,
-  focusRefusal,
-  Tick,
-} from "./form.tsx";
+import { Card } from "@/components/ui/card.tsx";
+import { Checkbox } from "@/components/ui/checkbox.tsx";
+import { Field } from "@/components/ui/field.tsx";
+import { FormError } from "@/components/ui/form-error.tsx";
+import { focusRefusal } from "./form.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
 
@@ -30,6 +29,7 @@ type Values = {
 type Errors = Partial<Record<keyof Values, string>>;
 
 export function emailError(email: string): string | undefined {
+  // Stryker disable next-line MethodExpression: a value of spaces alone never arrives: the field strips them, and the saved address that fills the login's field was trimmed and checked before it was saved
   if (email.trim() === "") return "Enter an email address.";
   return registrationSchema.shape.email.safeParse(email.trim()).success
     ? undefined
@@ -41,14 +41,17 @@ export function emailError(email: string): string | undefined {
 function passwordError(password: string): string | undefined {
   if (password.length < passwordLimits.min)
     return "Use at least 15 characters.";
-  return registrationSchema.shape.password.safeParse(password).error?.issues[0]
-    ?.message;
+  const issue =
+    registrationSchema.shape.password.safeParse(password).error?.issues[0];
+  return issue?.message;
 }
 
 const checks: { [K in keyof Values]: (values: Values) => string | undefined } =
   {
-    name: ({ name }) =>
-      displayNameSchema.safeParse(name).error?.issues[0]?.message,
+    name: ({ name }) => {
+      const issue = displayNameSchema.safeParse(name).error?.issues[0];
+      return issue?.message;
+    },
     email: ({ email }) => emailError(email),
     password: ({ password }) => passwordError(password),
     repeat: ({ password, repeat }) =>
@@ -80,11 +83,15 @@ export function RegisterPage() {
   const session = useQuery({
     queryKey: ["session"],
     queryFn: getSession,
+    // Stryker disable next-line BooleanLiteral: a retry only repeats a failed request a second later; the page reads the same
     retry: false,
   });
   const workspace = useQuery({
+    // Stryker disable next-line ArrayDeclaration: no other query uses this key, so any other unique key behaves the same
+    // Stryker disable next-line StringLiteral: no other query uses this key, so any other unique key behaves the same
     queryKey: ["workspace"],
     queryFn: getWorkspace,
+    // Stryker disable next-line BooleanLiteral: a retry only repeats a failed request a second later; the page reads the same
     retry: false,
   });
 
@@ -124,9 +131,11 @@ export function RegisterPage() {
       return;
     }
 
+    // Stryker disable next-line ConditionalExpression: `true` is equivalent (the box is unticked only while it shows); `false` is killed by "ACC-2.7: the checkbox shows, ticked" (unticked sends keepGuestData: false), so a change that breaks that test shows up there
     const hasWorkspace = workspace.data?.hasWorkspace === true;
     const body = registrationSchema.parse({
       name: values.name,
+      // Stryker disable next-line MethodExpression: an email field strips the spaces around its value itself, so the trim never changes what arrives
       email: values.email.trim(),
       password: values.password,
       // No checkbox: a workspace made before the link is opened is moved too.
@@ -162,7 +171,8 @@ export function RegisterPage() {
 
   return (
     <>
-      <FormCard
+      <Card
+        as="form"
         onSubmit={(event) => {
           event.preventDefault();
           void submit(event.currentTarget);
@@ -194,29 +204,32 @@ export function RegisterPage() {
           {...field("repeat")}
         />
         {workspace.data?.hasWorkspace && (
-          <Tick
+          <Checkbox
             label="Keep this browser's lists"
             hint={`${lists(workspace.data.lists)} move into the account. Untick to start fresh.`}
             checked={keep}
-            onChange={setKeep}
+            onCheckedChange={setKeep}
           />
         )}
-        {failed && <Alert>{failed}</Alert>}
-        <Actions>
-          <Button type="submit" disabled={sending}>
-            Create account
-          </Button>
-          <Button type="button" variant="outline" onClick={cancel}>
-            Cancel
-          </Button>
-        </Actions>
-      </FormCard>
-      <p className="mt-3 text-center text-sm">
-        Already have an account?{" "}
-        <Link to="/login" className="font-semibold text-link underline">
-          Log in
-        </Link>
-      </p>
+        {failed && <FormError>{failed}</FormError>}
+        <div className="mt-3">
+          <ActionRow
+            primary={
+              <Button type="submit" busy={sending}>
+                Create account
+              </Button>
+            }
+            cancel={
+              <Button type="button" variant="outline" onClick={cancel}>
+                Cancel
+              </Button>
+            }
+          />
+        </div>
+      </Card>
+      <CardFooterLine question="Have an account?" to="/login">
+        Log in
+      </CardFooterLine>
     </>
   );
 }

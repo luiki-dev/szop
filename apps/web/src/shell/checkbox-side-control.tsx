@@ -1,6 +1,7 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { useId } from "react";
+import { cn } from "@/lib/utils.ts";
 import {
   storeCheckboxSide,
   useCheckboxSide,
@@ -12,7 +13,11 @@ export function RowPicture({ side }: { side: CheckboxSide }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-4 w-10 items-center gap-1 ${side === "right" ? "flex-row-reverse" : ""}`}
+      className={cn(
+        // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+        "flex h-4 w-10 items-center gap-1",
+        side === "right" && "flex-row-reverse",
+      )}
     >
       <span className="size-3 shrink-0 rounded-full border-2 border-current" />
       <span className="h-1 flex-1 rounded-full bg-current opacity-50" />
@@ -34,7 +39,7 @@ export function CheckboxSideControl() {
     <div className="flex flex-col gap-2">
       <p
         id={labelId}
-        className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+        className="px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
       >
         Checkboxes
       </p>
@@ -48,7 +53,7 @@ export function CheckboxSideControl() {
           <Radio.Root
             key={value}
             value={value}
-            className="flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[8px] text-xs font-semibold outline-none hover:bg-accent/60 focus-visible:ring-3 focus-visible:ring-ring data-checked:bg-accent data-checked:text-accent-foreground"
+            className="flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-inner text-xs font-semibold outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring data-checked:bg-accent data-checked:text-accent-foreground"
           >
             <RowPicture side={value} />
             {label}

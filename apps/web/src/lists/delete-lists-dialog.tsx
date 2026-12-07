@@ -1,14 +1,15 @@
 import { useEffect, useRef } from "react";
 import type { List } from "@szop/shared";
+import { FormError } from "@/components/ui/form-error.tsx";
 import {
   AlertDialog,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.tsx";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { notSaved } from "../api/client.ts";
 import { useDeleteLists, useLists } from "./use-lists.ts";
@@ -57,8 +58,8 @@ export function DeleteListsDialog({
   return (
     <AlertDialog
       open={open}
+      busy={remove.isPending}
       onOpenChange={(next) => {
-        if (remove.isPending) return;
         // Stryker disable next-line ConditionalExpression: the dialog never calls onOpenChange(true), so `true` behaves as `!next`
         if (!next) remove.reset();
         onOpenChange(next);
@@ -70,40 +71,38 @@ export function DeleteListsDialog({
           <AlertDialogDescription>This can't be undone.</AlertDialogDescription>
         </AlertDialogHeader>
         {remove.isError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {lists.length === 1
-              ? "Couldn't delete the list."
-              : "Couldn't delete the lists."}
-            {notSaved(remove.error)
-              ? " Check your connection and try again."
-              : ""}
-          </p>
+          <FormError>
+            {`${lists.length === 1 ? "Couldn't delete the list." : "Couldn't delete the lists."}${notSaved(remove.error) ? " Check your connection and try again." : ""}`}
+          </FormError>
         ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel ref={cancel} disabled={remove.isPending}>
-            Cancel
-          </AlertDialogCancel>
-          <Button
-            variant="destructive"
-            disabled={remove.isPending}
-            aria-busy={remove.isPending}
-            onClick={() => {
-              remove.mutate(
-                lists.map((list) => list.id),
-                {
-                  onSuccess: () => {
-                    // Stryker disable next-line CallExpression: a successful mutation renders nothing, and the next line closes the dialog
-                    remove.reset();
-                    onOpenChange(false);
-                    onDeleted();
+        <ActionRow
+          cancel={
+            <AlertDialogCancel ref={cancel} disabled={remove.isPending}>
+              Cancel
+            </AlertDialogCancel>
+          }
+          primary={
+            <Button
+              variant="destructive"
+              busy={remove.isPending}
+              onClick={() => {
+                remove.mutate(
+                  lists.map((list) => list.id),
+                  {
+                    onSuccess: () => {
+                      // Stryker disable next-line CallExpression: a successful mutation renders nothing, and the next line closes the dialog
+                      remove.reset();
+                      onOpenChange(false);
+                      onDeleted();
+                    },
                   },
-                },
-              );
-            }}
-          >
-            {remove.isPending ? "Deleting…" : "Delete"}
-          </Button>
-        </AlertDialogFooter>
+                );
+              }}
+            >
+              Delete
+            </Button>
+          }
+        />
       </AlertDialogContent>
     </AlertDialog>
   );

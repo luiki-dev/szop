@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import mailbox from "@/brand/mailbox.svg";
 import { buttonVariants } from "@/components/ui/button.tsx";
+import { Card } from "@/components/ui/card.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
 import { resendLink } from "../api/auth.ts";
 import { showError, toastManager } from "../shell/toasts.tsx";
-import { Card } from "./form.tsx";
 import { registeredAddress } from "./registered-address.ts";
 
 // /register/sent: "Check your inbox". The address is the one this browser
@@ -30,8 +31,7 @@ export function SentPage() {
 
   return (
     <>
-      <Card>
-        <img src={mailbox} alt="" className="mx-auto my-4 w-52 max-w-full" />
+      <Card picture={{ src: mailbox, alt: "" }}>
         <p className="text-center">
           We sent a link to
           <br />
@@ -45,27 +45,19 @@ export function SentPage() {
         <Link to="/" className={buttonVariants()}>
           Back to my lists
         </Link>
-        <Link
-          to="/register"
-          state={name === undefined ? null : { name }}
-          className="text-center font-semibold text-link underline"
-        >
+        <TextAction to="/register" state={{ name }} className="justify-center">
           Wrong address? Start again
-        </Link>
-      </Card>
-      <p className="mt-3 text-center text-sm">
-        Nothing arrived?{" "}
-        <button
-          type="button"
-          disabled={sending}
+        </TextAction>
+        <TextAction
+          busy={sending}
+          className="justify-center"
           onClick={() => {
             void again();
           }}
-          className="cursor-pointer font-semibold text-link underline"
         >
           Send the link again
-        </button>
-      </p>
+        </TextAction>
+      </Card>
     </>
   );
 }

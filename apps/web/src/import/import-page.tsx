@@ -1,8 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Navigate } from "react-router";
+import { ActionRow } from "@/components/ui/action-row.tsx";
+import { FormError } from "@/components/ui/form-error.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { Card } from "@/components/ui/card.tsx";
+import { Checkbox } from "@/components/ui/checkbox.tsx";
+import { CardSkeleton, Skeleton } from "@/components/ui/skeleton.tsx";
+import { CardFooterLine, TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { notSaved } from "../api/client.ts";
+import { usePendingTo } from "../shell/use-pending-to.ts";
 import { showNotice } from "../shell/toasts.tsx";
 import { DiscardDialog } from "./discard-dialog.tsx";
 import {
@@ -22,24 +29,25 @@ const items = (count: number) =>
 // Without lists to ask about (nothing, a guest's session, a failed question) the
 // page goes to Lists.
 export function ImportPage() {
+  // Stryker disable next-line BooleanLiteral: the route's loader has asked already, and the answer is never stale, so an enabled query has nothing left to fetch
   const query = useImportSummary(true);
   const importing = useImportLists();
   const discarding = useDiscardGuestLists();
   // Unticked, not ticked: every list starts ticked, whatever the lists are.
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
   const [asking, setAsking] = useState(false);
+  const leaving = usePendingTo("/");
   const [failed, setFailed] = useState<Error | null>(null);
-  // tabIndex -1 gives the alert a place for focus to go, as in the forms.
-  const alert = useRef<HTMLParagraphElement>(null);
-
-  useEffect(() => {
-    alert.current?.focus();
-  }, [failed]);
-
   if (query.isError || query.data === null) {
     return <Navigate to="/" replace />;
   }
-  if (!query.data) return null;
+  if (!query.data) {
+    return (
+      <Skeleton loading>
+        <CardSkeleton />
+      </Skeleton>
+    );
+  }
 
   const { lists, accountListCount } = query.data;
   const ticked = lists.filter((list) => !unticked.has(list.id));
@@ -100,46 +108,42 @@ export function ImportPage() {
   ];
 
   return (
-    <section className="mx-auto mt-4 flex w-full flex-col gap-3 rounded-surface bg-card p-4 text-card-foreground lg:max-w-100">
-      <p className="text-center font-bold">
-        This browser has {plural(lists.length, "list", "lists")} from before you
-        logged in.
-      </p>
-      <div className="flex items-baseline justify-between text-sm text-muted-foreground">
-        <span>
-          {count} of {lists.length} ticked
-        </span>
-        <button
-          type="button"
-          disabled={busy}
-          className="min-h-11 font-semibold text-link underline disabled:opacity-50"
-          onClick={() => {
-            setUnticked(
-              all ? new Set(lists.map((list) => list.id)) : new Set(),
-            );
-          }}
-        >
-          {all ? "Deselect all" : "Select all"}
-        </button>
-      </div>
-      <ul className="flex flex-col gap-2">
-        {lists.map((list) => (
-          <li key={list.id}>
-            <label
-              className={cn(
-                // Stryker disable next-line StringLiteral: jsdom applies no CSS, so a class string changes nothing a test sees
-                "flex min-h-12 cursor-pointer items-center gap-3 rounded-surface bg-muted px-3 py-2",
-                // Stryker disable next-line StringLiteral: jsdom applies no CSS, so a class string changes nothing a test sees
-                "has-checked:ring-2 has-checked:ring-primary has-focus-visible:ring-3 has-focus-visible:ring-ring",
-                busy && "opacity-60",
-              )}
-            >
-              <input
-                type="checkbox"
+    <>
+      <Card>
+        <p className="text-center font-bold">
+          This browser has {plural(lists.length, "list", "lists")} from before
+          you logged in.
+        </p>
+        <div className="flex items-baseline justify-between text-sm text-muted-foreground">
+          <span>
+            {count} of {lists.length} ticked
+          </span>
+          <TextAction
+            disabled={busy}
+            onClick={() => {
+              setUnticked(
+                all ? new Set(lists.map((list) => list.id)) : new Set(),
+              );
+            }}
+          >
+            {all ? "Deselect all" : "Select all"}
+          </TextAction>
+        </div>
+        {/* The lists in a panel of their own, a ticked row green like Lists' selection (ADR 0086, item 29). */}
+        <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-control border border-border">
+          {lists.map((list) => (
+            <li key={list.id}>
+              <Checkbox
                 checked={!unticked.has(list.id)}
                 disabled={busy}
-                className="size-5 shrink-0 accent-primary"
-                onChange={() => {
+                className={cn(
+                  // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
+                  "px-3 has-checked:bg-hover has-focus-visible:ring-inset",
+                  busy && "opacity-60",
+                )}
+                label={<span className="block truncate">{list.name}</span>}
+                hint={items(list.itemCount)}
+                onCheckedChange={() => {
                   setUnticked((now) => {
                     const next = new Set(now);
                     if (!next.delete(list.id)) next.add(list.id);
@@ -147,63 +151,72 @@ export function ImportPage() {
                   });
                 }}
               />
-              <span className="min-w-0">
-                <b className="block truncate">{list.name}</b>
-                <span className="text-xs text-muted-foreground">
-                  {items(list.itemCount)}
-                </span>
-              </span>
-            </label>
-          </li>
-        ))}
-      </ul>
-      <div className="grid text-sm text-muted-foreground">
-        {wordings.map(({ shown, text }, index) => (
-          <p
-            key={index}
-            className={cn("[grid-area:1/1]", !shown && "invisible")}
-            aria-hidden={shown ? undefined : true}
-          >
-            {shown ? text : longest}
-          </p>
-        ))}
-      </div>
-      {failed ? (
-        <p
-          ref={alert}
-          role="alert"
-          tabIndex={-1}
-          className="text-sm font-semibold text-destructive"
-        >
-          The lists weren't imported. Nothing has changed.
-          {notSaved(failed) ? " Check your connection and try again." : ""}
-        </p>
-      ) : null}
-      <Button disabled={count === 0 || busy} onClick={submit}>
-        {importing.isPending
-          ? "Importing…"
-          : `Import ${plural(count, "list", "lists")}`}
-      </Button>
-      <Button
-        variant="outline"
+            </li>
+          ))}
+        </ul>
+        <div className="grid text-sm text-muted-foreground">
+          {wordings.map(({ shown, text }, index) => (
+            <p
+              key={index}
+              className={cn("col-start-1 row-start-1", !shown && "invisible")}
+              aria-hidden={shown ? undefined : true}
+            >
+              {shown ? text : longest}
+            </p>
+          ))}
+        </div>
+        {failed ? (
+          <FormError>
+            {`The lists weren't imported. Nothing has changed.${notSaved(failed) ? " Check your connection and try again." : ""}`}
+          </FormError>
+        ) : null}
+        <div className="mt-3">
+          <ActionRow
+            primary={
+              <Button
+                disabled={count === 0 || discarding.isPending}
+                busy={importing.isPending}
+                onClick={submit}
+              >
+                {`Import ${plural(count, "list", "lists")}`}
+              </Button>
+            }
+            cancel={
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  setAsking(true);
+                }}
+              >
+                Discard them
+              </Button>
+            }
+          />
+        </div>
+        <DiscardDialog
+          count={lists.length}
+          open={asking}
+          pending={discarding.isPending}
+          error={discarding.error ?? undefined}
+          onOpenChange={(next) => {
+            discarding.reset();
+            setAsking(next);
+          }}
+          onConfirm={discard}
+        />
+      </Card>
+      <CardFooterLine
+        question="Not sure yet?"
+        to="/"
         disabled={busy}
-        onClick={() => {
-          setAsking(true);
-        }}
+        busy={leaving}
       >
-        Discard them
-      </Button>
-      <DiscardDialog
-        count={lists.length}
-        open={asking}
-        pending={discarding.isPending}
-        error={discarding.error ?? undefined}
-        onOpenChange={(next) => {
-          discarding.reset();
-          setAsking(next);
-        }}
-        onConfirm={discard}
-      />
-    </section>
+        Decide later
+      </CardFooterLine>
+      <p className="text-center text-sm text-muted-foreground">
+        We&apos;ll ask again next time you open Szop.
+      </p>
+    </>
   );
 }

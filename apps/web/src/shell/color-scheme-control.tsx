@@ -26,7 +26,7 @@ export function ColorSchemeControl() {
     <div className="flex flex-col gap-2">
       <p
         id={labelId}
-        className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+        className="px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
       >
         Color scheme
       </p>
@@ -40,13 +40,11 @@ export function ColorSchemeControl() {
         }}
         className="grid grid-cols-3 gap-1 rounded-control border border-border p-1"
       >
-        {/* rounded-[8px]: the group's 12 px control radius less its 4 px
-            padding, so the inner and outer corners run parallel. */}
         {options.map(({ value, label, icon: Icon }) => (
           <Radio.Root
             key={value}
             value={value}
-            className="flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[8px] text-xs font-semibold outline-none hover:bg-accent/60 focus-visible:ring-3 focus-visible:ring-ring data-checked:bg-accent data-checked:text-accent-foreground"
+            className="flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-inner text-xs font-semibold outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring data-checked:bg-accent data-checked:text-accent-foreground"
           >
             <Icon aria-hidden="true" className="size-4" />
             {label}

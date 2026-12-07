@@ -2,19 +2,22 @@ import { Link } from "react-router";
 import trashCan from "@/brand/trash-can.svg";
 import { buttonVariants } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
+import { CardPicture } from "@/components/ui/card.tsx";
 
 // A page or a list that is not there: the toppled trash can, what is wrong
-// and a way back. The shell's h1 (or the list page's) sits above it.
+// and a way back, with no card (ADR 0086, decision 16, option B). The shell's
+// h1 (or the list page's) sits above it, and the picture is 32 px under
+// the content's top.
 export function NotFound({ message }: { message: string }) {
   return (
-    <section className="mt-8 flex flex-col items-center text-center">
-      <img src={trashCan} alt="" className="w-52 max-w-full" />
-      <h2 className="mt-4 text-lg font-bold">Nothing here</h2>
-      <p className="mt-1 text-muted-foreground">{message}</p>
+    <section className="flex flex-col items-center gap-3 pt-8 text-center">
+      <CardPicture src={trashCan} alt="" className="mb-4" />
+      <h2 className="text-lg font-bold">Nothing here</h2>
+      <p className="text-muted-foreground">{message}</p>
       <Link
         to="/"
-        // Stryker disable next-line ObjectLiteral,StringLiteral: class names only, no behavior; the 48 px tap target is checked in e2e
-        className={cn(buttonVariants({ variant: "outline" }), "mt-4")}
+        // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+        className={cn(buttonVariants(), "mt-3 w-full max-w-100")}
       >
         Back to lists
       </Link>

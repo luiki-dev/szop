@@ -1,0 +1,261 @@
+import { randomInt, randomUUID } from "node:crypto";
+import { logIn, password, register } from "../support/registration.ts";
+import { shot, stablePage } from "../support/screenshot.ts";
+import { expect, guardContext, test } from "../support/test.ts";
+
+type Page = import("@playwright/test").Page;
+type Browser = import("@playwright/test").Browser;
+
+// The key screens against their baselines (ADR 0086, decision 3). The data is
+// built through the screens with fixed names. Chromium only: Firefox renders
+// differently, and the baselines come from CI (the e2e-baselines workflow).
+test.describe("screenshots", { tag: "@screenshot" }, () => {
+  test.beforeEach(async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "baselines are Chromium's");
+    await stablePage(page);
+  });
+
+  async function newList(page: Page, name: string, items: string[]) {
+    await page.goto("/lists/new");
+    const field = page.getByRole("textbox", { name: "List name" });
+    await field.fill(name);
+    await field.press("Enter");
+    await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
+    const add = page.getByRole("textbox", { name: `Add an item to ${name}` });
+    for (const item of items) {
+      await add.fill(item);
+      await add.press("Enter");
+    }
+    await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(
+      items.length,
+    );
+  }
+
+  // Three lists, the first the one with items; opened on Lists.
+  async function withLists(page: Page) {
+    await newList(page, "Hardware store", ["Screws"]);
+    await newList(page, "Party", []);
+    await newList(page, "Weekend groceries", ["Bananas", "Milk", "Bread"]);
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "Party" })).toBeVisible();
+  }
+
+  const schemes = ["light", "dark"] as const;
+
+  test("lists-empty", async ({ page }) => {
+    await page.goto("/");
+    await shot(page, "lists-empty", page.getByText("Create your first list"));
+  });
+
+  for (const scheme of schemes) {
+    test(`lists-${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await withLists(page);
+      await shot(page, `lists-${scheme}`, page.getByText("Hardware store"));
+    });
+
+    test(`list-${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await newList(page, "Weekend groceries", ["Bananas", "Milk", "Bread"]);
+      await page.getByRole("textbox", { name: "List name" }).blur();
+      await shot(page, `list-${scheme}`, page.getByText("Bananas"));
+    });
+
+    test(`login-${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto("/login");
+      await shot(
+        page,
+        `login-${scheme}`,
+        page.getByRole("button", { name: "Log in" }),
+      );
+    });
+  }
+
+  test("lists-selection", async ({ page }) => {
+    await withLists(page);
+    await page.getByRole("button", { name: "Select" }).click();
+    await page.getByRole("checkbox", { name: "Party" }).check();
+    await shot(page, "lists-selection", page.getByText(/^1 of 3 selected$/));
+  });
+
+  test("list-item-editor", async ({ page }) => {
+    await newList(page, "Weekend groceries", ["Bananas", "Milk", "Bread"]);
+    await page.getByRole("button", { name: /Bananas/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Edit item" });
+    await sheet.getByRole("textbox", { name: "Quantity" }).fill("6");
+    await shot(page, "list-item-editor", sheet);
+  });
+
+  test("list-category-picker", async ({ page }) => {
+    await newList(page, "Weekend groceries", ["Bananas", "Milk", "Bread"]);
+    await page.getByRole("button", { name: /Bananas/ }).click();
+    await page.getByRole("button", { name: /^Category/ }).click();
+    await shot(
+      page,
+      "list-category-picker",
+      page.getByRole("radiogroup", { name: "Category" }),
+    );
+  });
+
+  test("list-haul-drawer", async ({ page }) => {
+    await newList(page, "Weekend groceries", ["Bananas", "Milk", "Bread"]);
+    await page.getByRole("checkbox", { name: "Bananas" }).click();
+    await page.getByRole("checkbox", { name: "Milk" }).click();
+    await expect(page.getByText("2 of 3 items")).toBeVisible();
+    await page.getByRole("button", { name: /^The haul/ }).click();
+    await shot(
+      page,
+      "list-haul-drawer",
+      page.getByRole("dialog", { name: "The haul" }),
+    );
+  });
+
+  test("list-confirmation-dialog", async ({ page }) => {
+    await newList(page, "Weekend groceries", ["Bananas", "Milk", "Bread"]);
+    await page.getByRole("button", { name: "List actions" }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await shot(page, "list-confirmation-dialog", page.getByRole("alertdialog"));
+  });
+
+  test("list-toast", async ({ page }) => {
+    await newList(page, "Weekend groceries", ["Bananas", "Milk", "Bread"]);
+    await page.getByRole("button", { name: /Bananas/ }).click();
+    await page
+      .getByRole("dialog", { name: "Edit item" })
+      .getByRole("button", { name: "Remove item" })
+      .click();
+    await shot(page, "list-toast", page.getByText("Removed Bananas"));
+  });
+
+  test("list-load-error", async ({ page }) => {
+    await newList(page, "Weekend groceries", ["Bananas"]);
+    const url = page.url();
+    await page.route("**/api/lists/*", (route) =>
+      route.fulfill({ status: 500, json: {} }),
+    );
+    await page.goto(url);
+    const heading = page.getByRole("heading", {
+      name: "The list could not be loaded.",
+    });
+    await shot(page, "list-load-error", heading, [
+      heading.locator("xpath=following-sibling::p"),
+    ]);
+  });
+
+  test("lists-load-error", async ({ page }) => {
+    await page.route("**/api/lists", (route) =>
+      route.fulfill({ status: 500, json: {} }),
+    );
+    await page.goto("/");
+    await shot(
+      page,
+      "lists-load-error",
+      page.getByRole("heading", { name: "The lists could not be loaded." }),
+    );
+  });
+
+  test("not-found", async ({ page }) => {
+    await page.goto("/no-such-page");
+    await shot(
+      page,
+      "not-found",
+      page.getByRole("heading", { name: "Nothing here" }),
+    );
+  });
+
+  test("menu-drawer", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a desktop shows the menu as the sidebar");
+    await withLists(page);
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await shot(
+      page,
+      "menu-drawer",
+      page.getByRole("navigation", { name: "Menu" }),
+    );
+  });
+
+  test("register", async ({ page }) => {
+    await page.goto("/register");
+    await shot(
+      page,
+      "register",
+      page.getByRole("button", { name: "Create account" }),
+    );
+  });
+
+  test("register-sent", async ({ page }) => {
+    // Random but always as wide: b, d, p and q share one width in the font,
+    // so the address's mask is the same box every run.
+    const name = Array.from({ length: 16 }, () => "bdpq"[randomInt(4)]).join(
+      "",
+    );
+    await register(page, `${name}@example.com`);
+    await shot(page, "register-sent", page.getByRole("main"));
+  });
+
+  test("verify-refused", async ({ page }) => {
+    await page.goto("/verify");
+    await shot(
+      page,
+      "verify-refused",
+      page.getByRole("heading", { name: "Link not valid" }),
+    );
+  });
+
+  test("verify-failed", async ({ page }) => {
+    await page.route("**/api/auth/verify-email*", (route) =>
+      route.fulfill({ status: 500, json: {} }),
+    );
+    await page.goto("/verify?token=broken");
+    await shot(
+      page,
+      "verify-failed",
+      page.getByText("Your address isn't confirmed yet."),
+    );
+  });
+
+  // A guest with two lists who logs in to an account: the app asks at /import.
+  async function atImport(
+    page: Page,
+    browser: Browser,
+    use: Parameters<Browser["newContext"]>[0],
+  ) {
+    const email = `${randomUUID()}@example.com`;
+    const secret = password();
+    const context = await browser.newContext(use);
+    // Its own client address, or the sign-up rate limit counts it with this test's.
+    const check = await guardContext(context, []);
+    try {
+      const other = await context.newPage();
+      await other.goto(await register(other, email, secret));
+      await expect(other).toHaveURL("/");
+      await check();
+    } finally {
+      await context.close();
+    }
+    await newList(page, "Weekend groceries", ["Bananas", "Milk"]);
+    await newList(page, "Hardware store", ["Screws"]);
+    await logIn(page, email, secret);
+    await expect(page).toHaveURL(/\/import$/);
+  }
+
+  test("import", async ({ page, browser }, testInfo) => {
+    await atImport(page, browser, testInfo.project.use);
+    await shot(page, "import", page.getByText("2 of 2 ticked"));
+  });
+
+  test("import-failed", async ({ page, browser }, testInfo) => {
+    await atImport(page, browser, testInfo.project.use);
+    await page.route("**/api/import", (route) => {
+      if (route.request().method() === "POST") return route.abort();
+      return route.fallback();
+    });
+    await page.getByRole("button", { name: "Import 2 lists" }).click();
+    await shot(
+      page,
+      "import-failed",
+      page.getByText(/The lists weren't imported/),
+    );
+  });
+});
