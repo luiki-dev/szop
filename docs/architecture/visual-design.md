@@ -159,7 +159,7 @@ Every screen puts its fixed parts at the same place, so moving between pages nev
 - **Layers center on the column.** The shell sets `--column-center` and `--column-width`; the toasts, dialogs and the haul use them ([Overlays and layers](#overlays-and-layers)).
 - **A page never draws its own title row.** It names its title and action in its route's `handle`, and the shell draws them; a list's screen asks for the list header (`header: "list"`). A new kind of header is added to the shell or beside the list header, never inside one page.
 
-![The lists page on a phone and a desktop in the standard's look: the title row, the lists panel 16 px under it, the main action at the bottom of the phone](visual-design/standard-lists-light-phone.png)
+![The lists page on a phone in the standard's look: the title row, the lists panel 16 px under it, the main action at the bottom of the phone](visual-design/standard-lists-light-phone.png)
 
 ![The lists page on a desktop: the sidebar, the title at the column's left edge, the lists panel](visual-design/standard-lists-light-desktop.png)
 
