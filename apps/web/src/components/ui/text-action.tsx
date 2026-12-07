@@ -64,8 +64,8 @@ export function TextAction(
       {...busyProps}
       {...rest}
       onClick={(event) => {
-        if (busy) event.preventDefault();
-        else rest.onClick?.(event);
+        // A type="button" has no default action to stop.
+        if (!busy) rest.onClick?.(event);
       }}
       className={textActionClass(tone, className)}
     >

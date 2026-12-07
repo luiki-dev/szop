@@ -43,6 +43,67 @@ describe("TextAction", () => {
     expect(clicks).toBe(0);
   });
 
+  it("a busy link does not navigate or call onClick", async () => {
+    let clicks = 0;
+    render(
+      <MemoryRouter>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <TextAction
+                to="/next"
+                busy
+                onClick={() => {
+                  clicks++;
+                }}
+              >
+                Go
+              </TextAction>
+            }
+          />
+          <Route path="/next" element={<p>Next page</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await userEvent.click(screen.getByRole("link", { name: "Go" }));
+
+    expect(screen.queryByText("Next page")).toBeNull();
+    expect(clicks).toBe(0);
+  });
+
+  it("a link that is not busy navigates, with or without onClick", async () => {
+    render(
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<TextAction to="/next">Go</TextAction>} />
+          <Route path="/next" element={<p>Next page</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await userEvent.click(screen.getByRole("link", { name: "Go" }));
+
+    expect(screen.getByText("Next page")).toBeVisible();
+  });
+
+  it("a button without onClick can be clicked", async () => {
+    // React reports a throwing handler to window, not to the test.
+    const errors: unknown[] = [];
+    const record = (event: ErrorEvent) => {
+      event.preventDefault();
+      errors.push(event.error);
+    };
+    window.addEventListener("error", record);
+    render(<TextAction>Show</TextAction>);
+
+    await userEvent.click(screen.getByRole("button", { name: "Show" }));
+
+    window.removeEventListener("error", record);
+    expect(errors).toEqual([]);
+  });
+
   it("a destructive TextAction is red, and a default one is a link color", () => {
     render(
       <>

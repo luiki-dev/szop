@@ -300,13 +300,13 @@ describe("PH-18c: Log out", () => {
     loggedIn = true;
     await queryClient.resetQueries();
 
-    expect(
-      await screen.findByRole("button", { name: "Log out" }),
-    ).toBeEnabled();
+    const logOut = await screen.findByRole("button", { name: "Log out" });
+    expect(logOut).toBeEnabled();
+    expect(logOut).not.toHaveAttribute("aria-busy");
   });
 
   it("changes nothing and toasts when sign-out fails", async () => {
-    signOutAnswers(500);
+    const calls = signOutAnswers(500);
     const { reset, onNavigate } = renderLoggedIn();
 
     await userEvent.click(
@@ -322,7 +322,13 @@ describe("PH-18c: Log out", () => {
     expect(reset).not.toHaveBeenCalled();
     expect(onNavigate).not.toHaveBeenCalled();
     expect(screen.getByText("ania@example.com")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Log out" })).toBeEnabled();
+    const logOut = screen.getByRole("button", { name: "Log out" });
+    expect(logOut).toBeEnabled();
+    expect(logOut).not.toHaveAttribute("aria-busy");
+    await userEvent.click(logOut);
+    await waitFor(() => {
+      expect(calls).toHaveBeenCalledTimes(2);
+    });
   });
 });
 
