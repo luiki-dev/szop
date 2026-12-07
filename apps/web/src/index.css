@@ -39,6 +39,7 @@
 
   --shadow-bar: 0 -4px 12px rgb(0 0 0 / 0.08);
   --animate-chip-in: chip-in 180ms ease-out;
+  --animate-bar-slide: bar-slide 1.2s ease-in-out infinite;
 
   /* Where the selection row can say "1 of 3 selected" instead of "1/3". */
   --breakpoint-xs: 360px;
@@ -283,6 +284,17 @@
 }
 .base-ui-disable-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* The navigation bar's segment crosses the column (NFR-3.4, g1-loading); used
+   under motion-safe: only, so with reduced motion it stays at the left. */
+@keyframes bar-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
 }
 
 /* A chip arrives in the haul (ORD-1.1); used under motion-safe: only. */

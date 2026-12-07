@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigation } from "react-router";
 
 // A thin bar at the top of the content column while a move waits for its
-// data, drawn only after 300 ms: a fast move never shows it (NFR-3.4).
+// data, drawn only after 300 ms: a fast move never shows it (NFR-3.4). A
+// short segment crosses it, as in g1-loading.
 export function NavigationBar() {
   const moving = useNavigation().state !== "idle";
   const [shown, setShown] = useState(false);
@@ -23,7 +24,9 @@ export function NavigationBar() {
     <div
       aria-hidden="true"
       data-slot="navigation-bar"
-      className="fixed top-0 left-(--column-center) z-toast h-1 w-(--column-width) -translate-x-1/2 bg-primary motion-safe:animate-pulse"
-    />
+      className="fixed top-0 left-(--column-center) z-toast h-1 w-(--column-width) -translate-x-1/2 overflow-hidden"
+    >
+      <div className="h-full w-2/5 bg-primary motion-safe:animate-bar-slide" />
+    </div>
   );
 }

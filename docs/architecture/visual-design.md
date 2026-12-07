@@ -167,8 +167,6 @@ Every screen puts its fixed parts at the same place, so moving between pages nev
 
 ![A list on a desktop](visual-design/standard-list-light-desktop.png)
 
-![Navigation: on a phone, the lists home with a ☰ menu and a "New list" button at the bottom; on a desktop, a permanent sidebar with the raccoon, Lists, Templates, Archive and the setup screens, next to the lists](visual-design/navigation.png)
-
 ### The lists panel
 
 Decision 9. The lists page shows **one panel**: its first row holds the count ("3 lists") and Select; the lists follow as 56 px rows divided by lines, each with a chevron (the spinner of the busy control in its place while the row's move is pending). The panel's top is where a list's first card is (72 px from the top on a phone), so the first element of Lists and of a list stands at one height. Without lists the panel is not drawn and the empty state shows. Selecting is described under [The selection bar](#the-selection-bar).
@@ -237,19 +235,19 @@ Decided in [ADR 0071](../decisions/0071-list-items-phase-details.md) for [PH-17]
 
 - **The row.** The name, then the note under it in `muted-foreground`; the quantity and unit over the line total on the right. The checkbox is on the **right** by default and on the **left** by the "Checkboxes" setting under the color scheme ([APR-2](../requirements/APR-appearance.md#apr-2)); on a phone the setting is in the lists home's ☰ menu (not reachable inside a list), from `lg` in the sidebar. The row has two targets: the checkbox checks, the rest opens the edit sheet.
 
-  ![The list on a phone, light and dark, with the checkboxes on the right and then on the left](visual-design/items-row.png)
+  ![The list on a phone with the checkboxes on the right](visual-design/standard-list-light-phone.png) ![The same list in dark mode](visual-design/standard-list-dark-phone.png) ![The checkboxes on the left, one item in the haul](visual-design/standard-list-checkboxes-left-phone.png)
 
 - **The edit sheet and the category picker.** A bottom sheet on a phone and a dialog from `lg`: name, quantity with − and +, unit, price per unit with the line total under it, category, note; Remove on the left, Cancel and Save on the right. The category field opens a second sheet with a search field and the category tree; a row's chevron opens its subcategories, the rest of the row picks it and returns to the sheet. The title and the search stay put: only the bordered tree scrolls, with a thin browser scroll bar inside its border (`scrollbar-width: thin`), in the phone sheet and the desktop dialog ([ADR 0073](../decisions/0073-list-items-polish-phase-details.md), decision 10). When the sheet closes, the focus goes back to the item, with its ring only when the item was opened from the keyboard ([ADR 0073](../decisions/0073-list-items-polish-phase-details.md), decision 8).
 
-  ![The edit sheet and the category picker on a phone, light and dark](visual-design/items-edit.png)
+  ![The edit sheet on a phone](visual-design/standard-list-item-editor-phone.png) ![The category picker over the edit sheet on a phone](visual-design/standard-list-category-picker-phone.png)
 
 - **The toast and the sort setting.** Removing an item shows "Removed *name*" with Undo above the add bar for 10 seconds ([Error messages and toasts](#error-messages-and-toasts)). Every toast is centered on the haul, at 75 % of its width on a phone and 60 % from `lg` ([ADR 0073](../decisions/0073-list-items-polish-phase-details.md), decision 5). A list's screen sets the haul; every other screen has none, so its toast is centered on the content column, the window less the 16 rem sidebar from `lg`, up to 720 px ([ADR 0081](../decisions/0081-login-and-logout-phase-details.md), decision 11 and settled entry 5). A failure ("*name* wasn't saved. …") takes the destructive color (`destructive` with `destructive-foreground`) and a warning icon first, so it is not told by color alone, and is announced at once ([APP-3](../requirements/APP-app-wide-behavior.md#app-3).4); the Undo toast keeps the `foreground` look. "Sort by category" is a checkable item of the list's ⋮ menu; a separator and the "Checkboxes" group (Left or Right, the chosen one with a ✓, each with the small row picture, a tap picks it and closes the menu) follow, then a separator, Rename and Delete; with it off, the list is one card without category headings.
 
-  ![The toast after Remove and the list's ⋮ menu with the sort setting, light and dark](visual-design/items-toast-sort.png)
+  ![The toast after Remove on a phone, with Undo and ✕](visual-design/standard-list-toast-phone.png) ![The list's ⋮ menu with the sort setting and the checkboxes' side on a phone](visual-design/standard-list-menu-phone.png)
 
 - **The haul without sums.** The haul shows the count ("2 of 4 items"), the progress bar, chips with the name and the line total (the name alone without a price) and, in the drawer, rows with the name, the quantity and unit, the line total and the ↶ button ([ADR 0071](../decisions/0071-list-items-phase-details.md), decision 12).
 
-  ![The collapsed haul and the open drawer on a phone, light and dark](visual-design/items-haul.png)
+  ![The open haul drawer on a phone; the collapsed haul is at the bottom of the list's pictures above](visual-design/standard-list-haul-drawer-phone.png)
 
 ### The tree
 
@@ -323,14 +321,14 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 
 ![A busy main button: the confirmation dialog while the server deletes the list, the red Delete button with a spinner and its label kept, Cancel disabled](visual-design/standard-loading-button-phone.png)
 
-These loading pictures are taken locally with a delay set on the API's answer, so their rendering differs a little from the CI baselines; the mockup [`g1-loading`](../superpowers/specs/2026-12-05-PH-50-visual-design-standard-design/g1-loading.png) shows the rule frame by frame. The bar pulses across the column instead of the mockup's moving segment ([ADR 0086](../decisions/0086-visual-design-standard-phase-details.md), "Settled while building", item 7).
+These loading pictures are taken locally with a delay set on the API's answer, so their rendering differs a little from the CI baselines; the mockup [`g1-loading`](../superpowers/specs/2026-12-05-PH-50-visual-design-standard-design/g1-loading.png) shows the rule frame by frame. The bar is the mockup's short segment crossing the column; with reduced motion it stays still at the left, as in the pictures ([ADR 0086](../decisions/0086-visual-design-standard-phase-details.md), "Settled while building", item 7).
 
 ### Overlays and layers
 
 Decisions 10 and 11 ([OP-155](https://github.com/luiki-dev/szop/issues/480)):
 
 - **One backdrop:** `--backdrop`, 40 % black, no blur, for every sheet, the confirmation dialog and the menu drawer. A sheet over another dims what is below it once more: only the top layer looks active.
-- **The sheet:** the handle, then the title (18 px, weight 700) at the left and ✕ on its line at the right, the same distances in the item editor, the category picker, the haul drawer and the menu drawer; radius `rounded-sheet` (24) at the top. The haul keeps its dark surface (it passes its surface color) and has the ✕ too. A tall sheet (the picker, the editor beside it) and a middle one (the haul) take their heights from `h-sheet-tall` and `h-sheet-mid`.
+- **The sheet:** the handle, then the title (18 px, weight 700) at the left and ✕ on its line at the right, the same distances in the item editor, the category picker, the haul drawer and the menu drawer; radius `rounded-sheet` (24) at the top. The haul keeps its dark surface (it passes its surface color) and has the ✕ too. A tall sheet (the picker, the editor beside it) and a middle one (the haul) take their heights from `h-sheet-tall` and `h-sheet-mid`. From `lg` the category picker is no second layer: it takes the editor dialog's place, with ← back to the editor where the sheet has ✕, so nothing is dimmed twice.
 - **The confirmation dialog** stays centered, without ✕ (Cancel closes it), its title 18/700 at the left, its buttons an `ActionRow`. A tap on the backdrop never closes it; while `busy` (the request runs) Escape does nothing either.
 - **Layers:** toasts, dialogs, sheets and the haul take the content column's center and width from `--column-center` and `--column-width`, never from a formula of their own; the z scale puts toasts above overlays and overlays above the page.
 
