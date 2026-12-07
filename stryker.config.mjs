@@ -7,8 +7,8 @@ export default {
   vitest: { configFile: "vitest.config.ts" },
   // Runs only the tests that cover a mutant, not the whole suite.
   coverageAnalysis: "perTest",
-  // Application logic only: tests, test helpers, declarations and the
-  // generated shadcn/ui components are left out.
+  // Application logic only: tests, test helpers, declarations and the one
+  // shadcn/ui component that holds no Szop logic are left out (ADR 0086).
   mutate: [
     "apps/api/src/**/*.ts",
     "apps/web/src/**/*.{ts,tsx}",
@@ -16,7 +16,7 @@ export default {
     "!**/*.test.{ts,tsx}",
     "!apps/*/src/test/**",
     "!**/*.d.ts",
-    "!apps/web/src/components/ui/**",
+    "!apps/web/src/components/ui/dropdown-menu.tsx",
   ],
   // No threshold: the score is read, not enforced (ADR 0007, decision 19).
   reporters: ["clear-text", "progress", "html"],
