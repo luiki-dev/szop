@@ -127,6 +127,8 @@ export function EditItem({
   );
   // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
   const heading = "pr-12 text-lg font-bold";
+  // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+  const titleClass = hideEdit ? "sr-only" : heading;
   const backdrop =
     // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
     "fixed inset-0 z-overlay bg-backdrop data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-200";
@@ -150,11 +152,7 @@ export function EditItem({
               hideEdit && "h-sheet-tall",
             )}
           >
-            // Stryker disable next-line StringLiteral: Tailwind class names,
-            jsdom applies no CSS
-            <Dialog.Title className={hideEdit ? "sr-only" : heading}>
-              Edit item
-            </Dialog.Title>
+            <Dialog.Title className={titleClass}>Edit item</Dialog.Title>
             {!hideEdit && (
               <Dialog.Close render={closeButton}>{close}</Dialog.Close>
             )}

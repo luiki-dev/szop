@@ -29,7 +29,7 @@ type Values = {
 type Errors = Partial<Record<keyof Values, string>>;
 
 export function emailError(email: string): string | undefined {
-  // Stryker disable next-line MethodExpression: an email field strips the spaces around its value itself, so the trim never changes what arrives
+  // Stryker disable next-line MethodExpression: a value of spaces alone never arrives: the field strips them, and the saved address that fills the login's field was trimmed and checked before it was saved
   if (email.trim() === "") return "Enter an email address.";
   return registrationSchema.shape.email.safeParse(email.trim()).success
     ? undefined
@@ -131,7 +131,7 @@ export function RegisterPage() {
       return;
     }
 
-    // Stryker disable next-line ConditionalExpression: the box is unticked only while it shows, so the two differ only if the workspace disappears under the form
+    // Stryker disable next-line ConditionalExpression: `true` is equivalent (the box is unticked only while it shows); `false` is killed by "ACC-2.7: the checkbox shows, ticked" (unticked sends keepGuestData: false), so a change that breaks that test shows up there
     const hasWorkspace = workspace.data?.hasWorkspace === true;
     const body = registrationSchema.parse({
       name: values.name,
