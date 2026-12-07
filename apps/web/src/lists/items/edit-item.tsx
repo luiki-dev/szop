@@ -284,7 +284,7 @@ function EditForm({
         noValidate
         className={cn(
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-          "mt-3 flex flex-col gap-4",
+          "mt-3 flex flex-col gap-3",
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           desktop && picking && "hidden",
         )}
@@ -438,32 +438,34 @@ function EditForm({
             className={cn(control, "field-sizing-content py-2")}
           />
         </Field>
-        <ActionRow
-          primary={<Button type="submit">Save</Button>}
-          cancel={
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                onOpenChange(false);
-              }}
-            >
-              Cancel
-            </Button>
-          }
-          side={
-            <TextAction
-              tone="destructive"
-              onClick={() => {
-                remove.mutate();
-                onRemoved(item);
-                onOpenChange(false);
-              }}
-            >
-              Remove item
-            </TextAction>
-          }
-        />
+        <div className="mt-3">
+          <ActionRow
+            primary={<Button type="submit">Save</Button>}
+            cancel={
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  onOpenChange(false);
+                }}
+              >
+                Cancel
+              </Button>
+            }
+            side={
+              <TextAction
+                tone="destructive"
+                onClick={() => {
+                  remove.mutate();
+                  onRemoved(item);
+                  onOpenChange(false);
+                }}
+              >
+                Remove item
+              </TextAction>
+            }
+          />
+        </div>
       </form>
       {picking && (
         <CategoryPicker
