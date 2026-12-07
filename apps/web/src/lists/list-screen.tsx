@@ -137,12 +137,13 @@ export function TitleField({
   const errorId = useId();
   const createButton = create && (
     <Button
-      disabled={pending || !valid.success}
+      disabled={!valid.success}
+      busy={pending}
       // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
       className={desktop ? "shrink-0" : "w-full"}
       onClick={commit}
     >
-      {pending ? "Creating…" : "Create"}
+      Create
     </Button>
   );
   const input = (

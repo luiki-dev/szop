@@ -205,11 +205,13 @@ describe("/import", () => {
     expect(current()[0]).toHaveTextContent("The unticked list is deleted.");
   });
 
-  it("ACC-4.7: while importing, the button says so and the controls are off", async () => {
+  it("ACC-4.7: while importing, the button is busy with its label kept, ignores clicks, and the controls are off", async () => {
     const user = userEvent.setup();
     await open();
+    let imports = 0;
     server.use(
       http.post("/api/import", async () => {
+        imports++;
         await delay("infinite");
         return HttpResponse.json({ imported: 3 });
       }),
@@ -217,8 +219,10 @@ describe("/import", () => {
     await screen.findByText("3 of 3 ticked");
 
     await user.click(importButton("Import 3 lists"));
+    await user.click(importButton("Import 3 lists"));
 
-    expect(importButton("Importing…")).toBeDisabled();
+    expect(importButton("Import 3 lists")).toHaveAttribute("aria-busy", "true");
+    expect(imports).toBe(1);
     expect(box("Party")).toBeDisabled();
     expect(box("Party").closest("label")).toHaveClass("opacity-60");
     expect(screen.getByRole("button", { name: "Deselect all" })).toBeDisabled();

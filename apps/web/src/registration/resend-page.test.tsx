@@ -105,8 +105,14 @@ describe("ResendPage", () => {
     expect(registeredAddress()).toBe("ania@example.com");
   });
 
-  it("disables Send link while the call runs", async () => {
-    server.use(http.post("/api/registration/resend", () => delay("infinite")));
+  it("makes Send link busy while the call runs, and ignores a second click", async () => {
+    let calls = 0;
+    server.use(
+      http.post("/api/registration/resend", () => {
+        calls++;
+        return delay("infinite");
+      }),
+    );
     const user = userEvent.setup();
     await renderApp("/register/resend");
 
@@ -114,7 +120,12 @@ describe("ResendPage", () => {
     expect(screen.getByRole("button", { name: "Send link" })).toBeEnabled();
     await user.click(screen.getByRole("button", { name: "Send link" }));
 
-    expect(screen.getByRole("button", { name: "Send link" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send link" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    await user.click(screen.getByRole("button", { name: "Send link" }));
+    expect(calls).toBe(1);
   });
 
   it("checks the address on leaving the field, and rechecks it on each key once it is refused", async () => {

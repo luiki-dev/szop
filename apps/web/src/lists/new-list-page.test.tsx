@@ -290,13 +290,17 @@ describe("NewListPage", () => {
     await user.click(screen.getByRole("button", { name: "Create" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Creating…" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Create" })).toHaveAttribute(
+        "aria-busy",
+        "true",
+      );
     });
+    await user.click(screen.getByRole("button", { name: "Create" }));
     expect(posts).toHaveLength(1);
     release();
   });
 
-  it("NET-1.8: while a list is created, Create reads Creating… and the screen cannot be left", async () => {
+  it("NET-1.8: while a list is created, Create is busy and the screen cannot be left", async () => {
     const user = userEvent.setup();
     let release = () => {};
     const gate = new Promise<void>((resolve) => {
@@ -320,7 +324,12 @@ describe("NewListPage", () => {
 
     await user.type(field(), "Weekly shop");
     await user.click(screen.getByRole("button", { name: "Create" }));
-    await screen.findByRole("button", { name: "Creating…" });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Create" })).toHaveAttribute(
+        "aria-busy",
+        "true",
+      );
+    });
 
     expect(screen.getByRole("link", { name: "Back to lists" })).toHaveAttribute(
       "aria-disabled",

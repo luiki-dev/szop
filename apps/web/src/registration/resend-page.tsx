@@ -67,7 +67,7 @@ export function ResendPage() {
       <div className="mt-3">
         <ActionRow
           primary={
-            <Button type="submit" disabled={sending}>
+            <Button type="submit" busy={sending}>
               Send link
             </Button>
           }

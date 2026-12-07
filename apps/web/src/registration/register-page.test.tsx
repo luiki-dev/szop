@@ -409,13 +409,15 @@ describe("RegisterPage", () => {
     expect(await screen.findByLabelText("Your name")).toHaveValue("Ania");
   });
 
-  it("disables Create account while the call runs", async () => {
+  it("makes Create account busy while the call runs, and ignores a second click", async () => {
+    let calls = 0;
     let release = () => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
     server.use(
       http.post("/api/auth/sign-up/email", async () => {
+        calls++;
         await gate;
         return HttpResponse.json({ token: null });
       }),
@@ -431,7 +433,9 @@ describe("RegisterPage", () => {
 
     expect(
       screen.getByRole("button", { name: "Create account" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-busy", "true");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(calls).toBe(1);
     release();
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/register/sent");

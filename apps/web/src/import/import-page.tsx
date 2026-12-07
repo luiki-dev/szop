@@ -173,10 +173,12 @@ export function ImportPage() {
         <div className="mt-3">
           <ActionRow
             primary={
-              <Button disabled={count === 0 || busy} onClick={submit}>
-                {importing.isPending
-                  ? "Importing…"
-                  : `Import ${plural(count, "list", "lists")}`}
+              <Button
+                disabled={count === 0 || discarding.isPending}
+                busy={importing.isPending}
+                onClick={submit}
+              >
+                {`Import ${plural(count, "list", "lists")}`}
               </Button>
             }
             cancel={

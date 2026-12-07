@@ -100,12 +100,14 @@ describe("SentPage", () => {
     ["sent", () => new HttpResponse(null, { status: 204 })],
     ["refused", () => new HttpResponse(null, { status: 429 })],
   ])(
-    "Send the link again is disabled while the call runs, and enabled after it (%s)",
+    "Send the link again is busy while the call runs, and enabled after it (%s)",
     async (_, answer) => {
       saveRegisteredAddress("ania@example.com");
       let release = () => {};
+      let calls = 0;
       server.use(
         http.post("/api/registration/resend", async () => {
+          calls++;
           await new Promise<void>((resolve) => {
             release = resolve;
           });
@@ -120,11 +122,13 @@ describe("SentPage", () => {
       expect(again).toBeEnabled();
 
       await user.click(again);
-      expect(again).toBeDisabled();
+      expect(again).toHaveAttribute("aria-busy", "true");
+      await user.click(again);
+      expect(calls).toBe(1);
 
       release();
       await waitFor(() => {
-        expect(again).toBeEnabled();
+        expect(again).not.toHaveAttribute("aria-busy");
       });
     },
   );

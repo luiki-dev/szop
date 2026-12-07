@@ -155,7 +155,7 @@ export function LoginPage() {
           primary={
             <Button
               type="button"
-              disabled={sending}
+              busy={sending}
               onClick={() => {
                 void again();
               }}
@@ -220,7 +220,7 @@ export function LoginPage() {
         <div className="mt-3">
           <ActionRow
             primary={
-              <Button type="submit" disabled={sending}>
+              <Button type="submit" busy={sending}>
                 Log in
               </Button>
             }

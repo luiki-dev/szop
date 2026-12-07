@@ -444,7 +444,7 @@ describe("LoginPage", () => {
     expect(bodies).toEqual([]);
   });
 
-  it("disables Log in while the request is pending, and takes the old failure away", async () => {
+  it("makes Log in busy while the request is pending, ignores a second click, and takes the old failure away", async () => {
     const user = userEvent.setup();
     let calls = 0;
     server.use(
@@ -463,12 +463,14 @@ describe("LoginPage", () => {
     await user.click(submit());
 
     await waitFor(() => {
-      expect(submit()).toBeDisabled();
+      expect(submit()).toHaveAttribute("aria-busy", "true");
     });
+    await user.click(submit());
+    expect(calls).toBe(2);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("ACC-3.11: disables Send the link again while pending, clears the old failure, and enables it after a failure", async () => {
+  it("ACC-3.11: makes Send the link again busy while pending, clears the old failure, and enables it after a failure", async () => {
     const user = userEvent.setup();
     captureSignIn(403, { code: "EMAIL_NOT_VERIFIED", message: "x" });
     let calls = 0;
@@ -496,8 +498,10 @@ describe("LoginPage", () => {
     await user.click(again);
 
     await waitFor(() => {
-      expect(again).toBeDisabled();
+      expect(again).toHaveAttribute("aria-busy", "true");
     });
+    await user.click(again);
+    expect(calls).toBe(2);
     expect(screen.queryByRole("alert")).toBeNull();
     release();
     expect(await screen.findByRole("alert")).toBeVisible();

@@ -215,7 +215,7 @@ export function RegisterPage() {
         <div className="mt-3">
           <ActionRow
             primary={
-              <Button type="submit" disabled={sending}>
+              <Button type="submit" busy={sending}>
                 Create account
               </Button>
             }
