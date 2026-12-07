@@ -282,6 +282,8 @@ describe("EditItem", () => {
     setup(bananas, true);
     expect(document.querySelector('[data-slot="sheet-content"]')).toBeNull();
     expect(screen.getByRole("dialog", { name: "Edit item" })).toBeVisible();
+    // Nothing but the form's own words: a comment must not leak into the page.
+    expect(screen.getByRole("dialog").textContent).not.toMatch(/Stryker|\/\//);
   });
 
   it("ITM-6.1: on a desktop the picker takes the dialog's place, and Back brings the fields back to the Category field", async () => {

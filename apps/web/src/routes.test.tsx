@@ -49,6 +49,14 @@ const settle = () =>
     await new Promise((resolve) => realSetTimeout(resolve, 150));
   });
 
+// Waits in real time, never moving the fake clock, until `done` holds.
+const until = (done: () => boolean) =>
+  act(async () => {
+    for (let waited = 0; !done() && waited < 5000; waited += 20) {
+      await new Promise((resolve) => realSetTimeout(resolve, 20));
+    }
+  });
+
 describe("route loaders", () => {
   describe("NFR-3.4: the first load's skeleton on the real path (fake timers)", () => {
     afterEach(() => {
@@ -59,6 +67,7 @@ describe("route loaders", () => {
     async function load(answerAt: number) {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
       let release = () => {};
+      let sent = false;
       const gate = new Promise<void>((resolve) => {
         release = resolve;
       });
@@ -67,6 +76,7 @@ describe("route loaders", () => {
         http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
         http.get(`/api/lists/${first.id}`, async () => {
           await gate;
+          sent = true;
           return HttpResponse.json(detail(first.id, first.name));
         }),
       );
@@ -77,6 +87,8 @@ describe("route loaders", () => {
         });
       await advance(answerAt);
       release();
+      // The answer has left the server, and React has had time to draw it.
+      await until(() => sent);
       await settle();
       return advance;
     }
@@ -85,7 +97,7 @@ describe("route loaders", () => {
 
     it("data at 299 ms: no skeleton ever", async () => {
       const advance = await load(299);
-      await settle();
+      await until(() => field() !== null);
       expect(skeleton()).toBe(0);
       expect(field()).toBeInTheDocument();
       await advance(1000);
@@ -97,7 +109,7 @@ describe("route loaders", () => {
       expect(skeleton()).toBe(3);
       expect(field()).not.toBeInTheDocument();
       await advance(500);
-      await settle();
+      await until(() => field() !== null);
       expect(skeleton()).toBe(0);
       expect(field()).toBeInTheDocument();
     });
@@ -106,7 +118,7 @@ describe("route loaders", () => {
       "data at %i ms: the list is drawn at once, nothing waits",
       async (answerAt) => {
         await load(answerAt);
-        await settle();
+        await until(() => field() !== null);
         expect(field()).toBeInTheDocument();
       },
     );
@@ -119,7 +131,7 @@ describe("route loaders", () => {
       await advance(449);
       expect(skeleton()).toBe(3);
       await advance(2);
-      await settle();
+      await until(() => field() !== null);
       expect(skeleton()).toBe(0);
       expect(field()).toBeInTheDocument();
     });
