@@ -22,6 +22,7 @@ export function Card({
     <Tag
       {...(as === "form" ? { noValidate: true } : { "data-card": "" })}
       className={cn(
+        // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
         "mx-auto flex w-full max-w-100 flex-col gap-3 rounded-surface bg-card p-4 text-card-foreground",
         className,
       )}
@@ -48,6 +49,7 @@ export function CardPicture({
     <img
       src={src}
       alt={alt}
+      // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
       className={cn("mx-auto h-36 w-52 object-contain", className)}
     />
   );

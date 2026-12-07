@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
@@ -266,6 +272,76 @@ describe("ListPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("APP-1.6: a list that loads but whose catalog does not shows the error card with the catalog's message", async () => {
+    server.use(
+      http.get("/api/catalog", () =>
+        HttpResponse.json(
+          { error: { code: "internal_error", message: "Catalog boom" } },
+          { status: 500 },
+        ),
+      ),
+    );
+    setup([milk]);
+
+    expect(
+      await screen.findByText("The list could not be loaded."),
+    ).toBeVisible();
+    expect(screen.getByText("Catalog boom")).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "List name" })).toBeNull();
+  });
+
+  it("NET-1.4: a catalog refetch that fails keeps the list on the screen", async () => {
+    const { queryClient } = setup([milk]);
+    await screen.findByText("Milk");
+    server.use(
+      http.get("/api/catalog", () =>
+        HttpResponse.json(
+          { error: { code: "internal_error", message: "Boom" } },
+          { status: 500 },
+        ),
+      ),
+    );
+
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ["catalog"] });
+    });
+
+    expect(screen.getByText("Milk")).toBeVisible();
+    expect(
+      screen.queryByText("The list could not be loaded."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("NFR-3.4: while the list loads the screen is a bare header, titled Szop, with no add bar", async () => {
+    document.title = "";
+    // Only the page, with no loader: its own request is the one that waits.
+    const router = createMemoryRouter(
+      [{ path: "/lists/:id", element: <ListPage /> }],
+      { initialEntries: [`/lists/${id}`] },
+    );
+    server.use(http.get(`/api/lists/${id}`, () => delay("infinite")));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "List" }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe("Szop");
+    expect(
+      screen.queryByRole("textbox", { name: /Add an item/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("ORD-1.9: the haul line is not shown while an item is unchecked", async () => {
+    setup([milk]);
+
+    expect(await screen.findByText("Milk")).toBeVisible();
+    expect(screen.queryByText("Everything's in the haul")).toBeNull();
+  });
+
   it("APP-1.6: a list that fails to load still has a way back", async () => {
     server.use(
       http.get(`/api/lists/${id}`, () =>
@@ -406,6 +482,42 @@ describe("ListPage", () => {
       expect(patches).toEqual([{ name: "a".repeat(100) }]);
     });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("LIM-2.2: a pasted name over 100 is refused on leaving, with its reason, and Esc takes it away", async () => {
+    const user = userEvent.setup();
+    const { patches } = setup();
+    const input = await field();
+
+    await user.click(input);
+    fireEvent.change(input, { target: { value: "a".repeat(101) } });
+    await user.click(document.body);
+
+    expect(
+      await screen.findByText("Name is too long (at most 100 characters)"),
+    ).toBeVisible();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(patches).toHaveLength(0);
+
+    // Esc takes a reason away, and restores the name.
+    await user.click(input);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText(/is too long/)).toBeNull();
+    expect(input).toHaveValue("Weekly shop");
+
+    // A valid name saved afterwards clears a reason too.
+    await user.click(input);
+    fireEvent.change(input, { target: { value: "a".repeat(101) } });
+    await user.click(document.body);
+    expect(await screen.findByText(/is too long/)).toBeVisible();
+    await user.click(input);
+    fireEvent.change(input, { target: { value: "Weekly shop 2" } });
+    await user.click(document.body);
+    await waitFor(() => {
+      expect(patches).toEqual([{ name: "Weekly shop 2" }]);
+    });
+    expect(screen.queryByText(/is too long/)).toBeNull();
+    expect(input).not.toHaveAttribute("aria-invalid");
   });
 
   it("LST-1.2: editing again after Esc saves on leaving the field", async () => {
@@ -1042,6 +1154,79 @@ describe("ListPage", () => {
     expect(
       await screen.findByRole("dialog", { name: "Edit item" }),
     ).toBeInTheDocument();
+  });
+
+  it("ITM-6.3: Esc closes the edit sheet and leaves the list as it was", async () => {
+    const user = userEvent.setup();
+    setup([milk]);
+    await user.click(await screen.findByRole("button", { name: /Milk/ }));
+    expect(
+      await screen.findByRole("dialog", { name: "Edit item" }),
+    ).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", { name: "Edit item" }),
+      ).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("Milk")).toBeVisible();
+  });
+
+  it("ITM-7.3: removing an item from its edit sheet offers Undo, a second removal replaces the toast, and the same item removed again offers it again", async () => {
+    const user = userEvent.setup();
+    setup([milk, bananas]);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    // The server keeps the removals, so a refetch after one does not bring
+    // the item back.
+    let kept: ListItem[] = [milk, bananas];
+    let bananaDeletes = 0;
+    server.use(
+      http.get(`/api/lists/${id}`, () =>
+        HttpResponse.json({ ...list, items: kept }),
+      ),
+      http.delete(`/api/lists/${id}/items/:itemId`, ({ params }) => {
+        kept = kept.filter((item) => item.id !== params["itemId"]);
+        if (params["itemId"] === bananas.id) bananaDeletes += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      // The restore is answered late, so the item in the cache is still the
+      // one that was removed when it goes a second time.
+      http.post(`/api/lists/${id}/items`, async ({ request }) => {
+        await gate;
+        return HttpResponse.json(await request.json(), { status: 201 });
+      }),
+    );
+    const remove = async (name: RegExp) => {
+      await user.click(await screen.findByRole("button", { name }));
+      await user.click(
+        await screen.findByRole("button", { name: "Remove item" }),
+      );
+    };
+
+    await remove(/Milk/);
+    expect(await screen.findByText("Removed Milk")).toBeVisible();
+
+    await remove(/Bananas/);
+    expect(await screen.findByText("Removed Bananas")).toBeVisible();
+    expect(screen.queryByText("Removed Milk")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => {
+      expect(screen.queryByText("Removed Bananas")).not.toBeInTheDocument();
+    });
+    await screen.findByRole("button", { name: /Bananas/ });
+    await remove(/Bananas/);
+    expect(await screen.findByText("Removed Bananas")).toBeVisible();
+    // Let the restore and the second removal reach the server before the test ends.
+    release();
+    await waitFor(() => {
+      expect(bananaDeletes).toBe(2);
+    });
   });
 
   describe("while the phone's keyboard is open for the add bar", () => {

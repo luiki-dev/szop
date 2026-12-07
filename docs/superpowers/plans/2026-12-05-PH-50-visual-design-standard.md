@@ -305,7 +305,7 @@ Follows `g9-details.png`.
 
 ### Task 14: Mutation testing
 
-- [ ] **Step 1: Run** `pnpm test:mutation` on the files this phase changed in `apps/web/src`.
-- [ ] **Step 2: Triage each survivor** as [`testing.md`](../../development/testing.md#mutation-testing) says; the sources: [NFR-2](../../requirements/NFR-non-functional-requirements.md#nfr-2), [NFR-3](../../requirements/NFR-non-functional-requirements.md#nfr-3), [ACC-4](../../requirements/ACC-accounts-and-guest-mode.md#acc-4), [LST](../../requirements/LST-shopping-lists.md) for the lists panel, [ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), [ADR 0013](../../decisions/0013-visual-design.md).
-- [ ] **Step 3: Run** `pnpm check` → PASS.
-- [ ] **Step 4: Commit:** `test(web): kill the phase's surviving mutants`; then `/finish-phase`.
+- [x] **Step 1: Run** `pnpm test:mutation` on the files this phase changed in `apps/web/src`.
+- [x] **Step 2: Triage each survivor** as [`testing.md`](../../development/testing.md#mutation-testing) says; the sources: [NFR-2](../../requirements/NFR-non-functional-requirements.md#nfr-2), [NFR-3](../../requirements/NFR-non-functional-requirements.md#nfr-3), [ACC-4](../../requirements/ACC-accounts-and-guest-mode.md#acc-4), [LST](../../requirements/LST-shopping-lists.md) for the lists panel, [ADR 0086](../../decisions/0086-visual-design-standard-phase-details.md), [ADR 0013](../../decisions/0013-visual-design.md).
+- [x] **Step 3: Run** `pnpm check` → PASS.
+- [x] **Step 4: Commit:** `test(web): kill the phase's surviving mutants`; then `/finish-phase`.

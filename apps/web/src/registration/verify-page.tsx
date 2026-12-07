@@ -45,6 +45,7 @@ export function VerifyPage() {
       // account that has one now is the one holding them.
       const kept = await getWorkspace().then(
         (workspace) => workspace.hasWorkspace,
+        // Stryker disable next-line ArrowFunction: only whether the lists were kept is read, and false and undefined both say no
         () => false,
       );
       toastManager.add({
@@ -91,7 +92,11 @@ export function VerifyPage() {
             This link no longer works. It may have expired, or you may have used
             it already.
           </p>
-          <Link to="/register/resend" className={cn(buttonVariants(), "mt-3")}>
+          <Link
+            to="/register/resend"
+            // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+            className={cn(buttonVariants(), "mt-3")}
+          >
             Send a new link
           </Link>
         </Card>

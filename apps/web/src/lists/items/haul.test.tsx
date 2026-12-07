@@ -3,7 +3,15 @@ import {
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import {
@@ -65,6 +73,10 @@ function Screen({ focused = false }: { focused?: boolean }) {
 }
 
 function setup(items: ListItem[], focused = false) {
+  return mount(items, focused).patches;
+}
+
+function mount(items: ListItem[], focused = false) {
   const patches: unknown[] = [];
   server.use(
     http.patch(
@@ -90,7 +102,7 @@ function setup(items: ListItem[], focused = false) {
       <Screen focused={focused} />
     </QueryClientProvider>,
   );
-  return patches;
+  return { patches, client };
 }
 
 afterEach(() => {
@@ -267,5 +279,210 @@ describe("Haul", () => {
     expect(
       await screen.findByRole("dialog", { name: "The haul" }),
     ).toBeVisible();
+  });
+
+  it("ORD-1.8: the folded line opens the drawer", async () => {
+    setup([bananas, { ...milk, checkedAt: at(1) }], true);
+
+    await userEvent.click(screen.getByText("The haul · 1 of 2 items"));
+
+    expect(
+      await screen.findByRole("dialog", { name: "The haul" }),
+    ).toBeVisible();
+  });
+
+  describe("ORD-1.6: dragging the handle up opens the drawer", () => {
+    const handle = () => screen.getByRole("button", { name: /The haul/ });
+    const drag = (from: number, to: number, type = "pointerup") => {
+      fireEvent.pointerDown(handle(), { clientY: from });
+      fireEvent(window, new PointerEvent(type, { clientY: to }));
+    };
+    const drawer = () => screen.queryByRole("dialog", { name: "The haul" });
+
+    it("opens past 24 px, and not at 24 px or less, or downwards", async () => {
+      setup([{ ...bananas, checkedAt: at(1) }]);
+
+      drag(100, 76);
+      expect(drawer()).toBeNull();
+      drag(100, 130);
+      expect(drawer()).toBeNull();
+      drag(100, 75);
+      expect(
+        await screen.findByRole("dialog", { name: "The haul" }),
+      ).toBeVisible();
+    });
+
+    it("a cancelled pointer opens nothing, and a drag that ended is not heard again", () => {
+      setup([{ ...bananas, checkedAt: at(1) }]);
+
+      drag(100, 10, "pointercancel");
+      expect(drawer()).toBeNull();
+      fireEvent(window, new PointerEvent("pointerup", { clientY: 0 }));
+      expect(drawer()).toBeNull();
+      drag(100, 90);
+      fireEvent(window, new PointerEvent("pointercancel", { clientY: 0 }));
+      fireEvent(window, new PointerEvent("pointerup", { clientY: 0 }));
+      expect(drawer()).toBeNull();
+    });
+  });
+
+  it("ORD-1.6: the drawer says the quantity with its unit, the price, and nothing for what an item lacks", async () => {
+    setup([
+      {
+        ...bananas,
+        checkedAt: at(1),
+        quantity: 2000,
+        unitId: "u3",
+        price: 150,
+      },
+      { ...milk, checkedAt: at(2), quantity: 3000 },
+      { ...bread, checkedAt: at(3) },
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
+    const dialog = await screen.findByRole("dialog", { name: "The haul" });
+    const rows = within(dialog).getAllByRole("listitem");
+    const detail = (row: HTMLElement) =>
+      row.querySelector("span.text-sm") as HTMLElement;
+
+    // Newest first: Bread, Milk, Bananas.
+    expect(detail(rows[0] as HTMLElement).children).toHaveLength(0);
+    expect(detail(rows[1] as HTMLElement).textContent).toBe("3");
+    expect(detail(rows[2] as HTMLElement).textContent).toBe("2 kg€3.00");
+    expect(
+      within(rows[2] as HTMLElement).getByText("€3.00"),
+    ).toBeInTheDocument();
+  });
+
+  it("ORD-1.5: the bar's fill is the share of items checked", () => {
+    setup([{ ...bananas, checkedAt: at(1) }, milk, bread, caviar]);
+
+    const bar = screen.getByRole("progressbar", { name: "The haul" });
+    expect(bar.firstElementChild).toHaveStyle({ width: "25%" });
+  });
+
+  it("ORD-1.4: a chip animates in only when it is new to the tray", async () => {
+    const { client } = mount([{ ...bananas, checkedAt: at(1) }]);
+    const chip = (name: string) =>
+      screen.getByRole("button", { name: `Put ${name} back` });
+    expect(chip("Bananas")).not.toHaveClass("motion-safe:animate-chip-in");
+
+    act(() => {
+      client.setQueryData(
+        ["lists", listId],
+        listWith(
+          { ...bananas, checkedAt: at(1) },
+          { ...milk, checkedAt: at(2) },
+        ),
+      );
+    });
+
+    await waitFor(() => {
+      expect(chip("Milk")).toHaveClass("motion-safe:animate-chip-in");
+    });
+    expect(chip("Bananas")).not.toHaveClass("motion-safe:animate-chip-in");
+  });
+
+  describe("ORD-1.3: the chips that fit follow the tray's width", () => {
+    // A chip is as wide as its text, 10 px a letter, in a row of 200 px.
+    function fitting() {
+      vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+        function (this: HTMLElement) {
+          return this.textContent.length * 10;
+        },
+      );
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+        200,
+      );
+    }
+
+    it("shows no +N more when everything fits, and counts the rest when not", () => {
+      fitting();
+      setup([
+        { ...bananas, checkedAt: at(1) },
+        { ...bread, checkedAt: at(2) },
+      ]);
+      expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+      cleanup();
+
+      // Three chips of 140 to 170 px, with 300 px: one fits, with the button.
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+        300,
+      );
+      setup([
+        { ...bananas, checkedAt: at(1), name: "Bananas from afar" },
+        { ...bread, checkedAt: at(2), name: "Bread from afar" },
+        { ...milk, checkedAt: at(3), name: "Milk from afar" },
+      ]);
+      expect(
+        screen.getByRole("button", { name: "Show all 3 items in the haul" }),
+      ).toHaveTextContent("+2 more");
+      expect(
+        screen.getAllByRole("button", { name: /^Put .* back$/ }),
+      ).toHaveLength(1);
+    });
+
+    it("measures again when an item's name or price changes", async () => {
+      fitting();
+      const { client } = mount([
+        { ...bananas, checkedAt: at(1), name: "Bananas" },
+        { ...bread, checkedAt: at(2), name: "Bread" },
+      ]);
+      expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+
+      act(() => {
+        client.setQueryData(
+          ["lists", listId],
+          listWith(
+            { ...bananas, checkedAt: at(1), name: "Bananas of every colour" },
+            { ...bread, checkedAt: at(2), name: "Bread" },
+          ),
+        );
+      });
+
+      expect(
+        await screen.findByRole("button", { name: /Show all 2/ }),
+      ).toBeInTheDocument();
+    });
+
+    it("measures again when the row resizes, and stops when the haul goes", () => {
+      fitting();
+      const observers: {
+        callback: () => void;
+        observe: ReturnType<typeof vi.fn>;
+        disconnect: ReturnType<typeof vi.fn>;
+      }[] = [];
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          observe = vi.fn();
+          disconnect = vi.fn();
+          constructor(callback: () => void) {
+            observers.push({
+              callback,
+              observe: this.observe,
+              disconnect: this.disconnect,
+            });
+          }
+        },
+      );
+      setup([
+        { ...bananas, checkedAt: at(1), name: "Bananas from afar" },
+        { ...bread, checkedAt: at(2), name: "Bread from afar" },
+      ]);
+      const [watching] = observers;
+      expect(watching?.observe).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("button", { name: /Show all 2/ })).toBeVisible();
+
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+        1000,
+      );
+      act(() => {
+        watching?.callback();
+      });
+      expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+
+      cleanup();
+      expect(watching?.disconnect).toHaveBeenCalledTimes(1);
+    });
   });
 });

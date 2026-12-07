@@ -42,18 +42,22 @@ import { useList, useRenameList } from "./use-lists.ts";
 // toasts sit just above it (#414).
 
 function useToastOffset() {
-  return useCallback((block: HTMLElement | null) => {
-    if (!block || typeof ResizeObserver === "undefined") return;
-    const root = document.documentElement.style;
-    const observer = new ResizeObserver(() => {
-      root.setProperty("--toast-offset", `${String(block.offsetHeight)}px`);
-    });
-    observer.observe(block);
-    return () => {
-      observer.disconnect();
-      root.removeProperty("--toast-offset");
-    };
-  }, []);
+  return useCallback(
+    (block: HTMLElement | null) => {
+      if (!block || typeof ResizeObserver === "undefined") return;
+      const root = document.documentElement.style;
+      const observer = new ResizeObserver(() => {
+        root.setProperty("--toast-offset", `${String(block.offsetHeight)}px`);
+      });
+      observer.observe(block);
+      return () => {
+        observer.disconnect();
+        root.removeProperty("--toast-offset");
+      };
+    },
+    // Stryker disable next-line ArrayDeclaration: the callback uses nothing from the render, so a constant item gives the same stable callback
+    [],
+  );
 }
 
 export function ListPage() {
@@ -126,6 +130,8 @@ export function ListPage() {
         <div className="mt-4">
           <LoadError
             title="The list could not be loaded."
+            // Stryker disable next-line OptionalChaining: one of the two errors is set whenever this card shows
+            // Stryker disable next-line StringLiteral: one of the two errors is set whenever this card shows
             message={(query.error ?? catalog.error)?.message ?? ""}
             onRetry={() => {
               void query.refetch();
@@ -152,7 +158,8 @@ export function ListPage() {
           orderCategories(catalog.data.categories),
           query.data.sortByCategory,
         )
-      : [];
+      : // Stryker disable next-line ArrayDeclaration: the cards are drawn only once both answers are in
+        [];
 
   return (
     <>
@@ -208,6 +215,7 @@ export function ListPage() {
               }}
             >
               <DropdownMenuCheckboxItem
+                // Stryker disable next-line BooleanLiteral: the screen is drawn only once the list is in, so the default is never read
                 checked={query.data?.sortByCategory ?? true}
                 onCheckedChange={(checked) => {
                   sort.mutate(checked);
@@ -221,6 +229,9 @@ export function ListPage() {
                 <DropdownMenuRadioGroup
                   value={checkboxSide}
                   onValueChange={(side: unknown) => {
+                    // Stryker disable next-line ConditionalExpression: the group offers only these two values; the check narrows the type
+                    // Stryker disable next-line EqualityOperator: the group offers only these two values; the check narrows the type
+                    // Stryker disable next-line StringLiteral: the group offers only these two values; the check narrows the type
                     if (side === "left" || side === "right")
                       storeCheckboxSide(side);
                   }}
@@ -316,9 +327,11 @@ export function ListPage() {
           ringOnClose={editing.keyboard}
           open
           onOpenChange={(open) => {
+            // Stryker disable next-line ConditionalExpression: the sheet only ever asks to close, so `true` behaves as `!open`
             if (!open) setEditing(null);
           }}
           onRemoved={(item) => {
+            // Stryker disable next-line ArithmeticOperator: the count only has to differ from the last, and counting down does
             setRemoved((last) => ({ item, n: (last?.n ?? 0) + 1 }));
           }}
           units={catalog.data.units}
@@ -338,6 +351,7 @@ export function ListPage() {
         }}
         onDeleted={() => {
           deleted.current = true;
+          // Stryker disable next-line BooleanLiteral: the lists page reads only whether the `deleted` key is there
           void navigate("/", { replace: true, state: { deleted: true } });
         }}
       />

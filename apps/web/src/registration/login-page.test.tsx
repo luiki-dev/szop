@@ -48,9 +48,11 @@ describe("LoginPage", () => {
   it("NFR-3.4: a login with guest lists goes straight to /import, not through Lists", async () => {
     const user = userEvent.setup();
     captureSignIn();
+    let asked = 0;
     server.use(
-      http.get("/api/import", () =>
-        HttpResponse.json({
+      http.get("/api/import", () => {
+        asked += 1;
+        return HttpResponse.json({
           lists: [
             {
               id: "0198a000-0000-7000-8000-000000000001",
@@ -59,8 +61,8 @@ describe("LoginPage", () => {
             },
           ],
           accountListCount: 0,
-        }),
-      ),
+        });
+      }),
     );
     saveRegisteredAddress("ania@example.com");
     const router = await renderApp("/login?confirmed");
@@ -74,6 +76,9 @@ describe("LoginPage", () => {
       expect(router.state.location.pathname).toBe("/import");
     });
     expect(visited).not.toContain("/");
+    // The login's own question is the answer /import draws from: asked once.
+    expect(await screen.findByText("Guest list")).toBeVisible();
+    expect(asked).toBe(1);
   });
 
   it("ACC-3.1: the form logs in, resets the cache and goes to Lists with no toast", async () => {

@@ -39,7 +39,7 @@ function setup(...items: ListItem[]) {
   );
   const rendered = render(view(items[0] ?? null));
   return {
-    rerender: (shown: ListItem) => {
+    rerender: (shown: ListItem | null) => {
       rendered.rerender(view(shown));
     },
     items: () => client.getQueryData<ListWithItems>(["lists", listId])?.items,
@@ -70,6 +70,24 @@ describe("UndoRemove", () => {
       expect(posts).toEqual([checked]);
     });
     expect(items()?.map((i) => i.id)).toContain(checked.id);
+    // The toast has done its work: it goes.
+    await waitFor(() => {
+      expect(screen.queryByText("Removed Bananas")).not.toBeInTheDocument();
+    });
+  });
+
+  it("APP-3.1: the toast goes with the page that drew it, and a second removal replaces the first", async () => {
+    const { rerender } = setup(bananas, milk);
+    expect(await screen.findByText("Removed Bananas")).toBeInTheDocument();
+
+    rerender(milk);
+    expect(await screen.findByText("Removed Milk")).toBeInTheDocument();
+    expect(screen.queryByText("Removed Bananas")).not.toBeInTheDocument();
+
+    rerender(null);
+    await waitFor(() => {
+      expect(screen.queryByText("Removed Milk")).not.toBeInTheDocument();
+    });
   });
 
   it("APP-3.2: the toast stays while hovered, then goes after 10 seconds", async () => {

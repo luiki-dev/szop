@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { StrictMode } from "react";
@@ -160,6 +160,20 @@ describe("VerifyPage", () => {
     expect(await screen.findByText("Welcome!")).toBeVisible();
   });
 
+  it("says only Welcome! when the lists cannot be read, and goes to Lists with Back not returning to /verify", async () => {
+    stubVerify(() => HttpResponse.json({ verified: true }));
+    server.use(
+      http.get("/api/lists", () => new HttpResponse(null, { status: 500 })),
+    );
+    const router = await renderApp("/verify?token=abc");
+
+    expect(await screen.findByText("Welcome!")).toBeVisible();
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
+    expect(router.state.historyAction).toBe("REPLACE");
+  });
+
   it.each([
     ["a spent link", () => HttpResponse.json({ verified: false })],
     [
@@ -185,6 +199,7 @@ describe("VerifyPage", () => {
         "href",
         "/login",
       );
+      expect(screen.getByRole("presentation")).toHaveAttribute("alt", "");
       expect(seen.signIns).toBe(0);
     },
   );
@@ -286,11 +301,16 @@ describe("VerifyPage", () => {
         });
       });
       await renderApp("/verify?token=abc");
+      const retry = await screen.findByRole("button", { name: "Try again" });
+      // Long enough that a wait counted from the first load would be shown.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+      });
 
-      await userEvent.click(
-        await screen.findByRole("button", { name: "Try again" }),
-      );
+      await userEvent.click(retry);
 
+      // NFR-3.4: a second wait counts its own 300 ms.
+      expect(screen.queryByText("Confirming your address…")).toBeNull();
       expect(await screen.findByText("Confirming your address…")).toBeVisible();
       release();
       expect(await screen.findByText("Link not valid")).toBeVisible();

@@ -27,6 +27,7 @@ export function useDelayedShow(
         clearTimeout(timer);
       };
     }
+    // Stryker disable next-line ConditionalExpression: equivalent, without the guard a timer hides a skeleton that is already hidden
     if (since.current === undefined) return;
     const timer = setTimeout(
       () => {

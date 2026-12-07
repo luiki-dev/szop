@@ -44,7 +44,7 @@ describe("the toast region", () => {
       showNotSaved("Bananas");
     });
     const failure = screen.getByRole("alertdialog", { hidden: true });
-    expect(failure.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    expect(failure.querySelector("svg.lucide-triangle-alert")).not.toBeNull();
 
     act(() => {
       toastManager.add({ description: "Bananas removed" });

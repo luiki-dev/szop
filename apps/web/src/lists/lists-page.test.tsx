@@ -574,6 +574,39 @@ describe("ListsPage", () => {
       },
     );
 
+    it("APP-3.3: the focus goes to the heading after a delete only, not when a later selection ends", async () => {
+      server.use(
+        http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
+        http.get("/api/auth/get-session", () =>
+          HttpResponse.json({ ok: true }),
+        ),
+        http.post(
+          "/api/lists/delete",
+          () => new HttpResponse(null, { status: 204 }),
+        ),
+      );
+      const { router } = await renderApp();
+      await select();
+      fireEvent.click(row("Party"));
+      fireEvent.click(row("Hardware store"));
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+      const dialog = await screen.findByRole("alertdialog");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+      const heading = () => screen.getByRole("heading", { name: "Lists" });
+      await waitFor(() => {
+        expect(heading()).toHaveFocus();
+      });
+
+      await select();
+      (document.activeElement as HTMLElement).blur();
+      await act(() => router.navigate(-1));
+
+      await waitFor(() => {
+        expect(screen.queryByRole("checkbox")).toBeNull();
+      });
+      expect(heading()).not.toHaveFocus();
+    });
+
     it("NET-1.5: a failed delete and a failed refetch keep the page, the selection and the dialog", async () => {
       const posts: string[][] = [];
       server.use(

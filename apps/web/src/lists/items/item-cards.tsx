@@ -42,6 +42,7 @@ export function ItemCards({
                 key={item.id}
                 item={item}
                 unitName={
+                  // Stryker disable next-line ConditionalExpression: no unit has a null ID, so the lookup alone gives null
                   item.unitId === null
                     ? null
                     : (unitNames.get(item.unitId) ?? null)

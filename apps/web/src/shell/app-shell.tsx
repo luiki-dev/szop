@@ -37,6 +37,7 @@ function useRouteHandle(): RouteHandle {
     (handle) => handle.skeleton !== undefined,
   )?.skeleton;
   return {
+    // Stryker disable next-line ConditionalExpression: only the value is read, so a `skeleton: undefined` key behaves like no key
     ...(skeleton === undefined ? {} : { skeleton }),
     ...(named?.title === undefined ? {} : { title: named.title }),
     // Stryker disable next-line ConditionalExpression: only the truthiness of header is read, so a `header: undefined` key behaves like no key
@@ -128,13 +129,16 @@ function Frame({
         // A page with its own header (a list's screen) fills the screen, so
         // its add bar can sit at the bottom of a short page.
         className={cn(
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           "outline-none",
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           header && "flex min-h-dvh flex-col",
           desktop
             ? // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
               "mx-auto w-full max-w-column px-6 py-6"
             : // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
               "mx-auto max-w-column px-4 pb-6 md:px-6",
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           !desktop && !header && "pt-4",
         )}
       >
@@ -168,9 +172,13 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
   // so a change that just ended (and navigates from its onSuccess) is not
   // counted.
   const queryClient = useQueryClient();
-  useEffect(() => {
-    onMounted?.();
-  }, [onMounted]);
+  useEffect(
+    () => {
+      onMounted?.();
+    },
+    // Stryker disable next-line ArrayDeclaration: the one caller's function is made once and never changes
+    [onMounted],
+  );
   const blocker = useBlocker(() => queryClient.isMutating() > 0);
   useEffect(() => {
     if (blocker.state === "blocked") blocker.reset();

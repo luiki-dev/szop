@@ -162,8 +162,21 @@ describe("NewListPage", () => {
       await screen.findByText("Name can't contain control characters"),
     ).toBeVisible();
 
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+
     await user.clear(field());
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(field()).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("LST-1.5: a name of spaces shows no reason while it is typed", async () => {
+    const user = userEvent.setup();
+    const { field } = setup();
+
+    await user.type(field(), "   ");
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(field()).not.toHaveAttribute("aria-invalid");
   });
 
   it("NET-1.7: after a failed create the name stays and Create sends it again", async () => {

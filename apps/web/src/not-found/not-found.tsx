@@ -14,7 +14,12 @@ export function NotFound({ message }: { message: string }) {
       <CardPicture src={trashCan} alt="" className="mb-4" />
       <h2 className="text-lg font-bold">Nothing here</h2>
       <p className="text-muted-foreground">{message}</p>
-      <Link to="/" className={cn(buttonVariants(), "mt-3 w-full max-w-100")}>
+      {/* Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS */}
+      <Link
+        to="/"
+        // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+        className={cn(buttonVariants(), "mt-3 w-full max-w-100")}
+      >
         Back to lists
       </Link>
     </section>

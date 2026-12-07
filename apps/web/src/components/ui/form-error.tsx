@@ -6,9 +6,14 @@ import { useEffect, useRef } from "react";
 // continues from it; place it above the action row.
 export function FormError({ children }: { children: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    ref.current?.focus();
-  }, []);
+  useEffect(
+    () => {
+      // Stryker disable next-line OptionalChaining: the ref is set once the effect runs; the `?.` only satisfies the type
+      ref.current?.focus();
+    },
+    // Stryker disable next-line ArrayDeclaration: an array with one constant item runs the effect once, as an empty one does
+    [],
+  );
   return (
     <p
       ref={ref}

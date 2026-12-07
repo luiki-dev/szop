@@ -128,6 +128,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           loader: prefetch(
             // An address that is not a list ID never reaches the API.
             ({ params }) => {
+              // Stryker disable next-line StringLiteral: the route always has an id; the fallback only satisfies the type
               const id = params.id ?? "";
               return listSchema.shape.id.safeParse(id).success
                 ? [["lists", id], () => getList(id)]

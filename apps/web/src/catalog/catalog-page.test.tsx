@@ -239,12 +239,14 @@ describe("CatalogPage", () => {
     failing = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(
-      await screen.findByRole("button", { name: /^Bakery/ }),
-    ).toBeVisible();
+    fireEvent.click(await screen.findByRole("button", { name: /^Bakery/ }));
     expect(
       screen.queryByText("The catalog could not be loaded."),
     ).not.toBeInTheDocument();
+    // The units come from the catalog that arrived after the retry.
+    expect(screen.getByText("Croissant").closest("li")).toHaveTextContent(
+      "Croissantpcs",
+    );
   });
 
   it("PRD-2.8: shows the same error card for a body that does not match the schema", async () => {

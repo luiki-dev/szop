@@ -95,4 +95,37 @@ describe("SentPage", () => {
       "The link wasn't sent. Wait a minute and try again.",
     );
   });
+
+  it.each([
+    ["sent", () => new HttpResponse(null, { status: 204 })],
+    ["refused", () => new HttpResponse(null, { status: 429 })],
+  ])(
+    "Send the link again is disabled while the call runs, and enabled after it (%s)",
+    async (_, answer) => {
+      saveRegisteredAddress("ania@example.com");
+      let release = () => {};
+      server.use(
+        http.post("/api/registration/resend", async () => {
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          return answer();
+        }),
+      );
+      const user = userEvent.setup();
+      await renderApp("/register/sent");
+      const again = await screen.findByRole("button", {
+        name: "Send the link again",
+      });
+      expect(again).toBeEnabled();
+
+      await user.click(again);
+      expect(again).toBeDisabled();
+
+      release();
+      await waitFor(() => {
+        expect(again).toBeEnabled();
+      });
+    },
+  );
 });

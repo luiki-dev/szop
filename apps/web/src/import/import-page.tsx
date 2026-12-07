@@ -29,6 +29,7 @@ const items = (count: number) =>
 // Without lists to ask about (nothing, a guest's session, a failed question) the
 // page goes to Lists.
 export function ImportPage() {
+  // Stryker disable next-line BooleanLiteral: the route's loader has asked already, and the answer is never stale, so an enabled query has nothing left to fetch
   const query = useImportSummary(true);
   const importing = useImportLists();
   const discarding = useDiscardGuestLists();

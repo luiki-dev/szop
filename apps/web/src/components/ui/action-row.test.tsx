@@ -41,4 +41,15 @@ describe("ActionRow", () => {
       "w-full",
     );
   });
+
+  it("ActionRow without a side action draws no slot for it", () => {
+    const { container, unmount } = render(
+      <ActionRow primary={<button>Save</button>} />,
+    );
+    expect(container.firstElementChild?.children).toHaveLength(1);
+    unmount();
+    stubMatchMedia({ [desktopQuery]: true });
+    const desktop = render(<ActionRow primary={<button>Save</button>} />);
+    expect(desktop.container.firstElementChild?.children).toHaveLength(1);
+  });
 });

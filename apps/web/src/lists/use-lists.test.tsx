@@ -96,6 +96,56 @@ describe("the lists hooks", () => {
     ]);
   });
 
+  it("NFR-3.4: a created list comes first, the others keep their order, and none is there twice", async () => {
+    const [newest, middle, oldest] = threeLists;
+    server.use(
+      http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
+      http.get("/api/lists", () => HttpResponse.json({ lists: [] })),
+      http.post("/api/lists", () =>
+        HttpResponse.json({ ...oldest, name: "Fresh" }, { status: 201 }),
+      ),
+    );
+    const client = new QueryClient();
+    client.setQueryData(["lists"], [newest, middle, oldest]);
+    const { result } = renderHook(() => useCreateList(), {
+      wrapper: wrapper(client),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({ id: oldest?.id ?? "", name: "Fresh" });
+    });
+
+    expect(client.getQueryData(["lists"])).toEqual([
+      { ...oldest, name: "Fresh" },
+      newest,
+      middle,
+    ]);
+  });
+
+  it("LST-1.1: a created list's screen starts with no items", async () => {
+    server.use(
+      http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
+      http.get("/api/lists", () => HttpResponse.json({ lists: [] })),
+      http.post("/api/lists", () =>
+        HttpResponse.json({ ...party, name: "Fresh" }, { status: 201 }),
+      ),
+    );
+    const client = new QueryClient();
+    const { result } = renderHook(() => useCreateList(), {
+      wrapper: wrapper(client),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({ id, name: "Fresh" });
+    });
+
+    expect(client.getQueryData(["lists", id])).toEqual({
+      ...party,
+      name: "Fresh",
+      items: [],
+    });
+  });
+
   it("LST-1.2: a renamed list is kept for its screen", async () => {
     server.use(
       http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),

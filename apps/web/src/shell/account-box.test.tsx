@@ -182,6 +182,12 @@ describe("PH-18c: Log out", () => {
     const { queryClient } = renderLoggedIn();
     await screen.findByText("ania@example.com");
     queryClient.setQueryData(["lists", "1"], { id: "1", items: [] });
+    queryClient.setQueryData(["import"], { lists: [] });
+    queryClient.setQueryData(["catalog"], { units: [] });
+    queryClient.setQueryData(["catalog", "search"], { units: [] });
+    const listsEntry = queryClient
+      .getQueryCache()
+      .find({ queryKey: ["lists"], exact: true });
     sessions.mockClear();
 
     await userEvent.click(screen.getByRole("button", { name: "Log out" }));
@@ -189,7 +195,17 @@ describe("PH-18c: Log out", () => {
     expect(await screen.findByRole("link", { name: "Log in" })).toBeVisible();
     expect(queryClient.getQueryData(["session"])).toBeNull();
     expect(queryClient.getQueryData(["lists"])).toEqual([]);
+    // The lists query itself stays: it is set, not removed and made again.
+    expect(
+      queryClient.getQueryCache().find({ queryKey: ["lists"], exact: true }),
+    ).toBe(listsEntry);
     expect(queryClient.getQueryData(["lists", "1"])).toBeUndefined();
+    // The account's other answers go; what is not the account's stays.
+    expect(queryClient.getQueryData(["import"])).toBeUndefined();
+    expect(queryClient.getQueryData(["catalog"])).toEqual({ units: [] });
+    expect(queryClient.getQueryData(["catalog", "search"])).toEqual({
+      units: [],
+    });
     expect(sessions).not.toHaveBeenCalled();
   });
 

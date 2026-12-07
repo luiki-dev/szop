@@ -109,4 +109,132 @@ describe("CategoryPicker", () => {
     expect(screen.getByText("Chee").tagName).toBe("MARK");
     expect(radio("Dairy & eggs")).toBeInTheDocument();
   });
+
+  it("ITM-6.1: a matching category with nothing matching inside keeps all its contents", async () => {
+    setup();
+    await userEvent.type(screen.getByLabelText("Search categories"), "milk");
+
+    // Milk matches by itself; its subcategory does not, and is still there.
+    expect(radio("Milk")).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Cheese" })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Milk, subcategories" }),
+    );
+    expect(radio("Plant-based")).toBeInTheDocument();
+  });
+
+  it("ITM-6.1: the chosen row is bold with a dot, the others are plain", () => {
+    setup("c5");
+    const bakery = radio("Bakery");
+    expect(bakery.firstElementChild).toHaveClass("font-bold");
+    expect(bakery.lastElementChild?.children).toHaveLength(1);
+    const other = radio("Empty shelf");
+    expect(other.firstElementChild).not.toHaveClass("font-bold");
+    expect(other.lastElementChild?.children).toHaveLength(0);
+    expect(radio("No category").lastElementChild?.children).toHaveLength(0);
+  });
+
+  it("ITM-6.1: No category is the checked one when the item has none", () => {
+    setup(null);
+    expect(radio("No category")).toHaveAttribute("aria-checked", "true");
+    expect(radio("Bakery")).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("ITM-6.1: each level is indented one step more, from the top level out to the deepest", () => {
+    const chain = Array.from({ length: 8 }, (_, level) => ({
+      id: `d${String(level)}`,
+      parentId: level === 0 ? null : `d${String(level - 1)}`,
+      position: 0,
+      name: `Level ${String(level)}`,
+    }));
+    setup("d7", { ...smallCatalog, categories: chain });
+    const indentOf = (level: number) =>
+      radio(`Level ${String(level)}`).parentElement;
+    expect(indentOf(0)).toHaveClass("pl-0");
+    expect(indentOf(0)).not.toHaveClass("bg-muted");
+    expect(indentOf(1)).toHaveClass("pl-5", "bg-muted");
+    expect(indentOf(2)).toHaveClass("pl-10", "bg-muted");
+    expect(indentOf(5)).toHaveClass("pl-25");
+    // No deeper step exists: the rest stay at the last one.
+    expect(indentOf(6)).toHaveClass("pl-25");
+    expect(indentOf(7)).toHaveClass("pl-25");
+  });
+
+  it("ITM-6.1: in a search, the chevron closes a path and a new search opens its paths again", async () => {
+    setup();
+    const search = screen.getByLabelText("Search categories");
+    await userEvent.type(search, "plant");
+    expect(radio("Plant-based")).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Milk, subcategories" }),
+    );
+    expect(screen.queryByRole("radio", { name: "Plant-based" })).toBeNull();
+
+    await userEvent.type(search, "-");
+    expect(radio("Plant-based")).toBeInTheDocument();
+  });
+
+  it("ITM-6.1: spaces around a search are ignored, and spaces alone are no search", async () => {
+    setup();
+    const search = screen.getByLabelText("Search categories");
+    await userEvent.type(search, "   ");
+    expect(radio("Empty shelf")).toBeInTheDocument();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "milk  ");
+    expect(screen.getByText("Milk").tagName).toBe("MARK");
+  });
+
+  it("ITM-6.1: the picker follows a catalog that changes while it is open", () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    const view = (catalog: Catalog) => (
+      <CategoryPicker
+        catalog={catalog}
+        value={null}
+        onPick={vi.fn()}
+        onBack={vi.fn()}
+      />
+    );
+    const { rerender } = render(view(smallCatalog));
+    expect(screen.queryByRole("radio", { name: "Frozen" })).toBeNull();
+
+    rerender(
+      view({
+        ...smallCatalog,
+        categories: [
+          ...smallCatalog.categories,
+          { id: "c9", parentId: null, position: 3, name: "Frozen" },
+        ],
+      }),
+    );
+
+    expect(radio("Frozen")).toBeInTheDocument();
+  });
+
+  it("ITM-6.1: closing the phone's sheet goes back, and only closing does", async () => {
+    const { onBack } = setup(null, smallCatalog, false);
+    expect(onBack).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("ITM-6.1: a matching category with matching subcategories shows only those", async () => {
+    const catalog: Catalog = {
+      ...smallCatalog,
+      categories: [
+        { id: "k1", parentId: null, position: 0, name: "Cheese board" },
+        { id: "k2", parentId: "k1", position: 0, name: "Brie cheese" },
+        { id: "k3", parentId: "k1", position: 1, name: "Crackers" },
+      ],
+    };
+    setup(null, catalog);
+    await userEvent.type(screen.getByLabelText("Search categories"), "cheese");
+
+    expect(radio("Cheese board")).toBeInTheDocument();
+    expect(radio("Brie cheese")).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Crackers" })).toBeNull();
+  });
 });

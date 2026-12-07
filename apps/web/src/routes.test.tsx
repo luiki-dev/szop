@@ -92,6 +92,25 @@ describe("route loaders", () => {
       expect(skeleton()).toBe(0);
     });
 
+    it("data at exactly 300 ms: the skeleton stays until 800 ms", async () => {
+      const advance = await load(300);
+      expect(skeleton()).toBe(3);
+      expect(field()).not.toBeInTheDocument();
+      await advance(500);
+      await settle();
+      expect(skeleton()).toBe(0);
+      expect(field()).toBeInTheDocument();
+    });
+
+    it.each([800, 1000])(
+      "data at %i ms: the list is drawn at once, nothing waits",
+      async (answerAt) => {
+        await load(answerAt);
+        await settle();
+        expect(field()).toBeInTheDocument();
+      },
+    );
+
     it("data at 350 ms: the skeleton shows from 300 ms and stays until 800 ms", async () => {
       const advance = await load(350);
       // load() ran the clock to 350 ms: the data is in, the skeleton stays.
@@ -153,6 +172,7 @@ describe("route loaders", () => {
     await waitFor(() => {
       expect(link).toHaveAttribute("aria-busy", "true");
     });
+    expect(link).toHaveClass("bg-hover");
     expect(screen.getByRole("heading", { name: "Lists" })).toBeVisible();
 
     release();
@@ -212,6 +232,7 @@ describe("route loaders", () => {
       expect(secondRow).toHaveAttribute("aria-busy", "true");
     });
     expect(firstRow).not.toHaveAttribute("aria-busy");
+    expect(firstRow).not.toHaveClass("bg-hover");
 
     releaseSecond();
     expect(
@@ -270,10 +291,91 @@ describe("route loaders", () => {
     await waitFor(() => {
       expect(link).toHaveAttribute("aria-busy", "true");
     });
+    // Only the link that started the move is busy, and it shows a spinner.
+    expect(link.querySelector("svg.lucide-loader-circle")).not.toBeNull();
+    const other = screen.getByRole("link", { name: "Catalog" });
+    expect(other).not.toHaveAttribute("aria-busy");
+    expect(other.querySelector("svg.lucide-loader-circle")).toBeNull();
     expect(router.state.location.pathname).toBe("/design");
     expect(screen.queryByTestId("skeleton-card")).toBeNull();
 
     release();
     expect(await row(first.name)).toBeVisible();
+  });
+
+  it("NFR-3.4: a move from one list to another keeps the first list until the second's data is in", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
+      http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
+      http.get(`/api/lists/${first.id}`, () =>
+        HttpResponse.json(detail(first.id, first.name)),
+      ),
+      http.get(`/api/lists/${second.id}`, async () => {
+        await gate;
+        return HttpResponse.json(detail(second.id, second.name));
+      }),
+    );
+    const router = start(`/lists/${first.id}`);
+    expect(
+      await screen.findByRole("textbox", { name: "List name" }),
+    ).toHaveValue(first.name);
+
+    void router.navigate(`/lists/${second.id}`);
+    await settle();
+    expect(screen.getByRole("textbox", { name: "List name" })).toHaveValue(
+      first.name,
+    );
+
+    release();
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "List name" })).toHaveValue(
+        second.name,
+      );
+    });
+  });
+
+  it("NFR-3.4: a move to /import keeps the old page until the answer is in", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
+      http.get("/api/lists/:id", ({ params }) =>
+        HttpResponse.json(detail(String(params.id), "A list")),
+      ),
+      http.get("/api/import", async () => {
+        await gate;
+        return HttpResponse.json({
+          lists: [{ id: first.id, name: "Guest list", itemCount: 1 }],
+          accountListCount: 0,
+        });
+      }),
+    );
+    const router = start();
+    await row(first.name);
+
+    void router.navigate("/import");
+    await settle();
+    expect(screen.getByRole("heading", { name: "Lists" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/");
+
+    release();
+    expect(await screen.findByText("Guest list")).toBeVisible();
+  });
+
+  it.each([
+    ["/register/resend", "Send a new link · Szop"],
+    ["/verify", "Confirm your address · Szop"],
+  ])("APP-2.1: %s has its title in the tab", async (path, title) => {
+    start(path);
+
+    await waitFor(() => {
+      expect(document.title).toBe(title);
+    });
   });
 });

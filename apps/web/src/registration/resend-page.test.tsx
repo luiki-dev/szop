@@ -1,6 +1,6 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { renderApp } from "../test/render-app.tsx";
 import { server } from "../test/server.ts";
@@ -79,5 +79,59 @@ describe("ResendPage", () => {
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
 
     expect(router.state.location.pathname).toBe("/catalog");
+  });
+
+  it("sends the address trimmed and stops the browser's own submission", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post("/api/registration/resend", async ({ request }) => {
+        bodies.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    const router = await renderApp("/register/resend");
+    const email = await screen.findByLabelText("Email");
+
+    await user.type(email, "  ania@example.com  ");
+    expect(fireEvent.submit(email.closest("form") as HTMLFormElement)).toBe(
+      false,
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/register/sent");
+    });
+    expect(bodies).toEqual([{ email: "ania@example.com" }]);
+    expect(registeredAddress()).toBe("ania@example.com");
+  });
+
+  it("disables Send link while the call runs", async () => {
+    server.use(http.post("/api/registration/resend", () => delay("infinite")));
+    const user = userEvent.setup();
+    await renderApp("/register/resend");
+
+    await user.type(await screen.findByLabelText("Email"), "ania@example.com");
+    expect(screen.getByRole("button", { name: "Send link" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Send link" }));
+
+    expect(screen.getByRole("button", { name: "Send link" })).toBeDisabled();
+  });
+
+  it("checks the address on leaving the field, and rechecks it on each key once it is refused", async () => {
+    const user = userEvent.setup();
+    await renderApp("/register/resend");
+    const email = await screen.findByLabelText("Email");
+
+    // No error yet: typing alone shows none.
+    await user.type(email, "ania");
+    expect(email).not.toHaveAttribute("aria-invalid");
+
+    // Leaving the field with a bad address refuses it.
+    await user.tab();
+    expect(email).toHaveAttribute("aria-invalid", "true");
+
+    // A refused field is checked as it is typed, and the error goes away.
+    await user.type(email, "@example.com");
+    expect(email).not.toHaveAttribute("aria-invalid");
   });
 });

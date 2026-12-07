@@ -130,7 +130,8 @@ export function TitleField({
   // With create, the reason Create is disabled shows as soon as it is typed.
   const live =
     create && value.trim() !== "" && !valid.success
-      ? valid.error.issues[0]?.message
+      ? // Stryker disable next-line OptionalChaining: a failed parse has at least one issue
+        valid.error.issues[0]?.message
       : undefined;
   const message = tooLong ?? live ?? error;
   const errorId = useId();

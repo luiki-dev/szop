@@ -64,4 +64,20 @@ describe("Skeleton", () => {
     at(0);
     expect(shown()).toBe(false);
   });
+
+  it("NFR-3.4: a new load while it is shown keeps it, counted from its first start", () => {
+    const { rerender } = render(view(true));
+    at(300);
+    expect(shown()).toBe(true);
+    rerender(view(false));
+    at(100);
+    rerender(view(true));
+    at(550);
+    // The 800 ms hide of the first load was cancelled by the new load.
+    expect(shown()).toBe(true);
+    rerender(view(false));
+    at(0);
+    // 650 ms since it was first shown: past the 500 ms minimum.
+    expect(shown()).toBe(false);
+  });
 });

@@ -126,7 +126,9 @@ function ListRow({
           aria-busy={busy || undefined}
           className={cn(
             row,
+            // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
             "justify-between",
+            // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
             busy && "bg-hover",
             // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
             "focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
@@ -194,11 +196,13 @@ export function ListsPage() {
   const refocus = useRef(false);
   useEffect(() => {
     const fromList =
+      // Stryker disable next-line ConditionalExpression: the location state is an object or null, so the check only narrows the type for `in`
       typeof loc.state === "object" &&
       loc.state !== null &&
       "deleted" in loc.state;
     if (selecting || !(refocus.current || fromList)) return;
     refocus.current = false;
+    // Stryker disable next-line OptionalChaining: the shell always draws the page's h1
     document.querySelector("h1")?.focus();
     // loc.state only matters when the page mounts
     // eslint-disable-next-line react-hooks/exhaustive-deps

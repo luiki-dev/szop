@@ -14,20 +14,24 @@ export function UndoRemove({
   item: ListItem;
 }) {
   const { mutate } = useRestoreItem(listId, item.id);
-  useEffect(() => {
-    const id = toastManager.add({
-      description: `Removed ${item.name}`,
-      actionProps: {
-        children: "Undo",
-        onClick: () => {
-          mutate(item);
-          toastManager.close(id);
+  useEffect(
+    () => {
+      const id = toastManager.add({
+        description: `Removed ${item.name}`,
+        actionProps: {
+          children: "Undo",
+          onClick: () => {
+            mutate(item);
+            toastManager.close(id);
+          },
         },
-      },
-    });
-    return () => {
-      toastManager.close(id);
-    };
-  }, [item, mutate]);
+      });
+      return () => {
+        toastManager.close(id);
+      };
+    },
+    // Stryker disable next-line ArrayDeclaration: the page draws this with a key per removed item, so the item never changes under one toast
+    [item, mutate],
+  );
   return null;
 }

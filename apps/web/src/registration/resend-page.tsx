@@ -31,6 +31,7 @@ export function ResendPage() {
       return;
     }
     setSending(true);
+    // Stryker disable next-line MethodExpression: an email field strips the spaces around its value itself, so the trim never changes what arrives
     const address = email.trim();
     saveRegisteredAddress(address);
     await resendLink(address).catch(() => undefined);

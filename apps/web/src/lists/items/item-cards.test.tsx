@@ -145,4 +145,45 @@ describe("the checkboxes' side", () => {
 
     expect(order()).toEqual(["INPUT"]);
   });
+
+  it("ORD-5.5: the one card of an unsorted list has its count at the right, with no name", () => {
+    show([bananas, milk], false);
+
+    const header = screen.getByText("2 left").closest("header");
+    expect(header?.children).toHaveLength(2);
+    expect(header?.firstElementChild).toBeEmptyDOMElement();
+    expect(header?.firstElementChild?.tagName).toBe("SPAN");
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+  });
+
+  it("ORD-2.3: a category card's header is its name and its count, with nothing between", () => {
+    show([{ ...milk, categoryId: "c5" }]);
+
+    const header = screen.getByText("1 left").closest("header");
+    expect(header?.children).toHaveLength(2);
+    expect(header?.firstElementChild?.tagName).toBe("H2");
+  });
+
+  it("ORD-2.3: a card keeps its place in the page when the others around it change", () => {
+    const view = (items: ListItem[]) => (
+      <QueryClientProvider client={new QueryClient()}>
+        <ItemCards
+          listId="list"
+          cards={cards(items)}
+          units={smallCatalog.units}
+          onEdit={() => undefined}
+        />
+      </QueryClientProvider>
+    );
+    const dairy = { ...milk, categoryId: "c2" };
+    const bakery = { ...bananas, categoryId: "c5" };
+    const { rerender } = render(view([dairy, bakery]));
+    const section = (name: string) =>
+      screen.getByRole("heading", { name }).closest("section");
+    const before = section("Bakery");
+
+    rerender(view([bakery]));
+
+    expect(section("Bakery")).toBe(before);
+  });
 });

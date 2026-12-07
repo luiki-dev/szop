@@ -23,4 +23,13 @@ describe("Card", () => {
 
     expect(container.querySelector("form")).toHaveAttribute("novalidate");
   });
+
+  it("Card as a div marks itself and takes no form attributes", () => {
+    const { container } = render(<Card>x</Card>);
+
+    expect(container.firstElementChild).toHaveAttribute("data-card", "");
+    expect(container.firstElementChild).not.toHaveAttribute("novalidate");
+    const form = render(<Card as="form">x</Card>).container;
+    expect(form.querySelector("form")).not.toHaveAttribute("data-card");
+  });
 });
