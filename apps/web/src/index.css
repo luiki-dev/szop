@@ -204,7 +204,6 @@
   --destructive-hover: var(--color-red-300);
   --destructive-text: var(--color-red-300);
   --destructive-surface: var(--color-red-950);
-  --backdrop: rgb(0 0 0 / 40%);
 }
 
 /* The roles as Tailwind colors: bg-primary, text-muted-foreground and so on.

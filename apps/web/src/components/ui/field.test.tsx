@@ -25,6 +25,27 @@ describe("Field", () => {
     );
   });
 
+  it("Field keeps its error link and joins a caller's description and class", () => {
+    render(
+      <>
+        <p id="extra">Extra.</p>
+        <Field
+          label="Email"
+          error="Enter an email address."
+          aria-describedby="extra"
+          className="custom"
+          value=""
+          onChange={noop}
+          onBlur={noop}
+        />
+      </>,
+    );
+
+    const input = screen.getByLabelText("Email");
+    expect(input).toHaveAccessibleDescription("Extra. Enter an email address.");
+    expect(input).toHaveClass("custom", "w-full");
+  });
+
   it("Field without an error is valid and has no error text", () => {
     render(<Field label="Email" value="" onChange={noop} onBlur={noop} />);
 
