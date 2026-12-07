@@ -46,6 +46,20 @@ describe("Field", () => {
     expect(input).toHaveClass("custom", "w-full");
   });
 
+  it("Field passes a caller's type on to the input", () => {
+    render(
+      <Field
+        label="Email"
+        type="email"
+        value=""
+        onChange={noop}
+        onBlur={noop}
+      />,
+    );
+
+    expect(screen.getByLabelText("Email")).toHaveAttribute("type", "email");
+  });
+
   it("Field without an error is valid and has no error text", () => {
     render(<Field label="Email" value="" onChange={noop} onBlur={noop} />);
 

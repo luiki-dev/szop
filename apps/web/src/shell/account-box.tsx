@@ -54,11 +54,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
         <span className="text-sm wrap-anywhere text-muted-foreground">
           {user.email}
         </span>
-        <Button
-          variant="outline"
-          disabled={leaving}
-          onClick={() => void logOut()}
-        >
+        <Button variant="outline" busy={leaving} onClick={() => void logOut()}>
           Log out
         </Button>
       </div>

@@ -250,10 +250,12 @@ describe("PH-18c: Log out", () => {
     ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
   });
 
-  it("disables the button while the request runs", async () => {
+  it("makes the button busy while the request runs, and ignores a second click", async () => {
+    let calls = 0;
     server.use(
       account(),
       http.post("/api/auth/sign-out", async () => {
+        calls++;
         await delay("infinite");
         return HttpResponse.json({});
       }),
@@ -264,7 +266,12 @@ describe("PH-18c: Log out", () => {
       await screen.findByRole("button", { name: "Log out" }),
     );
 
-    expect(screen.getByRole("button", { name: "Log out" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Log out" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Log out" }));
+    expect(calls).toBe(1);
   });
 
   it("#475: Log out works again after logging in again, the box still mounted", async () => {

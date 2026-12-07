@@ -16,7 +16,16 @@ const textActionClass = (
     className,
   );
 
-type Tone = { tone?: "default" | "destructive" };
+// `busy`: the action waits on the network (ADR 0086, decision 7): a spinner
+// before the label, clicks ignored, `aria-busy`.
+type Tone = { tone?: "default" | "destructive"; busy?: boolean };
+
+const spinner = (
+  <LoaderCircle
+    aria-hidden="true"
+    className="mr-2 size-4 motion-safe:animate-spin"
+  />
+);
 
 export function TextAction(
   props: (
@@ -25,16 +34,43 @@ export function TextAction(
   ) &
     Tone,
 ) {
-  const { tone, className, ...rest } = props;
+  const { tone, busy, className, children, ...rest } = props;
+  const busyProps = { "aria-busy": busy || undefined };
+  const content = (
+    <>
+      {busy && spinner}
+      {children}
+    </>
+  );
   if (rest.to !== undefined) {
-    return <Link {...rest} className={textActionClass(tone, className)} />;
+    return (
+      <Link
+        {...busyProps}
+        {...rest}
+        // preventDefault also stops the link from navigating.
+        onClick={(event) => {
+          if (busy) event.preventDefault();
+          else rest.onClick?.(event);
+        }}
+        className={textActionClass(tone, className)}
+      >
+        {content}
+      </Link>
+    );
   }
   return (
     <button
       type="button"
+      {...busyProps}
       {...rest}
+      onClick={(event) => {
+        if (busy) event.preventDefault();
+        else rest.onClick?.(event);
+      }}
       className={textActionClass(tone, className)}
-    />
+    >
+      {content}
+    </button>
   );
 }
 
@@ -61,20 +97,14 @@ export function CardFooterLine({
       <TextAction
         to={to}
         aria-disabled={disabled ? true : undefined}
-        aria-busy={busy || undefined}
+        busy={busy}
         tabIndex={disabled ? -1 : undefined}
         // Assistive technology fires a click that CSS cannot stop.
         onClick={(event) => {
-          if (disabled || busy) event.preventDefault();
+          if (disabled) event.preventDefault();
         }}
         className={disabled ? "pointer-events-none opacity-50" : undefined}
       >
-        {busy && (
-          <LoaderCircle
-            aria-hidden="true"
-            className="mr-2 size-4 motion-safe:animate-spin"
-          />
-        )}
         {children}
       </TextAction>
     </p>

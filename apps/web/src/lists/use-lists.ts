@@ -142,7 +142,7 @@ export function useDeleteLists() {
         });
       // The deleted lists leave the cache at once, so they do not flash back;
       // the refetch runs in the background (awaiting it would keep the dialog
-      // on "Deleting…").
+      // open and its Delete button busy).
       queryClient.setQueryData<List[]>(["lists"], (lists) =>
         lists?.filter((list) => !ids.includes(list.id)),
       );

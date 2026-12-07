@@ -22,6 +22,27 @@ describe("TextAction", () => {
     );
   });
 
+  it("a busy TextAction shows a spinner, says aria-busy and ignores clicks", async () => {
+    let clicks = 0;
+    render(
+      <TextAction
+        busy
+        onClick={() => {
+          clicks++;
+        }}
+      >
+        Send again
+      </TextAction>,
+    );
+    const button = screen.getByRole("button", { name: "Send again" });
+
+    await userEvent.click(button);
+
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button.querySelector("svg")).not.toBeNull();
+    expect(clicks).toBe(0);
+  });
+
   it("a destructive TextAction is red, and a default one is a link color", () => {
     render(
       <>

@@ -15,6 +15,7 @@ export function Field({
   onChange,
   onBlur,
   className,
+  type,
   "aria-describedby": describedBy,
   ...props
 }: {
@@ -37,7 +38,7 @@ export function Field({
         <input
           {...props}
           id={id}
-          type={secret && !shown ? "password" : "text"}
+          type={secret && !shown ? "password" : (type ?? "text")}
           value={value}
           onChange={(event) => {
             onChange(event.target.value);
@@ -45,7 +46,9 @@ export function Field({
           onBlur={onBlur}
           aria-invalid={error ? true : undefined}
           aria-describedby={
-            cn(describedBy, (hint || error) && `${id}-note`) || undefined
+            [describedBy, (hint || error) && `${id}-note`]
+              .filter(Boolean)
+              .join(" ") || undefined
           }
           className={cn(
             // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS

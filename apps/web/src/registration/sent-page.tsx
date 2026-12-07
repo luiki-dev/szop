@@ -1,4 +1,3 @@
-import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import mailbox from "@/brand/mailbox.svg";
@@ -50,18 +49,12 @@ export function SentPage() {
           Wrong address? Start again
         </TextAction>
         <TextAction
-          aria-busy={sending || undefined}
+          busy={sending}
           className="justify-center"
           onClick={() => {
-            if (!sending) void again();
+            void again();
           }}
         >
-          {sending && (
-            <LoaderCircle
-              aria-hidden="true"
-              className="mr-2 size-4 motion-safe:animate-spin"
-            />
-          )}
           Send the link again
         </TextAction>
       </Card>
