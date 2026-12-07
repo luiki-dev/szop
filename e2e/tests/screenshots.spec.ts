@@ -135,12 +135,12 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
       route.fulfill({ status: 500, json: {} }),
     );
     await page.goto(url);
-    await shot(
-      page,
-      "list-load-error",
-      page.getByRole("heading", { name: "The list could not be loaded." }),
-      [page.getByRole("main").locator("p")],
-    );
+    const heading = page.getByRole("heading", {
+      name: "The list could not be loaded.",
+    });
+    await shot(page, "list-load-error", heading, [
+      heading.locator("xpath=following-sibling::p"),
+    ]);
   });
 
   test("lists-load-error", async ({ page }) => {
@@ -225,11 +225,12 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     const secret = password();
     const context = await browser.newContext(use);
     // Its own client address, or the sign-up rate limit counts it with this test's.
-    await guardContext(context, []);
+    const check = await guardContext(context, []);
     try {
       const other = await context.newPage();
       await other.goto(await register(other, email, secret));
       await expect(other).toHaveURL("/");
+      await check();
     } finally {
       await context.close();
     }
