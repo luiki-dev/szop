@@ -30,6 +30,8 @@
     "check:image": "scripts/check-image.sh",
     "check:scale": "scripts/check-scale.sh",
     "check:prodlike": "scripts/check-prodlike.sh",
+    "prodlike:up": "scripts/check-prodlike.sh --keep",
+    "prodlike:down": "scripts/check-prodlike.sh --down",
     "check:infra": "scripts/check-infra.sh",
     "check:workflows": "scripts/check-workflows.sh",
     "check:scan": "scripts/scan.sh all",

@@ -9,6 +9,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# In a Docker Sandbox, sbx port reaches only ports published on 0.0.0.0
+# (compose.sandbox.yaml, ADR 0076); elsewhere they stay on 127.0.0.1.
+if [[ -n "${SANDBOX_NAME:-}" && -z "${COMPOSE_FILE:-}" ]]; then
+  export COMPOSE_FILE=compose.yaml:compose.sandbox.yaml
+fi
+
 build=true
 keep=false
 for arg in "$@"; do
@@ -46,7 +52,7 @@ fi
 finish() {
   if $keep; then
     echo "==> Kept: $url (the browser warns about the throwaway certificate once)"
-    echo "    Remove it with: pnpm check:prodlike --down"
+    echo "    Remove it with: pnpm prodlike:down"
   else
     remove
   fi
