@@ -238,7 +238,7 @@ In ways 2 and 3, `claude -c` continues the last session.
 ```bash
 pnpm --filter @szop/api dev                         # terminal 1
 pnpm --filter @szop/web dev --host 0.0.0.0          # terminal 2, then http://localhost:5173 on Windows
-COMPOSE_FILE=compose.yaml:compose.sandbox.yaml pnpm check:prodlike --keep    # then https://localhost:8443
+pnpm prodlike:up                                    # then https://localhost:8443; pnpm prodlike:down removes it
 COMPOSE_FILE=compose.yaml:compose.sandbox.yaml pnpm db:up    # then http://localhost:8025 (Mailpit's UI)
 ```
 
