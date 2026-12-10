@@ -84,13 +84,13 @@ Szop's layer makes a sandbox ready for Szop's work, so the first `pnpm check` pa
 
 **apt goes over HTTPS.** `--with-deps` installs the browsers' libraries (X11, GTK, NSS and others the workload lacks) with apt, through `sudo`. The workload's apt sources use `http://deb.debian.org`, and `balanced` allows `**.debian.org` on port 443 only, so the proxy refused them. `szop.yaml`'s install hook rewrites them to `https://` at create; no network rule is added, and apt still checks Debian's signatures.
 
-**The production-like environment** publishes its nginx on `127.0.0.1` in `compose.yaml`, which `sbx`'s ports cannot reach. `compose.sandbox.yaml` publishes it on `0.0.0.0` (`ports: !override`); the sandbox's VM is reachable only through `sbx`'s ports, so nothing else sees it. In the sandbox:
+**The production-like environment** publishes its nginx on `127.0.0.1` in `compose.yaml`, which `sbx`'s ports cannot reach. `compose.sandbox.yaml` publishes it on `0.0.0.0` (`ports: !override`); the sandbox's VM is reachable only through `sbx`'s ports, so nothing else sees it. `scripts/check-prodlike.sh` adds it by itself when `$SANDBOX_NAME` is set, so in the sandbox:
 
 ```bash
-COMPOSE_FILE=compose.yaml:compose.sandbox.yaml pnpm check:prodlike --keep
+pnpm prodlike:up
 ```
 
-Then `https://localhost:8443` opens it from Windows. The dev server listens on every interface the same way: `pnpm --filter @szop/web dev --host 0.0.0.0`, with the API in another terminal (`pnpm --filter @szop/api dev`), at `http://localhost:5173`.
+Then `https://localhost:8443` opens it from Windows, and `pnpm prodlike:down` removes it. The dev server listens on every interface the same way: `pnpm --filter @szop/web dev --host 0.0.0.0`, with the API in another terminal (`pnpm --filter @szop/api dev`), at `http://localhost:5173`.
 
 ## The host's settings
 
