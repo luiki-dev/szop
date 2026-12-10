@@ -52,7 +52,7 @@ services:
   postgres:
     # The same major version as RDS (ADR 0008, decision 19). Debian-based, so
     # text sorts with glibc's locales, not Alpine's musl.
-    image: postgres:18.6
+    image: postgres:18.7
     # Comes back whenever Docker Desktop starts, until stopped by hand.
     restart: unless-stopped
     # Local-only values, matching apps/api/.env.example.
@@ -81,7 +81,7 @@ services:
   # decision 3). Nothing is kept: a restart empties it. On the prodlike
   # network too, so app-prodlike reaches it.
   mailpit:
-    image: axllent/mailpit:v1.34.0
+    image: axllent/mailpit:v1.34.1
     restart: unless-stopped
     ports:
       - "127.0.0.1:1025:1025"
@@ -131,7 +131,7 @@ services:
   # turn (compose/nginx-scale.conf).
   nginx:
     profiles: [scale]
-    image: nginx:1.31.9-alpine
+    image: nginx:1.31.10-alpine
     depends_on:
       app-a:
         condition: service_healthy
@@ -166,7 +166,7 @@ services:
   # database and the other profiles are untouched.
   postgres-tls:
     profiles: [prodlike]
-    image: postgres:18.6
+    image: postgres:18.7
     environment:
       POSTGRES_USER: szop
       POSTGRES_PASSWORD: szop
@@ -247,7 +247,7 @@ services:
   # listeners (compose/nginx-prodlike.conf).
   nginx-prodlike:
     profiles: [prodlike]
-    image: nginx:1.31.9-alpine
+    image: nginx:1.31.10-alpine
     depends_on:
       app-prodlike:
         condition: service_healthy
