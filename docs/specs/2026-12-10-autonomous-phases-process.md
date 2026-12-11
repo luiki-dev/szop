@@ -204,13 +204,13 @@ The ADR gets the next free number, checked again before the PR (0087 today). `/n
 
 ## 3. Plan and progress
 
-Not started: it waits for the owner's approval of part 1. All tasks are native ([1.7](#17-how-it-is-built-time-and-risks)); each ends with a commit and a push.
+Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-time-and-risks)); each ends with a commit and a push.
 
 ### Task 1: Tracking and the specs' home
 
-- [ ] File the `adr` issue through `/phase-tracking` ("an ADR made outside a phase")
-- [ ] Write `docs/specs/CLAUDE.md`: the four parts, the brainstorm's output, the build rules, the stops, the repo-wide rules moved from `docs/superpowers/plans/CLAUDE.md`
-- [ ] Shrink `docs/superpowers/specs/CLAUDE.md` and `plans/CLAUDE.md` to a pointer
+- [x] File the `adr` issue through `/phase-tracking` ("an ADR made outside a phase")
+- [x] Write `docs/specs/CLAUDE.md`: the four parts, the brainstorm's output, the build rules, the stops, the repo-wide rules moved from `docs/superpowers/plans/CLAUDE.md`
+- [x] Shrink `docs/superpowers/specs/CLAUDE.md` and `plans/CLAUDE.md` to a pointer
 
 ### Task 2: `/start-phase`
 
@@ -258,9 +258,9 @@ Not started: it waits for the owner's approval of part 1. All tasks are native (
 
 ## 4. Log
 
-Empty until the build starts.
-
-1. **Decided alone:** none yet.
+1. **Decided alone:**
+   1. The `adr` issue is #512, set to 🚧 In progress with its Started and Spec fields (task 1).
+   2. `docs/specs/CLAUDE.md` carries the builder check of superpowers as the `standard` review's task, adapted to also report the plan's claims the code contradicts (task 1).
 2. **Deviations:** none yet.
 3. **Findings:** none yet.
 4. **Settled with the owner's corrections of 2026-12-11:** the name "spec" and `docs/specs/`; the review levels `self`, `standard`, `critical`; mockups as files published as artifacts; the handoff file kept; the hand checks through `/demo-check`; no fixed hour for the validation. The commit scope stays `spec`.
