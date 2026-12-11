@@ -218,10 +218,10 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
 
 ### Task 3: `/finish-phase` and `/session-handoff`
 
-- [ ] Rewrite `/finish-phase` steps 2 to 5 and 8 as [2.7](#27-finishing) says
-- [ ] `/session-handoff`: the file as [1.4](#14-refinements-against-the-conversation) point 5 says; the limit stop of [2.6](#26-limits-sessions-and-models)
-- [ ] `/demo-check`: reads the spec's 1.6 list ([1.4](#14-refinements-against-the-conversation) point 6)
-- [ ] `/phase-tracking`, `/new-adr`, `/demo-check`: the references to spec, plan, paths and "Settled while building"
+- [x] Rewrite `/finish-phase` steps 2 to 5 and 8 as [2.7](#27-finishing) says
+- [x] `/session-handoff`: the file as [1.4](#14-refinements-against-the-conversation) point 5 says; the limit stop of [2.6](#26-limits-sessions-and-models)
+- [x] `/demo-check`: reads the spec's 1.6 list ([1.4](#14-refinements-against-the-conversation) point 6)
+- [x] `/phase-tracking`, `/new-adr`, `/demo-check`: the references to spec, plan, paths and "Settled while building"
 
 ### Task 4: `CLAUDE.md`
 
@@ -262,6 +262,9 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
    1. The `adr` issue is #512, set to 🚧 In progress with its Started and Spec fields (task 1).
    2. `docs/specs/CLAUDE.md` carries the builder check of superpowers as the `standard` review's task, adapted to also report the plan's claims the code contradicts (task 1).
    3. `/start-phase` tells Claude never to start `superpowers:brainstorming` or `writing-plans`, since the session-start hook still points to them; at the approval it starts the build at once, offering `/session-handoff` first only near 150k (task 2).
+   4. `/finish-phase` gets a step 10 for the owner's remarks, and its question about `/demo-check` is asked only when the owner is in the conversation; otherwise the notification and the summary name it (task 3).
+   5. `/session-handoff`: on resume during a build it goes on without waiting for the owner's go; the files moved to `session-handoff/`, ignored by git (task 3).
+   6. `/phase-tracking`: a bug found during a build is triaged by Claude alone against the stops and listed in part 4; the project's Plan field stays empty for a spec under ADR 0087 (task 3).
 2. **Deviations:** none yet.
 3. **Findings:** none yet.
 4. **Settled with the owner's corrections of 2026-12-11:** the name "spec" and `docs/specs/`; the review levels `self`, `standard`, `critical`; mockups as files published as artifacts; the handoff file kept; the hand checks through `/demo-check`; no fixed hour for the validation. The commit scope stays `spec`.

@@ -1,13 +1,13 @@
 ---
 name: demo-check
-description: Proposes the hand checks a PR's diff calls for (AWS demo, local production-like environment, or deferred), runs the ones the owner chooses as one list of who does what, and keeps the deferred-checks issue. Run after the PR opens, by the owner or offered by `/finish-phase`. Claude never triggers `demo-up` or `demo-down` (ADR 0059, ADR 0064).
+description: Proposes the hand checks a PR's diff calls for (AWS demo, local production-like environment, or deferred), runs the ones the owner chooses as one list of who does what, and keeps the deferred-checks issue. Run after the PR opens, by the owner when validating, or offered by `/finish-phase`. Claude never triggers `demo-up` or `demo-down` (ADR 0059, ADR 0064).
 ---
 
 # Demo check
 
 After [ADR 0059](../../../docs/decisions/0059-session-skills.md), decision 9, refined by [ADR 0064](../../../docs/decisions/0064-leaner-demo-check-phase-details.md). The rules are in [the checks](../../../docs/development/definition-of-done.md#the-checks) of the definition of done; this skill works out which checks the diff calls for, sends them as one list of who does what and runs Claude's part. Claude never triggers `demo-up` or `demo-down`; the owner does.
 
-1. **Read the diff and the inputs:** `git diff --name-only main...HEAD`, and the diff itself where the names are not enough; the spec's "Demo check" section of the phase, if any; the open lines of the [deferred-checks issue](https://github.com/luiki-dev/szop/issues/377) (`gh issue view 377 --repo luiki-dev/szop`).
+1. **Read the diff and the inputs:** `git diff --name-only main...HEAD`, and the diff itself where the names are not enough; the hand checks of the spec's "How the owner validates" (part 1, 1.6), if any, each of which becomes a row of the table even when the diff alone would not call for it ([ADR 0087](../../../docs/decisions/0087-autonomous-phases.md)); for a branch whose spec is in `docs/superpowers/specs/`, its "Demo check" section; the open lines of the [deferred-checks issue](https://github.com/luiki-dev/szop/issues/377) (`gh issue view 377 --repo luiki-dev/szop`).
 
 2. **Sort each check into a bucket** by [the three buckets](../../../docs/superpowers/specs/2026-11-03-PH-44-leaner-demo-check-design.md#the-three-buckets): **AWS** when the diff changes what only AWS can show, **Local** when the production-like environment can show it, **Deferred** when the diff could affect AWS without changing it directly. The table's examples are a guide: give each check the reason the diff calls for it. A check that passed earlier on this PR is repeated only when a later commit changes what it covers (ADR 0064, decision 4).
 
