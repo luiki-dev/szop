@@ -239,7 +239,7 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
 
 ### Task 7: The remaining mentions
 
-- [ ] Search the living docs, tool pages and skills for the retired terms (criterion 5) and bring each in line; trim the explaining part of a tool page only when it is touched anyway
+- [x] Search the living docs, tool pages and skills for the retired terms (criterion 5) and bring each in line; trim the explaining part of a tool page only when it is touched anyway
 
 ### Task 8: Status line and settings
 
@@ -270,6 +270,7 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
    9. The roadmap's 62 "Expected path" lines stay as written: the "How it works" list now says they predate ADR 0087 and are only a hint of a phase's weight. Rewriting each would touch every future phase for no gain. The Plan column says "➖ N/A: in the spec" for a new spec (task 6).
    10. The project's Path field is not removed from GitHub (a change outside the repository): `project-tracking.md` says it is left empty since ADR 0087 (task 6).
    11. `definition-of-done.md`, item 2, and `testing.md` now describe the narrow mutation run that part 1 asks for, with `pnpm test:mutation` kept as the whole run (task 6).
+   12. The search of criterion 5 found far fewer mentions than the 30 files expected: tasks 3 to 6 had covered them. What is left are references to the "Settled while building" sections of earlier ADRs (history), the roadmap's rows of bounded phases (history), and unrelated uses of "bounded" and "full path". Changed in task 7: `visual-design.md`'s section 7, where mockups are now artifacts committed as HTML. No tool page was touched, so none lost its explaining part (task 7).
 2. **Deviations:** none yet.
 3. **Findings:** none yet.
 4. **Settled with the owner's corrections of 2026-12-11:** the name "spec" and `docs/specs/`; the review levels `self`, `standard`, `critical`; mockups as files published as artifacts; the handoff file kept; the hand checks through `/demo-check`; no fixed hour for the validation. The commit scope stays `spec`.
