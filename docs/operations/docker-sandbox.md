@@ -233,7 +233,7 @@ In ways 2 and 3, `claude -c` continues the last session.
 
 ### Ports
 
-`sbx env create` publishes the ports of the environment files on Windows' `localhost`: 61935 (superpowers' visual companion), 5173 (the dev server), 8443 and 8082 (the production-like environment), 8025 ([Mailpit](../development/tools/mailpit.md)'s web UI). In the sandbox:
+`sbx env create` publishes the ports of the environment files on Windows' `localhost`: 61935 (superpowers' visual companion, used only when the owner asks: mockups are artifacts since [ADR 0087](../decisions/0087-autonomous-phases.md)), 5173 (the dev server), 8443 and 8082 (the production-like environment), 8025 ([Mailpit](../development/tools/mailpit.md)'s web UI). In the sandbox:
 
 ```bash
 pnpm --filter @szop/api dev                         # terminal 1

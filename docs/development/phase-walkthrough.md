@@ -9,7 +9,7 @@ One example phase, from the first commit to the release, showing where each thin
 - [Who and what takes part](#who-and-what-takes-part)
 - [The whole phase in one graph](#the-whole-phase-in-one-graph)
 - [Step by step](#step-by-step)
-  - [Step 1 — Brainstorm, spec and plan](#step-1--brainstorm-spec-and-plan)
+  - [Step 1 — Brainstorm and spec](#step-1--brainstorm-and-spec)
   - [Step 2 — Implement, task by task, test first](#step-2--implement-task-by-task-test-first)
   - [Step 3 — Check locally while implementing](#step-3--check-locally-while-implementing)
   - [Step 4 — Self-review, then open the PR](#step-4--self-review-then-open-the-pr)
@@ -30,8 +30,8 @@ One example phase, from the first commit to the release, showing where each thin
 
 | Actor | Where it acts | What it does |
 |---|---|---|
-| **Claude** | The owner's machine, the branch | Writes the spec, plan, tests and code; commits; pushes; opens the PR; answers review comments. Never merges, never presses `demo-up`/`demo-down` unless asked. |
-| **Owner** | The owner's machine, GitHub | Approves the design and the plan, tries the app locally, reviews, presses `demo-up`/`demo-down`, merges PRs (the merge is the approval). |
+| **Claude** | The owner's machine, the branch | Writes the spec, tests and code; builds alone between the approval and the PR; commits; pushes; opens the PR; answers review comments. Never merges, never presses `demo-up`/`demo-down` unless asked. |
+| **Owner** | The owner's machine, GitHub | Approves the spec's part 1, validates the result and its summary, tries the app locally, reviews, presses `demo-up`/`demo-down`, merges PRs (the merge is the approval). |
 | **CI** (`ci.yml`, `pr-title.yml`, CodeQL) | GitHub Actions | Checks every push to a branch with an open PR, and every push to `main`. |
 | **Dependabot** | GitHub | Opens `build(deps)`, `build(deps-dev)` and `ci(deps)` PRs on Mondays. |
 | **release-please** (`szop-release[bot]`) | GitHub Actions on `main` | Keeps the release PR up to date; on its merge, tags the version and publishes the GitHub Release. |
@@ -59,13 +59,13 @@ Time flows left to right. `●` is a commit, `M` a merge commit.
 
 | # | Branch | Commit message | Why it is there |
 |---|---|---|---|
-| 1 | `feat/templates` | `docs(spec): add templates design` | The approved spec, `docs/superpowers/specs/2026-10-05-PH-28-templates-design.md`, with the phase's ADR, created in the same commit at ✅ Accepted |
-| 2 | `feat/templates` | `docs(plan): add templates implementation plan` | The approved plan, `docs/superpowers/plans/2026-10-05-PH-28-templates.md` |
-| 3 | `feat/templates` | `feat(shared): add template schema` | Plan task 1: the schema and its tests (TDD) |
-| 4 | `feat/templates` | `feat(api): add templates endpoints` | Plan task 2: the routes, services and their tests (TDD) |
-| 5 | `feat/templates` | `feat(web): start a list from a template` | Plan task 3: the page and its component tests (test-after) |
-| 6 | `feat/templates` | `test(e2e): cover the template journey` | Plan task 4: the Playwright journey |
-| 7 | `feat/templates` | `docs: update architecture and roadmap for templates` | Plan task 5: living docs, roadmap status |
+| 1 | `feat/templates` | `docs(spec): add the templates spec` | The spec, `docs/specs/2026-10-05-PH-28-templates.md`: four parts, part 3 the plan |
+| 2 | `feat/templates` | `docs(spec): record the approval of part 1` | The owner approved part 1; the build starts |
+| 3 | `feat/templates` | `feat(shared): add template schema` | Spec task 1: the schema and its tests (TDD) |
+| 4 | `feat/templates` | `feat(api): add templates endpoints` | Spec task 2: the routes, services and their tests (TDD) |
+| 5 | `feat/templates` | `feat(web): start a list from a template` | Spec task 3: the page and its component tests (test-after) |
+| 6 | `feat/templates` | `test(e2e): cover the template journey` | Spec task 4: the Playwright journey |
+| 7 | `feat/templates` | `docs: update architecture, roadmap and the ADR for templates` | Spec task 5 and `/finish-phase`: living docs, roadmap status, the phase's ADR and the summary in part 4 |
 | 8 | `feat/templates` | `fix(web): keep the template name after a failed save` | Answer to a review comment: a **new** commit with a test reproducing the bug, no rewriting |
 | 9 | `feat/templates` | `Merge branch 'main' into feat/templates` | *Update branch*: brings Dependabot's change in, because the PR must be up to date with `main` |
 | M13 | `main` | `build(deps): bump the npm group (#13)` | The owner merged Dependabot's PR |
@@ -75,7 +75,7 @@ Time flows left to right. `●` is a commit, `M` a merge commit.
 
 ## Step by step
 
-### Step 1 — Brainstorm, spec and plan
+### Step 1 — Brainstorm and spec
 
 *Where: the owner's machine, then the branch.*
 
@@ -84,22 +84,22 @@ Time flows left to right. `●` is a commit, `M` a merge commit.
          \
           ●───●            git switch main && git pull
           1   2            git switch -c feat/templates
-          feat/templates   commit 1: spec + ADR (after the owner approves the design)
-                           commit 2: plan   (after the owner approves the plan)
+          feat/templates   commit 1: the spec, its plan in part 3   (/start-phase)
+                           commit 2: the approval of part 1         (the owner)
 ```
 
 - The branch name is `type/short-description`; a phase that adds a capability is `feat/…`.
-- A small, well-scoped phase may skip the written spec and plan ([ADR 0004](../decisions/0004-implementation-process.md), decision 8); then commits 1 and 2 do not exist.
-- When the brainstorm starts, the phase's issue moves to 🚧 In progress with its Started date, and the spec and plan links go into its Spec and Plan fields as they are committed ([project tracking](project-tracking.md#how-items-move)).
+- `/start-phase` runs the brainstorm with the owner, writes the spec and gets part 1 approved ([ADR 0087](../decisions/0087-autonomous-phases.md)). A small phase has a short spec, never none.
+- When the brainstorm starts, the phase's issue moves to 🚧 In progress with its Started date, and the spec's link goes into its Spec field when it is committed ([project tracking](project-tracking.md#how-items-move)).
 
 ### Step 2 — Implement, task by task, test first
 
-*Where: the owner's machine, the branch.*
+*Where: the owner's machine, the branch. The owner is away: Claude builds alone and stops only as [the stops](../specs/CLAUDE.md#stops) say.*
 
 ```
           ●───●───●───●───●───●───●
           1   2   3   4   5   6   7
-                  └── one commit per plan task ──┘
+                  └── one commit per spec task ──┘
 
  inside one task (commit 4, "feat(api): add templates endpoints"):
 
@@ -108,8 +108,8 @@ Time flows left to right. `●` is a commit, `M` a merge commit.
                                                                                           in one commit
 ```
 
-- **TDD where [ADR 0007](../decisions/0007-testing-strategy.md), decision 3 says so:** test first for domain rules, services and API routes; test-after for components and pages, in the same task. The plan spells the red-green steps out in each task.
-- **One commit per task, holding the tests and the code together**, made when the task is green. The red-green cycle happens in the working tree; it is not recorded as separate commits. Every commit then passes its own tests, so `git bisect` and a demo built from any commit work, and the diff shows the test next to the code it drives.
+- **TDD where [ADR 0007](../decisions/0007-testing-strategy.md), decision 3 says so:** test first for domain rules, services and API routes; test-after for components and pages, in the same task. The spec's part 3 spells the red-green steps out in each task.
+- **One commit per task, holding the tests and the code together**, made when the task is green and pushed at once, with the task's boxes ticked and the spec's part 4 kept. The red-green cycle happens in the working tree; it is not recorded as separate commits. Every commit then passes its own tests, so `git bisect` and a demo built from any commit work, and the diff shows the test next to the code it drives.
 - On every `git commit`: the **pre-commit** hook formats and lints the staged files, the **commit-msg** hook runs commitlint on the message.
 - Pushing the branch (`git push -u origin feat/templates`) is fine at any point: **without an open PR, no CI runs.**
 
@@ -146,8 +146,8 @@ Time flows left to right. `●` is a commit, `M` a merge commit.
                                       └─▶ CodeQL         no new high/critical alerts
 ```
 
-- Claude finishes the branch with `/finish-phase`: the checks on the final head, a whole-branch review, one triage of the findings, then the PR with the **template** filled in.
-- The description has four sections: what and why (bullets, with a link to the phase ADR), the acceptance criteria and the `Closes #N` lines (the phase's issue and each open point it settles), the definition-of-done labels, and token usage. It does not list the issue changes or the tests.
+- Claude finishes the branch with `/finish-phase`: the checks on the final head, a whole-branch review, the findings fixed, filed or dropped by Claude, the ADR and the summary in the spec's part 4, then the PR with the **template** filled in and a phone notification.
+- The description has four sections: what and why (bullets, with a link to the spec's summary and the phase ADR), the acceptance criteria and the `Closes #N` lines (the phase's issue and each open point it settles), the definition-of-done labels, and token usage. It does not list the issue changes or the tests.
 - The **PR title** matters most: it becomes the merge commit's message on `main`, and release-please reads it.
 - CI tests `refs/pull/12/merge`: what `main` would look like after the merge. A newer push cancels the older run.
 - Until a check's phase lands, `ci.yml` simply has no such job; the jobs today are listed in [CI/CD](ci-cd.md).
@@ -157,7 +157,7 @@ Time flows left to right. `●` is a commit, `M` a merge commit.
 *Where: the owner's machine; GitHub Actions → AWS only when the diff calls for it.*
 
 ```
- /demo-check   reads git diff main...HEAD, the spec's "Demo check" and the deferred-checks issue
+ /demo-check   reads git diff main...HEAD, the spec's "How the owner validates" and the deferred-checks issue
      │
      ├─ proposes: # | bucket | check | why (from the diff) | who, where
      │            1 | Local  | pnpm check:prodlike         | apps/api/src/ changed (templates routes)
@@ -330,7 +330,7 @@ The highest bump wins: a `feat` and three `fix`es since `v0.3.0` make `0.4.0`. A
 | GitHub Release | GitHub | `v0.4.0`, body = the changelog entry |
 | Image for any deploy | ECR, immutable | `szop:<commit hash>` |
 | Image of a release | ECR, immutable, the same image | `szop:<hash of M14>` and `szop:0.4.0` |
-| Spec / plan | The phase branch, then `main` | `docs/superpowers/specs/YYYY-MM-DD-PH-NN-<topic>-design.md`, `docs/superpowers/plans/YYYY-MM-DD-PH-NN-<topic>.md` (the phase ID in uppercase; work outside phases leaves it out) |
+| Spec | The phase branch, then `main` | `docs/specs/YYYY-MM-DD-PH-NN-<topic>.md` (the phase ID in uppercase; work outside phases leaves it out); specs and plans before [ADR 0087](../decisions/0087-autonomous-phases.md) stay in `docs/superpowers/` |
 | Phase issue | GitHub Issues, on the Szop project | `PH-12 First deploy`, label `phase` |
 | Open-point issue | GitHub Issues, a sub-issue of its phase | `OP-053 Build the app-wide web baseline`, label `open-point` |
 | Demo | AWS, only during a session | `https://szop.dzwoniec.com` |

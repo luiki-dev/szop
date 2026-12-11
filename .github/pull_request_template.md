@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- What this PR delivers, as bullets, and a link to the phase ADR, or to the ADR this PR adds. Don't explain decisions again: the ADR holds them. The title follows Conventional Commits: it becomes the merge commit's message and the PR's line in the release notes. Label the PR skip-changelog if readers of the release notes do not need it (Claude Code's settings, process docs). -->
+<!-- What this PR delivers, as bullets, and links to the spec's summary (part 4) and the phase ADR, or to the ADR this PR adds. Don't explain decisions again: the ADR holds them. The title follows Conventional Commits: it becomes the merge commit's message and the PR's line in the release notes. Label the PR skip-changelog if readers of the release notes do not need it (Claude Code's settings, process docs). -->
 
 ## Links
 
@@ -20,7 +20,6 @@ Closes:
 
 - [ ] Tests
 - [ ] Mutants
-- [ ] CI green
 - [ ] Checks
 - [ ] infra/base applied
 - [ ] Living docs

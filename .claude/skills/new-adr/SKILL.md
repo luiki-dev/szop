@@ -47,4 +47,4 @@ Once the branch's own ADR is pushed, the command counts it, so it prints that nu
   ```
 
   The body is as in [ADR issues](../../../docs/development/project-tracking.md#adr-issues). Add the issue to the project with the `item-add` command in [phase-tracking, Commands](../phase-tracking/SKILL.md#commands).
-- **Inside a phase:** the phase ADR is created with its spec and has no issue of its own; follow [the specs rules](../../../docs/superpowers/specs/CLAUDE.md).
+- **Inside a phase:** the phase ADR is written by `/finish-phase` at the end of the build, from the spec's key decisions and its log, and has no issue of its own ([ADR 0087](../../../docs/decisions/0087-autonomous-phases.md); [`docs/specs/CLAUDE.md`](../../../docs/specs/CLAUDE.md)).

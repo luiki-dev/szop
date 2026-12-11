@@ -67,7 +67,7 @@ The same work done at 400k of context costs about three times what it costs at 8
 
 ### Compaction
 
-**Compaction** replaces the conversation with a summary written by the model, so the next call starts from a small context again. `/compact` does it on demand, and can take an instruction about what the summary should keep (`/compact Task 3 is committed; the failing test in list.spec.ts is next`). Auto-compact does it by itself when the context reaches a threshold, set to 300k here ([The settings involved](#the-settings-involved)).
+**Compaction** replaces the conversation with a summary written by the model, so the next call starts from a small context again. `/compact` does it on demand, and can take an instruction about what the summary should keep (`/compact Task 3 is committed; the failing test in list.spec.ts is next`). Auto-compact does it by itself when the context reaches a threshold, set to 200k here ([The settings involved](#the-settings-involved)).
 
 A summary is lossy: details of the working state can go, and the session goes on with what the summary kept. A compacted session restarts at about 57–68k of context, a new session at about 48k: the system prompt, CLAUDE.md and the skills' descriptions (the tracking and ADR rules load only with their skills, `/phase-tracking` and `/new-adr`, not in every session). A new session that reads a committed spec or plan starts with less and carries a better hand-off than a summary, which is why a stage boundary is a restart, not a compaction.
 
@@ -79,43 +79,42 @@ The audit and the script measure cost in **cost units**: the price of one Opus i
 
 ### The stages
 
-A phase on the full path runs as one session per stage ([ADR 0052](../decisions/0052-working-with-claude.md), decision 2). Each stage ends with a committed document or commits, and the next stage starts a new session from them.
+A phase has three moves ([ADR 0087](../decisions/0087-autonomous-phases.md)), and sessions follow the context, not the moves ([ADR 0087](../decisions/0087-autonomous-phases.md), decision 10).
 
-| Stage | Starts from | Ends with | Typical size |
+| Move | Who is there | Starts from | Ends with |
 |---|---|---|---|
-| Brainstorm and spec | the phase's roadmap entry and its open-point issues | the spec committed, reviewed by the builder check | one session |
-| Plan | the committed spec | the plan committed | one new session |
-| Execution | the committed plan and the branch | all tasks committed and reviewed | one or more new sessions; restart or `/compact` above about 150–200k |
-| Finishing | the branch | tracking done, the PR opened with its token usage section | a new session, or the end of the last execution session when its context is still small |
+| Start | the owner | `/start-phase` and the roadmap, the issues, the requirements | the spec committed, part 1 approved |
+| Build | Claude alone | the spec's part 3 | every task committed and pushed, part 4 kept |
+| Finish | Claude, then the owner | `/finish-phase` | the PR with the summary; the owner validates and merges |
 
-A stage ends when its document or commits are on the branch, never in the middle of a task. The brainstorm and the spec stay in one session, because the reasoning behind the spec exists only in that conversation.
+The build starts in the same session as the approval when its context is small, or in a new one with `/session-handoff resume <branch>`. During a build Claude does not stop for the context: a subagent-driven build keeps the coordinator's context small, auto-compact at 200k is the net, and the spec's part 4 holds the state.
+
+**The 5-hour window:** at about 85 to 90% of it, Claude finishes the task, writes the state into part 4, sets a one-shot task (`CronCreate`) for the reset time plus 10 minutes, and sends a phone notification with that time. The task lives only in the session: a closed terminal, an sbx restart or a sleeping machine drops it, and then the owner resumes with `/session-handoff resume <branch>` ([Limits](../specs/CLAUDE.md#limits)).
 
 ### The brainstorm's decisions file
 
-A brainstorm takes many decisions over a long conversation, and a `/compact` or a lost session would leave them only in a summary ([ADR 0078](../decisions/0078-sending-email-phase-details.md), decision 10). So during a brainstorm Claude keeps a decisions file, `.superpowers/brainstorm/<session>/<phase>-decisions.md`, git-ignored like the rest of `.superpowers/`:
+A brainstorm takes many decisions over a long conversation, and a `/compact` or a lost session would leave them only in a summary ([ADR 0078](../decisions/0078-sending-email-phase-details.md), decision 10). So during a brainstorm Claude keeps a decisions file, `.sessions/brainstorm/<session>/<phase>-decisions.md`, git-ignored like the rest of `.sessions/`:
 
 - **Each decision the owner approves is appended at once,** when it is taken, not at the end; each line says whether it is the owner's choice or Claude's call.
-- **The spec is written from it,** and the phase ADR's decisions table with it.
+- **The spec is written from it,** its part 1's key decisions first, and the ADR at the end with them.
 - **Before a `/compact` or a `/session-handoff`,** Claude points to it, so the next context reads the decisions from the file instead of the summary.
 
 ### Opening prompts
 
 A new session needs only a short prompt naming the stage and its document. CLAUDE.md, the memory and the skills load by themselves. The memory lives in `~/claude-config/memory/szop/`, a clone of the private configuration repository that `.claude/settings.json` names in `autoMemoryDirectory`, the same path on WSL and in the sandbox; the backup hook pulls it at a session's start and pushes it at its end ([Docker Sandboxes, the backup hook](tools/docker-sandboxes.md#the-backup-hook)).
 
-| Stage | Opening prompt | What the session reads first |
+| Move | Opening prompt | What the session reads first |
 |---|---|---|
-| Brainstorm and spec | `Brainstorm PH-NN` | the phase's entry in `docs/roadmap.md`, its issue and open-point issues, the requirements it delivers |
-| Plan | `Plan PH-NN from docs/superpowers/specs/<spec>.md` | the spec, the files it names |
-| Execution | `Execute the plan docs/superpowers/plans/<plan>.md` | the plan, `docs/superpowers/plans/CLAUDE.md` (the repo-wide rules; the plan does not repeat them), the spec |
-| Execution, continued | `/session-handoff resume <branch>`, then a second line: the stage and the next step | the handoff file `.superpowers/session-handoff/<branch>.md` (with `/` replaced by `-`), then the documents it lists under **Read first** |
-| Finishing | `/finish-phase` | the branch's diff, the ledger's `## Findings`, `/phase-tracking`'s "Before opening the PR" |
+| Start | `/start-phase PH-NN` (or a topic) | the phase's entry in `docs/roadmap.md`, its issue and open-point issues, the requirements it delivers |
+| Build, or any session after a handoff | `/session-handoff resume <branch>`, then a second line: the stage and the next step | the handoff file `.sessions/session-handoff/<branch>.md` (with `/` replaced by `-`), then the documents it lists under **Read first**: the spec, whose part 4 holds the state |
+| Finish | `/finish-phase` | the branch's diff, the spec's part 4, `/phase-tracking`'s "Before opening the PR" |
 
-The ledger of a plan's workspace keeps each finished task, the rulings made along the way and the `## Findings` table (every finding a task review or an implementer reported and the task did not fix), so a new execution session picks up where the last one stopped without re-reading the whole conversation. The session that dispatches an implementer tells it to read `docs/superpowers/plans/CLAUDE.md` before its task. `/finish-phase` merges that table with the whole-branch review's findings and sends the owner one triage, each finding with a recommendation (fix now, open point, bug, drop); the open points and bugs chosen are created before the PR opens, and the rest are noted as declined in the phase ADR's "Settled while building" ([ADR 0059](../decisions/0059-session-skills.md), decisions 6 and 7).
+A subagent-driven build also keeps superpowers' ledger in `.sessions/sdd/<plan>/`, outside git; the coordinator copies its rulings and findings into the spec's part 4 with each task. The session that dispatches an implementer tells it to read `docs/specs/CLAUDE.md` before its task. `/finish-phase` handles every finding itself, fixing, filing or dropping it, and lists them in part 4; only a finding past the line of the stops goes to the owner ([ADR 0087](../decisions/0087-autonomous-phases.md), decision 4).
 
 ### Restart or compact
 
-- **At a stage boundary:** end the stage with `/session-handoff` and start a new session (`/clear`) with `/session-handoff resume <branch>`. The committed document is a better hand-off than a summary.
-- **Within a stage:** `/compact` with a short instruction (what is done, what is next) keeps the working state the plan does not hold, for example a failing test being chased. A new session is also fine when the last task was just committed and pushed.
+- **With the owner in the conversation** (the start, the finish): when the context passes 150k, Claude reminds the owner to run `/compact` or `/session-handoff`, and a new session starts with `/session-handoff resume <branch>`. Before the spec exists, the handoff file holds the whole state; after, the spec's part 4 does. At the approval of part 1, a context of 60k or more gets the same reminder, so the build starts in a fresh session; below 60k it starts in the same one.
+- **During a build:** no stop and no reminder; auto-compact at 200k is the net. A new session is fine whenever the last task was just committed and pushed.
 - **Never in the middle of an edit** that is not committed: finish the step or the task first.
 
 ### Why 150–200k
@@ -146,9 +145,8 @@ The status line shows the context of the last call after its percentage of the w
 | Context | Color | What to do |
 |---|---|---|
 | below 150k | green | work on |
-| 150–200k | yellow | finish the current task, then restart or `/compact` |
-| above 200k | red | restart or `/compact` at the next safe point |
-| 300k | — | auto-compact steps in (safety net) |
+| 150–200k | yellow | with the owner in the conversation: finish the current task, then restart or `/compact`; during a build: go on |
+| 200k | red | auto-compact steps in (the safety net of a build) |
 
 The colors are absolute because a percentage of a 1M window says little: 50% is 500k, far past the point where calls become expensive.
 
@@ -184,7 +182,9 @@ The prompt cache lives one hour on a subscription. After a longer pause, the nex
 So, before a break longer than an hour ([ADR 0052](../decisions/0052-working-with-claude.md), decision 5):
 
 - finish the stage, so the next session starts new from its document; or
-- note where the work stands (a commit, or a line in the plan's ledger) and end the session.
+- note where the work stands (a commit, or a line in the spec's part 4) and end the session.
+
+A build runs while the owner is away, so this applies to the start and the finish, when the owner is in the conversation.
 
 A short session left idle costs little to rebuild; a long one costs a lot. That is one more reason to keep sessions short.
 
@@ -192,11 +192,13 @@ A short session left idle costs little to rebuild; a long one costs a lot. That 
 
 **The coordinator** runs on Opus at high effort: it holds the phase together, and a wrong call there costs more than the tokens it saves. Effort is set per model in the user settings (`modelSettings`); higher effort means more thinking, which is billed as output.
 
-**Subagents** run on the model the dispatch asks for ([ADR 0052](../decisions/0052-working-with-claude.md), decision 6):
+**Subagents** run on the model the dispatch asks for. The spec's part 1 names the method and model of each group of tasks, proposed by Claude and approved by the owner ([ADR 0087](../decisions/0087-autonomous-phases.md), decisions 9 and 10):
 
-- **Implementers, spec-compliance reviews, small searches:** Sonnet, the default.
-- **The whole-branch review at the end of execution, and any task the plan marks as hard** (a tricky design, a security-sensitive change): Opus, named explicitly in the dispatch (`model: opus`).
-- **When an implementer on Sonnet fails a task twice:** retry it on Opus, and note it in the PR's token usage section.
+- **Implementers, task reviews, small searches:** Sonnet 5.5, the default.
+- **Small, well-defined tasks:** Haiku 5.5.
+- **A task part 3 marks as hard** (a tricky design, a security-sensitive change), **the whole-branch review** when part 1 names it, **the second reader of a `critical` spec review:** Opus 5.5, named explicitly in the dispatch (`model: opus`).
+- **An exceptional, hard case:** Fable 5.2, only when part 1 names it.
+- **When an implementer on Sonnet fails a task twice:** retry it on Opus, and note it in part 4 and the PR's token usage section.
 
 In the audit, 13 implementers on Opus cost 4.0% of the total, and 79 on Sonnet cost 4.7%. Moving implementers to Sonnet saves only a few percent, but it keeps the Opus share of the limit for the coordinator.
 
@@ -216,11 +218,11 @@ The default catches a dispatch that forgets the rule; the explicit `model: opus`
 The status line appends a row to `~/.claude/usage-log.csv`, a comma-separated values (CSV) file, at most once a minute, whenever Claude Code passes it the rate-limit percentages:
 
 ```csv
-timestamp,session_id,branch,model,five_hour_pct,seven_day_pct,context_tokens
-2026-10-26T22:02:12Z,741bab66-14c3-4d6e-8ff4-826a30684841,docs/adr-0052-working-with-claude,claude-opus-5-5,50,11,155554
+timestamp,session_id,branch,model,five_hour_pct,seven_day_pct,context_tokens,five_hour_resets_at
+2026-12-11T10:02:12Z,741bab66-14c3-4d6e-8ff4-826a30684841,docs/autonomous-phases-process,claude-opus-5-5,50,11,155554,2026-12-11T13:00:00Z
 ```
 
-The timestamp is in Coordinated Universal Time (UTC). The 5-hour and weekly percentages are the limit's own meter, which Claude Code shows but does not keep; the log ties them to a session and a branch. The minute between rows is shared by every open session, so when several sessions run at once, the log holds one row per minute from whichever refreshed first. A failure to write the log never breaks the status line.
+The timestamp and the reset time of the 5-hour window (`five_hour_resets_at`, added by [ADR 0087](../decisions/0087-autonomous-phases.md), decision 10, for the resume after a limit stop) are in Coordinated Universal Time (UTC); rows written before it have no reset time. The 5-hour and weekly percentages are the limit's own meter, which Claude Code shows but does not keep; the log ties them to a session and a branch. The minute between rows is shared by every open session, so when several sessions run at once, the log holds one row per minute from whichever refreshed first. A failure to write the log never breaks the status line.
 
 ### The report script
 
@@ -246,7 +248,7 @@ Sessions: 1 main, 2 subagent transcripts · calls from 2026-10-21 to 2026-10-21
 | Phase cost in units | 4.9M | 9.9M | ≥25% lower |
 | Median context per main-session call | 217k | 202k | below 120k |
 | Share of main-session cost above 200k | 68% | 66% | below 20% |
-| Peak context | 343k | 396k | below 300k (auto-compact) |
+| Peak context | 343k | 396k | below 200k (auto-compact) |
 | Main sessions per phase | 1.0 | 2.0 | 3 or more |
 | Cache rebuilds after idle, share of cost | 0.0% | 4.9% | lower |
 | Opus share of implementer subagents' cost | — | 46% | near 0 |
@@ -296,9 +298,9 @@ The first evaluation, on 2026-11-02, met three targets: median context 107k, 3.6
 
 | Setting | Where | Value | Why |
 |---|---|---|---|
-| `autoCompactWindow` | user settings, `~/.claude/settings.json`, under `modelSettings` for `claude-opus-5-5` | `300000` | the safety net for a session left running too long ([ADR 0052](../decisions/0052-working-with-claude.md), decision 4); lower would compact sessions about to end anyway |
+| `autoCompactWindow` | user settings, `~/.claude/settings.json`, under `modelSettings` for `claude-opus-5-5` | `200000` | the safety net of a build, which does not stop for the context ([ADR 0087](../decisions/0087-autonomous-phases.md), decision 10, revisiting [ADR 0052](../decisions/0052-working-with-claude.md), decision 4) |
 | `cleanupPeriodDays` | user settings, `~/.claude/settings.json` | `365` | the baseline and every report are computed from transcripts; the default of 30 days would delete them (decision 11) |
-| `statusLine` | user settings, `~/.claude/settings.json` | `bash ~/.claude/statusline-command.sh` | runs the status line, which shows the context and writes the usage log (decisions 7 and 8) |
-| `CLAUDE_CODE_SUBAGENT_MODEL` | project settings, `.claude/settings.json`, under `env` | `sonnet` | a dispatch that names no model runs on Sonnet (decision 6); versioned, so it also applies in cloud sessions |
+| `statusLine` | user settings, `~/.claude/settings.json` | `bash ~/.claude/statusline-command.sh` | runs the status line, which shows the context and writes the usage log, with the 5-hour reset time (decisions 7 and 8; ADR 0087, decision 10) |
+| `CLAUDE_CODE_SUBAGENT_MODEL` | project settings, `.claude/settings.json`, under `env` | `sonnet` | a dispatch that names no model runs on Sonnet (decision 6; ADR 0087, decision 10); versioned, so it also applies in cloud sessions |
 
 The user settings and the status line script are not in the repository; this guide is their record. `env` is read when a session starts, so a change to it applies from the next session.

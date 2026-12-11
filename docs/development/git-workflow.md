@@ -23,7 +23,7 @@ Szop uses **GitHub flow**: `main` is the only long-lived branch and is always re
 ```
 main ──●─────────────────────●──────────────────●──── (merge commits mark phases)
         \                   / \                /
-         ● spec  ● plan  ● task 1 … task n    ● docs/fix-typo
+         ● spec  ● approval  ● task 1 … task n ● docs/fix-typo
          feat/shopping-lists                  (a small change outside a phase)
 ```
 
@@ -82,7 +82,7 @@ build(deps): bump vitest to 3.2
 build(deps-dev): bump eslint to 10.12
 ```
 
-**Within a phase, commits follow the plan's tasks**, so the PR can be reviewed one task at a time.
+**Within a phase, commits follow the spec's tasks**, each pushed when it is done, so the PR can be reviewed one task at a time.
 
 **One commit per task holds its tests and its code together**, made once the task's tests pass. Test-driven development (TDD, [ADR 0007](../decisions/0007-testing-strategy.md), decision 3) happens in the working tree: write a failing test, see it fail, write the code, see it pass, tidy up, then commit. The plan spells these steps out in each task. Committing the failing test separately would record the TDD cycle in the history, but leave commits that fail their own tests, which breaks `git bisect` and a demo built from such a commit. With test and code together, every commit passes its tests and the diff shows each test next to the code it drives.
 
@@ -100,9 +100,9 @@ gh pr create --title "feat(lists): add shopping lists"
 `gh` opens an editor with the PR template for the description.
 
 - **The PR title follows Conventional Commits**: it becomes the merge commit's message on `main`.
-- **The description follows the PR template** (`.github/pull_request_template.md`): what and why (bullets, with a link to the phase ADR or the ADR the PR adds), the acceptance criteria and the `Closes #N` lines, the definition-of-done labels, and, for a phase PR, token usage.
+- **The description follows the PR template** (`.github/pull_request_template.md`): what and why (bullets, with a link to the spec's summary and the phase ADR, or to the ADR the PR adds), the acceptance criteria and the `Closes #N` lines, the definition-of-done labels, and, for a phase PR, token usage.
 - **The description closes the PR's issues** with `Closes #N`, one per line: a phase's issue, each open point it settles and, for an ADR made outside a phase, its `adr` issue. The merge closes them, and the project marks them ✅ Done ([project tracking](project-tracking.md)).
-- A phase's spec and plan are already on the branch, so the PR shows the design next to the code.
+- A phase's spec is already on the branch, so the PR shows the design and the plan next to the code.
 
 CI then checks the PR: what runs and how to read a failed run are in [CI/CD](ci-cd.md).
 
@@ -110,7 +110,7 @@ CI then checks the PR: what runs and how to read a failed run are in [CI/CD](ci-
 
 The owner reviews; Claude addresses the comments.
 
-- **Review commit by commit** in the PR's *Commits* tab, or pick a commit from the *Files changed* tab's commit menu. Each commit is one task of the plan. Look at the whole diff last.
+- **Review commit by commit** in the PR's *Commits* tab, or pick a commit from the *Files changed* tab's commit menu. Each commit is one task of the spec. Look at the whole diff last.
 - **Comments are answered with new commits on the branch**, not by rewriting existing ones. Rewriting history during a review (a rebase and force push) hides what changed since the last look, and changes the hashes of commits whose images may already have been checked.
 - **Every conversation must be resolved** before the merge button unlocks, so no comment is skipped by accident.
 

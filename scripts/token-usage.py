@@ -272,7 +272,7 @@ def report(rows, sessions, all_phases, args):
          show(above / main_cost if main_cost else None, share),
          show(b['share_above_200k'], share), 'below 20%'),
         ('Peak context', show(max((r['ctx'] for r in main), default=None), tokens),
-         show(b['peak_ctx'], tokens), 'below 300k (auto-compact)'),
+         show(b['peak_ctx'], tokens), 'below 200k (auto-compact)'),
         ('Main sessions per phase', show(per_phase, lambda x: f'{x:.1f}'),
          show(b['sessions_per_phase'], lambda x: f'{x:.1f}'), '3 or more'),
         ('Cache rebuilds after idle, share of cost',

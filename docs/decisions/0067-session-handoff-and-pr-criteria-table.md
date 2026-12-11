@@ -12,7 +12,7 @@ The owner asked for two changes to the session skills. The first renamed `/hando
 
 | # | Decision | Options considered | Outcome |
 |---|---|---|---|
-| 1 | The handoff skill's name and file | `/handoff`; `/session-handoff` | **`/session-handoff`, titled "Session Handoff"** _(the owner's choice)_. The handoff file moves with it, to `.superpowers/session-handoff/<branch>.md`; the files in `.superpowers/handoff/` are not carried over _(the owner's choice)_. |
+| 1 | The handoff skill's name and file | `/handoff`; `/session-handoff` | **`/session-handoff`, titled "Session Handoff"** _(the owner's choice)_. The handoff file moves with it, to `.superpowers/session-handoff/<branch>.md`; the files in `.superpowers/handoff/` are not carried over _(the owner's choice)_.<br>✏️ **Refined by [ADR 0087](0087-autonomous-phases.md), decision 13:** the file moves to `session-handoff/<branch>.md` at the repository's root. |
 | 2 | Where the phase's criteria are shown as a table | A table in `/demo-check`'s message, from the PR's list; the PR's list turned into a table | **The PR's "Acceptance criteria" is a table with the columns ID (linked), Criterion and Status, as in the requirement files; "none" when there are none. `/demo-check` is unchanged** _(the owner's choice)_. The PR already holds the list, so a second table in `/demo-check` would repeat it. |
 
 ## Consequences

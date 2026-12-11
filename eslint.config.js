@@ -35,7 +35,7 @@ const houseValueRules = [
 ];
 
 export default defineConfig(
-  // Docs hold no code; .superpowers/ holds the brainstorm companion's
+  // Docs hold no code; .superpowers/ and .sessions/ hold the brainstorm companion's and the sessions'
   // untracked files; coverage/ holds Vitest's generated report; dist/ holds
   // the web app's build; e2e/playwright-report/ and e2e/test-results/ hold
   // Playwright's output; reports/ and .stryker-tmp/ hold Stryker's report and
@@ -43,6 +43,7 @@ export default defineConfig(
   globalIgnores([
     "docs/",
     ".superpowers/",
+    ".sessions/",
     "coverage/",
     "**/dist/",
     "e2e/playwright-report/",
