@@ -128,7 +128,7 @@ The owner's approval covers part 1. A later change to part 1 is a stop.
 9. **The spec's review before the approval,** at one of three levels; Claude proposes the level in 1.7 with a reason, the owner approves it with part 1:
    1. **`self`**: no subagent; Claude's own self-review of the plan only, which every spec gets. For a small spec on patterns the code already has, where the plan restates what exists and a fresh reader would find nothing a builder would not. Costs nothing.
    2. **`standard`**: one subagent on Sonnet 5.5 reads the spec and the code it touches, as if it were to build it, and returns the questions it could not build without and the plan's claims the code contradicts. For any spec that brings something new to the code. Catches the gaps a builder would stop at, before the owner leaves.
-   3. **`critical`**: `standard`, plus a second subagent on Opus 5.5 that reads only the spec, without the code or the conversation, and restates in its own words what will be built; Claude compares it with the decisions file. For the data model, security or AWS, where a misread intent is costly to undo. Catches a spec that says something other than what was agreed.
+   3. **`critical`**: `standard`, plus a second subagent on Opus 5.5 that reads only parts 1 and 2 of the spec, without the code or the conversation, and restates in its own words what will be built; Claude compares it with the decisions file. For the data model, security or AWS, where a misread intent is costly to undo. Catches a spec that says something other than what was agreed.
 
    Claude corrects the spec alone; what changes part 1 goes to the owner in one message before the approval.
 
@@ -214,7 +214,7 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
 
 ### Task 2: `/start-phase`
 
-- [x] Write `.claude/skills/start-phase/SKILL.md` from [2.1](#21-a-phase-from-start-to-end), [2.2](#22-the-phase-document) and [2.3](#23-the-brainstorm), with the builder check and the plan's self-review from superpowers 7.0.2
+- [x] Write `.claude/skills/start-phase/SKILL.md` from [2.1](#21-a-phase-from-start-to-end), [2.2](#22-the-spec) and [2.3](#23-the-brainstorm), with the builder check and the plan's self-review from superpowers 7.0.2
 
 ### Task 3: `/finish-phase` and `/session-handoff`
 
@@ -249,8 +249,8 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
 
 ### Task 9: Checks and the whole-branch review
 
-- [ ] `pnpm check`
-- [ ] The review on Sonnet 5.5 against parts 1 and 2; findings handled as [2.7](#27-finishing) says
+- [x] `pnpm check`
+- [x] The review on Sonnet 5.5 against parts 1 and 2; findings handled as [2.7](#27-finishing) says
 
 ### Task 10: Summary and PR
 
@@ -266,7 +266,7 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
    5. `/session-handoff`: on resume during a build it goes on without waiting for the owner's go; the files moved to `session-handoff/`, ignored by git (task 3).
    6. `/phase-tracking`: a bug found during a build is triaged by Claude alone against the stops and listed in part 4; the project's Plan field stays empty for a spec under ADR 0087 (task 3).
    7. `CLAUDE.md`'s "Working with Claude" drops the line "Implementers on Sonnet; the whole-branch review on Opus": the models now follow decision 10 and the spec's 1.7. The tool pages' line says "without an explaining part" (task 4).
-   8. ADR 0087's notes: superseded, refined and revisited as its header lists; three more than 2.10 named, since the handoff's folder and the hand checks changed with the corrections of part 1: ADR 0059, decision 3; ADR 0064, decision 5; ADR 0067, decision 1 (task 5).
+   8. ADR 0087's notes: superseded, refined and revisited as its header lists; three more than 2.10 named, since the handoff's folder and the hand checks changed with the corrections of part 1: ADR 0059, decision 3; ADR 0064, decision 5; ADR 0067, decision 1. ADR 0087's header, not 2.10, is the final list of what it changes and of each note's kind (task 5).
    9. The roadmap's 62 "Expected path" lines stay as written: the "How it works" list now says they predate ADR 0087 and are only a hint of a phase's weight. Rewriting each would touch every future phase for no gain. The Plan column says "➖ N/A: in the spec" for a new spec (task 6).
    10. The project's Path field is not removed from GitHub (a change outside the repository): `project-tracking.md` says it is left empty since ADR 0087 (task 6).
    11. `definition-of-done.md`, item 2, and `testing.md` now describe the narrow mutation run that part 1 asks for, with `pnpm test:mutation` kept as the whole run (task 6).
@@ -275,6 +275,11 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
    14. `~/.claude/settings.json` already had `autoCompactWindow` 200000 for Opus 5.5 and Sonnet 5.5 when task 8 ran; only superpowers was enabled again. Both reach the sbx through the backup hook's `user/settings.json`, not through `sandbox/`, so `sandbox/` changed only in `sandbox-notes.md` (mockups are artifacts; the visual companion only on request). That note takes effect when the owner rebuilds the sbx (task 8).
 2. **Deviations:**
    1. Task 8 changed no settings fragment in `sandbox/`: the owner's settings reach the sbx through the backup hook, so criterion 6's "the settings in `sandbox/` match the owner's" holds without a change there.
-3. **Findings:** none yet.
+3. **Findings:**
+   1. ✅ A broken anchor in task 2 (`#22-the-phase-document`, the heading is now "2.2 The spec"): fixed (the whole-branch review, ⚪ Minor).
+   2. ✅ 2.3 point 9 said the `critical` level's second subagent reads "the spec", while `docs/specs/CLAUDE.md` says parts 1 and 2: fixed to parts 1 and 2 (the whole-branch review, ⚪ Minor).
+   3. ✅ Part 4 did not say that ADR 0087's header supersedes the list in 2.10: a sentence added to "Decided alone", item 8 (the whole-branch review, ⚪ Minor, a matter of taste).
+   4. ✖️ `scripts/token-usage.py`'s docstring links the frozen spec of ADR 0052: dropped, the link is history and still valid (the whole-branch review, ⚪ Minor).
+   5. ✖️ The first `pnpm check` timed out in one web test file (a `waitFor`); the next two runs passed all 1530 tests. The branch changes no application code, so the flake is not this branch's; not filed, since it did not repeat (task 9).
 4. **Settled with the owner's corrections of 2026-12-11:** the name "spec" and `docs/specs/`; the review levels `self`, `standard`, `critical`; mockups as files published as artifacts; the handoff file kept; the hand checks through `/demo-check`; no fixed hour for the validation. The commit scope stays `spec`.
 5. **Questions waiting for the owner:** none. Part 1 approved on 2026-12-11, with `critical`'s second subagent on Opus 5.5, the artifact folders `projects/szop/<spec-name>/`, the handoff folder `session-handoff/`, and the consent to the auto-compact change.
