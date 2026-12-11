@@ -233,9 +233,9 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
 
 ### Task 6: Process docs
 
-- [ ] `working-with-claude.md`, `phase-walkthrough.md`, `definition-of-done.md`, `git-workflow.md`, `project-tracking.md`, `testing.md` (mutation testing), `.github/pull_request_template.md`
-- [ ] `roadmap.md`: the size rule and the columns for the spec
-- [ ] `glossary.md`: EGM and any new term
+- [x] `working-with-claude.md`, `phase-walkthrough.md`, `definition-of-done.md`, `git-workflow.md`, `project-tracking.md`, `testing.md` (mutation testing), `.github/pull_request_template.md`
+- [x] `roadmap.md`: the size rule and the columns for the spec
+- [x] `glossary.md`: EGM and any new term
 
 ### Task 7: The remaining mentions
 
@@ -267,6 +267,9 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
    6. `/phase-tracking`: a bug found during a build is triaged by Claude alone against the stops and listed in part 4; the project's Plan field stays empty for a spec under ADR 0087 (task 3).
    7. `CLAUDE.md`'s "Working with Claude" drops the line "Implementers on Sonnet; the whole-branch review on Opus": the models now follow decision 10 and the spec's 1.7. The tool pages' line says "without an explaining part" (task 4).
    8. ADR 0087's notes: superseded, refined and revisited as its header lists; three more than 2.10 named, since the handoff's folder and the hand checks changed with the corrections of part 1: ADR 0059, decision 3; ADR 0064, decision 5; ADR 0067, decision 1 (task 5).
+   9. The roadmap's 62 "Expected path" lines stay as written: the "How it works" list now says they predate ADR 0087 and are only a hint of a phase's weight. Rewriting each would touch every future phase for no gain. The Plan column says "➖ N/A: in the spec" for a new spec (task 6).
+   10. The project's Path field is not removed from GitHub (a change outside the repository): `project-tracking.md` says it is left empty since ADR 0087 (task 6).
+   11. `definition-of-done.md`, item 2, and `testing.md` now describe the narrow mutation run that part 1 asks for, with `pnpm test:mutation` kept as the whole run (task 6).
 2. **Deviations:** none yet.
 3. **Findings:** none yet.
 4. **Settled with the owner's corrections of 2026-12-11:** the name "spec" and `docs/specs/`; the review levels `self`, `standard`, `critical`; mockups as files published as artifacts; the handoff file kept; the hand checks through `/demo-check`; no fixed hour for the validation. The commit scope stays `spec`.

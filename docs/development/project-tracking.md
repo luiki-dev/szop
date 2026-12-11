@@ -109,8 +109,8 @@ The [Szop project](https://github.com/users/luiki-dev/projects/3) is public; onl
 |---|---|
 | Status | The seven statuses below |
 | Order | Phases: the roadmap position in steps of 10 (PH-01 is 10, the retired PH-06 is 60, PH-06a is 70). A new phase takes a free number between its neighbours. |
-| Path | Phases: `Full` or `Bounded` |
-| Spec, Plan | Phases: links to the files on `main` |
+| Path | Phases before [ADR 0087](../decisions/0087-autonomous-phases.md): `Full` or `Bounded`; left empty since, when one spec replaced the two paths |
+| Spec, Plan | Phases: links to the files on `main`; a spec under ADR 0087 holds its plan, so only Spec is set |
 | Started | Phases: the date of the phase branch's first commit; `adr` issues: the day the work started |
 | Finished | The merge date |
 | Severity | Bugs: `🔴 Critical` (breaks a use case, can lose data or is a security hole), `🟠 Major` (works, but wrongly, or only on some devices), `⚪ Minor` (cosmetic); set at the triage |
@@ -175,7 +175,7 @@ The `/phase-tracking` skill (`.claude/skills/phase-tracking/`) holds the steps a
 |---|---|---|
 | A phase is picked next | Phase and its open points → 📌 Todo | Owner (Claude proposes at the end of a phase) |
 | A phase's brainstorm starts | Phase → 🚧 In progress, Started set (the date of the phase branch's first commit); Finished set for the previous phase and for any `adr` issue closed since | Claude |
-| Its spec or plan is committed | Spec, Plan set | Claude |
+| Its spec is committed | Spec set | Claude |
 | Its PR opens | The description says `Closes #<phase>` and `Closes #<OP>` for each open point it settles | Claude |
 | Its PR is merged | Those issues close; the workflow sets ✅ Done | Owner, by merging |
 | An open point's part is done | The part ticked with its PR; the issue re-parented to the next phase, still open, and its Status set to ⬜ Backlog, or 📌 Todo if that phase is already picked: no workflow changes it on a re-parent | Claude |
@@ -186,7 +186,7 @@ The `/phase-tracking` skill (`.claude/skills/phase-tracking/`) holds the steps a
 | An item is dropped | Closed as not planned with the reason as a comment; Status → ✖️ Dropped | Claude |
 | A phase is split | New phase issues; the old one closed as not planned with a comment; its open points re-parented | Claude; the owner adds *Relates to* |
 | A candidate is picked up | `candidate` removed; a phase issue created | Claude |
-| A bug is filed | By the owner: the form sets `bug`, and the workflow sets ❔ New. By Claude: the issue with the form's headings, triaged at once with the owner; mentioned, as a link, where it came up | Owner or Claude |
+| A bug is filed | By the owner: the form sets `bug`, and the workflow sets ❔ New. By Claude: the issue with the form's headings, triaged at once, with the owner when in the conversation and alone during a build, against [the stops](../specs/CLAUDE.md#stops); mentioned, as a link, where it came up | Owner or Claude |
 | The triage, when a phase's brainstorm starts | Every item in ❔ New: a bug gets its Severity, a parent and the phase's status, or `cannot-reproduce` and ⬜ Backlog | Claude, with the owner |
 | A bug is 🔴 Critical | A sub-issue of the phase in progress, or a blocked-by link on the next phase | Claude |
 | An ADR is made outside a phase | An `adr` issue, closed by its PR | Claude |
@@ -205,7 +205,7 @@ Each fact has one source; the other place only copies it, and changes when the t
 |---|---|---|---|
 | A phase's plan (goal, delivers, depends on, expected path, and the wording of its owner steps) | `roadmap.md`'s phase entry | nowhere: the phase issue's body links it | — |
 | Phase status | the project's Status field | the stage tables' Status column | work starts, the PR opens, the merge (in the PR, before it), in one commit |
-| Spec, plan and PR links of a phase | the stage tables | the project's Spec and Plan fields | when each is committed or opened |
+| Spec and PR links of a phase | the stage tables | the project's Spec field | when each is committed or opened |
 | Open points, open and closed: text, parts, history, status, phase | issues labelled `open-point` | nowhere | — |
 | Bugs: text, severity, status, phase | issues labelled `bug` and the project's Severity field | nowhere | — |
 | What comes next | the board's 📌 Todo | nowhere | — |
