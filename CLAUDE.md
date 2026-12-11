@@ -4,36 +4,33 @@ Szop is a web application for tracking shopping lists (groceries and general sho
 
 ## Project purpose
 
-This project is primarily a **learning project**. The owner wants to learn:
-
-- the superpowers workflow (brainstorming → spec → plan → implementation), and
-- popular web application technologies.
+Szop is a **testbed for working with an autonomous agent**, with the app as its carrier ([ADR 0087](docs/decisions/0087-autonomous-phases.md)). The owner wants bigger implementations done in one go, their own time spent at the start and at the end, and less to read; and, still, to learn popular web application technologies.
 
 How to work on it:
 
-- **Go step by step.** Every element of building the app is its own deliberate step that the owner wants to follow and understand: project setup and layout, architecture, technology choices, CI/CD, building, testing, deployment, and others. Do not bundle several of these into one change or make them silently.
-- **Use the superpowers workflow for everything**, not only for features. Setup, tooling, CI/CD and deployment decisions also go through brainstorming and approval.
-- **Show UI on a mockup before building it** ([ADR 0068](docs/decisions/0068-mockups-before-ui.md)). Whenever a UI or UX element is decided, the owner first sees it on a mockup: static, one picture per state, with the dynamic changes described. Show it as early as possible, in the brainstorm before the spec describes it. Ask the owner before making each mockup; if they decline, the element is agreed in text with their explicit consent, and the spec notes it ([ADR 0069](docs/decisions/0069-ask-before-a-mockup.md)). Otherwise, a design agreed in text only is not approved.
-- **Record decisions in the project documentation.** Capture every decision about architecture, solution design, approaches and other crucial aspects of the implementation, along with the reasoning and the alternatives considered.
-- **Explain choices.** When proposing a technology or approach, say why and what the trade-offs are, since learning is a goal in itself.
-- **Say why a problem is a problem.** Every reported finding, open point or bug says what is expected and where (`visual-design.md`, the spec, the phase ADR, a requirement, or a reasonable user's expectation), what the code does instead, and why the difference matters; when no rule is broken and it is a matter of taste, say so. A bare observation ("two green buttons on the screen") is not a finding.
-- **Decide the phase's approach first** ([ADR 0072](docs/decisions/0072-phase-approach-per-phase.md), decision 1). At the start of each phase's brainstorm, recommend, with a one-sentence reason each, the path (full or bounded), how many concepts new to the project it brings, about how many tasks its plan has, and the execution's rhythm (a stop after each task, after named tasks, or none); the owner chooses, and the phase ADR records it. Start from small phases ([ADR 0014](docs/decisions/0014-roadmap.md), decision 6): one big new concept, about 3 to 8 tasks; past about 10 tasks or a second new concept, recommend a split on the roadmap. The owner may ask for a split at any time.
-- **At 150k, stop and remind** ([ADR 0072](docs/decisions/0072-phase-approach-per-phase.md), decision 3). In any stage and rhythm, when the context passes 150k at the end of a step, stop and remind the owner to run `/compact` or `/session-handoff`.
-- **Follow the implementation process in [ADR 0004](docs/decisions/0004-implementation-process.md).** In short: foundation topics (development environment → testing strategy → hosting → git workflow → CI/CD → security baseline → visual design, the git workflow added by [ADR 0006](docs/decisions/0006-git-workflow-topic.md) and the security baseline by [ADR 0011](docs/decisions/0011-design-sanity-check-follow-ups.md)) settle direction only; then a living roadmap of phases, starting with a walking skeleton and continuing in vertical slices ([`docs/roadmap.md`](docs/roadmap.md), shaped by [ADR 0014](docs/decisions/0014-roadmap.md)); each phase gets its own brainstorm, with details decided there, and meets the shared definition of done; a phase's ADR is created with its spec ([`docs/superpowers/specs/CLAUDE.md`](docs/superpowers/specs/CLAUDE.md), [ADR 0054](docs/decisions/0054-leaner-documentation.md)). The ADR also defines which document owns which facts (requirements, living docs, ADRs, roadmap, specs and plans).
+- **A phase in three moves.** At the start the owner is present: `/start-phase` runs the brainstorm, writes the spec and gets its part 1 approved. In between Claude builds alone from the spec's part 3, and stops only as [Stops](docs/specs/CLAUDE.md#stops) says. At the end `/finish-phase` handles the findings, writes the ADR and the summary and opens the PR; the owner validates the running result and merges. `/start-phase` replaces superpowers' brainstorming and plan skills; superpowers stays the build engine.
+- **One spec per implementation** in `docs/specs/`, for a phase, a bundle or a change outside the roadmap, in four parts: for the owner, design, plan and progress, log. The owner reads part 1 only. The rules are in [`docs/specs/CLAUDE.md`](docs/specs/CLAUDE.md).
+- **The size is set each time:** at the brainstorm's start Claude proposes a bundle of roadmap phases, open points and bugs, with a reason; the owner approves or changes it.
+- **Claude decides and reports** what a pattern, a requirement or the stops' examples settle, writes each call into the spec's part 4, and handles the review findings alone; only what is past the line of the stops reaches the owner, in one message.
+- **Show UI on a mockup before building it** ([ADR 0068](docs/decisions/0068-mockups-before-ui.md)). Whenever a UI or UX element is decided, the owner first sees it on a mockup: static, one picture per state, with the dynamic changes described, shown in the brainstorm before the spec describes it. Ask the owner before making each mockup; if they decline, the element is agreed in text with their explicit consent, and the spec notes it ([ADR 0069](docs/decisions/0069-ask-before-a-mockup.md)). Otherwise, a design agreed in text only is not approved.
+- **Record decisions in the project documentation.** The spec holds a phase's decisions while it runs; one ADR per implementation, written at the end, keeps the decision, the reason and the rejected options.
+- **Explain choices.** When proposing a technology or approach, say why and what the trade-offs are, since learning is still a goal.
+- **Say why a problem is a problem.** Every reported finding, open point or bug says what is expected and where (`visual-design.md`, the spec, an ADR, a requirement, or a reasonable user's expectation), what the code does instead, and why the difference matters; when no rule is broken and it is a matter of taste, say so. A bare observation ("two green buttons on the screen") is not a finding.
+- **The project's shape** is in [ADR 0004](docs/decisions/0004-implementation-process.md), as changed by ADR 0087: the foundation topics settled direction; a living roadmap of phases in vertical slices ([`docs/roadmap.md`](docs/roadmap.md)); each implementation has its spec and meets the shared definition of done. [ADR 0054](docs/decisions/0054-leaner-documentation.md) says which document owns which facts.
 
 ## Git workflow
 
 Follow [ADR 0009](docs/decisions/0009-git-workflow.md) and the guide in `docs/development/git-workflow.md`. In short:
 
-- **Never commit to `main`.** Every change is made on a branch named `type/short-description` (`feat/shopping-lists`, `docs/adr-0010-ci-cd`) and reaches `main` through a pull request. A roadmap phase is one branch and one PR, holding its code and, on the full path of ADR 0004, decision 8, its spec and plan.
-- **Commit messages follow Conventional Commits** (`type(scope): description`, imperative). Within a phase, commits follow the plan's tasks. The PR title follows Conventional Commits too, since it becomes the merge commit's message.
+- **Never commit to `main`.** Every change is made on a branch named `type/short-description` (`feat/shopping-lists`, `docs/adr-0010-ci-cd`) and reaches `main` through a pull request. One spec is one branch and one PR, holding its code and its spec, for one phase or a bundle.
+- **Commit messages follow Conventional Commits** (`type(scope): description`, imperative). Within a phase, commits follow the spec's tasks, one commit and push per task. The PR title follows Conventional Commits too, since it becomes the merge commit's message.
 - **Review your own changes before opening a PR, and fill in the PR template** (`.github/pull_request_template.md`).
 - **Label a PR `skip-changelog` when readers of the release notes do not need it** (Claude Code's settings, process docs): the notes list one line per merged PR ([ADR 0042](docs/decisions/0042-releases-details.md)).
 - **Address review comments with new commits** on the branch; don't rewrite history once a PR is open. Bring `main` in by merging it, not by rebasing.
 - **Never merge a PR**, including release-please's release PR. Only the owner merges; the merge is the approval.
 - **Never trigger `demo-up` or `demo-down`** unless the owner asks ([ADR 0010](docs/decisions/0010-ci-cd.md), consequences).
 - **Don't work around the deny rules in `.claude/settings.json` or the push hook in `.claude/hooks/`** ([ADR 0012](docs/decisions/0012-security-baseline.md), decision 19; [ADR 0015](docs/decisions/0015-git-push-guard-hook.md)). They back the rules above; if one blocks something the owner asked for, say so and let the owner run it.
-- **Work on a plain branch in the main checkout by default; a worktree only when the owner asks for one or runs a second session at the same time** (ADR 0009, decision 5; [ADR 0072](docs/decisions/0072-phase-approach-per-phase.md), decision 4). Take a worktree a superpowers skill offers only with the owner's yes, and never take a local merge. Finish by pushing the branch and opening a PR. Finish a branch with `/finish-phase`, not the superpowers finishing skill ([ADR 0059](docs/decisions/0059-session-skills.md)).
+- **Work on a plain branch in the main checkout by default; a worktree only when the owner asks for one or runs a second session at the same time** (ADR 0009, decision 5; [ADR 0072](docs/decisions/0072-phase-approach-per-phase.md), decision 4). Never take a worktree a superpowers skill offers without the owner's yes, and never take a local merge. Finish a branch with `/finish-phase`, not the superpowers finishing skill ([ADR 0059](docs/decisions/0059-session-skills.md)).
 
 ## Project tracking
 
@@ -43,9 +40,8 @@ Run `/phase-tracking`:
 
 - when a phase's brainstorm starts, before the first question (the triage of ❔ New items, bugs included), and during the brainstorm (the acceptance criteria review);
 - in the phase branch's first commit;
-- when the spec or plan is committed;
+- when the spec is committed;
 - when the phase's owner steps change;
-- when a decision is taken while building;
 - before opening the phase's PR;
 - at the end of a phase;
 - never to set ✅ Done on GitHub by hand: merging the PR does it.
@@ -54,13 +50,13 @@ Run it too when a bug is found, filed or triaged ([ADR 0058](docs/decisions/0058
 
 ## Working with Claude
 
-Follow [ADR 0052](docs/decisions/0052-working-with-claude.md) and the guide in `docs/development/working-with-claude.md`, which holds the reasons. In short:
+Follow [ADR 0052](docs/decisions/0052-working-with-claude.md) as changed by [ADR 0087](docs/decisions/0087-autonomous-phases.md), and the guide in `docs/development/working-with-claude.md`, which holds the reasons. In short:
 
-- **A session per stage:** brainstorm and spec, plan, execution, finishing; each starts a new session from the committed document or commits of the last ([A phase in sessions](docs/development/working-with-claude.md#a-phase-in-sessions)).
-- **Session skills** ([ADR 0059](docs/decisions/0059-session-skills.md)): the owner runs `/session-handoff` to end a stage, and `/session-handoff resume <branch>` opens the next; `/finish-phase` is the finishing stage; `/demo-check` runs after the PR opens.
-- **Restart or `/compact` above 150–200k of context**, never in the middle of an uncommitted edit ([Reading the status line](docs/development/working-with-claude.md#reading-the-status-line)).
-- **Before a break longer than an hour, finish the stage:** the prompt cache lives one hour, and the first call after it writes the whole context again ([Breaks and the cache](docs/development/working-with-claude.md#breaks-and-the-cache)).
-- **Implementers on Sonnet, the default; the whole-branch review on Opus, named explicitly** (`model: opus`) ([Choosing models](docs/development/working-with-claude.md#choosing-models)).
+- **Limits first:** the Pro plan's limits come before the owner's time. Near 85 to 90% of a 5-hour window, finish the task, write the state into the spec's part 4, set a one-shot task to resume after the reset, and notify the owner ([Limits](docs/specs/CLAUDE.md#limits)). Part 1 and the summary carry a weekly-limit note.
+- **Models:** Opus 5.5 for the brainstorm, the spec and coordinating the build; subagents on Sonnet 5.5 (Opus 5.5 with a reason), Haiku 5.5 for small, well-defined tasks, Fable 5.2 only for an exceptional, hard case. The spec's part 1 names the method and model of each task and the whole-branch review's model ([Choosing models](docs/development/working-with-claude.md#choosing-models)).
+- **Sessions by context, not by stage:** a new session when the context nears 150k or the next step would cross it. When the owner is in the conversation, remind them at 150k to run `/compact` or `/session-handoff`; during a build, no stop for the context: auto-compact at 200k is the net and the spec holds the state.
+- **Session skills** ([ADR 0059](docs/decisions/0059-session-skills.md)): `/start-phase` starts a phase, `/finish-phase` ends it, `/demo-check` runs the hand checks after the PR opens; the owner runs `/session-handoff` to move to a new session and `/session-handoff resume <branch>` to open it.
+- **Before a break longer than an hour with the owner in the conversation,** end the session or hand it off: the prompt cache lives one hour, and the first call after it writes the whole context again ([Breaks and the cache](docs/development/working-with-claude.md#breaks-and-the-cache)).
 - **On AWS, only the profile `claude-readonly`, never the administrator's** ([ADR 0074](docs/decisions/0074-read-only-aws-access-phase-details.md)). When it has no valid login, or the denies hide what is needed (log lines, secret values, Terraform states), ask the owner; don't reach for another profile or a token in `~/.aws/sso/cache`.
 
 ## Documentation
@@ -74,7 +70,7 @@ Follow [ADR 0052](docs/decisions/0052-working-with-claude.md) and the guide in `
 - `docs/glossary.md` — acronyms and terms used in the docs.
 - `docs/roadmap.md` — the phases in order, grouped into stages, each with its goal, what it delivers, the owner's steps and its status. Keep a phase's row updated when its work starts, when its PR opens and before it is merged. It is the source of each phase's plan; the phase issue's body links it.
 - `docs/development/project-tracking.md` — how the phases, open points and decision work are tracked as GitHub issues on the Szop project: labels, milestones, fields, statuses, how items move. GitHub is the source of status, open points and what comes next, and `roadmap.md` is the source of each phase's plan ([ADR 0027](docs/decisions/0027-open-points-on-github.md)).
-- `docs/superpowers/specs/CLAUDE.md` and `docs/superpowers/plans/CLAUDE.md` — the rules for writing a spec and for executing a plan (repo-wide rules for implementers included). Read the one for the stage you are in.
+- `docs/specs/` — one spec per implementation (a phase, a bundle, or a change outside the roadmap), in four parts. `docs/specs/CLAUDE.md` holds the rules for writing a spec and building from it, the stops and the repo-wide rules for implementers. `docs/superpowers/specs/` and `plans/` are frozen history.
 - `docs/development/git-workflow.md` — the day-to-day git workflow: branches, commits, PRs, review, merging and releases.
 - `docs/development/ci-cd.md` — how CI checks every PR: the workflows and jobs, `ci-ok` and the required checks, change detection, reading a failed run, Dependabot and the rules for every workflow. Keep it updated when a workflow changes.
 - `docs/operations/demo-environment.md` — the runbook for Szop's environment on AWS: the one-time account setup, applying and destroying `infra/bootstrap`, and later applying base and spinning the demo up and down. Keep it updated when an infrastructure step changes.
@@ -87,8 +83,8 @@ Follow [ADR 0052](docs/decisions/0052-working-with-claude.md) and the guide in `
 - `docs/development/github-settings.md` — every GitHub setting the workflow relies on, where it lives in GitHub, and why. Keep it updated when a setting changes.
 - `docs/development/scripts.md` — every script in the `package.json` files: what it runs, when to run it, and which CI job or git hook runs it. Keep it updated when a script is added, changed or removed.
 - `docs/development/setup.md` — the setup guide, from a clean Windows machine to passing checks, and the setup script of a Claude Code session in the cloud. Keep it updated when a tool or a step changes.
-- `docs/development/tools/` — one page per development tool: what it is, why it was chosen, its configuration explained. Keep a tool's page updated when its configuration changes.
-- `docs/decisions/` — ADR-style decision records, numbered `NNNN-short-title.md`, each with context, options considered, the decision and its consequences. Add a new ADR for every significant decision (architecture, technology, tooling, process). For a new ADR, or a note on an earlier one, run `/new-adr`.
+- `docs/development/tools/` — one page per development tool: what it is, why it was chosen, its configuration. Update a tool's page only when its configuration changes, without an explaining part.
+- `docs/decisions/` — ADR-style decision records, numbered `NNNN-short-title.md`, each with context, options considered, the decision and its consequences. One ADR per implementation, written at its end; a significant decision outside one (architecture, technology, tooling, process) gets its own. For a new ADR, or a note on an earlier one, run `/new-adr`.
 - `docs/archive/` — frozen records (the old open points register), never a source. Read its `CLAUDE.md` before using anything in it.
 
 ## Writing style for docs and explanations
