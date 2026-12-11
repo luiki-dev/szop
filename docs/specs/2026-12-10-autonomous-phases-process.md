@@ -254,7 +254,7 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
 
 ### Task 10: Summary and PR
 
-- [ ] The summary in part 4; the PR from the template, labelled `skip-changelog`
+- [x] The summary in part 4; the PR from the template, labelled `skip-changelog`
 
 ## 4. Log
 
@@ -283,3 +283,29 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
    5. ✖️ The first `pnpm check` timed out in one web test file (a `waitFor`); the next two runs passed all 1530 tests. The branch changes no application code, so the flake is not this branch's; not filed, since it did not repeat (task 9).
 4. **Settled with the owner's corrections of 2026-12-11:** the name "spec" and `docs/specs/`; the review levels `self`, `standard`, `critical`; mockups as files published as artifacts; the handoff file kept; the hand checks through `/demo-check`; no fixed hour for the validation. The commit scope stays `spec`.
 5. **Questions waiting for the owner:** none. Part 1 approved on 2026-12-11, with `critical`'s second subagent on Opus 5.5, the artifact folders `projects/szop/<spec-name>/`, the handoff folder `session-handoff/`, and the consent to the auto-compact change.
+
+### Summary
+
+**Delivered.** The process of ADR 0087, across all 10 tasks, in one 5-hour window: `docs/specs/` with its rules, `/start-phase`, the changed `/finish-phase`, `/session-handoff`, `/phase-tracking`, `/new-adr` and `/demo-check`, `CLAUDE.md`, ADR 0087 with notes on ten earlier ADRs, the process docs, the roadmap's size rule, the glossary, the status line's reset-time column, and superpowers enabled again. Criteria 1 to 7 of 1.5 are met: `pnpm check` is green on the final head, and no deny rule, hook or workflow permission is touched.
+
+**Decided alone:** 14 calls, listed above. The ones worth a look: the roadmap's "Expected path" lines kept as hints (9), the project's Path field left in place on GitHub (10), and the narrow mutation run now in the definition of done (11).
+
+**Deviations:** one. `sandbox/` changed only in `sandbox-notes.md`, since the settings reach the sbx through the backup hook.
+
+**Significant changes:**
+
+1. `docs/specs/CLAUDE.md`: the spec's four parts, the review levels, the build, the stops, the limits, and the repo-wide rules moved from the frozen plans folder.
+2. `.claude/skills/start-phase/SKILL.md`: the brainstorm's rules, mockups as artifacts, the approval, and then the build without asking again.
+3. `.claude/skills/finish-phase/SKILL.md`: findings fixed, filed or dropped by Claude, the ADR and this summary written here, a notification, and a step for the owner's remarks.
+4. `.claude/skills/session-handoff/SKILL.md`: the file moved to `session-handoff/`, holding only what the spec does not once a spec exists; a resume during a build goes on without waiting.
+5. `CLAUDE.md`: the testbed identity, a phase in three moves, limits first, and sessions by context.
+6. `docs/decisions/0087-autonomous-phases.md`, with its notes on ADRs 0004, 0014, 0052, 0054, 0059, 0064, 0067, 0072 and 0085.
+7. `docs/development/working-with-claude.md`: the moves, opening prompts, restart rules, models, the usage log's new column, auto-compact at 200k.
+8. `docs/roadmap.md`: the size is set each time, and bundles are allowed.
+9. `~/.claude/statusline-command.sh` (outside the repo): the `five_hour_resets_at` column.
+
+**Findings:** five, listed above: three ✅ fixed, two ✖️ dropped.
+
+**For the owner to validate:** read the diff of `CLAUDE.md` and skim `.claude/skills/start-phase/SKILL.md`. There is no app behavior and no hand check, so `/demo-check` has nothing to run. After the merge, rebuild the sbx so `sandbox-notes.md` takes effect. The real test is the first phase run with `/start-phase`.
+
+**Weekly limit:** 🟢 on track, 3% of the week used on 2026-12-11.
