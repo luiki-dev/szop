@@ -43,7 +43,7 @@ Szop becomes a testbed for working with an autonomous agent, with the app as its
 
 ### 1.3 Key decisions
 
-The numbers in brackets are the decisions of the brainstorm, in `.superpowers/brainstorm/2026-12-10-process/process-change-decisions.md`.
+The numbers in brackets are the decisions of the brainstorm, in `.sessions/brainstorm/2026-12-10-process/process-change-decisions.md`.
 
 | # | Decision | Why | Rejected |
 |---|---|---|---|
@@ -67,7 +67,7 @@ Not decided in the brainstorm; Claude's proposals, approved with part 1 or chang
 2. **This changes decision 34 in one detail:** the stops beyond the engine's four go into `docs/specs/CLAUDE.md`, not `docs/superpowers/plans/CLAUDE.md`.
 3. **One new skill, `/start-phase`**, runs the brainstorm, writes the spec and gets part 1 approved, mirroring `/finish-phase`. Reason: the rules of row 6 need a home Claude loads at the right moment; `CLAUDE.md` would carry them in every session.
 4. **Mockups are made as files in the repository and published from them as artifacts.** The HTML is written to `docs/specs/<spec-name>/mockups/`, published as a private artifact page where the owner looks and comments, and the approved one is committed (a mockup that changes the design system also goes to `docs/architecture/visual-design/`). The title is `Szop - <spec-name> - <element>`; in the library the artifact goes into the folder `projects/szop/<spec-name>/` under Artifacts. The publishing tools cannot place an artifact in a folder, so the owner moves it there in Claude Desktop, and Claude names the folder in its message. The spec links both the file and the artifact's claude.ai address; the link opens only for the owner. Reason: an artifact is private and outside git, the repository keeps the reference.
-5. **`/session-handoff` keeps its file**, moved from `.superpowers/session-handoff/` to `session-handoff/` at the repository's root, ignored by git: superpowers no longer runs the flow. Before a spec exists (in the brainstorm) the file holds the whole state, as today. Once the spec exists, the file holds only what the spec does not: the next step, what was decided in the conversation and not yet written in, what waits on the owner; it points at part 4 for the rest. Reason: a handoff must work at any moment, also before the spec is written, and the spec should not fill with session notes.
+5. **`/session-handoff` keeps its file**, moved from `.superpowers/session-handoff/` to `.sessions/session-handoff/` at the repository's root, ignored by git: superpowers no longer runs the flow. Before a spec exists (in the brainstorm) the file holds the whole state, as today. Once the spec exists, the file holds only what the spec does not: the next step, what was decided in the conversation and not yet written in, what waits on the owner; it points at part 4 for the rest. Reason: a handoff must work at any moment, also before the spec is written, and the spec should not fill with session notes.
 6. **The hand checks of 1.6 go to `/demo-check`:** it reads the spec's "How the owner validates" list with the checks the diff calls for and sends them in one table; the summary in part 4 and the notification at the end name them too. Reason: `/demo-check` already reads the spec's demo check section and runs after the PR, when the owner validates.
 7. **Unchanged, although near the change:** the definition of done's checks, `/demo-check`, `/phase-tracking`, `/new-adr`, the token usage section in the PR, "Say why a problem is a problem", ask before a mockup.
 
@@ -121,7 +121,7 @@ The owner's approval covers part 1. A later change to part 1 is a stop.
 2. **Open questions, without options,** about the intent and the goals.
 3. **Rounds of several questions,** each with Claude's recommendation, numbered hierarchically (1., 1.1) so any point can be referred to. Bullets only where nothing needs a reference.
 4. **Critique first:** before accepting a proposal of the owner's, the strongest counter-argument. No praise, no echo of the owner's framing.
-5. **Decisions written down at once** in `.superpowers/brainstorm/<date>-<topic>/`, as today.
+5. **Decisions written down at once** in `.sessions/brainstorm/<date>-<topic>/`, as today.
 6. **Mockups** for every UI element, asked before each ([ADR 0069](../decisions/0069-ask-before-a-mockup.md)), shown as a private artifact page; the approved one saved in the repository.
 7. **Lenses, walked by Claude alone before writing part 1:** does it need building at all, or does a library cover it; cost (AWS and tokens); data migration; future debt.
 8. **The acceptance criteria review** of `/phase-tracking` stays.
@@ -136,7 +136,7 @@ The owner's approval covers part 1. A later change to part 1 is a stop.
 
 1. **The coordinator** is the main session. A task goes to a subagent with its own review when it is risky or separable, and runs natively when it is simple or coupled to others; native needs a reason in part 3.
 2. **Always:** TDD; a commit and push after each task; the boxes ticked and part 4 updated in that commit.
-3. **The ledger** (`.superpowers/sdd/`) stays the engine's working memory outside git; the coordinator copies its rulings and findings into part 4 with each task.
+3. **The ledger** (`.sessions/sdd/`) stays the engine's working memory outside git; the coordinator copies its rulings and findings into part 4 with each task.
 4. **Mutation testing** only when the phase touches logic where a bug is costly: one narrow run after the last task with logic, on the files the plan names. A survivor's question is answered by Claude from the requirements; only one that changes what the user sees goes to the owner.
 5. **No stop at 150k.** A subagent-driven build keeps the coordinator's context small; auto-compact at 200k is the net, and the spec holds the state.
 
@@ -261,9 +261,9 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
 1. **Decided alone:**
    1. The `adr` issue is #512, set to 🚧 In progress with its Started and Spec fields (task 1).
    2. `docs/specs/CLAUDE.md` carries the builder check of superpowers as the `standard` review's task, adapted to also report the plan's claims the code contradicts (task 1).
-   3. `/start-phase` tells Claude never to start `superpowers:brainstorming` or `writing-plans`, since the session-start hook still points to them; at the approval it starts the build at once, offering `/session-handoff` first only near 150k (task 2).
+   3. `/start-phase` tells Claude never to start `superpowers:brainstorming` or `writing-plans`, since the session-start hook still points to them; at the approval it starts the build at once, reminding the owner to start it in a fresh session (`/session-handoff`) when the context holds 60k or more (task 2).
    4. `/finish-phase` gets a step 10 for the owner's remarks, and its question about `/demo-check` is asked only when the owner is in the conversation; otherwise the notification and the summary name it (task 3).
-   5. `/session-handoff`: on resume during a build it goes on without waiting for the owner's go; the files moved to `session-handoff/`, ignored by git (task 3).
+   5. `/session-handoff`: on resume during a build it goes on without waiting for the owner's go; the files moved to `.sessions/session-handoff/`, ignored by git (task 3).
    6. `/phase-tracking`: a bug found during a build is triaged by Claude alone against the stops and listed in part 4; the project's Plan field stays empty for a spec under ADR 0087 (task 3).
    7. `CLAUDE.md`'s "Working with Claude" drops the line "Implementers on Sonnet; the whole-branch review on Opus": the models now follow decision 10 and the spec's 1.7. The tool pages' line says "without an explaining part" (task 4).
    8. ADR 0087's notes: superseded, refined and revisited as its header lists; three more than 2.10 named, since the handoff's folder and the hand checks changed with the corrections of part 1: ADR 0059, decision 3; ADR 0064, decision 5; ADR 0067, decision 1. ADR 0087's header, not 2.10, is the final list of what it changes and of each note's kind (task 5).
@@ -282,7 +282,7 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
    4. ✖️ `scripts/token-usage.py`'s docstring links the frozen spec of ADR 0052: dropped, the link is history and still valid (the whole-branch review, ⚪ Minor).
    5. ✖️ The first `pnpm check` timed out in one web test file (a `waitFor`); the next two runs passed all 1530 tests. The branch changes no application code, so the flake is not this branch's; not filed, since it did not repeat (task 9).
 4. **Settled with the owner's corrections of 2026-12-11:** the name "spec" and `docs/specs/`; the review levels `self`, `standard`, `critical`; mockups as files published as artifacts; the handoff file kept; the hand checks through `/demo-check`; no fixed hour for the validation. The commit scope stays `spec`.
-5. **Questions waiting for the owner:** none. Part 1 approved on 2026-12-11, with `critical`'s second subagent on Opus 5.5, the artifact folders `projects/szop/<spec-name>/`, the handoff folder `session-handoff/`, and the consent to the auto-compact change.
+5. **Questions waiting for the owner:** none. Part 1 approved on 2026-12-11, with `critical`'s second subagent on Opus 5.5, the artifact folders `projects/szop/<spec-name>/`, the handoff folder `.sessions/session-handoff/`, and the consent to the auto-compact change.
 
 ### Summary
 
@@ -297,7 +297,7 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
 1. `docs/specs/CLAUDE.md`: the spec's four parts, the review levels, the build, the stops, the limits, and the repo-wide rules moved from the frozen plans folder.
 2. `.claude/skills/start-phase/SKILL.md`: the brainstorm's rules, mockups as artifacts, the approval, and then the build without asking again.
 3. `.claude/skills/finish-phase/SKILL.md`: findings fixed, filed or dropped by Claude, the ADR and this summary written here, a notification, and a step for the owner's remarks.
-4. `.claude/skills/session-handoff/SKILL.md`: the file moved to `session-handoff/`, holding only what the spec does not once a spec exists; a resume during a build goes on without waiting.
+4. `.claude/skills/session-handoff/SKILL.md`: the file moved to `.sessions/session-handoff/`, holding only what the spec does not once a spec exists; a resume during a build goes on without waiting.
 5. `CLAUDE.md`: the testbed identity, a phase in three moves, limits first, and sessions by context.
 6. `docs/decisions/0087-autonomous-phases.md`, with its notes on ADRs 0004, 0014, 0052, 0054, 0059, 0064, 0067, 0072 and 0085.
 7. `docs/development/working-with-claude.md`: the moves, opening prompts, restart rules, models, the usage log's new column, auto-compact at 200k.

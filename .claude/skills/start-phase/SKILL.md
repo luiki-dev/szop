@@ -12,7 +12,7 @@ After [ADR 0087](../../../docs/decisions/0087-autonomous-phases.md). The owner i
 - **Numbered hierarchically** (1., 1.1, 1.2), so the owner can refer to any point; bullets only where nothing needs a reference.
 - **Several questions in a round,** each with Claude's recommendation and a one-sentence reason, after the open questions of step 4.
 - **Critique first:** before accepting a proposal of the owner's, give the strongest counter-argument. No praise, no echo of the owner's framing.
-- **Decisions written down at once:** each one the owner takes is appended to `.superpowers/brainstorm/<date>-<topic>/<topic>-decisions.md`, numbered, marked `(owner)` or with what Claude proposed and the owner approved.
+- **Decisions written down at once:** each one the owner takes is appended to `.sessions/brainstorm/<date>-<topic>/<topic>-decisions.md`, numbered, marked `(owner)` or with what Claude proposed and the owner approved.
 
 ## Steps
 
@@ -27,6 +27,6 @@ After [ADR 0087](../../../docs/decisions/0087-autonomous-phases.md). The owner i
 9. **The branch and the spec.** A branch from an up-to-date `main` (`git status -sb` first: another session may own the checkout), named `type/ph-NN-short-description` for a phase, `type/short-description` otherwise. Write the spec as `docs/specs/CLAUDE.md` says, all four parts, with the method and model of each task, the review level and the mutation run proposed in 1.7. Then `/phase-tracking`, "In the phase branch's first commit" and "When the spec is committed". Commit with the scope `spec` and push.
 10. **Before the approval:** the plan's self-review, then the spec's review at the level proposed ([Before the approval](../../../docs/specs/CLAUDE.md#before-the-approval)). Correct the spec alone; what changes part 1 goes into the approval message.
 11. **The approval.** One message: the spec's path (the owner opens it as a file; never paste part 1 into the chat), the sections worth a look (refinements, how it is built, risks), what the review changed in part 1, and the question whether part 1 is approved. Corrections are applied, appended to the decisions file, committed and pushed, and asked again in one short message.
-12. **Approved.** Write the approval and its date into part 3's opening line, commit and push. Then start the build at once, without asking again, unless the owner says otherwise: a session near 150k of context offers `/session-handoff` first, so the build starts in a fresh one.
+12. **Approved.** Write the approval and its date into part 3's opening line, commit and push. Then start the build at once, without asking again, unless the owner says otherwise, and only on a small context: when the session holds 60k tokens or more, Claude reminds the owner to run `/session-handoff` and start the build in a fresh session (`/session-handoff resume <branch>`), and does not begin the build here. Below 60k it goes on in the same session.
 
 A handoff approves nothing. A part 1 waiting for the owner stays waiting in the next session.

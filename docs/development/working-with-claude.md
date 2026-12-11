@@ -93,7 +93,7 @@ The build starts in the same session as the approval when its context is small, 
 
 ### The brainstorm's decisions file
 
-A brainstorm takes many decisions over a long conversation, and a `/compact` or a lost session would leave them only in a summary ([ADR 0078](../decisions/0078-sending-email-phase-details.md), decision 10). So during a brainstorm Claude keeps a decisions file, `.superpowers/brainstorm/<session>/<phase>-decisions.md`, git-ignored like the rest of `.superpowers/`:
+A brainstorm takes many decisions over a long conversation, and a `/compact` or a lost session would leave them only in a summary ([ADR 0078](../decisions/0078-sending-email-phase-details.md), decision 10). So during a brainstorm Claude keeps a decisions file, `.sessions/brainstorm/<session>/<phase>-decisions.md`, git-ignored like the rest of `.sessions/`:
 
 - **Each decision the owner approves is appended at once,** when it is taken, not at the end; each line says whether it is the owner's choice or Claude's call.
 - **The spec is written from it,** its part 1's key decisions first, and the ADR at the end with them.
@@ -106,14 +106,14 @@ A new session needs only a short prompt naming the stage and its document. CLAUD
 | Move | Opening prompt | What the session reads first |
 |---|---|---|
 | Start | `/start-phase PH-NN` (or a topic) | the phase's entry in `docs/roadmap.md`, its issue and open-point issues, the requirements it delivers |
-| Build, or any session after a handoff | `/session-handoff resume <branch>`, then a second line: the stage and the next step | the handoff file `session-handoff/<branch>.md` (with `/` replaced by `-`), then the documents it lists under **Read first**: the spec, whose part 4 holds the state |
+| Build, or any session after a handoff | `/session-handoff resume <branch>`, then a second line: the stage and the next step | the handoff file `.sessions/session-handoff/<branch>.md` (with `/` replaced by `-`), then the documents it lists under **Read first**: the spec, whose part 4 holds the state |
 | Finish | `/finish-phase` | the branch's diff, the spec's part 4, `/phase-tracking`'s "Before opening the PR" |
 
-A subagent-driven build also keeps superpowers' ledger in `.superpowers/sdd/<plan>/`, outside git; the coordinator copies its rulings and findings into the spec's part 4 with each task. The session that dispatches an implementer tells it to read `docs/specs/CLAUDE.md` before its task. `/finish-phase` handles every finding itself, fixing, filing or dropping it, and lists them in part 4; only a finding past the line of the stops goes to the owner ([ADR 0087](../decisions/0087-autonomous-phases.md), decision 4).
+A subagent-driven build also keeps superpowers' ledger in `.sessions/sdd/<plan>/`, outside git; the coordinator copies its rulings and findings into the spec's part 4 with each task. The session that dispatches an implementer tells it to read `docs/specs/CLAUDE.md` before its task. `/finish-phase` handles every finding itself, fixing, filing or dropping it, and lists them in part 4; only a finding past the line of the stops goes to the owner ([ADR 0087](../decisions/0087-autonomous-phases.md), decision 4).
 
 ### Restart or compact
 
-- **With the owner in the conversation** (the start, the finish): when the context passes 150k, Claude reminds the owner to run `/compact` or `/session-handoff`, and a new session starts with `/session-handoff resume <branch>`. Before the spec exists, the handoff file holds the whole state; after, the spec's part 4 does.
+- **With the owner in the conversation** (the start, the finish): when the context passes 150k, Claude reminds the owner to run `/compact` or `/session-handoff`, and a new session starts with `/session-handoff resume <branch>`. Before the spec exists, the handoff file holds the whole state; after, the spec's part 4 does. At the approval of part 1, a context of 60k or more gets the same reminder, so the build starts in a fresh session; below 60k it starts in the same one.
 - **During a build:** no stop and no reminder; auto-compact at 200k is the net. A new session is fine whenever the last task was just committed and pushed.
 - **Never in the middle of an edit** that is not committed: finish the step or the task first.
 

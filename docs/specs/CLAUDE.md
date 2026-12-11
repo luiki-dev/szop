@@ -81,7 +81,7 @@ The owner is away. The build runs from part 3 without stops other than [Stops](#
 - **The coordinator** is the main session on Opus 5.5. A task goes to a subagent (superpowers' `subagent-driven-development`, its task review included) when it is risky or separable, and runs natively (`executing-plans`) when it is simple or coupled to others.
 - **Models:** subagents on Sonnet 5.5; Opus 5.5 with a reason in part 3; Haiku 5.5 for small, well-defined tasks; Fable 5.2 only for an exceptional, hard case, named in part 1.
 - **Always:** test-driven development; after each task, a commit and `git push`, with its step boxes ticked and part 4 updated in the same commit.
-- **The ledger** (`.superpowers/sdd/<plan>/progress.md`) is the engine's working memory, outside git. The coordinator copies its rulings and findings into part 4 with each task.
+- **The ledger** (`.sessions/sdd/<plan>/progress.md`) is the engine's working memory, outside git. The coordinator copies its rulings and findings into part 4 with each task.
 - **Mutation testing** only where part 1 says so: one narrow run after the last task with logic, `pnpm exec stryker run --mutate <files>` on the files part 3 names. Each survivor is triaged as [`testing.md`](../development/testing.md#mutation-testing) says; a test's expected value comes from the requirement, the spec or an ADR, never from what the code returns. A survivor no source decides gets Claude's answer from the requirements and goes into part 4; only one where the answer changes what the user sees is asked.
 - **No stop for the context size during a build:** auto-compact at 200k is the net and the spec holds the state.
 - **Finishing:** after the last task, `/finish-phase`, never `superpowers:finishing-a-development-branch`.

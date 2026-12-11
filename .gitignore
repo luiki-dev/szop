@@ -11,7 +11,7 @@
 
 # Superpowers brainstorming companion: mockups and session state
 .superpowers/
-session-handoff/
+.sessions/
 
 # Dependencies installed by pnpm
 node_modules/
