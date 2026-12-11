@@ -214,7 +214,7 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
 
 ### Task 2: `/start-phase`
 
-- [ ] Write `.claude/skills/start-phase/SKILL.md` from [2.1](#21-a-phase-from-start-to-end), [2.2](#22-the-phase-document) and [2.3](#23-the-brainstorm), with the builder check and the plan's self-review from superpowers 7.0.2
+- [x] Write `.claude/skills/start-phase/SKILL.md` from [2.1](#21-a-phase-from-start-to-end), [2.2](#22-the-phase-document) and [2.3](#23-the-brainstorm), with the builder check and the plan's self-review from superpowers 7.0.2
 
 ### Task 3: `/finish-phase` and `/session-handoff`
 
@@ -261,6 +261,7 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
 1. **Decided alone:**
    1. The `adr` issue is #512, set to 🚧 In progress with its Started and Spec fields (task 1).
    2. `docs/specs/CLAUDE.md` carries the builder check of superpowers as the `standard` review's task, adapted to also report the plan's claims the code contradicts (task 1).
+   3. `/start-phase` tells Claude never to start `superpowers:brainstorming` or `writing-plans`, since the session-start hook still points to them; at the approval it starts the build at once, offering `/session-handoff` first only near 150k (task 2).
 2. **Deviations:** none yet.
 3. **Findings:** none yet.
 4. **Settled with the owner's corrections of 2026-12-11:** the name "spec" and `docs/specs/`; the review levels `self`, `standard`, `critical`; mockups as files published as artifacts; the handoff file kept; the hand checks through `/demo-check`; no fixed hour for the validation. The commit scope stays `spec`.
