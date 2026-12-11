@@ -20,7 +20,6 @@ Closes:
 
 - [ ] Tests
 - [ ] Mutants
-- [ ] CI green
 - [ ] Checks
 - [ ] infra/base applied
 - [ ] Living docs
