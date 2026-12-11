@@ -67,7 +67,7 @@ The same work done at 400k of context costs about three times what it costs at 8
 
 ### Compaction
 
-**Compaction** replaces the conversation with a summary written by the model, so the next call starts from a small context again. `/compact` does it on demand, and can take an instruction about what the summary should keep (`/compact Task 3 is committed; the failing test in list.spec.ts is next`). Auto-compact does it by itself when the context reaches a threshold, set to 300k here ([The settings involved](#the-settings-involved)).
+**Compaction** replaces the conversation with a summary written by the model, so the next call starts from a small context again. `/compact` does it on demand, and can take an instruction about what the summary should keep (`/compact Task 3 is committed; the failing test in list.spec.ts is next`). Auto-compact does it by itself when the context reaches a threshold, set to 200k here ([The settings involved](#the-settings-involved)).
 
 A summary is lossy: details of the working state can go, and the session goes on with what the summary kept. A compacted session restarts at about 57–68k of context, a new session at about 48k: the system prompt, CLAUDE.md and the skills' descriptions (the tracking and ADR rules load only with their skills, `/phase-tracking` and `/new-adr`, not in every session). A new session that reads a committed spec or plan starts with less and carries a better hand-off than a summary, which is why a stage boundary is a restart, not a compaction.
 
@@ -145,9 +145,8 @@ The status line shows the context of the last call after its percentage of the w
 | Context | Color | What to do |
 |---|---|---|
 | below 150k | green | work on |
-| 150–200k | yellow | finish the current task, then restart or `/compact` |
-| above 200k | red | restart or `/compact` at the next safe point |
-| 300k | — | auto-compact steps in (safety net) |
+| 150–200k | yellow | with the owner in the conversation: finish the current task, then restart or `/compact`; during a build: go on |
+| 200k | red | auto-compact steps in (the safety net of a build) |
 
 The colors are absolute because a percentage of a 1M window says little: 50% is 500k, far past the point where calls become expensive.
 
@@ -249,7 +248,7 @@ Sessions: 1 main, 2 subagent transcripts · calls from 2026-10-21 to 2026-10-21
 | Phase cost in units | 4.9M | 9.9M | ≥25% lower |
 | Median context per main-session call | 217k | 202k | below 120k |
 | Share of main-session cost above 200k | 68% | 66% | below 20% |
-| Peak context | 343k | 396k | below 300k (auto-compact) |
+| Peak context | 343k | 396k | below 200k (auto-compact) |
 | Main sessions per phase | 1.0 | 2.0 | 3 or more |
 | Cache rebuilds after idle, share of cost | 0.0% | 4.9% | lower |
 | Opus share of implementer subagents' cost | — | 46% | near 0 |

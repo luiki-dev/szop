@@ -243,9 +243,9 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
 
 ### Task 8: Status line and settings
 
-- [ ] `~/.claude/statusline-command.sh`: the reset-time column in the log; `scripts/token-usage.py` still reads the log
-- [ ] `~/.claude/settings.json`: auto-compact 200k (the owner consented on 2026-12-11), superpowers enabled again
-- [ ] `sandbox/`: the settings fragment, `sandbox-notes.md` and `docs/operations/docker-sandbox.md` in line
+- [x] `~/.claude/statusline-command.sh`: the reset-time column in the log; `scripts/token-usage.py` still reads the log
+- [x] `~/.claude/settings.json`: auto-compact 200k (the owner consented on 2026-12-11), superpowers enabled again
+- [x] `sandbox/`: the settings fragment, `sandbox-notes.md` and `docs/operations/docker-sandbox.md` in line
 
 ### Task 9: Checks and the whole-branch review
 
@@ -271,7 +271,10 @@ Part 1 approved on 2026-12-11. All tasks are native ([1.7](#17-how-it-is-built-t
    10. The project's Path field is not removed from GitHub (a change outside the repository): `project-tracking.md` says it is left empty since ADR 0087 (task 6).
    11. `definition-of-done.md`, item 2, and `testing.md` now describe the narrow mutation run that part 1 asks for, with `pnpm test:mutation` kept as the whole run (task 6).
    12. The search of criterion 5 found far fewer mentions than the 30 files expected: tasks 3 to 6 had covered them. What is left are references to the "Settled while building" sections of earlier ADRs (history), the roadmap's rows of bounded phases (history), and unrelated uses of "bounded" and "full path". Changed in task 7: `visual-design.md`'s section 7, where mockups are now artifacts committed as HTML. No tool page was touched, so none lost its explaining part (task 7).
-2. **Deviations:** none yet.
+   13. The status line logs `five_hour_resets_at` (UTC) as an 8th column; the existing log's header was extended in place, and old rows simply lack it. `scripts/token-usage.py` reads columns by position, so it needed no change beyond its peak-context target, now "below 200k" (task 8).
+   14. `~/.claude/settings.json` already had `autoCompactWindow` 200000 for Opus 5.5 and Sonnet 5.5 when task 8 ran; only superpowers was enabled again. Both reach the sbx through the backup hook's `user/settings.json`, not through `sandbox/`, so `sandbox/` changed only in `sandbox-notes.md` (mockups are artifacts; the visual companion only on request). That note takes effect when the owner rebuilds the sbx (task 8).
+2. **Deviations:**
+   1. Task 8 changed no settings fragment in `sandbox/`: the owner's settings reach the sbx through the backup hook, so criterion 6's "the settings in `sandbox/` match the owner's" holds without a change there.
 3. **Findings:** none yet.
 4. **Settled with the owner's corrections of 2026-12-11:** the name "spec" and `docs/specs/`; the review levels `self`, `standard`, `critical`; mockups as files published as artifacts; the handoff file kept; the hand checks through `/demo-check`; no fixed hour for the validation. The commit scope stays `spec`.
 5. **Questions waiting for the owner:** none. Part 1 approved on 2026-12-11, with `critical`'s second subagent on Opus 5.5, the artifact folders `projects/szop/<spec-name>/`, the handoff folder `session-handoff/`, and the consent to the auto-compact change.
