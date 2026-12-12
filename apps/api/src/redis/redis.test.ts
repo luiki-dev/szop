@@ -105,6 +105,27 @@ describe("createRedis", () => {
   });
 });
 
+describe("destroy", () => {
+  it("returns at once against a Redis that never answers and stops reconnecting", async () => {
+    let connections = 0;
+    const server = await tcpServer(() => {
+      connections++;
+    });
+    servers.push(server);
+    const redis = client({ port: server.port });
+    await new Promise((r) => setTimeout(r, 200));
+    const before = connections;
+
+    const start = performance.now();
+    redis.destroy();
+    const took = performance.now() - start;
+    await new Promise((r) => setTimeout(r, 400));
+
+    expect(took).toBeLessThan(100);
+    expect(connections).toBe(before);
+  });
+});
+
 describe("withDeadline", () => {
   it("gives the call's value when it answers in time", async () => {
     await expect(withDeadline(Promise.resolve(7), 50)).resolves.toBe(7);

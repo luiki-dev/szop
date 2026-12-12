@@ -66,7 +66,9 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     app
       .close()
       .then(() => db.$client.end())
-      .then(() => redis.close())
+      .then(() => {
+        redis.destroy();
+      })
       .then(
         () => process.exit(0),
         (error: unknown) => {
@@ -109,7 +111,8 @@ try {
   await app.listen({ host: config.host, port: config.port });
 } catch (error) {
   app.log.error(error, "startup failed");
+  // destroy, not close: close waits for replies a hung Redis never sends.
+  redis.destroy();
   await db.$client.end();
-  await redis.close();
   process.exit(1);
 }
