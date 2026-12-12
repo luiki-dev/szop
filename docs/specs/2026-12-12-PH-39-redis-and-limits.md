@@ -619,12 +619,13 @@ The reviews of Tasks 10, 11, 12 and 14:
 
 ### 4.5 The state at a limit stop
 
-2026-12-12, 19:30 local time, 84% of the 5-hour window used; it resets at 23:40.
+2026-12-12, about 20:35 local time, the 5-hour limit reached; it resets at 23:40.
 
-1. **Done:** Tasks 1 to 14, except Task 5's CI plan (after the PR opens). No subagent is running.
-2. **Task 15, started:** the Redis section of `stack-overview.md` and the accepted risks of `threat-model.md` are written. Left in the threat model: Redis and its token under "What we protect", the actors, the secrets table and the entry points (the rows that still say the limits arrive in PH-20, "30 an hour" and "3 requests in 60 seconds"), a row for Redis itself, and the risk "The deploy role can run any code with all three secrets in reach", which now has a fourth secret. Then the rest of 2.9, the `check:scale` descriptions in `testing.md` and `ci-cd.md`, and the `grep` of the task's last step.
-3. **Task 16, started:** the mutation run goes from the repository root, not from `apps/api`: `pnpm exec stryker run --mutate "apps/api/src/limits/*.ts,!apps/api/src/limits/*.test.ts,apps/api/src/email/capped.ts,apps/api/src/auth/routes.ts"`. Its survivors are not triaged.
-4. **Waiting on the owner:** 4.4, question 1.
-5. **Then:** `/finish-phase`. Before the PR, look at the one failure of the ITM-7.3 web test, seen once in three full runs.
+1. **Done:** Tasks 1 to 15, except Task 5's CI plan (after the PR opens). No subagent is running and no PR exists.
+2. **Task 16, first run:** 91.80%, 342 killed, 5 timeouts, 28 survived, 3 without coverage. Tests for the survivors in logic are in `ab11384`: the refund of the per-email counter on 400 [Bad Request], a body that is null or has an email that is no text, the IPv4-mapped addresses, an encoded path with no route, and `LIMITS` that is not JSON. The four test files pass.
+3. **Task 16, left:** the second run has no result. It crashed at its start, because graphify's rebuild after the commit removed `graphify-out/.rebuild.lock` while StrykerJS copied the folder. Wait until that file is gone, then run from the repository root: `pnpm exec stryker run --mutate "apps/api/src/limits/subjects.ts,apps/api/src/limits/request-limit.ts,apps/api/src/limits/limits.ts,apps/api/src/auth/routes.ts"`.
+4. **Survivors still to triage, with a first reading not yet checked:** `status === 422` in `auth/routes.ts` (`signUpAfter` turns the 422 [Unprocessable Content] of a failed insert into a 200 [OK], so it may be unreachable); log texts and objects; the 404 [Not Found] text; `refundIf` returning `undefined` for `false`; the text of `EmailCapReached`; the key name `emails`; `select({ id })` in `quotas.ts`; upper for lower case in `emailSubject`; the defaults without coverage in `request-limit.ts` and `subjects.ts`.
+5. **Then:** 4.3, item 8 (`e2e/start-server.ts` and Redis), and the one failure of the ITM-7.3 web test, seen once in three full runs; after them `/finish-phase`. The full suites have not run on this head.
+6. **Waiting on the owner:** nothing.
 
 ### 4.6 Summary
