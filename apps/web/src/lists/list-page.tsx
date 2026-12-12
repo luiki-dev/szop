@@ -308,7 +308,12 @@ export function ListPage() {
         data-bottom-block
         className="sticky bottom-0 z-raised -mx-4 mt-auto -mb-6 md:-mx-6"
       >
-        <AddBar listId={id} listName={name} onFocusChange={setBarFocused} />
+        <AddBar
+          key={id}
+          listId={id}
+          listName={name}
+          onFocusChange={setBarFocused}
+        />
         {query.data && catalog.data && (
           <Haul
             listId={id}

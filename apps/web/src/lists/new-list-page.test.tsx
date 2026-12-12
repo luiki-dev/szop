@@ -405,6 +405,25 @@ describe("NewListPage", () => {
     expect(router.state.location.pathname).toBe("/lists/new");
   });
 
+  it("LIM-3.1: a 429 shows the server's text in the red box and the name stays", async () => {
+    const user = userEvent.setup();
+    const { field } = setup();
+    const text = "Too many changes at once. Try again in a minute.";
+    server.use(
+      http.post("/api/lists", () =>
+        HttpResponse.json(
+          { error: { code: "too_many_requests", message: text } },
+          { status: 429 },
+        ),
+      ),
+    );
+
+    await user.type(field(), "Weekly shop{Enter}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(field()).toHaveValue("Weekly shop");
+  });
+
   it("LIM-3.1: a 503 says the screen's own text", async () => {
     const user = userEvent.setup();
     const { field } = setup();

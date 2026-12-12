@@ -285,6 +285,67 @@ describe("AddBar, the tap that blurs the field", () => {
   );
 });
 
+// Answers each add only when the test releases it: `arrived(n)` resolves when
+// the n-th request reached the server, `release(n)` lets its answer go.
+function holdAdds(
+  answer: (body: { id: string; name: string }, n: number) => Response,
+) {
+  const slot = () => {
+    let open: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    let seen: () => void = () => undefined;
+    const arrival = new Promise<void>((resolve) => {
+      seen = resolve;
+    });
+    return { gate, open, arrival, seen };
+  };
+  const slots = [slot(), slot(), slot()];
+  let count = 0;
+  server.use(
+    http.post(`/api/lists/${listId}/items`, async ({ request }) => {
+      const body = (await request.json()) as { id: string; name: string };
+      count += 1;
+      const mine = count;
+      slots[mine - 1]?.seen();
+      await slots[mine - 1]?.gate;
+      return answer(body, mine);
+    }),
+  );
+  return {
+    arrived: (n: number) => slots[n - 1]?.arrival,
+    release: (n: number) => {
+      slots[n - 1]?.open();
+    },
+  };
+}
+
+const refusal = () =>
+  HttpResponse.json(
+    {
+      error: {
+        code: "quota_exceeded",
+        message:
+          "You've reached the limit of 500 items on this list. Delete some to make room.",
+      },
+    },
+    { status: 409 },
+  );
+const created = (body: { id: string; name: string }) =>
+  HttpResponse.json(
+    {
+      ...body,
+      quantity: null,
+      unitId: null,
+      price: null,
+      categoryId: null,
+      note: null,
+      checkedAt: null,
+    },
+    { status: 201 },
+  );
+
 describe("AddBar, a refused add (LIM-3.1)", () => {
   const quota =
     "You've reached the limit of 500 items on this list. Delete some to make room.";
@@ -333,26 +394,11 @@ describe("AddBar, a refused add (LIM-3.1)", () => {
 
   it("does not overwrite a name typed meanwhile", async () => {
     const { field } = refusedSetup();
-    let release: () => void = () => undefined;
-    server.use(
-      http.post(`/api/lists/${listId}/items`, async () => {
-        await new Promise<void>((resolve) => {
-          release = resolve;
-        });
-        return HttpResponse.json(
-          { error: { code: "quota_exceeded", message: quota } },
-          { status: 409 },
-        );
-      }),
-    );
+    const adds = holdAdds((body, n) => (n === 1 ? refusal() : created(body)));
 
     await userEvent.type(field(), "Bananas{Enter}Eggs");
-    await waitFor(() => {
-      expect(release).not.toBe(undefined);
-    });
-    act(() => {
-      release();
-    });
+    await adds.arrived(1);
+    adds.release(1);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(quota);
     expect(field()).toHaveValue("Eggs");
@@ -399,24 +445,12 @@ describe("AddBar, a refused add (LIM-3.1)", () => {
 
   it("with the bar unmounted before the answer, the toast speaks", async () => {
     const shown = vi.spyOn(toasts.toastManager, "add");
-    let release: () => void = () => undefined;
     const { field, unmount } = refusedSetup();
-    server.use(
-      http.post(`/api/lists/${listId}/items`, async () => {
-        await new Promise<void>((resolve) => {
-          release = resolve;
-        });
-        return HttpResponse.json(
-          { error: { code: "quota_exceeded", message: quota } },
-          { status: 409 },
-        );
-      }),
-    );
+    const adds = holdAdds(() => refusal());
     await userEvent.type(field(), "Bananas{Enter}");
+    await adds.arrived(1);
     unmount();
-    act(() => {
-      release();
-    });
+    adds.release(1);
 
     await waitFor(() => {
       expect(shown).toHaveBeenCalledWith(
@@ -428,42 +462,42 @@ describe("AddBar, a refused add (LIM-3.1)", () => {
     shown.mockRestore();
   });
 
-  it("two adds in flight, the first refused: only its row goes", async () => {
+  it("two adds in flight, the first refused: only its row goes and its name comes back", async () => {
     const { field, rows } = refusedSetup();
-    let n = 0;
-    server.use(
-      http.post(`/api/lists/${listId}/items`, async ({ request }) => {
-        const body = (await request.json()) as { id: string; name: string };
-        n += 1;
-        const me = n;
-        await delay(me === 1 ? 400 : 600);
-        return me === 1
-          ? HttpResponse.json(
-              { error: { code: "quota_exceeded", message: quota } },
-              { status: 409 },
-            )
-          : HttpResponse.json(
-              {
-                ...body,
-                quantity: null,
-                unitId: null,
-                price: null,
-                categoryId: null,
-                note: null,
-                checkedAt: null,
-              },
-              { status: 201 },
-            );
-      }),
-    );
+    const adds = holdAdds((body, n) => (n === 1 ? refusal() : created(body)));
 
     await userEvent.type(field(), "Milk{Enter}Eggs{Enter}");
+    await adds.arrived(2);
+    adds.release(2);
+    await waitFor(() => {
+      expect(rows()?.map((row) => row.name)).toEqual(["Milk", "Eggs"]);
+    });
+    adds.release(1);
 
-    expect(
-      await screen.findByRole("alert", {}, { timeout: 3000 }),
-    ).toHaveTextContent(quota);
+    expect(await screen.findByRole("alert")).toHaveTextContent(quota);
     await waitFor(() => {
       expect(rows()?.map((row) => row.name)).toEqual(["Eggs"]);
     });
+    expect(field()).toHaveValue("Milk");
+  });
+
+  it("a refusal that arrives after a later add succeeded still shows, and the later row stays", async () => {
+    const { field, rows } = refusedSetup();
+    const adds = holdAdds((body, n) => (n === 1 ? refusal() : created(body)));
+
+    await userEvent.type(field(), "Milk{Enter}");
+    await adds.arrived(1);
+    await userEvent.type(field(), "Eggs{Enter}");
+    await adds.arrived(2);
+    adds.release(2);
+    await waitFor(() => {
+      expect(rows()?.map((row) => row.name)).toContain("Eggs");
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    adds.release(1);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(quota);
+    expect(rows()?.map((row) => row.name)).toEqual(["Eggs"]);
+    expect(field()).toHaveValue("Milk");
   });
 });
