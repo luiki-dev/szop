@@ -129,7 +129,7 @@ Merging the PR closes the issues, and the project's workflow sets ✅ Done on Gi
 
 All on GitHub; no document lists them.
 
-- **Something is left to a later phase or topic:** a new open-point issue with the next free `OP-` ID (the lookup above), labelled `open-point`, a sub-issue of the phase that will settle it (a candidate has none), and mentioned as a link where it came up.
+- **Something is left to a later phase or topic:** a new open-point issue with the next free `OP-` ID (the lookup above), labelled `open-point`, a sub-issue of the phase that will settle it (a candidate has none), and mentioned as a link where it came up. Its body keeps **Problem** apart from **To do** or **To decide** ([Open-point issues](../../../docs/development/project-tracking.md#open-point-issues)).
 - **Part of an open point is done:** the part ticked in the issue with its PR; the issue re-parented to the phase doing the next part (`replace_parent=true`), its Status set to ⬜ Backlog, or 📌 Todo if that phase is already picked.
 - **An open point moves to another phase:** re-parented (`replace_parent=true`), with a History line in its body.
 - **An open point gains or loses a part in another phase:** that phase issue's **Also** section updated.
