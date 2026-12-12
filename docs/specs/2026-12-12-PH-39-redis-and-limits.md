@@ -442,9 +442,9 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** Modify `scripts/check-scale.sh`, `docs/development/scripts.md`.
 - **Interfaces:** consumes the compose prefix `szop-scale:`.
 - **Steps:**
-  - [ ] LIM-4.10: the script deletes the `szop-scale:*` keys, sends 15 guest sign-ins through nginx and fails unless exactly 10 answer 200 and 5 answer 429. Prove it can fail: give the two instances different prefixes once.
-  - [ ] Repeat Task 2's restart of `app-a`: the count survives. Numbers into part 4.
-  - [ ] OP-126: one burst of 300 parallel `GET /api/lists` with one session against one instance. No 5xx → the pool stays at 5; otherwise file an issue through `/phase-tracking`. Numbers into part 4.
+  - [x] LIM-4.10: the script deletes the `szop-scale:*` keys, sends 15 guest sign-ins through nginx and fails unless exactly 10 answer 200 and 5 answer 429. Prove it can fail: give the two instances different prefixes once.
+  - [x] Repeat Task 2's restart of `app-a`: the count survives. Numbers into part 4.
+  - [x] OP-126: one burst of 300 parallel `GET /api/lists` with one session against one instance. No 5xx → the pool stays at 5; otherwise file an issue through `/phase-tracking`. Numbers into part 4.
 - **Method and model:** native; it continues Task 2 and needs its numbers.
 
 ### Task 14: The `publish` job
@@ -557,6 +557,17 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 | 40 more after a restart of `app-a` | 20 | 20 |
 
 **Problem:** two instances let through twice the limit, and a restart gives one of them a fresh count: 80 guests in the hour where 30 are allowed.
+
+**The "after" measurement** (Task 13, 2026-12-12; the same two instances, the counter in Redis, the limit 10 guests an hour per IP address):
+
+| Step | 200 [OK] | 429 [Too Many Requests] |
+|---|---|---|
+| 15 guest sign-ins from one address | 10 | 5 |
+| 40 more after a restart of `app-a`, both instances reached | 0 | 40 |
+
+With a different prefix for each instance, so that they count apart, all 15 passed and `check:scale` failed, as it should.
+
+**The connection pool** (Task 13, [OP-126](https://github.com/luiki-dev/szop/issues/359)): 300 parallel `GET /api/lists` with one session against one instance, sent from the other container: 300 times 200 [OK], no error in the log, 0.6 s in all, the slowest answer 0.55 s. The pool stays at 5. It was measured on one machine, with the database beside the app; on AWS each query takes longer.
 
 Task 3:
 
