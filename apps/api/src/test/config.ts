@@ -1,8 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { Config } from "../config.ts";
+import { defaultLimits, type Limits } from "../limits/limits.ts";
 
 // A whole Config for tests; each test overrides only what it is about.
-export function testConfig(overrides: Partial<Config> = {}): Config {
+// `limits` is merged over the defaults, as LIMITS is.
+export function testConfig(
+  overrides: Partial<Omit<Config, "limits">> & {
+    limits?: Partial<Limits>;
+  } = {},
+): Config {
   return {
     host: "127.0.0.1",
     port: 3000,
@@ -40,5 +46,6 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
       keyPrefix: `szop-test-${randomUUID()}:`,
     },
     ...overrides,
+    limits: { ...defaultLimits, ...overrides.limits },
   };
 }

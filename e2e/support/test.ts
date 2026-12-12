@@ -15,9 +15,9 @@ export async function guardContext(
   context: BrowserContext,
   cspViolations: CspViolation[],
 ): Promise<() => Promise<void>> {
-  // Each test is its own client address, so the sign-in rate limit (30 an
-  // hour per address) counts per test, not once for the whole suite. The
-  // E2E server trusts 127.0.0.1 as a proxy (start-server.ts).
+  // Each test is its own client address, so a rate limit per address counts
+  // per test, not once for the whole suite. The E2E server sets the limits
+  // and trusts 127.0.0.1 as a proxy (start-server.ts).
   const octets = Array.from({ length: 3 }, () =>
     Math.floor(Math.random() * 256),
   );

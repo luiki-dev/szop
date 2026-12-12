@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "./config.ts";
+import { defaultLimits } from "./limits/limits.ts";
 
 const valid = {
   HOST: "127.0.0.1",
@@ -70,6 +71,7 @@ describe("loadConfig", () => {
         tls: "none",
         keyPrefix: "szop:",
       },
+      limits: defaultLimits,
     });
   });
 
@@ -317,6 +319,34 @@ describe("redis settings", () => {
     });
     expect(message).toContain("REDIS_TLS:");
     expect(message).not.toContain(password);
+  });
+});
+
+describe("LIMITS", () => {
+  it("replaces one entry and leaves the rest", () => {
+    const LIMITS = '{"requests":{"max":5,"seconds":10},"lists":2}';
+    expect(loadConfig({ ...valid, LIMITS }).limits).toEqual({
+      ...defaultLimits,
+      requests: { max: 5, seconds: 10 },
+      lists: 2,
+    });
+  });
+
+  it.each([
+    '{"request":{"max":5,"seconds":60}}',
+    '{"requests":{"max":0,"seconds":60}}',
+    '{"requests":{"max":5,"seconds":0}}',
+    '{"requests":{"max":1.5,"seconds":60}}',
+    '{"requests":{"max":5}}',
+    '{"requests":{"max":5,"seconds":60,"burst":1}}',
+    '{"lists":0}',
+    '{"lists":"2"}',
+    '{"requests":',
+    "[]",
+    "null",
+    "",
+  ])("stops the start on %j", (LIMITS) => {
+    expect(errorFor({ ...valid, LIMITS })).toMatch(/LIMITS: (?!missing)/);
   });
 });
 

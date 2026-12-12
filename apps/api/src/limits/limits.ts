@@ -1,0 +1,59 @@
+import { z } from "zod";
+
+const count = z.number().int().min(1);
+const rateLimit = z.strictObject({ max: count, seconds: count });
+
+const limitsSchema = z.strictObject({
+  guestsPerIp: rateLimit,
+  registrationsPerIp: rateLimit,
+  registrationsPerEmail: rateLimit,
+  resendsPerIp: rateLimit,
+  resendsPerEmail: rateLimit,
+  loginsPerIp: rateLimit,
+  loginFailuresPerEmail: rateLimit,
+  // Every API request, per session or else per address.
+  requests: rateLimit,
+  // Every email the app sends, to anyone.
+  emails: rateLimit,
+  // Quotas: per workspace and per list.
+  lists: count,
+  itemsPerList: count,
+});
+
+export type RateLimit = z.infer<typeof rateLimit>;
+export type Limits = z.infer<typeof limitsSchema>;
+export type CounterName = Exclude<
+  keyof Limits,
+  "lists" | "itemsPerList" | "emails"
+>;
+
+const hour = 60 * 60;
+
+export const defaultLimits: Limits = {
+  guestsPerIp: { max: 10, seconds: hour },
+  registrationsPerIp: { max: 5, seconds: hour },
+  registrationsPerEmail: { max: 3, seconds: hour },
+  resendsPerIp: { max: 5, seconds: hour },
+  resendsPerEmail: { max: 3, seconds: hour },
+  loginsPerIp: { max: 10, seconds: hour / 4 },
+  loginFailuresPerEmail: { max: 10, seconds: hour / 4 },
+  requests: { max: 300, seconds: 60 },
+  emails: { max: 150, seconds: 24 * hour },
+  lists: 200,
+  itemsPerList: 500,
+};
+
+// The LIMITS variable: JSON that replaces whole entries of the defaults.
+export const limitsSetting = z
+  .string()
+  .transform((value, ctx): unknown => {
+    try {
+      return JSON.parse(value);
+    } catch {
+      ctx.addIssue({ code: "custom", message: "must be JSON" });
+      return z.NEVER;
+    }
+  })
+  .pipe(limitsSchema.partial())
+  .transform((overrides): Limits => ({ ...defaultLimits, ...overrides }))
+  .default(defaultLimits);

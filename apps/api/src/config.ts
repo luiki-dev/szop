@@ -1,6 +1,7 @@
 import { isIP } from "node:net";
 import { resolve } from "node:path";
 import { z } from "zod";
+import { limitsSetting, type Limits } from "./limits/limits.ts";
 
 const port = z.coerce.number().int().min(1).max(65535);
 
@@ -136,6 +137,7 @@ const envSchema = z
     REDIS_PASSWORD: z.string().min(1).optional(),
     // Keeps tests, the E2E run and the scale check apart in one Redis.
     REDIS_KEY_PREFIX: z.string().min(1),
+    LIMITS: limitsSetting,
   })
   .refine(smtpHost.check, smtpHost.params)
   .refine(smtpPort.check, smtpPort.params)
@@ -186,6 +188,7 @@ export interface Config {
   appOrigin: string;
   email: EmailSettings;
   redis: RedisSettings;
+  limits: Limits;
 }
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -236,5 +239,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       ...(data.REDIS_PASSWORD && { password: data.REDIS_PASSWORD }),
       keyPrefix: data.REDIS_KEY_PREFIX,
     },
+    limits: data.LIMITS,
   };
 }

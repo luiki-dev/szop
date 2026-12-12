@@ -1,7 +1,7 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { Email, EmailSender } from "../email/sender.ts";
-import { sameOrigin } from "./auth.ts";
+import { nextIp, sameOrigin } from "./auth.ts";
 
 // An email sender that records what it is asked to send.
 export function fakeEmail(): { sender: EmailSender; sent: Email[] } {
@@ -30,7 +30,7 @@ export async function registerAndGetLink(
     url: "/api/auth/sign-up/email",
     headers: {
       ...sameOrigin,
-      "x-forwarded-for": options.ip ?? `203.0.113.${String(randomInt(1, 255))}`,
+      "x-forwarded-for": options.ip ?? nextIp(),
       ...(options.cookie ? { cookie: options.cookie } : {}),
     },
     payload: body,
@@ -72,11 +72,6 @@ export async function verifiedAccount(
   return account;
 }
 
-// A counter, not a random number, so two calls in one test never share an IP
-// (Better Auth allows 3 sign-ins in 10 seconds per IP). Its own range, apart
-// from the sign-up helpers' random addresses.
-let signInIp = 0;
-
 // POST /api/auth/sign-in/email, on its own IP unless one is given.
 export function signInRequest(
   app: FastifyInstance,
@@ -88,8 +83,7 @@ export function signInRequest(
     url: "/api/auth/sign-in/email",
     headers: {
       ...sameOrigin,
-      "x-forwarded-for":
-        options.ip ?? `192.0.2.${String((signInIp++ % 254) + 1)}`,
+      "x-forwarded-for": options.ip ?? nextIp(),
       ...(options.cookie ? { cookie: options.cookie } : {}),
     },
     payload: body,

@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import pg from "pg";
+import type { Limits } from "../apps/api/src/limits/limits.ts";
 
 // Run by Playwright's webServer (playwright.config.ts): resets the E2E
 // database, then starts the API on the built SPA (ADR 0026, decision 6).
@@ -65,6 +66,24 @@ try {
   await admin.end();
 }
 
+// Every limit, set here so the suite never depends on the API's defaults
+// (OP-046): the rate limits out of the journeys' way, and few enough items a
+// list for a journey to fill one.
+const tries = 10_000;
+const limits: Limits = {
+  guestsPerIp: { max: tries, seconds: 3600 },
+  registrationsPerIp: { max: tries, seconds: 3600 },
+  registrationsPerEmail: { max: tries, seconds: 3600 },
+  resendsPerIp: { max: tries, seconds: 3600 },
+  resendsPerEmail: { max: tries, seconds: 3600 },
+  loginsPerIp: { max: tries, seconds: 900 },
+  loginFailuresPerEmail: { max: tries, seconds: 900 },
+  requests: { max: tries, seconds: 60 },
+  emails: { max: tries, seconds: 86_400 },
+  lists: 200,
+  itemsPerList: 50,
+};
+
 // The order of the spread is the rule: the shell's variables, then the API's
 // .env, then the E2E settings over both. The API migrates the empty database
 // before it listens, so Playwright's wait for /api/health covers that too.
@@ -74,11 +93,12 @@ const overrides = {
   PORT: port,
   LOG_LEVEL: "warn",
   // The tests send X-Forwarded-For (support/test.ts): each is its own address
-  // for the sign-in rate limit.
+  // for the rate limits counted per address.
   TRUSTED_PROXIES: "127.0.0.1",
   // Unique to the run, so its counters never meet the tests' or a previous
   // run's.
   REDIS_KEY_PREFIX: `szop-e2e-${randomUUID()}:`,
+  LIMITS: JSON.stringify(limits),
   WEB_ROOT: fileURLToPath(webDist),
   APP_ORIGIN: `http://127.0.0.1:${port}`,
 };
