@@ -24,11 +24,14 @@ describe("sign-up", () => {
   const notFound = () => Promise.resolve(new Response(""));
 
   function start(breachFetch: typeof fetch = notFound) {
-    sent = [];
+    // Its own array: a send still waiting for the cap when its test ends
+    // must not land in the next test's.
+    const mine: Email[] = [];
+    sent = mine;
     log = captureLog();
     const email: EmailSender = {
       send(message) {
-        sent.push(message);
+        mine.push(message);
         return Promise.resolve();
       },
     };
@@ -224,6 +227,10 @@ describe("sign-up", () => {
     await database.db.execute(
       sql`UPDATE users SET email_verified = true WHERE email = ${payload.email}`,
     );
+    // Both earlier emails must be in `sent` before it is cleared.
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
     sent.length = 0;
     const verified = await signUp(payload, { cookie });
 

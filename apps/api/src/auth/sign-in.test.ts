@@ -12,6 +12,7 @@ import { captureLog } from "../test/log.ts";
 import {
   fakeEmail,
   registerAndGetLink,
+  settle,
   signInRequest,
   verifiedAccount,
 } from "../test/registration.ts";
@@ -175,16 +176,20 @@ describe("sign-in and sign-out", () => {
     };
     await registerAndGetLink(app, fake, { name: "U", ...unverified });
     const sent = fake.sent.length;
-    // The background send waits for the email cap in Redis: give it time.
-    const flush = () => new Promise((resolve) => setTimeout(resolve, 100));
+    // Each probe's own email arrives behind any email still on its way.
+    let expected = sent;
+    const probe = async () => {
+      await settle(app, fake);
+      return ++expected;
+    };
 
     const right = await signInRequest(app, unverified);
-    await flush();
+    const afterRight = await probe();
 
     expect(right.statusCode).toBe(403);
     expect(right.json()).toMatchObject({ code: "EMAIL_NOT_VERIFIED" });
     expect(right.headers["set-cookie"]).toBeUndefined();
-    expect(fake.sent).toHaveLength(sent);
+    expect(fake.sent).toHaveLength(afterRight);
 
     const wrong = await signInRequest(app, {
       ...unverified,
@@ -192,8 +197,7 @@ describe("sign-in and sign-out", () => {
     });
     expect(wrong.statusCode).toBe(401);
     expect(wrong.json()).toMatchObject({ code: "INVALID_EMAIL_OR_PASSWORD" });
-    await flush();
-    expect(fake.sent).toHaveLength(sent);
+    expect(fake.sent).toHaveLength(await probe());
   });
 
   it("ACC-3.12: signing in with a guest's cookie leaves the guest and its workspace untouched", async () => {

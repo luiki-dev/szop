@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../app.ts";
 import type { Limits } from "../limits/limits.ts";
 import { nextIp, sameOrigin } from "../test/auth.ts";
@@ -10,7 +10,7 @@ import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { captureLog } from "../test/log.ts";
 import { closedPort, testRedis, testRedisAt } from "../test/redis.ts";
-import { fakeEmail, signInRequest } from "../test/registration.ts";
+import { fakeEmail, settle, signInRequest } from "../test/registration.ts";
 
 // LIM-4.2, LIM-4.6, LIM-4.9 and LIM-4.11 on the registration, through the real
 // Better Auth handler.
@@ -70,6 +70,8 @@ describe("sign-up limits", () => {
     });
 
   // The background send waits for the email cap in Redis: give it time.
+  const to = (email: string) => fake.sent.filter((m) => m.to === email).length;
+
   const flush = () => new Promise((resolve) => setTimeout(resolve, 100));
 
   const tokenOf = (text: string | undefined) =>
@@ -122,26 +124,30 @@ describe("sign-up limits", () => {
       await signUp(first);
       await signUp(first);
       const third = await signUp({ ...first, password: "third password here" });
-      await flush();
+      await vi.waitFor(() => {
+        expect(to(first.email)).toBe(3);
+      });
       const thirdToken = tokenOf(fake.sent.at(-1)?.text);
-      const sentBefore = fake.sent.length;
 
       const fourth = await signUp({
         ...first,
         password: "fourth password here",
       });
-      await flush();
+      await settle(app, fake);
 
       expect(shape(fourth)).toEqual(shape(third));
-      expect(fake.sent).toHaveLength(sentBefore);
+      expect(to(first.email)).toBe(3);
       // The 3rd's link belongs to an account that is gone.
       expect((await verify(thirdToken)).json()).not.toEqual({ verified: true });
       expect(await userCount(first.email)).toBe(1);
       // A resend gives a link that works, and only the 4th's password logs in.
       await resend(first.email);
-      await flush();
-      expect(fake.sent).toHaveLength(sentBefore + 1);
-      const link = tokenOf(fake.sent.at(-1)?.text);
+      await vi.waitFor(() => {
+        expect(to(first.email)).toBe(4);
+      });
+      const link = tokenOf(
+        fake.sent.findLast((m) => m.to === first.email)?.text,
+      );
       expect((await verify(link)).json()).toEqual({ verified: true });
       const login = (password: string) =>
         signInRequest(app, { email: first.email, password });
@@ -153,21 +159,24 @@ describe("sign-up limits", () => {
       start();
       const first = person();
       await signUp(first);
-      await flush();
+      await vi.waitFor(() => {
+        expect(to(first.email)).toBe(1);
+      });
       await verify(tokenOf(fake.sent.at(-1)?.text));
       await signUp({ ...first, password: "second password here" });
       const third = await signUp({ ...first, password: "third password here" });
-      await flush();
-      const sentBefore = fake.sent.length;
+      await vi.waitFor(() => {
+        expect(to(first.email)).toBe(3);
+      });
 
       const fourth = await signUp({
         ...first,
         password: "fourth password here",
       });
-      await flush();
+      await settle(app, fake);
 
       expect(shape(fourth)).toEqual(shape(third));
-      expect(fake.sent).toHaveLength(sentBefore);
+      expect(to(first.email)).toBe(3);
       expect((await signInRequest(app, first)).statusCode).toBe(200);
     });
   });
@@ -178,8 +187,10 @@ describe("sign-up limits", () => {
 
     const answers = [];
     for (const p of people) answers.push((await signUp(p)).statusCode);
-    await flush();
-    await flush();
+    // The refused email's log line is the signal that all three were handled.
+    await vi.waitFor(() => {
+      expect(log.lines().some((l) => l.msg === "email not sent")).toBe(true);
+    });
 
     expect(answers).toEqual([200, 200, 200]);
     expect(fake.sent).toHaveLength(2);
@@ -203,6 +214,7 @@ describe("sign-up limits", () => {
     const p = person();
 
     const response = await signUp(p);
+    // No signal exists for an email that is never started: a fixed wait.
     await flush();
 
     expect(response.statusCode).toBe(503);

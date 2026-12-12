@@ -92,3 +92,18 @@ export function signInRequest(
     payload: body,
   });
 }
+
+// Resolves once every background send started before it has been handed to
+// the sender: a throwaway registration whose own email must arrive, behind
+// the others on the same Redis connection. A test that expects "nothing was
+// sent" calls it first, so a late email cannot slip past the assertion.
+export async function settle(
+  app: FastifyInstance,
+  fake: { sent: Email[] },
+): Promise<void> {
+  await registerAndGetLink(app, fake, {
+    name: "Probe",
+    email: `${randomUUID()}@example.com`,
+    password: "correct horse battery",
+  });
+}
