@@ -342,7 +342,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Steps:**
   - [x] Check the action and condition key names of 2.7 against AWS's service authorization reference or the Terraform provider's docs; a key that does not exist for an action goes into part 4 with its replacement.
   - [x] Write 2.7, point 1. `pnpm check:infra` passes; each policy stays under 6,144 characters and the role under 10 policies.
-  - [ ] With the profile `claude-readonly`, when it has a login, run `aws iam simulate-custom-policy` on the new documents: a `db.t4g.micro` with 20 GB allowed, `db.m7g.large` denied, 100 GB denied, a modify that names no class allowed, `cache.t4g.micro` allowed, `cache.r7g.large` denied. Without a login or the permission, write it into part 4 as unchecked.
+  - [x] With the profile `claude-readonly`, when it has a login, run `aws iam simulate-custom-policy` on the new documents: a `db.t4g.micro` with 20 GB allowed, `db.m7g.large` denied, 100 GB denied, a modify that names no class allowed, `cache.t4g.micro` allowed, `cache.r7g.large` denied. Without a login or the permission, write it into part 4 as unchecked.
 - **Method and model:** subagent, Opus 5.5: IAM, where a mistake is a security hole.
 
 ### Task 5: `infra/demo` and the workflows around it
@@ -575,7 +575,7 @@ Task 3:
 
 Task 4:
 
-9. ⏳ **Unchecked:** `aws iam simulate-custom-policy` did not run, because `claude-readonly` had no valid login. Done instead: the two rendered policies (3,152 and 2,846 characters; the role has 7 managed policies) went through a small local evaluator, 47 cases with the expected answer, all of the step's cases among them. It tests the policies' logic, not AWS's behaviour. To do: run the simulation after `aws sso login`.
+9. ✅ **Checked later the same day,** after the owner's login: `aws iam simulate-custom-policy` on the two rendered policies answered all 17 cases as expected, the step's six among them, and also: a second zone, another name, a replica, no TLS, no token and reading the Better Auth secret are denied; reading the Redis token is allowed. The simulation uses the keys its caller gives, so what AWS itself sends is proved only at `demo-up` (item 14). Before that: `aws iam simulate-custom-policy` did not run, because `claude-readonly` had no valid login. Done instead: the two rendered policies (3,152 and 2,846 characters; the role has 7 managed policies) went through a small local evaluator, 47 cases with the expected answer, all of the step's cases among them. It tests the policies' logic, not AWS's behaviour.
 10. ⏳ **Unproved until the first `demo-up`:** which resource types and keys AWS really checks on `CreateReplicationGroup`, and whether ElastiCache creates its network interfaces through the service-linked role alone. The names were checked in AWS's machine-readable service reference and the provider's source (6.75.0); the documentation pages were blocked by the network policy. A wrong guess shows as a refused `demo-up`.
 11. ⏳ 🟠 **Problem:** the role can still have more than one database. Expected: only one can exist (2.7, point 1). `ModifyDBInstance` can rename an instance, AWS's reference lists no condition key for the new name, and after a rename `szop-demo` can be created again. Why it matters: a taken deploy role could repeat it, though each instance stays within the class, storage and zone limits at creation. To decide: 4.4, question 1.
 12. ⏳ ⚪ **Problem:** the role can modify Redis to run without its password or TLS; the conditions cover the create only. Expected: 2.7 asks for a Deny on size, not on this, so no rule is broken. Why it matters: the security group would be the only guard left. Task 4's review: the provider's source suggests the password cannot be dropped without user groups, which the role may not touch, so TLS is the part left open. Not added, as a Deny is outside what the owner approved; if one is wanted, only `elasticache:TransitEncryptionEnabled` `false` fits, since `AuthTokenEnabled` says that the request carries a token, and a Deny on it would refuse ordinary modifies.
@@ -621,10 +621,10 @@ The reviews of Tasks 10, 11, 12 and 14:
 
 2026-12-12, 19:30 local time, 84% of the 5-hour window used; it resets at 23:40.
 
-1. **Done:** Tasks 1 to 14, except Task 4's AWS simulation (no `claude-readonly` login) and Task 5's CI plan (after the PR opens). No subagent is running.
+1. **Done:** Tasks 1 to 14, except Task 5's CI plan (after the PR opens). No subagent is running.
 2. **Task 15, started:** the Redis section of `stack-overview.md` and the accepted risks of `threat-model.md` are written. Left in the threat model: Redis and its token under "What we protect", the actors, the secrets table and the entry points (the rows that still say the limits arrive in PH-20, "30 an hour" and "3 requests in 60 seconds"), a row for Redis itself, and the risk "The deploy role can run any code with all three secrets in reach", which now has a fourth secret. Then the rest of 2.9, the `check:scale` descriptions in `testing.md` and `ci-cd.md`, and the `grep` of the task's last step.
 3. **Task 16, started:** the mutation run goes from the repository root, not from `apps/api`: `pnpm exec stryker run --mutate "apps/api/src/limits/*.ts,!apps/api/src/limits/*.test.ts,apps/api/src/email/capped.ts,apps/api/src/auth/routes.ts"`. Its survivors are not triaged.
-4. **Waiting on the owner:** 4.4, question 1. Optional: the `claude-readonly` login.
+4. **Waiting on the owner:** 4.4, question 1.
 5. **Then:** `/finish-phase`. Before the PR, look at the one failure of the ITM-7.3 web test, seen once in three full runs.
 
 ### 4.6 Summary
