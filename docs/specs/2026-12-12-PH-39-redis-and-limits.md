@@ -420,10 +420,10 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** Modify `apps/web/src/registration/{login,register,resend,sent}-page.tsx`, `apps/web/src/import/import-page.tsx`, their tests, and `apps/web/src/api/{client,auth}.test.ts` where they pin old texts.
 - **Interfaces:** consumes the codes and messages of 2.4 and 2.5. Produces `refusalText(error: unknown, unavailable: string): string | null` in `apps/web/src/api/client.ts`: by the code, not the status (409 is also `nothing_to_import`): the server's message for `quota_exceeded` and `too_many_requests`, `unavailable` for `service_unavailable`, else `null`.
 - **Steps:**
-  - [ ] `refusalText`: the three codes, and `null` for `nothing_to_import` and a network failure. Fails, code, passes.
-  - [ ] LIM-4.8 per screen of 2.6: a 429 shows the server's text, a 503 the screen's text, a network failure today's text; the button stays active and the typed values stay.
-  - [ ] Resend: 429 and 503 stay on the page with the box; success goes on to the sent page.
-  - [ ] ACC-4.5: import's 409 shows the text, the ticks stay, and Import can be pressed again.
+  - [x] `refusalText`: the three codes, and `null` for `nothing_to_import` and a network failure. Fails, code, passes.
+  - [x] LIM-4.8 per screen of 2.6: a 429 shows the server's text, a 503 the screen's text, a network failure today's text; the button stays active and the typed values stay.
+  - [x] Resend: 429 and 503 stay on the page with the box; success goes on to the sent page.
+  - [x] ACC-4.5: import's 409 shows the text, the ticks stay, and Import can be pressed again.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 12: Quota messages on lists and items
@@ -500,6 +500,9 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 18. Task 8: the limits are decided on `${method} ${pathname}` of the `URL` that is handed to Better Auth, the same value the allowlist reads. Expected: the limits hold for every spelling Better Auth routes to the endpoints. Done: from its installed router, a trailing slash, a double slash and a percent-encoded letter already answer 404 [Not found] (no `skipTrailingSlashes`, no decoding), and the allowlist agrees; a query string, `/./` and a backslash are normalised by `URL` to the endpoint, so they are counted like it. Tested with each spelling after the limit is used up. Why: one value for both decisions cannot drift.
 19. Task 8: `createAuth` loses its `trustedProxies` option and `advanced.ipAddress`. Expected: "remove what only the limiter needed". Done: Better Auth used the address only for its limiter (the `sessions` table has no address column), so both go, with the two tests of them; `docs/development/tools/better-auth.md` says so. Why: the option would configure nothing.
 20. Task 8: the email counter is skipped when the body has no string `email`, and the 400 is Better Auth's (2.4, point 4); the per-address counter still counts that try.
+21. Task 11: "send again" on the sent page shows a 429 or 503 in a red box (`FormError`) above the buttons, not a toast; other failures keep the toast. Expected: "the same sentence in the same box" (mockup 2.1), and 2.6's toast rule covers items only. Why: the user can read the time left and the message stays until the next try.
+22. Task 11: a 503 on Import (no text in 2.6) keeps today's "The lists weren't imported" text; only the two codes of 2.6 change it.
+23. Task 11: the register page's other 4xx still show the server's message as before (Better Auth's own 400s and 422s); only the three codes go through `refusalText`.
 
 ### 4.2 Deviations
 

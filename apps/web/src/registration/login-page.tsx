@@ -6,7 +6,7 @@ import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { CardFooterLine } from "@/components/ui/text-action.tsx";
 import { getSession, resendLink, signIn } from "../api/auth.ts";
-import { ApiRequestError, getImportSummary } from "../api/client.ts";
+import { getImportSummary, refusalText } from "../api/client.ts";
 import { Card } from "@/components/ui/card.tsx";
 import { Field } from "@/components/ui/field.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
@@ -17,6 +17,7 @@ import {
   registeredAddress,
   saveRegisteredAddress,
 } from "./registered-address.ts";
+import { linkUnavailable } from "./resend-page.tsx";
 import { useCancel } from "./use-cancel.ts";
 
 // /login: the form of the mockup (section 4). One message for any wrong
@@ -115,9 +116,10 @@ export function LoginPage() {
     } catch (error) {
       flushSync(() => {
         setFailed(
-          error instanceof ApiRequestError && error.status === 429
-            ? "Too many tries. Wait a minute and try again."
-            : "Couldn't log in. Check your connection and try again.",
+          refusalText(
+            error,
+            "Logging in isn't working right now. Try again in a few minutes.",
+          ) ?? "Couldn't log in. Check your connection and try again.",
         );
       });
     } finally {
@@ -132,8 +134,11 @@ export function LoginPage() {
       await resendLink(email.trim());
       saveRegisteredAddress(email.trim());
       await navigate("/register/sent");
-    } catch {
-      setFailed("The link wasn't sent. Wait a minute and try again.");
+    } catch (error) {
+      setFailed(
+        refusalText(error, linkUnavailable) ??
+          "The link wasn't sent. Wait a minute and try again.",
+      );
     } finally {
       setSending(false);
     }

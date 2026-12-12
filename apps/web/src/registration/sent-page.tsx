@@ -5,7 +5,10 @@ import { buttonVariants } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { resendLink } from "../api/auth.ts";
+import { refusalText } from "../api/client.ts";
+import { FormError } from "@/components/ui/form-error.tsx";
 import { showError, toastManager } from "../shell/toasts.tsx";
+import { linkUnavailable } from "./resend-page.tsx";
 import { registeredAddress } from "./registered-address.ts";
 
 // /register/sent: "Check your inbox". The address is the one this browser
@@ -14,16 +17,20 @@ export function SentPage() {
   const address = registeredAddress();
   const name = (useLocation().state as { name?: string } | null)?.name;
   const [sending, setSending] = useState(false);
+  const [refused, setRefused] = useState<string>();
 
   if (address === null) return <Navigate to="/register" replace />;
 
   const again = async () => {
     setSending(true);
+    setRefused(undefined);
     try {
       await resendLink(address);
       toastManager.add({ description: `Link sent to ${address}.` });
-    } catch {
-      showError("The link wasn't sent. Wait a minute and try again.");
+    } catch (error) {
+      const stay = refusalText(error, linkUnavailable);
+      if (stay) setRefused(stay);
+      else showError("The link wasn't sent. Wait a minute and try again.");
     } finally {
       setSending(false);
     }
@@ -42,6 +49,7 @@ export function SentPage() {
         <p className="text-center text-xs text-muted-foreground">
           Until then you stay a guest, and your lists stay in this browser.
         </p>
+        {refused && <FormError>{refused}</FormError>}
         <Link to="/" className={buttonVariants()}>
           Back to my lists
         </Link>

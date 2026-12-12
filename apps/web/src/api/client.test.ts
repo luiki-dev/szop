@@ -19,6 +19,7 @@ import {
   getLists,
   importLists,
   notSaved,
+  refusalText,
   renameList,
   updateItem,
   updateList,
@@ -601,6 +602,28 @@ describe("notSaved", () => {
     ]) {
       expect(notSaved(error)).toBe(true);
     }
+  });
+});
+
+describe("LIM-4.8: refusalText", () => {
+  const refusal = (status: number, code: string) =>
+    new ApiRequestError("The server's text.", status, code);
+
+  it.each([
+    ["too_many_requests", 429, "The server's text."],
+    ["quota_exceeded", 409, "The server's text."],
+    ["service_unavailable", 503, "The screen's text."],
+  ])("%s: the right text", (code, status, text) => {
+    expect(refusalText(refusal(status, code), "The screen's text.")).toBe(text);
+  });
+
+  it.each([
+    ["nothing_to_import", refusal(409, "nothing_to_import")],
+    ["an error with no code", new ApiRequestError("x", 500)],
+    ["a network failure", new TypeError("Failed to fetch")],
+    ["a thrown string", "no"],
+  ])("%s: null", (_, error) => {
+    expect(refusalText(error, "The screen's text.")).toBeNull();
   });
 });
 

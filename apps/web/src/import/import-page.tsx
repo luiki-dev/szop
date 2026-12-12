@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { CardSkeleton, Skeleton } from "@/components/ui/skeleton.tsx";
 import { CardFooterLine, TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
-import { notSaved } from "../api/client.ts";
+import { notSaved, refusalText } from "../api/client.ts";
 import { usePendingTo } from "../shell/use-pending-to.ts";
 import { showNotice } from "../shell/toasts.tsx";
 import { DiscardDialog } from "./discard-dialog.tsx";
@@ -23,6 +23,9 @@ const plural = (count: number, one: string, many: string) =>
 
 const items = (count: number) =>
   count === 0 ? "No items" : plural(count, "item", "items");
+
+const notImported = (error: Error) =>
+  `The lists weren't imported. Nothing has changed.${notSaved(error) ? " Check your connection and try again." : ""}`;
 
 // /import (ACC-4.7): the guest's lists, each with a checkbox, ticked at first.
 // A row is a label around its checkbox, as on the lists page while selecting.
@@ -167,7 +170,7 @@ export function ImportPage() {
         </div>
         {failed ? (
           <FormError>
-            {`The lists weren't imported. Nothing has changed.${notSaved(failed) ? " Check your connection and try again." : ""}`}
+            {refusalText(failed, notImported(failed)) ?? notImported(failed)}
           </FormError>
         ) : null}
         <div className="mt-3">

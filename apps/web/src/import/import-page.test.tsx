@@ -295,6 +295,69 @@ describe("/import", () => {
     expect(box("Party").closest("label")).not.toHaveClass("opacity-60");
   });
 
+  it("ACC-4.5: a quota_exceeded 409 shows the server's text, keeps the ticks, and Import can be pressed again", async () => {
+    const user = userEvent.setup();
+    await open();
+    let tries = 0;
+    server.use(
+      http.post("/api/import", () => {
+        tries += 1;
+        return HttpResponse.json(
+          {
+            error: {
+              code: "quota_exceeded",
+              message: "Nothing was imported. Untick some.",
+            },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(box("Hardware store"));
+
+    await user.click(importButton("Import 2 lists"));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Nothing was imported. Untick some.",
+    );
+    expect(screen.getByRole("alert")).not.toHaveTextContent(failureBanner);
+    expect(screen.getByText("2 of 3 ticked")).toBeInTheDocument();
+    expect(box("Hardware store")).not.toBeChecked();
+    expect(importButton("Import 2 lists")).toBeEnabled();
+    await user.click(importButton("Import 2 lists"));
+    await waitFor(() => {
+      expect(tries).toBe(2);
+    });
+  });
+
+  it.each([["a 429", 429, "too_many_requests"]])(
+    "LIM-4.8: %s on Import shows the server's text",
+    async (_, status, code) => {
+      const user = userEvent.setup();
+      await open();
+      server.use(
+        http.post("/api/import", () =>
+          HttpResponse.json(
+            {
+              error: {
+                code,
+                message: "Too many changes at once. Try again in a minute.",
+              },
+            },
+            { status },
+          ),
+        ),
+      );
+      await user.click(
+        await screen.findByRole("button", { name: "Import 3 lists" }),
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Too many changes at once. Try again in a minute.",
+      );
+    },
+  );
+
   it("ACC-4.7: a failed import shows an alert, keeps the ticks, and the next try removes it", async () => {
     const user = userEvent.setup();
     await open();

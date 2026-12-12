@@ -11,7 +11,7 @@ import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { CardFooterLine } from "@/components/ui/text-action.tsx";
 import { getSession, getWorkspace, signUp } from "../api/auth.ts";
-import { ApiRequestError } from "../api/client.ts";
+import { ApiRequestError, refusalText } from "../api/client.ts";
 import { Card } from "@/components/ui/card.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Field } from "@/components/ui/field.tsx";
@@ -155,11 +155,15 @@ export function RegisterPage() {
           setErrors({ password: error.message });
         } else {
           setFailed(
-            error instanceof ApiRequestError &&
+            refusalText(
+              error,
+              "Creating an account isn't working right now. Try again in a few minutes.",
+            ) ??
+              (error instanceof ApiRequestError &&
               error.status < 500 &&
               error.status !== 401
-              ? error.message
-              : unreachable,
+                ? error.message
+                : unreachable),
           );
         }
       });

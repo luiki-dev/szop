@@ -94,6 +94,20 @@ export function notSaved(error: Error): boolean {
   return error.status >= 500 || error.status === 401;
 }
 
+// What a refusal says to the user, by its code (a 409 is also
+// nothing_to_import): the server's message for a limit or a quota, the
+// screen's own text when the service is down, else null.
+export function refusalText(
+  error: unknown,
+  unavailable: string,
+): string | null {
+  if (!(error instanceof ApiRequestError)) return null;
+  if (error.code === "service_unavailable") return unavailable;
+  return error.code === "too_many_requests" || error.code === "quota_exceeded"
+    ? error.message
+    : null;
+}
+
 const json = { "content-type": "application/json" };
 
 // The API refuses writes that are not JSON, so every write with a body sends

@@ -182,6 +182,43 @@ describe("LoginPage", () => {
     expect(registeredAddress()).toBe("ania@example.com");
   });
 
+  it.each([
+    [
+      429,
+      "too_many_requests",
+      "Too many tries. Try again in 3 minutes.",
+      "Too many tries. Try again in 3 minutes.",
+    ],
+    [
+      503,
+      "service_unavailable",
+      "x",
+      "The link wasn't sent. Try again in a few minutes.",
+    ],
+  ])(
+    "LIM-4.8: a resend answered %i shows its text, and Send again stays active",
+    async (status, code, message, shown) => {
+      const user = userEvent.setup();
+      captureSignIn(403, { code: "EMAIL_NOT_VERIFIED", message: "x" });
+      server.use(
+        http.post("/api/registration/resend", () =>
+          HttpResponse.json({ error: { code, message } }, { status }),
+        ),
+      );
+      await renderApp("/login");
+      await fill(user);
+      await user.click(submit());
+      await user.click(
+        await screen.findByRole("button", { name: "Send the link again" }),
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+      expect(
+        screen.getByRole("button", { name: "Send the link again" }),
+      ).toBeEnabled();
+    },
+  );
+
   it("ACC-3.11: a failed resend shows the error on this state", async () => {
     const user = userEvent.setup();
     captureSignIn(403, { code: "EMAIL_NOT_VERIFIED", message: "x" });
@@ -206,10 +243,22 @@ describe("LoginPage", () => {
 
   it.each([
     ["a 500", 500, "Couldn't log in. Check your connection and try again."],
-    ["a 429", 429, "Too many tries. Wait a minute and try again."],
+    ["a 429", 429, "Too many tries. Try again in 12 minutes."],
+    [
+      "a 503",
+      503,
+      "Logging in isn't working right now. Try again in a few minutes.",
+    ],
   ])("%s keeps the form filled and says so", async (_, status, message) => {
     const user = userEvent.setup();
-    captureSignIn(status, { message: "x" });
+    captureSignIn(
+      status,
+      status === 429
+        ? { error: { code: "too_many_requests", message } }
+        : status === 503
+          ? { error: { code: "service_unavailable", message: "x" } }
+          : { message: "x" },
+    );
     await renderApp("/login");
 
     await fill(user);
