@@ -6,7 +6,7 @@ All values below are configurable defaults, adjustable without code changes. The
 
 ## LIM-1
 
-🎯 [MVP] · 🚧 In progress (0 of 8) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (1 of 8) · ❔ Criteria not finalized
 
 Workspace quotas:
 
@@ -27,7 +27,7 @@ Workspace quotas:
 | LIM-1.4 | A workspace's catalog holds at most 2,000 products. | ❔ Draft |
 | LIM-1.5 | A workspace holds at most 300 categories, nested at most 5 levels deep; a new category or a move that would nest deeper is refused. | ❔ Draft · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
 | LIM-1.6 | A workspace holds at most 50 units. | ❔ Draft |
-| LIM-1.7 | The limits are the same for guests and registered users. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
+| LIM-1.7 | The limits are the same for guests and registered users. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
 | LIM-1.8 | An action that adds several things at once (an import, a duplicate, adding from the catalog, a list from a template) and would pass a quota adds nothing. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) · the import · [OP-047](https://github.com/luiki-dev/szop/issues/111) |
 
 ## LIM-2
@@ -43,18 +43,18 @@ Text lengths: names (list, item, product, category, template, unit) at most 100 
 
 ## LIM-3
 
-🎯 [MVP] · 🚧 In progress (0 of 2) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (2 of 2) · ❔ Criteria not finalized
 
 When a quota is reached, the app explains which limit was hit and how to make room (for example "You've reached the limit of 200 lists. Delete some to make room.").
 
 | ID | Criterion | Status |
 |---|---|---|
-| LIM-3.1 | When a quota is reached, the message names the limit and says how to make room, such as "You've reached the limit of 200 lists. Delete some to make room."; what the user typed stays. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
-| LIM-3.2 | The API answers a request that would pass a quota with 409 [Conflict] and the code `quota_exceeded`. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
+| LIM-3.1 | When a quota is reached, the message names the limit and says how to make room, such as "You've reached the limit of 200 lists. Delete some to make room."; what the user typed stays. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
+| LIM-3.2 | The API answers a request that would pass a quota with 409 [Conflict] and the code `quota_exceeded`. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
 
 ## LIM-4
 
-🎯 [MVP] · 🚧 In progress (0 of 11) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (9 of 11) · ❔ Criteria not finalized
 
 Rate limits protect the service from abuse:
 
@@ -72,14 +72,14 @@ IPv6 addresses are grouped by their /64 block. When a limit is hit, the app says
 
 | ID | Criterion | Status |
 |---|---|---|
-| LIM-4.1 | At most 10 guests an hour are created from one IP address. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
-| LIM-4.2 | At most 5 registrations an hour come from one IP address, and at most 3 an hour for one email address. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
-| LIM-4.3 | At most 10 login attempts every 15 minutes come from one IP address, and at most 10 failed attempts every 15 minutes for one email address. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
+| LIM-4.1 | At most 10 guests an hour are created from one IP address. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
+| LIM-4.2 | At most 5 registrations an hour come from one IP address, and at most 3 an hour for one email address. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
+| LIM-4.3 | At most 10 login attempts every 15 minutes come from one IP address, and at most 10 failed attempts every 15 minutes for one email address. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
 | LIM-4.4 | At most 5 password-reset and verification-resend requests an hour come from one IP address, and at most 3 an hour for one email address. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) · resend; password reset in [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
-| LIM-4.5 | At most 300 requests a minute without a session come from one IP address, and at most 300 a minute come from one session. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
-| LIM-4.6 | The service sends at most 150 emails in any 24 hours in total, below the email service's sending quota. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
-| LIM-4.7 | IPv6 addresses count by their /64 block. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
-| LIM-4.8 | A request over a limit gets 429 [Too Many Requests], and the app says when to try again. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
+| LIM-4.5 | At most 300 requests a minute without a session come from one IP address, and at most 300 a minute come from one session. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
+| LIM-4.6 | The service sends at most 150 emails in any 24 hours in total, below the email service's sending quota. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
+| LIM-4.7 | IPv6 addresses count by their /64 block. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
+| LIM-4.8 | A request over a limit gets 429 [Too Many Requests], and the app says when to try again. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
 | LIM-4.9 | When a per-email limit or the email cap is reached, registration, reset and resend answer as usual and send no email. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) · registration and resend; password reset in [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
-| LIM-4.10 | A limit holds across all of the service's running instances, not per instance. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
-| LIM-4.11 | When the store that counts the limits is down, login, registration, guest creation and resend answer 503 [Service Unavailable], and all other requests work without the general limit. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
+| LIM-4.10 | A limit holds across all of the service's running instances, not per instance. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
+| LIM-4.11 | When the store that counts the limits is down, login, registration, guest creation and resend answer 503 [Service Unavailable], and all other requests work without the general limit. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |

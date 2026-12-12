@@ -576,26 +576,26 @@ Task 3:
 Task 4:
 
 9. ✅ **Checked later the same day,** after the owner's login: `aws iam simulate-custom-policy` on the two rendered policies answered all 17 cases as expected, the step's six among them, and also: a second zone, another name, a replica, no TLS, no token and reading the Better Auth secret are denied; reading the Redis token is allowed. The simulation uses the keys its caller gives, so what AWS itself sends is proved only at `demo-up` (item 14). Before that: `aws iam simulate-custom-policy` did not run, because `claude-readonly` had no valid login. Done instead: the two rendered policies (3,152 and 2,846 characters; the role has 7 managed policies) went through a small local evaluator, 47 cases with the expected answer, all of the step's cases among them. It tests the policies' logic, not AWS's behaviour.
-10. ⏳ **Unproved until the first `demo-up`:** which resource types and keys AWS really checks on `CreateReplicationGroup`, and whether ElastiCache creates its network interfaces through the service-linked role alone. The names were checked in AWS's machine-readable service reference and the provider's source (6.75.0); the documentation pages were blocked by the network policy. A wrong guess shows as a refused `demo-up`.
+10. ⏳ (owner steps 1 and 2 of the PR check it at `demo-up`) **Unproved until the first `demo-up`:** which resource types and keys AWS really checks on `CreateReplicationGroup`, and whether ElastiCache creates its network interfaces through the service-linked role alone. The names were checked in AWS's machine-readable service reference and the provider's source (6.75.0); the documentation pages were blocked by the network policy. A wrong guess shows as a refused `demo-up`.
 11. ✅ 🟠 **Problem:** the role can still have more than one database. Expected: only one can exist (2.7, point 1). `ModifyDBInstance` can rename an instance, AWS's reference lists no condition key for the new name, and after a rename `szop-demo` can be created again. Why it matters: a taken deploy role could repeat it, though each instance stays within the class, storage and zone limits at creation. Fixed: the role lost the action (4.4, question 1).
-12. ⏳ ⚪ **Problem:** the role can modify Redis to run without its password or TLS; the conditions cover the create only. Expected: 2.7 asks for a Deny on size, not on this, so no rule is broken. Why it matters: the security group would be the only guard left. Task 4's review: the provider's source suggests the password cannot be dropped without user groups, which the role may not touch, so TLS is the part left open. Not added, as a Deny is outside what the owner approved; if one is wanted, only `elasticache:TransitEncryptionEnabled` `false` fits, since `AuthTokenEnabled` says that the request carries a token, and a Deny on it would refuse ordinary modifies.
+12. ⏳ ⚪ (filed as [OP-169](https://github.com/luiki-dev/szop/issues/517)) **Problem:** the role can modify Redis to run without its password or TLS; the conditions cover the create only. Expected: 2.7 asks for a Deny on size, not on this, so no rule is broken. Why it matters: the security group would be the only guard left. Task 4's review: the provider's source suggests the password cannot be dropped without user groups, which the role may not touch, so TLS is the part left open. Not added, as a Deny is outside what the owner approved; if one is wanted, only `elasticache:TransitEncryptionEnabled` `false` fits, since `AuthTokenEnabled` says that the request carries a token, and a Deny on it would refuse ordinary modifies.
 13. ✅ ⚪ **Problem:** if RDS has grown the volume past 20 GB and AWS fills `rds:StorageSize` from the existing instance, every modify of that instance is refused. Creating and destroying are not affected. Fixed the same way.
 14. ✅ 🟠 **Problem** (Task 4's review): the Deny statements on the database's class, storage and zones may not stop a modify. Expected: a modify cannot exceed the bounds (2.7, point 1). AWS's reference describes the three keys as properties of the instance, so on a modify AWS may fill them from the existing one, and a larger class would pass. Why it matters: a taken deploy role could then enlarge the database. The simulation cannot settle it, since its caller supplies the keys. Fixed the same way.
 
 Task 6:
 
-15. ⏳ ⚪ **Problem:** a refund that arrives after its window ended, when a new window has already counted a try, takes one from the new window. Expected: a refund gives back its own try (2.4). What happens: that window allows one try more for each such late refund. Why it matters little: it needs a request that spans the window's end. Why left: 2.3's interface passes no window to `refund`.
+15. ⏳ ⚪ (filed as [OP-168](https://github.com/luiki-dev/szop/issues/516)) **Problem:** a refund that arrives after its window ended, when a new window has already counted a try, takes one from the new window. Expected: a refund gives back its own try (2.4). What happens: that window allows one try more for each such late refund. Why it matters little: it needs a request that spans the window's end. Why left: 2.3's interface passes no window to `refund`.
 16. ✅ ⚪ **Problem:** `apps/api/src/auth/sign-up.test.ts`, line 64, still picks a random last byte for the address. Expected: addresses from a counter (2.8, point 3). Why it matters: once registrations are limited to 5 per address, a chance repeat can fail a test now and then. **To do:** use `nextIp()` there in Task 9, which edits that file; it was not in Task 6's files.
 
 Task 7:
 
-17. ⏳ ⚪ **Problem:** with a Redis that is connected but hung, every request waits 500 ms for the deadline before it goes through. Expected: LIM-4.11 asks for an answer within 1 s, which holds; a breaker that skips Redis for some seconds after a failure would remove the wait, but 2.4 does not ask for one.
+17. ⏳ ⚪ (filed as [OP-168](https://github.com/luiki-dev/szop/issues/516)) **Problem:** with a Redis that is connected but hung, every request waits 500 ms for the deadline before it goes through. Expected: LIM-4.11 asks for an answer within 1 s, which holds; a breaker that skips Redis for some seconds after a failure would remove the wait, but 2.4 does not ask for one.
 
 The reviews of Tasks 3, 5 and 6:
 
 18. ✅ 🟠 **Problem:** `redis.close()` never returned against a Redis that accepts a connection and never answers, so a shutdown ended with an error and a failed start lingered. Changed: `destroy()` in both places (75ac914).
 19. ✅ 🟠 **Problem:** `demo-down` could need the Redis token to destroy the demo, so a missing parameter could leave it running and costing. Changed: the destroy does not read it (88ce668).
-20. ⏳ ⚪ **Problem:** a session cookie in quotes, or with a space before `=`, is counted by the IP address, though Better Auth accepts it. Expected: counted by the session (2.3). Why it matters little: browsers do not send these forms, and no request goes uncounted; a client gains one extra allowance.
+20. ⏳ ⚪ (filed as [OP-168](https://github.com/luiki-dev/szop/issues/516)) **Problem:** a session cookie in quotes, or with a space before `=`, is counted by the IP address, though Better Auth accepts it. Expected: counted by the session (2.3). Why it matters little: browsers do not send these forms, and no request goes uncounted; a client gains one extra allowance.
 
 Task 9:
 
@@ -617,16 +617,18 @@ Task 16 (the mutation run, 2026-12-13):
     - **Equivalent:** `signedToken`'s length and `=` guards (80) and its length compare (86) cover each other, since any other signature fails the HMAC compare anyway; `emailSubject` with upper for lower case folds to the same key; `refundIf` giving `undefined` for `false` is falsy too; `status === 422` in `signUpAfter` cannot be reached, the 422 [Unprocessable Content] having been turned into a 200 [OK] before it.
     - **Texts with no behavior to test:** log messages and objects, the 404 [Not Found] text, the plugin's name, the schema issue's `code`.
     - **Defaults with no coverage:** `?? ""` for a URL with no path, and the `[]` defaults of the canonical address's split, reachable by no input.
-29. ⏳ ⚪ **Problem:** two web tests failed once each in a full parallel run and pass alone, three runs each (ITM-7.3's undo test earlier; this time `login-page.test.tsx`, "ACC-3.11: an unverified account shows Confirm your address first"). Expected: a test does not depend on the load. Left: not found; the suites stay green alone. The coordinator files it as a bug at the finish.
+29. ⏳ ⚪ **Problem:** two web tests failed once each in a full parallel run and pass alone, three runs each (ITM-7.3's undo test earlier; this time `login-page.test.tsx`, "ACC-3.11: an unverified account shows Confirm your address first"). Expected: a test does not depend on the load. Left: not found; the suites stay green alone. Filed as [#515](https://github.com/luiki-dev/szop/issues/515).
 
 The whole-branch review (Opus 5.5, level `critical`, 2026-12-13; 0 Critical, 2 Important, 4 Minor):
 
-30. ✅ 🟠 **Problem:** `ci-cd.md` told the owner that a taken version tag means the image is released. The deploy role can still push any tag (OP-125), so a planted image would be accepted. Expected: a release never carries an image its own run did not build (1.5, criterion 3). Changed: the runbook says to compare the digest with the run's `build` artifact, and to treat a mismatch as an incident. The option of a separate repository stays rejected (1.3, row 5); OP-125 holds it.
+30. ✅ 🟠 **Problem:** `ci-cd.md` told the owner that a taken version tag means the image is released. The deploy role can still push any tag (OP-125), so a planted image would be accepted. Expected: a release never carries an image its own run did not build (1.5, criterion 3). Changed: the runbook says to compare the digest with the run's `build` artifact, and to treat a mismatch as an incident. The option of a separate repository stays rejected (1.3, row 5), so the gap is an accepted residual risk.
 31. ✅ 🟠 **Problem:** the threat model said the per-email limit narrows the cancelling of a pending registration; a registration over the limit still replaces the account, only without an email. Expected: the document says what the guard does. Changed: it says the limit only caps the emails and names the resend path to the stranger's registration.
 32. ✅ ⚪ **Problem:** `phase-walkthrough.md` still showed the removed reuse path of `publish`. Changed to the version tag only.
 33. ✖️ ⚪ A password in a raw Redis error beyond the connection's listener: dropped; node-redis's authentication errors do not quote the password, and the listener's redaction covers the connection errors, which are the ones that carry the sent arguments.
 34. ✖️ ⚪ No region condition on `ReadRedisAuthToken`: dropped; the statement names one ARN, which fixes the region (taste).
 35. ✖️ ⚪ A refund to 0 gives the next try a fresh window: dropped; it can extend a window, never add tries.
+
+36. ✖️ ⚪ The ledger's minors: the list screen picks the box or the line by comparing message strings, and an empty quota message is untested (Task 12); `QuotaExceeded` lives beside the quotas and `errors.ts` imports it, and which list the refusal names when several are over is not fixed (Task 10). Dropped: no rule is broken, and each is a matter of taste.
 
 ### 4.4 Questions waiting for the owner
 
@@ -639,3 +641,30 @@ The whole-branch review (Opus 5.5, level `critical`, 2026-12-13; 0 Critical, 2 I
 2026-12-13: Tasks 1 to 16 are done, except Task 5's CI plan (after the PR opens). On this head the API suite passes (728 tests) and the web suite had one load-only failure (4.3, item 29). The E2E suite has not run on this head. Next: `/finish-phase`.
 
 ### 4.6 Summary
+
+**Delivered.** Redis runs beside PostgreSQL in compose (with a TLS and password service for the production-like check) and on AWS as one ElastiCache node. A limiter of Szop's own counts guests, registrations, resends, logins, requests and emails across instances ([LIM-4](../requirements/LIM-limits.md#lim-4)); lists and items have quotas ([LIM-1](../requirements/LIM-limits.md#lim-1), [LIM-3](../requirements/LIM-limits.md#lim-3)); the screens say which limit was hit and when to try again; `/api/health` names Redis. The deploy role is bound to the demo's one database and one Redis node, the `publish` job pushes only its own build, and the pool is checked under the limits. Measured before and after: 80 guests an hour from one address across two instances before, 10 after (`check:scale`).
+
+**Checked on the final head:** `pnpm check` green, E2E 271 passed and 44 skipped, API 728 tests, web 784 tests (one load-only failure, filed as [#515](https://github.com/luiki-dev/szop/issues/515)), mutation run 93.5% on the second run with every survivor equivalent or a text (4.3, item 28).
+
+**Decided alone:** 4.1 holds 37 calls. The ones that change what the code is: `EVAL` instead of `EVALSHA` (item 11), the email's HMAC prefixed `email:` (deviation 11), a session cookie with a dot refused so a verification link's JWT is not a session (deviation 13), the import's items checked before the copy (item 36), and the lock order that fixed a deadlock between an import and a verification on one guest (4.3, item 23).
+
+**Deviations:** 14 (4.2), most of them types and test helpers. The ones of substance: IAM Deny statements use `Null` conditions where `…IfExists` would match a missing key (7), and the ElastiCache bound stands on the replication group only (8).
+
+**Significant changes:**
+
+1. `apps/api/src/limits/limiter.ts`: the Lua scripts, atomic check and count, a sliding window for the email cap.
+2. `apps/api/src/limits/subjects.ts` and `request-limit.ts`: who is counted (IP by /64, session by a verified signature, email by HMAC) and the hook that counts every API request.
+3. `apps/api/src/limits/quotas.ts`: insert first, then count under the workspace's row lock.
+4. `apps/api/src/redis/redis.ts`: the client, its 500 ms deadline and its health.
+5. `apps/api/src/auth/routes.ts` and `registration/routes.ts`: the limits, the refunds and the mute of emails over a per-email limit.
+6. `infra/base/ci_roles.tf`: the bound on the deploy role, `ModifyDBInstance` gone, and the Redis token as an ephemeral write-only value.
+7. `infra/demo/redis.tf`: the replication group, its subnet group and security group.
+8. `.github/workflows/release-please.yml`: `publish` pushes its own build and fails on a taken tag.
+9. `apps/web/src/lists/` and `registration/`: the red boxes, `refusalText`, and the add bar that starts anew on each list.
+10. `docs/decisions/0088-redis-and-limits.md`: the decisions and the reasons.
+
+**Findings:** all in 4.3: the spec's review (items 1 to 7), those of the tasks, and the whole-branch review (items 30 to 35: two Important, both documentation, fixed). Filed: [OP-168](https://github.com/luiki-dev/szop/issues/516) (limiter edges), [OP-169](https://github.com/luiki-dev/szop/issues/517) (Redis modify without TLS), [#515](https://github.com/luiki-dev/szop/issues/515) (flaky web tests). Item 10 (which keys AWS checks) is proved at `demo-up`.
+
+**Hand checks (1.6):** local, about 10 minutes (wrong password 11 times, the quotas through `LIMITS`, `docker compose stop redis`); AWS, about an hour (apply `infra/base` from the branch, `demo-up`, register, `demo-down`, apply from `main` after the merge). `/demo-check` runs them with the owner. After the PR opens, its CI plan must show one node, both encryptions and no token (Task 5, box 3).
+
+**Weekly limit:** 🟢 on track as part 1 says (9% used on 2026-12-12, this work expected to take 30 to 40%); the usage log covers none of the three main sessions, so there is no measured `seven_day_pct`.

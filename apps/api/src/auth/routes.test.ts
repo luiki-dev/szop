@@ -272,6 +272,43 @@ describe("/api/auth", () => {
       expect((await guest(nextIp())).statusCode).toBe(200);
     });
 
+    it("LIM-4.10: two instances count together", async () => {
+      // The same Redis prefix is what makes them one service.
+      const config = testConfig();
+      start({ redis: config.redis });
+      const second = buildApp({
+        config,
+        db: database.db,
+        catalog: testCatalog,
+        redis: testRedis(),
+      });
+      try {
+        const ip = nextIp();
+        for (const instance of [app, second, app, second, app]) {
+          for (let i = 0; i < 2; i++) {
+            const response = await instance.inject({
+              method: "POST",
+              url: "/api/auth/sign-in/anonymous",
+              headers: { ...sameOrigin, "x-forwarded-for": ip },
+              payload: {},
+            });
+            expect(response.statusCode).toBe(200);
+          }
+        }
+
+        expect((await guest(ip)).statusCode).toBe(429);
+        const other = await second.inject({
+          method: "POST",
+          url: "/api/auth/sign-in/anonymous",
+          headers: { ...sameOrigin, "x-forwarded-for": ip },
+          payload: {},
+        });
+        expect(other.statusCode).toBe(429);
+      } finally {
+        await second.close();
+      }
+    });
+
     it("LIM-4.7: two addresses of one /64 share the count", async () => {
       start();
       const n = nextIp().split(".").slice(2).join("");
