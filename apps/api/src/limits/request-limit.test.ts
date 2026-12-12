@@ -177,6 +177,7 @@ describe("LIM-4.5: the general request limit", () => {
     "/%61pi/lists",
     "/api/lists/",
     "/api/nope",
+    "/%61pi/nope",
     "/api",
   ])("counts %s as an API request", async (url) => {
     start({ max: 1 });

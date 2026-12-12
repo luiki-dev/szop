@@ -23,6 +23,9 @@ describe("ipSubject", () => {
     // The last group before the /64 sits after the "::".
     ["2001::2:3:4:5:6", "2001:0:0:2::/64"],
     ["::1", "0:0:0:0::/64"],
+    // Not IPv4-mapped: only "::ffff:" and two groups more are.
+    ["2001::2:3:4", "2001:0:0:0::/64"],
+    ["::ffff:1:2:3:4", "0:0:0:ffff::/64"],
     ["fe80::1%eth0", "fe80:0:0:0::/64"],
     // A trusted proxy may pass on an entry that is no address.
     ["unknown", "unknown"],

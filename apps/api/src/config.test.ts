@@ -348,6 +348,12 @@ describe("LIMITS", () => {
   ])("stops the start on %j", (LIMITS) => {
     expect(errorFor({ ...valid, LIMITS })).toMatch(/LIMITS: (?!missing)/);
   });
+
+  it("says that a value is not JSON", () => {
+    expect(errorFor({ ...valid, LIMITS: "lists=2" })).toContain(
+      "LIMITS: must be JSON",
+    );
+  });
 });
 
 describe("email settings", () => {

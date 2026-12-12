@@ -117,7 +117,40 @@ describe("sign-up limits", () => {
     expect(codes).toEqual([200, 200, 200, 200, 200, 429]);
   });
 
+  it("a body that is null or whose email is no text answers 400", async () => {
+    start();
+    for (const body of ["null", '{"email":42}']) {
+      for (const path of ["sign-up", "sign-in"]) {
+        const response = await app.inject({
+          method: "POST",
+          url: `/api/auth/${path}/email`,
+          headers: {
+            ...sameOrigin,
+            "x-forwarded-for": nextIp(),
+            "content-type": "application/json",
+          },
+          payload: body,
+        });
+        expect(response.statusCode, `${path} ${body}`).toBe(400);
+      }
+    }
+  });
+
   describe("LIM-4.2 and LIM-4.9 per email, from new addresses", () => {
+    it("refused passwords use nothing up: the registration after three still sends its email", async () => {
+      start();
+      const first = person();
+      for (let i = 0; i < 3; i++) {
+        const weak = await signUp({ ...first, password: "short" });
+        expect(weak.statusCode).toBe(400);
+      }
+
+      expect((await signUp(first)).statusCode).toBe(200);
+      await vi.waitFor(() => {
+        expect(to(first.email)).toBe(1);
+      });
+    });
+
     it("a pending address: the 4th answers as the 3rd and sends nothing; its password replaces the pending one", async () => {
       start();
       const first = person();
