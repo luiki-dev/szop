@@ -264,7 +264,8 @@ The [mockup](2026-12-12-PH-39-redis-and-limits/mockups/limit-messages.html) rule
    3. The token is read with `ephemeral "aws_ssm_parameter"`, so it reaches neither the plan nor the state, `count = var.plan_only ? 0 : 1`. `plan_only` (default `false`) is `true` in CI's plan, whose role may not read parameters.
 3. **`demo-down`:** the leftovers check learns the ElastiCache ARN types the demo creates (the replication group, its cluster, the subnet group), which it would report as "type not checked".
 4. **`release-please.yml`, `publish`:** the version tag exists → the job fails with a message. Otherwise it downloads this run's build and pushes it under the version tag only: the push loop over both tags goes, and so do the reuse in "Look for the commit's image" and the step "Tag the commit's image"; the summary names the version only. Tags are immutable, so nothing can replace it afterwards.
-5. **`compose.yaml`:** `redis:7.2-alpine`, the closest official image to ElastiCache's 7.1, pinned like the others, on `127.0.0.1:6379` and both networks, with a healthcheck, in `depends_on` of every app service. `app-a` and `app-b` share the prefix `szop-scale:`.
+5. **`compose.yaml`:** `redis:7.2-alpine`, the closest official image to ElastiCache's 7.1, pinned like the others, on `127.0.0.1:6379` and the default network, with a healthcheck, in `depends_on` of every app service outside prodlike. `app-a` and `app-b` share the prefix `szop-scale:`.
+6. **`redis-tls` in the prodlike profile**, like `postgres-tls`, so the first connection with TLS and a password is not the one at `demo-up`: the same image, TLS only (the plain port off), a password, the prodlike network only, no published port, a certificate for `redis-tls` from the script's throwaway authority. `app-prodlike` waits for it and gets `REDIS_HOST=redis-tls`, `REDIS_TLS=verify-full`, `REDIS_PASSWORD` and `NODE_EXTRA_CA_CERTS=/certs/ca.pem`, so the app needs no setting of its own for the authority. `scripts/check-prodlike.sh` makes the certificate, names the service in `services` and checks what 2.8, point 6 says. It does not cover IAM, the security groups, the Parameter Store or ElastiCache 7.1 against 7.2: `demo-up` does.
 
 ### 2.8 Tests
 
@@ -273,6 +274,7 @@ The [mockup](2026-12-12-PH-39-redis-and-limits/mockups/limit-messages.html) rule
 3. **Helpers** hand out IP addresses from a counter instead of a random last byte.
 4. **E2E** sets `LIMITS` explicitly in `start-server.ts` (OP-046) and a prefix unique to the run.
 5. **`check:scale`** proves [LIM-4.10](../requirements/LIM-limits.md#lim-4) on two instances.
+6. **`check:prodlike`** proves that `/api/health` reports Redis up over TLS with the password, and that `redis-tls` refuses a connection without TLS and one without the password.
 
 ### 2.9 Living docs
 
@@ -280,7 +282,7 @@ The [mockup](2026-12-12-PH-39-redis-and-limits/mockups/limit-messages.html) rule
 
 ## 3. Plan and progress
 
-⏳ Waiting for the owner's approval of part 1.
+✅ Part 1 approved by the owner on 2026-12-12, together with the `redis-tls` service in the prodlike profile (2.7, point 5).
 
 ### 3.1 Review Focus
 
@@ -329,6 +331,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
   - [ ] `redis.test.ts`: a `PING` answers; on a closed port a command rejects at once instead of queueing; on a server that never answers it rejects within 1 s; a connection idle for 6 s still answers. Fails, then code, then passes.
   - [ ] `health/routes.test.ts`: both up → 200 with `redis: {status: "up"}`; Redis down → 503 with the database still `up` and its schema version; Redis hung → 503 within 1 s; `/api/live` → 200 in each case. Fails, then code, then passes.
   - [ ] A test that the app starts with Redis down and reports it up once it comes; `server.ts` closes the client at shutdown.
+  - [ ] `redis-tls` as in 2.7, point 6, and its checks in `scripts/check-prodlike.sh` (2.8, point 6). Prove that the refusal checks can fail: run them once against a Redis that accepts both.
   - [ ] `pnpm check:scale` and `pnpm check:prodlike` pass.
 - **Method and model:** subagent, Sonnet 5.5.
 
@@ -476,6 +479,8 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 ## 4. Log
 
 ### 4.1 Decided alone
+
+1. **The prodlike Redis gets its own service with TLS and a password** (2.7, point 6). Proposed by Claude after the spec's review, accepted by the owner with part 1; not a deviation, kept here because the review did not see it.
 
 ### 4.2 Deviations
 
