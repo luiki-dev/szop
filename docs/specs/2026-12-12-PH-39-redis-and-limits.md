@@ -463,8 +463,8 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Interfaces:** consumes the numbers of Tasks 2 and 13.
 - **Steps:**
   - [x] "Redis: when yes, when no" in `stack-overview.md`: what it is, where it plugs into Szop, the scripts, what happens when it is down, its main settings (persistence, eviction, TLS and AUTH), the alternatives PostgreSQL and process memory with when each is enough, and the before and after numbers.
-  - [ ] The threat model: Redis as the second data store, the limits at each entry point, the accepted risks of 1.7.
-  - [ ] The rest of 2.9; `grep -rn "rate-limit\|customStorage\|30 an hour\|3 in 60" docs --include=*.md` leaves only ADRs, specs and archives.
+  - [x] The threat model: Redis as the second data store, the limits at each entry point, the accepted risks of 1.7.
+  - [x] The rest of 2.9; `grep -rn "rate-limit\|customStorage\|30 an hour\|3 in 60" docs --include=*.md` leaves only ADRs, specs and archives.
 - **Method and model:** native; it needs the whole picture.
 
 ### Task 16: The mutation run

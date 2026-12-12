@@ -76,11 +76,13 @@ flowchart LR
         polLb["Managed policy<br/><b>szop-ci-deploy-demo-load-balancer</b><br/><i>base</i>"]
         polDns["Managed policy<br/><b>szop-ci-deploy-demo-dns</b><br/><i>base</i>"]
         polDb["Managed policy<br/><b>szop-ci-deploy-demo-database</b><br/><i>base</i>"]
+        polRedis["Managed policy<br/><b>szop-ci-deploy-demo-redis</b><br/><i>base</i>"]
         polService["Managed policy<br/><b>szop-ci-deploy-demo-service</b><br/><i>base</i>"]
         polImage["Managed policy<br/><b>szop-ci-deploy-image</b><br/><i>base</i>"]
         ciRelease["Role<br/><b>szop-ci-release</b><br/>inline image<br/><i>base</i>"]
         execRole["Role<br/><b>szop-app-task-execution</b><br/>inline task-execution<br/><i>base</i>"]
         taskRole["Role<br/><b>szop-app-task</b><br/>inline app-task: ECS Exec,<br/>SendEmail as noreply@szop.dzwoniec.com<br/><i>base</i>"]
+        cacheRole["Service-linked role<br/><b>AWSServiceRoleForElastiCache</b><br/><i>base</i>"]
     end
 
     subgraph route53["Route 53"]
@@ -111,6 +113,7 @@ flowchart LR
     subgraph ssm["SSM Parameter Store"]
         authSecret["SecureString<br/><b>/szop/better-auth-secret</b><br/><i>base</i>"]
         dbPass["SecureString<br/><b>/szop/db-app-password</b><br/><i>base</i>"]
+        redisToken["SecureString<br/><b>/szop/redis-auth-token</b><br/><i>base</i>"]
     end
 
     ciPlan -->|trusts| oidc
@@ -120,9 +123,11 @@ flowchart LR
     polLb -->|attached to| ciDeploy
     polDns -->|attached to| ciDeploy
     polDb -->|attached to| ciDeploy
+    polRedis -->|attached to| ciDeploy
     polService -->|attached to| ciDeploy
     polImage -->|attached to| ciDeploy
     polDns -->|grants records in| zone
+    polRedis -->|grants reading| redisToken
     polService -->|grants passing| execRole
     polService -->|grants passing| taskRole
     polImage -->|grants pushing to| repo
@@ -131,6 +136,7 @@ flowchart LR
     execRole -->|can write to| logGroup
     execRole -->|can read| dbPass
     execRole -->|can read| authSecret
+    execRole -->|can read| redisToken
     taskRole -->|can send as| identity
     caa -->|in| zone
     caaApp -->|in| zone
@@ -144,8 +150,8 @@ flowchart LR
     dkim -->|tokens from| identity
 
     classDef base fill:#bfdbfe,stroke:#1d4ed8,color:#1f2937
-    class oidc,ciPlan,ciDeploy,ciRelease,polNetwork,polLb,polDns,polDb,polService,polImage,execRole,taskRole base
-    class zone,caa,caaApp,pagesA,pagesWww,pagesChallenge,mx,spf,dmarc,dkim,identity,repo,logGroup,authSecret,dbPass base
+    class oidc,ciPlan,ciDeploy,ciRelease,polNetwork,polLb,polDns,polDb,polRedis,polService,polImage,execRole,taskRole,cacheRole base
+    class zone,caa,caaApp,pagesA,pagesWww,pagesChallenge,mx,spf,dmarc,dkim,identity,repo,logGroup,authSecret,dbPass,redisToken base
 ```
 
 The managed policies attached to `szop-ci-deploy` reach demo's resources by their tags and ARN patterns, not by reference, so the diagram draws no arrows from them into demo. The overview shows that link. The same goes for the task execution role's grant on the master password secret RDS creates in demo. The task role's `SendEmail` statement names the `dzwoniec.com` identity by reference (the arrow) and every other identity of the account by an ARN pattern, which SES's sandbox needs for the verified recipients ([ADR 0078](../decisions/0078-sending-email-phase-details.md), settled while building).
@@ -159,11 +165,13 @@ The managed policies attached to `szop-ci-deploy` reach demo's resources by thei
 | Managed policy `szop-ci-deploy-demo-load-balancer` | `aws_iam_policy.ci_deploy_demo_load_balancer`, `aws_iam_role_policy_attachment.ci_deploy_demo_load_balancer` (the arrow) |
 | Managed policy `szop-ci-deploy-demo-dns` | `aws_iam_policy.ci_deploy_demo_dns`, `aws_iam_role_policy_attachment.ci_deploy_demo_dns` (the arrow) |
 | Managed policy `szop-ci-deploy-demo-database` | `aws_iam_policy.ci_deploy_demo_database`, `aws_iam_role_policy_attachment.ci_deploy_demo_database` (the arrow) |
+| Managed policy `szop-ci-deploy-demo-redis` | `aws_iam_policy.ci_deploy_demo_redis`, `aws_iam_role_policy_attachment.ci_deploy_demo_redis` (the arrow) |
 | Managed policy `szop-ci-deploy-demo-service` | `aws_iam_policy.ci_deploy_demo_service`, `aws_iam_role_policy_attachment.ci_deploy_demo_service` (the arrow) |
 | Managed policy `szop-ci-deploy-image` | `aws_iam_policy.ci_deploy_image`, `aws_iam_role_policy_attachment.ci_deploy_image` (the arrow) |
 | Role `szop-ci-release` | `aws_iam_role.ci_release`, `aws_iam_role_policy.ci_release_image` |
 | Role `szop-app-task-execution` | `aws_iam_role.app_task_execution`, `aws_iam_role_policy.app_task_execution` |
 | Role `szop-app-task` | `aws_iam_role.app_task`, `aws_iam_role_policy.app_task` |
+| Service-linked role of ElastiCache | `aws_iam_service_linked_role.elasticache` |
 | Hosted zone `dzwoniec.com` | `aws_route53_zone.main` |
 | CAA record (`dzwoniec.com`) | `aws_route53_record.caa` |
 | CAA record (`szop.dzwoniec.com`) | `aws_route53_record.caa_app` |
@@ -179,6 +187,7 @@ The managed policies attached to `szop-ci-deploy` reach demo's resources by thei
 | Log group `/szop/app` | `aws_cloudwatch_log_group.app` |
 | SecureString `/szop/better-auth-secret` | `aws_ssm_parameter.better_auth_secret` |
 | SecureString `/szop/db-app-password` | `aws_ssm_parameter.db_app_password` |
+| SecureString `/szop/redis-auth-token` | `aws_ssm_parameter.redis_auth_token` |
 
 ## Demo
 
@@ -186,7 +195,7 @@ The demo environment, in two diagrams: one diagram would hold 32 boxes and over 
 
 ### Network and traffic
 
-The VPC, its subnets and route, the security groups and the traffic they let through, and where the load balancer, the app's service and the database sit. The load balancer, the service, the target group and the database appear again in the [next diagram](#load-balancer-app-and-database).
+The VPC, its subnets and route, the security groups and the traffic they let through, and where the load balancer, the app's service, the database and Redis sit. The load balancer, the service, the target group, the database and Redis appear again in the [next diagram](#load-balancer-app-and-database).
 
 ```mermaid
 flowchart LR
@@ -201,6 +210,7 @@ flowchart LR
         sgAlb["Security group<br/><b>szop-demo-alb</b><br/><i>demo</i>"]
         sgTask["Security group<br/><b>szop-demo-task</b><br/><i>demo</i>"]
         sgDb["Security group<br/><b>szop-demo-db</b><br/><i>demo</i>"]
+        sgRedis["Security group<br/><b>szop-demo-redis</b><br/><i>demo</i>"]
     end
 
     subgraph elb["Elastic Load Balancing"]
@@ -217,9 +227,15 @@ flowchart LR
         dbSubnetGroup["DB subnet group<br/><b>szop-demo</b><br/><i>demo</i>"]
     end
 
+    subgraph elasticache["ElastiCache"]
+        redis["Redis 7.1 replication group<br/><b>szop-demo</b><br/><i>demo</i>"]
+        redisSubnetGroup["Cache subnet group<br/><b>szop-demo</b><br/><i>demo</i>"]
+    end
+
     internet ==>|"TCP 443, 80"| sgAlb
     sgAlb ==>|TCP 3000| sgTask
     sgTask ==>|TCP 5432| sgDb
+    sgTask ==>|TCP 6379| sgRedis
     sgTask ==>|TCP 443| internet
 
     igw -->|in| vpc
@@ -231,6 +247,7 @@ flowchart LR
     sgAlb -->|in| vpc
     sgTask -->|in| vpc
     sgDb -->|in| vpc
+    sgRedis -->|in| vpc
     targetGroup -->|in| vpc
 
     alb -->|in| publicSubnets
@@ -241,17 +258,20 @@ flowchart LR
     database -->|in| dbSubnetGroup
     database -->|uses| sgDb
     dbSubnetGroup -->|in| privateSubnets
+    redis -->|in| redisSubnetGroup
+    redis -->|uses| sgRedis
+    redisSubnetGroup -->|in| privateSubnets
 
     classDef demo fill:#bbf7d0,stroke:#15803d,color:#1f2937
     classDef external fill:#f3f4f6,stroke:#6b7280,color:#1f2937,stroke-dasharray:5 3
-    class vpc,igw,routeTable,publicSubnets,privateSubnets,sgAlb,sgTask,sgDb demo
-    class alb,targetGroup,service,database,dbSubnetGroup demo
+    class vpc,igw,routeTable,publicSubnets,privateSubnets,sgAlb,sgTask,sgDb,sgRedis demo
+    class alb,targetGroup,service,database,dbSubnetGroup,redis,redisSubnetGroup demo
     class internet external
 ```
 
 ### Load balancer, app and database
 
-How a request reaches the app, and what the app's task definitions use: the certificate and DNS records, the ECS service and its task definitions, the database, and the base resources demo finds by name.
+How a request reaches the app, and what the app's task definitions use: the certificate and DNS records, the ECS service and its task definitions, the database, Redis, and the base resources demo finds by name.
 
 ```mermaid
 flowchart LR
@@ -283,6 +303,10 @@ flowchart LR
         database["PostgreSQL 18 instance<br/><b>szop-demo</b><br/>db.t4g.micro<br/><i>demo</i>"]
     end
 
+    subgraph elasticache["ElastiCache"]
+        redis["Redis 7.1 replication group<br/><b>szop-demo</b><br/>one cache.t4g.micro node<br/><i>demo</i>"]
+    end
+
     subgraph secretsManager["Secrets Manager"]
         masterSecret["Master password secret<br/><b>rds!db-…</b><br/>created by RDS"]
     end
@@ -302,6 +326,7 @@ flowchart LR
     subgraph ssm["SSM Parameter Store"]
         authSecret["SecureString<br/><b>/szop/better-auth-secret</b><br/><i>base</i>"]
         dbPass["SecureString<br/><b>/szop/db-app-password</b><br/><i>base</i>"]
+        redisToken["SecureString<br/><b>/szop/redis-auth-token</b><br/><i>base</i>"]
     end
 
     appRecord -.->|in| zone
@@ -320,6 +345,7 @@ flowchart LR
     service -->|after| httpsListener
 
     appTask -->|connects to| database
+    appTask -->|connects to| redis
     setupTask -->|connects to| database
     setupTask -->|admin password from| masterSecret
     database -->|manages| masterSecret
@@ -331,14 +357,16 @@ flowchart LR
     setupTask -.->|logs to| logGroup
     appTask -.->|password from| dbPass
     appTask -.->|secret from| authSecret
+    appTask -.->|password from| redisToken
+    redis -.->|password from| redisToken
     setupTask -.->|password from| dbPass
 
     classDef demo fill:#bbf7d0,stroke:#15803d,color:#1f2937
     classDef baseLookup fill:#bfdbfe,stroke:#1d4ed8,color:#1f2937,stroke-dasharray:5 3
     classDef external fill:#f3f4f6,stroke:#6b7280,color:#1f2937,stroke-dasharray:5 3
     class appRecord,validationRecord,certificate,alb,httpListener,httpsListener,targetGroup demo
-    class cluster,service,appTask,setupTask,database demo
-    class zone,appRoles,repo,logGroup,authSecret,dbPass baseLookup
+    class cluster,service,appTask,setupTask,database,redis demo
+    class zone,appRoles,repo,logGroup,authSecret,dbPass,redisToken baseLookup
     class masterSecret external
 ```
 
@@ -352,8 +380,9 @@ Demo-up runs the db-setup task definition with `aws ecs run-task` before it scal
 | Public subnets ×2 | `aws_subnet.public_a`, `aws_subnet.public_b`, `aws_route_table_association.public_a`, `aws_route_table_association.public_b` (the "use" arrow) |
 | Private subnets ×2 | `aws_subnet.private_a`, `aws_subnet.private_b` |
 | Security group `szop-demo-alb` | `aws_security_group.alb`, `aws_vpc_security_group_ingress_rule.alb_https`, `aws_vpc_security_group_ingress_rule.alb_http`, `aws_vpc_security_group_egress_rule.alb_to_task` (the thick arrows) |
-| Security group `szop-demo-task` | `aws_security_group.task`, `aws_vpc_security_group_ingress_rule.task_from_alb`, `aws_vpc_security_group_egress_rule.task_https`, `aws_vpc_security_group_egress_rule.task_to_db` (the thick arrows) |
+| Security group `szop-demo-task` | `aws_security_group.task`, `aws_vpc_security_group_ingress_rule.task_from_alb`, `aws_vpc_security_group_egress_rule.task_https`, `aws_vpc_security_group_egress_rule.task_to_db`, `aws_vpc_security_group_egress_rule.task_to_redis` (the thick arrows) |
 | Security group `szop-demo-db` | `aws_security_group.db`, `aws_vpc_security_group_ingress_rule.db_from_task` (the thick arrow) |
+| Security group `szop-demo-redis` | `aws_security_group.redis`, `aws_vpc_security_group_ingress_rule.redis_from_task` (the thick arrow) |
 | Application Load Balancer | `aws_lb.main` |
 | Listener HTTP 80 | `aws_lb_listener.http` |
 | Listener HTTPS 443 | `aws_lb_listener.https` |
@@ -368,9 +397,12 @@ Demo-up runs the db-setup task definition with `aws ecs run-task` before it scal
 | Task definition `szop-demo-db-setup` | `aws_ecs_task_definition.db_setup` |
 | PostgreSQL instance `szop-demo` | `aws_db_instance.main` |
 | DB subnet group `szop-demo` | `aws_db_subnet_group.main` |
+| Redis `szop-demo` | `aws_elasticache_replication_group.main` |
+| Cache subnet group `szop-demo` | `aws_elasticache_subnet_group.main` |
 | Master password secret | not in Terraform: RDS creates it because `manage_master_user_password = true` |
 | Roles | base's `aws_iam_role.app_task_execution` and `aws_iam_role.app_task`, found by `data.aws_iam_role.task_execution` and `data.aws_iam_role.task` |
 | Repository `szop` | base's `aws_ecr_repository.app`, found by `data.aws_ecr_repository.app` |
 | Log group `/szop/app` | base's `aws_cloudwatch_log_group.app`, named in `locals.tf` |
 | SecureString `/szop/db-app-password` | base's `aws_ssm_parameter.db_app_password`, its ARN built in `locals.tf` |
 | SecureString `/szop/better-auth-secret` | base's `aws_ssm_parameter.better_auth_secret`, its ARN built in `locals.tf` |
+| SecureString `/szop/redis-auth-token` | base's `aws_ssm_parameter.redis_auth_token`, its ARN built in `locals.tf` for the task; its value read by `ephemeral.aws_ssm_parameter.redis_auth_token` for Redis |

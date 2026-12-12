@@ -27,8 +27,8 @@ These call Docker Compose with `compose.yaml` ([Docker Compose](tools/docker-com
 
 | Script | Purpose | Runs | When |
 |---|---|---|---|
-| `pnpm db:up` | Start the database | `docker compose up -d --wait`: starts PostgreSQL and waits until it is healthy | Before `pnpm dev`, `pnpm start` and the tests, whenever the database is not running |
-| `pnpm db:down` | Stop the database | `docker compose stop`: stops PostgreSQL and keeps its container and data | To free the machine's resources; `pnpm db:up` brings it back at once |
+| `pnpm db:up` | Start the local services | `docker compose up -d --wait`: starts PostgreSQL, Redis and Mailpit and waits until they are healthy | Before `pnpm dev`, `pnpm start` and the tests, whenever they are not running |
+| `pnpm db:down` | Stop the local services | `docker compose stop`: stops them and keeps their containers and the database's data | To free the machine's resources; `pnpm db:up` brings it back at once |
 | `pnpm db:reset` | Wipe the local database | `docker compose down --volumes && docker compose up -d --wait`: removes PostgreSQL's container and its volume, then starts it again on an empty one | When the API refuses to start because the database's migrations do not match the code's ([the migration check](tools/drizzle.md#the-migration-check)), or to start from empty. It also removes the test databases, which the next `pnpm test` recreates |
 | `pnpm image:up` | Start Szop in containers | `docker compose --profile app up --build`: builds the container image and runs it next to PostgreSQL, in the foreground, on `http://127.0.0.1:8080` | Trying the app as AWS will run it. Ctrl+C stops it; `pnpm image:up -d --wait` runs it in the background |
 | `pnpm image:down` | Stop and remove Szop's containers | `docker compose --profile app down`: removes the app's and PostgreSQL's containers (the data stays in its volume) | After `pnpm image:up`. Then `pnpm db:up` brings PostgreSQL back for `pnpm dev` and the tests |
