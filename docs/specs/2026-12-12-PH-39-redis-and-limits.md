@@ -52,7 +52,7 @@ The numbers in brackets are the decisions of the brainstorm, in `.sessions/brain
 | 1 | **When Redis is down**, the general 300 requests a minute stop being counted and the app works on; login, registration, guest creation and resend answer 503 [Service Unavailable] (7, 25). | Shopping must not depend on a counter; guessing passwords without a limit must not be possible. | Everything open; everything closed. |
 | 2 | **`/api/health` answers 503 [Service Unavailable] naming Redis** when it is down; `/api/live`, the load balancer's check, looks at the process only (8). | The load balancer must not replace healthy tasks over a Redis outage. | Redis absent from the health check. |
 | 3 | **ElastiCache, one `cache.t4g.micro` node**, encrypted, with a password (AUTH token) made in `infra/base` and kept in the Parameter Store (SSM) like the database password; the deploy role may read that one parameter (9). | The same pattern as the database; the demo gets the same password at each start. | The token made in `infra/demo`; IAM authentication. |
-| 4 | **The deploy role is bounded by conditions**: only the database class and size and the Redis node type the demo uses (10). | Today nothing stops it from creating an expensive database. | A budget action. |
+| 4 | **The deploy role is bounded by conditions**: only the demo's one database and one Redis node, by name, class and size (10). | Today nothing stops it from creating an expensive database. | A budget action. |
 | 5 | **The `publish` job trusts only its own build**: it never reuses an image found under the commit's tag, and fails when the version tag is taken (13). | A taken deploy role could otherwise plant an image that a release adopts. Accepted: re-running a finished release fails. | A separate repository for demo images. |
 | 6 | **`node-redis`** as the client (14). | Redis's own client, actively developed. | `ioredis`. |
 | 7 | **Email cap: 150 in any 24 hours** (16); **guests: 10 an hour per IP address** (15); **login: also 10 failed tries in 15 minutes per email address** (17). | 150 stays under the email service's 200; the per-address count stops guessing spread over many IP addresses. | A cap per calendar day, which lets twice as many through around midnight. |
@@ -68,7 +68,7 @@ Not decided in the brainstorm; Claude's proposals, approved with part 1 or chang
 1. **One limiter of our own instead of two libraries' limiters.** The conversation and [ADR 0036](../decisions/0036-scalability-and-isolation.md), decision 8, assumed `@fastify/rate-limit` for the API and Better Auth's limiter for login, both counting in Redis. Neither fits: Better Auth's can only allow or refuse, so it can neither answer 503 [Service Unavailable] nor count per email address; the other would still need our own store for `node-redis`. One small atomic script serves every limit, with one error shape. The only new runtime dependency is `redis`. The cost: about 100 lines that are ours to maintain.
 2. **`/api/live` and `/api/health` are not limited,** or the load balancer's and the watch script's checks would use up a shared counter.
 3. **What counts as a try.** Every login try counts for the IP address; only a wrong password counts for the email address. A registration refused for its content (a weak or leaked password) and a failed guest creation are not counted, so a user fixing their password does not lock themselves out.
-4. **Over the per-email limit, an earlier verification link keeps working.** Today a repeated registration replaces the pending account; over the limit the app answers as usual, sends nothing and leaves the pending account alone.
+4. **Over the per-email limit, a registration still counts, only without an email.** The app answers as usual and the newest registration replaces the pending one, as today ([ACC-2.9](../requirements/ACC-accounts-and-guest-mode.md#acc-2)); the link sent earlier stops working, and "send the link again" gives a working one. Keeping the older registration instead would let a stranger who registered the address first have it confirmed with their password.
 5. **The values live in the code, with one optional setting `LIMITS`** that overrides any of them without a code change. Every other setting stays required; 14 more required ones would be noise.
 6. **One text not on the mockup:** a new guest's first list while Redis is down says "Not saved. Try again in a few minutes."
 7. **Four criteria reworded and one added.** They were shown in the conversation and not answered one by one, so approving part 1 approves them:
@@ -91,7 +91,7 @@ Not decided in the brainstorm; Claude's proposals, approved with part 1 or chang
 ### 1.6 How the owner validates
 
 1. **Local, about 10 minutes** (`docker compose up -d`, `pnpm dev`):
-   1. Type a wrong password 11 times: the red box says in how many minutes to try again.
+   1. Add the new `REDIS_*` lines from `apps/api/.env.example` to your `apps/api/.env`, if the build did not (it is outside git). Type a wrong password 11 times: the red box says in how many minutes to try again.
    2. Start the API with `LIMITS='{"lists":2,"itemsPerList":3}'`, then try a third list and a fourth item: the red box is there and the text stays.
    3. `docker compose stop redis`: lists still work, login says it isn't working right now, `/api/health` names Redis. Start it again: login works without restarting the app.
 2. **AWS, about an hour, mostly waiting; about $0.02 an hour more than today's demo:**
@@ -114,9 +114,11 @@ Checked by hand: [LIM-3.1](../requirements/LIM-limits.md#lim-3), [LIM-4.8](../re
 6. **Weekly limit:** 🟢 on track (9% used on 2026-12-12); this work takes about 30 to 40%.
 7. **Risks:**
    1. The ElastiCache and IAM parts are proved only at `demo-up`. A missing permission means a fix and another apply of `infra/base` by the owner.
-   2. Ten wrong passwords lock anyone's login for 15 minutes, also when a stranger types them. Accepted, and written into the threat model.
-   3. The deploy role's bound has one gap: AWS offers no condition for the size a database may grow to by itself.
-   4. Growth: the limits touch many existing tests.
+   2. Ten wrong passwords lock anyone's login for 15 minutes, also when a stranger types them, and the stranger can repeat it. Accepted, and written into the threat model.
+   3. The email cap can be used up on purpose: one IP address can cause about 10 emails an hour, so several can reach 150 in a few hours, and then nobody can confirm an account until it frees up. The user is not told, because the criteria say the answer stays as usual. Without the cap the email service would refuse at 200 anyway. Accepted, and written into the threat model.
+   4. People behind one IP address share its 10 logins and 10 guests, as the criteria say.
+   5. The deploy role's bound has one gap: AWS offers no condition for the size a database may grow to by itself.
+   6. Growth: the limits touch many existing tests, and about 23 files build the app.
 8. **Lenses.** Does it need building: yes, the libraries cover only part (1.4, point 1). Cost: $0.018 an hour while the demo runs, nothing otherwise. Data migration: none, the schema does not change. Future debt: a fixed window lets up to twice the limit through around its edge, which is fine for these limits; the email cap uses a sliding window instead.
 
 ## 2. Design
@@ -191,7 +193,7 @@ Three Lua scripts, each atomic:
 
 | Where | Counter | Over the limit | Given back |
 |---|---|---|---|
-| Every `/api/*` request but `/api/live` and `/api/health`: an `onRequest` hook after the web baseline, before any session read | `requests`, by session or else by IP | 429 | never |
+| Every `/api/*` request but `/api/live` and `/api/health`: an `onRequest` hook in a `fastify-plugin` plugin registered after `jsonOnly`, before any session read (a bare `app.addHook` in `buildApp` would run before the web baseline, so a 429 would miss the security headers) | `requests`, by session or else by IP | 429 | never |
 | `POST /api/auth/sign-in/anonymous` | `guestsPerIp` | 429 | when the answer is not 200 [OK] |
 | `POST /api/auth/sign-in/email` | `loginsPerIp` | 429 | never |
 | | `loginFailuresPerEmail`, taken before the password check, so parallel tries cannot pass | 429, the same for known and unknown addresses | unless the answer is 401 [Unauthorized] |
@@ -199,14 +201,16 @@ Three Lua scripts, each atomic:
 | | `registrationsPerEmail` | answers as usual, **muted** | when the answer is 400 or 422 |
 | `POST /api/registration/resend` | `resendsPerIp` | 429 | never |
 | | `resendsPerEmail` | 204 [No Content] without calling Better Auth | never |
-| Every email | `emails` | not sent; a warning names the kind, never the address | never |
+| Every email | `emails` | not sent; the log names the kind, never the address | never |
 
 1. **429 [Too Many Requests]:** code `too_many_requests`, `Retry-After` in seconds, rounded up. Message: "Too many tries. Try again in 12 minutes." (rounded up, at least 1, "1 minute" in the singular); for `requests` "Too many changes at once. Try again in a minute."
 2. **Redis failing:** the `requests` hook lets the request through; the other counters answer 503 [Service Unavailable], code `service_unavailable`, message "This isn't working right now. Try again in a few minutes." A failed refund is logged and changes nothing.
 3. **When the second counter refuses**, the first one stays counted.
 4. **The email is read from the parsed body.** When it is not a string, the per-email counter is skipped and Better Auth answers its own 400 [Bad Request].
-5. **Muted sign-up:** `authRoutes` adds the `Request` it builds to a `WeakSet<Request>` shared with `createAuth`. When the request is in it, `signUpBefore` skips deleting the pending account, and `onExistingUserSignUp` and `sendVerificationEmail` send nothing. If Better Auth turns out to pass another `Request` object, use an `AsyncLocalStorage` in its place and log it as a deviation.
-6. **Better Auth's own limiter is off** (`rateLimit: { enabled: false }`), and the `Map` in `registration/routes.ts` goes. This closes OP-128: `request.ip` always exists.
+5. **Muted sign-up:** `apps/api/src/auth/muted.ts` exports `muted = new AsyncLocalStorage<true>()`. `authRoutes` runs the handler inside `muted.run(true, …)`, and `onExistingUserSignUp` and `sendVerificationEmail` send nothing when `muted.getStore()` is set. `signUpBefore` stays as it is. Not a mark on the `Request`: Better Auth hands these two callbacks a clone (`safeCloneRequest`), so an identity check would silently never match.
+6. **The email cap** is `cappedSender` around the `EmailSender`. Over the cap, and when Redis fails, `send` rejects with an error named `EmailCapReached` or Redis's own, and `sendInBackground` logs it with the kind, as it logs every failure; the answer does not change.
+7. **Any other request over the general limit**, such as opening a page, shows the screen's present load error. Redis's counters may be lost on a restart or a new demo; the email service's own quota is then the last guard.
+8. **Better Auth's own limiter is off** (`rateLimit: { enabled: false }`), and the `Map` in `registration/routes.ts` goes. This closes OP-128: `request.ip` always exists.
 
 ### 2.5 Quotas
 
@@ -214,16 +218,17 @@ Three Lua scripts, each atomic:
 
 ```ts
 export class QuotaExceeded extends Error {}  // its message is the user's text
+// message gets the count after the insert
 export async function checkListQuota(tx, workspaceId: string, max: number, message?: (count: number) => string): Promise<void>;
-export async function checkItemQuota(tx, listId: string, max: number): Promise<void>;
+export async function checkItemQuota(tx, list: { workspaceId: string; id: string }, max: number, message?: string): Promise<void>;
 ```
 
 1. **Insert first, then check, in one transaction:** lock the parent row with `.for("no key update")`, count, and throw when the count is over the maximum, which rolls everything back. Two inserts at once queue on the lock, and the second counts the first's row. Not `for("update")`: both inserts already hold a key-share lock on the parent through the foreign key, and a full lock would deadlock them.
 2. **Check only when a row was created:** a retry with an ID that exists answers as today, also at the limit.
-3. `POST /lists` checks in its present transaction; `POST /lists/:id/items` gains one. Restoring an item (undo) is the same request, so the same rule.
+3. `POST /lists` checks in its present transaction; `POST /lists/:listId/items` gains one, and a `null` from `insertItem` (the list is gone) skips the check and answers as today. Every item counts, the ones in the haul too. Restoring an item (undo) is the same request, so the same rule.
 4. `POST /import` checks after `insertCopies` and before `deleteUser`: the lists, then each imported list's items.
 5. `errorHandler` answers `QuotaExceeded` with 409 [Conflict] and the code `quota_exceeded`.
-6. **Messages:** "You've reached the limit of 200 lists. Delete some to make room."; "You've reached the limit of 500 items on this list. Delete some to make room."; import: "Nothing was imported. Your account has 199 lists and the limit is 200. Untick some lists here, or delete some from your account first." (the count before the import; "1 list" in the singular). The numbers come from `Limits`.
+6. **Messages:** "You've reached the limit of 200 lists. Delete some to make room."; "You've reached the limit of 500 items on this list. Delete some to make room."; import: "Nothing was imported. Your account has 199 lists and the limit is 200. Untick some lists here, or delete some from your account first." (the count after the insert less the lists imported; "1 list" in the singular). An imported list over the items quota, possible only when the limit was lowered: "Nothing was imported. “Groceries” has more than 500 items, the limit for a list. Untick it here." (the list's own name). The numbers come from `Limits`.
 
 ### 2.6 What the user sees
 
@@ -248,18 +253,18 @@ The [mockup](2026-12-12-PH-39-redis-and-limits/mockups/limit-messages.html) rule
 
 1. **`infra/base`:**
    1. `/szop/redis-auth-token`, made like the database password (`ephemeral "random_password"`, 64 characters, no specials, `value_wo`).
-   2. The execution role may read it (`ReadAppSecrets`); the deploy role gets `ssm:GetParameter` on that one parameter.
-   3. A new policy `szop-ci-deploy-demo-redis`: create, modify, delete, describe and tag the replication group, the subnet group and what they need, in the demo's region, with the project's tags. Creating requires `elasticache:CacheNodeType` = `cache.t4g.micro`, `TransitEncryptionEnabled` and `AuthTokenEnabled` true, `ReplicasPerNodeGroup` 0 and `NumNodeGroups` 1. A Deny covers modifying to another node type.
-   4. The database: creating requires `rds:DatabaseClass` = `db.t4g.micro` and `rds:StorageSize` ≤ 20; a Deny covers modifying beyond either. Pattern: `DenyUnmanagedMasterPassword`, with `…IfExists` where a modify may leave the key out.
+   2. The execution role may read it (added to `ReadAppSecrets`, or the task does not start); the deploy role gets `ssm:GetParameter` on that one parameter, the first value it may read, because ElastiCache, unlike the database, takes its password from Terraform.
+   3. A new policy `szop-ci-deploy-demo-redis`: create, modify, delete, describe and tag the replication group, the subnet group and what they need, in the demo's region, with the project's tags, the replication group by the demo's name in its ARN, so only one can exist. Creating requires `elasticache:CacheNodeType` = `cache.t4g.micro`, `TransitEncryptionEnabled` and `AuthTokenEnabled` true, `ReplicasPerNodeGroup` 0 and `NumNodeGroups` 1. A Deny covers modifying to another node type and changing the number of shards or replicas.
+   4. The database: `CreateInstance` names the demo's instance instead of `db:*`, and creating requires `rds:DatabaseClass` = `db.t4g.micro` `rds:MultiAz` false and `rds:StorageSize` ≤ 20; a Deny covers modifying beyond either. Pattern: `DenyUnmanagedMasterPassword`, with `…IfExists` where a modify may leave the key out.
    5. `aws_iam_service_linked_role` for `elasticache.amazonaws.com`. If the account has it already, the owner imports it; say so in the runbook.
    6. The plan role needs nothing new: `ReadOnlyAccess` covers ElastiCache, and its deny on parameter values stays.
 2. **`infra/demo`:**
    1. `redis.tf`: a security group `szop-demo-redis` (6379 from the tasks only), a subnet group on the database's private subnets, an `aws_elasticache_replication_group` (`engine = "redis"`, 7.1, one node, no failover, both encryptions on, no snapshots, `auth_token_wo`).
    2. The tasks' egress to 6379; `REDIS_*` in the app container, the password through `secrets`.
-   3. The token is read with `ephemeral "aws_ssm_parameter"`, `count = var.plan_only ? 0 : 1`. `plan_only` (default `false`) is `true` in CI's plan, whose role may not read parameters.
-3. **`demo-down`:** the leftovers check learns the ElastiCache ARN types the demo creates.
-4. **`release-please.yml`, `publish`:** the version tag exists → the job fails with a message. Otherwise it downloads this run's build and pushes it as the version only. The steps "Look for the commit's image" (the reuse) and "Tag the commit's image" go.
-5. **`compose.yaml`:** `redis:7.2-alpine`, pinned like the others, on `127.0.0.1:6379` and both networks, with a healthcheck, in `depends_on` of every app service. `app-a` and `app-b` share the prefix `szop-scale:`.
+   3. The token is read with `ephemeral "aws_ssm_parameter"`, so it reaches neither the plan nor the state, `count = var.plan_only ? 0 : 1`. `plan_only` (default `false`) is `true` in CI's plan, whose role may not read parameters.
+3. **`demo-down`:** the leftovers check learns the ElastiCache ARN types the demo creates (the replication group, its cluster, the subnet group), which it would report as "type not checked".
+4. **`release-please.yml`, `publish`:** the version tag exists → the job fails with a message. Otherwise it downloads this run's build and pushes it under the version tag only: the push loop over both tags goes, and so do the reuse in "Look for the commit's image" and the step "Tag the commit's image"; the summary names the version only. Tags are immutable, so nothing can replace it afterwards.
+5. **`compose.yaml`:** `redis:7.2-alpine`, the closest official image to ElastiCache's 7.1, pinned like the others, on `127.0.0.1:6379` and both networks, with a healthcheck, in `depends_on` of every app service. `app-a` and `app-b` share the prefix `szop-scale:`.
 
 ### 2.8 Tests
 
@@ -285,7 +290,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 2. Twenty parallel logins with a wrong password: exactly 10 reach the password check (Task 8).
 3. Two inserts at once, one below the quota: exactly one succeeds and neither deadlocks (Task 10).
 4. A forged, cut or doubled session cookie: counted by IP, never a 500 [Internal Server Error] (Task 6, Task 7).
-5. A fourth registration of a pending address: the link sent earlier still works (Task 9).
+5. A fourth registration of a pending address: its password is the one that counts, no earlier password can be confirmed, and a resend gives a working link (Task 9).
 
 ### 3.2 Rules for every task
 
@@ -316,7 +321,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 
 ### Task 3: Redis in compose, the configuration, the client and health
 
-- **Files:** Create `apps/api/src/redis/redis.ts`, `apps/api/src/redis/redis.test.ts`. Modify `compose.yaml`, `.env.example`, `apps/api/package.json`, `apps/api/src/{config,config.test,app,server}.ts`, `apps/api/src/health/routes.ts`, `apps/api/src/health/routes.test.ts`, `apps/api/src/test/{config,global-setup}.ts`, `packages/shared/src/health.ts`, `e2e/start-server.ts`, `scripts/check-{scale,prodlike,image}.sh` where they start services, every caller of `buildApp`, and the web's health fixtures.
+- **Files:** Create `apps/api/src/redis/redis.ts`, `apps/api/src/redis/redis.test.ts`. Modify `compose.yaml`, `apps/api/.env.example`, `apps/api/package.json`, `apps/api/src/{config,config.test,app,server}.ts`, `apps/api/src/health/routes.ts`, `apps/api/src/health/routes.test.ts`, `apps/api/src/test/{config,global-setup}.ts`, `packages/shared/src/health.ts`, `e2e/start-server.ts`, `scripts/check-{scale,prodlike,image}.sh` where they start services, every caller of `buildApp` (about 23 files; give them one test helper for the client, closed with the app), and the web's health fixtures. The local `apps/api/.env`, outside git, gets the new lines too, or `pnpm dev` and the E2E server do not start.
 - **Interfaces:** produces `RedisSettings { host; port; tls: "none" | "verify-full"; password?; keyPrefix }`, `type Redis`, `createRedis(settings, log): Redis`, `withDeadline<T>(call: Promise<T>, ms = 500): Promise<T>`, `AppDeps.redis: Redis`, and `Health` with `redis.status`.
 - **Steps:**
   - [ ] `config.test.ts`: the `REDIS_*` variables are read; `verify-full` without a password fails naming `REDIS_PASSWORD`; an error never prints the password. Fails, then code, then passes.
@@ -349,14 +354,14 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 
 ### Task 6: The limiter's core
 
-- **Files:** Create `apps/api/src/limits/{limits,limiter,subjects}.ts` and their `.test.ts`. Modify `apps/api/src/{config,config.test}.ts`, `.env.example`, `apps/api/src/test/{config,auth,registration}.ts`, `e2e/start-server.ts`.
+- **Files:** Create `apps/api/src/limits/{limits,limiter,subjects}.ts` and their `.test.ts`. Modify `apps/api/src/{config,config.test}.ts`, `apps/api/.env.example`, `apps/api/src/test/{config,auth,registration}.ts`, `e2e/start-server.ts`.
 - **Interfaces:** produces `Limits`, `RateLimiter`, `createRateLimiter`, `ipSubject`, `emailSubject` and `sessionSubject` as in 2.1 and 2.3; `testConfig` accepts `limits: Partial<Limits>`.
 - **Steps:**
   - [ ] `limits.test.ts`: the defaults equal 2.1; an override replaces one entry and leaves the rest; an unknown name, a `max` of 0 and broken JSON each stop the start naming `LIMITS`. Fails, code, passes.
   - [ ] `limiter.test.ts`, with short windows: `max` tries give 0 and the next gives a wait between 1 ms and the window; a refused try does not extend the wait; after the window 0 again; 50 parallel calls at `max` 10 → exactly 10 zeros; two limiters on two clients share the count; a refund makes room for one; a refund after the window leaves no key; every key has an expiry. Fails, code, passes.
   - [ ] `takeEmail`: `max` times true, then false; true again when the **first** email leaves the window, not when all do. Fails, code, passes.
   - [ ] `subjects.test.ts`: `::ffff:192.0.2.1` equals `192.0.2.1`; `2001:db8:1:2::1` equals `2001:db8:1:2:ffff::9` and differs from `2001:db8:1:3::1`; the compressed and full spellings are equal; `" A@X.pl"` equals `"a@x.pl"`; the result contains no address. `sessionSubject` accepts a cookie from a real sign-in under both names; a changed signature, no signature, an empty value and broken URL encoding give `null`. Fails, code, passes.
-  - [ ] Give the E2E server explicit `LIMITS`, every rate limit at 10,000, `lists` 200 and `itemsPerList` 50 (so Task 12's journey can fill a list), and fix the comment in `e2e/support/test.ts`.
+  - [ ] Give the E2E server explicit `LIMITS`, every rate limit at 10,000, `lists` 200 and `itemsPerList` 50 (so Task 12's journey can fill a list), and fix the comments in `e2e/support/test.ts` and `e2e/start-server.ts`.
 - **Method and model:** subagent, Opus 5.5: every other limit rests on it, and its races are hard to see in review.
 
 ### Task 7: The general limit
@@ -366,6 +371,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Steps:**
   - [ ] `waitText`: 1 ms → "1 minute", 60,000 → "1 minute", 60,001 → "2 minutes", 720,000 → "12 minutes". Fails, code, passes.
   - [ ] LIM-4.5 at `max` 3: the fourth request of a session → 429 with the code, the message and a `Retry-After` from 1 to 60; another session on the same IP passes; requests without a session share the IP's counter, and so do forged cookies. Fails, code, passes.
+  - [ ] A 429 carries the security headers, and a cross-site request is refused as today without being counted.
   - [ ] OP-126: a refused request makes no database query (a counting `db`). `/api/live` and `/api/health` are never refused. An unknown `/api/` path is counted; `/lists`, a page, is not.
   - [ ] LIM-4.11: with Redis down, and with Redis hung, `GET /api/lists` answers 200 within 1 s, and 20 requests log one warning.
 - **Method and model:** subagent, Sonnet 5.5.
@@ -384,13 +390,13 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 
 ### Task 9: Registration and resend limits, the email cap
 
-- **Files:** Create `apps/api/src/email/capped.ts`, `capped.test.ts`. Modify `apps/api/src/auth/{auth,routes,sign-up}.ts`, `apps/api/src/registration/routes.ts`, `apps/api/src/app.ts`, `apps/api/src/auth/sign-up.test.ts`, `apps/api/src/registration/routes.test.ts`.
-- **Interfaces:** consumes Tasks 6 to 8. Produces `cappedSender(sender: EmailSender, limiter: RateLimiter, log): EmailSender`; `createAuth` gains `muted: WeakSet<Request>`.
+- **Files:** Create `apps/api/src/email/capped.ts`, `capped.test.ts`, `apps/api/src/auth/muted.ts`. Modify `apps/api/src/auth/{auth,routes}.ts`, `apps/api/src/registration/routes.ts`, `apps/api/src/app.ts`, `apps/api/src/auth/sign-up.test.ts`, `apps/api/src/registration/routes.test.ts`.
+- **Interfaces:** consumes Tasks 6 to 8. Produces `cappedSender(sender: EmailSender, limiter: RateLimiter): EmailSender` and `muted: AsyncLocalStorage<true>`.
 - **Steps:**
   - [ ] LIM-4.2 per IP: the 6th registration → 429; five refused passwords use nothing up. Fails, code, passes.
-  - [ ] LIM-4.2 and LIM-4.9 per email, from new IPs: the 4th registration has the same status and body shape as the 3rd and sends no email, for a pending and for a verified address; the link of the 3rd still verifies the account.
+  - [ ] LIM-4.2 and LIM-4.9 per email, from new IPs: the 4th registration has the same status and body shape as the 3rd and sends no email, for a pending and for a verified address, through the real Better Auth handler, not a stub. After it the 3rd's link is refused, a resend's link verifies, and only the 4th's password logs in.
   - [ ] LIM-4.4: the 6th resend from one IP → 429; the 4th for one address → 204 and no email, for pending, verified and unknown addresses. The old test of 3 in 60 seconds goes.
-  - [ ] LIM-4.6 at a cap of 2: the third email is not sent, the registration still answers as usual, and the warning holds no address.
+  - [ ] LIM-4.6 at a cap of 2: the third email is not sent, the registration still answers as usual, and the log line names the kind and holds no address.
   - [ ] LIM-4.11: with Redis down, registration and resend → 503, no account is created and no email is sent.
 - **Method and model:** subagent, Sonnet 5.5.
 
@@ -409,9 +415,9 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 ### Task 11: Limit and outage messages on the registration and import screens
 
 - **Files:** Modify `apps/web/src/registration/{login,register,resend,sent}-page.tsx`, `apps/web/src/import/import-page.tsx`, their tests, and `apps/web/src/api/{client,auth}.test.ts` where they pin old texts.
-- **Interfaces:** consumes the codes and messages of 2.4 and 2.5. Produces `refusalText(error: unknown, unavailable: string): string | null` in `apps/web/src/api/client.ts`: the server's message for 409 and 429, `unavailable` for 503, else `null`.
+- **Interfaces:** consumes the codes and messages of 2.4 and 2.5. Produces `refusalText(error: unknown, unavailable: string): string | null` in `apps/web/src/api/client.ts`: by the code, not the status (409 is also `nothing_to_import`): the server's message for `quota_exceeded` and `too_many_requests`, `unavailable` for `service_unavailable`, else `null`.
 - **Steps:**
-  - [ ] `refusalText`: its four cases. Fails, code, passes.
+  - [ ] `refusalText`: the three codes, and `null` for `nothing_to_import` and a network failure. Fails, code, passes.
   - [ ] LIM-4.8 per screen of 2.6: a 429 shows the server's text, a 503 the screen's text, a network failure today's text; the button stays active and the typed values stay.
   - [ ] Resend: 429 and 503 stay on the page with the box; success goes on to the sent page.
   - [ ] ACC-4.5: import's 409 shows the text, the ticks stay, and Import can be pressed again.
@@ -444,7 +450,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Interfaces:** none.
 - **Steps:**
   - [ ] Write 2.7, point 4: only `ImageNotFoundException` for the version tag lets the job go on; a tag that exists and any other error each fail it with their own message. The summary names `szop:<version>` and the digest.
-  - [ ] Run the lookup step's shell locally with a stub `aws` for the three answers: exit 1, 1 and 0.
+  - [ ] Run the lookup step's shell locally with a stub `aws`: the tag exists → exit 1; access denied → exit 1; `ImageNotFoundException` → exit 0.
   - [ ] `pnpm check:workflows` passes; the release role keeps its permissions (a `docker push` uses them, `ecr:PutImage` and `ecr:BatchGetImage` included), and only the comments in `infra/base/ci_roles.tf` that describe the reuse change.
 - **Method and model:** subagent, Sonnet 5.5.
 
@@ -474,6 +480,16 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 ### 4.2 Deviations
 
 ### 4.3 Findings
+
+**The spec's review** (2026-12-12, level `critical`: Sonnet 5.5 with the code, Opus 5.5 on parts 1 and 2):
+
+1. ✅ 🔴 Keeping the older pending account over the per-email limit could confirm a stranger's password. Changed: 1.4, point 4; Task 9.
+2. ✅ 🟠 The mute relied on Better Auth passing the same `Request`; it passes a clone, so it would never have worked. Changed to `AsyncLocalStorage`: 2.4, point 5.
+3. ✅ 🟠 A hook added in `buildApp` runs before the web baseline, so a 429 would lack the security headers. Changed: 2.4; a test in Task 7.
+4. ✅ 🟠 The deploy role's bound left the number of databases and nodes open. Changed: 2.7, point 1.
+5. ✅ 🟠 The email cap can be used up on purpose, and the login lock repeated; both were missing from the risks. Added: 1.7.
+6. ✅ ⚪ Smaller gaps closed: the email's kind in the log, the import's texts, `refusalText` by code, the push loop in `publish`, the local `.env`, the second E2E comment.
+7. ✖️ A 403 [Forbidden] for a right password on an unverified account is given back, so it tells that the password is right: [ACC-3.11](../requirements/ACC-accounts-and-guest-mode.md#acc-3) wants that answer.
 
 ### 4.4 Questions waiting for the owner
 
