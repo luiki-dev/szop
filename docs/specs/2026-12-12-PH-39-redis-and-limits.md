@@ -512,6 +512,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 10. Task 6: `refund` takes one back only when the count is above 0; 2.3 says "only when the key exists". Why: refunds that arrive after their window ended could push the next window's count below 0 and let more than `max` tries through.
 11. Task 6: `emailSubject` signs `email:<address>`, not the bare address. Why: Better Auth signs session tokens with the same secret and algorithm, and any string can be posted as an email, so without the prefix a Redis key could equal a valid cookie signature.
 12. Task 6: the tests of `LIMITS` (override, unknown name, `max` 0, broken JSON) are in `config.test.ts`, not `limits.test.ts`, because they go through `loadConfig` and its valid environment is there.
+13. Task 6's review: `sessionSubject` also refuses a token with a dot. Expected: a valid signature is enough (2.3). Why: the JWT in a verification email's link is signed with the same secret, so it passed as a session cookie and gave its receiver a fresh allowance; a session token is letters and digits only.
 
 ### 4.3 Findings
 
@@ -555,6 +556,12 @@ Task 6:
 Task 7:
 
 17. ⏳ ⚪ **Problem:** with a Redis that is connected but hung, every request waits 500 ms for the deadline before it goes through. Expected: LIM-4.11 asks for an answer within 1 s, which holds; a breaker that skips Redis for some seconds after a failure would remove the wait, but 2.4 does not ask for one.
+
+The reviews of Tasks 3, 5 and 6:
+
+18. ✅ 🟠 **Problem:** `redis.close()` never returned against a Redis that accepts a connection and never answers, so a shutdown ended with an error and a failed start lingered. Changed: `destroy()` in both places (75ac914).
+19. ✅ 🟠 **Problem:** `demo-down` could need the Redis token to destroy the demo, so a missing parameter could leave it running and costing. Changed: the destroy does not read it (88ce668).
+20. ⏳ ⚪ **Problem:** a session cookie in quotes, or with a space before `=`, is counted by the IP address, though Better Auth accepts it. Expected: counted by the session (2.3). Why it matters little: browsers do not send these forms, and no request goes uncounted; a client gains one extra allowance.
 
 ### 4.4 Questions waiting for the owner
 
