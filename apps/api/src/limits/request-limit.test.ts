@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../app.ts";
@@ -8,7 +9,8 @@ import { useTestDatabase } from "../test/database.ts";
 import { captureLog } from "../test/log.ts";
 import {
   closedPort,
-  tcpServer,
+  tcpServerSilentOnEval,
+  type TcpServer,
   testRedis,
   testRedisAt,
 } from "../test/redis.ts";
@@ -31,8 +33,12 @@ describe("LIM-4.5: the general request limit", () => {
   const webRoot = useWebRoot();
   let app: FastifyInstance;
 
+  const cleanups: (() => void | Promise<void>)[] = [];
+
   afterEach(async () => {
     await app.close();
+    vi.restoreAllMocks();
+    for (const cleanup of cleanups.splice(0)) await cleanup();
   });
 
   function start(
@@ -133,13 +139,19 @@ describe("LIM-4.5: the general request limit", () => {
     start({ max: 1 });
     const ip = nextIp();
     const cookie = await signIn(app);
-    await get("/api/lists", ip, cookie);
-    const query = vi.spyOn(database.db.$client, "query");
+    const pool = database.db.$client;
+    const query = vi.spyOn(pool, "query");
+    const connect = vi.spyOn(pool, "connect");
+    const queries = () => query.mock.calls.length + connect.mock.calls.length;
 
-    const refused = await get("/api/lists", ip, cookie);
+    // The spy sees the database being used by an allowed request.
+    expect((await get("/api/lists", ip, cookie)).statusCode).toBe(200);
+    expect(queries()).toBeGreaterThan(0);
+    query.mockClear();
+    connect.mockClear();
 
-    expect(refused.statusCode).toBe(429);
-    expect(query).not.toHaveBeenCalled();
+    expect((await get("/api/lists", ip, cookie)).statusCode).toBe(429);
+    expect(queries()).toBe(0);
   });
 
   it("never refuses /api/live and /api/health, whatever their spelling", async () => {
@@ -188,27 +200,40 @@ describe("LIM-4.5: the general request limit", () => {
 
   describe("LIM-4.11: Redis failing", () => {
     it.each([
-      ["down", async () => closedPort()],
-      ["hung", async () => (await tcpServer()).port],
+      ["down", false],
+      ["hung", true],
     ])(
       "lets requests through, logging once, when it is %s",
-      async (_, port) => {
-        const redis = testRedisAt({ port: await port() });
+      async (_, hung) => {
+        let port: number;
+        if (hung) {
+          const server: TcpServer = await tcpServerSilentOnEval();
+          cleanups.push(() => server.close());
+          port = server.port;
+        } else {
+          port = await closedPort();
+        }
+        const redis = testRedisAt({ port });
+        cleanups.push(() => {
+          redis.destroy();
+        });
+        if (hung) await once(redis, "ready");
         const log = captureLog();
         start({ redis, logStream: log.stream });
-        const started = Date.now();
+        const started = performance.now();
 
         const responses = await Promise.all(
           Array.from({ length: 20 }, () => get("/api/lists", nextIp())),
         );
+        const elapsed = performance.now() - started;
 
         expect(responses.map((r) => r.statusCode)).toEqual(
           Array<number>(20).fill(200),
         );
-        expect(Date.now() - started).toBeLessThan(1000);
-        const warnings = log.lines().filter((line) => line.level === 40);
-        expect(warnings).toHaveLength(1);
-        redis.destroy();
+        expect(elapsed).toBeLessThan(1000);
+        // A hung Redis ends at the 500 ms deadline, once for all of them.
+        if (hung) expect(elapsed).toBeGreaterThanOrEqual(450);
+        expect(log.lines().filter((line) => line.level === 40)).toHaveLength(1);
       },
     );
   });

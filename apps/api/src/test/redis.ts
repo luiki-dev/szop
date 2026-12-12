@@ -67,3 +67,16 @@ export async function closedPort(): Promise<number> {
   await server.close();
   return server.port;
 }
+
+// A Redis that is ready, answers the handshake and the pings, and goes silent
+// on a script: only the 500 ms deadline ends such a call.
+export function tcpServerSilentOnEval(): Promise<TcpServer> {
+  return tcpServer((socket) => {
+    socket.on("data", (data) => {
+      const text = data.toString();
+      if (text.includes("EVAL")) return;
+      const commands = text.match(/^\*\d+\r$/gm) ?? [];
+      socket.write("+OK\r\n".repeat(commands.length));
+    });
+  });
+}

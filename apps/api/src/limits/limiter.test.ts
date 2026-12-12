@@ -6,7 +6,7 @@ import type { Redis } from "../redis/redis.ts";
 import { testConfig } from "../test/config.ts";
 import {
   closedPort,
-  tcpServer,
+  tcpServerSilentOnEval,
   testRedis,
   testRedisAt,
 } from "../test/redis.ts";
@@ -219,15 +219,7 @@ describe("when Redis fails", () => {
   });
 
   it("rejects within a second when Redis never answers", async () => {
-    // Says yes to the handshake and the pings, then goes silent on a script.
-    const server = await tcpServer((socket) => {
-      socket.on("data", (data) => {
-        const text = data.toString();
-        if (text.includes("EVAL")) return;
-        const commands = text.match(/^\*\d+\r$/gm) ?? [];
-        socket.write("+OK\r\n".repeat(commands.length));
-      });
-    });
+    const server = await tcpServerSilentOnEval();
     try {
       const redis = clientAt({ port: server.port });
       await once(redis, "ready");
