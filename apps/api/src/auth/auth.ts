@@ -23,9 +23,6 @@ export function createAuth(options: {
   db: Database;
   secret: string;
   origin: string;
-  // The API's TRUSTED_PROXIES, so the rate limiter resolves the client IP
-  // from X-Forwarded-For as the API does (ADR 0057).
-  trustedProxies?: string[];
   email: EmailSender;
   // Better Auth's own lines go here, with their message only (ADR 0078,
   // decision 5).
@@ -59,7 +56,6 @@ export function createAuth(options: {
     verification: { modelName: "verifications" },
     advanced: {
       useSecureCookies: false,
-      ipAddress: { trustedProxies: options.trustedProxies ?? [] },
       ...(https && {
         defaultCookieAttributes: { secure: true },
         cookies: {
@@ -68,14 +64,8 @@ export function createAuth(options: {
       }),
       database: { generateId: "uuid" },
     },
-    // Anyone can mint a guest, so signing in is limited per address (SEC-02).
-    // shortcut: memory storage is per task, so two tasks allow up to 60 an hour;
-    // upgrade with the quotas of PH-20. `enabled` because Better Auth only
-    // limits in production by default.
-    rateLimit: {
-      enabled: true,
-      customRules: { "/sign-in/anonymous": { window: 60 * 60, max: 30 } },
-    },
+    // Our own limits (src/limits) count these endpoints, in Redis.
+    rateLimit: { enabled: false },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,

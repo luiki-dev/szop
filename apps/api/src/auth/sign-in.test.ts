@@ -4,7 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
-import { sameOrigin, signIn } from "../test/auth.ts";
+import { nextIp, sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
@@ -15,7 +15,7 @@ import {
   signInRequest,
   verifiedAccount,
 } from "../test/registration.ts";
-import { testRedis } from "../test/redis.ts";
+import { closedPort, testRedis, testRedisAt } from "../test/redis.ts";
 
 describe("sign-in and sign-out", () => {
   const database = useTestDatabase();
@@ -28,7 +28,7 @@ describe("sign-in and sign-out", () => {
     await app.close();
   });
 
-  function start() {
+  function start(redis = testRedis()) {
     fake = fakeEmail();
     log = captureLog();
     work = 0;
@@ -50,7 +50,7 @@ describe("sign-in and sign-out", () => {
           return verifyPassword(input);
         },
       },
-      redis: testRedis(),
+      redis,
     });
   }
 
@@ -306,5 +306,179 @@ describe("sign-in and sign-out", () => {
     expect(text).not.toContain(account.email);
     expect(text).not.toContain(account.password);
     expect(text).not.toContain(wrong);
+  });
+
+  describe("LIM-4.3: login limits", () => {
+    const wrong = "wrong horse battery";
+
+    const accountOf = async () => {
+      start();
+      return verifiedAccount(app, fake);
+    };
+
+    // Each try from a new address, so only the email's counter can refuse.
+    const tries = async (email: string, password: string, count: number) => {
+      const statuses = [];
+      for (let i = 0; i < count; i++) {
+        statuses.push(
+          (await signInRequest(app, { email, password })).statusCode,
+        );
+      }
+      return statuses;
+    };
+
+    it("per address: 10 logins, right or wrong, then 429, also with the right password", async () => {
+      const account = await accountOf();
+      const ip = nextIp();
+      for (let i = 0; i < 10; i++) {
+        const password = i % 2 ? account.password : wrong;
+        const response = await signInRequest(
+          app,
+          { email: account.email, password },
+          { ip },
+        );
+        expect(response.statusCode).toBe(i % 2 ? 200 : 401);
+      }
+
+      const refused = await signInRequest(app, account, { ip });
+
+      expect(refused.statusCode).toBe(429);
+      expect(refused.json()).toEqual({
+        error: {
+          code: "too_many_requests",
+          message: "Too many tries. Try again in 15 minutes.",
+        },
+      });
+      expect((await signInRequest(app, account)).statusCode).toBe(200);
+    });
+
+    it("per email: 10 wrong passwords from new addresses, then 429 for the right one too", async () => {
+      const account = await accountOf();
+
+      expect(await tries(account.email, wrong, 10)).toEqual(
+        Array<number>(10).fill(401),
+      );
+
+      expect((await signInRequest(app, account)).statusCode).toBe(429);
+    });
+
+    it("the lock is the same for an address with no account", async () => {
+      const account = await accountOf();
+      const unknown = {
+        email: `${randomUUID()}@example.com`,
+        password: account.password,
+      };
+      await tries(account.email, wrong, 10);
+      await tries(unknown.email, wrong, 10);
+
+      const known = await signInRequest(app, account);
+      const none = await signInRequest(app, unknown);
+
+      expect(none.statusCode).toBe(known.statusCode);
+      expect(none.body).toBe(known.body);
+      const keep = (headers: Record<string, unknown>) =>
+        Object.entries(headers).filter(
+          ([name]) => name !== "date" && name !== "retry-after",
+        );
+      expect(keep(none.headers)).toEqual(keep(known.headers));
+      // The windows began at different tries, so the waits differ by seconds.
+      for (const r of [known, none]) {
+        expect(Number(r.headers["retry-after"])).toBeGreaterThan(890);
+      }
+    });
+
+    it("9 wrong, one right, then one more wrong is still a 401", async () => {
+      const account = await accountOf();
+      await tries(account.email, wrong, 9);
+
+      expect((await signInRequest(app, account)).statusCode).toBe(200);
+
+      expect(await tries(account.email, wrong, 1)).toEqual([401]);
+    });
+
+    it("the address in another letter case shares the count", async () => {
+      const account = await accountOf();
+      await tries(account.email, wrong, 5);
+      await tries(account.email.toUpperCase(), wrong, 5);
+
+      expect((await signInRequest(app, account)).statusCode).toBe(429);
+    });
+
+    it("20 parallel wrong logins from 20 addresses hash 10 times", async () => {
+      const account = await accountOf();
+      const before = work;
+
+      const responses = await Promise.all(
+        Array.from({ length: 20 }, () =>
+          signInRequest(app, { email: account.email, password: wrong }),
+        ),
+      );
+
+      expect(work - before).toBe(10);
+      expect(responses.filter((r) => r.statusCode === 401)).toHaveLength(10);
+      expect(responses.filter((r) => r.statusCode === 429)).toHaveLength(10);
+    });
+
+    it.each([
+      ["a trailing slash", "/api/auth/sign-in/email/"],
+      ["a query string", "/api/auth/sign-in/email?x=1"],
+      ["a dot segment", "/api/auth/sign-in/./email"],
+      ["a percent-encoded letter", "/api/auth/sign-in/%65mail"],
+      ["a double slash", "/api/auth//sign-in/email"],
+    ])("holds with %s", async (_, url) => {
+      const account = await accountOf();
+      await tries(account.email, wrong, 10);
+
+      const response = await app.inject({
+        method: "POST",
+        url,
+        headers: { ...sameOrigin, "x-forwarded-for": nextIp() },
+        payload: account,
+      });
+
+      expect([404, 429]).toContain(response.statusCode);
+    });
+  });
+
+  describe("LIM-4.11: Redis down", () => {
+    it("answers 503 on both sign-in endpoints; get-session and sign-out work", async () => {
+      start();
+      const cookie = await signIn(app);
+      await app.close();
+      const redis = testRedisAt({ port: await closedPort() });
+      start(redis);
+
+      for (const [url, payload] of [
+        ["/api/auth/sign-in/anonymous", {}],
+        [
+          "/api/auth/sign-in/email",
+          { email: "a@example.com", password: "wrong horse battery" },
+        ],
+      ] as const) {
+        const response = await app.inject({
+          method: "POST",
+          url,
+          headers: { ...sameOrigin, "x-forwarded-for": nextIp() },
+          payload,
+        });
+        expect(response.statusCode, url).toBe(503);
+        expect(response.json()).toEqual({
+          error: {
+            code: "service_unavailable",
+            message:
+              "This isn't working right now. Try again in a few minutes.",
+          },
+        });
+      }
+      expect((await session(cookie)).statusCode).toBe(200);
+      const out = await app.inject({
+        method: "POST",
+        url: "/api/auth/sign-out",
+        headers: { ...sameOrigin, cookie },
+        payload: {},
+      });
+      expect(out.statusCode).toBe(200);
+      redis.destroy();
+    });
   });
 });

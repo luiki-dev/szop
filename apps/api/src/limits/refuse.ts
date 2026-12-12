@@ -20,3 +20,14 @@ export function refuseTooMany(
     message,
   );
 }
+
+// The 503 [Service Unavailable] of a limit that cannot be counted (PH-39 spec,
+// 2.4, point 2).
+export function refuseUnavailable(reply: FastifyReply): FastifyReply {
+  return sendError(
+    reply,
+    503,
+    "service_unavailable",
+    "This isn't working right now. Try again in a few minutes.",
+  );
+}

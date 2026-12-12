@@ -128,13 +128,17 @@ export function buildApp({
     db,
     secret: config.betterAuthSecret,
     origin: config.appOrigin,
-    trustedProxies: config.trustedProxies,
     email,
     log: app.log,
     breachFetch,
     password,
   });
-  app.register(authRoutes, { prefix: "/api", auth });
+  app.register(authRoutes, {
+    prefix: "/api",
+    auth,
+    limiter,
+    secret: config.betterAuthSecret,
+  });
 
   // Each feature's routes are a plugin; later ones get their services as
   // plugin options.

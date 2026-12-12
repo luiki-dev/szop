@@ -384,11 +384,11 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** Modify `apps/api/src/auth/{auth,routes}.ts`, `apps/api/src/app.ts`, `apps/api/src/auth/{routes,sign-in}.test.ts`.
 - **Interfaces:** consumes Tasks 6 and 7. `authRoutes` gains `limiter: RateLimiter` and `secret: string`. Produces `refuseUnavailable(reply)` in `refuse.ts`.
 - **Steps:**
-  - [ ] LIM-4.1: the 11th guest from one IP → 429 "Too many tries. Try again in 60 minutes."; another IP passes; LIM-4.7: two addresses of one /64 share the count. The old test of 30 goes. Fails, code (Better Auth's limiter off), passes.
-  - [ ] LIM-4.3 per IP: 10 logins, right or wrong, then 429, also with the right password.
-  - [ ] LIM-4.3 per email, each try from a new IP: 10 wrong passwords, then 429 for the right one too; an address with no account behaves the same; 9 wrong, one right, then one more wrong is still answered 401 [Unauthorized]; the address in other letter case shares the count.
-  - [ ] 20 parallel wrong logins from 20 IPs: the counting password hasher is called exactly 10 times.
-  - [ ] LIM-4.11: with Redis down both endpoints answer 503 `service_unavailable`; `get-session` and `sign-out` work.
+  - [x] LIM-4.1: the 11th guest from one IP → 429 "Too many tries. Try again in 60 minutes."; another IP passes; LIM-4.7: two addresses of one /64 share the count. The old test of 30 goes. Fails, code (Better Auth's limiter off), passes.
+  - [x] LIM-4.3 per IP: 10 logins, right or wrong, then 429, also with the right password.
+  - [x] LIM-4.3 per email, each try from a new IP: 10 wrong passwords, then 429 for the right one too; an address with no account behaves the same; 9 wrong, one right, then one more wrong is still answered 401 [Unauthorized]; the address in other letter case shares the count.
+  - [x] 20 parallel wrong logins from 20 IPs: the counting password hasher is called exactly 10 times.
+  - [x] LIM-4.11: with Redis down both endpoints answer 503 `service_unavailable`; `get-session` and `sign-out` work.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 9: Registration and resend limits, the email cap
@@ -497,6 +497,9 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 15. Task 7: the hook decides "is it an API request" from the matched route (`routeOptions.url`), and from the decoded path only when no route matched. Why: the exemption of `/api/live` and `/api/health` then agrees with Fastify's routing for any spelling (`/api/%6Cive`, a query string); `/API/lists`, `//api/lists` and `/api%2Flists` reach no route, and the not-found handler serves them as pages, so they are not counted.
 16. Task 7: the subject of a request is `ip:<subject>` when there is no valid session cookie; a session's is its hash. Why: the two kinds of subject can never meet in one key.
 17. Task 7: the hook logs one warning when a try fails and none again until a try succeeds, with the request's logger. Why: a hung Redis makes `createRedis` log only after its 5 s socket timeout, so the app logs the first failure itself; a down Redis logs once through `createRedis` as well, in the Redis client's own logger.
+18. Task 8: the limits are decided on `${method} ${pathname}` of the `URL` that is handed to Better Auth, the same value the allowlist reads. Expected: the limits hold for every spelling Better Auth routes to the endpoints. Done: from its installed router, a trailing slash, a double slash and a percent-encoded letter already answer 404 [Not found] (no `skipTrailingSlashes`, no decoding), and the allowlist agrees; a query string, `/./` and a backslash are normalised by `URL` to the endpoint, so they are counted like it. Tested with each spelling after the limit is used up. Why: one value for both decisions cannot drift.
+19. Task 8: `createAuth` loses its `trustedProxies` option and `advanced.ipAddress`. Expected: "remove what only the limiter needed". Done: Better Auth used the address only for its limiter (the `sessions` table has no address column), so both go, with the two tests of them; `docs/development/tools/better-auth.md` says so. Why: the option would configure nothing.
+20. Task 8: the email counter is skipped when the body has no string `email`, and the 400 is Better Auth's (2.4, point 4); the per-address counter still counts that try.
 
 ### 4.2 Deviations
 
@@ -513,6 +516,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 11. Task 6: `emailSubject` signs `email:<address>`, not the bare address. Why: Better Auth signs session tokens with the same secret and algorithm, and any string can be posted as an email, so without the prefix a Redis key could equal a valid cookie signature.
 12. Task 6: the tests of `LIMITS` (override, unknown name, `max` 0, broken JSON) are in `config.test.ts`, not `limits.test.ts`, because they go through `loadConfig` and its valid environment is there.
 13. Task 6's review: `sessionSubject` also refuses a token with a dot. Expected: a valid signature is enough (2.3). Why: the JWT in a verification email's link is signed with the same secret, so it passed as a session cookie and gave its receiver a fresh allowance; a session token is letters and digits only.
+13. Task 8: the 500 test builds `authRoutes` on a plain Fastify with a fake `auth` whose handler rejects, since Better Auth answers its own errors and no real request makes it throw. The refunds run in a `finally`, with the status 500; a failed refund is logged and does not hide the answer.
 
 ### 4.3 Findings
 

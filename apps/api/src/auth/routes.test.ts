@@ -1,9 +1,14 @@
+import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import type { FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
-import { createAuth } from "./auth.ts";
-import { noEmail, sameOrigin, signIn } from "../test/auth.ts";
+import { errorHandler } from "../errors.ts";
+import { createRateLimiter } from "../limits/limiter.ts";
+import { defaultLimits } from "../limits/limits.ts";
+import { createAuth, type Auth } from "./auth.ts";
+import { authRoutes } from "./routes.ts";
+import { nextIp, noEmail, sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { silentLog } from "../test/log.ts";
@@ -105,27 +110,6 @@ describe("/api/auth", () => {
     expect(header).toMatch(/; HttpOnly/i);
     expect(header).not.toMatch(/; Secure/i);
     expect(header).toMatch(/; SameSite=Lax/i);
-  });
-
-  it("hands the API's trusted proxies to Better Auth's rate limiter", () => {
-    const config = testConfig({ trustedProxies: ["10.0.0.0/16"] });
-    app = buildApp({
-      config,
-      db: database.db,
-      catalog: testCatalog,
-      redis: testRedis(),
-    });
-    const auth = createAuth({
-      email: noEmail,
-      log: silentLog,
-      db: database.db,
-      secret: config.betterAuthSecret,
-      origin: config.appOrigin,
-      trustedProxies: config.trustedProxies,
-    });
-    expect(auth.options.advanced.ipAddress.trustedProxies).toEqual([
-      "10.0.0.0/16",
-    ]);
   });
 
   it("passes the JSON body, the status and the headers of Better Auth through", async () => {
@@ -247,27 +231,138 @@ describe("/api/auth", () => {
     }
   });
 
-  it("limits anonymous sign-ins to 30 an hour per address", async () => {
-    // Its own address: Better Auth keeps the counters in memory shared by the
-    // whole test file.
-    app = start();
-    const headers = { ...sameOrigin, "x-forwarded-for": "203.0.113.7" };
-    for (let i = 0; i < 30; i++) {
-      const ok = await app.inject({
+  describe("LIM-4.1: guests per address", () => {
+    const guest = (
+      ip: string,
+      options: { url?: string; cookie?: string } = {},
+    ) =>
+      app.inject({
         method: "POST",
-        url: "/api/auth/sign-in/anonymous",
-        headers,
+        url: options.url ?? "/api/auth/sign-in/anonymous",
+        headers: {
+          ...sameOrigin,
+          "x-forwarded-for": ip,
+          ...(options.cookie ? { cookie: options.cookie } : {}),
+        },
         payload: {},
       });
-      expect(ok.statusCode, `sign-in ${String(i + 1)}`).toBe(200);
+
+    async function tenGuests(ipOf: (i: number) => string) {
+      for (let i = 0; i < 10; i++) {
+        const response = await guest(ipOf(i));
+        expect(response.statusCode, `guest ${String(i + 1)}`).toBe(200);
+      }
     }
-    const limited = await app.inject({
-      method: "POST",
-      url: "/api/auth/sign-in/anonymous",
-      headers,
-      payload: {},
+
+    it("refuses the 11th guest of one address, not another address", async () => {
+      start();
+      const ip = nextIp();
+      await tenGuests(() => ip);
+
+      const refused = await guest(ip);
+
+      expect(refused.statusCode).toBe(429);
+      expect(refused.json()).toEqual({
+        error: {
+          code: "too_many_requests",
+          message: "Too many tries. Try again in 60 minutes.",
+        },
+      });
+      expect(refused.headers["retry-after"]).toMatch(/^3[56]\d\d$/);
+      expect((await guest(nextIp())).statusCode).toBe(200);
     });
-    expect(limited.statusCode).toBe(429);
+
+    it("LIM-4.7: two addresses of one /64 share the count", async () => {
+      start();
+      const n = nextIp().split(".").slice(2).join("");
+      await tenGuests((i) => `2001:db8:${n}::${String(i + 1)}`);
+
+      expect((await guest(`2001:db8:${n}:0:1::9`)).statusCode).toBe(429);
+      expect((await guest(`2001:db8:${n}:1::1`)).statusCode).toBe(200);
+    });
+
+    it("gives the try back when the answer is not 200", async () => {
+      start();
+      const ip = nextIp();
+      const cookie = await signIn(app);
+      // A guest cannot sign in as a guest again: Better Auth answers 400.
+      for (let i = 0; i < 12; i++) {
+        expect((await guest(ip, { cookie })).statusCode).toBe(400);
+      }
+
+      await tenGuests(() => ip);
+    });
+
+    it.each([
+      ["a trailing slash", "/api/auth/sign-in/anonymous/"],
+      ["a query string", "/api/auth/sign-in/anonymous?x=1"],
+      ["a dot segment", "/api/auth/sign-in/./anonymous"],
+      ["a backslash", "/api/auth/sign-in\\anonymous"],
+      ["a percent-encoded letter", "/api/auth/sign-in/%61nonymous"],
+      ["a double slash", "/api/auth//sign-in/anonymous"],
+      ["a double slash in front", "//api/auth/sign-in/anonymous"],
+    ])("holds with %s", async (_, url) => {
+      start();
+      const ip = nextIp();
+      await tenGuests(() => ip);
+
+      // Either the routing refuses the spelling or the limit does; never a guest.
+      expect([404, 429]).toContain((await guest(ip, { url })).statusCode);
+    });
+  });
+
+  describe("a handler that throws", () => {
+    // Better Auth answers its errors itself, so a throw is made with a fake.
+    async function failing(
+      path: string,
+      body: object,
+      ipOf: (i: number) => string,
+    ) {
+      const fake = {
+        options: { baseURL: "http://localhost" },
+        handler: () => Promise.reject(new Error("boom")),
+      } as unknown as Auth;
+      const plain = Fastify({ trustProxy: true });
+      plain.setErrorHandler(errorHandler);
+      plain.register(authRoutes, {
+        prefix: "/api",
+        auth: fake,
+        limiter: createRateLimiter(testRedis(), {
+          limits: defaultLimits,
+          prefix: `test:${randomUUID()}:`,
+        }),
+        secret: "s".repeat(32),
+      });
+      const statuses = [];
+      for (let i = 0; i < 12; i++) {
+        const response = await plain.inject({
+          method: "POST",
+          url: `/api/auth${path}`,
+          headers: { "x-forwarded-for": ipOf(i) },
+          payload: body,
+        });
+        statuses.push(response.statusCode);
+      }
+      await plain.close();
+      return statuses;
+    }
+
+    it("gives a guest's try back: a 500 is not a 200", async () => {
+      expect(await failing("/sign-in/anonymous", {}, () => "10.9.9.9")).toEqual(
+        Array<number>(12).fill(500),
+      );
+    });
+
+    it("gives the email's try back: a 500 is not a 401", async () => {
+      // Each try from its own address, so only the email counter can refuse.
+      expect(
+        await failing(
+          "/sign-in/email",
+          { email: "a@example.com", password: "x" },
+          () => nextIp(),
+        ),
+      ).toEqual(Array<number>(12).fill(500));
+    });
   });
 
   it("trusts only its own origin and sets no default proxies or Secure on http", () => {
@@ -280,7 +375,6 @@ describe("/api/auth", () => {
       origin: config.appOrigin,
     });
     expect(auth.options.trustedOrigins).toEqual([config.appOrigin]);
-    expect(auth.options.advanced.ipAddress.trustedProxies).toEqual([]);
     expect(auth.options.advanced.defaultCookieAttributes).toBeUndefined();
   });
 
