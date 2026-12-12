@@ -8,3 +8,16 @@ it("FormError is an alert and takes focus", () => {
   expect(alert).toHaveTextContent("Wrong email or password.");
   expect(alert).toHaveFocus();
 });
+
+it("FormError with focus off keeps the focus where it is and carries its id", () => {
+  render(
+    <>
+      <input aria-label="Name" autoFocus />
+      <FormError id="why" focus={false}>
+        Limit reached.
+      </FormError>
+    </>,
+  );
+  expect(screen.getByRole("alert")).toHaveAttribute("id", "why");
+  expect(screen.getByRole("textbox")).toHaveFocus();
+});

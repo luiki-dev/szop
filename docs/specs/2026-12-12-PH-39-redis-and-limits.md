@@ -431,9 +431,9 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** Modify `apps/web/src/components/ui/form-error.tsx`, `apps/web/src/lists/{new-list-page,list-screen}.tsx`, `apps/web/src/lists/use-items.ts`, `apps/web/src/lists/items/add-bar.tsx`, `apps/web/src/shell/toasts.tsx`, their tests; one E2E journey in `e2e/tests/`.
 - **Interfaces:** consumes `refusalText`. `FormError` gains `id?: string` and `focus?: boolean` (default `true`); `useAddItem(listId, id, onRefused?: (name: string, message: string) => boolean)`, where `true` means it was shown and no toast is needed; `showNotSaved(name: string, error?: unknown)`.
 - **Steps:**
-  - [ ] LIM-3.1, new list: a 409 shows the red box with the server's text and the name stays; today's network error is in the same box.
-  - [ ] LIM-3.1, items: a 409 removes the optimistic row, shows the box above the field, puts the name back and keeps focus in the field; a name typed meanwhile is not overwritten; changing the name or a successful add removes the box; with the bar unmounted the toast speaks.
-  - [ ] Toasts: 429 → "Milk wasn't saved. Too many changes at once. Try again in a minute."; a refused undo → "Milk wasn't saved. " and the quota's text; a network failure as today.
+  - [x] LIM-3.1, new list: a 409 shows the red box with the server's text and the name stays; today's network error is in the same box.
+  - [x] LIM-3.1, items: a 409 removes the optimistic row, shows the box above the field, puts the name back and keeps focus in the field; a name typed meanwhile is not overwritten; changing the name or a successful add removes the box; with the bar unmounted the toast speaks.
+  - [x] Toasts: 429 → "Milk wasn't saved. Too many changes at once. Try again in a minute."; a refused undo → "Milk wasn't saved. " and the quota's text; a network failure as today.
   - [ ] E2E: a list filled to 50 items through the API, adding one more shows the box; the accessibility check and a screenshot in both color schemes, compared with the mockup's 4.A.
 - **Method and model:** subagent, Sonnet 5.5.
 
@@ -498,7 +498,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 16. Task 7: the subject of a request is `ip:<subject>` when there is no valid session cookie; a session's is its hash. Why: the two kinds of subject can never meet in one key.
 17. Task 7: the hook logs one warning when a try fails and none again until a try succeeds, with the request's logger. Why: a hung Redis makes `createRedis` log only after its 5 s socket timeout, so the app logs the first failure itself; a down Redis logs once through `createRedis` as well, in the Redis client's own logger.
 18. Task 8: the limits are decided on `${method} ${pathname}` of the `URL` that is handed to Better Auth, the same value the allowlist reads. Expected: the limits hold for every spelling Better Auth routes to the endpoints. Done: from its installed router, a trailing slash, a double slash and a percent-encoded letter already answer 404 [Not found] (no `skipTrailingSlashes`, no decoding), and the allowlist agrees; a query string, `/./` and a backslash are normalised by `URL` to the endpoint, so they are counted like it. Tested with each spelling after the limit is used up. Why: one value for both decisions cannot drift.
-19. Task 8: `createAuth` loses its `trustedProxies` option and `advanced.ipAddress`. Expected: "remove what only the limiter needed". Done: Better Auth used the address only for its limiter (the `sessions` table has no address column), so both go, with the two tests of them; `docs/development/tools/better-auth.md` says so. Why: the option would configure nothing.
+19. Task 8 (fix round): `createAuth` keeps its `trustedProxies` option and `advanced.ipAddress`. Expected: Better Auth's limiter is off, so what only it needed goes. Done at first: both removed, wrongly: Better Auth writes the client's address into `sessions.ip_address` at every session creation, read from X-Forwarded-For with these proxies, so without them a forged entry is stored. Restored, with a test through a real sign-in (the stored address is the client's, not a forged first entry).
 20. Task 8: the email counter is skipped when the body has no string `email`, and the 400 is Better Auth's (2.4, point 4); the per-address counter still counts that try.
 21. Task 11: "send again" on the sent page shows a 429 or 503 in a red box (`FormError`) above the buttons, not a toast; other failures keep the toast. Expected: "the same sentence in the same box" (mockup 2.1), and 2.6's toast rule covers items only. Why: the user can read the time left and the message stays until the next try.
 22. Task 11: a 503 on Import (no text in 2.6) keeps today's "The lists weren't imported" text; only the two codes of 2.6 change it.
@@ -507,6 +507,11 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 24. Task 9: the email cap wraps the sender in `buildApp` (`cappedSender(email, limiter)` handed to `createAuth`), so every email, also a later feature's, passes it. The cap's Redis call makes the background send finish later than the answer; the test helper `registerAndGetLink` and the two sign-up tests that read the sent emails now wait for them (`vi.waitFor`), and tests of "nothing sent" wait 100 ms.
 25. Task 9: the `registrationsPerEmail` counter, when it refuses, is not in the list of counters to give back (it was not taken); the per-address one is given back on 400 or 422 as 2.4 says. When Redis fails on it, the answer is 503 as for the other counters, and the per-address one stays counted (2.4, point 3).
 26. Task 9: the resend's address comes from the already validated body (`registrationSchema.pick({ email })`), so it needs no string check as in `authRoutes`.
+
+27. Task 12: the item box clears when an add is submitted, not when its answer is a success. Expected: "an item is added" (2.6, point 3). Why: the submit is the moment the person acts; a refusal of that add shows its own box again, and no hook callback is needed for the success.
+28. Task 12: the new list's red box is `FormError` with `focus` off inside `TitleField` (for the server's or network's error only; the typing errors stay a line), so the name field keeps the focus and `aria-describedby` points at the box. Expected: "the same red box" (2.6, point 4). A 503 says "Not saved. Try again in a few minutes."
+29. Task 12: `useRenameList` passes its error to `showNotSaved` too, so a 429 on a rename says the reason. Expected: "any other change to an item: toast" (2.6); a rename is the same kind of change.
+30. Task 12: only a 409 `quota_exceeded` with a message goes to the box (`onRefused`); a 429 on an add is a toast, as 2.6's table says.
 
 ### 4.2 Deviations
 
@@ -523,7 +528,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 11. Task 6: `emailSubject` signs `email:<address>`, not the bare address. Why: Better Auth signs session tokens with the same secret and algorithm, and any string can be posted as an email, so without the prefix a Redis key could equal a valid cookie signature.
 12. Task 6: the tests of `LIMITS` (override, unknown name, `max` 0, broken JSON) are in `config.test.ts`, not `limits.test.ts`, because they go through `loadConfig` and its valid environment is there.
 13. Task 6's review: `sessionSubject` also refuses a token with a dot. Expected: a valid signature is enough (2.3). Why: the JWT in a verification email's link is signed with the same secret, so it passed as a session cookie and gave its receiver a fresh allowance; a session token is letters and digits only.
-13. Task 8: the 500 test builds `authRoutes` on a plain Fastify with a fake `auth` whose handler rejects, since Better Auth answers its own errors and no real request makes it throw. The refunds run in a `finally`, with the status 500; a failed refund is logged and does not hide the answer.
+14. Task 8: the 500 test builds `authRoutes` on a plain Fastify with a fake `auth` whose handler rejects, since Better Auth answers its own errors and no real request makes it throw. The refunds run in a `finally`, with the status 500; a failed refund is logged and does not hide the answer.
 
 ### 4.3 Findings
 
@@ -577,7 +582,7 @@ The reviews of Tasks 3, 5 and 6:
 Task 9:
 
 21. ✅ ⚪ Task 6's item 16 (`sign-up.test.ts` picked random addresses): done, the file uses `nextIp()`.
-22. ⏳ ⚪ **Problem:** `auth/sign-in.test.ts` ("a right password on an unverified account sends no email") checks the sender after one `setImmediate`, which no longer outlasts the email cap's Redis call, so its "nothing sent" assertion can pass for the wrong reason. Expected: the test waits as the new ones do. Why left: Task 8's file, outside this task's files.
+22. ✅ ⚪ **Problem:** `auth/sign-in.test.ts` ("a right password on an unverified account sends no email") checks the sender after one `setImmediate`, which no longer outlasts the email cap's Redis call, so its "nothing sent" assertion can pass for the wrong reason. Expected: the test waits as the new ones do. Fixed in Task 8's fix round: the test waits 100 ms, as the new ones do.
 
 ### 4.4 Questions waiting for the owner
 

@@ -1,5 +1,6 @@
 import { Toast } from "@base-ui/react/toast";
 import { TriangleAlert, X } from "lucide-react";
+import { refusalText } from "../api/client.ts";
 import { TextAction } from "@/components/ui/text-action.tsx";
 
 // The one toast manager: hooks that are not components add toasts through it.
@@ -26,8 +27,10 @@ export function showNotice(description: string): void {
   toastManager.add({ description });
 }
 
-export function showNotSaved(name: string): void {
-  showError(`${name} wasn't saved. ${notSaved}`);
+// A limit or a quota says its own reason; any other failure, the connection.
+export function showNotSaved(name: string, error?: unknown): void {
+  // The 503 text is empty: that failure keeps today's text.
+  showError(`${name} wasn't saved. ${refusalText(error, "") || notSaved}`);
 }
 
 // The sort setting has no item name.

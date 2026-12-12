@@ -381,6 +381,59 @@ describe("NewListPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Name is taken");
   });
 
+  it("LIM-3.1: a 409 shows the server's text in the red box and the name stays", async () => {
+    const user = userEvent.setup();
+    const { router, field } = setup();
+    const text =
+      "You've reached the limit of 200 lists. Delete some to make room.";
+    server.use(
+      http.post("/api/lists", () =>
+        HttpResponse.json(
+          { error: { code: "quota_exceeded", message: text } },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    await user.type(field(), "Weekly shop{Enter}");
+
+    const box = await screen.findByRole("alert");
+    expect(box).toHaveTextContent(text);
+    expect(box).toHaveClass("border-destructive");
+    expect(field()).toHaveValue("Weekly shop");
+    expect(field()).toHaveAttribute("aria-describedby", box.id);
+    expect(router.state.location.pathname).toBe("/lists/new");
+  });
+
+  it("LIM-3.1: a 503 says the screen's own text", async () => {
+    const user = userEvent.setup();
+    const { field } = setup();
+    server.use(
+      http.post("/api/lists", () =>
+        HttpResponse.json(
+          { error: { code: "service_unavailable", message: "x" } },
+          { status: 503 },
+        ),
+      ),
+    );
+
+    await user.type(field(), "Weekly shop{Enter}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Not saved. Try again in a few minutes.",
+    );
+  });
+
+  it("NET-1.5: the network error is in the same red box", async () => {
+    const user = userEvent.setup();
+    const { field, answer } = setup();
+    answer(500);
+
+    await user.type(field(), "Weekly shop{Enter}");
+
+    expect(await screen.findByRole("alert")).toHaveClass("border-destructive");
+  });
+
   it("NET-1.5: a create whose answer was lost opens the new list", async () => {
     const user = userEvent.setup();
     const { router, field } = setup();

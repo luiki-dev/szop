@@ -175,9 +175,11 @@ describe("sign-in and sign-out", () => {
     };
     await registerAndGetLink(app, fake, { name: "U", ...unverified });
     const sent = fake.sent.length;
+    // The background send waits for the email cap in Redis: give it time.
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 100));
 
     const right = await signInRequest(app, unverified);
-    await new Promise((resolve) => setImmediate(resolve));
+    await flush();
 
     expect(right.statusCode).toBe(403);
     expect(right.json()).toMatchObject({ code: "EMAIL_NOT_VERIFIED" });
@@ -190,6 +192,7 @@ describe("sign-in and sign-out", () => {
     });
     expect(wrong.statusCode).toBe(401);
     expect(wrong.json()).toMatchObject({ code: "INVALID_EMAIL_OR_PASSWORD" });
+    await flush();
     expect(fake.sent).toHaveLength(sent);
   });
 
@@ -394,6 +397,41 @@ describe("sign-in and sign-out", () => {
       expect((await signInRequest(app, account)).statusCode).toBe(200);
 
       expect(await tries(account.email, wrong, 1)).toEqual([401]);
+    });
+
+    it.each([
+      ["an array", ["a@example.com"]],
+      ["an object", { address: "a@example.com" }],
+    ])(
+      "an email that is %s takes nothing from the email counter",
+      async (_, email) => {
+        start();
+        for (let i = 0; i < 12; i++) {
+          // The helper's body type is the account's; this one is not.
+          const response = await signInRequest(app, {
+            email,
+            password: wrong,
+          } as never);
+          expect(response.statusCode).toBe(400);
+        }
+      },
+    );
+
+    it("a 400 and a 403 are given back to the email counter", async () => {
+      start();
+      const unverified = {
+        email: `${randomUUID()}@example.com`,
+        password: "correct horse battery",
+      };
+      await registerAndGetLink(app, fake, { name: "U", ...unverified });
+
+      // Not an address: Better Auth answers 400, from a new address each time.
+      expect(await tries("not an address", wrong, 12)).toEqual(
+        Array<number>(12).fill(400),
+      );
+      expect(await tries(unverified.email, unverified.password, 12)).toEqual(
+        Array<number>(12).fill(403),
+      );
     });
 
     it("the address in another letter case shares the count", async () => {

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { uuidv7 } from "@szop/shared";
 import { EmptyList, ListHeader, TitleField } from "./list-screen.tsx";
-import { notSaved } from "../api/client.ts";
+import { notSaved, refusalText } from "../api/client.ts";
 import { useCreateList, useLists } from "./use-lists.ts";
 
 function setTitle() {
@@ -46,9 +46,14 @@ export function NewListPage() {
             pending={create.isPending}
             {...(create.error
               ? {
-                  error: notSaved(create.error)
-                    ? "Not saved. Check your connection and create again."
-                    : create.error.message,
+                  error:
+                    refusalText(
+                      create.error,
+                      "Not saved. Try again in a few minutes.",
+                    ) ??
+                    (notSaved(create.error)
+                      ? "Not saved. Check your connection and create again."
+                      : create.error.message),
                 }
               : {})}
             onSave={(name) => {

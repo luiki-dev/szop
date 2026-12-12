@@ -3,20 +3,31 @@ import { useEffect, useRef } from "react";
 
 // A refusal that is not a field's (g2-g10-v2): red border, light red fill, ⚠.
 // It takes focus when it mounts, so a screen reader reads it and the Tab key
-// continues from it; place it above the action row.
-export function FormError({ children }: { children: string }) {
+// continues from it; place it above the action row. With `focus` off the focus
+// stays where it is (a field the box is tied to with `id`), and role="alert"
+// alone announces it.
+export function FormError({
+  children,
+  id,
+  focus = true,
+}: {
+  children: string;
+  id?: string;
+  focus?: boolean;
+}) {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(
     () => {
       // Stryker disable next-line OptionalChaining: the ref is set once the effect runs; the `?.` only satisfies the type
-      ref.current?.focus();
+      if (focus) ref.current?.focus();
     },
     // Stryker disable next-line ArrayDeclaration: an array with one constant item runs the effect once, as an empty one does
-    [],
+    [], // eslint-disable-line react-hooks/exhaustive-deps -- a mount-only focus
   );
   return (
     <p
       ref={ref}
+      id={id}
       role="alert"
       tabIndex={-1}
       className="flex items-start gap-2 rounded-control border-2 border-destructive bg-destructive-surface px-3 py-2 text-sm font-semibold text-destructive-text outline-none"

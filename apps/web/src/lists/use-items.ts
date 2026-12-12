@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-query";
 import type { ListItem, ListWithItems, UpdateItem } from "@szop/shared";
 import {
+  ApiRequestError,
   createItem,
   deleteItem,
   updateItem,
@@ -59,6 +60,8 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
   listId: string,
   itemId: string,
   change: Change<Variables, Answer>,
+  // A refused add: true when the screen showed the reason, so no toast.
+  onRefused?: (name: string, message: string) => boolean,
 ) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -84,7 +87,7 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
         items.map((item) => (item.id === answer.id ? answer : item)),
       );
     },
-    onError: (_, variables, context) => {
+    onError: (error, variables, context) => {
       // Stryker disable next-line OptionalChaining: onMutate always returns a context; the `?` only guards a failed onMutate
       const previous = context?.previous;
       writeItems(queryClient, listId, (items) => {
@@ -97,7 +100,13 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
         const at = rest.findIndex((item) => item.id > itemId);
         return rest.toSpliced(at < 0 ? rest.length : at, 0, previous);
       });
-      showNotSaved(change.name(variables, previous));
+      const name = change.name(variables, previous);
+      const quota =
+        error instanceof ApiRequestError &&
+        error.code === "quota_exceeded" &&
+        error.message !== "";
+      if (!(quota && onRefused?.(name, error.message)))
+        showNotSaved(name, error);
     },
     onSettled: () => {
       refetchIfLast(queryClient, listId);
@@ -118,12 +127,21 @@ function newItem(id: string, name: string): ListItem {
   };
 }
 
-export function useAddItem(listId: string, itemId: string) {
-  return useItemMutation<string, ListItem>(listId, itemId, {
-    send: (name) => createItem(listId, { id: itemId, name }),
-    apply: (items, name) => [...items, newItem(itemId, name)],
-    name: (name) => name,
-  });
+export function useAddItem(
+  listId: string,
+  itemId: string,
+  onRefused?: (name: string, message: string) => boolean,
+) {
+  return useItemMutation<string, ListItem>(
+    listId,
+    itemId,
+    {
+      send: (name) => createItem(listId, { id: itemId, name }),
+      apply: (items, name) => [...items, newItem(itemId, name)],
+      name: (name) => name,
+    },
+    onRefused,
+  );
 }
 
 export function useUpdateItem(listId: string, itemId: string) {

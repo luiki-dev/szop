@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ListWithItems } from "@szop/shared";
 import { listId, listWith } from "../../test/items.ts";
 import { server } from "../../test/server.ts";
+import * as toasts from "../../shell/toasts.tsx";
 import { AddBar } from "./add-bar.tsx";
 
 function setup() {
@@ -282,4 +283,187 @@ describe("AddBar, the tap that blurs the field", () => {
       expect(closed(tap.onFocusChange.mock.calls)).toBe(0);
     },
   );
+});
+
+describe("AddBar, a refused add (LIM-3.1)", () => {
+  const quota =
+    "You've reached the limit of 500 items on this list. Delete some to make room.";
+  const refuse = () =>
+    http.post(`/api/lists/${listId}/items`, () =>
+      HttpResponse.json(
+        { error: { code: "quota_exceeded", message: quota } },
+        { status: 409 },
+      ),
+    );
+
+  function refusedSetup() {
+    server.use(
+      http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
+      refuse(),
+      http.get(`/api/lists/${listId}`, () => delay("infinite")),
+    );
+    const client = new QueryClient();
+    client.setQueryData(["lists", listId], listWith());
+    const view = render(
+      <QueryClientProvider client={client}>
+        <AddBar listId={listId} listName="L" onFocusChange={() => undefined} />
+      </QueryClientProvider>,
+    );
+    return {
+      ...view,
+      client,
+      field: () => screen.getByRole("textbox", { name: "Add an item to L" }),
+      rows: () => client.getQueryData<ListWithItems>(["lists", listId])?.items,
+    };
+  }
+
+  it("shows the box above the field, tied to it, with the name back and the focus kept", async () => {
+    const { field, rows } = refusedSetup();
+
+    await userEvent.type(field(), "Bananas{Enter}");
+
+    const box = await screen.findByRole("alert");
+    expect(box).toHaveTextContent(quota);
+    expect(box).not.toHaveFocus();
+    expect(field()).toHaveAttribute("aria-describedby", box.id);
+    expect(field()).toHaveValue("Bananas");
+    expect(field()).toHaveFocus();
+    expect(rows()).toEqual([]);
+  });
+
+  it("does not overwrite a name typed meanwhile", async () => {
+    const { field } = refusedSetup();
+    let release: () => void = () => undefined;
+    server.use(
+      http.post(`/api/lists/${listId}/items`, async () => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return HttpResponse.json(
+          { error: { code: "quota_exceeded", message: quota } },
+          { status: 409 },
+        );
+      }),
+    );
+
+    await userEvent.type(field(), "Bananas{Enter}Eggs");
+    await waitFor(() => {
+      expect(release).not.toBe(undefined);
+    });
+    act(() => {
+      release();
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(quota);
+    expect(field()).toHaveValue("Eggs");
+  });
+
+  it("goes away when the name changes", async () => {
+    const { field } = refusedSetup();
+    await userEvent.type(field(), "Bananas{Enter}");
+    await screen.findByRole("alert");
+
+    await userEvent.type(field(), "s");
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(field()).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("goes away when an item is added", async () => {
+    const { field } = refusedSetup();
+    await userEvent.type(field(), "Bananas{Enter}");
+    await screen.findByRole("alert");
+    server.use(
+      http.post(`/api/lists/${listId}/items`, async ({ request }) =>
+        HttpResponse.json(
+          {
+            ...((await request.json()) as object),
+            quantity: null,
+            unitId: null,
+            price: null,
+            categoryId: null,
+            note: null,
+            checkedAt: null,
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+
+    await userEvent.type(field(), "{Enter}");
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+  });
+
+  it("with the bar unmounted before the answer, the toast speaks", async () => {
+    const shown = vi.spyOn(toasts.toastManager, "add");
+    let release: () => void = () => undefined;
+    const { field, unmount } = refusedSetup();
+    server.use(
+      http.post(`/api/lists/${listId}/items`, async () => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return HttpResponse.json(
+          { error: { code: "quota_exceeded", message: quota } },
+          { status: 409 },
+        );
+      }),
+    );
+    await userEvent.type(field(), "Bananas{Enter}");
+    unmount();
+    act(() => {
+      release();
+    });
+
+    await waitFor(() => {
+      expect(shown).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: `Bananas wasn't saved. ${quota}`,
+        }),
+      );
+    });
+    shown.mockRestore();
+  });
+
+  it("two adds in flight, the first refused: only its row goes", async () => {
+    const { field, rows } = refusedSetup();
+    let n = 0;
+    server.use(
+      http.post(`/api/lists/${listId}/items`, async ({ request }) => {
+        const body = (await request.json()) as { id: string; name: string };
+        n += 1;
+        const me = n;
+        await delay(me === 1 ? 400 : 600);
+        return me === 1
+          ? HttpResponse.json(
+              { error: { code: "quota_exceeded", message: quota } },
+              { status: 409 },
+            )
+          : HttpResponse.json(
+              {
+                ...body,
+                quantity: null,
+                unitId: null,
+                price: null,
+                categoryId: null,
+                note: null,
+                checkedAt: null,
+              },
+              { status: 201 },
+            );
+      }),
+    );
+
+    await userEvent.type(field(), "Milk{Enter}Eggs{Enter}");
+
+    expect(
+      await screen.findByRole("alert", {}, { timeout: 3000 }),
+    ).toHaveTextContent(quota);
+    await waitFor(() => {
+      expect(rows()?.map((row) => row.name)).toEqual(["Eggs"]);
+    });
+  });
 });

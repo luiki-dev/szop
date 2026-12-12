@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { act } from "react";
+import { ApiRequestError } from "../api/client.ts";
 import { describe, expect, it, vi } from "vitest";
 import { showNotice, showNotSaved, toastManager, Toasts } from "./toasts.tsx";
 
@@ -140,5 +141,58 @@ describe("showNotice", () => {
     expect(toast.querySelector("svg.lucide-triangle-alert")).toBeNull();
     expect(toast).toHaveClass("bg-foreground", "text-background");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("showNotSaved with a reason", () => {
+  const refused = (code: string, message: string) =>
+    new ApiRequestError(message, code === "quota_exceeded" ? 409 : 429, code);
+
+  it("LIM-3.1: a general-limit refusal says the server's reason, not the connection", () => {
+    render(<Toasts />);
+
+    act(() => {
+      showNotSaved(
+        "Milk",
+        refused(
+          "too_many_requests",
+          "Too many changes at once. Try again in a minute.",
+        ),
+      );
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Milk wasn't saved. Too many changes at once. Try again in a minute.",
+    );
+  });
+
+  it("LIM-3.1: a quota refusal says the quota's text", () => {
+    render(<Toasts />);
+
+    act(() => {
+      showNotSaved(
+        "Milk",
+        refused(
+          "quota_exceeded",
+          "You've reached the limit of 500 items on this list. Delete some to make room.",
+        ),
+      );
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Milk wasn't saved. You've reached the limit of 500 items on this list. Delete some to make room.",
+    );
+  });
+
+  it("other failures keep the connection text", () => {
+    render(<Toasts />);
+
+    act(() => {
+      showNotSaved("Milk", new ApiRequestError("x", 500, "internal_error"));
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Milk wasn't saved. Check your connection and try again.",
+    );
   });
 });

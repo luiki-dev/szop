@@ -24,6 +24,10 @@ export function createAuth(options: {
   db: Database;
   secret: string;
   origin: string;
+  // The API's TRUSTED_PROXIES. Better Auth stores the client's address in
+  // `sessions.ip_address`, read from X-Forwarded-For; without them a forged
+  // entry, or none, is stored (ADR 0057).
+  trustedProxies?: string[];
   email: EmailSender;
   // Better Auth's own lines go here, with their message only (ADR 0078,
   // decision 5).
@@ -57,6 +61,7 @@ export function createAuth(options: {
     verification: { modelName: "verifications" },
     advanced: {
       useSecureCookies: false,
+      ipAddress: { trustedProxies: options.trustedProxies ?? [] },
       ...(https && {
         defaultCookieAttributes: { secure: true },
         cookies: {

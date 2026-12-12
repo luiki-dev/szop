@@ -1,9 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { itemLimits, itemNameSchema, uuidv7 } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
+import { FormError } from "@/components/ui/form-error.tsx";
 import { useAddItem } from "../use-items.ts";
 
 const formSchema = z.object({ name: itemNameSchema });
@@ -81,13 +82,32 @@ export function AddBar({
   onFocusChange: (focused: boolean) => void;
 }) {
   const [nextId, setNextId] = useState(uuidv7);
-  const add = useAddItem(listId, nextId);
-  const unfold = useUnfoldAfterTap(onFocusChange);
-  const { register, handleSubmit, reset } = useForm({
+  // The quota's refusal of an add: stays until the name changes or an item is
+  // added, so it explains the name put back in the field.
+  const [refusal, setRefusal] = useState<string>();
+  const refusalId = useId();
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const { register, handleSubmit, reset, getValues, setValue } = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: { name: "" },
   });
+  // The answer may come after the bar is gone (false: the toast speaks) and
+  // after the person typed another name (which stays).
+  const add = useAddItem(listId, nextId, (name, message) => {
+    if (!mounted.current) return false;
+    setRefusal(message);
+    if (getValues("name") === "") setValue("name", name);
+    return true;
+  });
+  const unfold = useUnfoldAfterTap(onFocusChange);
   const onSubmit = handleSubmit(({ name }) => {
+    setRefusal(undefined);
     add.mutate(name);
     // Detach the pending add: the observer copies new options onto a mutation
     // it still observes, which would send this add with the next add's ID.
@@ -100,35 +120,46 @@ export function AddBar({
       onSubmit={(event) => {
         void onSubmit(event);
       }}
-      className="flex gap-2 rounded-t-surface border-t border-border bg-background px-4 py-3 shadow-bar md:px-6"
+      className="flex flex-col gap-2 rounded-t-surface border-t border-border bg-background px-4 py-3 shadow-bar md:px-6"
     >
-      <input
-        {...register("name", {
-          onBlur: () => {
-            unfold();
-          },
-        })}
-        onFocus={() => {
-          onFocusChange(true);
-        }}
-        maxLength={itemLimits.name}
-        data-add-bar
-        placeholder="+ Add item"
-        aria-label={`Add an item to ${listName}`}
-        autoComplete="off"
-        className="h-12 min-w-0 flex-1 rounded-control border-2 border-input bg-card px-3 outline-none focus:ring-3 focus:ring-ring"
-      />
-      {/* Pressing Add must not take the focus from the field: on a phone the
+      {refusal && (
+        <FormError id={refusalId} focus={false}>
+          {refusal}
+        </FormError>
+      )}
+      <div className="flex gap-2">
+        <input
+          {...register("name", {
+            onBlur: () => {
+              unfold();
+            },
+            onChange: () => {
+              setRefusal(undefined);
+            },
+          })}
+          aria-describedby={refusal ? refusalId : undefined}
+          onFocus={() => {
+            onFocusChange(true);
+          }}
+          maxLength={itemLimits.name}
+          data-add-bar
+          placeholder="+ Add item"
+          aria-label={`Add an item to ${listName}`}
+          autoComplete="off"
+          className="h-12 min-w-0 flex-1 rounded-control border-2 border-input bg-card px-3 outline-none focus:ring-3 focus:ring-ring"
+        />
+        {/* Pressing Add must not take the focus from the field: on a phone the
           keyboard stays open. */}
-      <Button
-        type="submit"
-        className="h-12 px-5"
-        onMouseDown={(event) => {
-          event.preventDefault();
-        }}
-      >
-        Add
-      </Button>
+        <Button
+          type="submit"
+          className="h-12 px-5"
+          onMouseDown={(event) => {
+            event.preventDefault();
+          }}
+        >
+          Add
+        </Button>
+      </div>
     </form>
   );
 }

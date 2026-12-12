@@ -311,6 +311,36 @@ describe("/api/auth", () => {
     });
   });
 
+  it("a refund that fails leaves Better Auth's answer unchanged", async () => {
+    const fake = {
+      options: { baseURL: "http://localhost" },
+      handler: () =>
+        Promise.resolve(new Response('{"code":"X"}', { status: 400 })),
+    } as unknown as Auth;
+    const plain = Fastify();
+    plain.setErrorHandler(errorHandler);
+    plain.register(authRoutes, {
+      prefix: "/api",
+      auth: fake,
+      limiter: {
+        consume: () => Promise.resolve(0),
+        refund: () => Promise.reject(new Error("redis went away")),
+        takeEmail: () => Promise.resolve(true),
+      },
+      secret: "s".repeat(32),
+    });
+
+    const response = await plain.inject({
+      method: "POST",
+      url: "/api/auth/sign-in/anonymous",
+      payload: {},
+    });
+    await plain.close();
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body).toBe('{"code":"X"}');
+  });
+
   describe("a handler that throws", () => {
     // Better Auth answers its errors itself, so a throw is made with a fake.
     async function failing(
@@ -363,6 +393,25 @@ describe("/api/auth", () => {
         ),
       ).toEqual(Array<number>(12).fill(500));
     });
+  });
+
+  it("stores the client's address with the session, not a forged one", async () => {
+    app = start();
+    const ip = nextIp();
+
+    // The client wrote the first entry; the proxy appended the second.
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/auth/sign-in/anonymous",
+      headers: { ...sameOrigin, "x-forwarded-for": `6.6.6.6, ${ip}` },
+      payload: {},
+    });
+
+    expect(response.statusCode).toBe(200);
+    const rows = await database.db.execute<{ ip_address: string | null }>(
+      sql`SELECT ip_address FROM sessions`,
+    );
+    expect(rows.rows.map((row) => row.ip_address)).toEqual([ip]);
   });
 
   it("trusts only its own origin and sets no default proxies or Secure on http", () => {
