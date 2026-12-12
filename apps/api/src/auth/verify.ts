@@ -14,6 +14,15 @@ export const beforeVerification =
   (db: Database) =>
   async (user: { id: string }): Promise<void> => {
     await db.transaction(async (tx) => {
+      // The guest's row before the account's, the order the import takes them
+      // in: deleting the guest sets the account's registered_by_guest, which
+      // needs the account's row. "No key update": sign-in's foreign key to the
+      // guest only needs a share. A guest deleted meanwhile is no row, and the
+      // updates below then match nothing. The read below stays the authority.
+      await tx.execute(
+        sql`SELECT g.id FROM users a JOIN users g ON g.id = a.registered_by_guest
+            WHERE a.id = ${user.id} FOR NO KEY UPDATE OF g`,
+      );
       const { rows } = await tx.execute<{
         guest: string | null;
         keep: boolean;

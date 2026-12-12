@@ -465,6 +465,36 @@ describe("the items quota", () => {
     }
   });
 
+  it("LIM-1.2: a list above a lowered limit still accepts an edit and a deletion, and refuses an add", async () => {
+    const listId = await makeList(one);
+    const kept = randomUUID();
+    await database.db
+      .execute(sql`INSERT INTO list_items (workspace_id, list_id, id, name)
+      SELECT workspace_id, id, ${kept}::uuid, 'x' FROM lists WHERE id = ${listId}`);
+    await database.db
+      .execute(sql`INSERT INTO list_items (workspace_id, list_id, id, name)
+      SELECT workspace_id, id, gen_random_uuid(), 'x' FROM lists, generate_series(1, 4) WHERE id = ${listId}`);
+    const headers = {
+      "sec-fetch-site": sameOrigin["sec-fetch-site"],
+      origin: sameOrigin.origin,
+      cookie: one.cookie,
+    };
+
+    expect((await add(one, listId)).statusCode).toBe(409);
+    const edited = await one.inject({
+      method: "PATCH",
+      url: `/api/lists/${listId}/items/${kept}`,
+      payload: { name: "Edited" },
+    });
+    expect(edited.statusCode).toBe(200);
+    const deleted = await app.inject({
+      method: "DELETE",
+      url: `/api/lists/${listId}/items/${kept}`,
+      headers,
+    });
+    expect(deleted.statusCode).toBe(204);
+  });
+
   it("LIM-3.2: with the defaults the message says 500", async () => {
     const plain = buildApp({
       config: testConfig(),

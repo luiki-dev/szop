@@ -56,7 +56,7 @@ describe("the quota checks", () => {
     await app.close();
   });
 
-  const { workspaceId } = { workspaceId: () => guest.context.workspaceId };
+  const workspaceId = () => guest.context.workspaceId;
   const newList = (tx: Executor) =>
     insertList(tx, guest.context, { id: randomUUID(), name: "L" });
   const newItem = (tx: Executor, listId: string) =>

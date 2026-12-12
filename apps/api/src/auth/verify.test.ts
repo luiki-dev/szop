@@ -298,6 +298,44 @@ describe("verify-email", () => {
     expect(await converted(guest ?? "")).toEqual(first);
   });
 
+  it("an import deleting the guest while the move waits on it neither deadlocks nor fails", async () => {
+    start();
+    const { cookie, listId } = await guestWithList();
+    const body = { ...register(), keepGuestData: true };
+    await registerAndGetLink(app, fake, body, { cookie });
+    const account = await userId(body.email);
+    const guest = (await workspaceOwner(listId)) ?? "";
+    // What the import does: the guest's row first, then its deletion, which
+    // takes the guest's workspace with it.
+    let locked!: () => void;
+    const hasLocked = new Promise<void>((resolve) => {
+      locked = resolve;
+    });
+    let release!: () => void;
+    const mayDelete = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const importing = database.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT id FROM users WHERE id = ${guest} FOR UPDATE`,
+      );
+      locked();
+      await mayDelete;
+      await tx.execute(sql`DELETE FROM users WHERE id = ${guest}`);
+    });
+    await hasLocked;
+
+    const move = beforeVerification(database.db)({ id: account });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    release();
+
+    await expect(importing).resolves.toBeUndefined();
+    await expect(move).resolves.toBeUndefined();
+    // The guest is gone, so the move found nothing to move or convert.
+    expect(await workspaceOwner(listId)).toBeUndefined();
+    expect(await count("workspaces", account)).toBe(0);
+  });
+
   it("a verification with no registering guest moves nothing and converts nobody", async () => {
     start();
     const { listId } = await guestWithList();

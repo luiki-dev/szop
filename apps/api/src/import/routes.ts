@@ -95,13 +95,8 @@ export function importRoutes(
         const from = await findOwnWorkspace(tx, { id: guestId });
         const rows = from && (await readGuestLists(tx, from, listIds));
         if (!from || !rows) return "unknown_list" as const;
-        const to = await ownWorkspace(tx, user, catalog);
-        const imported = await insertCopies(tx, from, to, rows);
-        // Either check throws, which rolls the whole import back.
-        await checkListQuota(tx, to.workspaceId, limits.lists, (total) => {
-          const own = total - imported;
-          return `Nothing was imported. Your account has ${String(own)} ${own === 1 ? "list" : "lists"} and the limit is ${String(limits.lists)}. Untick some lists here, or delete some from your account first.`;
-        });
+        // Reads only `rows`, so a refusal inserts nothing. Either check throws,
+        // which rolls the whole import back.
         for (const list of rows.lists) {
           const items = rows.items.filter((i) => i.listId === list.id).length;
           if (items > limits.itemsPerList) {
@@ -110,6 +105,12 @@ export function importRoutes(
             );
           }
         }
+        const to = await ownWorkspace(tx, user, catalog);
+        const imported = await insertCopies(tx, from, to, rows);
+        await checkListQuota(tx, to.workspaceId, limits.lists, (total) => {
+          const own = total - imported;
+          return `Nothing was imported. Your account has ${String(own)} ${own === 1 ? "list" : "lists"} and the limit is ${String(limits.lists)}. Untick some lists here, or delete some from your account first.`;
+        });
         await deleteUser(tx, guestId);
         return imported;
       });
