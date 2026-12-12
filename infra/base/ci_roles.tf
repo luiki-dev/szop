@@ -996,10 +996,12 @@ data "aws_iam_policy_document" "ci_deploy_demo_database" {
   }
 
   # Changes, tag changes and deletes on what already carries both tags.
+  # Not rds:ModifyDBInstance: a modify could rename the instance, which makes
+  # room for a second one, open it to the internet or enlarge it, and no
+  # condition key stops all three. A changed setting needs a new demo.
   statement {
     sid = "DemoDatabases"
     actions = [
-      "rds:ModifyDBInstance",
       "rds:DeleteDBInstance",
       "rds:ModifyDBSubnetGroup",
       "rds:DeleteDBSubnetGroup",
@@ -1024,79 +1026,6 @@ data "aws_iam_policy_document" "ci_deploy_demo_database" {
       test     = "StringEquals"
       variable = "aws:ResourceTag/group"
       values   = ["demo"]
-    }
-  }
-
-  # DemoDatabases lets the role modify the instance it created, and
-  # ModifyDBInstance can turn off the RDS-managed password CreateInstance
-  # requires. This Deny refuses a modify that sets ManageMasterUserPassword to
-  # false. A modify that leaves the key out (Terraform's ordinary changes) does
-  # not match and still passes. On every instance, not only the tagged ones:
-  # it can only narrow what DemoDatabases allows. The public-address half has
-  # no condition key on ModifyDBInstance and stays a residual risk, guarded by
-  # the security group and the private subnet group, which the same role
-  # manages (threat model; OP-104).
-  statement {
-    sid       = "DenyUnmanagedMasterPassword"
-    effect    = "Deny"
-    actions   = ["rds:ModifyDBInstance"]
-    resources = ["arn:aws:rds:*:*:db:*"]
-
-    condition {
-      test     = "Bool"
-      variable = "rds:ManageMasterUserPassword"
-      values   = ["false"]
-    }
-  }
-
-  # The same for what CreateInstance bounds: no modify to another class, to
-  # more storage or to a second availability zone. A statement each, because
-  # the conditions of one statement must all match. A modify that leaves a key
-  # out must pass: a missing key never matches NumericGreaterThan or Bool, but
-  # it does match StringNotEquals, with or without IfExists, so the class also
-  # needs the Null condition.
-  statement {
-    sid       = "DenyOtherClass"
-    effect    = "Deny"
-    actions   = ["rds:ModifyDBInstance"]
-    resources = ["arn:aws:rds:*:*:db:*"]
-
-    condition {
-      test     = "StringNotEquals"
-      variable = "rds:DatabaseClass"
-      values   = ["db.t4g.micro"]
-    }
-
-    condition {
-      test     = "Null"
-      variable = "rds:DatabaseClass"
-      values   = ["false"]
-    }
-  }
-
-  statement {
-    sid       = "DenyMoreStorage"
-    effect    = "Deny"
-    actions   = ["rds:ModifyDBInstance"]
-    resources = ["arn:aws:rds:*:*:db:*"]
-
-    condition {
-      test     = "NumericGreaterThan"
-      variable = "rds:StorageSize"
-      values   = ["20"]
-    }
-  }
-
-  statement {
-    sid       = "DenyMultiAz"
-    effect    = "Deny"
-    actions   = ["rds:ModifyDBInstance"]
-    resources = ["arn:aws:rds:*:*:db:*"]
-
-    condition {
-      test     = "Bool"
-      variable = "rds:MultiAz"
-      values   = ["true"]
     }
   }
 
@@ -1341,7 +1270,7 @@ data "aws_iam_policy_document" "ci_deploy_demo_redis" {
   }
 
   # No modify to another node type. The Null condition lets a modify that names
-  # no type pass (see DenyOtherClass in the database policy).
+  # no type pass: a missing key does match StringNotEquals.
   statement {
     sid       = "DenyOtherNodeType"
     effect    = "Deny"
