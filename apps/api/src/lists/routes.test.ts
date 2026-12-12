@@ -10,6 +10,7 @@ import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { twoWorkspaces } from "../test/workspaces.ts";
+import { testRedis } from "../test/redis.ts";
 
 describe("the lists routes", () => {
   const database = useTestDatabase();
@@ -22,6 +23,7 @@ describe("the lists routes", () => {
       config: testConfig(),
       db: database.db,
       catalog: testCatalog,
+      redis: testRedis(),
     });
     a = await signIn(app);
     b = await signIn(app);
@@ -428,6 +430,7 @@ describe("the lists routes", () => {
       config: testConfig(),
       db: database.db,
       catalog: loadSeed(),
+      redis: testRedis(),
     });
     try {
       const cookie = await signIn(seeded);
@@ -483,6 +486,7 @@ describe("the lists routes", () => {
           },
         ],
       },
+      redis: testRedis(),
     });
     try {
       const cookie = await signIn(broken);

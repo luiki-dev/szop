@@ -1,9 +1,12 @@
+import { once } from "node:events";
 import { availableParallelism } from "node:os";
 import pg from "pg";
 import type { TestProject } from "vitest/node";
 import type { DatabaseSettings } from "../config.ts";
 import { createDatabase } from "../db/database.ts";
 import { runMigrations } from "../db/migrate.ts";
+import { createRedis, withDeadline } from "../redis/redis.ts";
+import { testConfig } from "./config.ts";
 import { testDatabaseName, testDatabaseSettings } from "./database.ts";
 
 const template = testDatabaseName("template");
@@ -24,6 +27,7 @@ export default async function setup(project: TestProject): Promise<void> {
   const admin = testDatabaseSettings("postgres");
 
   await checkReachable(admin);
+  await checkRedisReachable();
   // The names are fixed or numbered, and testDatabaseName checks
   // Stryker's process number, so they are safe to put into the statements.
   // FORCE closes connections a crashed run left.
@@ -60,6 +64,27 @@ async function checkReachable(settings: DatabaseSettings): Promise<void> {
       `Cannot reach PostgreSQL at ${settings.host}:${String(settings.port)} (${reason}). Start it with \`docker compose up -d\`.`,
       { cause: error },
     );
+  }
+}
+
+// Redis from compose.yaml, as testConfig names it.
+async function checkRedisReachable(): Promise<void> {
+  const settings = testConfig().redis;
+  const redis = createRedis(settings, {
+    info: () => undefined,
+    warn: () => undefined,
+  });
+  try {
+    // The client connects in the background, and a command before that fails.
+    await withDeadline(once(redis, "ready"), 2000);
+    await withDeadline(redis.ping());
+  } catch (error) {
+    throw new Error(
+      `Cannot reach Redis at ${settings.host}:${String(settings.port)} (${(error as Error).message}). Start it with \`docker compose up -d\`.`,
+      { cause: error },
+    );
+  } finally {
+    redis.destroy();
   }
 }
 

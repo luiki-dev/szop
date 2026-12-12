@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
@@ -75,6 +76,9 @@ const overrides = {
   // The tests send X-Forwarded-For (support/test.ts): each is its own address
   // for the sign-in rate limit.
   TRUSTED_PROXIES: "127.0.0.1",
+  // Unique to the run, so its counters never meet the tests' or a previous
+  // run's.
+  REDIS_KEY_PREFIX: `szop-e2e-${randomUUID()}:`,
   WEB_ROOT: fileURLToPath(webDist),
   APP_ORIGIN: `http://127.0.0.1:${port}`,
 };

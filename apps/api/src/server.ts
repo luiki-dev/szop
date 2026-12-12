@@ -10,6 +10,7 @@ import { checkMigrations } from "./db/migration-check.ts";
 import { withMigrationLock } from "./db/migration-lock.ts";
 import { currentSchemaVersion, readJournal } from "./db/schema-version.ts";
 import { instanceId } from "./instance.ts";
+import { createRedis } from "./redis/redis.ts";
 import { startShutdownDeadline } from "./shutdown.ts";
 
 // The only file that reads process.env. Checked by hand, not by tests:
@@ -28,7 +29,17 @@ try {
 
 // server.ts creates the pool, so server.ts closes it (ADR 0020, decision 12).
 const db = createDatabase(config.database);
-const app = buildApp({ config, db, catalog });
+// Connecting at once, without waiting: the API starts with Redis down and
+// finds it when it comes. Its log is the app's, which is built right after.
+const redis = createRedis(config.redis, {
+  info: (fields, message) => {
+    app.log.info(fields, message);
+  },
+  warn: (fields, message) => {
+    app.log.warn(fields, message);
+  },
+});
+const app = buildApp({ config, db, catalog, redis });
 // Not logged whole: pg-pool attaches the whole client to the error.
 db.$client.on("error", (error: Error & { code?: string }) => {
   app.log.warn(
@@ -55,6 +66,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     app
       .close()
       .then(() => db.$client.end())
+      .then(() => redis.close())
       .then(
         () => process.exit(0),
         (error: unknown) => {
@@ -98,5 +110,6 @@ try {
 } catch (error) {
   app.log.error(error, "startup failed");
   await db.$client.end();
+  await redis.close();
   process.exit(1);
 }

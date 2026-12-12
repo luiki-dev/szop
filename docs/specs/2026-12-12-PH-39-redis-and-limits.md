@@ -326,13 +326,13 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** Create `apps/api/src/redis/redis.ts`, `apps/api/src/redis/redis.test.ts`. Modify `compose.yaml`, `apps/api/.env.example`, `apps/api/package.json`, `apps/api/src/{config,config.test,app,server}.ts`, `apps/api/src/health/routes.ts`, `apps/api/src/health/routes.test.ts`, `apps/api/src/test/{config,global-setup}.ts`, `packages/shared/src/health.ts`, `e2e/start-server.ts`, `scripts/check-{scale,prodlike,image}.sh` where they start services, every caller of `buildApp` (about 23 files; give them one test helper for the client, closed with the app), and the web's health fixtures. The local `apps/api/.env`, outside git, gets the new lines too, or `pnpm dev` and the E2E server do not start.
 - **Interfaces:** produces `RedisSettings { host; port; tls: "none" | "verify-full"; password?; keyPrefix }`, `type Redis`, `createRedis(settings, log): Redis`, `withDeadline<T>(call: Promise<T>, ms = 500): Promise<T>`, `AppDeps.redis: Redis`, and `Health` with `redis.status`.
 - **Steps:**
-  - [ ] `config.test.ts`: the `REDIS_*` variables are read; `verify-full` without a password fails naming `REDIS_PASSWORD`; an error never prints the password. Fails, then code, then passes.
-  - [ ] Add the compose service; `docker compose up -d --wait` is healthy.
-  - [ ] `redis.test.ts`: a `PING` answers; on a closed port a command rejects at once instead of queueing; on a server that never answers it rejects within 1 s; a connection idle for 6 s still answers. Fails, then code, then passes.
-  - [ ] `health/routes.test.ts`: both up → 200 with `redis: {status: "up"}`; Redis down → 503 with the database still `up` and its schema version; Redis hung → 503 within 1 s; `/api/live` → 200 in each case. Fails, then code, then passes.
-  - [ ] A test that the app starts with Redis down and reports it up once it comes; `server.ts` closes the client at shutdown.
-  - [ ] `redis-tls` as in 2.7, point 6, and its checks in `scripts/check-prodlike.sh` (2.8, point 6). Prove that the refusal checks can fail: run them once against a Redis that accepts both.
-  - [ ] `pnpm check:scale` and `pnpm check:prodlike` pass.
+  - [x] `config.test.ts`: the `REDIS_*` variables are read; `verify-full` without a password fails naming `REDIS_PASSWORD`; an error never prints the password. Fails, then code, then passes.
+  - [x] Add the compose service; `docker compose up -d --wait` is healthy.
+  - [x] `redis.test.ts`: a `PING` answers; on a closed port a command rejects at once instead of queueing; on a server that never answers it rejects within 1 s; a connection idle for 6 s still answers. Fails, then code, then passes.
+  - [x] `health/routes.test.ts`: both up → 200 with `redis: {status: "up"}`; Redis down → 503 with the database still `up` and its schema version; Redis hung → 503 within 1 s; `/api/live` → 200 in each case. Fails, then code, then passes.
+  - [x] A test that the app starts with Redis down and reports it up once it comes; `server.ts` closes the client at shutdown.
+  - [x] `redis-tls` as in 2.7, point 6, and its checks in `scripts/check-prodlike.sh` (2.8, point 6). Prove that the refusal checks can fail: run them once against a Redis that accepts both.
+  - [x] `pnpm check:scale` and `pnpm check:prodlike` pass.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 4: `infra/base`, the token and the permissions
@@ -482,8 +482,15 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 
 1. **The prodlike Redis gets its own service with TLS and a password** (2.7, point 6). Proposed by Claude after the spec's review, accepted by the owner with part 1; not a deviation, kept here because the review did not see it.
 2. Task 1: OP-160 edits the existing "Never edit a migration once it is on `main`" pitfall instead of adding a second bullet. Expected: the rule for any applied database, a local one included, with why and the recovery. Done: one bullet, widened, with the recorded hash's mismatch and `pnpm db:reset`. Why: two bullets on one rule could drift apart.
+3. Task 3: `redis-tls` uses a fixed local password, `redis-prodlike-local`, written in `compose.yaml` and the healthcheck, like `postgres-tls`'s `szop-app-local`. Expected: "a password" (2.7, point 6). Why: throwaway, on a network with no published port.
 
 ### 4.2 Deviations
+
+1. Task 3: the shared test client. Expected: "one test helper for the client, closed with the app". Done: `testRedis()` in `apps/api/src/test/redis.ts` hands every test of a file one client, connected before the file's tests and destroyed after them (`redis-setup.ts`, a Vitest `setupFiles` entry), so no test file needed an `afterEach` of its own. Why: with the offline queue off, a command before the connection is ready fails, so a client built inside a test would race its first request. The client is destroyed, not `close()`d: `close()` waited past the 10 s hook limit in `breach.test.ts`, which replaces timers.
+2. Task 3: `RedisSettings` lives in `config.ts` (like `DatabaseSettings`), and `Redis` is `ReturnType` of a one-line wrapper of `createClient`, since the bare `ReturnType<typeof createClient>` is a wider type that `createClient`'s own result does not satisfy.
+3. Task 3: `createRedis` takes a minimal `RedisLog { info; warn }`, not a Fastify logger, because `server.ts` has to build the client before the app that owns the logger; it forwards to `app.log` through a closure that runs only after `app` exists.
+4. Task 3: the `healthSchema`'s `ok` variant fixes `redis` to `up`, and the `error` variant allows `up` or `down`, so `{status: "error"}` with both up cannot be built.
+5. Task 3: `scripts/check-{scale,image}.sh` needed no edit: they start the app services by name, and compose's `depends_on` starts `redis`. CI's `docker compose up -d --wait` names no service, so it starts Redis too, and `cp .env.example .env` gets the new lines.
 
 ### 4.3 Findings
 
@@ -505,6 +512,10 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 | 40 more after a restart of `app-a` | 20 | 20 |
 
 **Problem:** two instances let through twice the limit, and a restart gives one of them a fresh count: 80 guests in the hour where 30 are allowed.
+
+Task 3:
+
+8. ⏳ ⚪ **Problem:** `e2e/start-server.ts` checks that PostgreSQL is reachable and says "Start it with `docker compose up -d`", but not Redis. Expected: the same message for Redis, as `global-setup.ts` now gives (2.8, point 1). Done: nothing; with Redis down the E2E API starts, `/api/health` answers 503 [Service Unavailable] and Playwright's wait for it times out without saying why. Why left: 2.8 asks for the message in `global-setup.ts` only. Left for the coordinator to take or file.
 
 ### 4.4 Questions waiting for the owner
 

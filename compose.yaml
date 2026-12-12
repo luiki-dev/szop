@@ -9,6 +9,8 @@ x-app: &app
       condition: service_healthy
     mailpit:
       condition: service_healthy
+    redis:
+      condition: service_healthy
   # Every setting the image does not set itself (it sets WEB_ROOT and
   # NODE_ENV). Inside the container the API listens on every interface, so
   # Docker's port mapping reaches it; the published port stays on the host's
@@ -33,6 +35,12 @@ x-app: &app
     EMAIL_FROM: Szop <noreply@szop.dzwoniec.com>
     SMTP_HOST: mailpit
     SMTP_PORT: "1025"
+    # The rate-limit counters (PH-39). The scale profile sets its own prefix
+    # below, so its two instances share counters and nothing else does.
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    REDIS_TLS: none
+    REDIS_KEY_PREFIX: "szop-app:"
   # Proves the API writes nothing to disk (logs go to stdout). On ECS the
   # root filesystem stays writable, for ECS Exec.
   read_only: true
@@ -73,6 +81,19 @@ services:
     # socket only, and a socket probe would report healthy too early.
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "szop", "-d", "szop"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  # The rate-limit counters (PH-39 spec, 2.7). The closest official image to
+  # ElastiCache's 7.1. Nothing is kept: no snapshots, so a restart empties it.
+  redis:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 2s
       timeout: 2s
       retries: 15
@@ -119,6 +140,7 @@ services:
     environment:
       <<: *app-environment
       DATABASE_NAME: szop_scale
+      REDIS_KEY_PREFIX: "szop-scale:"
       APP_ORIGIN: http://localhost:8081
   app-b:
     <<: *app
@@ -126,6 +148,7 @@ services:
     environment:
       <<: *app-environment
       DATABASE_NAME: szop_scale
+      REDIS_KEY_PREFIX: "szop-scale:"
       APP_ORIGIN: http://localhost:8081
   # Stands in for the load balancer: sends each request to app-a or app-b in
   # turn (compose/nginx-scale.conf).
@@ -198,6 +221,54 @@ services:
       interval: 2s
       timeout: 2s
       retries: 15
+  # TLS-only Redis with a password, as ElastiCache on the demo, so the first
+  # connection with TLS and a password is not the one at demo-up (PH-39 spec,
+  # 2.7). The plain port is off; clients need no certificate of their own.
+  # Nothing is kept. No published port.
+  redis-tls:
+    profiles: [prodlike]
+    image: redis:7.2-alpine
+    command:
+      - redis-server
+      - --port
+      - "0"
+      - --tls-port
+      - "6379"
+      - --tls-cert-file
+      - /certs/redis.pem
+      - --tls-key-file
+      - /certs/redis.key
+      - --tls-ca-cert-file
+      - /certs/ca.pem
+      - --tls-auth-clients
+      - "no"
+      - --requirepass
+      - redis-prodlike-local
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+    volumes:
+      - ./.prodlike/certs:/certs:ro
+    networks: [prodlike]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "redis-cli",
+          "--tls",
+          "--cacert",
+          "/certs/ca.pem",
+          "-h",
+          "redis-tls",
+          "-a",
+          "redis-prodlike-local",
+          "--no-auth-warning",
+          "ping",
+        ]
+      interval: 2s
+      timeout: 2s
+      retries: 15
   # Creates the app's role as the master user, as demo-up's db-setup task
   # does, then exits; the app waits for it.
   db-setup-prodlike:
@@ -229,6 +300,8 @@ services:
         condition: service_completed_successfully
       mailpit:
         condition: service_healthy
+      redis-tls:
+        condition: service_healthy
     environment:
       <<: *app-environment
       DATABASE_HOST: postgres-tls
@@ -236,6 +309,12 @@ services:
       DATABASE_PASSWORD: szop-app-local
       DATABASE_TLS: verify-full
       DATABASE_CA_FILE: /certs/ca.pem
+      REDIS_HOST: redis-tls
+      REDIS_TLS: verify-full
+      REDIS_PASSWORD: redis-prodlike-local
+      # Node's own certificate authorities, as with ElastiCache, plus the
+      # throwaway one: the app needs no setting of its own for it.
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem
       # The prodlike network's subnet, below: nginx is trusted, as the load
       # balancer's subnets are on AWS.
       TRUSTED_PROXIES: 10.89.44.0/24

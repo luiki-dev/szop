@@ -7,6 +7,7 @@ import { testCatalog } from "./test/catalog.ts";
 import { testConfig } from "./test/config.ts";
 import { useTestDatabase } from "./test/database.ts";
 import { captureLog } from "./test/log.ts";
+import { testRedis } from "./test/redis.ts";
 
 describe("the error shape", () => {
   const database = useTestDatabase();
@@ -23,6 +24,7 @@ describe("the error shape", () => {
       config: testConfig({ logLevel: "info" }),
       db: database.db,
       logStream: log.stream,
+      redis: testRedis(),
     });
     app.get("/api/test-boom", () => {
       throw new Error("secret detail");

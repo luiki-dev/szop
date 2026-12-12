@@ -43,6 +43,7 @@ describe("APP-1.4: ApiStatus", () => {
       version: "0.2.0",
       instance: "00000000",
       database: { status: "down" },
+      redis: { status: "up" },
     } satisfies Health;
     server.use(
       http.get("/api/health", () =>
@@ -65,6 +66,7 @@ describe("APP-1.4: ApiStatus", () => {
     version: "0.2.0",
     instance: "00000000",
     database: { status: "down" },
+    redis: { status: "up" },
   } satisfies Health;
 
   it.each([

@@ -9,6 +9,7 @@ import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { createAuth } from "./auth.ts";
 import { sessionHook } from "./session.ts";
+import { testRedis } from "../test/redis.ts";
 
 const day = 24 * 60 * 60 * 1000;
 
@@ -30,6 +31,7 @@ describe("sessionHook", () => {
       config,
       db: database.db,
       catalog: testCatalog,
+      redis: testRedis(),
     });
     // A scope of its own, as the lists routes get theirs (Task 3).
     void app.register((scope) => {

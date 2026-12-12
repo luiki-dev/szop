@@ -11,6 +11,7 @@ import { useTestDatabase } from "../test/database.ts";
 import { captureLog } from "../test/log.ts";
 import { guestThenAccount } from "../test/guest-then-account.ts";
 import { fakeEmail, signInRequest } from "../test/registration.ts";
+import { testRedis } from "../test/redis.ts";
 
 // Any message with a word in it: the body's message is for people to read.
 const someText = expect.stringMatching(/\S/) as string;
@@ -33,6 +34,7 @@ describe("POST /api/import", () => {
       catalog: testCatalog,
       email: fake.sender,
       breachFetch: () => Promise.resolve(new Response("")),
+      redis: testRedis(),
     });
   });
 
@@ -555,6 +557,7 @@ describe("the import routes under load and refusal", () => {
       email: fake.sender,
       logStream: log.stream,
       breachFetch: () => Promise.resolve(new Response("")),
+      redis: testRedis(),
     });
   });
 

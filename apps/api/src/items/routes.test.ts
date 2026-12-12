@@ -9,6 +9,7 @@ import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { twoWorkspaces, type Guest } from "../test/workspaces.ts";
+import { testRedis } from "../test/redis.ts";
 
 const [dairy] = testCatalog.categories;
 const [litre] = testCatalog.units;
@@ -25,6 +26,7 @@ describe("the items routes", () => {
       config: testConfig(),
       db: database.db,
       catalog: testCatalog,
+      redis: testRedis(),
     });
     [one, two] = await twoWorkspaces(app, database.db, testCatalog);
   });

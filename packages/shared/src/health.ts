@@ -1,7 +1,14 @@
 import { z } from "zod";
 
-// The body of GET /api/health: 200 when the database is up, 503 when it is
-// down (ADR 0020, decision 5). The schema says nothing about the HTTP status;
+const databaseUp = z.object({
+  status: z.literal("up"),
+  schemaVersion: z.string(),
+});
+
+// The body of GET /api/health: 200 when the database and Redis are up, 503
+// when either is down (ADR 0020, decision 5; PH-39 spec, 2.2). In the error
+// variant the database is either of its two shapes, since Redis alone can be
+// the one that is down. The schema says nothing about the HTTP status;
 // that stays the client's concern. schemaVersion is the latest migration's
 // name, or "unknown" when the database holds one this code does not know.
 // commit is the full hash of the commit the API was built from, or "unknown"
@@ -18,17 +25,16 @@ export const healthSchema = z.discriminatedUnion("status", [
     commit: z.string(),
     version: z.string(),
     instance: z.string(),
-    database: z.object({
-      status: z.literal("up"),
-      schemaVersion: z.string(),
-    }),
+    database: databaseUp,
+    redis: z.object({ status: z.literal("up") }),
   }),
   z.object({
     status: z.literal("error"),
     commit: z.string(),
     version: z.string(),
     instance: z.string(),
-    database: z.object({ status: z.literal("down") }),
+    database: z.union([databaseUp, z.object({ status: z.literal("down") })]),
+    redis: z.object({ status: z.enum(["up", "down"]) }),
   }),
 ]);
 

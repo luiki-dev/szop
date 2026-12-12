@@ -15,6 +15,7 @@ import {
   signInRequest,
   verifiedAccount,
 } from "../test/registration.ts";
+import { testRedis } from "../test/redis.ts";
 
 describe("sign-in and sign-out", () => {
   const database = useTestDatabase();
@@ -49,6 +50,7 @@ describe("sign-in and sign-out", () => {
           return verifyPassword(input);
         },
       },
+      redis: testRedis(),
     });
   }
 

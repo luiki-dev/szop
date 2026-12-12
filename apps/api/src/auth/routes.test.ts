@@ -9,6 +9,7 @@ import { testConfig } from "../test/config.ts";
 import { silentLog } from "../test/log.ts";
 import { useTestDatabase } from "../test/database.ts";
 import type { Config } from "../config.ts";
+import { testRedis } from "../test/redis.ts";
 
 describe("/api/auth", () => {
   const database = useTestDatabase();
@@ -23,6 +24,7 @@ describe("/api/auth", () => {
       config: testConfig(overrides),
       db: database.db,
       catalog: testCatalog,
+      redis: testRedis(),
     });
     return app;
   }
@@ -77,6 +79,7 @@ describe("/api/auth", () => {
       config: testConfig({ appOrigin: "https://szop.test" }),
       db: database.db,
       catalog: testCatalog,
+      redis: testRedis(),
     });
     const response = await app.inject({
       method: "POST",
@@ -106,7 +109,12 @@ describe("/api/auth", () => {
 
   it("hands the API's trusted proxies to Better Auth's rate limiter", () => {
     const config = testConfig({ trustedProxies: ["10.0.0.0/16"] });
-    app = buildApp({ config, db: database.db, catalog: testCatalog });
+    app = buildApp({
+      config,
+      db: database.db,
+      catalog: testCatalog,
+      redis: testRedis(),
+    });
     const auth = createAuth({
       email: noEmail,
       log: silentLog,

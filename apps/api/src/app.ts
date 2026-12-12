@@ -12,6 +12,7 @@ import { catalogRoutes } from "./catalog/routes.ts";
 import type { Config } from "./config.ts";
 import type { Database } from "./db/database.ts";
 import { readJournal } from "./db/schema-version.ts";
+import type { Redis } from "./redis/redis.ts";
 import { errorHandler } from "./errors.ts";
 import { healthRoutes } from "./health/routes.ts";
 import { importRoutes } from "./import/routes.ts";
@@ -41,6 +42,8 @@ export interface AppDeps {
   db: Database;
   // The seed catalog, read and checked at startup by loadSeed.
   catalog: Catalog;
+  // Connecting or connected; the caller creates it and closes it, as the pool.
+  redis: Redis;
   // Stdout when left out. Tests pass a stream they read back (ADR 0025,
   // decision 9).
   logStream?: LogStream;
@@ -59,6 +62,7 @@ export function buildApp({
   config,
   db,
   catalog,
+  redis,
   logStream,
   email = createEmailSender(config.email),
   breachFetch,
@@ -125,6 +129,7 @@ export function buildApp({
   app.register(healthRoutes, {
     prefix: "/api",
     db,
+    redis,
     journal: readJournal(),
     commit: config.commit,
     version,

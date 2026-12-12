@@ -10,6 +10,7 @@ import { captureLog } from "../test/log.ts";
 import { sameOrigin, signIn } from "../test/auth.ts";
 import { beforeVerification } from "./verify.ts";
 import { fakeEmail, registerAndGetLink } from "../test/registration.ts";
+import { testRedis } from "../test/redis.ts";
 
 describe("verify-email", () => {
   const database = useTestDatabase();
@@ -46,6 +47,7 @@ describe("verify-email", () => {
       email: fake.sender,
       breachFetch: () => Promise.resolve(new Response("")),
       logStream: log.stream,
+      redis: testRedis(),
     });
   }
 

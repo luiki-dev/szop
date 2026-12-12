@@ -7,6 +7,7 @@ import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { sameOrigin } from "../test/auth.ts";
 import { fakeEmail, registerAndGetLink } from "../test/registration.ts";
+import { testRedis } from "../test/redis.ts";
 
 describe("POST /api/registration/resend", () => {
   const database = useTestDatabase();
@@ -23,6 +24,7 @@ describe("POST /api/registration/resend", () => {
       catalog: testCatalog,
       email: fake.sender,
       breachFetch: () => Promise.resolve(new Response("")),
+      redis: testRedis(),
     });
   }
 

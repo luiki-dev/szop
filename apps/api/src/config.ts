@@ -127,9 +127,23 @@ const envSchema = z
     EMAIL_FROM: emailFrom,
     SMTP_HOST: z.string().min(1).optional(),
     SMTP_PORT: port.optional(),
+    REDIS_HOST: z.string().min(1),
+    REDIS_PORT: port,
+    // "verify-full" checks the server's certificate and name against Node's
+    // own certificate authorities, which cover ElastiCache (PH-39 spec, 2.1).
+    REDIS_TLS: z.enum(["none", "verify-full"]),
+    // The AUTH token. Secret: never logged.
+    REDIS_PASSWORD: z.string().min(1).optional(),
+    // Keeps tests, the E2E run and the scale check apart in one Redis.
+    REDIS_KEY_PREFIX: z.string().min(1),
   })
   .refine(smtpHost.check, smtpHost.params)
-  .refine(smtpPort.check, smtpPort.params);
+  .refine(smtpPort.check, smtpPort.params)
+  .refine((data) => data.REDIS_TLS !== "verify-full" || data.REDIS_PASSWORD, {
+    path: ["REDIS_PASSWORD"],
+    error: "required with verify-full",
+    when: () => true,
+  });
 
 export type EmailSettings = { from: string } & (
   | { transport: "smtp"; smtpHost: string; smtpPort: number }
@@ -148,6 +162,14 @@ export interface DatabaseSettings {
   caFile?: string;
 }
 
+export interface RedisSettings {
+  host: string;
+  port: number;
+  tls: "none" | "verify-full";
+  password?: string;
+  keyPrefix: string;
+}
+
 export interface Config {
   host: string;
   port: number;
@@ -163,6 +185,7 @@ export interface Config {
   // Normalized: scheme, host and port only.
   appOrigin: string;
   email: EmailSettings;
+  redis: RedisSettings;
 }
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -206,5 +229,12 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
             smtpHost: data.SMTP_HOST ?? "",
             smtpPort: data.SMTP_PORT ?? 0,
           },
+    redis: {
+      host: data.REDIS_HOST,
+      port: data.REDIS_PORT,
+      tls: data.REDIS_TLS,
+      ...(data.REDIS_PASSWORD && { password: data.REDIS_PASSWORD }),
+      keyPrefix: data.REDIS_KEY_PREFIX,
+    },
   };
 }

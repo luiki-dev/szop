@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Config } from "../config.ts";
 
 // A whole Config for tests; each test overrides only what it is about.
@@ -29,6 +30,14 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
       from: "Szop <noreply@szop.dzwoniec.com>",
       smtpHost: "127.0.0.1",
       smtpPort: 1025,
+    },
+    // Redis from compose.yaml, like PostgreSQL. Each app gets a prefix of its
+    // own, so tests never meet each other's counters.
+    redis: {
+      host: "127.0.0.1",
+      port: 6379,
+      tls: "none",
+      keyPrefix: `szop-test-${randomUUID()}:`,
     },
     ...overrides,
   };

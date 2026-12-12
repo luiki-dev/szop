@@ -5,6 +5,7 @@ import { buildApp } from "../app.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
+import { testRedis } from "../test/redis.ts";
 
 const safe = ["GET", "HEAD", "OPTIONS"] as const;
 const unsafe = ["POST", "PUT", "PATCH", "DELETE"] as const;
@@ -27,7 +28,12 @@ describe("NFR-4.1: the cross-site check", () => {
   // No route changes data yet, so the test adds one, answering every method
   // (Fastify answers HEAD for every GET route).
   function start(config = testConfig()): FastifyInstance {
-    app = buildApp({ catalog: testCatalog, config, db: database.db });
+    app = buildApp({
+      catalog: testCatalog,
+      config,
+      db: database.db,
+      redis: testRedis(),
+    });
     app.route({
       method: ["GET", "OPTIONS", ...unsafe],
       url: "/api/test-unsafe",

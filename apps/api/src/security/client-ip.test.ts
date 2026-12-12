@@ -5,6 +5,7 @@ import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { captureLog } from "../test/log.ts";
+import { testRedis } from "../test/redis.ts";
 
 // The client wrote the first entry; the load balancer appended the second,
 // the address it saw (ADR 0012, decision 13; ADR 0025, decision 7).
@@ -32,6 +33,7 @@ describe("NFR-4.7: the client address", () => {
       config: testConfig({ logLevel: "info", trustedProxies }),
       db: database.db,
       logStream: log.stream,
+      redis: testRedis(),
     });
     await app.inject({
       method: "GET",
