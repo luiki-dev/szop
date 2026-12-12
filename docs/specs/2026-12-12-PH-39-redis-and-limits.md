@@ -462,7 +462,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** those of 2.9 not already updated.
 - **Interfaces:** consumes the numbers of Tasks 2 and 13.
 - **Steps:**
-  - [ ] "Redis: when yes, when no" in `stack-overview.md`: what it is, where it plugs into Szop, the scripts, what happens when it is down, its main settings (persistence, eviction, TLS and AUTH), the alternatives PostgreSQL and process memory with when each is enough, and the before and after numbers.
+  - [x] "Redis: when yes, when no" in `stack-overview.md`: what it is, where it plugs into Szop, the scripts, what happens when it is down, its main settings (persistence, eviction, TLS and AUTH), the alternatives PostgreSQL and process memory with when each is enough, and the before and after numbers.
   - [ ] The threat model: Redis as the second data store, the limits at each entry point, the accepted risks of 1.7.
   - [ ] The rest of 2.9; `grep -rn "rate-limit\|customStorage\|30 an hour\|3 in 60" docs --include=*.md` leaves only ADRs, specs and archives.
 - **Method and model:** native; it needs the whole picture.
@@ -618,5 +618,13 @@ The reviews of Tasks 10, 11, 12 and 14:
    - **B:** keep it, and accept both gaps in 1.7 and the threat model.
 
 ### 4.5 The state at a limit stop
+
+2026-12-12, 19:30 local time, 84% of the 5-hour window used; it resets at 23:40.
+
+1. **Done:** Tasks 1 to 14, except Task 4's AWS simulation (no `claude-readonly` login) and Task 5's CI plan (after the PR opens). No subagent is running.
+2. **Task 15, started:** the Redis section of `stack-overview.md` and the accepted risks of `threat-model.md` are written. Left in the threat model: Redis and its token under "What we protect", the actors, the secrets table and the entry points (the rows that still say the limits arrive in PH-20, "30 an hour" and "3 requests in 60 seconds"), a row for Redis itself, and the risk "The deploy role can run any code with all three secrets in reach", which now has a fourth secret. Then the rest of 2.9, the `check:scale` descriptions in `testing.md` and `ci-cd.md`, and the `grep` of the task's last step.
+3. **Task 16, started:** the mutation run goes from the repository root, not from `apps/api`: `pnpm exec stryker run --mutate "apps/api/src/limits/*.ts,!apps/api/src/limits/*.test.ts,apps/api/src/email/capped.ts,apps/api/src/auth/routes.ts"`. Its survivors are not triaged.
+4. **Waiting on the owner:** 4.4, question 1. Optional: the `claude-readonly` login.
+5. **Then:** `/finish-phase`. Before the PR, look at the one failure of the ITM-7.3 web test, seen once in three full runs.
 
 ### 4.6 Summary
