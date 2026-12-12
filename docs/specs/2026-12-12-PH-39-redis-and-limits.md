@@ -571,7 +571,7 @@ With a different prefix for each instance, so that they count apart, all 15 pass
 
 Task 3:
 
-8. ⏳ ⚪ **Problem:** `e2e/start-server.ts` checks that PostgreSQL is reachable and says "Start it with `docker compose up -d`", but not Redis. Expected: the same message for Redis, as `global-setup.ts` now gives (2.8, point 1). Done: nothing; with Redis down the E2E API starts, `/api/health` answers 503 [Service Unavailable] and Playwright's wait for it times out without saying why. Why left: 2.8 asks for the message in `global-setup.ts` only. Left for the coordinator to take or file.
+8. ✅ ⚪ (done in Task 16's follow-up: `start-server.ts` now connects to Redis and gives the same message as `global-setup.ts`; checked with the port set to 1.) **Problem:** `e2e/start-server.ts` checks that PostgreSQL is reachable and says "Start it with `docker compose up -d`", but not Redis. Expected: the same message for Redis, as `global-setup.ts` now gives (2.8, point 1). Done: nothing; with Redis down the E2E API starts, `/api/health` answers 503 [Service Unavailable] and Playwright's wait for it times out without saying why. Why left: 2.8 asks for the message in `global-setup.ts` only. Left for the coordinator to take or file.
 
 Task 4:
 
@@ -611,21 +611,22 @@ The reviews of Tasks 10, 11, 12 and 14:
 26. ✅ 🔴 **Problem:** the `publish` job's lookup took a free version tag for an unknown error, because the AWS CLI now prints `aws: [ERROR]: ` before it, so every release would have failed. Expected: "not found" lets the job go on (2.7, point 4). Changed: the match allows the prefix (1a2665b), checked with the real CLI against a local fake registry, not against AWS.
 27. ✅ ⚪ **Problem:** an import refused for a list with too many items had copied everything first, up to 100,000 rows. Changed: that check runs before the copy (b53a2d9; 4.1, item 36).
 
+Task 16 (the mutation run, 2026-12-13):
+
+28. ✅ ⚪ The second run on `subjects.ts`, `request-limit.ts`, `limits.ts` and `auth/routes.ts`: 93.53% (280 killed, 9 timeouts, 17 survived, 3 without coverage). No new test is needed; each of the 20 is one of these:
+    - **Equivalent:** `signedToken`'s length and `=` guards (80) and its length compare (86) cover each other, since any other signature fails the HMAC compare anyway; `emailSubject` with upper for lower case folds to the same key; `refundIf` giving `undefined` for `false` is falsy too; `status === 422` in `signUpAfter` cannot be reached, the 422 [Unprocessable Content] having been turned into a 200 [OK] before it.
+    - **Texts with no behavior to test:** log messages and objects, the 404 [Not Found] text, the plugin's name, the schema issue's `code`.
+    - **Defaults with no coverage:** `?? ""` for a URL with no path, and the `[]` defaults of the canonical address's split, reachable by no input.
+29. ⏳ ⚪ **Problem:** two web tests failed once each in a full parallel run and pass alone, three runs each (ITM-7.3's undo test earlier; this time `login-page.test.tsx`, "ACC-3.11: an unverified account shows Confirm your address first"). Expected: a test does not depend on the load. Left: not found; the suites stay green alone. The coordinator files it as a bug at the finish.
+
 ### 4.4 Questions waiting for the owner
 
 1. ✅ **`rds:ModifyDBInstance` on the CI deploy role** (4.3, items 11, 13 and 14; asked and answered 2026-12-12). **Answer: A.** The action and the four Deny statements on it are gone, PH-35's on the managed password included, since nothing is left for them to deny. The provider (6.75.0) calls it on a plain create only for a CA certificate that is not the default, and on a delete only for deletion protection; the demo sets neither. **Problem:** 1.3 allows the role one small database, but a modify can rename it, which makes room for another, and may enlarge it. **To decide:**
    - **A (recommended):** drop the action from the role. It closes all three items. Cost: a change to a running demo's database needs a new demo, which is created afresh for each session anyway.
    - **B:** keep it, and accept both gaps in 1.7 and the threat model.
 
-### 4.5 The state at a limit stop
+### 4.5 The state
 
-2026-12-12, about 20:35 local time, the 5-hour limit reached; it resets at 23:40.
-
-1. **Done:** Tasks 1 to 15, except Task 5's CI plan (after the PR opens). No subagent is running and no PR exists.
-2. **Task 16, first run:** 91.80%, 342 killed, 5 timeouts, 28 survived, 3 without coverage. Tests for the survivors in logic are in `ab11384`: the refund of the per-email counter on 400 [Bad Request], a body that is null or has an email that is no text, the IPv4-mapped addresses, an encoded path with no route, and `LIMITS` that is not JSON. The four test files pass.
-3. **Task 16, left:** the second run has no result. It crashed at its start, because graphify's rebuild after the commit removed `graphify-out/.rebuild.lock` while StrykerJS copied the folder. Wait until that file is gone, then run from the repository root: `pnpm exec stryker run --mutate "apps/api/src/limits/subjects.ts,apps/api/src/limits/request-limit.ts,apps/api/src/limits/limits.ts,apps/api/src/auth/routes.ts"`.
-4. **Survivors still to triage, with a first reading not yet checked:** `status === 422` in `auth/routes.ts` (`signUpAfter` turns the 422 [Unprocessable Content] of a failed insert into a 200 [OK], so it may be unreachable); log texts and objects; the 404 [Not Found] text; `refundIf` returning `undefined` for `false`; the text of `EmailCapReached`; the key name `emails`; `select({ id })` in `quotas.ts`; upper for lower case in `emailSubject`; the defaults without coverage in `request-limit.ts` and `subjects.ts`.
-5. **Then:** 4.3, item 8 (`e2e/start-server.ts` and Redis), and the one failure of the ITM-7.3 web test, seen once in three full runs; after them `/finish-phase`. The full suites have not run on this head.
-6. **Waiting on the owner:** nothing.
+2026-12-13: Tasks 1 to 16 are done, except Task 5's CI plan (after the PR opens). On this head the API suite passes (728 tests) and the web suite had one load-only failure (4.3, item 29). The E2E suite has not run on this head. Next: `/finish-phase`.
 
 ### 4.6 Summary

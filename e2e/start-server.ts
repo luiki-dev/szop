@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import { createConnection } from "node:net";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import pg from "pg";
@@ -51,6 +52,30 @@ const admin = new pg.Client({
   password: fileEnv.DATABASE_PASSWORD,
   connectionTimeoutMillis: 2000,
 });
+// Without Redis the API starts but /api/health answers 503 [Service
+// Unavailable], and Playwright's wait for it times out without saying why.
+// A TCP connect is enough here; the API itself speaks the protocol.
+const redisHost = String(fileEnv.REDIS_HOST);
+const redisPort = Number(fileEnv.REDIS_PORT);
+await new Promise<void>((resolve) => {
+  const socket = createConnection({ host: redisHost, port: redisPort });
+  socket.setTimeout(2000);
+  const refuse = (reason: string) => {
+    socket.destroy();
+    fail(
+      `Cannot reach Redis at ${redisHost}:${String(redisPort)} (${reason}). Start it with \`docker compose up -d\`.`,
+    );
+  };
+  socket.once("connect", () => {
+    socket.destroy();
+    resolve();
+  });
+  socket.once("timeout", () => refuse("timeout"));
+  socket.once("error", (error: NodeJS.ErrnoException) =>
+    refuse(error.code ?? error.message),
+  );
+});
+
 try {
   await admin.connect();
 } catch (error) {
