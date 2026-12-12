@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
+import { vi } from "vitest";
 import type { Email, EmailSender } from "../email/sender.ts";
 import { nextIp, sameOrigin } from "./auth.ts";
 
@@ -38,8 +39,10 @@ export async function registerAndGetLink(
   if (response.statusCode !== 200) {
     throw new Error(`Sign-up failed: ${String(response.statusCode)}`);
   }
-  // The sender is called in the background; let it run.
-  await new Promise((resolve) => setImmediate(resolve));
+  // The sender runs in the background, after the email cap's Redis call.
+  await vi.waitFor(() => {
+    if (fake.sent.length === before) throw new Error("no email yet");
+  });
   const text = fake.sent[before]?.text ?? "";
   const token = /verify\?token=([^\s&]+)/.exec(text)?.[1];
   if (!token) throw new Error("No verification link was sent");

@@ -396,11 +396,11 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** Create `apps/api/src/email/capped.ts`, `capped.test.ts`, `apps/api/src/auth/muted.ts`. Modify `apps/api/src/auth/{auth,routes}.ts`, `apps/api/src/registration/routes.ts`, `apps/api/src/app.ts`, `apps/api/src/auth/sign-up.test.ts`, `apps/api/src/registration/routes.test.ts`.
 - **Interfaces:** consumes Tasks 6 to 8. Produces `cappedSender(sender: EmailSender, limiter: RateLimiter): EmailSender` and `muted: AsyncLocalStorage<true>`.
 - **Steps:**
-  - [ ] LIM-4.2 per IP: the 6th registration → 429; five refused passwords use nothing up. Fails, code, passes.
-  - [ ] LIM-4.2 and LIM-4.9 per email, from new IPs: the 4th registration has the same status and body shape as the 3rd and sends no email, for a pending and for a verified address, through the real Better Auth handler, not a stub. After it the 3rd's link is refused, a resend's link verifies, and only the 4th's password logs in.
-  - [ ] LIM-4.4: the 6th resend from one IP → 429; the 4th for one address → 204 and no email, for pending, verified and unknown addresses. The old test of 3 in 60 seconds goes.
-  - [ ] LIM-4.6 at a cap of 2: the third email is not sent, the registration still answers as usual, and the log line names the kind and holds no address.
-  - [ ] LIM-4.11: with Redis down, registration and resend → 503, no account is created and no email is sent.
+  - [x] LIM-4.2 per IP: the 6th registration → 429; five refused passwords use nothing up. Fails, code, passes.
+  - [x] LIM-4.2 and LIM-4.9 per email, from new IPs: the 4th registration has the same status and body shape as the 3rd and sends no email, for a pending and for a verified address, through the real Better Auth handler, not a stub. After it the 3rd's link is refused, a resend's link verifies, and only the 4th's password logs in.
+  - [x] LIM-4.4: the 6th resend from one IP → 429; the 4th for one address → 204 and no email, for pending, verified and unknown addresses. The old test of 3 in 60 seconds goes.
+  - [x] LIM-4.6 at a cap of 2: the third email is not sent, the registration still answers as usual, and the log line names the kind and holds no address.
+  - [x] LIM-4.11: with Redis down, registration and resend → 503, no account is created and no email is sent.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 10: Quotas in the API
@@ -504,6 +504,10 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 22. Task 11: a 503 on Import (no text in 2.6) keeps today's "The lists weren't imported" text; only the two codes of 2.6 change it.
 23. Task 11: the register page's other 4xx still show the server's message as before (Better Auth's own 400s and 422s); only the three codes go through `refusalText`.
 
+24. Task 9: the email cap wraps the sender in `buildApp` (`cappedSender(email, limiter)` handed to `createAuth`), so every email, also a later feature's, passes it. The cap's Redis call makes the background send finish later than the answer; the test helper `registerAndGetLink` and the two sign-up tests that read the sent emails now wait for them (`vi.waitFor`), and tests of "nothing sent" wait 100 ms.
+25. Task 9: the `registrationsPerEmail` counter, when it refuses, is not in the list of counters to give back (it was not taken); the per-address one is given back on 400 or 422 as 2.4 says. When Redis fails on it, the answer is 503 as for the other counters, and the per-address one stays counted (2.4, point 3).
+26. Task 9: the resend's address comes from the already validated body (`registrationSchema.pick({ email })`), so it needs no string check as in `authRoutes`.
+
 ### 4.2 Deviations
 
 1. Task 3: the shared test client. Expected: "one test helper for the client, closed with the app". Done: `testRedis()` in `apps/api/src/test/redis.ts` hands every test of a file one client, connected before the file's tests and destroyed after them (`redis-setup.ts`, a Vitest `setupFiles` entry), so no test file needed an `afterEach` of its own. Why: with the offline queue off, a command before the connection is ready fails, so a client built inside a test would race its first request. The client is destroyed, not `close()`d: `close()` waited past the 10 s hook limit in `breach.test.ts`, which replaces timers.
@@ -558,7 +562,7 @@ Task 4:
 Task 6:
 
 15. ⏳ ⚪ **Problem:** a refund that arrives after its window ended, when a new window has already counted a try, takes one from the new window. Expected: a refund gives back its own try (2.4). What happens: that window allows one try more for each such late refund. Why it matters little: it needs a request that spans the window's end. Why left: 2.3's interface passes no window to `refund`.
-16. ⏳ ⚪ **Problem:** `apps/api/src/auth/sign-up.test.ts`, line 64, still picks a random last byte for the address. Expected: addresses from a counter (2.8, point 3). Why it matters: once registrations are limited to 5 per address, a chance repeat can fail a test now and then. **To do:** use `nextIp()` there in Task 9, which edits that file; it was not in Task 6's files.
+16. ✅ ⚪ **Problem:** `apps/api/src/auth/sign-up.test.ts`, line 64, still picks a random last byte for the address. Expected: addresses from a counter (2.8, point 3). Why it matters: once registrations are limited to 5 per address, a chance repeat can fail a test now and then. **To do:** use `nextIp()` there in Task 9, which edits that file; it was not in Task 6's files.
 
 Task 7:
 
@@ -569,6 +573,11 @@ The reviews of Tasks 3, 5 and 6:
 18. ✅ 🟠 **Problem:** `redis.close()` never returned against a Redis that accepts a connection and never answers, so a shutdown ended with an error and a failed start lingered. Changed: `destroy()` in both places (75ac914).
 19. ✅ 🟠 **Problem:** `demo-down` could need the Redis token to destroy the demo, so a missing parameter could leave it running and costing. Changed: the destroy does not read it (88ce668).
 20. ⏳ ⚪ **Problem:** a session cookie in quotes, or with a space before `=`, is counted by the IP address, though Better Auth accepts it. Expected: counted by the session (2.3). Why it matters little: browsers do not send these forms, and no request goes uncounted; a client gains one extra allowance.
+
+Task 9:
+
+21. ✅ ⚪ Task 6's item 16 (`sign-up.test.ts` picked random addresses): done, the file uses `nextIp()`.
+22. ⏳ ⚪ **Problem:** `auth/sign-in.test.ts` ("a right password on an unverified account sends no email") checks the sender after one `setImmediate`, which no longer outlasts the email cap's Redis call, so its "nothing sent" assertion can pass for the wrong reason. Expected: the test waits as the new ones do. Why left: Task 8's file, outside this task's files.
 
 ### 4.4 Questions waiting for the owner
 

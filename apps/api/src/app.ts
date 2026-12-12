@@ -5,6 +5,7 @@ import {
   serializerCompiler,
   validatorCompiler,
 } from "fastify-type-provider-zod";
+import { cappedSender } from "./email/capped.ts";
 import { createEmailSender, type EmailSender } from "./email/sender.ts";
 import { createAuth } from "./auth/auth.ts";
 import { authRoutes } from "./auth/routes.ts";
@@ -128,7 +129,7 @@ export function buildApp({
     db,
     secret: config.betterAuthSecret,
     origin: config.appOrigin,
-    email,
+    email: cappedSender(email, limiter),
     log: app.log,
     breachFetch,
     password,
@@ -152,7 +153,12 @@ export function buildApp({
     instance: instanceId,
   });
 
-  app.register(registrationRoutes, { prefix: "/api", auth });
+  app.register(registrationRoutes, {
+    prefix: "/api",
+    auth,
+    limiter,
+    secret: config.betterAuthSecret,
+  });
 
   app.register(catalogRoutes, { prefix: "/api", db, auth, catalog });
 

@@ -9,6 +9,7 @@ import { sendInBackground } from "../email/background.ts";
 import type { EmailSender } from "../email/sender.ts";
 import { existingAccountEmail, verificationEmail } from "../email/templates.ts";
 import { beforeVerification, verifyAfter } from "./verify.ts";
+import { muted } from "./muted.ts";
 import { rememberGuest } from "./guest-at-sign-in.ts";
 import { registeringGuest, signUpAfter, signUpBefore } from "./sign-up.ts";
 
@@ -81,6 +82,7 @@ export function createAuth(options: {
         id: uuidv7(),
       }),
       onExistingUserSignUp: ({ user }) => {
+        if (muted.getStore()) return Promise.resolve();
         sendInBackground(
           email,
           {
@@ -99,6 +101,7 @@ export function createAuth(options: {
       autoSignInAfterVerification: true,
       beforeEmailVerification: beforeVerification(options.db),
       sendVerificationEmail: ({ user, token }) => {
+        if (muted.getStore()) return Promise.resolve();
         sendInBackground(
           email,
           {

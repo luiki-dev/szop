@@ -1,10 +1,10 @@
-import { createHash, randomInt, randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../app.ts";
 import type { Email, EmailSender } from "../email/sender.ts";
-import { sameOrigin, signIn } from "../test/auth.ts";
+import { nextIp, sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
@@ -60,8 +60,7 @@ describe("sign-up", () => {
       url: "/api/auth/sign-up/email",
       headers: {
         ...sameOrigin,
-        "x-forwarded-for":
-          options.ip ?? `203.0.113.${String(randomInt(1, 255))}`,
+        "x-forwarded-for": options.ip ?? nextIp(),
         ...(options.cookie ? { cookie: options.cookie } : {}),
       },
       payload,
@@ -103,7 +102,10 @@ describe("sign-up", () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.headers["set-cookie"]).toBeUndefined();
-    expect(sent).toHaveLength(1);
+    // The send waits for the email cap in Redis.
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
     expect(sent[0]?.to).toBe(payload.email);
     expect(sent[0]?.text).toContain("http://localhost/verify?token=");
     const [user] = await users(payload.email);
@@ -236,7 +238,9 @@ describe("sign-up", () => {
         (JSON.parse(response.body) as { user: { id: string } }).user.id,
       ).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
     }
-    expect(sent).toHaveLength(1);
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
     expect(sent[0]?.subject).toBe("You already have a Szop account");
   });
 

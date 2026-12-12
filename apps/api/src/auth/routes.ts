@@ -6,6 +6,7 @@ import type { CounterName } from "../limits/limits.ts";
 import { refuseTooMany, refuseUnavailable } from "../limits/refuse.ts";
 import { emailSubject, ipSubject } from "../limits/subjects.ts";
 import type { Auth } from "./auth.ts";
+import { muted } from "./muted.ts";
 
 // The only endpoints the app uses (NFR-4.12). An allowlist, so an endpoint a
 // Better Auth upgrade adds stays closed until it is listed here.
@@ -73,11 +74,26 @@ export function authRoutes(
             refundIf: (status) => status !== 401,
           });
         }
+      } else if (key === "POST /api/auth/sign-up/email") {
+        counts.push({
+          name: "registrationsPerIp",
+          subject: ip,
+          refundIf: (status) => status === 400 || status === 422,
+        });
+        const email = (request.body as { email?: unknown } | null)?.email;
+        if (typeof email === "string") {
+          counts.push({
+            name: "registrationsPerEmail",
+            subject: emailSubject(secret, email),
+            refundIf: (status) => status === 400 || status === 422,
+          });
+        }
       }
 
       // A try that failed may still have counted in Redis: never refund or
       // retry after it, and the counters taken before stay taken.
       const taken: Count[] = [];
+      let mute = false;
       for (const count of counts) {
         let waitMs: number;
         try {
@@ -86,7 +102,15 @@ export function authRoutes(
           request.log.warn({ err: error }, "Limit unavailable");
           return refuseUnavailable(reply);
         }
-        if (waitMs > 0) return refuseTooMany(reply, waitMs);
+        if (waitMs > 0) {
+          // Over the per-email limit the registration still goes through, but
+          // sends nothing (2.4, point 5).
+          if (count.name === "registrationsPerEmail") {
+            mute = true;
+            continue;
+          }
+          return refuseTooMany(reply, waitMs);
+        }
         taken.push(count);
       }
 
@@ -95,13 +119,14 @@ export function authRoutes(
       try {
         // Stryker disable next-line ConditionalExpression,LogicalOperator,StringLiteral: GET never has a body and a POST without one stringifies to undefined, so the guard only documents it
         const hasBody = request.method !== "GET" && request.body !== undefined;
-        const response = await auth.handler(
-          new Request(url, {
-            method: request.method,
-            headers: fromNodeHeaders(request.headers),
-            body: hasBody ? JSON.stringify(request.body) : undefined,
-          }),
-        );
+        const authRequest = new Request(url, {
+          method: request.method,
+          headers: fromNodeHeaders(request.headers),
+          body: hasBody ? JSON.stringify(request.body) : undefined,
+        });
+        const response = await (mute
+          ? muted.run(true, () => auth.handler(authRequest))
+          : auth.handler(authRequest));
         status = response.status;
         reply.status(response.status);
         response.headers.forEach((value, name) => {
