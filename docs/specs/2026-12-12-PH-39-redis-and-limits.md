@@ -360,11 +360,11 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** Create `apps/api/src/limits/{limits,limiter,subjects}.ts` and their `.test.ts`. Modify `apps/api/src/{config,config.test}.ts`, `apps/api/.env.example`, `apps/api/src/test/{config,auth,registration}.ts`, `e2e/start-server.ts`.
 - **Interfaces:** produces `Limits`, `RateLimiter`, `createRateLimiter`, `ipSubject`, `emailSubject` and `sessionSubject` as in 2.1 and 2.3; `testConfig` accepts `limits: Partial<Limits>`.
 - **Steps:**
-  - [ ] `limits.test.ts`: the defaults equal 2.1; an override replaces one entry and leaves the rest; an unknown name, a `max` of 0 and broken JSON each stop the start naming `LIMITS`. Fails, code, passes.
-  - [ ] `limiter.test.ts`, with short windows: `max` tries give 0 and the next gives a wait between 1 ms and the window; a refused try does not extend the wait; after the window 0 again; 50 parallel calls at `max` 10 → exactly 10 zeros; two limiters on two clients share the count; a refund makes room for one; a refund after the window leaves no key; every key has an expiry. Fails, code, passes.
-  - [ ] `takeEmail`: `max` times true, then false; true again when the **first** email leaves the window, not when all do. Fails, code, passes.
-  - [ ] `subjects.test.ts`: `::ffff:192.0.2.1` equals `192.0.2.1`; `2001:db8:1:2::1` equals `2001:db8:1:2:ffff::9` and differs from `2001:db8:1:3::1`; the compressed and full spellings are equal; `" A@X.pl"` equals `"a@x.pl"`; the result contains no address. `sessionSubject` accepts a cookie from a real sign-in under both names; a changed signature, no signature, an empty value and broken URL encoding give `null`. Fails, code, passes.
-  - [ ] Give the E2E server explicit `LIMITS`, every rate limit at 10,000, `lists` 200 and `itemsPerList` 50 (so Task 12's journey can fill a list), and fix the comments in `e2e/support/test.ts` and `e2e/start-server.ts`.
+  - [x] `limits.test.ts`: the defaults equal 2.1; an override replaces one entry and leaves the rest; an unknown name, a `max` of 0 and broken JSON each stop the start naming `LIMITS`. Fails, code, passes.
+  - [x] `limiter.test.ts`, with short windows: `max` tries give 0 and the next gives a wait between 1 ms and the window; a refused try does not extend the wait; after the window 0 again; 50 parallel calls at `max` 10 → exactly 10 zeros; two limiters on two clients share the count; a refund makes room for one; a refund after the window leaves no key; every key has an expiry. Fails, code, passes.
+  - [x] `takeEmail`: `max` times true, then false; true again when the **first** email leaves the window, not when all do. Fails, code, passes.
+  - [x] `subjects.test.ts`: `::ffff:192.0.2.1` equals `192.0.2.1`; `2001:db8:1:2::1` equals `2001:db8:1:2:ffff::9` and differs from `2001:db8:1:3::1`; the compressed and full spellings are equal; `" A@X.pl"` equals `"a@x.pl"`; the result contains no address. `sessionSubject` accepts a cookie from a real sign-in under both names; a changed signature, no signature, an empty value and broken URL encoding give `null`. Fails, code, passes.
+  - [x] Give the E2E server explicit `LIMITS`, every rate limit at 10,000, `lists` 200 and `itemsPerList` 50 (so Task 12's journey can fill a list), and fix the comments in `e2e/support/test.ts` and `e2e/start-server.ts`.
 - **Method and model:** subagent, Opus 5.5: every other limit rests on it, and its races are hard to see in review.
 
 ### Task 7: The general limit
@@ -490,6 +490,10 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 8. Task 5: with `plan_only`, `auth_token_wo_version` is null as well as `auth_token_wo`. Expected: only the token skipped. Why: the provider's schema makes the two require each other, so a version without a token fails the plan. Not run against AWS (no login); `terraform validate` passes.
 10. Task 5 (review): the destroys run with `plan_only` true too, so a missing parameter cannot block a teardown: `TF_VAR_plan_only` in `demo-down`'s destroy step and in the runbook's manual destroy, not `-var`, because an older recorded commit declares no such variable and Terraform ignores an undeclared `TF_VAR_*` but fails on an undeclared `-var`.
 9. Task 5: `demo-down`'s leftovers check asks `describe-replication-groups`, `describe-cache-clusters` and `describe-cache-subnet-groups` for the three ARN types, and counts a `NotFound` answer as gone, like the EC2 types. A group in `deleting` is still listed, so the retry loop waits for it. `outputs.tf` needed no change: nothing outside Terraform reads the endpoint.
+11. Task 6: the scripts go with `EVAL`, not `EVALSHA`. Expected: the limiter survives a Redis that restarted and lost its scripts. Done: the text (under 500 bytes) is sent with each call, so there is no NOSCRIPT case. Why: registering scripts in node-redis means changing `createRedis` and the client's type, to save a few hundred bytes a call.
+12. Task 6: `consume` returns at least 1 when it refuses. Expected: 0 means "allowed". Why: `PTTL` is 0 in a key's last millisecond, so the plain value would let a refused, uncounted try through.
+13. Task 6: of a session cookie sent twice, the first counts, as in Better Auth; with both names present, `__Host-` is tried first. Why: the request is then counted for the session that Better Auth reads.
+14. Task 6: an `ip` that is no address (a trusted proxy may pass one on) is its own subject instead of an error.
 
 ### 4.2 Deviations
 
@@ -502,6 +506,9 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 7. Task 4: the Deny statements. Expected: `…IfExists` where a modify may leave the key out. Done: the class and the node type use `StringNotEquals` with a `Null` condition; storage and Multi-AZ use `NumericGreaterThan` and `Bool` `true`. Why: in a Deny, `StringNotEqualsIfExists` matches a missing key, so it would refuse every modify that names no class.
 8. Task 4: the ElastiCache conditions stand only on the `replicationgroup` resource. The same create may also be checked against the node (`cluster:szop-demo-*`), the subnet group and the default parameter group, allowed by name in a statement with the region only. Why: AWS's reference lists no ElastiCache key for those types on `CreateReplicationGroup`, so a condition there would refuse every create. The bound holds, since the create must also pass on the replication group.
 9. Task 5: the third box (CI's plan of both modules shows the group) stays open. Expected: ticked after the push. Why: `ci.yml`'s plan job runs on pull requests only, and `gh run list` shows no run for this branch. It runs when the PR opens; `finish-phase` must check that the plan shows one node, both encryptions and no token.
+10. Task 6: `refund` takes one back only when the count is above 0; 2.3 says "only when the key exists". Why: refunds that arrive after their window ended could push the next window's count below 0 and let more than `max` tries through.
+11. Task 6: `emailSubject` signs `email:<address>`, not the bare address. Why: Better Auth signs session tokens with the same secret and algorithm, and any string can be posted as an email, so without the prefix a Redis key could equal a valid cookie signature.
+12. Task 6: the tests of `LIMITS` (override, unknown name, `max` 0, broken JSON) are in `config.test.ts`, not `limits.test.ts`, because they go through `loadConfig` and its valid environment is there.
 
 ### 4.3 Findings
 
@@ -536,6 +543,11 @@ Task 4:
 12. ⏳ ⚪ **Problem:** the role can modify Redis to run without its password or TLS; the conditions cover the create only. Expected: 2.7 asks for a Deny on size, not on this, so no rule is broken. Why it matters: the security group would be the only guard left. Task 4's review: the provider's source suggests the password cannot be dropped without user groups, which the role may not touch, so TLS is the part left open. Not added, as a Deny is outside what the owner approved; if one is wanted, only `elasticache:TransitEncryptionEnabled` `false` fits, since `AuthTokenEnabled` says that the request carries a token, and a Deny on it would refuse ordinary modifies.
 13. ⏳ ⚪ **Problem:** if RDS has grown the volume past 20 GB and AWS fills `rds:StorageSize` from the existing instance, every modify of that instance is refused. Creating and destroying are not affected. Left: the demo lives one day.
 14. ⏳ 🟠 **Problem** (Task 4's review): the Deny statements on the database's class, storage and zones may not stop a modify. Expected: a modify cannot exceed the bounds (2.7, point 1). AWS's reference describes the three keys as properties of the instance, so on a modify AWS may fill them from the existing one, and a larger class would pass. Why it matters: a taken deploy role could then enlarge the database. The simulation cannot settle it, since its caller supplies the keys. To decide: 4.4, question 1.
+
+Task 6:
+
+15. ⏳ ⚪ **Problem:** a refund that arrives after its window ended, when a new window has already counted a try, takes one from the new window. Expected: a refund gives back its own try (2.4). What happens: that window allows one try more for each such late refund. Why it matters little: it needs a request that spans the window's end. Why left: 2.3's interface passes no window to `refund`.
+16. ⏳ ⚪ **Problem:** `apps/api/src/auth/sign-up.test.ts`, line 64, still picks a random last byte for the address. Expected: addresses from a counter (2.8, point 3). Why it matters: once registrations are limited to 5 per address, a chance repeat can fail a test now and then. **To do:** use `nextIp()` there in Task 9, which edits that file; it was not in Task 6's files.
 
 ### 4.4 Questions waiting for the owner
 
