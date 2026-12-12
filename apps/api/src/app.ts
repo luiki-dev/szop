@@ -16,6 +16,8 @@ import type { Redis } from "./redis/redis.ts";
 import { errorHandler } from "./errors.ts";
 import { healthRoutes } from "./health/routes.ts";
 import { importRoutes } from "./import/routes.ts";
+import { createRateLimiter } from "./limits/limiter.ts";
+import { requestLimitPlugin } from "./limits/request-limit.ts";
 import { instanceId } from "./instance.ts";
 import { itemsRoutes } from "./items/routes.ts";
 import { listsRoutes } from "./lists/routes.ts";
@@ -109,6 +111,16 @@ export function buildApp({
   app.register(headers);
   app.register(crossSite);
   app.register(jsonOnly);
+
+  // One limiter for every limit; later tasks are handed this one.
+  const limiter = createRateLimiter(redis, {
+    limits: config.limits,
+    prefix: config.redis.keyPrefix,
+  });
+  app.register(requestLimitPlugin, {
+    limiter,
+    secret: config.betterAuthSecret,
+  });
 
   // Better Auth over this app's database. Null until a session hook sets it.
   app.decorateRequest("user", null);

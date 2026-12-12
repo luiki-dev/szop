@@ -372,11 +372,11 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** Create `apps/api/src/limits/request-limit.ts`, `request-limit.test.ts`, `refuse.ts`. Modify `apps/api/src/app.ts`, `packages/shared/src/api-error.ts` (the codes listed).
 - **Interfaces:** consumes Task 6. Produces `refuseTooMany(reply, waitMs, message?)`, which sets `Retry-After` and sends the 429, and `waitText(waitMs): string`.
 - **Steps:**
-  - [ ] `waitText`: 1 ms → "1 minute", 60,000 → "1 minute", 60,001 → "2 minutes", 720,000 → "12 minutes". Fails, code, passes.
-  - [ ] LIM-4.5 at `max` 3: the fourth request of a session → 429 with the code, the message and a `Retry-After` from 1 to 60; another session on the same IP passes; requests without a session share the IP's counter, and so do forged cookies. Fails, code, passes.
-  - [ ] A 429 carries the security headers, and a cross-site request is refused as today without being counted.
-  - [ ] OP-126: a refused request makes no database query (a counting `db`). `/api/live` and `/api/health` are never refused. An unknown `/api/` path is counted; `/lists`, a page, is not.
-  - [ ] LIM-4.11: with Redis down, and with Redis hung, `GET /api/lists` answers 200 within 1 s, and 20 requests log one warning.
+  - [x] `waitText`: 1 ms → "1 minute", 60,000 → "1 minute", 60,001 → "2 minutes", 720,000 → "12 minutes". Fails, code, passes.
+  - [x] LIM-4.5 at `max` 3: the fourth request of a session → 429 with the code, the message and a `Retry-After` from 1 to 60; another session on the same IP passes; requests without a session share the IP's counter, and so do forged cookies. Fails, code, passes.
+  - [x] A 429 carries the security headers, and a cross-site request is refused as today without being counted.
+  - [x] OP-126: a refused request makes no database query (a counting `db`). `/api/live` and `/api/health` are never refused. An unknown `/api/` path is counted; `/lists`, a page, is not.
+  - [x] LIM-4.11: with Redis down, and with Redis hung, `GET /api/lists` answers 200 within 1 s, and 20 requests log one warning.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 8: Guest and login limits
@@ -494,6 +494,9 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 12. Task 6: `consume` returns at least 1 when it refuses. Expected: 0 means "allowed". Why: `PTTL` is 0 in a key's last millisecond, so the plain value would let a refused, uncounted try through.
 13. Task 6: of a session cookie sent twice, the first counts, as in Better Auth; with both names present, `__Host-` is tried first. Why: the request is then counted for the session that Better Auth reads.
 14. Task 6: an `ip` that is no address (a trusted proxy may pass one on) is its own subject instead of an error.
+15. Task 7: the hook decides "is it an API request" from the matched route (`routeOptions.url`), and from the decoded path only when no route matched. Why: the exemption of `/api/live` and `/api/health` then agrees with Fastify's routing for any spelling (`/api/%6Cive`, a query string); `/API/lists`, `//api/lists` and `/api%2Flists` reach no route, and the not-found handler serves them as pages, so they are not counted.
+16. Task 7: the subject of a request is `ip:<subject>` when there is no valid session cookie; a session's is its hash. Why: the two kinds of subject can never meet in one key.
+17. Task 7: the hook logs one warning when a try fails and none again until a try succeeds, with the request's logger. Why: a hung Redis makes `createRedis` log only after its 5 s socket timeout, so the app logs the first failure itself; a down Redis logs once through `createRedis` as well, in the Redis client's own logger.
 
 ### 4.2 Deviations
 
@@ -548,6 +551,10 @@ Task 6:
 
 15. ⏳ ⚪ **Problem:** a refund that arrives after its window ended, when a new window has already counted a try, takes one from the new window. Expected: a refund gives back its own try (2.4). What happens: that window allows one try more for each such late refund. Why it matters little: it needs a request that spans the window's end. Why left: 2.3's interface passes no window to `refund`.
 16. ⏳ ⚪ **Problem:** `apps/api/src/auth/sign-up.test.ts`, line 64, still picks a random last byte for the address. Expected: addresses from a counter (2.8, point 3). Why it matters: once registrations are limited to 5 per address, a chance repeat can fail a test now and then. **To do:** use `nextIp()` there in Task 9, which edits that file; it was not in Task 6's files.
+
+Task 7:
+
+17. ⏳ ⚪ **Problem:** with a Redis that is connected but hung, every request waits 500 ms for the deadline before it goes through. Expected: LIM-4.11 asks for an answer within 1 s, which holds; a breaker that skips Redis for some seconds after a failure would remove the wait, but 2.4 does not ask for one.
 
 ### 4.4 Questions waiting for the owner
 
