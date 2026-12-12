@@ -24,7 +24,7 @@ Once the branch's own ADR is pushed, the command counts it, so it prints that nu
 
 - the title line (`# ADR NNNN — Title`);
 - **Status:** `✅ Accepted`; **Date:**; the relation headers when they apply (`Refines:`, `Extends:`, `Supersedes:`, `Completes:`, `Revisits:` …);
-- `## Context`;
+- `## Context`: the problem, what happens today and why it is bad, said to be the problem; solutions belong in the decisions;
 - `## Decisions`: a table with the columns `#`, Decision, Options considered, Outcome, the outcome saying who chose it;
 - `## Consequences`.
 

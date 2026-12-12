@@ -6,8 +6,15 @@ body:
   - type: textarea
     id: what
     attributes:
-      label: What is open
-      description: The open point's text, its bold lead first
+      label: Problem
+      description: A bold lead saying what must be achieved, then what happens today and why it is bad
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: To do or to decide
+      description: The decided solution, or the options with the recommended one marked; say which of the two it is
     validations:
       required: true
   - type: textarea

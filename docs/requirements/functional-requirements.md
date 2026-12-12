@@ -56,7 +56,7 @@ Each area has its own file, `<AREA-CODE>-<full-area-name>.md`, and every require
 
 Every requirement lists its **acceptance criteria**: short, checkable statements of what must be true for the requirement to be met ([ADR 0051](../decisions/0051-acceptance-criteria.md)).
 
-- **What a criterion is:** something a user, or someone sending requests to the API, can observe; one statement, in plain present-tense English. How it is built belongs to the [architecture](../architecture/architecture.md).
+- **What a criterion is:** something a user, or someone sending requests to the API, can observe; one statement, in plain present-tense English. It always says how Szop must behave, never what is wrong today; its status says whether Szop already does. How it is built belongs to the [architecture](../architecture/architecture.md).
 - **ID:** the requirement's ID, a dot and a number, such as `APR-1.2`. Criteria are rows of the requirement's table, not headings, so links go to the requirement. A number is never reused: a criterion that moves to another requirement gets a new ID there.
 - **A criterion that applies to every screen** is a general rule. It is ✅ when everything that exists meets it and a test checks it; later phases keep it true. What one screen must do is a criterion of that screen's requirement.
 
