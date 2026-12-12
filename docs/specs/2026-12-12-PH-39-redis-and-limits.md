@@ -316,9 +316,9 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** none kept; the numbers go into part 4.
 - **Interfaces:** produces the "before" numbers for Task 15.
 - **Steps:**
-  - [ ] On today's code, start the scale profile as `scripts/check-scale.sh` does and send 70 `POST /api/auth/sign-in/anonymous` through `http://127.0.0.1:8081` with the app's origin. Count the 200s and 429s; expected about 60 allowed against a limit of 30.
-  - [ ] Restart `app-a`, send 40 more and count: a restart forgets the counter.
-  - [ ] Write both results into part 4; remove the containers and the `szop_scale` database.
+  - [x] On today's code, start the scale profile as `scripts/check-scale.sh` does and send 70 `POST /api/auth/sign-in/anonymous` through `http://127.0.0.1:8081` with the app's origin. Count the 200s and 429s; expected about 60 allowed against a limit of 30.
+  - [x] Restart `app-a`, send 40 more and count: a restart forgets the counter.
+  - [x] Write both results into part 4; remove the containers and the `szop_scale` database.
 - **Method and model:** native; a few commands whose result only the coordinator needs.
 
 ### Task 3: Redis in compose, the configuration, the client and health
@@ -496,6 +496,15 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 5. ✅ 🟠 The email cap can be used up on purpose, and the login lock repeated; both were missing from the risks. Added: 1.7.
 6. ✅ ⚪ Smaller gaps closed: the email's kind in the log, the import's texts, `refusalText` by code, the push loop in `publish`, the local `.env`, the second E2E comment.
 7. ✖️ A 403 [Forbidden] for a right password on an unverified account is given back, so it tells that the password is right: [ACC-3.11](../requirements/ACC-accounts-and-guest-mode.md#acc-3) wants that answer.
+
+**The "before" measurement** (Task 2, 2026-12-12; two instances behind nginx, Better Auth's counter in each process's memory, the limit 30 guests an hour per IP address):
+
+| Step | 200 [OK] | 429 [Too Many Requests] |
+|---|---|---|
+| 70 guest sign-ins from one address | 60 | 10 |
+| 40 more after a restart of `app-a` | 20 | 20 |
+
+**Problem:** two instances let through twice the limit, and a restart gives one of them a fresh count: 80 guests in the hour where 30 are allowed.
 
 ### 4.4 Questions waiting for the owner
 
