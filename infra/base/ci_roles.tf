@@ -1746,8 +1746,8 @@ resource "aws_iam_role_policy_attachment" "ci_deploy_image" {
 }
 
 # The release role: what release-please.yml's publish job assumes after a
-# release PR is merged, to give the release commit's image its version tag
-# (ADR 0010, decisions 16 and 17; ADR 0042). It can push and tag images in the
+# release PR is merged, to push the release commit's image under its version
+# tag (ADR 0010, decisions 16 and 17; ADR 0042). It can push and tag images in the
 # registry szop, and nothing else.
 data "aws_iam_policy_document" "ci_release_trust" {
   statement {
@@ -1791,9 +1791,8 @@ resource "aws_iam_role" "ci_release" {
   max_session_duration = 3600
 }
 
-# No layer downloads and no deletes: a release image is either pushed whole or,
-# when the registry has the commit's image already, tagged through its
-# manifest. Tags are immutable, so an existing tag can never be moved.
+# No layer downloads and no deletes: a release image is pushed whole, under its
+# version tag only. Tags are immutable, so an existing tag can never be moved.
 data "aws_iam_policy_document" "ci_release_image" {
   # A registry login token is account-wide, so it supports no resource.
   statement {
@@ -1809,9 +1808,9 @@ data "aws_iam_policy_document" "ci_release_image" {
   }
 
   # describe-repositories gives the registry's address for the login;
-  # describe-images checks whether the commit's image is there; batch-get-image
-  # reads its manifest and put-image adds the version tag to it. The upload
-  # actions are docker push's, when the image is not there yet.
+  # describe-images checks that the version tag is free and reads the digest
+  # for the summary. The rest are docker push's: the upload actions, and
+  # put-image and batch-get-image, which it uses to write and check the tag.
   statement {
     sid = "PushAndTagImages"
     actions = [
