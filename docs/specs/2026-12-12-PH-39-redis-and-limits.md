@@ -340,8 +340,8 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** Modify `infra/base/{secrets,app_roles,ci_roles,outputs}.tf` and whichever file holds the plan role's permissions; `docs/operations/demo-environment.md` (the service role's import).
 - **Interfaces:** produces the parameter `/szop/redis-auth-token` and the policy `szop-ci-deploy-demo-redis`.
 - **Steps:**
-  - [ ] Check the action and condition key names of 2.7 against AWS's service authorization reference or the Terraform provider's docs; a key that does not exist for an action goes into part 4 with its replacement.
-  - [ ] Write 2.7, point 1. `pnpm check:infra` passes; each policy stays under 6,144 characters and the role under 10 policies.
+  - [x] Check the action and condition key names of 2.7 against AWS's service authorization reference or the Terraform provider's docs; a key that does not exist for an action goes into part 4 with its replacement.
+  - [x] Write 2.7, point 1. `pnpm check:infra` passes; each policy stays under 6,144 characters and the role under 10 policies.
   - [ ] With the profile `claude-readonly`, when it has a login, run `aws iam simulate-custom-policy` on the new documents: a `db.t4g.micro` with 20 GB allowed, `db.m7g.large` denied, 100 GB denied, a modify that names no class allowed, `cache.t4g.micro` allowed, `cache.r7g.large` denied. Without a login or the permission, write it into part 4 as unchecked.
 - **Method and model:** subagent, Opus 5.5: IAM, where a mistake is a security hole.
 
@@ -483,6 +483,9 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 1. **The prodlike Redis gets its own service with TLS and a password** (2.7, point 6). Proposed by Claude after the spec's review, accepted by the owner with part 1; not a deviation, kept here because the review did not see it.
 2. Task 1: OP-160 edits the existing "Never edit a migration once it is on `main`" pitfall instead of adding a second bullet. Expected: the rule for any applied database, a local one included, with why and the recovery. Done: one bullet, widened, with the recorded hash's mismatch and `pnpm db:reset`. Why: two bullets on one rule could drift apart.
 3. Task 3: `redis-tls` uses a fixed local password, `redis-prodlike-local`, written in `compose.yaml` and the healthcheck, like `postgres-tls`'s `szop-app-local`. Expected: "a password" (2.7, point 6). Why: throwaway, on a network with no published port.
+4. Task 4: the names `infra/demo` must use. Expected: "the demo's name in its ARN". Done: the replication group and the cache subnet group are both `szop-demo`, like the database's; the security group is `szop-demo-redis` (2.7, point 2). `redis.tf` must set `num_node_groups = 1` and `replicas_per_node_group = 0`. Why: with `num_cache_clusters` the provider sends neither value, the two conditions find no key and the create is refused.
+5. Task 4: the subnet group a replication group uses is allowed by its exact name, not also by its tags as for the database. Why: the name already limits it to the demo's, and a tag key AWS did not fill in would refuse `demo-up`.
+6. Task 4: the state check of the runbook also searches for Redis's password, since Terraform now handles its value.
 
 ### 4.2 Deviations
 
@@ -491,6 +494,9 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 3. Task 3: `createRedis` takes a minimal `RedisLog { info; warn }`, not a Fastify logger, because `server.ts` has to build the client before the app that owns the logger; it forwards to `app.log` through a closure that runs only after `app` exists.
 4. Task 3: the `healthSchema`'s `ok` variant fixes `redis` to `up`, and the `error` variant allows `up` or `down`, so `{status: "error"}` with both up cannot be built.
 5. Task 3: `scripts/check-{scale,image}.sh` needed no edit: they start the app services by name, and compose's `depends_on` starts `redis`. CI's `docker compose up -d --wait` names no service, so it starts Redis too, and `cp .env.example .env` gets the new lines.
+6. Task 4: `rds:MultiAz` on create. Expected: the condition `false`. Done: `BoolIfExists` `false`. Why: the provider leaves `multi_az = false` out of the request, so a plain `Bool` could refuse the demo's own database. A request with `true` is still refused, and one without the key gets RDS's default, one zone.
+7. Task 4: the Deny statements. Expected: `…IfExists` where a modify may leave the key out. Done: the class and the node type use `StringNotEquals` with a `Null` condition; storage and Multi-AZ use `NumericGreaterThan` and `Bool` `true`. Why: in a Deny, `StringNotEqualsIfExists` matches a missing key, so it would refuse every modify that names no class.
+8. Task 4: the ElastiCache conditions stand only on the `replicationgroup` resource. The same create may also be checked against the node (`cluster:szop-demo-*`), the subnet group and the default parameter group, allowed by name in a statement with the region only. Why: AWS's reference lists no ElastiCache key for those types on `CreateReplicationGroup`, so a condition there would refuse every create. The bound holds, since the create must also pass on the replication group.
 
 ### 4.3 Findings
 
@@ -516,6 +522,14 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 Task 3:
 
 8. ⏳ ⚪ **Problem:** `e2e/start-server.ts` checks that PostgreSQL is reachable and says "Start it with `docker compose up -d`", but not Redis. Expected: the same message for Redis, as `global-setup.ts` now gives (2.8, point 1). Done: nothing; with Redis down the E2E API starts, `/api/health` answers 503 [Service Unavailable] and Playwright's wait for it times out without saying why. Why left: 2.8 asks for the message in `global-setup.ts` only. Left for the coordinator to take or file.
+
+Task 4:
+
+9. ⏳ **Unchecked:** `aws iam simulate-custom-policy` did not run, because `claude-readonly` had no valid login. Done instead: the two rendered policies (3,152 and 2,846 characters; the role has 7 managed policies) went through a small local evaluator, 47 cases with the expected answer, all of the step's cases among them. It tests the policies' logic, not AWS's behaviour. To do: run the simulation after `aws sso login`.
+10. ⏳ **Unproved until the first `demo-up`:** which resource types and keys AWS really checks on `CreateReplicationGroup`, and whether ElastiCache creates its network interfaces through the service-linked role alone. The names were checked in AWS's machine-readable service reference and the provider's source (6.75.0); the documentation pages were blocked by the network policy. A wrong guess shows as a refused `demo-up`.
+11. ⏳ 🟠 **Problem:** the role can still have more than one database. Expected: only one can exist (2.7, point 1). `ModifyDBInstance` can rename an instance, AWS's reference lists no condition key for the new name, and after a rename `szop-demo` can be created again. Why it matters: a taken deploy role could repeat it, though each instance stays within the class, storage and zone limits at creation. To decide: accept it as a risk in 1.7 (recommended, next to the storage gap), or drop `rds:ModifyDBInstance` from the role, so that a change to a running database needs a new demo.
+12. ⏳ ⚪ **Problem:** the role can modify Redis to run without its password or TLS; the conditions cover the create only. Expected: 2.7 asks for a Deny on size, not on this, so no rule is broken. Why it matters: the security group would be the only guard left. AWS's reference has `AuthTokenEnabled` and `TransitEncryptionEnabled` for a modify, so a Deny is possible; not added, as it is outside what the owner approved.
+13. ⏳ ⚪ **Problem:** if RDS has grown the volume past 20 GB and AWS fills `rds:StorageSize` from the existing instance, every modify of that instance is refused. Creating and destroying are not affected. Left: the demo lives one day.
 
 ### 4.4 Questions waiting for the owner
 

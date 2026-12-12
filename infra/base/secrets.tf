@@ -45,3 +45,23 @@ resource "aws_ssm_parameter" "db_app_password" {
   # yet, so rotate while the demo is down or run demo-up right after.
   value_wo_version = 1
 }
+
+# The password (AUTH token) of the demo's Redis (PH-39 spec, 2.7). The same
+# pattern. ElastiCache takes its password from Terraform, so infra/demo reads
+# the value as an ephemeral one and the deploy role may read this parameter.
+# Letters and digits only: ElastiCache takes 16 to 128 characters and few
+# special ones.
+ephemeral "random_password" "redis_auth_token" {
+  length  = 64
+  special = false
+}
+
+resource "aws_ssm_parameter" "redis_auth_token" {
+  name     = "/szop/redis-auth-token"
+  type     = "SecureString"
+  value_wo = ephemeral.random_password.redis_auth_token.result
+
+  # To rotate the token, raise this by one and apply base while the demo is
+  # down: the next demo-up creates Redis and starts the app with the new value.
+  value_wo_version = 1
+}

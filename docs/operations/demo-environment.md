@@ -38,6 +38,7 @@ Why each piece exists is in the [stack overview](../architecture/stack-overview.
   - [Checks](#checks)
   - [Rotating the Better Auth secret](#rotating-the-better-auth-secret)
   - [The app's roles and database password](#the-apps-roles-and-database-password)
+  - [Redis and the deploy role's bounds](#redis-and-the-deploy-roles-bounds)
   - [Sending email through SES](#sending-email-through-ses)
   - [CI's roles and variables](#cis-roles-and-variables)
   - [Cost allocation tags](#cost-allocation-tags)
@@ -485,7 +486,7 @@ The domains API exists only in `us-east-1`, hence `--region`.
 
 ## Applying base
 
-`infra/base` holds what outlives every demo: the domain's zone with its Certification Authority Authorization (CAA), Mail Exchanger (MX), mail and landing-page records, SES's identity for `dzwoniec.com`, the image registry `szop`, the Better Auth secret and the log group `/szop/app` ([ADR 0030](../decisions/0030-domain-and-base-infrastructure-details.md)), the app's two roles and the password of its database role ([PH-12c](../roadmap.md#ph-12c-app-on-ecs-and-rds)), and CI's access to AWS: the GitHub OIDC provider and the two roles `szop-ci-plan` and `szop-ci-deploy` ([ADR 0032](../decisions/0032-ci-access-and-teardown-details.md)). It is applied from your machine after [Buying the domain](#buying-the-domain), and again whenever its code changes: first from the PR's branch, then from `main` after the merge.
+`infra/base` holds what outlives every demo: the domain's zone with its Certification Authority Authorization (CAA), Mail Exchanger (MX), mail and landing-page records, SES's identity for `dzwoniec.com`, the image registry `szop`, the Better Auth secret and the log group `/szop/app` ([ADR 0030](../decisions/0030-domain-and-base-infrastructure-details.md)), the app's two roles and the password of its database role ([PH-12c](../roadmap.md#ph-12c-app-on-ecs-and-rds)), the password of the demo's Redis and ElastiCache's service-linked role ([below](#redis-and-the-deploy-roles-bounds)), and CI's access to AWS: the GitHub OIDC provider and the two roles `szop-ci-plan` and `szop-ci-deploy` ([ADR 0032](../decisions/0032-ci-access-and-teardown-details.md)). It is applied from your machine after [Buying the domain](#buying-the-domain), and again whenever its code changes: first from the PR's branch, then from `main` after the merge.
 
 ### The first apply
 
@@ -526,7 +527,7 @@ aws sesv2 get-email-identity --email-identity dzwoniec.com \
 
 aws resourcegroupstaggingapi get-resources --tag-filters Key=group,Values=base \
   --query 'ResourceTagMappingList[].ResourceARN'
-#   the repository, the log group, the two parameters and the SES identity
+#   the repository, the log group, the three parameters and the SES identity
 
 aws resourcegroupstaggingapi get-resources --region us-east-1 --tag-filters Key=group,Values=base \
   --query 'ResourceTagMappingList[].ResourceARN'
@@ -566,7 +567,7 @@ Apply it from the PR's branch as for every base change, then check:
 terraform plan                  # "No changes. Your infrastructure matches the configuration."
 
 aws iam list-attached-role-policies --role-name szop-ci-deploy --query 'AttachedPolicies[].PolicyName'
-#   six, in any order: szop-ci-deploy-demo-network, -load-balancer, -dns, -database, -service, and szop-ci-deploy-image
+#   seven, in any order: szop-ci-deploy-demo-network, -load-balancer, -dns, -database, -redis, -service, and szop-ci-deploy-image
 aws iam get-role --role-name szop-app-task-execution --query Role.AssumeRolePolicyDocument
 #   "ecs-tasks.amazonaws.com", with aws:SourceAccount and aws:SourceArn conditions; the same for szop-app-task
 aws ssm describe-parameters --parameter-filters Key=Name,Values=/szop/db-app-password,/szop/better-auth-secret \
@@ -585,6 +586,35 @@ The PR's comment shows IAM Access Analyzer's findings for the new and changed po
 
 - put `szop_app`'s password, or the master password, anywhere by hand: a `value` argument, a `data "aws_ssm_parameter"` or a `data "aws_secretsmanager_secret_version"` would write it into the state;
 - set the parameter in the console: the next rotation overwrites it, and the role's password and the parameter would disagree until `db-setup` runs.
+
+### Redis and the deploy role's bounds
+
+PH-39 adds to base:
+
+- the SSM parameter `/szop/redis-auth-token`, the password (AUTH token) of the demo's Redis, generated and stored like `/szop/db-app-password`. The execution role's `ReadAppSecrets` grants it to the app's tasks. The deploy role may read this one parameter too, because ElastiCache, unlike the database, takes its password from Terraform; `infra/demo` reads it as an ephemeral value, so it does not enter the state;
+- the managed policy `szop-ci-deploy-demo-redis`: one replication group named `szop-demo`, of one `cache.t4g.micro` node with TLS and a password, and its subnet group;
+- bounds on `szop-ci-deploy-demo-database`: one instance named `szop-demo`, `db.t4g.micro`, at most 20 GB, in one availability zone. These are the values of `infra/demo`, so a bigger database or node needs a change in both, with base applied first;
+- ElastiCache's [service-linked role](#service-linked-roles).
+
+**Before the first apply,** check whether the account already has that role; if it does, import it, or the apply fails because the name is taken:
+
+```bash
+aws iam get-role --role-name AWSServiceRoleForElastiCache --query Role.Arn --output text
+#   "NoSuchEntity": Terraform creates it, nothing to do. An ARN: import it, from infra/base:
+terraform import aws_iam_service_linked_role.elasticache <the ARN>
+```
+
+Apply base from the PR's branch **before the next `demo-up`**, which otherwise cannot read the password or create Redis. Then check:
+
+```bash
+aws ssm describe-parameters --parameter-filters Key=Name,Values=/szop/redis-auth-token \
+  --query 'Parameters[].[Name,Type]' --output text
+#   /szop/redis-auth-token   SecureString
+aws iam get-role --role-name AWSServiceRoleForElastiCache --query Role.Arn --output text
+#   an ARN
+```
+
+**Rotating the password.** With the demo down, raise `value_wo_version` of `aws_ssm_parameter.redis_auth_token` by one in `secrets.tf`, commit it on a branch and apply. The next `demo-up` creates Redis and starts the app with the new value.
 
 ### Sending email through SES
 
@@ -625,7 +655,8 @@ aws iam get-role --role-name szop-ci-plan --query Role.AssumeRolePolicyDocument
 
 aws iam list-attached-role-policies --role-name szop-ci-deploy --query 'AttachedPolicies[].PolicyName'
 #   szop-ci-deploy-demo-network, szop-ci-deploy-demo-load-balancer and szop-ci-deploy-demo-dns, in any order
-#   (and since PH-12c also -database, -service and szop-ci-deploy-image: see "The app's roles and database password")
+#   (and since PH-12c also -database, -service and szop-ci-deploy-image: see "The app's roles and database password";
+#   since PH-39 also -redis)
 aws iam list-role-policies --role-name szop-ci-deploy
 #   one inline policy, "state"
 ```
@@ -730,6 +761,8 @@ aws iam get-role --role-name AWSServiceRoleForRDS --query Role.Arn --output text
 aws iam create-service-linked-role --aws-service-name ecs.amazonaws.com   # only if missing
 aws iam create-service-linked-role --aws-service-name rds.amazonaws.com   # only if missing
 ```
+
+ElastiCache's role, `AWSServiceRoleForElastiCache`, is the exception: `infra/base` creates it, or imports it when the account already has one ([Redis and the deploy role's bounds](#redis-and-the-deploy-roles-bounds)).
 
 The load balancer's role, `AWSServiceRoleForElasticLoadBalancing`, has existed since [PH-12b](../roadmap.md#ph-12b-network-and-the-demo-up-button).
 
@@ -838,7 +871,7 @@ Open the run and read the failed step. `deploy` needs `enable-teardown` and `bui
 | `Terraform init` or `Terraform apply`: `Error acquiring the state lock` after 15 minutes | Another run holds the lock, a `demo-down` or an earlier `demo-up` | Wait for it, then *Re-run failed jobs*. A stale lock: `terraform force-unlock <lock-id>` from your machine, as in [The nightly run](#the-nightly-run) |
 | `Terraform apply`: `deployed_commit is required to create or change the demo` | The precondition: an apply without the commit. The workflow always passes it, so this appears only for a changed workflow or a local apply without `-var` | Pass `-var "deployed_commit=$(git rev-parse HEAD)"`; see [Spinning up from your machine](#spinning-up-from-your-machine) |
 | `Terraform apply`: `AccessDenied` or `UnauthorizedOperation`, `… is not authorized to perform: <service>:<Action>` | The deploy role lacks that action, or the resource does not carry the tags `project` = `szop` and `group` = `demo` its conditions check. The message names the action | Add the action to the matching managed policy (`szop-ci-deploy-demo-network`, `-load-balancer`, `-dns`, `-database` or `-service`) in `infra/base/ci_roles.tf`, in a PR; apply base, then press the button again. Terraform applies what is missing and leaves the rest |
-| `Terraform apply`: "Service-linked role … has not been created", or "Unable to assume the service linked role" | The account has no role for ECS or RDS yet | [Service-linked roles](#service-linked-roles), then *Re-run failed jobs* |
+| `Terraform apply`: "Service-linked role … has not been created", or "Unable to assume the service linked role" | The account has no role for ECS, RDS or ElastiCache yet | [Service-linked roles](#service-linked-roles) (ElastiCache's: apply `infra/base`), then *Re-run failed jobs* |
 | `Terraform apply`: any other AWS error | A resource could not be created: a name already taken, a limit, a dependency, an engine version RDS does not offer | Read the error; fix it; press the button again. If the demo is half built and you give up, press `demo-down` and run [the check that nothing is left](#checking-that-nothing-is-left) |
 | `Run db-setup`: "db-setup exited with code …" or "run-task started no task" | The one-off task failed, or ECS refused to start it | [Reading a failed db-setup](#reading-a-failed-db-setup) |
 | `Run db-setup`: "did not stop within 10 minutes" | The task never finished: stuck pulling the image or connecting. The step has already asked ECS to stop it (reason `demo-up: db-setup did not stop within 10 minutes`); a warning says if that failed | Read its log stream ([Reading a failed db-setup](#reading-a-failed-db-setup)); then *Re-run failed jobs* |
@@ -1084,25 +1117,27 @@ A `demo-down` that fails halfway leaves some resources and drops the `deployed_c
 
 ## Checking that no password is in a state
 
-Terraform's state must hold neither `szop_app`'s password nor the master password ([OP-016](https://github.com/luiki-dev/szop/issues/75); [ADR 0008](../decisions/0008-hosting.md), decision 22). Once after the first demo, and after every rotation, run this from the repository's root: it reads both passwords with your own credentials and searches both states for them. The demo must be up for the master password to exist:
+Terraform's state must hold none of `szop_app`'s password, Redis's password and the master password ([OP-016](https://github.com/luiki-dev/szop/issues/75); [ADR 0008](../decisions/0008-hosting.md), decision 22). Once after the first demo, and after every rotation, run this from the repository's root: it reads the three passwords with your own credentials and searches both states for them. The demo must be up for the master password to exist:
 
 ```bash
 export AWS_PROFILE=szop
 app_pw=$(aws ssm get-parameter --name /szop/db-app-password --with-decryption \
+  --query Parameter.Value --output text)
+redis_pw=$(aws ssm get-parameter --name /szop/redis-auth-token --with-decryption \
   --query Parameter.Value --output text)
 master_pw=$(aws secretsmanager get-secret-value \
   --secret-id "$(aws rds describe-db-instances --db-instance-identifier szop-demo \
     --query 'DBInstances[0].MasterUserSecret.SecretArn' --output text)" \
   --query SecretString --output text | jq -r .password)
 for module in base demo; do
-  for pw in "$app_pw" "$master_pw"; do
+  for pw in "$app_pw" "$redis_pw" "$master_pw"; do
     terraform -chdir=infra/$module state pull | grep -c -F -- "$pw"
   done
 done
-unset app_pw master_pw
+unset app_pw redis_pw master_pw
 ```
 
-It must print `0` four times. Both modules must be initialised (`terraform init`) on your machine. A `1` or more means a password reached the state: stop, find the resource that holds it, and rotate the password.
+It must print `0` six times. Both modules must be initialised (`terraform init`) on your machine. A `1` or more means a password reached the state: stop, find the resource that holds it, and rotate the password.
 
 ## What a demo costs
 
@@ -1217,7 +1252,7 @@ Only when Szop is shut down for good ([OP-093](https://github.com/luiki-dev/szop
 
 **Order.** `infra/demo` first ([Tearing down](#tearing-down), with its check that nothing is left): it writes the `szop` and certificate-validation records into base's zone, and a zone that still holds records Terraform does not know cannot be deleted. Base second. [Destroying bootstrap](#destroying-bootstrap) last, because the state bucket holds base's state.
 
-**What goes.** The hosted zone and the records Terraform made in it (CAA, MX, SPF, DMARC and the three DKIM records); the SES identity for `dzwoniec.com`; the image registry `szop` with its lifecycle policy; the Better Auth secret and `szop_app`'s password; the log group `/szop/app` with its logs; the app's roles `szop-app-task-execution` and `szop-app-task`; the GitHub OIDC provider and the roles `szop-ci-plan` and `szop-ci-deploy` with their policies. Not touched: the domain's registration (Terraform never held it), the state bucket and the budget (bootstrap), and the cost allocation tags you activated in the billing console.
+**What goes.** The hosted zone and the records Terraform made in it (CAA, MX, SPF, DMARC and the three DKIM records); the SES identity for `dzwoniec.com`; the image registry `szop` with its lifecycle policy; the Better Auth secret, `szop_app`'s password and Redis's password; ElastiCache's service-linked role; the log group `/szop/app` with its logs; the app's roles `szop-app-task-execution` and `szop-app-task`; the GitHub OIDC provider and the roles `szop-ci-plan` and `szop-ci-deploy` with their policies. Not touched: the domain's registration (Terraform never held it), the state bucket and the budget (bootstrap), and the cost allocation tags you activated in the billing console.
 
 **Decide about the domain first.** The registration of `dzwoniec.com` names the four name servers of today's zone. Once the zone is deleted, `dzwoniec.com` and every name under it stop resolving. Two ways on:
 

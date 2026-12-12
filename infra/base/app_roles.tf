@@ -68,14 +68,16 @@ data "aws_iam_policy_document" "app_task_execution" {
   }
 
   # szop_app's password, for DATABASE_PASSWORD in the app and
-  # APP_DATABASE_PASSWORD in db-setup, and the Better Auth secret, for
-  # BETTER_AUTH_SECRET in the app.
+  # APP_DATABASE_PASSWORD in db-setup, the Better Auth secret, for
+  # BETTER_AUTH_SECRET in the app, and the Redis token, for REDIS_PASSWORD in
+  # the app.
   statement {
     sid     = "ReadAppSecrets"
     actions = ["ssm:GetParameters"]
     resources = [
       aws_ssm_parameter.db_app_password.arn,
       aws_ssm_parameter.better_auth_secret.arn,
+      aws_ssm_parameter.redis_auth_token.arn,
     ]
   }
 

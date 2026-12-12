@@ -325,7 +325,7 @@ resource "aws_iam_role_policy" "ci_deploy_state" {
 # decision 16; PH-12b spec, decision 8). No IAM role is created or changed:
 # the app's roles are base's (app_roles.tf) and are only passed, and the
 # service-linked roles of Elastic Load Balancing, ECS and RDS already exist in
-# the account.
+# the account; ElastiCache's is created below, with the Redis policy.
 
 # The VPC, its subnets, the internet gateway, the public route table and the
 # security groups with their rules: the load balancer's, and from PH-12c the
@@ -858,10 +858,16 @@ data "aws_iam_policy_document" "ci_deploy_demo_database" {
   # subnet group still keep the database off the internet; this condition
   # guards the request too. No other statement grants CreateDBInstance on
   # db: resources, or these conditions would be bypassed.
+  #
+  # The name, the class, the storage and one availability zone bound what the
+  # role can spend (OP-124; PH-39 spec, 2.7): they are the values of
+  # infra/demo/database.tf, so change both together. MultiAz is IfExists
+  # because the provider leaves a false multi_az out of the request, and RDS's
+  # default is one zone. max_allocated_storage has no condition key.
   statement {
     sid       = "CreateInstance"
     actions   = ["rds:CreateDBInstance"]
-    resources = ["arn:aws:rds:*:*:db:*"]
+    resources = ["arn:aws:rds:*:*:db:szop-demo"]
 
     condition {
       test     = "StringEquals"
@@ -890,6 +896,24 @@ data "aws_iam_policy_document" "ci_deploy_demo_database" {
     condition {
       test     = "Bool"
       variable = "rds:PubliclyAccessible"
+      values   = ["false"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "rds:DatabaseClass"
+      values   = ["db.t4g.micro"]
+    }
+
+    condition {
+      test     = "NumericLessThanEquals"
+      variable = "rds:StorageSize"
+      values   = ["20"]
+    }
+
+    condition {
+      test     = "BoolIfExists"
+      variable = "rds:MultiAz"
       values   = ["false"]
     }
   }
@@ -1025,6 +1049,57 @@ data "aws_iam_policy_document" "ci_deploy_demo_database" {
     }
   }
 
+  # The same for what CreateInstance bounds: no modify to another class, to
+  # more storage or to a second availability zone. A statement each, because
+  # the conditions of one statement must all match. A modify that leaves a key
+  # out must pass: a missing key never matches NumericGreaterThan or Bool, but
+  # it does match StringNotEquals, with or without IfExists, so the class also
+  # needs the Null condition.
+  statement {
+    sid       = "DenyOtherClass"
+    effect    = "Deny"
+    actions   = ["rds:ModifyDBInstance"]
+    resources = ["arn:aws:rds:*:*:db:*"]
+
+    condition {
+      test     = "StringNotEquals"
+      variable = "rds:DatabaseClass"
+      values   = ["db.t4g.micro"]
+    }
+
+    condition {
+      test     = "Null"
+      variable = "rds:DatabaseClass"
+      values   = ["false"]
+    }
+  }
+
+  statement {
+    sid       = "DenyMoreStorage"
+    effect    = "Deny"
+    actions   = ["rds:ModifyDBInstance"]
+    resources = ["arn:aws:rds:*:*:db:*"]
+
+    condition {
+      test     = "NumericGreaterThan"
+      variable = "rds:StorageSize"
+      values   = ["20"]
+    }
+  }
+
+  statement {
+    sid       = "DenyMultiAz"
+    effect    = "Deny"
+    actions   = ["rds:ModifyDBInstance"]
+    resources = ["arn:aws:rds:*:*:db:*"]
+
+    condition {
+      test     = "Bool"
+      variable = "rds:MultiAz"
+      values   = ["true"]
+    }
+  }
+
   # manage_master_user_password: RDS creates the master password's secret
   # with the caller's permissions, and deletes it with the instance itself.
   # It names its secrets rds!db-<id>. The caller never reads the value.
@@ -1077,6 +1152,253 @@ resource "aws_iam_policy" "ci_deploy_demo_database" {
 resource "aws_iam_role_policy_attachment" "ci_deploy_demo_database" {
   role       = aws_iam_role.ci_deploy.name
   policy_arn = aws_iam_policy.ci_deploy_demo_database.arn
+}
+
+# Redis: the ElastiCache replication group, its subnet group and its password
+# (PH-39 spec, 2.7). Its security group is in szop-ci-deploy-demo-network. The
+# names are infra/demo's: the replication group and the subnet group are both
+# szop-demo, so only one of each can exist.
+data "aws_iam_policy_document" "ci_deploy_demo_redis" {
+  # Refresh and the provider's waits.
+  statement {
+    sid       = "ReadRedis"
+    actions   = ["elasticache:Describe*", "elasticache:ListTagsForResource"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = ["eu-central-1"]
+    }
+  }
+
+  statement {
+    sid       = "CreateSubnetGroup"
+    actions   = ["elasticache:CreateCacheSubnetGroup"]
+    resources = ["arn:aws:elasticache:*:*:subnetgroup:szop-demo"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = ["eu-central-1"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/project"
+      values   = ["szop"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/group"
+      values   = ["demo"]
+    }
+  }
+
+  # One smallest node, with TLS and a password. A request that omits a key does
+  # not match, which is the safe side: infra/demo must set num_node_groups and
+  # replicas_per_node_group, because num_cache_clusters fills in neither key.
+  # No other statement grants CreateReplicationGroup on replicationgroup:
+  # resources, or these conditions would be bypassed.
+  statement {
+    sid       = "CreateReplicationGroup"
+    actions   = ["elasticache:CreateReplicationGroup"]
+    resources = ["arn:aws:elasticache:*:*:replicationgroup:szop-demo"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = ["eu-central-1"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/project"
+      values   = ["szop"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/group"
+      values   = ["demo"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "elasticache:CacheNodeType"
+      values   = ["cache.t4g.micro"]
+    }
+
+    condition {
+      test     = "NumericEquals"
+      variable = "elasticache:NumNodeGroups"
+      values   = ["1"]
+    }
+
+    condition {
+      test     = "NumericEquals"
+      variable = "elasticache:ReplicasPerNodeGroup"
+      values   = ["0"]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "elasticache:TransitEncryptionEnabled"
+      values   = ["true"]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "elasticache:AuthTokenEnabled"
+      values   = ["true"]
+    }
+  }
+
+  # The other resources the same create is checked against: the node, which
+  # ElastiCache names szop-demo-001, the subnet group, and the engine's default
+  # parameter group, which AWS owns and which carries no tags. AWS lists no
+  # ElastiCache condition key for these types on this action, so a condition on
+  # the node type here would refuse every create; the bounds are above.
+  statement {
+    sid     = "UseInReplicationGroup"
+    actions = ["elasticache:CreateReplicationGroup"]
+    resources = [
+      "arn:aws:elasticache:*:*:cluster:szop-demo-*",
+      "arn:aws:elasticache:*:*:subnetgroup:szop-demo",
+      "arn:aws:elasticache:*:*:parametergroup:default.*",
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = ["eu-central-1"]
+    }
+  }
+
+  # Tagging within those creates, on the demo's names only.
+  statement {
+    sid     = "TagOnCreate"
+    actions = ["elasticache:AddTagsToResource"]
+    resources = [
+      "arn:aws:elasticache:*:*:replicationgroup:szop-demo",
+      "arn:aws:elasticache:*:*:cluster:szop-demo-*",
+      "arn:aws:elasticache:*:*:subnetgroup:szop-demo",
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = ["eu-central-1"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/project"
+      values   = ["szop"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/group"
+      values   = ["demo"]
+    }
+  }
+
+  # Changes, tag changes and deletes on what already carries both tags.
+  statement {
+    sid = "DemoRedis"
+    actions = [
+      "elasticache:ModifyReplicationGroup",
+      "elasticache:DeleteReplicationGroup",
+      "elasticache:ModifyCacheSubnetGroup",
+      "elasticache:DeleteCacheSubnetGroup",
+      "elasticache:AddTagsToResource",
+      "elasticache:RemoveTagsFromResource",
+    ]
+    resources = [
+      "arn:aws:elasticache:*:*:replicationgroup:szop-demo",
+      "arn:aws:elasticache:*:*:subnetgroup:szop-demo",
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = ["eu-central-1"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/project"
+      values   = ["szop"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/group"
+      values   = ["demo"]
+    }
+  }
+
+  # No modify to another node type. The Null condition lets a modify that names
+  # no type pass (see DenyOtherClass in the database policy).
+  statement {
+    sid       = "DenyOtherNodeType"
+    effect    = "Deny"
+    actions   = ["elasticache:ModifyReplicationGroup"]
+    resources = ["arn:aws:elasticache:*:*:replicationgroup:*"]
+
+    condition {
+      test     = "StringNotEquals"
+      variable = "elasticache:CacheNodeType"
+      values   = ["cache.t4g.micro"]
+    }
+
+    condition {
+      test     = "Null"
+      variable = "elasticache:CacheNodeType"
+      values   = ["false"]
+    }
+  }
+
+  # Nothing above allows these; the Deny keeps a later Allow from adding nodes.
+  statement {
+    sid    = "DenyMoreNodes"
+    effect = "Deny"
+    actions = [
+      "elasticache:ModifyReplicationGroupShardConfiguration",
+      "elasticache:IncreaseReplicaCount",
+      "elasticache:DecreaseReplicaCount",
+    ]
+    resources = ["*"]
+  }
+
+  # The only secret value the role may read: ElastiCache takes its password
+  # from Terraform, which reads it here as an ephemeral value.
+  statement {
+    sid       = "ReadRedisAuthToken"
+    actions   = ["ssm:GetParameter"]
+    resources = [aws_ssm_parameter.redis_auth_token.arn]
+  }
+}
+
+resource "aws_iam_policy" "ci_deploy_demo_redis" {
+  name        = "szop-ci-deploy-demo-redis"
+  description = "The demo's Redis, its subnet group and its password."
+  policy      = data.aws_iam_policy_document.ci_deploy_demo_redis.json
+}
+
+resource "aws_iam_role_policy_attachment" "ci_deploy_demo_redis" {
+  role       = aws_iam_role.ci_deploy.name
+  policy_arn = aws_iam_policy.ci_deploy_demo_redis.arn
+}
+
+# The role ElastiCache manages its network interfaces with. Here, because the
+# deploy role cannot create IAM roles. An account has one at most: if it exists
+# already, import it (docs/operations/demo-environment.md, Service-linked
+# roles).
+resource "aws_iam_service_linked_role" "elasticache" {
+  aws_service_name = "elasticache.amazonaws.com"
 }
 
 # The app's service: the ECS cluster, the two task definitions, the service
