@@ -195,10 +195,10 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
-| [LIM-1](LIM-limits.md#lim-1) | 🎯 MVP | ❔ Draft | 0 of 8 | ❔ Not finalized |
+| [LIM-1](LIM-limits.md#lim-1) | 🎯 MVP | 🚧 In progress | 0 of 8 | ❔ Not finalized |
 | [LIM-2](LIM-limits.md#lim-2) | 🎯 MVP | 🚧 In progress | 2 of 2 | ❔ Not finalized |
-| [LIM-3](LIM-limits.md#lim-3) | 🎯 MVP | ❔ Draft | 0 of 2 | ❔ Not finalized |
-| [LIM-4](LIM-limits.md#lim-4) | 🎯 MVP | ❔ Draft | 0 of 10 | ❔ Not finalized |
+| [LIM-3](LIM-limits.md#lim-3) | 🎯 MVP | 🚧 In progress | 0 of 2 | ❔ Not finalized |
+| [LIM-4](LIM-limits.md#lim-4) | 🎯 MVP | 🚧 In progress | 0 of 11 | ❔ Not finalized |
 
 ### Connectivity (NET)
 

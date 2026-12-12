@@ -355,8 +355,8 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 | [PH-18c Login and logout](#ph-18c-login-and-logout) | ✅ Done | [Spec](superpowers/specs/2026-11-28-PH-18c-login-and-logout-design.md) | [Plan](superpowers/plans/2026-11-28-PH-18c-login-and-logout.md) | [#474](https://github.com/luiki-dev/szop/pull/474) | [#458](https://github.com/luiki-dev/szop/issues/458) |
 | [PH-19 Guest data on login](#ph-19-guest-data-on-login) | 🚧 In progress | [Spec](superpowers/specs/2026-11-29-PH-19-guest-data-on-login-design.md) | [Plan](superpowers/plans/2026-11-29-PH-19-guest-data-on-login.md) | [#490](https://github.com/luiki-dev/szop/pull/490) | [#48](https://github.com/luiki-dev/szop/issues/48) |
 | [PH-50 Visual design review and standardization](#ph-50-visual-design-review-and-standardization) | 🚧 In progress | [Spec](superpowers/specs/2026-12-05-PH-50-visual-design-standard-design.md) | [Plan](superpowers/plans/2026-12-05-PH-50-visual-design-standard.md) | [#497](https://github.com/luiki-dev/szop/pull/497) | [#478](https://github.com/luiki-dev/szop/issues/478) |
-| [PH-39 Redis in the stack](#ph-39-redis-in-the-stack) | ⬜ Not started | — | — | — | [#235](https://github.com/luiki-dev/szop/issues/235) |
-| [PH-20 Quotas and rate limits](#ph-20-quotas-and-rate-limits) | ⬜ Not started | — | — | — | [#49](https://github.com/luiki-dev/szop/issues/49) |
+| [PH-39 Redis in the stack](#ph-39-redis-in-the-stack) | 🚧 In progress | [Spec](specs/2026-12-12-PH-39-redis-and-limits.md) | — | — | [#235](https://github.com/luiki-dev/szop/issues/235) |
+| [PH-20 Quotas and rate limits](#ph-20-quotas-and-rate-limits) | 🚧 In progress | [Spec](specs/2026-12-12-PH-39-redis-and-limits.md) | — | — | [#49](https://github.com/luiki-dev/szop/issues/49) |
 | [PH-21 Shop in a store](#ph-21-shop-in-a-store) | ⬜ Not started | — | — | — | [#50](https://github.com/luiki-dev/szop/issues/50) |
 | [PH-22 Offline state](#ph-22-offline-state) | ⬜ Not started | — | — | — | [#51](https://github.com/luiki-dev/szop/issues/51) |
 | [PH-23 Smart input](#ph-23-smart-input) | ⬜ Not started | — | — | — | [#52](https://github.com/luiki-dev/szop/issues/52) |
@@ -600,7 +600,7 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 ### PH-20 Quotas and rate limits
 
 - **Goal:** a workspace cannot outgrow its quotas, and a script cannot flood the API, guest creation, registration or login. A user who hits a limit is told which one and what to do about it.
-- **Delivers:** [LIM-1](requirements/LIM-limits.md#lim-1) (part: lists and items), [LIM-3](requirements/LIM-limits.md#lim-3), [LIM-4](requirements/LIM-limits.md#lim-4) (part: everything except password reset), [ACC-4](requirements/ACC-accounts-and-guest-mode.md#acc-4) (part: ACC-4.5, the import over a quota, from [PH-19](#ph-19-guest-data-on-login)); `@fastify/rate-limit`; both limiters counting in Redis, so a limit holds across tasks, with a test across two instances ([ADR 0036](decisions/0036-scalability-and-isolation.md), decision 8). Later phases add their own quotas and limits.
+- **Delivers:** [LIM-1](requirements/LIM-limits.md#lim-1) (part: lists and items), [LIM-3](requirements/LIM-limits.md#lim-3), [LIM-4](requirements/LIM-limits.md#lim-4) (part: everything except password reset), [ACC-4](requirements/ACC-accounts-and-guest-mode.md#acc-4) (part: ACC-4.5, the import over a quota, from [PH-19](#ph-19-guest-data-on-login)); one limiter of the API's own, counting in Redis, so a limit holds across tasks, with a test across two instances ([ADR 0036](decisions/0036-scalability-and-isolation.md), decision 8). Later phases add their own quotas and limits.
 - **Depends on:** PH-39: Redis.
 - **Owner steps:** none.
 - **Expected path:** full.

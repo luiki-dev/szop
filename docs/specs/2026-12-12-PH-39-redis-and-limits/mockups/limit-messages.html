@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Szop - 2026-12-12-PH-39-redis-and-limits - limit messages</title>
+    <meta
+      name="claude:search"
+      content="Static mockup of a shopping list app's messages when a limit is reached: importing lists, logging in, making a list and adding an item. Phone screens in a row per topic, with a note under each. Two variants are shown for adding an item."
+    />
+    <meta name="viewport" content="width=device-width" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --page: #cbd0d6;
+        --fg: #1f2937;
+        --card: #fff;
+        --mfg: #4b5563;
+        --border: #e5e7eb;
+        --input: #6b7280;
+        --primary: #3f7357;
+        --onprimary: #fff;
+        --accent: #e3eee7;
+        --link: #2f5a43;
+        --red: #dc2626;
+        --onred: #fff;
+        --redtext: #b91c1c;
+        --redbg: #fef2f2;
+        --haul: #1f2937;
+      }
+      .dark {
+        --page: #111827;
+        --fg: #e5e7eb;
+        --card: #1f2937;
+        --mfg: #9ca3af;
+        --border: #374151;
+        --input: #9ca3af;
+        --primary: #86c29c;
+        --onprimary: #10261a;
+        --link: #86c29c;
+        --red: #f87171;
+        --onred: #030712;
+        --redtext: #fca5a5;
+        --redbg: #450a0a;
+        --haul: #030712;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        padding: 24px 16px 64px;
+        background: #f3f4f6;
+        color: #1f2937;
+        font:
+          16px/1.4 Gabarito,
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1240px;
+        margin: auto;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.1;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 22px;
+        margin: 48px 0 4px;
+      }
+      main > p {
+        margin: 0 0 16px;
+        max-width: 70ch;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px;
+      }
+      figure {
+        margin: 0;
+        width: 360px;
+        max-width: 100%;
+      }
+      figcaption {
+        font-size: 15px;
+        margin-top: 10px;
+      }
+      figcaption b {
+        display: block;
+        font-size: 16px;
+      }
+      .phone {
+        height: 620px;
+        background: var(--page);
+        color: var(--fg);
+        border-radius: 24px;
+        padding: 12px 16px 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        overflow: hidden;
+      }
+      .top {
+        height: 44px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-weight: 700;
+        font-size: 19px;
+        flex: none;
+      }
+      .top i {
+        font-style: normal;
+        font-weight: 400;
+      }
+      .card {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        font-size: 14px;
+      }
+      .between {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .center {
+        text-align: center;
+        font-size: 14px;
+      }
+      u {
+        color: var(--link);
+        font-weight: 600;
+      }
+      .m {
+        color: var(--mfg);
+      }
+      .ticks {
+        background: var(--accent);
+        border-radius: 12px;
+        padding: 8px 12px;
+        line-height: 1.7;
+      }
+      .ticks span {
+        color: var(--primary);
+        font-weight: 800;
+        margin-right: 8px;
+      }
+      .label {
+        font-weight: 600;
+        margin-bottom: -8px;
+      }
+      .in {
+        height: 48px;
+        flex: none;
+        border: 2px solid var(--input);
+        border-radius: 12px;
+        background: var(--card);
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 16px;
+      }
+      .btn {
+        height: 48px;
+        flex: none;
+        border-radius: 12px;
+        background: var(--primary);
+        color: var(--onprimary);
+        font-weight: 600;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 20px;
+      }
+      .btn.o {
+        background: var(--card);
+        color: var(--fg);
+        border: 1px solid var(--input);
+      }
+      .err {
+        border: 2px solid var(--red);
+        background: var(--redbg);
+        color: var(--redtext);
+        font-weight: 600;
+        font-size: 14px;
+        border-radius: 12px;
+        padding: 8px 12px;
+        display: flex;
+        gap: 8px;
+      }
+      .item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 600;
+        font-size: 16px;
+      }
+      .item::after {
+        content: "";
+        width: 26px;
+        height: 26px;
+        border: 2px solid var(--input);
+        border-radius: 50%;
+      }
+      .bottom {
+        margin: auto -16px 0;
+      }
+      .bar {
+        border-top: 1px solid var(--border);
+        border-radius: 18px 18px 0 0;
+        padding: 12px 16px;
+        display: grid;
+        gap: 8px;
+        box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08);
+      }
+      .bar > div:last-child {
+        display: flex;
+        gap: 8px;
+      }
+      .bar .in {
+        flex: 1;
+      }
+      .haul {
+        background: var(--haul);
+        color: #fff;
+        border-radius: 18px 18px 0 0;
+        padding: 16px;
+        font-weight: 700;
+        display: flex;
+        justify-content: space-between;
+      }
+      .toast {
+        width: 78%;
+        margin: 0 auto 12px;
+        background: var(--red);
+        color: var(--onred);
+        border-radius: 12px;
+        padding: 10px 14px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .toast span {
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Messages when a limit is reached</h1>
+      <p>
+        Static pictures, one per state. The colors and boxes already exist in
+        Szop. New are the red box under the new list's name (today red text on
+        the gray page, contrast about 4.2:1 where 4.5:1 is required) and the
+        place in variant A of adding an item. Sample data.
+      </p>
+
+      <h2>1. Importing lists</h2>
+      <div class="row">
+        <figure>
+          <div class="phone">
+            <div class="top"><i>☰</i>Lists in this browser</div>
+            <div class="card">
+              <b class="center"
+                >This browser has 3 lists from before you logged in.</b
+              >
+              <div class="between">
+                <span class="m">3 of 3 ticked</span><u>Deselect all</u>
+              </div>
+              <div class="ticks">
+                <div><span>✓</span><b>Hardware store</b> · 1 item</div>
+                <div><span>✓</span><b>Weekend groceries</b> · 12 items</div>
+                <div><span>✓</span><b>Birthday party</b> · 8 items</div>
+              </div>
+              <div class="err">
+                <span>⚠</span>
+                <span
+                  >Nothing was imported. Your account has 199 lists and the
+                  limit is 200. Untick some lists here, or delete some from your
+                  account first.</span
+                >
+              </div>
+              <div class="btn">Import 3 lists</div>
+              <div class="btn o">Discard them</div>
+            </div>
+            <div class="center">Not sure yet? <u>Decide later</u></div>
+          </div>
+          <figcaption>
+            <b>1.1 The import would pass the limit</b>
+            Shows after Import is pressed. The ticks stay as they were. Import
+            can be pressed again at once; the message goes away at that press.
+          </figcaption>
+        </figure>
+      </div>
+
+      <h2>2. Logging in</h2>
+      <div class="row">
+        <figure>
+          <div class="phone">
+            <div class="top"><i>☰</i>Log in</div>
+            <div class="card">
+              <div class="err">
+                <span>⚠</span>
+                <span>Too many tries. Try again in 12 minutes.</span>
+              </div>
+              <div class="label">Email</div>
+              <div class="in">anna@example.com</div>
+              <div class="label">Password</div>
+              <div class="in">••••••••••<u>Show</u></div>
+              <div class="btn">Log in</div>
+              <div class="btn o">Cancel</div>
+            </div>
+            <div class="center">No account? <u>Create account</u></div>
+          </div>
+          <figcaption>
+            <b>2.1 Over the limit</b>
+            The time is rounded up to whole minutes and does not count down. Log
+            in stays active. Creating an account and sending the link again show
+            the same sentence in the same box.
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="phone">
+            <div class="top"><i>☰</i>Log in</div>
+            <div class="card">
+              <div class="err">
+                <span>⚠</span>
+                <span
+                  >Logging in isn't working right now. Try again in a few
+                  minutes.</span
+                >
+              </div>
+              <div class="label">Email</div>
+              <div class="in">anna@example.com</div>
+              <div class="label">Password</div>
+              <div class="in">••••••••••<u>Show</u></div>
+              <div class="btn">Log in</div>
+              <div class="btn o">Cancel</div>
+            </div>
+            <div class="center">No account? <u>Create account</u></div>
+          </div>
+          <figcaption>
+            <b>2.2 Redis is down</b>
+            The fault is on our side, so the message does not send the user to
+            check their connection. Creating an account says "Creating an
+            account isn't working right now." and sending the link again "The
+            link wasn't sent.", both with "Try again in a few minutes."
+          </figcaption>
+        </figure>
+      </div>
+
+      <h2>3. Making a list</h2>
+      <div class="row">
+        <figure>
+          <div class="phone">
+            <div class="top"><i>←</i>New list</div>
+            <div class="in">Camping trip</div>
+            <div class="err">
+              <span>⚠</span
+              ><span
+                >You've reached the limit of 200 lists. Delete some to make
+                room.</span
+              >
+            </div>
+            <div class="bottom">
+              <div class="bar">
+                <div><div class="btn" style="flex: 1">Create</div></div>
+              </div>
+            </div>
+          </div>
+          <figcaption>
+            <b>3.1 The 201st list</b>
+            Shows after Create. The name stays in the field. A new guest over
+            the hourly limit sees "Too many tries. Try again in 25 minutes." in
+            the same place.
+          </figcaption>
+        </figure>
+      </div>
+
+      <h2>4. Adding an item: choose A or B</h2>
+      <p>In both, the item is not added and its name stays in the field.</p>
+      <div class="row">
+        <figure>
+          <div class="phone">
+            <div class="top"><i>←</i>Weekend groceries</div>
+            <div class="card">
+              <div class="between"><b>No category</b><span>500 left</span></div>
+              <div class="item">Bread</div>
+              <div class="item">Milk</div>
+              <div class="item">Tomatoes</div>
+            </div>
+            <div class="bottom">
+              <div class="bar">
+                <div class="err">
+                  <span>⚠</span
+                  ><span
+                    >You've reached the limit of 500 items on this list. Delete
+                    some to make room.</span
+                  >
+                </div>
+                <div>
+                  <div class="in">Bananas</div>
+                  <div class="btn">Add</div>
+                </div>
+              </div>
+              <div class="haul">
+                <span>The haul</span><span>0 of 500 items</span>
+              </div>
+            </div>
+          </div>
+          <figcaption>
+            <b>4.A Above the field (recommended)</b>
+            Stays until the name is changed or an item is added, so it explains
+            the name left in the field. Visible above a phone's keyboard.
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="phone">
+            <div class="top"><i>←</i>Weekend groceries</div>
+            <div class="card">
+              <div class="between"><b>No category</b><span>500 left</span></div>
+              <div class="item">Bread</div>
+              <div class="item">Milk</div>
+              <div class="item">Tomatoes</div>
+            </div>
+            <div class="bottom">
+              <div class="toast">
+                ⚠<span
+                  >You've reached the limit of 500 items on this list. Delete
+                  some to make room.</span
+                >✕
+              </div>
+              <div class="bar">
+                <div>
+                  <div class="in">Bananas</div>
+                  <div class="btn">Add</div>
+                </div>
+              </div>
+              <div class="haul">
+                <span>The haul</span><span>0 of 500 items</span>
+              </div>
+            </div>
+          </div>
+          <figcaption>
+            <b>4.B In a toast</b>
+            Like every other failure on this screen, but it goes away after 10
+            seconds and the name is left in the field without a reason.
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="phone dark">
+            <div class="top"><i>←</i>Weekend groceries</div>
+            <div class="card">
+              <div class="between"><b>No category</b><span>500 left</span></div>
+              <div class="item">Bread</div>
+              <div class="item">Milk</div>
+              <div class="item">Tomatoes</div>
+            </div>
+            <div class="bottom">
+              <div class="bar">
+                <div class="err">
+                  <span>⚠</span
+                  ><span
+                    >You've reached the limit of 500 items on this list. Delete
+                    some to make room.</span
+                  >
+                </div>
+                <div>
+                  <div class="in">Bananas</div>
+                  <div class="btn">Add</div>
+                </div>
+              </div>
+              <div class="haul">
+                <span>The haul</span><span>0 of 500 items</span>
+              </div>
+            </div>
+          </div>
+          <figcaption><b>4.A in dark mode</b></figcaption>
+        </figure>
+      </div>
+
+      <h2>5. Any change, over 300 requests a minute</h2>
+      <div class="row">
+        <figure>
+          <div class="phone">
+            <div class="top"><i>←</i>Weekend groceries</div>
+            <div class="card">
+              <div class="between"><b>No category</b><span>2 left</span></div>
+              <div class="item">Bread</div>
+              <div class="item">Milk</div>
+            </div>
+            <div class="bottom">
+              <div class="toast">
+                ⚠<span
+                  >Milk wasn't saved. Too many changes at once. Try again in a
+                  minute.</span
+                >✕
+              </div>
+              <div class="bar">
+                <div>
+                  <div class="in m">+ Add item</div>
+                  <div class="btn">Add</div>
+                </div>
+              </div>
+              <div class="haul">
+                <span>The haul</span><span>0 of 2 items</span>
+              </div>
+            </div>
+          </div>
+          <figcaption>
+            <b>5.1 A change refused by the general limit</b>
+            Today's toast with another reason: "Check your connection" would
+            point at the wrong cause. Rare: a person does not reach 300 a minute
+            by hand.
+          </figcaption>
+        </figure>
+      </div>
+    </main>
+  </body>
+</html>
