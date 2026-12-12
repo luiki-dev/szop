@@ -1239,8 +1239,10 @@ With no such output (no demo has recorded one, or an earlier destroy failed half
 git switch --detach <commit>
 tenv tf install                                   # the version that commit's .terraform-version asks for
 terraform init
+export TF_VAR_plan_only=true                      # the destroy then does not read the Redis token (an older commit ignores it)
 terraform plan -destroy                           # read it: only the demo's resources
 terraform destroy                                 # type yes
+unset TF_VAR_plan_only
 git switch -                                      # back to your branch
 ```
 

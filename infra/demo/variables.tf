@@ -20,7 +20,7 @@ variable "deployed_commit" {
 }
 
 variable "plan_only" {
-  description = "True in CI's plan, whose role may not read parameters: the Redis token is then not read, and the plan shows the rest. Never true for an apply."
+  description = "True in CI's plan, whose role may not read parameters, and in a destroy, which needs no token: the Redis token is then not read, and the rest is planned or destroyed as usual. Never true for an apply."
   type        = bool
   default     = false
 }

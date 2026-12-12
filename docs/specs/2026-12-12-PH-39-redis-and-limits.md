@@ -488,6 +488,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 6. Task 4: the state check of the runbook also searches for Redis's password, since Terraform now handles its value.
 7. Task 5: `REDIS_KEY_PREFIX` is `szop:` in the demo, the value `.env.example` shows; the demo has one app and one Redis, so nothing needs keeping apart. The db-setup task gets no `REDIS_*`: its entry point loads only the database settings.
 8. Task 5: with `plan_only`, `auth_token_wo_version` is null as well as `auth_token_wo`. Expected: only the token skipped. Why: the provider's schema makes the two require each other, so a version without a token fails the plan. Not run against AWS (no login); `terraform validate` passes.
+10. Task 5 (review): the destroys run with `plan_only` true too, so a missing parameter cannot block a teardown: `TF_VAR_plan_only` in `demo-down`'s destroy step and in the runbook's manual destroy, not `-var`, because an older recorded commit declares no such variable and Terraform ignores an undeclared `TF_VAR_*` but fails on an undeclared `-var`.
 9. Task 5: `demo-down`'s leftovers check asks `describe-replication-groups`, `describe-cache-clusters` and `describe-cache-subnet-groups` for the three ARN types, and counts a `NotFound` answer as gone, like the EC2 types. A group in `deleting` is still listed, so the retry loop waits for it. `outputs.tf` needed no change: nothing outside Terraform reads the endpoint.
 
 ### 4.2 Deviations

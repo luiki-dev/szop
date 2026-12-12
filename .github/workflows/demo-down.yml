@@ -143,6 +143,11 @@ jobs:
         run: terraform -chdir=infra/demo init -input=false -lockfile=readonly -lock-timeout=15m
 
       - id: destroy
+        env:
+          # Skips reading the Redis token, so a missing parameter cannot block the
+          # teardown. TF_VAR_, not -var: an older recorded commit has no such
+          # variable, and Terraform ignores an undeclared TF_VAR_ but not a -var.
+          TF_VAR_plan_only: "true"
         run: terraform -chdir=infra/demo destroy -auto-approve -input=false -lock-timeout=15m -no-color | tee "$RUNNER_TEMP/destroy.log"
 
       # Terraform only destroys what its state knows. Anything still tagged
