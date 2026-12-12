@@ -619,6 +619,15 @@ Task 16 (the mutation run, 2026-12-13):
     - **Defaults with no coverage:** `?? ""` for a URL with no path, and the `[]` defaults of the canonical address's split, reachable by no input.
 29. ⏳ ⚪ **Problem:** two web tests failed once each in a full parallel run and pass alone, three runs each (ITM-7.3's undo test earlier; this time `login-page.test.tsx`, "ACC-3.11: an unverified account shows Confirm your address first"). Expected: a test does not depend on the load. Left: not found; the suites stay green alone. The coordinator files it as a bug at the finish.
 
+The whole-branch review (Opus 5.5, level `critical`, 2026-12-13; 0 Critical, 2 Important, 4 Minor):
+
+30. ✅ 🟠 **Problem:** `ci-cd.md` told the owner that a taken version tag means the image is released. The deploy role can still push any tag (OP-125), so a planted image would be accepted. Expected: a release never carries an image its own run did not build (1.5, criterion 3). Changed: the runbook says to compare the digest with the run's `build` artifact, and to treat a mismatch as an incident. The option of a separate repository stays rejected (1.3, row 5); OP-125 holds it.
+31. ✅ 🟠 **Problem:** the threat model said the per-email limit narrows the cancelling of a pending registration; a registration over the limit still replaces the account, only without an email. Expected: the document says what the guard does. Changed: it says the limit only caps the emails and names the resend path to the stranger's registration.
+32. ✅ ⚪ **Problem:** `phase-walkthrough.md` still showed the removed reuse path of `publish`. Changed to the version tag only.
+33. ✖️ ⚪ A password in a raw Redis error beyond the connection's listener: dropped; node-redis's authentication errors do not quote the password, and the listener's redaction covers the connection errors, which are the ones that carry the sent arguments.
+34. ✖️ ⚪ No region condition on `ReadRedisAuthToken`: dropped; the statement names one ARN, which fixes the region (taste).
+35. ✖️ ⚪ A refund to 0 gives the next try a fresh window: dropped; it can extend a window, never add tries.
+
 ### 4.4 Questions waiting for the owner
 
 1. ✅ **`rds:ModifyDBInstance` on the CI deploy role** (4.3, items 11, 13 and 14; asked and answered 2026-12-12). **Answer: A.** The action and the four Deny statements on it are gone, PH-35's on the managed password included, since nothing is left for them to deny. The provider (6.75.0) calls it on a plain create only for a CA certificate that is not the default, and on a delete only for deletion protection; the demo sets neither. **Problem:** 1.3 allows the role one small database, but a modify can rename it, which makes room for another, and may enlarge it. **To decide:**
