@@ -163,11 +163,28 @@ export function buildApp({
 
   app.register(catalogRoutes, { prefix: "/api", db, auth, catalog });
 
-  app.register(listsRoutes, { prefix: "/api", db, auth, catalog });
+  app.register(listsRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
+    limits: config.limits,
+  });
 
-  app.register(importRoutes, { prefix: "/api", db, auth, catalog });
+  app.register(importRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
+    limits: config.limits,
+  });
 
-  app.register(itemsRoutes, { prefix: "/api", db, auth });
+  app.register(itemsRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    limits: config.limits,
+  });
 
   // The built SPA, and index.html for the app's own paths. Registered last:
   // its not-found handler answers every path no route above claims.

@@ -4,6 +4,7 @@ import { z } from "zod";
 // snake-case code the client can branch on and a message for people. The
 // schema says nothing about the HTTP status; that stays the client's concern.
 // Codes: invalid_input (400), forbidden_cross_site (403), not_found (404),
+// quota_exceeded (409, the message is for people),
 // unsupported_media_type (415), too_many_requests (429),
 // service_unavailable (503), any other 4xx (the status text in snake case),
 // internal_error (500).

@@ -551,7 +551,8 @@ describe("the import routes under load and refusal", () => {
     fake = fakeEmail();
     log = captureLog();
     app = buildApp({
-      config: testConfig({ logLevel: "error" }),
+      // The 2000-item test is about chunked inserts, so its limit is raised.
+      config: testConfig({ logLevel: "error", limits: { itemsPerList: 2000 } }),
       db: database.db,
       catalog: testCatalog,
       email: fake.sender,
@@ -680,5 +681,140 @@ describe("the import routes under load and refusal", () => {
         JOIN users u ON u.id = w.user_id WHERE u.is_anonymous = false`,
     );
     expect(rows[0]?.n).toBe("2000");
+  });
+});
+
+describe("POST /api/import quotas", () => {
+  const database = useTestDatabase();
+
+  let app: FastifyInstance;
+  let fake: ReturnType<typeof fakeEmail>;
+
+  beforeEach(() => {
+    fake = fakeEmail();
+    app = buildApp({
+      config: testConfig({ limits: { lists: 3, itemsPerList: 3 } }),
+      db: database.db,
+      catalog: testCatalog,
+      email: fake.sender,
+      breachFetch: () => Promise.resolve(new Response("")),
+      redis: testRedis(),
+    });
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const post = (cookie: string, listIds: string[]) =>
+    app.inject({
+      method: "POST",
+      url: "/api/import",
+      headers: { ...sameOrigin, cookie },
+      payload: { listIds },
+    });
+  const count = async (query: ReturnType<typeof sql>) =>
+    Number((await database.db.execute<{ n: string }>(query)).rows[0]?.n);
+  const guestStillThere = async (userId: string) => ({
+    user: await count(
+      sql`SELECT count(*) AS n FROM users WHERE id = ${userId}`,
+    ),
+    lists: await count(
+      sql`SELECT count(*) AS n FROM lists WHERE workspace_id IN (SELECT id FROM workspaces WHERE user_id = ${userId})`,
+    ),
+    items: await count(
+      sql`SELECT count(*) AS n FROM list_items WHERE workspace_id IN (SELECT id FROM workspaces WHERE user_id = ${userId})`,
+    ),
+    all: await count(sql`SELECT count(*) AS n FROM lists`),
+  });
+
+  it("ACC-4.5: an import that would pass the lists limit is refused with 409, copies nothing and keeps the guest; fewer lists then pass", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake, {
+      itemCounts: [1, 1],
+    });
+    for (const name of ["a", "b"]) {
+      const made = await app.inject({
+        method: "POST",
+        url: "/api/lists",
+        headers: { ...sameOrigin, cookie },
+        payload: { id: randomUUID(), name },
+      });
+      expect(made.statusCode).toBe(201);
+    }
+    const before = await guestStillThere(guest.userId);
+
+    const refused = await post(cookie, guest.listIds);
+
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({
+      error: {
+        code: "quota_exceeded",
+        message:
+          "Nothing was imported. Your account has 2 lists and the limit is 3. Untick some lists here, or delete some from your account first.",
+      },
+    });
+    expect(await guestStillThere(guest.userId)).toEqual(before);
+    expect(
+      (
+        await app.inject({
+          method: "GET",
+          url: "/api/import",
+          headers: { cookie },
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    const fewer = await post(cookie, [guest.listIds[0] ?? ""]);
+    expect(fewer.statusCode).toBe(200);
+    expect(fewer.json()).toEqual({ imported: 1 });
+  });
+
+  it("ACC-4.5: with one list in the account the message says '1 list'", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake, {
+      itemCounts: [0, 0, 0],
+    });
+    await app.inject({
+      method: "POST",
+      url: "/api/lists",
+      headers: { ...sameOrigin, cookie },
+      payload: { id: randomUUID(), name: "a" },
+    });
+
+    const refused = await post(cookie, guest.listIds);
+
+    expect(refused.json()).toMatchObject({
+      error: {
+        message:
+          "Nothing was imported. Your account has 1 list and the limit is 3. Untick some lists here, or delete some from your account first.",
+      },
+    });
+  });
+
+  it("LIM-1.8: a list over the items limit refuses the import with 409, copies nothing and keeps the guest; unticked it passes", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake, {
+      itemCounts: [2, 1],
+    });
+    // The limit was lowered after the guest filled this list.
+    await database.db.execute(
+      sql`INSERT INTO list_items (workspace_id, list_id, id, name)
+          SELECT workspace_id, id, gen_random_uuid(), 'extra'
+          FROM lists, generate_series(1, 2) WHERE id = ${guest.listIds[0] ?? ""}`,
+    );
+    const before = await guestStillThere(guest.userId);
+
+    const refused = await post(cookie, guest.listIds);
+
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({
+      error: {
+        code: "quota_exceeded",
+        message:
+          "Nothing was imported. “Guest list 0” has more than 3 items, the limit for a list. Untick it here.",
+      },
+    });
+    expect(await guestStillThere(guest.userId)).toEqual(before);
+
+    const fewer = await post(cookie, [guest.listIds[1] ?? ""]);
+    expect(fewer.statusCode).toBe(200);
   });
 });

@@ -6,6 +6,7 @@ import { buildApp } from "./app.ts";
 import { testCatalog } from "./test/catalog.ts";
 import { testConfig } from "./test/config.ts";
 import { useTestDatabase } from "./test/database.ts";
+import { QuotaExceeded } from "./limits/quotas.ts";
 import { captureLog } from "./test/log.ts";
 import { testRedis } from "./test/redis.ts";
 
@@ -39,6 +40,9 @@ describe("the error shape", () => {
         throw Object.assign(new Error("Plain"), { statusCode });
       });
     }
+    app.get("/api/test-quota", () => {
+      throw new QuotaExceeded("Too many of them");
+    });
     app.get("/api/test-conflict", () => {
       throw Object.assign(new Error("Name taken"), { statusCode: 409 });
     });
@@ -92,6 +96,20 @@ describe("the error shape", () => {
     expect(response.statusCode).toBe(409);
     expect(apiErrorSchema.parse(response.json())).toEqual({
       error: { code: "conflict", message: "Name taken" },
+    });
+  });
+
+  it("LIM-1.1: answers a QuotaExceeded as 409 quota_exceeded with its own message", async () => {
+    start();
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/test-quota",
+    });
+
+    expect(response.statusCode).toBe(409);
+    expect(apiErrorSchema.parse(response.json())).toEqual({
+      error: { code: "quota_exceeded", message: "Too many of them" },
     });
   });
 

@@ -19,6 +19,8 @@ import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
 import { sendError } from "../errors.ts";
+import { checkListQuota } from "../limits/quotas.ts";
+import type { Limits } from "../limits/limits.ts";
 import { listItemsOf } from "../items/repository.ts";
 import {
   deleteList,
@@ -32,6 +34,7 @@ export interface ListsRoutesOptions {
   db: Database;
   auth: Auth;
   catalog: Catalog;
+  limits: Limits;
 }
 
 const idParams = z.object({ id: z.string() });
@@ -40,7 +43,7 @@ const idParams = z.object({ id: z.string() });
 // through the access layer; a missing or foreign list is one 404.
 export function listsRoutes(
   app: FastifyInstance,
-  { db, auth, catalog }: ListsRoutesOptions,
+  { db, auth, catalog, limits }: ListsRoutesOptions,
 ): void {
   // The lists plugin adds the hook to its own routes only; the catalog plugin
   // does the same for its route (ACC-1.3).
@@ -72,7 +75,11 @@ export function listsRoutes(
     async (request, reply) => {
       const { list, created } = await db.transaction(async (tx) => {
         const context = await ownWorkspace(tx, request.user, catalog);
-        return insertList(tx, context, request.body);
+        const inserted = await insertList(tx, context, request.body);
+        if (inserted.created) {
+          await checkListQuota(tx, context.workspaceId, limits.lists);
+        }
+        return inserted;
       });
       return reply.code(created ? 201 : 200).send(list);
     },

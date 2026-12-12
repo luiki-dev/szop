@@ -408,11 +408,11 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** Create `apps/api/src/limits/quotas.ts`, `quotas.test.ts`. Modify `apps/api/src/{errors,errors.test,app}.ts`, `apps/api/src/{lists,items,import}/routes.ts` and their `routes.test.ts`, `packages/shared/src/api-error.ts`.
 - **Interfaces:** consumes `Limits`. Produces `QuotaExceeded`, `checkListQuota` and `checkItemQuota` as in 2.5; the three plugins gain `limits: Limits`.
 - **Steps:**
-  - [ ] LIM-1.1 and LIM-3.2 at 2 lists: the third → 409 `quota_exceeded` with the exact message and no row; a retry of an existing ID passes at the limit; after a deletion a new one passes. LIM-1.7: the same for a guest and an account. Fails, code, passes.
-  - [ ] LIM-1.2 at 3 items: the same three cases; another list is not affected; someone else's list still answers 404 [Not Found].
-  - [ ] Two parallel inserts at one below the limit, 20 rounds, for lists and for items: one 201 [Created] and one 409 in each, never a 500.
-  - [ ] ACC-4.5 and LIM-1.8: an import that passes the lists quota, and one whose list passes the items quota, → 409 with the message, nothing copied, and the guest and their lists still there; with fewer lists ticked it then passes.
-  - [ ] The defaults appear in the messages: 200 and 500.
+  - [x] LIM-1.1 and LIM-3.2 at 2 lists: the third → 409 `quota_exceeded` with the exact message and no row; a retry of an existing ID passes at the limit; after a deletion a new one passes. LIM-1.7: the same for a guest and an account. Fails, code, passes.
+  - [x] LIM-1.2 at 3 items: the same three cases; another list is not affected; someone else's list still answers 404 [Not Found].
+  - [x] Two parallel inserts at one below the limit, 20 rounds, for lists and for items: one 201 [Created] and one 409 in each, never a 500.
+  - [x] ACC-4.5 and LIM-1.8: an import that passes the lists quota, and one whose list passes the items quota, → 409 with the message, nothing copied, and the guest and their lists still there; with fewer lists ticked it then passes.
+  - [x] The defaults appear in the messages: 200 and 500.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 11: Limit and outage messages on the registration and import screens
@@ -512,6 +512,9 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 28. Task 12: the new list's red box is `FormError` with `focus` off inside `TitleField` (for the server's or network's error only; the typing errors stay a line), so the name field keeps the focus and `aria-describedby` points at the box. Expected: "the same red box" (2.6, point 4). A 503 says "Not saved. Try again in a few minutes."
 29. Task 12: `useRenameList` passes its error to `showNotSaved` too, so a 429 on a rename says the reason. Expected: "any other change to an item: toast" (2.6); a rename is the same kind of change.
 30. Task 12: only a 409 `quota_exceeded` with a message goes to the box (`onRefused`); a 429 on an add is a toast, as 2.6's table says.
+31. Task 10: an imported list's items are counted from the rows already read (`readGuestLists`), not by a second query after `insertCopies`. Expected: "after `insertCopies`... each imported list's items" (2.5, point 4). Why: the copies equal those rows, the new lists are invisible to any other transaction before commit, so no lock or query is needed; the lists check still runs after `insertCopies` and first.
+32. Task 10: `POST /lists/:listId/items` runs `insertItem` in a transaction and, on a `null` (the foreign key refused), ends it without a check; the failed statement has aborted the transaction, so it rolls back, as 2.5 point 3 says.
+33. Task 10: lock order, pair by pair (a foreign key check holds a key-share lock on its parent row, and a "no key update" lock does not conflict with it). List insert: key share then no-key-update on `workspaces`, so two list inserts, or a list insert and the import's copy into the same account, queue on the second lock and none waits for a lock the other holds. Item insert: key share on `lists` and `workspaces` (two foreign keys), then no-key-update on its `lists` row; it never touches the `workspaces` row beyond the share, so it cannot meet a list insert's lock. List delete (single or by ids) takes `lists` rows and, by cascade, `list_items` rows, and no `workspaces` lock: it waits on an item insert's key share and that insert's next lock is on the same row it already holds, so no cycle (tested). Guest deletion (the import's `deleteUser`) and the conversion's `UPDATE workspaces` take the guest workspace row's strongest lock; they wait on a guest's list insert's share and that insert asks only for the lock on the same row (tested). Undo is an item insert. The import locks the guest `users` row first, then `to`'s `workspaces` row; no other path takes them in the other order, and two imports into one account queue on the `to` row. `for("update")` was tried and deadlocks two inserts that both precede both checks (test).
 
 ### 4.2 Deviations
 
@@ -583,6 +586,8 @@ Task 9:
 
 21. ✅ ⚪ Task 6's item 16 (`sign-up.test.ts` picked random addresses): done, the file uses `nextIp()`.
 22. ✅ ⚪ **Problem:** `auth/sign-in.test.ts` ("a right password on an unverified account sends no email") checks the sender after one `setImmediate`, which no longer outlasts the email cap's Redis call, so its "nothing sent" assertion can pass for the wrong reason. Expected: the test waits as the new ones do. Fixed in Task 8's fix round: the test waits 100 ms, as the new ones do.
+
+23. ⬜ ⚪ Task 10: **Problem** (not caused by this task, left as it is): the import and the email verification of a registration that keeps the guest's data can deadlock on one guest: the import holds the guest's `users` row and then deletes it (needs the guest's `workspaces` row), while the verification updates the guest's `workspaces` row and then the guest's `users` row (`apps/api/src/auth/verify.ts`). PostgreSQL then aborts one with a 500 [Internal Server Error]; the person can retry. The window is a few milliseconds and needs the guest's lists to be imported to one account while another registration of the same guest is verified.
 
 ### 4.4 Questions waiting for the owner
 

@@ -9,6 +9,11 @@ import { sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
+import {
+  fakeEmail,
+  signInRequest,
+  verifiedAccount,
+} from "../test/registration.ts";
 import { twoWorkspaces } from "../test/workspaces.ts";
 import { testRedis } from "../test/redis.ts";
 
@@ -508,6 +513,146 @@ describe("the lists routes", () => {
       "products",
     ]) {
       expect(await count(table)).toBe(0);
+    }
+  });
+});
+
+describe("the lists quota", () => {
+  const database = useTestDatabase();
+  let app: FastifyInstance;
+  let fake: ReturnType<typeof fakeEmail>;
+
+  beforeEach(() => {
+    fake = fakeEmail();
+    app = buildApp({
+      config: testConfig({ limits: { lists: 2 } }),
+      db: database.db,
+      catalog: testCatalog,
+      email: fake.sender,
+      redis: testRedis(),
+    });
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const post = (cookie: string, id = randomUUID()) =>
+    app.inject({
+      method: "POST",
+      url: "/api/lists",
+      headers: { ...sameOrigin, cookie },
+      payload: { id, name: "L" },
+    });
+  const remove = (cookie: string, id: string) =>
+    app.inject({
+      method: "DELETE",
+      url: `/api/lists/${id}`,
+      headers: {
+        "sec-fetch-site": "same-origin",
+        origin: testConfig().appOrigin,
+        cookie,
+      },
+    });
+  const rows = async () =>
+    Number(
+      (
+        await database.db.execute<{ n: string }>(
+          sql`SELECT count(*) AS n FROM lists`,
+        )
+      ).rows[0]?.n,
+    );
+  const refusal = {
+    error: {
+      code: "quota_exceeded",
+      message: "You've reached the limit of 2 lists. Delete some to make room.",
+    },
+  };
+
+  async function atTheLimit(cookie: string) {
+    const first = randomUUID();
+    expect((await post(cookie, first)).statusCode).toBe(201);
+    expect((await post(cookie)).statusCode).toBe(201);
+    return first;
+  }
+
+  it("LIM-1.1: refuses the list over the limit with 409 and no row; a retry passes; a deletion makes room", async () => {
+    const cookie = await signIn(app);
+    const first = await atTheLimit(cookie);
+
+    const over = await post(cookie);
+    expect(over.statusCode).toBe(409);
+    expect(over.json()).toEqual(refusal);
+    expect(await rows()).toBe(2);
+
+    expect((await post(cookie, first)).statusCode).toBe(200);
+
+    expect((await remove(cookie, first)).statusCode).toBe(204);
+    expect((await post(cookie)).statusCode).toBe(201);
+  });
+
+  it("LIM-1.7: the same limit holds for an account", async () => {
+    const account = await verifiedAccount(app, fake);
+    const response = await signInRequest(app, account);
+    const cookie = response.cookies
+      .map((c) => `${c.name}=${c.value}`)
+      .join("; ");
+    const first = await atTheLimit(cookie);
+
+    const over = await post(cookie);
+    expect(over.statusCode).toBe(409);
+    expect(over.json()).toEqual(refusal);
+    expect((await post(cookie, first)).statusCode).toBe(200);
+    expect((await remove(cookie, first)).statusCode).toBe(204);
+    expect((await post(cookie)).statusCode).toBe(201);
+  });
+
+  it("LIM-1.1: another workspace is not counted", async () => {
+    const [a, b] = [await signIn(app), await signIn(app)];
+    await atTheLimit(a);
+    expect((await post(b)).statusCode).toBe(201);
+  });
+
+  it("LIM-1.1: two creations at one below the limit give one 201 and one 409, never a 500", async () => {
+    for (let round = 0; round < 20; round++) {
+      const cookie = await signIn(app);
+      expect((await post(cookie)).statusCode).toBe(201);
+      const codes = (await Promise.all([post(cookie), post(cookie)]))
+        .map((r) => r.statusCode)
+        .sort();
+      expect(codes).toEqual([201, 409]);
+    }
+  });
+
+  it("LIM-3.2: with the defaults the message says 200", async () => {
+    const plain = buildApp({
+      config: testConfig(),
+      db: database.db,
+      catalog: testCatalog,
+      redis: testRedis(),
+    });
+    try {
+      const cookie = await signIn(plain);
+      const send = () =>
+        plain.inject({
+          method: "POST",
+          url: "/api/lists",
+          headers: { ...sameOrigin, cookie },
+          payload: { id: randomUUID(), name: "L" },
+        });
+      await send();
+      await database.db.execute(sql`INSERT INTO lists (workspace_id, id, name)
+        SELECT workspace_id, gen_random_uuid(), 'x' FROM lists, generate_series(1, 199) LIMIT 199`);
+      const over = await send();
+      expect(over.statusCode).toBe(409);
+      expect(over.json()).toMatchObject({
+        error: {
+          message:
+            "You've reached the limit of 200 lists. Delete some to make room.",
+        },
+      });
+    } finally {
+      await plain.close();
     }
   });
 });

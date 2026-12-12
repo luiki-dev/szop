@@ -1,0 +1,61 @@
+import { and, count, eq } from "drizzle-orm";
+import type { Executor } from "../access/workspace.ts";
+import { listItems, lists, workspaces } from "../db/schema.ts";
+
+// Its message is the user's text; the error handler answers it with 409.
+export class QuotaExceeded extends Error {}
+
+// Call after the insert, in the same transaction: the parent row is locked,
+// the rows counted, and a count over `max` rolls everything back. Two inserts
+// queue on the lock, so the second counts the first's row. "No key update",
+// not "update": the inserts' foreign keys already hold a key-share lock on
+// the parent, and a full lock would make them wait for each other.
+export async function checkListQuota(
+  tx: Executor,
+  workspaceId: string,
+  max: number,
+  message: (count: number) => string = () =>
+    `You've reached the limit of ${String(max)} lists. Delete some to make room.`,
+): Promise<void> {
+  await tx
+    .select({ id: workspaces.id })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId))
+    .for("no key update");
+  const [row] = await tx
+    .select({ n: count() })
+    .from(lists)
+    .where(eq(lists.workspaceId, workspaceId));
+  // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
+  const n = row?.n ?? 0;
+  if (n > max) throw new QuotaExceeded(message(n));
+}
+
+export async function checkItemQuota(
+  tx: Executor,
+  list: { workspaceId: string; id: string },
+  max: number,
+  message = `You've reached the limit of ${String(max)} items on this list. Delete some to make room.`,
+): Promise<void> {
+  const inList = and(
+    eq(lists.workspaceId, list.workspaceId),
+    eq(lists.id, list.id),
+  );
+  await tx
+    .select({ id: lists.id })
+    .from(lists)
+    .where(inList)
+    .for("no key update");
+  const [row] = await tx
+    .select({ n: count() })
+    .from(listItems)
+    .where(
+      and(
+        eq(listItems.workspaceId, list.workspaceId),
+        eq(listItems.listId, list.id),
+      ),
+    );
+  // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
+  const n = row?.n ?? 0;
+  if (n > max) throw new QuotaExceeded(message);
+}
