@@ -434,7 +434,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
   - [x] LIM-3.1, new list: a 409 shows the red box with the server's text and the name stays; today's network error is in the same box.
   - [x] LIM-3.1, items: a 409 removes the optimistic row, shows the box above the field, puts the name back and keeps focus in the field; a name typed meanwhile is not overwritten; changing the name or a successful add removes the box; with the bar unmounted the toast speaks.
   - [x] Toasts: 429 → "Milk wasn't saved. Too many changes at once. Try again in a minute."; a refused undo → "Milk wasn't saved. " and the quota's text; a network failure as today.
-  - [ ] E2E: a list filled to 50 items through the API, adding one more shows the box; the accessibility check and a screenshot in both color schemes, compared with the mockup's 4.A.
+  - [x] E2E: a list filled to 50 items through the API, adding one more shows the box; the accessibility check and a screenshot in both color schemes, compared with the mockup's 4.A.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 13: The scale check and the connection pool
@@ -519,6 +519,8 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 35. Task 14: the role's `PutImage` and `BatchGetImage` stay, with their comment rewritten (a `docker push` writes and checks the tag with them); `DescribeImages` stays for the lookup and the summary. Expected: "the release role keeps its permissions".
 
 34. Task 10 (follow-up): the import's items-per-list check now runs before `insertCopies`, since it reads only the rows already read, so a refusal inserts up to 100,000 rows less. Expected: 2.5, point 4, "the lists, then each imported list's items". Consequence: when both limits are exceeded, the items message is the one shown. The lists check still runs after the insert.
+31. Task 12: the E2E journey (`e2e/tests/quotas.spec.ts`) fills the list through the page's own `fetch` (the API refuses a write without the same-origin header, so Playwright's `request` gets 403 [Forbidden]) and attaches the two screenshots to the report instead of `toHaveScreenshot`: baselines come only from the `e2e-baselines` workflow, so a new one cannot be committed from here. It also removes one item and checks the box goes and the add passes. Compared by eye with mockup 4.A: same box above the field, spacing, colors, both schemes, phone and desktop width; nothing in `apps/web` needed a change.
+
 ### 4.2 Deviations
 
 1. Task 3: the shared test client. Expected: "one test helper for the client, closed with the app". Done: `testRedis()` in `apps/api/src/test/redis.ts` hands every test of a file one client, connected before the file's tests and destroyed after them (`redis-setup.ts`, a Vitest `setupFiles` entry), so no test file needed an `afterEach` of its own. Why: with the offline queue off, a command before the connection is ready fails, so a client built inside a test would race its first request. The client is destroyed, not `close()`d: `close()` waited past the 10 s hook limit in `breach.test.ts`, which replaces timers.
