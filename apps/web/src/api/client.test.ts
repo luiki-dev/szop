@@ -617,6 +617,15 @@ describe("LIM-4.8: refusalText", () => {
     expect(refusalText(refusal(status, code), "The screen's text.")).toBe(text);
   });
 
+  it.each(["too_many_requests", "quota_exceeded"])(
+    "%s with an empty message: null, so the screen's own text shows",
+    (code) => {
+      expect(
+        refusalText(new ApiRequestError("", 429, code), "The screen's text."),
+      ).toBeNull();
+    },
+  );
+
   it.each([
     ["nothing_to_import", refusal(409, "nothing_to_import")],
     ["an error with no code", new ApiRequestError("x", 500)],

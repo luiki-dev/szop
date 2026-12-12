@@ -130,6 +130,23 @@ describe("SentPage", () => {
     );
   });
 
+  it("a network failure keeps today's toast text", async () => {
+    saveRegisteredAddress("ania@example.com");
+    server.use(
+      http.post("/api/registration/resend", () => HttpResponse.error()),
+    );
+    const user = userEvent.setup();
+    await renderApp("/register/sent");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Send the link again" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The link wasn't sent. Wait a minute and try again.",
+    );
+  });
+
   it.each([
     ["sent", () => new HttpResponse(null, { status: 204 })],
     ["refused", () => new HttpResponse(null, { status: 429 })],

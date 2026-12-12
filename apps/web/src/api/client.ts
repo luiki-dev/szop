@@ -103,9 +103,10 @@ export function refusalText(
 ): string | null {
   if (!(error instanceof ApiRequestError)) return null;
   if (error.code === "service_unavailable") return unavailable;
-  return error.code === "too_many_requests" || error.code === "quota_exceeded"
-    ? error.message
-    : null;
+  const shown =
+    error.code === "too_many_requests" || error.code === "quota_exceeded";
+  // An empty message would be an empty box: the screen's own text shows.
+  return shown && error.message !== "" ? error.message : null;
 }
 
 const json = { "content-type": "application/json" };
@@ -139,7 +140,7 @@ export async function failure(
 ): Promise<ApiRequestError> {
   const body: unknown = await response.json().catch(unreadable);
   const error = apiErrorSchema.safeParse(body);
-  // Better Auth's rate limiter answers a message with no code.
+  // Better Auth's own errors may come as a flat message, with or without a code.
   const flat = z
     .object({ code: z.string().optional(), message: z.string() })
     .safeParse(body);

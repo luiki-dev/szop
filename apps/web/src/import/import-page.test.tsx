@@ -331,32 +331,35 @@ describe("/import", () => {
     });
   });
 
-  it.each([["a 429", 429, "too_many_requests"]])(
-    "LIM-4.8: %s on Import shows the server's text",
-    async (_, status, code) => {
-      const user = userEvent.setup();
-      await open();
-      server.use(
-        http.post("/api/import", () =>
-          HttpResponse.json(
-            {
-              error: {
-                code,
-                message: "Too many changes at once. Try again in a minute.",
-              },
+  it.each([
+    ["a 429", 429, "too_many_requests", "Server text."],
+    [
+      "a 503 (no text of its own)",
+      503,
+      "service_unavailable",
+      "The lists weren't imported. Nothing has changed. Check your connection and try again.",
+    ],
+  ])("LIM-4.8: %s on Import shows its text", async (_, status, code, shown) => {
+    const user = userEvent.setup();
+    await open();
+    server.use(
+      http.post("/api/import", () =>
+        HttpResponse.json(
+          {
+            error: {
+              code,
+              message: "Server text.",
             },
-            { status },
-          ),
+          },
+          { status },
         ),
-      );
-      await user.click(
-        await screen.findByRole("button", { name: "Import 3 lists" }),
-      );
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        "Too many changes at once. Try again in a minute.",
-      );
-    },
-  );
+      ),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Import 3 lists" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+  });
 
   it("ACC-4.7: a failed import shows an alert, keeps the ticks, and the next try removes it", async () => {
     const user = userEvent.setup();

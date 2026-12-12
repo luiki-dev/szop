@@ -271,6 +271,36 @@ describe("LoginPage", () => {
     expect(screen.getByLabelText("Password")).toHaveValue(password);
   });
 
+  it("a network failure keeps today's text, and Send the link again too", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post("/api/auth/sign-in/email", () => HttpResponse.error()),
+    );
+    await renderApp("/login");
+    await fill(user);
+    await user.click(submit());
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't log in. Check your connection and try again.",
+    );
+  });
+
+  it("a network failure on Send the link again keeps today's text", async () => {
+    const user = userEvent.setup();
+    captureSignIn(403, { code: "EMAIL_NOT_VERIFIED", message: "x" });
+    server.use(
+      http.post("/api/registration/resend", () => HttpResponse.error()),
+    );
+    await renderApp("/login");
+    await fill(user);
+    await user.click(submit());
+    await user.click(
+      await screen.findByRole("button", { name: "Send the link again" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The link wasn't sent. Wait a minute and try again.",
+    );
+  });
+
   it("a timeout says it could not reach the server", async () => {
     let reached = () => {};
     const posting = new Promise<void>((resolve) => {
