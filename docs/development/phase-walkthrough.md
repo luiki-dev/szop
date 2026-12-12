@@ -347,7 +347,6 @@ The highest bump wins: a `feat` and three `fix`es since `v0.3.0` make `0.4.0`. A
 | Release PR merged | release-please tags and publishes the release; the follow-up job tags the image |
 | Owner presses `demo-up` | Image build if missing, `terraform apply` of `infra/demo`, health check |
 | Owner presses `demo-down`, or every night at 01:17 UTC | `terraform destroy` of `infra/demo` |
-| Owner presses `mutation` | StrykerJS mutation testing |
 | Monday | Dependabot version update PRs |
 
 ## When this all exists

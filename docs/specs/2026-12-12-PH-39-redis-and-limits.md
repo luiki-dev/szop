@@ -307,8 +307,8 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** Modify `docs/development/phase-walkthrough.md`, `docs/development/tools/drizzle.md`.
 - **Interfaces:** none.
 - **Steps:**
-  - [ ] OP-157: delete the row "Owner presses `mutation`" from the walkthrough; `grep -n "mutation" docs/development/phase-walkthrough.md` names no workflow.
-  - [ ] OP-160: under the migrations section of `drizzle.md`, the rule: a migration applied to any database, a local one included, is never edited or regenerated; a change is a new migration; say why (the recorded hash no longer matches) and how to recover a local database.
+  - [x] OP-157: delete the row "Owner presses `mutation`" from the walkthrough; `grep -n "mutation" docs/development/phase-walkthrough.md` names no workflow.
+  - [x] OP-160: under the migrations section of `drizzle.md`, the rule: a migration applied to any database, a local one included, is never edited or regenerated; a change is a new migration; say why (the recorded hash no longer matches) and how to recover a local database.
 - **Method and model:** subagent, Haiku 5.5.
 
 ### Task 2: The "before" measurement
@@ -481,6 +481,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 ### 4.1 Decided alone
 
 1. **The prodlike Redis gets its own service with TLS and a password** (2.7, point 6). Proposed by Claude after the spec's review, accepted by the owner with part 1; not a deviation, kept here because the review did not see it.
+2. Task 1: OP-160 edits the existing "Never edit a migration once it is on `main`" pitfall instead of adding a second bullet. Expected: the rule for any applied database, a local one included, with why and the recovery. Done: one bullet, widened, with the recorded hash's mismatch and `pnpm db:reset`. Why: two bullets on one rule could drift apart.
 
 ### 4.2 Deviations
 
