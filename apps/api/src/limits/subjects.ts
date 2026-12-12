@@ -75,8 +75,14 @@ function signedToken(secret: string, cookie: string): string | null {
   const dot = value.lastIndexOf(".");
   if (dot < 1) return null;
   const token = value.slice(0, dot);
+  const signature = value.slice(dot + 1);
+  // better-call's own check of the signature's form.
+  if (signature.length !== 44 || !signature.endsWith("=")) return null;
+  // A verification link's JWT is signed the same way, and its signature can be
+  // rewritten to that form. It has a dot; a session token is letters and digits.
+  if (token.includes(".")) return null;
   const expected = createHmac("sha256", secret).update(token).digest();
-  const given = Buffer.from(value.slice(dot + 1), "base64");
+  const given = Buffer.from(signature, "base64");
   return given.length === expected.length && timingSafeEqual(given, expected)
     ? token
     : null;

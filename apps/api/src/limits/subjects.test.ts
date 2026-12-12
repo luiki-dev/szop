@@ -1,4 +1,5 @@
 import { createHash, createHmac } from "node:crypto";
+import { signJWT } from "better-auth/crypto";
 import { describe, expect, it } from "vitest";
 import { createAuth } from "../auth/auth.ts";
 import { noEmail, sameOrigin } from "../test/auth.ts";
@@ -123,6 +124,19 @@ describe("sessionSubject", () => {
     expect(sessionSubject(secret, name)).toBeNull();
     expect(sessionSubject(secret, `x${cookie}`)).toBeNull();
     expect(sessionSubject("another secret", cookie)).toBeNull();
+  });
+
+  // A verification link's token is a JWT signed with the same secret.
+  it("gives null for a JWT, also with its signature in the cookie's base64", async () => {
+    const jwt = await signJWT({ email: "a@x.pl" }, secret);
+    const dot = jwt.lastIndexOf(".");
+    const signature = Buffer.from(jwt.slice(dot + 1), "base64url");
+    const rewritten = `${jwt.slice(0, dot)}.${signature.toString("base64")}`;
+
+    for (const token of [jwt, rewritten]) {
+      const cookie = `better-auth.session_token=${encodeURIComponent(token)}`;
+      expect.soft(sessionSubject(secret, cookie)).toBeNull();
+    }
   });
 
   it("gives null without a cookie header", () => {
