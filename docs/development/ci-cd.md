@@ -282,7 +282,7 @@ An exception is for a risk the owner has weighed; a fix that takes a line is bet
 
 1. **`release-please`** opens or updates the release PR, `chore(main): release X.Y.Z`, from the branch `release-please--branches--main--components--szop`, whenever `main` holds a `feat`, `fix`, `perf` or breaking change since the last version. The PR raises `package.json`'s version and the manifest and adds the release's notes to `CHANGELOG.md`: one line per merged PR, from GitHub, without Dependabot's PRs and those labelled `skip-changelog`. It is authored by `szop-release[bot]`, so `ci.yml` and `pr-title.yml` run on it like on any PR. On an ordinary push nothing else runs.
 2. **When the owner merges the release PR**, the same job tags `vX.Y.Z` on the merge commit and publishes the GitHub Release with the same notes. The `version-tags` ruleset lets only the App create the tag.
-3. **`build`** and **`publish`** then give the release commit's image its version, `szop:X.Y.Z` (without the `v`) next to `szop:<hash>`. The image was never deployed, since the release commit is new, so it is built and pushed under the version tag only, and a tag already in the registry fails the job: tags are immutable, so nothing replaces it. The lifecycle policy never expires an image with a version tag.
+3. **`build`** and **`publish`** then give the release commit's image its version, `szop:X.Y.Z` (without the `v`). The image was never deployed, since the release commit is new, so it is built and pushed under the version tag only, and a tag already in the registry fails the job: tags are immutable, so nothing replaces it. The lifecycle policy never expires an image with a version tag.
 
 A release deploys nothing. To show one: `demo-up` with the tag (`v0.1.0`) as its `ref`.
 

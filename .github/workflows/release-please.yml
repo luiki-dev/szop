@@ -142,9 +142,10 @@ jobs:
             echo "::error::szop:$VERSION is in the registry already; a version tag is never replaced"
             exit 1
           fi
-          # The CLI starts its error with "An error occurred (<code>)", after a blank line;
-          # matching the start keeps another error that only mentions the name from passing.
-          if ! [[ "$found" =~ ^[[:space:]]*"An error occurred (ImageNotFoundException)" ]]; then
+          # The CLI prints "An error occurred (<code>) when calling the <operation> operation",
+          # after a blank line and, since v2.3x, an "aws: [ERROR]: " prefix. The code is matched with its
+          # operation, so another error that merely names the exception does not pass.
+          if [[ "$found" != *"An error occurred (ImageNotFoundException) when calling the DescribeImages operation"* ]]; then
             echo "$found"
             echo "::error::Cannot tell whether szop:$VERSION is in the registry"
             exit 1
