@@ -8,6 +8,7 @@ locals {
   task_role               = "szop-app-task"
   db_app_password_name    = "/szop/db-app-password"
   better_auth_secret_name = "/szop/better-auth-secret"
+  redis_auth_token_name   = "/szop/redis-auth-token"
   image_repository        = "szop"
   log_group               = "/szop/app"
 
@@ -20,6 +21,7 @@ locals {
   # decision 22). The name starts with a slash, so none follows "parameter".
   db_app_password_arn    = "arn:aws:ssm:${local.region}:${data.aws_caller_identity.current.account_id}:parameter${local.db_app_password_name}"
   better_auth_secret_arn = "arn:aws:ssm:${local.region}:${data.aws_caller_identity.current.account_id}:parameter${local.better_auth_secret_name}"
+  redis_auth_token_arn   = "arn:aws:ssm:${local.region}:${data.aws_caller_identity.current.account_id}:parameter${local.redis_auth_token_name}"
 
   region = "eu-central-1"
 

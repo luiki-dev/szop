@@ -181,6 +181,19 @@ jobs:
                     --query 'tasks[0].lastStatus || failures[0].reason' --output text 2>&1) || true
                   [[ "$state" == STOPPED || "$state" == MISSING || "$state" == *ClusterNotFoundException* ]] && continue
                   ;;
+                arn:aws:elasticache:*)
+                  kind=${arn%:*}
+                  case "${kind##*:}" in
+                    replicationgroup) describe=(describe-replication-groups --replication-group-id) ;;
+                    cluster) describe=(describe-cache-clusters --cache-cluster-id) ;;
+                    subnetgroup) describe=(describe-cache-subnet-groups --cache-subnet-group-name) ;;
+                    *) describe=() ;;
+                  esac
+                  if (( ${#describe[@]} )); then
+                    state=$(aws elasticache "${describe[@]}" "${arn##*:}" --query 'length(*[])' --output text 2>&1) || true
+                    [[ "$state" == *NotFound* ]] && continue
+                  fi
+                  ;;
                 arn:aws:ec2:*)
                   case "${arn##*:}" in
                     security-group-rule/*) describe=(describe-security-group-rules --security-group-rule-ids) ;;

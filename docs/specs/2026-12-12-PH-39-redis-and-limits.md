@@ -261,8 +261,8 @@ The [mockup](2026-12-12-PH-39-redis-and-limits/mockups/limit-messages.html) rule
 2. **`infra/demo`:**
    1. `redis.tf`: a security group `szop-demo-redis` (6379 from the tasks only), a subnet group on the database's private subnets, an `aws_elasticache_replication_group` (`engine = "redis"`, 7.1, one node, no failover, both encryptions on, no snapshots, `auth_token_wo`).
    2. The tasks' egress to 6379; `REDIS_*` in the app container, the password through `secrets`.
-   3. The token is read with `ephemeral "aws_ssm_parameter"`, so it reaches neither the plan nor the state, `count = var.plan_only ? 0 : 1`. `plan_only` (default `false`) is `true` in CI's plan, whose role may not read parameters.
-3. **`demo-down`:** the leftovers check learns the ElastiCache ARN types the demo creates (the replication group, its cluster, the subnet group), which it would report as "type not checked".
+   3. The token is read with `ephemeral "aws_ssm_parameter"`, so it reaches neither the plan nor the state, `count = var.plan_only ? 0 : 1`. `plan_only` (default `false`) is `true` in CI's plan, whose role may not read parameters. With it, `auth_token_wo_version` is null too: the provider requires the two together.
+3. **`demo-down`:** the leftovers check learns the ElastiCache ARN types the demo creates (the replication group, its cluster, the subnet group), which it would report as "type not checked". Each is asked with its own `describe` call; a `NotFound` answer means it is gone.
 4. **`release-please.yml`, `publish`:** the version tag exists → the job fails with a message. Otherwise it downloads this run's build and pushes it under the version tag only: the push loop over both tags goes, and so do the reuse in "Look for the commit's image" and the step "Tag the commit's image"; the summary names the version only. Tags are immutable, so nothing can replace it afterwards.
 5. **`compose.yaml`:** `redis:7.2-alpine`, the closest official image to ElastiCache's 7.1, pinned like the others, on `127.0.0.1:6379` and the default network, with a healthcheck, in `depends_on` of every app service outside prodlike. `app-a` and `app-b` share the prefix `szop-scale:`.
 6. **`redis-tls` in the prodlike profile**, like `postgres-tls`, so the first connection with TLS and a password is not the one at `demo-up`: the same image, TLS only (the plain port off), a password, the prodlike network only, no published port, a certificate for `redis-tls` from the script's throwaway authority. `app-prodlike` waits for it and gets `REDIS_HOST=redis-tls`, `REDIS_TLS=verify-full`, `REDIS_PASSWORD` and `NODE_EXTRA_CA_CERTS=/certs/ca.pem`, so the app needs no setting of its own for the authority. `scripts/check-prodlike.sh` makes the certificate, names the service in `services` and checks what 2.8, point 6 says. It does not cover IAM, the security groups, the Parameter Store or ElastiCache 7.1 against 7.2: `demo-up` does.
@@ -350,8 +350,8 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** Create `infra/demo/redis.tf`. Modify `infra/demo/{locals,service,variables,outputs}.tf`, `.github/workflows/ci.yml` (the demo plan's `-var plan_only=true`), `.github/workflows/demo-down.yml`.
 - **Interfaces:** consumes the names of Task 4 and the variables of Task 3.
 - **Steps:**
-  - [ ] Write 2.7, points 2 and 3. The `REDIS_*` names in `service.tf` equal those in `config.ts`.
-  - [ ] `pnpm check:infra` and `pnpm check:workflows` pass.
+  - [x] Write 2.7, points 2 and 3. The `REDIS_*` names in `service.tf` equal those in `config.ts`.
+  - [x] `pnpm check:infra` and `pnpm check:workflows` pass.
   - [ ] After the push, CI's plan of both modules passes and shows the replication group with one node and both encryptions.
 - **Method and model:** subagent, Sonnet 5.5.
 
@@ -486,6 +486,9 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 4. Task 4: the names `infra/demo` must use. Expected: "the demo's name in its ARN". Done: the replication group and the cache subnet group are both `szop-demo`, like the database's; the security group is `szop-demo-redis` (2.7, point 2). `redis.tf` must set `num_node_groups = 1` and `replicas_per_node_group = 0`. Why: with `num_cache_clusters` the provider sends neither value, the two conditions find no key and the create is refused.
 5. Task 4: the subnet group a replication group uses is allowed by its exact name, not also by its tags as for the database. Why: the name already limits it to the demo's, and a tag key AWS did not fill in would refuse `demo-up`.
 6. Task 4: the state check of the runbook also searches for Redis's password, since Terraform now handles its value.
+7. Task 5: `REDIS_KEY_PREFIX` is `szop:` in the demo, the value `.env.example` shows; the demo has one app and one Redis, so nothing needs keeping apart. The db-setup task gets no `REDIS_*`: its entry point loads only the database settings.
+8. Task 5: with `plan_only`, `auth_token_wo_version` is null as well as `auth_token_wo`. Expected: only the token skipped. Why: the provider's schema makes the two require each other, so a version without a token fails the plan. Not run against AWS (no login); `terraform validate` passes.
+9. Task 5: `demo-down`'s leftovers check asks `describe-replication-groups`, `describe-cache-clusters` and `describe-cache-subnet-groups` for the three ARN types, and counts a `NotFound` answer as gone, like the EC2 types. A group in `deleting` is still listed, so the retry loop waits for it. `outputs.tf` needed no change: nothing outside Terraform reads the endpoint.
 
 ### 4.2 Deviations
 
@@ -497,6 +500,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 6. Task 4: `rds:MultiAz` on create. Expected: the condition `false`. Done: `BoolIfExists` `false`. Why: the provider leaves `multi_az = false` out of the request, so a plain `Bool` could refuse the demo's own database. A request with `true` is still refused, and one without the key gets RDS's default, one zone.
 7. Task 4: the Deny statements. Expected: `…IfExists` where a modify may leave the key out. Done: the class and the node type use `StringNotEquals` with a `Null` condition; storage and Multi-AZ use `NumericGreaterThan` and `Bool` `true`. Why: in a Deny, `StringNotEqualsIfExists` matches a missing key, so it would refuse every modify that names no class.
 8. Task 4: the ElastiCache conditions stand only on the `replicationgroup` resource. The same create may also be checked against the node (`cluster:szop-demo-*`), the subnet group and the default parameter group, allowed by name in a statement with the region only. Why: AWS's reference lists no ElastiCache key for those types on `CreateReplicationGroup`, so a condition there would refuse every create. The bound holds, since the create must also pass on the replication group.
+9. Task 5: the third box (CI's plan of both modules shows the group) stays open. Expected: ticked after the push. Why: `ci.yml`'s plan job runs on pull requests only, and `gh run list` shows no run for this branch. It runs when the PR opens; `finish-phase` must check that the plan shows one node, both encryptions and no token.
 
 ### 4.3 Findings
 
