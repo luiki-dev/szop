@@ -289,7 +289,10 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 - Themes beyond light and dark (the choice between those two is [APR-1](APR-appearance.md#apr-1))
 - Android application
 - Advanced functionality for subscribers only
-- AI-driven list creation for recipes, events, projects and other multi-product shopping
+- AI-driven list creation:
+  - from a dish: the user gives the dish's name, and the AI finds a recipe and adds the products it needs to a list
+  - from a photo, taken on the spot or picked from the gallery, such as a paper shopping list or a recipe in a book: the AI reads it and builds the list, with products, quantities and units
+  - for events, projects and other multi-product shopping
 - Social login (Google and similar)
 - Multiple store layouts (category orderings) per user, selectable per list
 - Manual reordering of lists and of items on a list (drag and drop)
