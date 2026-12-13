@@ -1,3 +1,75 @@
+// What is tested: the other calls to the API (client.ts): guest sign-in, the
+// time limit and errors. The API is faked.
+//
+// Cases:
+// - getHealth:
+//   - names the status it did not expect
+// - APP-5.2: IDs in a path:
+//   - are encoded, so no caller can reach another API path
+// - getCatalog:
+//   - returns the catalog
+//   - names the status when an error body is not an API error
+//   - says so when a 200 is not a catalog
+// - lists:
+//   - OP-116: a write with a session sends one request
+//   - OP-116: a 401 signs in once and sends the write once more
+//   - signs in when the session answer is not JSON
+//   - signs in when get-session fails with a JSON body
+//   - OP-116: a second 401 is an error with no third try
+//   - fails when the anonymous sign-in is refused
+//   - with locks:
+//     - ACC-1.6: two sign-ins that meet make one sign-in request
+//     - ACC-1.6: the sign-in lock is named szop-guest-sign-in and carries the
+//       signal
+//     - a failed sign-in releases the lock for the next change
+//   - NET-1.4: the time limit:
+//     - NET-1.4: a read with no answer fails after the limit
+//     - NET-1.4: getHealth and getCatalog with no answer fail after the limit
+//     - NET-1.4: the limit covers a session check with no answer
+//     - NET-1.4: the limit covers the wait for another tab's sign-in lock
+//     - NET-1.4: the limit covers the whole change
+//     - NET-1.4: the import question with no answer fails after the limit
+//   - renames a list with a session
+//   - gets the lists in the server's order
+//   - answers a missing list with an ApiRequestError of status 404
+//   - names the status when an error body is not an API error
+//   - says so when a 200 is not a list
+//   - says so when a 200 is not the lists
+//   - names the request method and path when a failure has no API error body
+//   - deletes one list with a DELETE that carries no body or JSON type
+//   - deletes several lists with POST /api/lists/delete and their IDs
+//   - rejects a failed delete with ApiRequestError
+//   - names the method and path of a failed delete
+//   - names a failed request's error ApiRequestError
+// - notSaved:
+//   - NET-1.7: is false only for a refusal with its own message
+// - LIM-4.8: refusalText:
+//   - too_many_requests and quota_exceeded: the server's text;
+//     service_unavailable: the screen's text
+//   - too_many_requests and quota_exceeded with an empty message: null, so the
+//     screen's own text shows
+//   - any other error: null
+// - the item requests:
+//   - ITM-1.1: gets the list with its items
+//   - ITM-1.1: sends an item and each change as the API reads them
+//   - an item already gone (404) is a removed item
+//   - any other refusal of a remove is an error
+//   - says so when an item answer is not an item
+// - ApiRequestError.code:
+//   - is read from the app's error shape and from Better Auth's
+// - ACC-2.11: a converted guest:
+//   - from a write and from a read goes to /login?confirmed and signs in no
+//     guest
+//   - does not go to /login again when it is there already
+// - the import calls:
+//   - getImportSummary answers null on 204 and the summary on 200
+//   - getImportSummary rejects a failure, and a body of another shape
+//   - importLists sends the IDs and answers the count
+//   - discardGuestLists sends an empty object and answers the count
+//   - a 409 is an ApiRequestError with the code nothing_to_import
+//   - a failure of a write with no body names the request and the status
+//   - a success whose body is not a count is an error
+
 import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { smallCatalog } from "../test/catalog.ts";

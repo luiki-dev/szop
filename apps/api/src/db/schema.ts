@@ -1,3 +1,11 @@
+// Purpose: the database schema: every table of the app.
+// Logic: only definitions, but they carry rules too: a row can refer only to
+// rows of its own workspace, and the limits of names, quantities and prices are
+// checked by the database.
+// Exports: the tables `workspaces`, `lists`, `units`, `categories`, `products`,
+// `listItems` and, from auth-schema.ts, Better Auth's. The repositories query
+// them and drizzle-kit generates the migrations from them.
+
 // The Drizzle schema: every table the API stores, which `pnpm db:generate`
 // turns into migrations in ../../drizzle/. Conventions: ADR 0057, decision 14.
 import { sql } from "drizzle-orm";

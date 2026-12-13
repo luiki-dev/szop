@@ -1,3 +1,15 @@
+// What is tested: the check for breached passwords (breach.ts), with a fake
+// Have I Been Pwned.
+//
+// Cases:
+// - isBreached:
+//   - found: a line with a count, asked by the prefix with padding
+//   - not found
+//   - a padding line with a count of 0 is not a match
+//   - an error status or an unreadable body accepts, with one warning that
+//     holds no secret
+//   - a timeout accepts after 3000 ms, with one warning
+
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isBreached } from "./breach.ts";

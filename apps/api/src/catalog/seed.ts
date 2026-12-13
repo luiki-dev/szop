@@ -1,3 +1,12 @@
+// Purpose: turns seed.yaml, the default catalog written by hand, into the flat
+// catalog that the API works with.
+// Logic: checks the file (names, limits, units, nesting), reports an error with
+// the path to the bad entry, and gives every entry an ID computed from its
+// name, so that the IDs stay the same on every start.
+// Exports: `loadSeed` (reads the real file; used by server.ts), and
+// `parseSeed`, `seedLimits`, `seedNamespaces` and `uuidv5`, its parts, for the
+// tests.
+
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Catalog } from "@szop/shared";

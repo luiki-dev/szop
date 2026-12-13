@@ -1,3 +1,8 @@
+// Purpose: what shows for a page or a list that does not exist.
+// Logic: none: a picture, a message and a link back to the lists.
+// Exports: `NotFound`, for the route of unknown addresses and for the list
+// page.
+
 import { Link } from "react-router";
 import trashCan from "@/brand/trash-can.svg";
 import { buttonVariants } from "@/components/ui/button.tsx";

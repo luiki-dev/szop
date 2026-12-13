@@ -1,3 +1,13 @@
+// Purpose: the one table of routes, used by the application and by the tests.
+// Logic: each page's path, title, skeleton and loader. A loader fills the query
+// cache before the page opens and never throws; on the first load it also holds
+// the page until the skeleton has been up for its minimum time. A list's screen
+// and the registration pages are loaded as separate chunks.
+// Exports:
+// - `createRoutes`: makes the table, for app.tsx and for the tests' renderApp.
+// - `RouteHandle`: what a route tells the shell about its page (title, own
+//   header, button in the header, skeleton), for app-shell.tsx.
+
 import type { ReactNode } from "react";
 import type { LoaderFunctionArgs, RouteObject } from "react-router";
 import type { QueryClient } from "@tanstack/react-query";

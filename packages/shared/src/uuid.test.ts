@@ -1,3 +1,14 @@
+// What is tested: making IDs (uuid.ts).
+//
+// Cases:
+// - uuidv7:
+//   - has the version 7 layout
+//   - starts with the time in milliseconds
+//   - sorts later times after earlier ones
+//   - gives different IDs for the same millisecond
+//   - keeps its layout and maps each of the 16 random nibbles to a variant
+//     digit, with small bytes
+
 import { describe, expect, it, vi } from "vitest";
 import { uuidv7 } from "./uuid.ts";
 

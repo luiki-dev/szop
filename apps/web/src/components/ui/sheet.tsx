@@ -1,3 +1,11 @@
+// Purpose: the one sheet, a panel that slides in: the menu from the left, the
+// rest from the bottom. Built on Base UI's Drawer.
+// Logic: picks by the side what the sheet has: the handle, a visible title and
+// where the close button stands, and the colors of the haul. A bottom sheet can
+// be swiped down.
+// Exports: `Sheet`, `SheetTrigger` and `SheetContent`, for the shell's menu,
+// the item editor, the category picker and the haul.
+
 import { Drawer as SheetPrimitive } from "@base-ui/react/drawer";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";

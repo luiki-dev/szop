@@ -1,3 +1,8 @@
+// Purpose: the one menu, shown in the phone's drawer and in the desktop's
+// sidebar.
+// Logic: marks the current page, and the one that is being loaded.
+// Exports: `Menu`, for app-shell.tsx.
+
 import {
   List,
   ListTree,

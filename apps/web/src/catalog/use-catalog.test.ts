@@ -1,3 +1,9 @@
+// What is tested: the hook that loads the catalog (use-catalog.ts).
+//
+// Cases:
+// - useCatalog:
+//   - keeps the catalog under the query key catalog
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";

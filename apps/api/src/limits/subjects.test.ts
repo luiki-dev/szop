@@ -1,3 +1,21 @@
+// What is tested: the keys under which the limits count somebody (subjects.ts).
+//
+// Cases:
+// - ipSubject:
+//   - counts an IPv4 address as itself, in any spelling, an IPv6 one by its /64
+//     network, and anything else as it is
+// - emailSubject:
+//   - is the same for other letter case and spaces around
+//   - differs by address and by secret
+//   - contains no address
+//   - is never a signature that a session cookie would accept
+// - sessionSubject:
+//   - accepts the cookie of a sign-in on http and on https
+//   - gives null for every cookie Better Auth did not sign
+//   - gives null for a JWT, also with its signature in the cookie's base64
+//   - gives null without a cookie header
+//   - reads the first of a doubled cookie, as Better Auth does
+
 import { createHash, createHmac } from "node:crypto";
 import { signJWT } from "better-auth/crypto";
 import { describe, expect, it } from "vitest";

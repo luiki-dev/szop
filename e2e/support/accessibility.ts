@@ -1,3 +1,7 @@
+// Purpose: test helper: the accessibility check of a page.
+// Logic: runs axe with the WCAG 2.2 AA rules in the light and the dark scheme.
+// Exports: `expectAccessible`, used by most specs.
+
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./test.ts";

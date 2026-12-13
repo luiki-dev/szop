@@ -1,3 +1,49 @@
+// What is tested: the Edit item form, and the focus after it closes.
+//
+// Cases:
+// - EditItem:
+//   - ITM-6.1: every field is edited and saved
+//   - ITM-6.1: the Category field opens the picker, and picking saves the
+//     category (phone and desktop)
+//   - APP-6.1: the fields come in order, each with its label, and none has the
+//     focus
+//   - an empty name marks the field and ties the error to it
+//   - ITM-6.1: + on an empty quantity gives 1, and − is disabled at 1
+//   - ITM-6.1: + is disabled at the largest quantity, and ArrowUp and ArrowDown
+//     step like + and −
+//   - ITM-5.1: the line total shows under the price
+//   - ITM-5.1: with no quantity the line is the price alone, and with no price
+//     or a bad number there is none
+//   - APP-6.2: the quantity and price errors are tied to their fields, and a
+//     valid field is not marked
+//   - ITM-6.1: a quantity of exactly 1 cannot be lowered, and only the arrow
+//     keys step
+//   - ITM-6.1: the category field names the category, or says No category in
+//     italics
+//   - ITM-6.1: on a phone the edit is a bottom sheet, and on a desktop a dialog
+//   - ITM-6.1: on a desktop the picker takes the dialog's place, and Back
+//     brings the fields back to the Category field
+//   - ITM-6.1: on a phone the fields stay in place under the picker's sheet,
+//     with the title and ✕
+//   - LIM-2.2: the name and note take no character past 100 and 500
+//   - APP-6.2: an error shows on leaving the field and on Save, and nothing is
+//     sent
+//   - ITM-6.3: Cancel, ✕ and Esc close without saving
+//   - Remove item is a red text action below Save and Cancel
+//   - APP-3.2: Remove takes the item off without asking
+//   - ITM-6.1: on a desktop it is a dialog with the same fields
+// - EditItem, the focus after closing (#415):
+//   - ITM-6.3: Cancel gives the focus back to the item, with the ring only for
+//     a keyboard opening
+//   - ITM-6.3: a focus lost in the frame after closing is given back to the
+//     item
+//   - ITM-6.3: after a pointer opening the item gets the focus without the ring
+//   - ITM-6.3: Remove leaves the focus on the add bar after a keyboard opening,
+//     on the page after a pointer one
+//   - ITM-6.3: with the opener gone, the focus goes to the item's new row, also
+//     when it is drawn a frame later
+//   - ITM-6.3: a desktop dialog gives the focus back the same way
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,

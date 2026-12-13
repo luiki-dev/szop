@@ -1,3 +1,20 @@
+// What is tested: when the shell asks about guest lists and sends the person to
+// /import (use-import-redirect.ts).
+//
+// Cases:
+// - the shell's import question:
+//   - ACC-4.8: an account session with guest lists is sent to /import at start,
+//     with replace
+//   - ACC-4.8: a deep link at start is replaced by /import
+//   - ACC-4.8: a guest's session is not asked
+//   - ACC-4.8: a 204 leaves the page where it is
+//   - ACC-4.8: leaving /import within the same start does not bring it back
+//   - ACC-4.8: after a login it asks and redirects
+//   - ACC-4.8: a session going account, guest, account asks again
+//   - ACC-4.8: a later answer with lists does not send the app back to /import
+//   - ACC-4.8: a stale answer is not asked again when the window gets focus or
+//     the connection returns
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

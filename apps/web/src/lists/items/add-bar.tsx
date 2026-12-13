@@ -1,3 +1,10 @@
+// Purpose: the field that adds items to a list.
+// Logic: checks the name, gives each item its own ID, and puts the name back
+// with the reason when the server refuses it because of a limit. It also tells
+// the page when the field has the focus, and waits for the end of a tap before
+// it says the focus is gone.
+// Exports: `AddBar`, for the list page.
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";

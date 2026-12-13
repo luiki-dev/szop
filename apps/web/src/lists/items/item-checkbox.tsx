@@ -1,3 +1,7 @@
+// Purpose: the round checkbox that checks an item off.
+// Logic: sends the change that marks the item as checked.
+// Exports: `ItemCheckbox`, for item-cards.tsx.
+
 import type { ListItem } from "@szop/shared";
 import { useUpdateItem } from "../use-items.ts";
 

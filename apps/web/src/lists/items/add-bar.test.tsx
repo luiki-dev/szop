@@ -1,3 +1,36 @@
+// What is tested: the field that adds items: the adds, the focus it reports,
+// and a refused add.
+//
+// Cases:
+// - AddBar:
+//   - ITM-2.4: two fast adds are each sent with the ID of their own row
+//   - ITM-2.3: Enter adds the typed name with nothing else
+//   - ITM-2.4: the field clears and keeps the focus, and the next item has its
+//     own ID
+//   - APP-6.1: the Add button adds too, and keeps the focus in the field
+//   - ITM-2.3: whitespace adds nothing and shows no message
+//   - LIM-2.2: the add bar takes no character past 100
+//   - tells the haul when the field gains and loses the focus
+//   - ORD-1.8: a blur caused by a tap tells the haul only after the click
+// - AddBar, the tap that blurs the field:
+//   - ORD-1.8: a blur 500 ms after a pointer down is still a tap, 501 ms is not
+//   - ORD-1.8: the haul unfolds once however many clicks follow, and a
+//     cancelled pointer ends the tap too
+//   - ORD-1.8: a tap with no click unfolds after a second, once
+//   - ORD-1.8: the bar leaving the page, after the click or before any, cancels
+//     an unfold that is waiting
+// - AddBar, a refused add (LIM-3.1):
+//   - shows the box above the field, tied to it, with the name back and the
+//     focus kept
+//   - does not overwrite a name typed meanwhile
+//   - goes away when the name changes
+//   - goes away when an item is added
+//   - with the bar unmounted before the answer, the toast speaks
+//   - two adds in flight, the first refused: only its row goes and its name
+//     comes back
+//   - a refusal that arrives after a later add succeeded still shows, and the
+//     later row stays
+
 import {
   MutationCache,
   QueryClient,

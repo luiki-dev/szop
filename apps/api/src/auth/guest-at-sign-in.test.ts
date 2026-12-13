@@ -1,3 +1,19 @@
+// What is tested: that a sign-in remembers the browser's guest on the new
+// session (guest-at-sign-in.ts), through the real app.
+//
+// Cases:
+// - the guest remembered at sign-in:
+//   - a sign-in with a live guest's cookie records the guest on the new
+//     session, and the guest survives
+//   - a sign-in without a guest leaves guest_user_id null
+//   - a verification in the registering browser and in another browser records
+//     nothing
+//   - get-session before the sign-in keeps a live guest's cookie, so the
+//     sign-in records the guest
+//   - deleting the guest sets guest_user_id to null
+// - rememberGuest when the database fails:
+//   - logs the failure and lets the sign-in go on
+
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";

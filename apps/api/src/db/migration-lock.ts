@@ -1,3 +1,10 @@
+// Purpose: makes sure that only one copy of the API migrates the database at a
+// time.
+// Logic: holds a PostgreSQL advisory lock while the given work runs, and logs
+// while it waits.
+// Exports: `withMigrationLock` (used by server.ts) and `migrationLockKey`, the
+// number of the lock.
+
 import type { Database } from "./database.ts";
 
 // The advisory lock that lets one task at a time check and apply the

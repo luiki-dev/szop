@@ -1,3 +1,9 @@
+// Purpose: prepares copies of a guest's lists and items for the account.
+// Logic: gives each copy a new ID that keeps the original order, and rewrites
+// the references to the list, the category and the unit. Touches no database.
+// Exports: `remapLists`, and the row types `GuestList` and `GuestItem`, used by
+// import/repository.ts.
+
 import { uuidv7 } from "@szop/shared";
 import type { listItems, lists } from "../db/schema.ts";
 

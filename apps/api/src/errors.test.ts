@@ -1,3 +1,21 @@
+// What is tested: the one JSON shape of every error (errors.ts), and what goes
+// to the log instead of the answer.
+//
+// Cases:
+// - the error shape:
+//   - NFR-4.11: answers an unexpected error with a generic 500 and logs the
+//     details
+//   - NFR-4.11: answers an error with a 5xx status other than 500 as the same
+//     generic 500
+//   - keeps the status and message of a client error, with a code from the
+//     status
+//   - LIM-1.1: answers a QuotaExceeded as 409 quota_exceeded with its own
+//     message
+//   - keeps a 400 and a 499, and answers a status below 400 as a 500
+//   - logs an unexpected error as "request failed"
+//   - answers a query that fails its schema with 400 invalid_input
+//   - answers GET /api/nope and /missing.js with 404 [Not found]
+
 import { apiErrorSchema } from "@szop/shared";
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";

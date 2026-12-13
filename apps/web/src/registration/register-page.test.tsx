@@ -1,3 +1,38 @@
+// What is tested: the Create account page, opened through the real routes with
+// the API's answers replaced.
+//
+// Cases:
+// - RegisterPage:
+//   - shows the four fields, each password with Show
+//   - ACC-2.1: shows an error on leaving a field, and all of them on submit
+//   - ACC-2.2: counts the password as the server does, an emoji as 2
+//   - ACC-2.1: signs up, remembers the address and goes to the sent page
+//   - LIM-4.8: a 429 [Too many requests] shows the server's text and a 503
+//     [Service unavailable] the screen's own, keeps the form filled and the
+//     button active
+//   - ACC-2.3: shows password_breached under Password
+//   - shows another refusal, or an unreachable API, above the button
+//   - a sign-up answered 499 with a message shows that message; a 500 [Internal
+//     server error] or a 401 [Unauthorized] shows the text about the connection
+//   - takes the old failure away while the next try is pending
+//   - ACC-2.7: the checkbox shows, ticked, with the list count when
+//     hasWorkspace
+//   - ACC-2.7: is hidden without a workspace and keepGuestData: true is sent
+//   - Cancel goes to the page before the journey, however far in it
+//   - Cancel with no page before goes to Lists
+//   - with an account's session, goes to Lists
+//   - stays on the form for a guest's session
+//   - ACC-2.12: each field is checked on leaving it, and a valid one shows no
+//     error
+//   - ACC-2.1: an error is rechecked as the field changes, and goes once the
+//     value is valid
+//   - ACC-2.1: sends the address trimmed, takes the browser's own submit over,
+//     and the name comes back on Start again
+//   - makes Create account busy while the call runs, and ignores a second click
+//   - ACC-2.7: says what moves into the account (only the catalog, or one list
+//     and the catalog)
+//   - NFR-3.4: with an account's session the form is never drawn
+
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse, type JsonBodyType } from "msw";

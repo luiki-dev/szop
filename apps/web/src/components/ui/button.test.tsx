@@ -1,3 +1,16 @@
+// What is tested: the house button: its looks, its size and the busy state.
+//
+// Cases:
+// - Button:
+//   - styles each variant with its roles
+//   - is at least 48 px tall in every size
+//   - a busy button keeps its label, shows a spinner and is aria-busy
+//   - a busy button ignores clicks
+//   - a busy button is not disabled
+//   - a busy button's width is unchanged: the label stays, the spinner takes no
+//     room
+//   - a busy submit button does not submit its form
+
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";

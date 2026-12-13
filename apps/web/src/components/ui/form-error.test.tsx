@@ -1,3 +1,9 @@
+// What is tested: the red error box and its focus.
+//
+// Cases:
+// - FormError is an alert and takes focus
+// - FormError with focus off keeps the focus where it is and carries its id
+
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { FormError } from "./form-error.tsx";

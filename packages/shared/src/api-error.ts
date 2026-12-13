@@ -1,3 +1,8 @@
+// Purpose: the shape of the errors the API answers; Better Auth's own may come
+// in another, flat shape.
+// Logic: none; only the schema.
+// Exports: `apiErrorSchema` and its type `ApiError`.
+
 import { z } from "zod";
 
 // The body of every error the API answers, whatever the status: a stable,

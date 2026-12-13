@@ -1,3 +1,7 @@
+// Purpose: the red box for an error that does not belong to one field.
+// Logic: takes the focus when it appears, unless `focus` is off.
+// Exports: `FormError`, for the forms and dialogs that send something.
+
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
 

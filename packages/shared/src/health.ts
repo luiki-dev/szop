@@ -1,3 +1,7 @@
+// Purpose: the shape of the answer of /api/health.
+// Logic: none; only the schema.
+// Exports: `healthSchema` and its type `Health`.
+
 import { z } from "zod";
 
 const databaseUp = z.object({

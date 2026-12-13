@@ -1,3 +1,8 @@
+// Purpose: the settings of the end-to-end tests.
+// Logic: starts the app through start-server.ts and says in which browsers and
+// screen sizes the tests run.
+// Exports: the config, as the default export that Playwright loads.
+
 import { defineConfig, devices } from "@playwright/test";
 
 // The E2E server's port, written once and handed to start-server.ts. Not

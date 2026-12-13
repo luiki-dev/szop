@@ -1,3 +1,49 @@
+// What is tested: the routes of the shopping lists (routes.ts) through the real
+// app, the copy of the catalog made with the first list, and the quota of
+// lists.
+//
+// Cases:
+// - the lists routes:
+//   - LST-1.1: creates a list, repeats idempotently, keeps the first name,
+//     separates guests
+//   - ACC-1.1: the first POST makes one workspace, also for two at once
+//   - POST without a cookie is 401 unauthorized
+//   - POST with a missing or bad ID, or a blank or 101-character name, is 400
+//     [Bad request] invalid_input
+//   - LST-1.1: stores a decomposed name composed
+//   - LST-2.1: lists newest first; no cookie or no workspace gives none
+//   - NFR-4.10: a foreign, missing, malformed or sessionless list is one 404
+//   - NFR-4.10: a guest made by twoWorkspaces cannot read the other's list
+//   - GET /api/lists/:id reads the lists table once
+//   - LST-1.2: renames, and leaves updated_at alone for the same name
+//   - LST-1.1: a name with a control character is 400 [Bad request] on create
+//     and rename
+//   - LST-1.3: DELETE removes the list; a foreign, missing and non-UUID ID are
+//     one 404
+//   - LST-1.8: POST /lists/delete deletes the caller's lists among ids, skips
+//     foreign ones
+//   - LST-1.8: POST /lists/delete with no ids, 101 ids, a missing ids or a
+//     non-UUID is 400 [Bad request]
+//   - LST-1.8: POST /lists/delete with a duplicated ID is 400 and deletes
+//     nothing
+//   - both delete routes are 401 without a session
+//   - with no workspace, DELETE is 404, POST /lists/delete is 204, and neither
+//     makes a workspace
+//   - LST-1.2: PATCH with a blank name is 400 invalid_input
+//   - ACC-1.4: the first POST copies the catalog into the new workspace
+//   - UNT-1.1: the copy of the seed holds the default units
+//   - ACC-1.6: two concurrent first POSTs copy the catalog once
+//   - a second POST copies nothing
+//   - a failed copy is a 500 and leaves no workspace, list or catalog row
+// - the lists quota:
+//   - LIM-1.1: refuses the list over the limit with 409 and no row; a retry
+//     passes; a deletion makes room
+//   - LIM-1.7: the same limit holds for an account
+//   - LIM-1.1: another workspace is not counted
+//   - LIM-1.1: two creations at one below the limit give one 201 and one 409,
+//     never a 500
+//   - LIM-3.2: with the defaults the message says 200
+
 import { randomUUID } from "node:crypto";
 import { listsResponseSchema, listSchema } from "@szop/shared";
 import { sql } from "drizzle-orm";

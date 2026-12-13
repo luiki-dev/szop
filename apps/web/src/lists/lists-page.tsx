@@ -1,3 +1,14 @@
+// Purpose: the home page, with all the lists.
+// Logic: the empty, loading and error states, and selecting lists to delete:
+// started by a button or a long press, kept in the browser's history so that
+// Back ends it, with Select all and the focus moved after a delete.
+// Exports:
+// - `ListsPage`: the page, for the routes.
+// - `ListsSkeleton`: its loading state, for the routes.
+// - `NewListLink`: the New list link of the page's header, for the routes.
+// - `isSelecting`: whether a history entry's state means selecting; exported
+//   for the tests.
+
 import { ChevronRight, LoaderCircle, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";

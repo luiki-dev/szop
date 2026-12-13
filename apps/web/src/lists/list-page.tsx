@@ -1,3 +1,11 @@
+// Purpose: the page at /lists/:id, the screen of one list.
+// Logic: puts the parts together (the title, the menu, the item cards, the add
+// bar, the haul, the edit sheet, the Undo toast) and holds their shared state.
+// It renames and deletes the list, switches the sorting and the checkboxes'
+// side, shows a missing list or a failed load, and dims the screen while a
+// phone's keyboard is open.
+// Exports: `ListPage`, which the routes load as a separate chunk.
+
 import { MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ListItem } from "@szop/shared";

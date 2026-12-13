@@ -1,3 +1,31 @@
+// What is tested: the check that the database's migrations match the code
+// (migration-check.ts), alone, on a real database and with a stubbed one.
+//
+// Cases:
+// - compareMigrations:
+//   - nothing recorded, in step, pending only, unknown, skipped, edited, and
+//     one hash with two timestamps
+// - describeMismatch:
+//   - names every mismatched migration and its case, then the remedy
+//   - puts each line on its own line
+//   - leaves out a case with nothing in it
+// - readLocalMigrations:
+//   - reads each migration's name, timestamp and the SHA-256 of its SQL
+// - MigrationMismatchError:
+//   - is named after itself
+// - readLocalMigrations naming:
+//   - takes the tag whose timestamp matches, not the first
+//   - falls back to the timestamp when the journal has no such entry
+// - against a database:
+//   - reads nothing recorded from a database never migrated
+//   - passes a database never migrated
+//   - reads what Drizzle recorded, and passes it
+//   - rejects a database with a migration this code does not know
+// - checkMigrations with a stubbed database:
+//   - reads nothing recorded when the existence query returns no row
+//   - rejects when only an edited migration is found
+//   - rejects when only a skipped migration is found
+
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

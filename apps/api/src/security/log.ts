@@ -1,3 +1,9 @@
+// Purpose: keeps secrets out of the log.
+// Logic: hides the values in a URL's query string, and cuts the parameters of a
+// failed database query from the error, its causes and its stack.
+// Exports: `requestSerializer` and `errorSerializer` (given to the logger by
+// app.ts) and `redactUrl` (the URL part, for its test).
+
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import type { FastifyRequest } from "fastify";
 import pino from "pino";

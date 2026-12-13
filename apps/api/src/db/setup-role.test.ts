@@ -1,3 +1,34 @@
+// What is tested: creating the app's database role (setup-role.ts): its
+// settings, the password's verifier and the real role in PostgreSQL.
+//
+// Cases:
+// - loadSetupConfig:
+//   - returns the master user's database and the app's role
+//   - ignores the app's other settings
+//   - accepts DATABASE_TLS=none
+//   - leaves caFile unset without DATABASE_CA_FILE
+//   - resolves DATABASE_CA_FILE
+//   - rejects an empty DATABASE_CA_FILE
+//   - names a missing setting
+//   - lists every problem on a line of its own
+//   - rejects an APP_DATABASE_USER that is empty, too long or no plain name
+//   - accepts the longest and the shortest role names
+//   - rejects an APP_DATABASE_PASSWORD with non-ASCII or control characters
+//   - never puts a password in the message
+// - scramVerifier:
+//   - has PostgreSQL's SCRAM-SHA-256 format and hides the password
+//   - differs between two calls, since the salt is random
+// - setupAppRole:
+//   - creates the role, which owns the database
+//   - stores a SCRAM verifier, never the password
+//   - lets the role migrate and use the database
+//   - refuses the role a new role or database
+//   - is safe to run again
+//   - applies a changed password
+//   - takes a password that holds quotes without running it as SQL
+//   - gives up on a lock it cannot get
+//   - never puts the password in the error of a failed setup
+
 import { resolve } from "node:path";
 import pg from "pg";
 import { sql } from "drizzle-orm";

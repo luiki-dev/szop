@@ -1,3 +1,35 @@
+// What is tested: the routes of the items (routes.ts) through the real app, and
+// the quota of items on a list.
+//
+// Cases:
+// - the items routes:
+//   - NET-1.6: creating twice with the same ID makes one item
+//   - ITM-2.3: an item made from a name has no category, quantity, unit, price
+//     or note
+//   - ITM-6.1: updates each field, and several at once
+//   - ITM-6.2: editing an item changes only that item
+//   - ITM-7.2 and ITM-7.4: checking twice stays checked and stores the later
+//     time; false clears it
+//   - APP-3.1: Undo's create brings back every field, checkedAt included
+//   - ORD-5.1: the list's sort setting is saved
+//   - NFR-4.10: another workspace's list, category, unit or item, and another
+//     list's item, are one 404
+//   - LIM-2.1: the API refuses a name over 100 and a note over 500
+//   - ACC-1.5: a guest's item with a default category and unit is saved
+//   - GET returns the list's items in the order added; deleting an item removes
+//     it
+//   - every item write is 401 without a session
+// - the items quota:
+//   - LIM-1.2: refuses the item over the limit with 409 and no row; a retry
+//     passes; a deletion makes room; another list is not affected
+//   - LIM-1.2: someone else's list answers 404 before any quota text, even when
+//     full
+//   - LIM-1.2: two additions at one below the limit give one 201 and one 409,
+//     never a 500
+//   - LIM-1.2: a list above a lowered limit still accepts an edit and a
+//     deletion, and refuses an add
+//   - LIM-3.2: with the defaults the message says 500
+
 import { randomUUID } from "node:crypto";
 import { listItemSchema } from "@szop/shared";
 import { sql } from "drizzle-orm";

@@ -1,3 +1,15 @@
+// What is tested: the order and the width of the buttons that end a form or a
+// dialog.
+//
+// Cases:
+// - ActionRow:
+//   - ActionRow stacks the main button above Cancel on a phone
+//   - ActionRow puts Cancel before the main button and the side action first on
+//     a desktop
+//   - ActionRow gives a phone's buttons their own full width, and a desktop's
+//     none
+//   - ActionRow without a side action draws no slot for it
+
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Button } from "./button.tsx";

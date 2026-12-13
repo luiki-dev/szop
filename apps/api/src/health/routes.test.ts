@@ -1,3 +1,37 @@
+// What is tested: the routes /api/health and /api/live (routes.ts), with the
+// database and Redis up, down or hanging, and their log lines.
+//
+// Cases:
+// - GET /api/health:
+//   - answers 200 with the commit and the schema version when the database is
+//     up
+//   - does not send a body that breaks the response schema
+//   - names this process with 8 hexadecimal characters, the same on every
+//     answer
+//   - answers 503 when the database cannot be reached
+// - GET /api/health with Redis down:
+//   - answers 503 with the database still up when Redis cannot be reached
+//   - answers 503 within 1 s when Redis accepts the connection and never
+//     answers
+//   - answers 503 naming both when the database and Redis are down
+//   - answers /api/live 200 when Redis is closed or hung
+//   - starts with Redis down and reports it up once it comes, without a restart
+// - GET /api/health from pages of the same site:
+//   - lets pages of the same site receive the answer
+//   - allows it when the database is down too, which still counts as an answer
+//   - keeps every other response same-origin: /api/live and an unknown path
+// - GET /api/live:
+//   - answers 200 while the database is up
+//   - answers 200 while the database cannot be reached
+//   - keeps idle connections longer than the load balancer's 60 seconds
+// - the log:
+//   - has no request lines for a healthy GET /api/health (also with a query)
+//     and /api/live
+//   - still warns when the database cannot be reached, without request lines
+//   - builds without a deprecation warning
+//   - keeps the request lines for paths that only look like them, such as
+//     /api/healthz
+
 import { connect } from "node:net";
 import { healthSchema } from "@szop/shared";
 import type { FastifyInstance } from "fastify";

@@ -1,3 +1,8 @@
+// Purpose: a script that sends one test email, to check the email settings.
+// Logic: only wiring: reads the settings and sends through the app's own
+// sender.
+// Exports: nothing; it is run as a script.
+
 // Stryker disable all: entry point, checked by hand (testing.md, Rules): it only wires the sender, which sender.test.ts tests
 import { loadConfig, type Config } from "./config.ts";
 import { createEmailSender } from "./email/sender.ts";

@@ -1,3 +1,8 @@
+// What is tested: the default values of the limits (limits.ts).
+//
+// Cases:
+// - has the spec's defaults
+
 import { expect, it } from "vitest";
 import { defaultLimits } from "./limits.ts";
 

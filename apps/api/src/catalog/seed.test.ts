@@ -1,3 +1,42 @@
+// What is tested: reading the default catalog (seed.ts): the rules and error
+// messages on small examples, then the real seed.yaml.
+//
+// Cases:
+// - parseSeed:
+//   - turns a valid file into the flat catalog
+//   - reads no and off as strings
+//   - refuses a category name used twice in another case, anywhere in the tree
+//   - refuses a product name used twice in another case
+//   - refuses an unknown unit, naming the product and the unit
+//   - refuses a unit listed twice
+//   - refuses nesting deeper than 5 levels
+//   - refuses as a category name: an empty or blank one, 101 characters, a
+//     number, null and nothing
+//   - names the entry for a bad product name
+//   - refuses an unknown key
+//   - refuses a duplicate YAML key
+//   - reports the line of a YAML syntax error
+//   - refuses more categories, products and units than the limits
+// - parseSeed messages and ids:
+//   - names the entry and the rule for: a file that is not a map, a blank name,
+//     a null entry, a bad name in a subcategory, unknown keys and a missing key
+//   - starts the path of a limit error at the list or the categories
+//   - accepts exactly the limit of units
+//   - computes version 5 UUIDs as RFC 9562 does
+//   - gives every entry a UUIDv5 and the same one on every parse
+//   - takes the ID from the trimmed, lower-cased name, per kind
+//   - leaves an entry's ID unchanged when another is added before it
+//   - points parentId, categoryId and unitId at the IDs of the entries they
+//     name
+//   - compares names in lower case, so names that differ only in upper case are
+//     different
+// - the real seed file:
+//   - passes every rule
+//   - stays within the quotas and logs how much of them it uses
+//   - has 18 to 22 top-level categories and 300 to 500 products
+//   - keeps known IDs
+//   - holds Dairy & eggs > Milk > Plant-based > Oat milk
+
 import { catalogSchema } from "@szop/shared";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";

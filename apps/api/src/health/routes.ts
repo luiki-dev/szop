@@ -1,3 +1,10 @@
+// Purpose: the routes that tell whether the API works.
+// Logic: /api/live answers as long as the process runs. /api/health also asks
+// PostgreSQL for the schema version and Redis for a PING, and answers 503
+// [Service unavailable] when either fails.
+// Exports: `healthRoutes`, the plugin registered by app.ts, and its options
+// `HealthRoutesOptions`.
+
 import { healthSchema, type Health } from "@szop/shared";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";

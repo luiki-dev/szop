@@ -1,3 +1,9 @@
+// Purpose: the texts of the emails that Szop sends.
+// Logic: fills in the plain text and the HTML version, with the link escaped in
+// the HTML.
+// Exports: `verificationEmail` (confirm your address) and
+// `existingAccountEmail` (you already have an account), used by auth.ts.
+
 import type { Email } from "./sender.ts";
 
 // Only the origin and the token are put into an email, never user input, so

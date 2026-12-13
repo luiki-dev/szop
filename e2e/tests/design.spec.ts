@@ -1,3 +1,10 @@
+// What is tested: the /design page, and the contrast of the design's colors.
+//
+// Cases:
+// - the design system page is reachable from the menu and accessible
+// - NFR-2.2, NFR-2.9: every color pair, and every hover, pressed and focused
+//   pair, meets its contrast in light and dark
+
 import { expectAccessible } from "../support/accessibility.ts";
 import {
   contrastRatio,

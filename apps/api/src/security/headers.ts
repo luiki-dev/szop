@@ -1,3 +1,8 @@
+// Purpose: puts the security headers on every response.
+// Logic: none of its own; it configures helmet: the Content Security Policy,
+// HSTS and the Referrer-Policy.
+// Exports: `headers`, the plugin registered by app.ts.
+
 import helmet from "@fastify/helmet";
 import type { FastifyInstance } from "fastify";
 import fp from "fastify-plugin";

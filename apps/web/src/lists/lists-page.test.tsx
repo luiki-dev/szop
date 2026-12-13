@@ -1,3 +1,66 @@
+// What is tested: the Lists page: its states, and selecting lists to delete.
+//
+// Cases:
+// - ListsPage:
+//   - LST-2.3, APP-4.2: invites to create the first list when there are none
+//   - LST-2.1, APP-1.5: lists the server's lists in its order, each a link
+//   - APP-4.1: shows skeleton cards while loading
+//   - APP-4.3: says the lists could not be loaded and offers Try again
+//   - LST-1.4, APP-1.8: on a phone the one New list link sits in the sticky bar
+//   - LST-1.4, APP-1.8: on a phone the New list link stays when the lists fail
+//     to load
+//   - LST-1.4, APP-1.8: on a desktop the one New list link sits in the header
+//     beside the h1
+//   - LST-1.7: isSelecting is true only for the state { selecting: true }
+//   - LST-1.7: Esc on the lists page, not selecting, goes nowhere
+//   - the panel's first row shows the count and Select
+//   - the panel's count says 1 list for one list
+//   - without lists there is no panel
+//   - selecting:
+//     - in selection mode the row shows ✕, 1 of 3 selected, Select all and
+//       Delete
+//     - Select all becomes Deselect all when every list is selected
+//   - selecting:
+//     - LST-1.6: Select shows a bar with a count and a checkbox on every list
+//     - OP-131: selecting keeps the page's heading and puts the controls where
+//       Select was (phone and desktop)
+//     - LST-1.6: Select is not shown with no lists
+//     - LST-1.6: Space toggles the focused checkbox
+//     - LST-1.7: Select all selects every list and becomes Deselect all
+//     - LST-1.7: the count is announced politely
+//     - LST-1.7: the cancel button, Esc and Back stop selecting and keep /
+//     - LST-1.7: a repeated Esc and two quick taps on cancel go back only once
+//     - LST-1.7: two Esc and taps in one go leave the page only once
+//     - LST-1.7: after selecting stops, Esc does nothing
+//     - LST-1.7: Esc in the delete dialog closes the dialog and keeps selecting
+//     - LST-1.7: stopping leaves the history as it was before the mode started
+//     - LST-1.8: Delete confirms for the selected lists, deletes them and stops
+//       selecting
+//     - NET-1.8: during a delete Back keeps the selection, and after it the
+//       selection ends with the focus on the title (phone and desktop)
+//     - APP-3.3: after a confirmed delete the focus is on the Lists heading
+//       (phone and desktop)
+//     - APP-3.3: the focus goes to the heading after a delete only, not when a
+//       later selection ends
+//     - NET-1.5: a failed delete and a failed refetch keep the page, the
+//       selection and the dialog
+//     - LST-1.8: a delete does not wait for the lists refetch, and the deleted
+//       lists do not flash back
+//     - LST-1.8: one selected list is named in the dialog
+//     - LST-1.7: a selected list missing from a refetched query is not counted
+//     - on a coarse pointer:
+//       - LST-1.6: a long press selects the list, and the click after it
+//         neither deselects nor opens it
+//       - LST-1.6: while selecting, a 600 ms hold on a row then the click still
+//         toggles it
+//       - LST-1.6: while selecting, a hold on a row adds no history entry
+//       - LST-1.6: a second list tapped after a long press keeps selecting
+//       - LST-1.6: the long-press flag does not outlive the selecting it
+//         started
+//       - LST-1.6: a finger that moves during the press starts nothing
+//       - LST-1.6: selecting started by Select stays at zero
+//     - LST-1.6: on a pointer that is not coarse a long press does nothing
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,

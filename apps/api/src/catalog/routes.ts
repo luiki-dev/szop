@@ -1,3 +1,9 @@
+// Purpose: the route GET /api/catalog.
+// Logic: answers the user's own catalog, or the default one when there is no
+// workspace yet. Reading never creates a workspace.
+// Exports: `catalogRoutes`, the plugin registered by app.ts, and its options
+// `CatalogRoutesOptions`.
+
 import { catalogSchema, type Catalog } from "@szop/shared";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";

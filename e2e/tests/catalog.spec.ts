@@ -1,3 +1,8 @@
+// What is tested: the catalog page in a real browser.
+//
+// Cases:
+// - PRD-2.1, PRD-2.4, PRD-2.6: browse and search the seed catalog
+
 import { expectAccessible } from "../support/accessibility.ts";
 import { openMenu } from "../support/menu.ts";
 import { expect, test } from "../support/test.ts";

@@ -1,3 +1,9 @@
+// Purpose: the database queries of the catalog (categories, products, units).
+// Logic: copies a whole catalog into a new workspace, and reads a workspace's
+// catalog back in the shape of the API.
+// Exports: `insertCatalog` (used by the access layer when it creates a
+// workspace) and `readCatalog` (used by the catalog route and the import).
+
 import type { Catalog } from "@szop/shared";
 import { eq } from "drizzle-orm";
 import type { Executor, WorkspaceContext } from "../access/workspace.ts";

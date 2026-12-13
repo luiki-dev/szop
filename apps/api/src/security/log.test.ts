@@ -1,3 +1,33 @@
+// What is tested: that no secret reaches the log (log.ts): the functions alone
+// and the app's real log.
+//
+// Cases:
+// - NFR-4.5: redactUrl:
+//   - hides every value in a query string, whatever its form, and leaves the
+//     path
+// - NFR-4.5: the request log:
+//   - logs a page's URL with its token hidden
+//   - keeps the token out of the error line
+// - SEC-04: errorSerializer:
+//   - drops the parameters of a failed query
+//   - drops them from a query error deep in the chain, keeping the outer
+//     message
+//   - the stack of a failed query:
+//     - keeps the original frames under the head line, and the causes after
+//       them
+//     - has only the head line and the causes with no stack, or a stack with no
+//       frames
+//   - keeps the non-params part of a field that repeats the message, as Better
+//     Auth's APIError does with its body
+//   - serializes an error that is its own cause
+//   - drops the parameters from a query error that is its own cause
+//   - does not throw when the serialized error cannot be stringified, and still
+//     hides the parameters
+//   - passes a string and undefined through as pino does
+//   - serializes a plain error as pino does
+// - SEC-04: the error log:
+//   - SEC-04: a failing session query leaves no token in the log
+
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import type { FastifyInstance } from "fastify";
 import pino from "pino";

@@ -1,3 +1,23 @@
+// What is tested: the shape and limits of a list (lists.ts).
+//
+// Cases:
+// - listNameSchema:
+//   - LST-1.1: trims the name
+//   - LST-1.1: keeps a composed letter as one code point
+//   - LST-1.1: refuses an empty and a blank name
+//   - LIM-2.1, LST-1.1: counts code points, so an emoji is one, at most 100
+//   - LST-1.1: refuses control characters
+//   - LST-1.1: accepts Polish letters, emoji and emoji sequences
+// - deleteListsSchema:
+//   - LST-1.8: accepts 1 and 100 distinct IDs
+//   - LST-1.8: refuses none, 101, a duplicate and a non-UUID
+//   - LST-1.8: names the duplicate rule in the error
+// - createListSchema:
+//   - LST-1.1: refuses an ID that is not a UUID
+// - updateListSchema:
+//   - refuses an empty body
+//   - takes a name or the sort setting alone
+
 import { describe, expect, it } from "vitest";
 import {
   createListSchema,

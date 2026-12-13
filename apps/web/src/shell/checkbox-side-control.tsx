@@ -1,3 +1,10 @@
+// Purpose: the menu's setting for the side the items' checkboxes stand on.
+// Logic: stores the choice.
+// Exports:
+// - `CheckboxSideControl`: the setting, for menu.tsx.
+// - `RowPicture`: the small picture of a row with its checkbox, also for the
+//   list page's menu.
+
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { useId } from "react";

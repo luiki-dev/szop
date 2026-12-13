@@ -1,3 +1,9 @@
+// Purpose: the entry point of the API: what `node` runs.
+// Logic: reads the settings, connects to PostgreSQL and Redis, builds the app,
+// handles shutdown signals, checks and runs the migrations under the lock, and
+// starts listening.
+// Exports: nothing.
+
 // Stryker disable all: entry point, checked by hand (testing.md, Rules): it only reads the environment, listens and shuts down
 import type { Catalog } from "@szop/shared";
 import { sql } from "drizzle-orm";

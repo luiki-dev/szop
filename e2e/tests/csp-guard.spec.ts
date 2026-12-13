@@ -1,3 +1,9 @@
+// What is tested: the guard in support/test.ts that fails a test on a Content
+// Security Policy violation.
+//
+// Cases:
+// - NFR-4.4: the CSP guard catches an injected style element
+
 import { expect, test } from "../support/test.ts";
 
 // The guard catches what it is there for: a <style> element added at run

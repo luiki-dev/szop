@@ -1,3 +1,9 @@
+// Purpose: the Vitest project of the web application's tests.
+// Logic: none; it sets a simulated browser (jsdom), the import aliases and the
+// setup file.
+// Exports: the config, as the default export that the root vitest.config.ts
+// picks up.
+
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineProject } from "vitest/config";

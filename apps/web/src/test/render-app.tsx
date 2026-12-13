@@ -1,3 +1,9 @@
+// Purpose: draws the real route table at an address, for the tests of whole
+// pages.
+// Logic: makes a query client and a router in memory, and waits until the
+// loaders are done, unless the test holds a request back on purpose.
+// Exports: `renderApp`, which returns the router, for the page tests.
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";

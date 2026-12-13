@@ -1,3 +1,14 @@
+// What is tested: building the catalog tree (tree.ts).
+//
+// Cases:
+// - buildCatalogTree:
+//   - PRD-2.5: sorts products by name and lists them before subcategories
+//   - carries the depth of each node
+//   - counts the products of the whole subtree
+//   - gives a category with nothing in it zero products and no children
+// - allCategoryIds:
+//   - lists every category at every level
+
 import { describe, expect, it } from "vitest";
 import { smallCatalog } from "../test/catalog.ts";
 import { allCategoryIds, buildCatalogTree } from "./tree.ts";

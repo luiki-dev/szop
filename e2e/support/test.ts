@@ -1,3 +1,10 @@
+// Purpose: the `test` function that the specs use instead of Playwright's own.
+// Logic: adds two things to each browser: a client address of its own, so that
+// the limits of one test do not stop another, and a guard that fails the test
+// when the page breaks the Content Security Policy.
+// Exports: `test` and `expect` (for every spec), `guardContext` (for a spec
+// that opens another browser context) and the type `CspViolation`.
+
 import { test as base, expect, type BrowserContext } from "@playwright/test";
 
 // What the browser reported about one blocked resource.

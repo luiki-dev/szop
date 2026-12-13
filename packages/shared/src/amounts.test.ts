@@ -1,3 +1,20 @@
+// What is tested: reading, showing and multiplying quantities and prices
+// (amounts.ts).
+//
+// Cases:
+// - parseAmount:
+//   - parses a decimal comma or point, spaces around and whole numbers
+//   - an empty text is no value
+//   - refuses too many decimals, a negative number, an exponent and text that
+//     is no number
+// - lineTotal:
+//   - rounds to the cent, counts no quantity as one, gives null without a
+//     price, and is exact for the largest values
+// - formats:
+//   - formats a quantity
+//   - formats a price
+//   - formats a field's text
+
 import { describe, expect, it } from "vitest";
 import {
   formatAmountInput,

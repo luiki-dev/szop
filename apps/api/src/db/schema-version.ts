@@ -1,3 +1,12 @@
+// Purpose: tells which migration the database is at, as a name people can read.
+// Logic: matches the last migration recorded in the database with Drizzle's
+// journal file; says "unknown" when there is no match.
+// Exports:
+// - `readJournal` and the type `Journal`: the journal file, read once at start
+//   by server.ts and app.ts
+// - `currentSchemaVersion`: used by /api/health and server.ts
+// - `schemaVersionFor`: the matching alone, for the tests
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";

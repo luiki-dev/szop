@@ -1,3 +1,9 @@
+// Purpose: test helper: a tiny built web application to serve.
+// Logic: writes a few files, with their compressed copies, to a temporary
+// folder and removes it after the tests.
+// Exports: `useWebRoot` (what a test file calls) and `webRootFiles` (the
+// contents, to compare with).
+
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";

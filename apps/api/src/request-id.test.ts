@@ -1,3 +1,10 @@
+// What is tested: the ID that the app gives each request in the log (app.ts).
+//
+// Cases:
+// - request IDs:
+//   - gives each request a random UUID
+//   - ignores an ID the client sends
+
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";

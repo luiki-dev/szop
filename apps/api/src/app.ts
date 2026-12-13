@@ -1,3 +1,14 @@
+// Purpose: builds the whole Fastify application from its dependencies, without
+// listening on a port.
+// Logic: sets up the server options, logging, validation, the error handler,
+// the security plugins, the rate limiter, Better Auth and every route plugin,
+// with the SPA's routes last.
+// Exports:
+// - `buildApp`: called by server.ts and by the API tests that send requests
+// - `AppDeps`: what it needs (config, database, Redis, catalog) and the fakes a
+//   test may pass in
+// - `LogStream`: where the log goes, for the tests that read it
+
 import { randomUUID } from "node:crypto";
 import type { Catalog } from "@szop/shared";
 import Fastify, { LogController, type FastifyInstance } from "fastify";

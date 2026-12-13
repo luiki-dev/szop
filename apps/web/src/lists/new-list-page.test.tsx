@@ -1,3 +1,38 @@
+// What is tested: the New list page.
+//
+// Cases:
+// - NewListPage:
+//   - LST-1.5: focuses the empty List name field and offers no list actions
+//   - LST-1.1, LST-1.5: Enter creates the list and replaces the address
+//   - LST-1.5: Esc goes back to the lists page and sends nothing
+//   - LST-1.5: Enter with an empty name or a space sends nothing
+//   - LST-1.5: the back link with an empty name goes to the lists page
+//   - LIM-2.2: the list name takes no character past 100
+//   - LST-1.9: shows the error of a name with a control character, and clearing
+//     the field removes it
+//   - LST-1.5: a name of spaces shows no reason while it is typed
+//   - NET-1.7: after a failed create the name stays and Create sends it again
+//   - makes the field read-only while saving, so two Enters make one list
+//   - LST-1.9: Create makes the list, as Enter does
+//   - LST-1.9: Create is disabled for a name of spaces
+//   - LST-1.9: Create is disabled while the create is in flight
+//   - NET-1.8: while a list is created, Create is busy and the screen cannot be
+//     left
+//   - NET-1.6: Create after a failed Create sends the same ID
+//   - NET-1.7: a refusal with its own message shows that message
+//   - LIM-3.1: a 409 shows the server's text in the red box and the name stays
+//   - LIM-3.1: a 429 shows the server's text in the red box and the name stays
+//   - LIM-3.1: a 503 says the screen's own text
+//   - NET-1.5: the network error is in the same red box
+//   - NET-1.5: a create whose answer was lost opens the new list
+//   - NET-1.5: a failed create stays on the page when the server does not hold
+//     the list
+//   - NET-1.5: an idle New list page with lists in the cache renders and does
+//     not take them for an applied create
+//   - LST-1.9: the field keeps its border when the focus leaves it
+//   - LST-1.9: on a desktop Create stands in the field's row
+//   - LST-1.9: on a phone Create is pinned at the bottom
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,

@@ -1,3 +1,7 @@
+// Purpose: the lines in the menu about the API, the database and the version.
+// Logic: turns the health check's answer into words.
+// Exports: `ApiStatus`, for menu.tsx.
+
 import { cn } from "@/lib/utils.ts";
 import { useHealth } from "./use-health.ts";
 

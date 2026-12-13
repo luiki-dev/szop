@@ -1,3 +1,8 @@
+// Purpose: test helper: a stand-in for matchMedia, which jsdom does not have.
+// Logic: answers as the test says, and tells the listeners when the test
+// changes the answer.
+// Exports: `stubMatchMedia`.
+
 import { vi } from "vitest";
 
 // jsdom has no matchMedia. This fake answers each query from a table the

@@ -1,3 +1,7 @@
+// Purpose: a checkbox with a label, where the whole row can be tapped.
+// Logic: none, besides tying the label and the hint to the native input.
+// Exports: `Checkbox`, for the register, import and lists pages.
+
 import { Check } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils.ts";

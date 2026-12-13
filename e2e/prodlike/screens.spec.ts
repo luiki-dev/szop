@@ -1,3 +1,9 @@
+// What is tested: that the screens of the production-like environment, over
+// HTTPS, write nothing to the browser's console.
+//
+// Cases:
+// - /, /lists/new, /catalog and /design log nothing to the console
+
 import { expect, test } from "../support/test.ts";
 
 // The router's screens, as in apps/web/src/routes.tsx; /lists/:id is covered

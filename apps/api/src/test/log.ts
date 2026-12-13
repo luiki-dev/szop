@@ -1,3 +1,8 @@
+// Purpose: test helper: reads what the app logs.
+// Logic: collects the log lines in memory and parses them.
+// Exports: `captureLog` (for `buildApp`), `LogLine` (one parsed line) and
+// `silentLog` (a logger that drops everything).
+
 import Fastify from "fastify";
 import type { LogStream } from "../app.ts";
 

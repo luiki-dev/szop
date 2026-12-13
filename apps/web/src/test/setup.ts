@@ -1,3 +1,8 @@
+// Purpose: runs before every web test file.
+// Logic: starts the fake API, which fails a test on a request nobody expected,
+// cleans up after each test, and fills in what jsdom lacks.
+// Exports: nothing; Vitest runs it (see vitest.config.ts).
+
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";

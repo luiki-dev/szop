@@ -1,3 +1,11 @@
+// Purpose: the calls to the API about the account: sign up, log in, log out,
+// verify the email.
+// Logic: turns each answer into a result that a screen can show, and an
+// unexpected one into an error.
+// Exports: one function per call (`signUp`, `signIn`, `signOut`, `resendLink`,
+// `getSession`, `getWorkspace`, `verifyEmail`) and the result types. The
+// registration pages, the account box, use-session.ts and the router use them.
+
 import { z } from "zod";
 import { listsResponseSchema, type Registration } from "@szop/shared";
 import { deadline, failure, guestSignIn, send } from "./client.ts";

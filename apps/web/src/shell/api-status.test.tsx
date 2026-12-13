@@ -1,3 +1,18 @@
+// What is tested: the menu's lines about the API, the database and the version.
+//
+// Cases:
+// - APP-1.4: ApiStatus:
+//   - shows the schema version once the API and the database answer
+//   - says the database is down when the API reports it
+//   - says the database is up when only Redis is down
+//   - shows the version, with the commit's first 7 characters when it is known,
+//     with the database up or down
+//   - says it cannot reach the API when the request fails
+//   - says it cannot reach the API for another status than 200 or 503 [Service
+//     unavailable], a body that does not match the schema, or one that is not
+//     JSON
+//   - recovers when the API comes back
+
 import type { Health } from "@szop/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";

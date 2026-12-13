@@ -1,3 +1,31 @@
+// What is tested: the page that confirms an address with the emailed token.
+//
+// Cases:
+// - VerifyPage:
+//   - NFR-3.4: a confirmation within 300 ms never shows Confirming your address
+//   - NFR-4.8: the token leaves the address before the call
+//   - makes the call once under StrictMode's double effect
+//   - the first render, before any effect, is not Link not valid (and shows
+//     nothing yet)
+//   - shows the hourglass while the call runs
+//   - ACC-2.1: verified goes to Lists, with the lists kept, and forgets the
+//     address
+//   - says only Welcome! when the lists were not kept
+//   - says only Welcome! when the lists cannot be read, and goes to Lists with
+//     Back not returning to /verify
+//   - ACC-3.9: a spent link or a refused token shows Link not valid and signs
+//     in no guest
+//   - Cancel after Send a new link skips /verify and lands on Lists
+//   - with no token, or after a reload without it, shows Link not valid with no
+//     call
+//   - a failed call (OP-149):
+//     - a 500 [Internal server error] or no answer shows the hourglass state,
+//       focused, and signs in no guest
+//     - Try again repeats the call with the same token and goes on when
+//       verified
+//     - Try again shows Confirming while it runs, then Link not valid if
+//       refused
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

@@ -1,4 +1,15 @@
-// Tests for graphify-guard.ts. Run with: pnpm test
+// What is tested: the hook graphify-guard.ts, run as a real process in a
+// temporary repository, with a stub in place of graphify.
+// Run with: pnpm test
+//
+// Cases:
+// - skips graphify: for a read, search or command that touches only ignored
+//   files (docs, README, Markdown), for a file outside the project, and for
+//   invalid JSON
+// - passes to graphify: a read of code, a search with no path or in apps, and a
+//   command that names code too or no existing path
+// - graphify missing: no output, exit 0
+
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,

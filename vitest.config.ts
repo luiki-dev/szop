@@ -1,3 +1,8 @@
+// Purpose: the root of the unit and integration tests: what `pnpm test` runs.
+// Logic: none; it lists the projects (api, web, shared, landing, hooks,
+// scripts) and the settings of the coverage report.
+// Exports: the config, as the default export that Vitest loads.
+
 import { defineConfig } from "vitest/config";
 
 // One project per package, plus the landing page's, the push hook's and the

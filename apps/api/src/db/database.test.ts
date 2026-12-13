@@ -1,3 +1,16 @@
+// What is tested: how the connection pool is set up (database.ts), without
+// connecting.
+//
+// Cases:
+// - createDatabase:
+//   - uses no TLS for tls none
+//   - verifies the server against the RDS bundle for tls verify-full
+//   - with caFile:
+//     - verifies the server against caFile when it is set
+//   - stops when caFile does not exist
+//   - opens at most 5 connections
+//   - finds the bundle next to the API, wherever it starts from
+
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

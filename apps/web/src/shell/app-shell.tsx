@@ -1,3 +1,12 @@
+// Purpose: the frame around every page.
+// Logic: the header with a menu drawer on a phone and the sidebar on a desktop,
+// the page's title from its route, the redirect to /import, no leaving the page
+// while a change is being saved, the scroll position and the toasts.
+// Exports:
+// - `AppShell`: the frame, for the routes.
+// - `AppShellFallback`: the frame with the page's skeleton, shown on the first
+//   load until the data is there, for the routes.
+
 import { Menu as MenuIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import {

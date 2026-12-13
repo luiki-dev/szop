@@ -1,3 +1,16 @@
+// What is tested: the setting for the color scheme.
+//
+// Cases:
+// - ColorSchemeControl:
+//   - APR-1.1, APR-1.2: offers System, Light and Dark, with System chosen by
+//     default
+//   - APR-1.4: starts from the stored choice
+//   - APR-1.4: stores and applies Dark when chosen
+//   - APR-1.2: forgets the choice and follows the system when System is chosen
+//   - APR-1.5: still switches the page when the storage throws
+//   - APR-1.5: shows the session's choice again when the storage throws and the
+//     menu reopens
+
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubMatchMedia } from "../test/match-media.ts";

@@ -1,3 +1,13 @@
+// Purpose: opens the connection to Redis.
+// Logic: reconnects by itself, refuses commands at once while it is down
+// instead of queueing them, and logs only the changes of state, with the
+// password hidden.
+// Exports:
+// - `createRedis`: used by server.ts and the test setup
+// - `withDeadline`: gives up on a call that takes too long; used by the limiter
+//   and the health route
+// - `Redis`, `RedisLog`: the types of the client and of the log it needs
+
 import { createClient, type RedisClientOptions } from "redis";
 import type { RedisSettings } from "../config.ts";
 

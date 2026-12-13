@@ -1,3 +1,37 @@
+// What is tested: the frame around every page: the menu, the titles, the
+// waiting bar and the first load's frame.
+//
+// Cases:
+// - AppShell:
+//   - APP-1.2, APP-1.3, APP-2.1: shows Lists at / with its title and the menu
+//     in a sidebar on a desktop
+//   - APP-1.3, APP-2.1: follows a link to the design system
+//   - APP-1.1, NFR-2.5: opens the menu from ☰ on a phone and closes it with Esc
+//   - APP-1.1: closes the drawer after following the Szop logo, Lists or Design
+//     system
+//   - APP-1.2: swaps the drawer for the sidebar when the screen grows past lg
+//   - APP-1.2: keeps the page mounted when the screen crosses lg
+//   - APP-2.2: cuts a long title and keeps ☰ whole
+// - AppShell title:
+//   - APP-2.1: is just Szop when no route names a title
+//   - APP-2.1: the page's main and the title's h1 take focus by script only
+//   - APP-2.1: on a desktop the h1 also takes focus by script only
+//   - APP-2.1: a phone's page sits under the header, and a page with its own
+//     header fills the screen
+//   - APP-2.1: leaves the header and the tab's title to a page that asks for it
+//   - APP-2.1: a route that only asks for its own header still hides the
+//     shell's
+//   - APP-2.1: takes the title of the deepest route that names one, past a
+//     route with no handle, a null one, one without a title, one whose title is
+//     not text, or one that is not an object
+// - Menu:
+//   - APP-1.3: marks only the current page's link as active
+// - NavigationBar:
+//   - NFR-3.4: the bar shows only after 300 ms of a pending move
+// - AppShellFallback:
+//   - NFR-3.4: its placeholder is the deepest one a route gives, past a route
+//     that gives none
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,

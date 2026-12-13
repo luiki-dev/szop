@@ -1,3 +1,26 @@
+// What is tested: the search on the Catalog page.
+//
+// Cases:
+// - Catalog search:
+//   - has a labelled search field inside a search landmark
+//   - PRD-2.6: shows a product match under its opened path, highlighted
+//   - PRD-2.7: shows a matching category collapsed, and whole when opened by
+//     hand
+//   - PRD-2.7: opens a matching category with matches inside, showing only
+//     those
+//   - PRD-2.10: ignores case and accents
+//   - opens the new matches again when the query changes after toggling
+//   - opens the matches again when the same query comes back
+//   - PRD-2.11: restores the expansion from before the search when cleared
+//   - PRD-2.12: says no products match
+//   - PRD-2.12: names the query without the spaces around it
+//   - PRD-2.7: shows only the matches in a matching category whose products and
+//     subcategories both match
+//   - clears the search with Esc, and leaves Esc alone when the field is empty
+//   - puts the focus back in the field after Clear search
+//   - uses the singular for one category and one product
+//   - shows the normal tree for a query of only spaces
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

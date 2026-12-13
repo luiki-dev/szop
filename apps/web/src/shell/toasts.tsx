@@ -1,3 +1,13 @@
+// Purpose: the application's toasts, the short messages at the bottom.
+// Logic: one toast at a time, for 10 seconds; a failure is announced at once;
+// when a limit refused the request, its own reason replaces the text about the
+// connection.
+// Exports: `Toasts`, the region the shell draws, and what shows a toast:
+// `showError`, `showNotice`, `showNotSaved`, `showSortNotSaved`, and
+// `toastManager` for a toast with its own content. The list hooks, the account
+// box and several pages call them. `toastTimeout`, how long a toast stays, is
+// used only here.
+
 import { Toast } from "@base-ui/react/toast";
 import { TriangleAlert, X } from "lucide-react";
 import { refusalText } from "../api/client.ts";

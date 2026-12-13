@@ -1,3 +1,11 @@
+// What is tested: that every kind of response carries the security headers
+// (headers.ts).
+//
+// Cases:
+// - NFR-4.3: security headers:
+//   - are on a JSON response, index.html, a fingerprinted asset, the JSON 404
+//     [Not found] and a refused cross-site request
+
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";

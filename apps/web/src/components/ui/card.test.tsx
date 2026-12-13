@@ -1,3 +1,11 @@
+// What is tested: the card, as a form and with a picture.
+//
+// Cases:
+// - Card:
+//   - Card with a picture puts it before the content
+//   - Card as a form is a form that does not validate on its own
+//   - Card as a div marks itself and takes no form attributes
+
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Card } from "./card.tsx";

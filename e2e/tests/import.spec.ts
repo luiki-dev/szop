@@ -1,3 +1,16 @@
+// What is tested: importing a guest's lists after a login, in a real browser.
+//
+// Cases:
+// - ACC-4.1, ACC-4.2, ACC-4.4, ACC-4.7: a guest with two lists logs in, unticks
+//   one, imports and sees the other among the account's lists with its items; a
+//   reload does not ask again
+// - ACC-4.4, ACC-4.8, UC-9: a guest with a list logs in, reloads without
+//   answering and is asked again, then discards after the confirmation
+// - ACC-4.9: a guest with a list logs in, decides later, lands on Lists and is
+//   asked again after a reload
+// - the buttons do not move while ticking
+// - NFR-2.1: /import and the discard dialog pass the axe checks, light and dark
+
 import { randomUUID } from "node:crypto";
 import { expectAccessible } from "../support/accessibility.ts";
 import { logIn, password, register } from "../support/registration.ts";

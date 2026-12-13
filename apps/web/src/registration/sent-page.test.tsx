@@ -1,3 +1,18 @@
+// What is tested: the "Check your inbox" page.
+//
+// Cases:
+// - SentPage:
+//   - shows the saved address, the mailbox and the ways on
+//   - goes to /register with no saved address
+//   - Wrong address? Start again goes back to /register with the name filled in
+//   - Send the link again sends at once, and a toast confirms
+//   - LIM-4.8: a resend answered 429 [Too many requests] or 503 [Service
+//     unavailable] shows its text in a box
+//   - tells when the link could not be sent
+//   - a network failure keeps today's toast text
+//   - Send the link again is busy while the call runs, and enabled after it
+//     (sent or refused)
+
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";

@@ -1,3 +1,10 @@
+// Purpose: the React hook that takes a logged-in user to the import, when the
+// guest before them left lists.
+// Logic: redirects once per login and once per start of the application, so
+// leaving the import does not bring the user back to it, but a reload asks
+// again.
+// Exports: `useImportRedirect`, used by the app shell.
+
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { useSession } from "../shell/use-session.ts";

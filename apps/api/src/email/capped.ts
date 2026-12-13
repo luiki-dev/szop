@@ -1,3 +1,8 @@
+// Purpose: puts a ceiling on how many emails the whole app sends.
+// Logic: wraps a sender; before each email it asks the limiter whether there is
+// room, and rejects when there is none.
+// Exports: `cappedSender`, used by app.ts.
+
 import type { RateLimiter } from "../limits/limiter.ts";
 import type { Email, EmailSender } from "./sender.ts";
 

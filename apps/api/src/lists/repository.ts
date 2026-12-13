@@ -1,3 +1,11 @@
+// Purpose: the database queries of the shopping lists.
+// Logic: every query is limited to the caller's workspace; creating a list
+// twice with one ID keeps the first, and a change writes only when something
+// differs.
+// Exports: one function per query: `findList`, used by the access layer's
+// check, and `listLists`, `insertList`, `updateList`, `deleteList` and
+// `deleteLists`, used by the lists routes.
+
 import type { List, UpdateList } from "@szop/shared";
 import { and, desc, eq, inArray, ne, or } from "drizzle-orm";
 import type { Executor, WorkspaceContext } from "../access/workspace.ts";

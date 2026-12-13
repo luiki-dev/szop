@@ -1,3 +1,9 @@
+// What is tested: that a migration keeps the data already in the database.
+//
+// Cases:
+// - a migration applied to existing data:
+//   - OP-052: lists made before 0003 keep their rows and sort by category
+
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { testDatabaseName } from "../test/database.ts";

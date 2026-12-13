@@ -1,3 +1,9 @@
+// Purpose: the parts of a confirmation dialog, built on Base UI.
+// Logic: Escape does nothing while the dialog is `busy`; the rest is styling.
+// Exports: the dialog's parts (`AlertDialog` and the `AlertDialog…` pieces such
+// as content, title and cancel). The dialogs that delete lists and discard a
+// guest's lists are made of them.
+
 import * as React from "react";
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import { cn } from "@/lib/utils.ts";
