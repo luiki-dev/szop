@@ -1,4 +1,5 @@
-// Purpose: the one shape of every error the API answers.
+// Purpose: the shape of the errors the API answers; Better Auth's own may come
+// in another, flat shape.
 // Logic: none; only the schema.
 // Exports: `apiErrorSchema` and its type `ApiError`.
 

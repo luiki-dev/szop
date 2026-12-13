@@ -4,7 +4,8 @@
 // it.
 // Exports:
 // - `createDatabase`: used by server.ts, the scripts and the test setup
-// - `Database`: the type that the repositories, routes and hooks take
+// - `Database`: the type that the routes, hooks and startup code take (the
+//   repositories take `Executor`: this or a transaction)
 // - `rdsCaBundle`: the path of the AWS certificate bundle, for its test
 
 import { readFileSync } from "node:fs";

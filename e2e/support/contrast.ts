@@ -2,7 +2,7 @@
 // Logic: lets the browser resolve each color role to red, green and blue, and
 // computes the contrast by WCAG's formula.
 // Exports: `readRoleColors`, `contrastRatio` and the type `Rgb`, used by the
-// design spec.
+// design and shell specs.
 
 import type { Page } from "@playwright/test";
 

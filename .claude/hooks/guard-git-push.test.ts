@@ -6,7 +6,8 @@
 // - allows: plain pushes (upstream, dry run, push options), other git commands
 //   and other commands, also ones that only look like a forced push
 // - blocks: force, mirror, delete, prune and tags, also when quoted, behind a
-//   wrapper, a subshell or a keyword, in `env -S` and behind a git alias
+//   wrapper, a subshell or a keyword, in `env -S` and behind an alias set with
+//   `git -c`
 // - hook exits 2 with the reason on stderr for a blocked push
 // - hook exits 0 for an allowed command
 

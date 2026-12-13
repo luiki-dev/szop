@@ -1,7 +1,8 @@
 // Purpose: serves the built web application (SPA) from the API.
 // Logic: sends the precompressed file that the browser accepts, with caching
-// for a year for fingerprinted assets and none for index.html; answers
-// index.html for any page address and the JSON 404 [Not found] for the rest.
+// for a year for fingerprinted assets and a check with the server before each
+// reuse for the other files; answers index.html for any page address and the
+// JSON 404 [Not found] for the rest.
 // Exports: `webRoutes`, the plugin registered last by app.ts, and its options
 // `WebRoutesOptions`.
 

@@ -1,7 +1,8 @@
 // Purpose: all the rate limits and quotas in one place, with their default
 // values.
 // Logic: reads the LIMITS environment variable, a JSON object that replaces
-// single values, and refuses unknown names and bad numbers.
+// single limits (a rate limit needs both its fields), and refuses unknown names
+// and bad numbers.
 // Exports:
 // - `defaultLimits`: the defaults, for the settings and the tests
 // - `limitsSetting`: the Zod check that config.ts uses

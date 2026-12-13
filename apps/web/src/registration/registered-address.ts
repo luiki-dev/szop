@@ -1,7 +1,6 @@
-// Purpose: remembers the email address of the last sign-up, to fill it in on
-// the next pages.
-// Logic: keeps it in localStorage and works without it when the browser refuses
-// storage.
+// Purpose: remembers the email address last used to sign up or to ask for the
+// link again, to fill it in on the next pages.
+// Logic: keeps it in localStorage until a verification or a login removes it.
 // Exports: `saveRegisteredAddress`, `registeredAddress`,
 // `forgetRegisteredAddress`, used by the registration pages.
 

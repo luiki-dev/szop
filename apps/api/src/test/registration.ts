@@ -3,7 +3,7 @@
 // of the email, verifies and signs in, all through the real routes.
 // Exports: `fakeEmail`, `registerAndGetLink`, `verifiedAccount`,
 // `signInRequest` and `settle` (waits for emails sent in the background), used
-// by the auth, registration and import tests.
+// by the auth, registration, import and lists tests.
 
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";

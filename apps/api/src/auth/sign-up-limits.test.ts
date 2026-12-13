@@ -1,5 +1,5 @@
-// What is tested: the limits on registrations, per address and per email, and
-// the cap on emails, through the real app.
+// What is tested: the limits on registrations, per IP address and per email,
+// and the cap on emails, through the real app.
 //
 // Cases:
 // - sign-up limits:

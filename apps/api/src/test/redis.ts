@@ -4,7 +4,7 @@
 // Exports: `testRedis` (the working client, used by most tests),
 // `openTestRedis` and `closeTestRedis` (for redis-setup.ts), and clients and
 // servers for the tests of failures: `testRedisAt`, `tcpServer`, `closedPort`,
-// `tcpServerSilentOnEval`.
+// `tcpServerSilentOnEval` and the type `TcpServer`.
 
 import { once } from "node:events";
 import { createServer, type Socket } from "node:net";

@@ -1,8 +1,10 @@
 // Purpose: Claude Code hook that refuses a `git push` that forces, deletes or
 // pushes tags.
 // Logic: splits the shell command into segments, skips keywords, wrappers and
-// assignments, finds each `git push` (also behind a git alias) and checks its
-// flags and refspecs. Exit code 2 blocks the command.
+// assignments, finds each `git push` and checks its flags and refspecs. It also
+// refuses a push alias set with `git -c` and `env -S`, which it cannot read; it
+// does not see aliases from the git configuration. Exit code 2 blocks the
+// command.
 // Exports: `parseSegments` (the shell splitter, also used by graphify-guard.ts)
 // and `findViolation` (the check itself, for its tests).
 

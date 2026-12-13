@@ -1,8 +1,8 @@
-// Purpose: the general limit on how many API requests one user or one address
-// may send.
-// Logic: counts each request by its session, or by its address when there is no
-// valid session, before any other work is done. It skips the health routes and
-// lets requests through when Redis fails.
+// Purpose: the general limit on how many API requests one user or one IP
+// address may send.
+// Logic: counts each request by its session, or by its IP address when it has
+// no session cookie signed by the API, before any other work is done. It skips
+// the health routes and lets requests through when Redis fails.
 // Exports: `requestLimitPlugin`, registered by app.ts, and its options
 // `RequestLimitOptions`.
 

@@ -1,8 +1,9 @@
 // Purpose: the access layer: the one place that decides which workspace and
 // which list a user may touch.
 // Logic: finds the user's workspace, or creates it on the first write with its
-// own copy of the catalog; answers 401 [Unauthorized] without a user and 404
-// [Not found] for a list that is missing or someone else's.
+// own copy of the catalog; that creation answers 401 [Unauthorized] without a
+// user. The check of a list answers 404 [Not found] when the list is missing or
+// someone else's, or when there is no user.
 // Exports:
 // - `Executor`: the database or an open transaction, taken by every repository
 // - `WorkspaceContext`: the user with their workspace, which the repositories

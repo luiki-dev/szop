@@ -2,9 +2,9 @@
 // right.
 // Logic: kept in localStorage, or in memory when the browser refuses storage;
 // every component that shows it updates at once.
-// Exports: `useCheckboxSide` (used by the list), `readCheckboxSide` and
-// `storeCheckboxSide` (used by the setting's control), the type `CheckboxSide`
-// and the storage key `checkboxSideKey`.
+// Exports: `useCheckboxSide` and `storeCheckboxSide` (used by the list page and
+// the setting's control), `readCheckboxSide` and the storage key
+// `checkboxSideKey` (for the tests), and the type `CheckboxSide`.
 
 import { useSyncExternalStore } from "react";
 

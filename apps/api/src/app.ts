@@ -4,7 +4,7 @@
 // the security plugins, the rate limiter, Better Auth and every route plugin,
 // with the SPA's routes last.
 // Exports:
-// - `buildApp`: called by server.ts and by every API test
+// - `buildApp`: called by server.ts and by the API tests that send requests
 // - `AppDeps`: what it needs (config, database, Redis, catalog) and the fakes a
 //   test may pass in
 // - `LogStream`: where the log goes, for the tests that read it

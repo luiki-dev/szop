@@ -1,7 +1,8 @@
 // Purpose: test helper: a complete set of settings.
 // Logic: fills in every setting, with a Redis prefix of its own so that tests
 // do not share counters, and applies the caller's changes.
-// Exports: `testConfig`, used by almost every API test.
+// Exports: `testConfig`, used by the API tests that need settings, mostly to
+// build the application.
 
 import { randomUUID } from "node:crypto";
 import type { Config } from "../config.ts";
