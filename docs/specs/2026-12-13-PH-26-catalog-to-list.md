@@ -422,7 +422,7 @@ None.
 
 ### 4.5 The state
 
-Part 1 is approved and `main` is merged in (the file summaries of #524). Task 1 is done and reviewed. Next: task 2, not started. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
+Part 1 is approved and `main` is merged in (the file summaries of #524). Task 1 is done and reviewed. Next: task 2, not started. Stopped at 87% of the 5-hour window; the build resumes by itself on 2026-12-14 at 03:52 local time (02:52 UTC). The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
 
 ### 4.6 Summary
 
