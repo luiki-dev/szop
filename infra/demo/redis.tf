@@ -64,6 +64,8 @@ resource "aws_elasticache_replication_group" "main" {
 
   # The engine's default, named: without a name AWS checks the deploy role
   # against parametergroup:*, and the role allows the defaults only.
+  # The rule warns that a default group cannot be edited; the demo edits none.
+  # tflint-ignore: aws_elasticache_replication_group_default_parameter_group
   parameter_group_name = "default.redis7"
 
   # Both encryptions are required by the deploy role's conditions.
