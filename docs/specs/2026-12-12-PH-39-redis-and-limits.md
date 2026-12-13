@@ -352,7 +352,7 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Steps:**
   - [x] Write 2.7, points 2 and 3. The `REDIS_*` names in `service.tf` equal those in `config.ts`.
   - [x] `pnpm check:infra` and `pnpm check:workflows` pass.
-  - [ ] After the push, CI's plan of both modules passes and shows the replication group with one node and both encryptions.
+  - [x] After the push, CI's plan of both modules passes and shows the replication group with one node and both encryptions.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 6: The limiter's core
@@ -472,8 +472,8 @@ Failures most likely to bite a user that the tasks' plain tests would miss; each
 - **Files:** mutate `apps/api/src/limits/*.ts`, `apps/api/src/email/capped.ts`, `apps/api/src/auth/routes.ts`. Sources for expected values: [LIM](../requirements/LIM-limits.md), [ACC](../requirements/ACC-accounts-and-guest-mode.md), this spec's part 2, ADR 0036.
 - **Interfaces:** none.
 - **Steps:**
-  - [ ] `pnpm exec stryker run --mutate <files>`; triage each survivor as [`testing.md`](../development/testing.md#mutation-testing) says, into part 4.
-  - [ ] Add the missing tests; run again on the files that changed.
+  - [x] `pnpm exec stryker run --mutate <files>`; triage each survivor as [`testing.md`](../development/testing.md#mutation-testing) says, into part 4.
+  - [x] Add the missing tests; run again on the files that changed.
 - **Method and model:** native; the triage needs the spec and every earlier ruling.
 
 ## 4. Log
@@ -576,7 +576,7 @@ Task 3:
 Task 4:
 
 9. ✅ **Checked later the same day,** after the owner's login: `aws iam simulate-custom-policy` on the two rendered policies answered all 17 cases as expected, the step's six among them, and also: a second zone, another name, a replica, no TLS, no token and reading the Better Auth secret are denied; reading the Redis token is allowed. The simulation uses the keys its caller gives, so what AWS itself sends is proved only at `demo-up` (item 14). Before that: `aws iam simulate-custom-policy` did not run, because `claude-readonly` had no valid login. Done instead: the two rendered policies (3,152 and 2,846 characters; the role has 7 managed policies) went through a small local evaluator, 47 cases with the expected answer, all of the step's cases among them. It tests the policies' logic, not AWS's behaviour.
-10. ⏳ (owner steps 1 and 2 of the PR check it at `demo-up`) **Unproved until the first `demo-up`:** which resource types and keys AWS really checks on `CreateReplicationGroup`, and whether ElastiCache creates its network interfaces through the service-linked role alone. The names were checked in AWS's machine-readable service reference and the provider's source (6.75.0); the documentation pages were blocked by the network policy. A wrong guess shows as a refused `demo-up`.
+10. ✅ (proved by `demo-up` run 49142713974, 2026-12-13, after the fixes of items 41 and 42) **Unproved until the first `demo-up`:** which resource types and keys AWS really checks on `CreateReplicationGroup`, and whether ElastiCache creates its network interfaces through the service-linked role alone. The names were checked in AWS's machine-readable service reference and the provider's source (6.75.0); the documentation pages were blocked by the network policy. A wrong guess shows as a refused `demo-up`.
 11. ✅ 🟠 **Problem:** the role can still have more than one database. Expected: only one can exist (2.7, point 1). `ModifyDBInstance` can rename an instance, AWS's reference lists no condition key for the new name, and after a rename `szop-demo` can be created again. Why it matters: a taken deploy role could repeat it, though each instance stays within the class, storage and zone limits at creation. Fixed: the role lost the action (4.4, question 1).
 12. ⏳ ⚪ (filed as [OP-169](https://github.com/luiki-dev/szop/issues/517)) **Problem:** the role can modify Redis to run without its password or TLS; the conditions cover the create only. Expected: 2.7 asks for a Deny on size, not on this, so no rule is broken. Why it matters: the security group would be the only guard left. Task 4's review: the provider's source suggests the password cannot be dropped without user groups, which the role may not touch, so TLS is the part left open. Not added, as a Deny is outside what the owner approved; if one is wanted, only `elasticache:TransitEncryptionEnabled` `false` fits, since `AuthTokenEnabled` says that the request carries a token, and a Deny on it would refuse ordinary modifies.
 13. ✅ ⚪ **Problem:** if RDS has grown the volume past 20 GB and AWS fills `rds:StorageSize` from the existing instance, every modify of that instance is refused. Creating and destroying are not affected. Fixed the same way.
@@ -640,7 +640,7 @@ The owner's remarks from the hand checks (2026-12-13, on the production-like env
 The first `demo-up` (2026-12-13, run 49137075202):
 
 41. ✅ 🟠 **Problem:** the deploy role could not create the demo's Redis: `CreateReplicationGroup` got 403 [Forbidden] and `demo-up` stopped half way. Expected: the role may create this one node (2.7, point 1). The condition asked for `ReplicasPerNodeGroup` = 0, but AWS leaves the key out when the request says 0, so it never matched; the simulation of item 9 missed it because it supplied the key itself. Found with a probe the owner ran as the administrator: each condition alone, against a subnet group that does not exist. The tags and the other four keys matched. Changed, with the owner's yes: `NumericEqualsIfExists`. A second probe showed that a request for one replica is refused. **Left open, accepted:** IAM lets a request with `NumCacheClusters` 2 through, since AWS has no condition key for it; whether ElastiCache then takes it next to `NumNodeGroups` 1 is not checked. At worst a taken deploy role gets a few more `cache.t4g.micro` nodes: cost, not data (the threat model lists it).
-42. 🚧 🟠 **Problem:** the second `demo-up` (run 49139799016) passed item 41's condition and got 403 [Forbidden] on `parametergroup:*`. Expected: as in item 41. The request named no parameter group, so AWS checked the role against all of them, and the role allows `default.*` only. Changed: `redis.tf` names `default.redis7`, the group AWS picks by itself; the role stays as it is. The second probe, with the whole policy, let this request through and refused it without the name. Closed when a `demo-up` passes.
+42. ✅ 🟠 **Problem:** the second `demo-up` (run 49139799016) passed item 41's condition and got 403 [Forbidden] on `parametergroup:*`. Expected: as in item 41. The request named no parameter group, so AWS checked the role against all of them, and the role allows `default.*` only. Changed: `redis.tf` names `default.redis7`, the group AWS picks by itself; the role stays as it is. The second probe, with the whole policy, let this request through and refused it without the name. `demo-up` run 49142713974 then created the node and started the app.
 
 ### 4.4 Questions waiting for the owner
 
@@ -650,7 +650,7 @@ The first `demo-up` (2026-12-13, run 49137075202):
 
 ### 4.5 The state
 
-2026-12-13: Tasks 1 to 16 are done, except Task 5's CI plan (after the PR opens). On this head the API suite passes (728 tests) and the web suite had one load-only failure (4.3, item 29). The E2E suite has not run on this head. Next: `/finish-phase`.
+2026-12-13: built, reviewed and checked by hand, locally and on AWS. Left to the owner: the merge, then `infra/base` applied from `main`.
 
 ### 4.6 Summary
 
@@ -675,8 +675,8 @@ The first `demo-up` (2026-12-13, run 49137075202):
 9. `apps/web/src/lists/` and `registration/`: the red boxes, `refusalText`, and the add bar that starts anew on each list.
 10. `docs/decisions/0088-redis-and-limits.md`: the decisions and the reasons.
 
-**Findings:** all in 4.3: the spec's review (items 1 to 7), those of the tasks, and the whole-branch review (items 30 to 35: two Important, both documentation, fixed). Filed: [OP-168](https://github.com/luiki-dev/szop/issues/516) (limiter edges), [OP-169](https://github.com/luiki-dev/szop/issues/517) (Redis modify without TLS), [#515](https://github.com/luiki-dev/szop/issues/515) (flaky web tests). Item 10 (which keys AWS checks) is proved at `demo-up`.
+**Findings:** all in 4.3: the spec's review (items 1 to 7), those of the tasks, and the whole-branch review (items 30 to 35: two Important, both documentation, fixed). Filed: [OP-168](https://github.com/luiki-dev/szop/issues/516) (limiter edges), [OP-169](https://github.com/luiki-dev/szop/issues/517) (Redis modify without TLS), [#515](https://github.com/luiki-dev/szop/issues/515) (flaky web tests). Item 10 (which keys AWS checks) took two refused `demo-up` runs and two fixes (items 41 and 42); the third passed.
 
-**Hand checks (1.6):** local, about 10 minutes (wrong password 11 times, the quotas through `LIMITS`, `docker compose stop redis`); AWS, about an hour (apply `infra/base` from the branch, `demo-up`, register, `demo-down`, apply from `main` after the merge). `/demo-check` runs them with the owner. After the PR opens, its CI plan must show one node, both encryptions and no token (Task 5, box 3).
+**Hand checks (1.6), done 2026-12-13:** local: wrong passwords, the quotas through `LIMITS`, Redis stopped and started. AWS, commit `3ca8eca`: `/api/health` reports the database and Redis up on both instances; one `cache.t4g.micro` node with both encryptions and the password; a guest's list and item survive a reload; a leaked password is refused, the email arrives and its link confirms the account. Lighthouse's LCP was 3.2 s against the 2.5 s limit (3.1 s on `main`); the owner accepted it, known as [#387](https://github.com/luiki-dev/szop/issues/387). Not tried on AWS: reaching a rate limit.
 
 **Weekly limit:** 🟢 on track as part 1 says (9% used on 2026-12-12, this work expected to take 30 to 40%); the usage log covers none of the three main sessions, so there is no measured `seven_day_pct`.
