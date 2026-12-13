@@ -1,3 +1,12 @@
+// What is tested: the dialog that confirms deleting the guest's lists, alone.
+//
+// Cases:
+// - DiscardDialog:
+//   - ACC-4.7: words one list in the singular
+//   - ACC-4.7: words several lists in the plural
+//   - ACC-4.7: Esc closes it
+//   - ACC-4.7: Esc does not close it while the request runs
+
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";

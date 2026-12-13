@@ -1,3 +1,19 @@
+// What is tested: the page that asks for a new confirmation link.
+//
+// Cases:
+// - ResendPage:
+//   - asks for an address, refuses an invalid one without a call
+//   - Send link goes to /register/sent with that address
+//   - LIM-4.8: a 429 [Too many requests] or a 503 [Service unavailable] stays
+//     on the page with its text, the address kept and Send link active
+//   - goes to /register/sent on any other answer
+//   - Cancel goes to the page before the journey, or to Lists
+//   - Cancel returns to the recorded origin
+//   - sends the address trimmed and stops the browser's own submission
+//   - makes Send link busy while the call runs, and ignores a second click
+//   - checks the address on leaving the field, and rechecks it on each key once
+//     it is refused
+
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";

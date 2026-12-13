@@ -1,3 +1,14 @@
+// Purpose: the parts shared by a list's screen and the New list screen.
+// Logic: the title field checks the name, saves it on Enter or on leaving the
+// field, and Escape brings the old name back. The other parts are layout.
+// Exports:
+// - `TitleField`: the list's name as an editable title.
+// - `ListHeader`: the header with the back link, also for the shell's first
+//   frame.
+// - `EmptyList`: what a list without items shows.
+// - `BottomBar`: the bar pinned at the bottom on a phone, also for the lists
+//   page.
+
 import { ArrowDown, ArrowLeft, CircleAlert } from "lucide-react";
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useIsMutating } from "@tanstack/react-query";

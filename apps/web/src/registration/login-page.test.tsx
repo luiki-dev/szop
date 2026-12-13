@@ -1,3 +1,52 @@
+// What is tested: the Log in page, opened through the real routes with the
+// API's answers replaced.
+//
+// Cases:
+// - LoginPage:
+//   - NFR-3.4: a login with guest lists goes straight to /import, not through
+//     Lists
+//   - ACC-3.1: the form logs in, resets the cache and goes to Lists with no
+//     toast
+//   - ACC-3.2: a refused login shows one message, keeps the email and clears
+//     the password
+//   - ACC-3.11: an unverified account shows "Confirm your address first" and
+//     sends the link again
+//   - LIM-4.8: a resend answered 429 [Too many requests] or 503 [Service
+//     unavailable] shows its text, and Send again stays active
+//   - ACC-3.11: a failed resend shows the error on this state
+//   - a 500 [Internal server error], a 429 [Too many requests] or a 503
+//     [Service unavailable] keeps the form filled and says so
+//   - a network failure keeps today's text, and Send the link again too
+//   - a network failure on Send the link again keeps today's text
+//   - a timeout says it could not reach the server
+//   - ACC-2.11: /login?confirmed keeps the notice and fills the email from the
+//     saved address
+//   - no notice without ?confirmed
+//   - an account's session goes to Lists, replaced
+//   - a guest's session shows the form
+//   - a converted guest (guest_converted everywhere) still sees the form
+//   - NFR-3.4: a session that is slow to load shows the card skeleton, then the
+//     form
+//   - sends the address trimmed
+//   - ACC-3.11: shows, sends again and saves the address trimmed
+//   - shows an email error on leaving the field, and takes it away once the
+//     value is valid
+//   - shows a password error on leaving the field, and takes it away once the
+//     value is valid
+//   - an invalid email, or an email with no password, makes no call and says
+//     why
+//   - makes Log in busy while the request is pending, ignores a second click,
+//     and takes the old failure away
+//   - ACC-3.11: makes Send the link again busy while pending, clears the old
+//     failure, and enables it after a failure
+//   - stops the browser's own form submission
+//   - offers an account's creation after a space
+//   - checks the fields and makes no call
+//   - Cancel goes to the page the journey began from
+//   - Cancel goes to the last page visited inside the app, not the first
+//   - Cancel from a list page comes back to it with its search
+//   - Cancel on /login?confirmed, opened directly, goes to Lists
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

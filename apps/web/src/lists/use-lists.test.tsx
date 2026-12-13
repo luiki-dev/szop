@@ -1,3 +1,26 @@
+// What is tested: the hooks that create, rename and delete lists
+// (use-lists.ts): what the cache holds after each.
+//
+// Cases:
+// - the lists hooks:
+//   - LST-1.1: a created list is kept for its screen and refreshes the lists,
+//     not the other lists' screens
+//   - NFR-3.4: a created list is in the lists cache before the move
+//   - NFR-3.4: a created list comes first, the others keep their order, and
+//     none is there twice
+//   - LST-1.1: a created list's screen starts with no items
+//   - LST-1.2: a renamed list is kept for its screen
+//   - NET-1.4: renames of one list run one after the other, and an answer with
+//     more waiting does not overwrite them
+//   - NET-1.4: the answer of the last rename is kept, also when it differs from
+//     the name sent
+//   - NET-1.4: a rename waits for no rename of another list
+//   - NET-1.4: a rename cancels the reads of its own list only
+//   - ITM-1.1: a rename keeps the items of the list on its screen
+//   - a write fails with its error, not a pause, while the browser says it is
+//     offline
+//   - LST-1.3: a deleted list leaves the cache, the other lists stay
+
 import {
   onlineManager,
   QueryClient,

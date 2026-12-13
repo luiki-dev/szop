@@ -1,3 +1,8 @@
+// Purpose: the toast that says an item was removed and offers Undo.
+// Logic: shows the toast when it appears and closes it when it goes; Undo
+// creates the item again. It draws nothing itself.
+// Exports: `UndoRemove`, for the list page.
+
 import { useEffect } from "react";
 import type { ListItem } from "@szop/shared";
 import { toastManager } from "../../shell/toasts.tsx";

@@ -1,3 +1,32 @@
+// What is tested: the category picker, on a phone and on a desktop.
+//
+// Cases:
+// - CategoryPicker:
+//   - ITM-6.1: on a phone it is a sheet with a Close button, on a desktop it
+//     fills the dialog with a Back button
+//   - ITM-6.1: on a desktop it is no sheet of its own
+//   - ITM-6.1: No category comes first, and picking it clears the category
+//   - ITM-6.1: the chevron opens subcategories without picking, the rest of the
+//     row picks
+//   - ITM-6.1: the current category is checked and its ancestors are open
+//   - ITM-6.1: a category without subcategories has no chevron, the same left
+//     offset
+//   - ITM-6.1: searching keeps the matches with their ancestors, highlighted,
+//     with Polish folding
+//   - ITM-6.1: a matching category with nothing matching inside keeps all its
+//     contents
+//   - ITM-6.1: the chosen row is bold with a dot, the others are plain
+//   - ITM-6.1: No category is the checked one when the item has none
+//   - ITM-6.1: each level is indented one step more, from the top level out to
+//     the deepest
+//   - ITM-6.1: in a search, the chevron closes a path and a new search opens
+//     its paths again
+//   - ITM-6.1: spaces around a search are ignored, and spaces alone are no
+//     search
+//   - ITM-6.1: the picker follows a catalog that changes while it is open
+//   - ITM-6.1: closing the phone's sheet goes back, and only closing does
+//   - ITM-6.1: a matching category with matching subcategories shows only those
+
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";

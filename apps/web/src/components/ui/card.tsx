@@ -1,3 +1,10 @@
+// Purpose: the one card of the application.
+// Logic: little: it can be a form, and it can have a picture above its content.
+// Exports:
+// - `Card`: for the registration and import pages, the load error and the
+//   skeletons.
+// - `CardPicture`: the box every such picture sits in, also used by NotFound.
+
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils.ts";
 

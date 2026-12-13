@@ -1,3 +1,8 @@
+// Purpose: the page at /register/sent, "Check your inbox".
+// Logic: shows the address saved in this browser and sends the link again;
+// without a saved address it goes to /register.
+// Exports: `SentPage`, through pages.ts.
+
 import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import mailbox from "@/brand/mailbox.svg";

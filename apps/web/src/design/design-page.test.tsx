@@ -1,3 +1,12 @@
+// What is tested: the page at /design.
+//
+// Cases:
+// - DesignPage:
+//   - shows a swatch for every color role
+//   - shows the sections
+//   - leaves the way back to the menu
+//   - does not take focus on load
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";

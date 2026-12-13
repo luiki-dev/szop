@@ -1,3 +1,9 @@
+// Purpose: the parts of a menu of actions, built on Base UI.
+// Logic: none, only styling; an item with a check or a dot closes the menu on a
+// click, as a plain one does.
+// Exports: the menu's parts (`DropdownMenu` and the `DropdownMenu…` pieces).
+// The menu of a list's screen is made of them.
+
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils.ts";

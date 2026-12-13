@@ -1,3 +1,46 @@
+// What is tested: the hooks that add, change, remove and restore items and
+// switch the sorting (use-items.ts): what the cache holds before and after the
+// server's answer.
+//
+// Cases:
+// - the item hooks:
+//   - APP-7.1: an added item is in the list before the server answers
+//   - an answered add puts the server's item in the list
+//   - APP-7.2: a refused change goes back and says it wasn't saved
+//   - ITM-7.1: two changes of one item are sent in order and the screen ends in
+//     the last one
+//   - a failed change of one item leaves another item's change as it is
+//   - a failed update with a remove of the same item queued ends with the item
+//     gone
+//   - a removed item leaves the list and comes back when the remove fails
+//   - a restored item is sent with every field
+//   - ORD-1.1: the sort setting shows at once and goes back, with its own
+//     words, when refused
+// - the item hooks, edge by edge:
+//   - APP-7.2: a refused add leaves the list as it was and names the item
+//   - APP-7.2: a refused remove of the last item puts it back in its place, and
+//     names it
+//   - APP-7.2: a refused update of one item restores that item, whether or not
+//     the cached items are in the order of their IDs
+//   - APP-7.2: a refused restore names the item
+//   - ITM-7.4: a rename shows at once and keeps the item checked
+//   - ORD-1.1: two sort changes are sent in order, and the first answer does
+//     not undo the second
+//   - ORD-1.1: the server's word on the sort setting wins, whatever else is in
+//     flight
+//   - ORD-1.1: a sort change in flight in one list does not hold back another
+//     list's
+//   - a change touches only its own list: other queries run on and the list is
+//     asked once
+// - the item hooks, quota and rate refusals:
+//   - LIM-3.1: a 409 on an add removes only its row and hands the name and text
+//     to onRefused
+//   - LIM-3.1: one item below the limit, an add shows its row before the
+//     answer; at the limit it does not
+//   - LIM-3.1: when onRefused says it was not shown, the toast speaks
+//   - LIM-3.1: a 429 on an add is a toast with the reason, never the box
+//   - LIM-3.1: a refused undo says the quota's text in a toast
+
 import {
   QueryClient,
   QueryClientProvider,

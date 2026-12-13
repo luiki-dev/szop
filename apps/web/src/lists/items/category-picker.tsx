@@ -1,3 +1,9 @@
+// Purpose: picks an item's category from the catalog's tree.
+// Logic: the search, which categories are open (those above the current one, or
+// above a match), and the choice. It is a sheet on a phone and fills the edit
+// dialog on a desktop.
+// Exports: `CategoryPicker`, for edit-item.tsx.
+
 import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Catalog, CatalogCategory } from "@szop/shared";

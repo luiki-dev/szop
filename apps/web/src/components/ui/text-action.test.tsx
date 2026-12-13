@@ -1,3 +1,20 @@
+// What is tested: the action that looks like a link, and the line below a card.
+//
+// Cases:
+// - TextAction:
+//   - TextAction is a link with to and a button without
+//   - a busy TextAction shows a spinner, says aria-busy and ignores clicks
+//   - a busy link does not navigate or call onClick
+//   - a link that is not busy navigates, with or without onClick
+//   - a button without onClick can be clicked
+//   - a destructive TextAction is red, and a default one is a link color
+// - CardFooterLine:
+//   - ADR 0086, decision 7: a plain footer link goes to its page and is neither
+//     busy nor disabled
+//   - ADR 0086, decision 7: a disabled footer link is inert and says so
+//   - ADR 0086, decision 7: a busy footer link shows a spinner and takes no
+//     more clicks
+
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";

@@ -1,3 +1,9 @@
+// Purpose: the page at /login.
+// Logic: checks the fields, logs in, empties the cache of the guest's data, and
+// goes to /import when guest lists wait, otherwise to Lists. For an address
+// that is not confirmed it offers to send the link again. It words the errors.
+// Exports: `LoginPage`, through pages.ts.
+
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";

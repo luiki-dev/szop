@@ -1,3 +1,10 @@
+// Purpose: the page at /verify, which confirms an address with the token from
+// the email.
+// Logic: takes the token out of the address bar first and makes the call once.
+// Then it goes to Lists with a toast, says that the link is not valid, or
+// offers to try again.
+// Exports: `VerifyPage`, through pages.ts.
+
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";

@@ -1,3 +1,10 @@
+// Purpose: the page at /lists/new: an empty list's screen with a field for the
+// name.
+// Logic: creates the list with an ID made once, so that a second try cannot
+// make a second list. When the answer was lost, it looks for the list before it
+// reports a failure, and it words the errors.
+// Exports: `NewListPage`, for the routes.
+
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { uuidv7 } from "@szop/shared";

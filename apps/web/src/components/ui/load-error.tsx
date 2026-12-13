@@ -1,3 +1,7 @@
+// Purpose: the card shown when data could not be loaded, with Try again.
+// Logic: none.
+// Exports: `LoadError`, for the catalog, lists and list pages.
+
 import { TriangleAlert } from "lucide-react";
 import { Button } from "./button.tsx";
 import { Card } from "./card.tsx";

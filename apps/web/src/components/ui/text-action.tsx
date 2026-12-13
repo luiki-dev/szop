@@ -1,3 +1,11 @@
+// Purpose: an action that looks like a link: a real link, or a button.
+// Logic: while `busy` it shows a spinner and ignores clicks; a disabled link of
+// a card's footer cannot be used at all.
+// Exports:
+// - `TextAction`: the action, for many screens.
+// - `CardFooterLine`: the line below a card, such as "No account? Create
+//   account", for the registration and import pages.
+
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Link, type LinkProps } from "react-router";

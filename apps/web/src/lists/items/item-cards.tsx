@@ -1,3 +1,8 @@
+// Purpose: the cards with the items still to buy: one per category, or a single
+// one when the sorting is off.
+// Logic: each card's name and count, and the unit's name for each item.
+// Exports: `ItemCards`, for the list page.
+
 import type { CatalogUnit, ItemCard, ListItem } from "@szop/shared";
 import { ItemCheckbox } from "./item-checkbox.tsx";
 import { ItemRow } from "./item-row.tsx";

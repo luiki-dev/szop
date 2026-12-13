@@ -1,3 +1,9 @@
+// What is tested: the checkbox with its label.
+//
+// Cases:
+// - Checkbox:
+//   - Checkbox is a checkbox with its label and a 48 px row
+
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Checkbox } from "./checkbox.tsx";

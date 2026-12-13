@@ -1,3 +1,26 @@
+// What is tested: the toasts: their look, timing and texts.
+//
+// Cases:
+// - the toast region:
+//   - APP-7.2: says what was not saved, in a polite region, with only a Close
+//     button
+//   - APP-3.4: a failure is announced at once, in the destructive color
+//   - APP-3.4: a failure has a warning icon, a plain toast has none and keeps
+//     the inverted colors
+//   - a new toast replaces the shown one
+// - toast timing and Close:
+//   - a toast lasts 10 s
+//   - a toast added without a timeout lasts 10 s
+//   - Close is reachable for assistive technology on a normal toast
+//   - ✕ closes a toast at once
+// - showNotice:
+//   - shows a neutral toast: no icon, the inverted colors, not an alert
+// - showNotSaved with a reason:
+//   - LIM-3.1: a general-limit refusal says the server's reason, not the
+//     connection
+//   - LIM-3.1: a quota refusal says the quota's text
+//   - other failures keep the connection text
+
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { act } from "react";

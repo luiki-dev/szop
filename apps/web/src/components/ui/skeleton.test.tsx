@@ -1,3 +1,14 @@
+// What is tested: when a skeleton shows and hides, with fake timers.
+//
+// Cases:
+// - Skeleton:
+//   - NFR-3.4: nothing shows when the data comes at 299 ms
+//   - NFR-3.4: data at 301 ms keeps the skeleton until 800 ms
+//   - NFR-3.4: data at 350 ms keeps it until 800 ms
+//   - NFR-3.4: data after 1 s hides it at once
+//   - NFR-3.4: a new load while it is shown keeps it, counted from its first
+//     start
+
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Skeleton } from "./skeleton.tsx";

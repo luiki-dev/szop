@@ -1,3 +1,8 @@
+// Purpose: the browser's entry point, where the application starts.
+// Logic: loads the Zod configuration, the font and the CSS, starts following
+// the system's color scheme, and mounts the application in #root.
+// Exports: nothing; index.html loads the file.
+
 // Stryker disable all: wiring: mounts the app, no logic a test should check
 import "./zod-config.ts";
 // Gabarito, every subset: the browser downloads Latin Extended only when a

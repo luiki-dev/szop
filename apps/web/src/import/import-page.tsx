@@ -1,3 +1,9 @@
+// Purpose: the page at /import, where a person who logged in picks which lists
+// they made as a guest to keep.
+// Logic: the ticks, the counts and the sentences about them, the import, the
+// discard and their errors. It goes to Lists when there is nothing to ask.
+// Exports: `ImportPage`, for the routes.
+
 import { useState } from "react";
 import { Navigate } from "react-router";
 import { ActionRow } from "@/components/ui/action-row.tsx";

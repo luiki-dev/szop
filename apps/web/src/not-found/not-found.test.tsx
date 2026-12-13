@@ -1,3 +1,10 @@
+// What is tested: the page for an address that does not exist.
+//
+// Cases:
+// - the not-found page:
+//   - APP-5.1: a path that is not a page shows it inside the shell, with a way
+//     back
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";

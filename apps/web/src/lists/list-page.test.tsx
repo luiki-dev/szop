@@ -1,3 +1,97 @@
+// What is tested: the screen of one list, opened through the real routes with
+// the API's answers replaced.
+//
+// Cases:
+// - ListPage:
+//   - Delete is red
+//   - APP-1.6: has a back link to the lists page instead of the menu, and the
+//     name in the tab
+//   - LST-1.2: renames by editing the title and shows the server's name
+//   - LST-1.2: Rename in the list's menu focuses the title with its text
+//     selected
+//   - LST-1.2: leaving the field with a changed name saves once
+//   - LST-1.2: Esc restores the old name and the blur after it sends nothing
+//   - LST-1.2: Enter then blur sends one request
+//   - LST-1.2: an empty name is not saved and the old one returns
+//   - APP-4.2: says the list is empty and hides the raccoon from the
+//     accessibility tree
+//   - ORD-1.9: says everything is in the haul when every item is checked, and
+//     the add bar stays
+//   - ITM-1.1: shows the items in cards, and an added item at once
+//   - APP-5.2: says the list does not exist or was deleted on a 404, with a
+//     link to the lists page
+//   - APP-5.2: an address that is not a list ID shows the same page and sends
+//     no request
+//   - APP-1.6: a list that loads but whose catalog does not shows the error
+//     card with the catalog's message
+//   - NET-1.4: a catalog refetch that fails keeps the list on the screen
+//   - NFR-3.4: while the list loads the screen is a bare header, titled Szop,
+//     with no add bar
+//   - ORD-1.9: the haul line is not shown while an item is unchecked
+//   - APP-1.6: a list that fails to load still has a way back
+//   - keeps the tab's title Szop until the list is loaded
+//   - LST-1.2: closing the list's menu without Rename returns focus to the menu
+//     button, also after a Rename
+//   - APR-2.1, APR-2.2, APR-2.3: the list's menu offers Checkboxes Left and
+//     Right; a tap picks the side, closes the menu and moves the rows
+//   - LST-1.2: Esc in the title leaves the field
+//   - LST-1.2: a name of spaces is not saved and the old one returns
+//   - LIM-2.2: the list name takes no character past 100
+//   - LIM-2.2: a pasted name over 100 is refused on leaving, with its reason,
+//     and Esc takes it away
+//   - LST-1.2: editing again after Esc saves on leaving the field
+//   - LST-1.2: a refused rename puts the old name back and says it wasn't saved
+//   - asks again when Try again is pressed after a failed load
+//   - LST-1.3: Delete in the list's menu, confirmed, sends the request and
+//     lands on the lists page
+//   - LST-1.3: a deleted list is not shown again from the cache
+//   - LIM-3.1: the box of a refused add and its name do not follow to the next
+//     list
+//   - APP-3.3: closing the dialog with Escape or Cancel returns the focus to
+//     the list's menu button
+//   - LST-1.3: deleting a list evicts only its own cache entry
+//   - LST-1.3: leaving a list that was not deleted keeps its cache entry
+//   - APP-3.3: after a cancelled delete, closing the menu returns the focus to
+//     its button
+//   - a rename that is not saved:
+//     - NET-1.3: a rename started offline is sent at once and nothing is sent
+//       later
+//     - NET-1.5: a failed rename marks the lists stale and no other query
+//     - NET-1.4: a rename with no answer shows the new name at once and puts
+//       the old one back at the limit
+//     - NET-1.4: a rename that fails while the person types again leaves what
+//       they type
+//     - NET-1.4: a rename and its refetch with no answer: the toast comes at
+//       the limit, not after the refetch
+//     - NET-1.4: a rename and its refetch that both fail at once keep the
+//       screen and the old name
+//     - NET-1.4: a list read with no answer shows its error card
+//     - NET-1.5: a rename whose answer was lost shows the saved name
+//     - NET-1.7: after a failed rename the old name is back and nothing is sent
+//       again
+//   - a rename in flight:
+//     - NET-1.8: while a rename is saved, the screen cannot be left
+//     - NET-1.8: the back link does not navigate while a rename is saved,
+//       without the shell's blocker
+//     - NET-1.8: Enter twice, or Enter and then leaving the field, while a
+//       rename is saved sends one request
+//   - the sort setting:
+//     - ORD-5.1: Sort by category is the menu's first item, a check item,
+//       checked by default
+//     - ORD-5.2, ORD-5.4: switching it re-orders the list at once, closes the
+//       menu and sends the setting
+//     - ORD-5.3: a checked item goes to the haul with sorting off
+//   - ITM-6.3: tapping an item opens its edit sheet
+//   - ITM-6.3: Esc closes the edit sheet and leaves the list as it was
+//   - ITM-7.3: removing an item from its edit sheet offers Undo, a second
+//     removal replaces the toast, and the same item removed again offers it
+//     again
+//   - while the phone's keyboard is open for the add bar:
+//     - ITM-2.6: the screen is dimmed and the haul folds only with both the add
+//       bar focused and the keyboard open
+//   - the toast region's place:
+//     - APP-3.4: follows the bottom block's size, and is cleared on leaving
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,

@@ -1,3 +1,9 @@
+// Purpose: the page at /design, which shows the design tokens and the house
+// elements, so that the styles can be checked by eye.
+// Logic: none; it lists the colors, the type sizes, the buttons, the icons and
+// the shapes.
+// Exports: `DesignPage`, for the routes.
+
 // Stryker disable all: the colour-role page: class names and labels; design-page.test.tsx checks every entry shows
 import {
   Check,
