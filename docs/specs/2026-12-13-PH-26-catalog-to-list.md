@@ -420,6 +420,9 @@ From the build:
 
 9. ✅ ⚪ Task 1: two file summaries had lines over 80 characters and one described the default step wrongly; rewritten right after the review.
 10. ⬜ ⚪ Task 2: **Problem:** a workspace that the old version creates during the minute both versions run gets a step of 1 for every unit, also kg, g and ml, where [UNT-1](../requirements/UNT-units.md#unt-1) gives 0.5 and 100. The backfill has already run by then, so − and + stay too coarse or too fine there for good. Left as it is: 2.1 keeps the default for the old version on purpose, and no data is lost.
+11. ✅ ⚪ Task 2: **Problem:** the migration locked `products` before `units`, while `insertCatalog` writes them the other way round, so a workspace created at that moment could deadlock with it. Fixed: `0007` alters `units` first.
+12. ⬜ ⚪ Task 2: **Problem:** no test covers the limits of `units_step_check` and `products_price_check`, so a wrong bound would pass. **To do:** in `db/schema.test.ts`, steps of 0 and 9,999,001 and prices of -1 and 10,000,000 each fail with 23514.
+13. ⬜ ⚪ Task 2: **Problem:** "Hand-edited migrations" in `drizzle.md` does not name the backfill of `0007`, so regenerating the migration would drop it without a word. **To do:** name it and the test that fails then, `migration-data.test.ts`.
 
 ### 4.4 Questions waiting for the owner
 
@@ -427,7 +430,7 @@ None.
 
 ### 4.5 The state
 
-Part 1 is approved and `main` is merged in (the file summaries of #524). Task 1 is done and reviewed. Task 2 is being built. If the 5-hour limit cuts it off, the build resumes by itself on 2026-12-14 at 03:52 local time (02:52 UTC). The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
+Part 1 is approved and `main` is merged in (the file summaries of #524). Task 1 is done and reviewed. Task 2 is built and its review approved it; findings 12 and 13 are left to fix before task 3. Stopped at 98% of the 5-hour window; the build resumes by itself on 2026-12-14 at 03:52 local time (02:52 UTC). The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
 
 ### 4.6 Summary
 
