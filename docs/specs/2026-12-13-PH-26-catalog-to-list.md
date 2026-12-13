@@ -394,6 +394,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 4. Task 1 fills the neutral values (a step of 1000, no price) where the API reads the catalog and the seed, and task 2 replaces them: the shared types require both fields, and every commit has to pass the typecheck.
 5. Task 1: expected: nothing on the step schema beyond "number". Did: `step` must be an integer of at least 1, and `price` an integer within `itemLimits.price`, in `catalogUnitSchema` and `catalogProductSchema`. Why: a step of 0 or a fraction of a thousandth would break `increased`, and a price must obey the same limits as an item's.
 6. Task 1: expected: the batch limit named in 2.2 only as "1 to 500". Did: the upper bound is `itemLimits.perList`. Why: it is the one place the number 500 lives.
+7. Decided by the owner on 2026-12-14, outside this spec's scope: the build stops for the 5-hour window at about 95%, not at 85 to 90%. `CLAUDE.md`, `docs/specs/CLAUDE.md` and `working-with-claude.md` say so now. **To do** in `/finish-phase`: the phase's ADR refines [ADR 0087](../decisions/0087-autonomous-phases.md), decision 10, with it.
 
 ### 4.2 Deviations
 
@@ -422,7 +423,7 @@ None.
 
 ### 4.5 The state
 
-Part 1 is approved and `main` is merged in (the file summaries of #524). Task 1 is done and reviewed. Next: task 2, not started. Stopped at 87% of the 5-hour window; the build resumes by itself on 2026-12-14 at 03:52 local time (02:52 UTC). The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
+Part 1 is approved and `main` is merged in (the file summaries of #524). Task 1 is done and reviewed. Task 2 is being built. If the 5-hour limit cuts it off, the build resumes by itself on 2026-12-14 at 03:52 local time (02:52 UTC). The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
 
 ### 4.6 Summary
 

@@ -89,7 +89,7 @@ A phase has three moves ([ADR 0087](../decisions/0087-autonomous-phases.md)), an
 
 The build starts in the same session as the approval when its context is small, or in a new one with `/session-handoff resume <branch>`. During a build Claude does not stop for the context: a subagent-driven build keeps the coordinator's context small, auto-compact at 200k is the net, and the spec's part 4 holds the state.
 
-**The 5-hour window:** at about 85 to 90% of it, Claude finishes the task, writes the state into part 4, sets a one-shot task (`CronCreate`) for the reset time plus 10 minutes, and sends a phone notification with that time. The task lives only in the session: a closed terminal, an sbx restart or a sleeping machine drops it, and then the owner resumes with `/session-handoff resume <branch>` ([Limits](../specs/CLAUDE.md#limits)).
+**The 5-hour window:** at about 95% of it, Claude finishes the task, writes the state into part 4, sets a one-shot task (`CronCreate`) for the reset time plus 10 minutes, and sends a phone notification with that time. The task lives only in the session: a closed terminal, an sbx restart or a sleeping machine drops it, and then the owner resumes with `/session-handoff resume <branch>` ([Limits](../specs/CLAUDE.md#limits)).
 
 ### The brainstorm's decisions file
 

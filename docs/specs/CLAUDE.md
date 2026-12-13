@@ -104,7 +104,7 @@ The engine's four stops stay: an irreversible or destructive operation, a securi
 
 ## Limits
 
-- **The 5-hour window:** at about 85 to 90% (the last row of `~/.claude/usage-log.csv`), finish the task, commit and push, write the state into part 4, set a one-shot task (`CronCreate`) for the reset time (the log's `five_hour_resets_at`) plus 10 minutes whose prompt resumes from the spec, and send a phone notification with that time. If the session does not survive, the owner resumes with `/session-handoff resume <branch>`.
+- **The 5-hour window:** at about 95% (the last row of `~/.claude/usage-log.csv`), finish the task, commit and push, write the state into part 4, set a one-shot task (`CronCreate`) for the reset time (the log's `five_hour_resets_at`) plus 10 minutes whose prompt resumes from the spec, and send a phone notification with that time. If the session does not survive, the owner resumes with `/session-handoff resume <branch>`.
 - **The weekly limit:** part 1 and the summary carry a note, "🟢 on track" or "at this pace it runs out on <day>", from the log's `seven_day_pct`.
 
 ## Repo-wide rules
