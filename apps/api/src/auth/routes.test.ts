@@ -272,6 +272,14 @@ describe("/api/auth", () => {
       expect((await guest(nextIp())).statusCode).toBe(200);
     });
 
+    it("refuses the 11th guest behind a forged address", async () => {
+      start();
+      const ip = nextIp();
+      await tenGuests(() => `${nextIp()}, ${ip}`);
+
+      expect((await guest(`${nextIp()}, ${ip}`)).statusCode).toBe(429);
+    });
+
     it("LIM-4.10: two instances count together", async () => {
       // The same Redis prefix is what makes them one service.
       const config = testConfig();
