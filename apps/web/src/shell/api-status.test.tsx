@@ -74,6 +74,9 @@ describe("APP-1.4: ApiStatus", () => {
     expect(await screen.findByText("API: reachable")).toBeInTheDocument();
     expect(dot("Database: up")).toHaveClass("bg-primary");
     expect(screen.queryByText("Database: down")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(`Schema version: ${healthyBody.database.schemaVersion}`),
+    ).toBeInTheDocument();
   });
 
   const commit = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
