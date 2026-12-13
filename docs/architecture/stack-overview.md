@@ -39,6 +39,7 @@ A learning-oriented tour of the technologies behind Szop: what each piece is, wh
 - [24. Claude Code in a Docker Sandbox](#24-claude-code-in-a-docker-sandbox)
 - [25. Sending email](#25-sending-email)
 - [26. Checking passwords against leaks](#26-checking-passwords-against-leaks)
+- [27. Redis: when yes, when no](#27-redis-when-yes-when-no)
 
 ## 1. The big picture
 
@@ -516,3 +517,50 @@ Szop sends **transactional email**: messages one user's action triggers and only
 ## 26. Checking passwords against leaks
 
 At sign-up the API refuses a password that appears in known data leaks ([ACC-2](../requirements/ACC-accounts-and-guest-mode.md#acc-2)). It asks **Have I Been Pwned's** range API, which holds billions of leaked passwords, without telling it the password: the API hashes the password with SHA-1 and sends only the first 5 characters of the hash. The service answers with every hash suffix it holds that starts with those 5 characters, each with a count, and the API looks for its own suffix in that list. This is **k-anonymity**: the service sees a prefix shared by many passwords, so it cannot tell which one was meant. The request carries `Add-Padding: true`, so the list always has about the same size, and padding lines have a count of 0 and are no match. When the service is down or slower than 3 seconds, the password is accepted and one warning is logged, so a stranger's outage never stops anyone registering.
+
+## 27. Redis: when yes, when no
+
+**What it is.** Redis is a server that keeps its data in memory and answers simple commands on named keys: read a value, add one to a counter, add to a sorted set, let a key expire. It runs one command at a time, so two clients that count the same thing never overwrite each other. It holds no relations, has no SQL, and loses what it does not save to disk. Szop uses it for one thing, the counters of the rate limits ([LIM-4](../requirements/LIM-limits.md#lim-4)); the event bus between tasks (see [Running several instances](#21-running-several-instances)) comes later.
+
+**Where it plugs in.** Each API process holds one connection, opened by `createRedis` (`apps/api/src/redis/redis.ts`) with the `node-redis` library. Only the limiter (`apps/api/src/limits/limiter.ts`) and the health check use it. Every key starts with `REDIS_KEY_PREFIX`, so the app, the tests and the scale check can share one server without counting together.
+
+**Why the limiter uses scripts.** "Read the counter, compare, add one" is three steps, and two tasks can both read 9 before either writes 10. Redis runs a **Lua script** as one command, so nothing happens between its steps. Szop has three:
+
+- **Consume** refuses when the counter is at the limit and says how long until the window ends; otherwise it adds one, and the first request starts the window by giving the key its expiry. A refused try is not counted. This is a **fixed window**: around its edge up to twice the limit can pass in a short time, which is fine here.
+- **Refund** takes one back, such as when a login succeeds, and only when the key still exists. Without that check a late refund would create a key with no expiry.
+- **Take an email** counts the emails of the last 24 hours in a sorted set ordered by time. This is a **sliding window**: exact at every moment, at the cost of one entry per email instead of one number.
+
+**When it is down.** Each call gets 500 ms, then counts as failed. What happens next is a choice made for each limit ([LIM-4.11](../requirements/LIM-limits.md#lim-4)):
+
+- The general request limit **fails open**: the request goes through, because lists must keep working.
+- Login, registration, guest creation and resend **fail closed**, with 503 [Service Unavailable], because without the counter they are open to guessing and abuse.
+
+The app starts without Redis and reconnects by itself, and `/api/health` answers 503 [Service Unavailable] meanwhile. The load balancer asks `/api/live`, so no task is replaced.
+
+**The main settings:**
+
+| Setting | What it decides | In Szop |
+|---|---|---|
+| Persistence (snapshots, the append-only file) | whether data survives a restart | off everywhere: a lost counter only gives a fresh count |
+| Eviction (`maxmemory-policy`) | what goes when memory is full | the server's default. Every counter expires by itself, so memory stays small |
+| TLS | whether the traffic is encrypted | required on AWS and in the `prodlike` profile, off in plain local use |
+| AUTH (a password) | who may send commands | a token on AWS, next to a security group that lets only the tasks in |
+
+**The alternatives, and when each is enough:**
+
+| Option | Enough when | Why not for Szop's limits |
+|---|---|---|
+| The process's memory | one process runs, and a restart may forget | each task counts alone, so two tasks allow twice the limit |
+| PostgreSQL | counters are few, or must be in the same transaction as the data | every request would write a row, and the database is what the limits protect. The quotas do use it: they count real rows, inside the insert's transaction |
+| Redis | several processes share data that changes on almost every request and may be lost | it costs one more server to run, secure and plan for when it fails |
+
+In short: **no** to Redis for one process, for data that must not be lost, or as a cache in front of a database that is fast enough. **Yes** for short-lived data that several processes share and change often.
+
+**Measured** (PH-39, guest sign-ins from one address through nginx to two instances):
+
+| | Limit | Sent | Allowed | Allowed of 40 more after one instance restarted |
+|---|---|---|---|---|
+| Before: a counter in each process | 30 | 70 | 60 | 20 |
+| After: one counter in Redis | 10 | 15 | 10 | 0 |
+
+`pnpm check:scale` keeps the "after" result as a permanent check.

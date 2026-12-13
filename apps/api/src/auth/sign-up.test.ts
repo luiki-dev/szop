@@ -1,14 +1,15 @@
-import { createHash, randomInt, randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../app.ts";
 import type { Email, EmailSender } from "../email/sender.ts";
-import { sameOrigin, signIn } from "../test/auth.ts";
+import { nextIp, sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { captureLog } from "../test/log.ts";
+import { testRedis } from "../test/redis.ts";
 
 describe("sign-up", () => {
   const database = useTestDatabase();
@@ -23,11 +24,14 @@ describe("sign-up", () => {
   const notFound = () => Promise.resolve(new Response(""));
 
   function start(breachFetch: typeof fetch = notFound) {
-    sent = [];
+    // Its own array: a send still waiting for the cap when its test ends
+    // must not land in the next test's.
+    const mine: Email[] = [];
+    sent = mine;
     log = captureLog();
     const email: EmailSender = {
       send(message) {
-        sent.push(message);
+        mine.push(message);
         return Promise.resolve();
       },
     };
@@ -38,6 +42,7 @@ describe("sign-up", () => {
       email,
       breachFetch,
       logStream: log.stream,
+      redis: testRedis(),
     });
   }
 
@@ -58,8 +63,7 @@ describe("sign-up", () => {
       url: "/api/auth/sign-up/email",
       headers: {
         ...sameOrigin,
-        "x-forwarded-for":
-          options.ip ?? `203.0.113.${String(randomInt(1, 255))}`,
+        "x-forwarded-for": options.ip ?? nextIp(),
         ...(options.cookie ? { cookie: options.cookie } : {}),
       },
       payload,
@@ -101,7 +105,10 @@ describe("sign-up", () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.headers["set-cookie"]).toBeUndefined();
-    expect(sent).toHaveLength(1);
+    // The send waits for the email cap in Redis.
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
     expect(sent[0]?.to).toBe(payload.email);
     expect(sent[0]?.text).toContain("http://localhost/verify?token=");
     const [user] = await users(payload.email);
@@ -220,6 +227,10 @@ describe("sign-up", () => {
     await database.db.execute(
       sql`UPDATE users SET email_verified = true WHERE email = ${payload.email}`,
     );
+    // Both earlier emails must be in `sent` before it is cleared.
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
     sent.length = 0;
     const verified = await signUp(payload, { cookie });
 
@@ -234,7 +245,9 @@ describe("sign-up", () => {
         (JSON.parse(response.body) as { user: { id: string } }).user.id,
       ).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
     }
-    expect(sent).toHaveLength(1);
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
     expect(sent[0]?.subject).toBe("You already have a Szop account");
   });
 

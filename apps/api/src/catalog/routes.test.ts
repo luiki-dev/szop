@@ -9,6 +9,7 @@ import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { twoWorkspaces } from "../test/workspaces.ts";
+import { testRedis } from "../test/redis.ts";
 
 describe("GET /api/catalog", () => {
   const database = useTestDatabase();
@@ -19,7 +20,12 @@ describe("GET /api/catalog", () => {
   });
 
   function start(catalog = testCatalog): FastifyInstance {
-    app = buildApp({ config: testConfig(), db: database.db, catalog });
+    app = buildApp({
+      config: testConfig(),
+      db: database.db,
+      catalog,
+      redis: testRedis(),
+    });
     return app;
   }
 
@@ -157,11 +163,13 @@ describe("GET /api/catalog", () => {
       config: testConfig(),
       db: database.db,
       catalog: testCatalog,
+      redis: testRedis(),
     });
     const appB = buildApp({
       config: testConfig(),
       db: database.db,
       catalog: seedB,
+      redis: testRedis(),
     });
     app = appB;
     try {

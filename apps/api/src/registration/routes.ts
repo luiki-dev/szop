@@ -2,23 +2,18 @@ import { registrationSchema } from "@szop/shared";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import type { Auth } from "../auth/auth.ts";
-import { sendError } from "../errors.ts";
-
-// Better Auth's own rule for /send-verification-email: 3 in 60 seconds.
-const limit = 3;
-const windowMs = 60_000;
+import type { RateLimiter } from "../limits/limiter.ts";
+import { refuseTooMany, refuseUnavailable } from "../limits/refuse.ts";
+import { emailSubject, ipSubject } from "../limits/subjects.ts";
 
 // POST /api/registration/resend: sends the verification link again. Called
-// from the app, auth.api skips Better Auth's rate limiter, so the route keeps
-// its own, per IP (the one the API resolves from TRUSTED_PROXIES).
+// from the app, auth.api skips Better Auth's own routes, so the limits are
+// counted here (PH-39 spec, 2.4).
 export function registrationRoutes(
   app: FastifyInstance,
-  { auth }: { auth: Auth },
+  options: { auth: Auth; limiter: RateLimiter; secret: string },
 ): void {
-  // shortcut: per task and lost on restart, until PH-20's quotas; each request
-  // sweeps the IPs whose window is empty, so the map holds the last minute's IPs
-  // only, at a cost of one pass over them
-  const requests = new Map<string, number[]>();
+  const { auth, limiter, secret } = options;
 
   app.withTypeProvider<ZodTypeProvider>().post(
     "/registration/resend",
@@ -26,23 +21,24 @@ export function registrationRoutes(
       schema: { body: registrationSchema.pick({ email: true }) },
     },
     async (request, reply) => {
-      const now = Date.now();
-      for (const [ip, times] of requests) {
-        if (now - (times.at(-1) ?? 0) >= windowMs) requests.delete(ip);
+      // A rejected consume may still have counted: no refund, no retry.
+      let perIp: number;
+      let perEmail = 0;
+      try {
+        perIp = await limiter.consume("resendsPerIp", ipSubject(request.ip));
+        if (perIp === 0) {
+          perEmail = await limiter.consume(
+            "resendsPerEmail",
+            emailSubject(secret, request.body.email),
+          );
+        }
+      } catch (error) {
+        request.log.warn({ err: error }, "Limit unavailable");
+        return refuseUnavailable(reply);
       }
-      const recent = (requests.get(request.ip) ?? []).filter(
-        (at) => now - at < windowMs,
-      );
-      if (recent.length >= limit) {
-        requests.set(request.ip, recent);
-        return sendError(
-          reply,
-          429,
-          "too_many_requests",
-          "Too many requests. Try again in a minute.",
-        );
-      }
-      requests.set(request.ip, [...recent, now]);
+      if (perIp > 0) return refuseTooMany(reply, perIp);
+      // Over the address's limit: the usual answer, nothing sent.
+      if (perEmail > 0) return reply.code(204).send();
       // No headers: Better Auth takes its no-session path, sends only to an
       // unverified account and answers alike for any address.
       await auth.api.sendVerificationEmail({

@@ -8,7 +8,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { ListItem, ListWithItems } from "@szop/shared";
+import { itemLimits, type ListItem, type ListWithItems } from "@szop/shared";
 import { getList } from "../api/client.ts";
 import { bananas, listId, listWith, milk } from "../test/items.ts";
 import { server } from "../test/server.ts";
@@ -704,3 +704,163 @@ function useObservedList() {
     staleTime: Infinity,
   });
 }
+
+describe("the item hooks, quota and rate refusals", () => {
+  const quota =
+    "You've reached the limit of 500 items on this list. Delete some to make room.";
+  const answer = (status: number, code: string, message: string) =>
+    HttpResponse.json({ error: { code, message } }, { status });
+
+  it("LIM-3.1: a 409 on an add removes only its row and hands the name and text to onRefused", async () => {
+    const shown = vi.spyOn(toasts.toastManager, "add");
+    server.use(
+      withSession,
+      http.post(`${listPath}/items`, () =>
+        answer(409, "quota_exceeded", quota),
+      ),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { wrapper, items } = setup(listWith(milk));
+    const onRefused = vi.fn(() => true);
+    const { result } = renderHook(
+      () => useAddItem(listId, bananas.id, onRefused),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.mutate("Bananas");
+    });
+
+    await waitFor(() => {
+      expect(onRefused).toHaveBeenCalledWith("Bananas", quota);
+    });
+    expect(items()).toEqual([milk]);
+    expect(shown).not.toHaveBeenCalled();
+    shown.mockRestore();
+  });
+
+  it.each([
+    [itemLimits.perList - 1, 1],
+    [itemLimits.perList, 0],
+  ])(
+    "LIM-3.1: with %i items on the list, an add shows %i row before the answer",
+    async (count, shown) => {
+      let sent = false;
+      server.use(
+        withSession,
+        http.post(`${listPath}/items`, () => {
+          sent = true;
+          return delay("infinite");
+        }),
+      );
+      const full = Array.from({ length: count }, () => milk);
+      const { wrapper, items } = setup(listWith(...full));
+      const { result } = renderHook(() => useAddItem(listId, bananas.id), {
+        wrapper,
+      });
+
+      act(() => {
+        result.current.mutate("Bananas");
+      });
+
+      await waitFor(() => {
+        expect(sent).toBe(true);
+      });
+      expect(items()).toHaveLength(count + shown);
+    },
+  );
+
+  it("LIM-3.1: when onRefused says it was not shown, the toast speaks", async () => {
+    const shown = vi.spyOn(toasts.toastManager, "add");
+    server.use(
+      withSession,
+      http.post(`${listPath}/items`, () =>
+        answer(409, "quota_exceeded", quota),
+      ),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { wrapper } = setup(listWith(milk));
+    const { result } = renderHook(
+      () => useAddItem(listId, bananas.id, () => false),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.mutate("Bananas");
+    });
+
+    await waitFor(() => {
+      expect(shown).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: `Bananas wasn't saved. ${quota}`,
+        }),
+      );
+    });
+    shown.mockRestore();
+  });
+
+  it("LIM-3.1: a 429 on an add is a toast with the reason, never the box", async () => {
+    const shown = vi.spyOn(toasts.toastManager, "add");
+    server.use(
+      withSession,
+      http.post(`${listPath}/items`, () =>
+        answer(
+          429,
+          "too_many_requests",
+          "Too many changes at once. Try again in a minute.",
+        ),
+      ),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { wrapper } = setup(listWith(milk));
+    const onRefused = vi.fn(() => true);
+    const { result } = renderHook(
+      () => useAddItem(listId, bananas.id, onRefused),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.mutate("Bananas");
+    });
+
+    await waitFor(() => {
+      expect(shown).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description:
+            "Bananas wasn't saved. Too many changes at once. Try again in a minute.",
+        }),
+      );
+    });
+    expect(onRefused).not.toHaveBeenCalled();
+    shown.mockRestore();
+  });
+
+  it("LIM-3.1: a refused undo says the quota's text in a toast", async () => {
+    const shown = vi.spyOn(toasts.toastManager, "add");
+    server.use(
+      withSession,
+      http.post(`${listPath}/items`, () =>
+        answer(409, "quota_exceeded", quota),
+      ),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { wrapper, items } = setup(listWith(bananas));
+    const { result } = renderHook(() => useRestoreItem(listId, milk.id), {
+      wrapper,
+    });
+
+    act(() => {
+      result.current.mutate(milk);
+    });
+
+    await waitFor(() => {
+      expect(shown).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: `${milk.name} wasn't saved. ${quota}`,
+        }),
+      );
+    });
+    expect(items()).toEqual([bananas]);
+    shown.mockRestore();
+  });
+});

@@ -5,6 +5,7 @@ import { buildApp } from "../app.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
+import { testRedis } from "../test/redis.ts";
 
 // Every request here is same-origin, so it passes the cross-site check and
 // only the body rule is under test (ADR 0025, decision 3).
@@ -24,6 +25,7 @@ describe("NFR-4.2: JSON-only bodies", () => {
       catalog: testCatalog,
       config: testConfig(),
       db: database.db,
+      redis: testRedis(),
     });
     app.route({
       method: ["POST", "DELETE"],

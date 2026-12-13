@@ -36,23 +36,20 @@ function Status({ query }: { query: ReturnType<typeof useHealth> }) {
   if (query.isError) {
     return <Line up={false}>Can't reach the API</Line>;
   }
-  if (query.data.status === "ok") {
-    return (
-      <>
-        <Line up>API: ok</Line>
-        <Line up>Database: up</Line>
-        <Version version={query.data.version} commit={query.data.commit} />
-        <p className="text-xs text-muted-foreground tabular-nums">
-          Schema version: {query.data.database.schemaVersion}
-        </p>
-      </>
-    );
-  }
+  const { status, database, version, commit } = query.data;
   return (
     <>
-      <Line up>API: reachable</Line>
-      <Line up={false}>Database: down</Line>
-      <Version version={query.data.version} commit={query.data.commit} />
+      {/* Reachable: it answers, but the database or Redis is down. */}
+      <Line up>{status === "ok" ? "API: ok" : "API: reachable"}</Line>
+      <Line
+        up={database.status === "up"}
+      >{`Database: ${database.status}`}</Line>
+      <Version version={version} commit={commit} />
+      {database.status === "up" && (
+        <p className="text-xs text-muted-foreground tabular-nums">
+          Schema version: {database.schemaVersion}
+        </p>
+      )}
     </>
   );
 }

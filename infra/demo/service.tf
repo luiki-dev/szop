@@ -4,8 +4,8 @@
 
 # Reached from the load balancer only, on the app's port. Out: HTTPS to
 # anywhere, for ECR, CloudWatch Logs, Systems Manager, Secrets Manager and ECS
-# Exec (the public subnets have no VPC endpoints), and PostgreSQL to the
-# database.
+# Exec (the public subnets have no VPC endpoints), PostgreSQL to the database
+# and Redis to the cache.
 resource "aws_security_group" "task" {
   name        = "szop-demo-task"
   description = "App tasks of the Szop demo"
@@ -46,6 +46,17 @@ resource "aws_vpc_security_group_egress_rule" "task_to_db" {
   referenced_security_group_id = aws_security_group.db.id
 
   tags = { Name = "szop-demo-task-to-db" }
+}
+
+resource "aws_vpc_security_group_egress_rule" "task_to_redis" {
+  security_group_id            = aws_security_group.task.id
+  description                  = "Redis to the cache"
+  ip_protocol                  = "tcp"
+  from_port                    = 6379
+  to_port                      = 6379
+  referenced_security_group_id = aws_security_group.redis.id
+
+  tags = { Name = "szop-demo-task-to-redis" }
 }
 
 resource "aws_ecs_cluster" "main" {
@@ -111,6 +122,10 @@ resource "aws_ecs_task_definition" "app" {
         { name = "APP_ORIGIN", value = "https://${local.app_hostname}" },
         { name = "EMAIL_TRANSPORT", value = "ses" },
         { name = "EMAIL_FROM", value = local.email_from },
+        { name = "REDIS_HOST", value = aws_elasticache_replication_group.main.primary_endpoint_address },
+        { name = "REDIS_PORT", value = tostring(aws_elasticache_replication_group.main.port) },
+        { name = "REDIS_TLS", value = "verify-full" },
+        { name = "REDIS_KEY_PREFIX", value = "szop:" },
       ])
 
       # ECS fetches the value when the task starts; the task definition holds
@@ -118,6 +133,7 @@ resource "aws_ecs_task_definition" "app" {
       secrets = [
         { name = "DATABASE_PASSWORD", valueFrom = local.db_app_password_arn },
         { name = "BETTER_AUTH_SECRET", valueFrom = local.better_auth_secret_arn },
+        { name = "REDIS_PASSWORD", valueFrom = local.redis_auth_token_arn },
       ]
 
       logConfiguration = {

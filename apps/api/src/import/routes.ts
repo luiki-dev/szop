@@ -13,6 +13,8 @@ import type { Auth } from "../auth/auth.ts";
 import { sessionHook, type SessionUser } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
 import { sendError } from "../errors.ts";
+import type { Limits } from "../limits/limits.ts";
+import { checkListQuota, QuotaExceeded } from "../limits/quotas.ts";
 import { findOwnWorkspace, ownWorkspace } from "../access/workspace.ts";
 import {
   countGuestLists,
@@ -27,6 +29,7 @@ export interface ImportRoutesOptions {
   db: Database;
   auth: Auth;
   catalog: Catalog;
+  limits: Limits;
 }
 
 // 401 without a session, 404 for a guest's session: only an account imports.
@@ -50,7 +53,7 @@ export function guard(
 // the session's own guest_user_id, never from the request.
 export function importRoutes(
   app: FastifyInstance,
-  { db, auth, catalog }: ImportRoutesOptions,
+  { db, auth, catalog, limits }: ImportRoutesOptions,
 ): void {
   app.addHook("preHandler", sessionHook(auth, db));
   const typed = app.withTypeProvider<ZodTypeProvider>();
@@ -92,8 +95,22 @@ export function importRoutes(
         const from = await findOwnWorkspace(tx, { id: guestId });
         const rows = from && (await readGuestLists(tx, from, listIds));
         if (!from || !rows) return "unknown_list" as const;
+        // Reads only `rows`, so a refusal inserts nothing. Either check throws,
+        // which rolls the whole import back.
+        for (const list of rows.lists) {
+          const items = rows.items.filter((i) => i.listId === list.id).length;
+          if (items > limits.itemsPerList) {
+            throw new QuotaExceeded(
+              `Nothing was imported. “${list.name}” has more than ${String(limits.itemsPerList)} items, the limit for a list. Untick it here.`,
+            );
+          }
+        }
         const to = await ownWorkspace(tx, user, catalog);
         const imported = await insertCopies(tx, from, to, rows);
+        await checkListQuota(tx, to.workspaceId, limits.lists, (total) => {
+          const own = total - imported;
+          return `Nothing was imported. Your account has ${String(own)} ${own === 1 ? "list" : "lists"} and the limit is ${String(limits.lists)}. Untick some lists here, or delete some from your account first.`;
+        });
         await deleteUser(tx, guestId);
         return imported;
       });

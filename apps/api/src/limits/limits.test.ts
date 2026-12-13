@@ -1,0 +1,20 @@
+import { expect, it } from "vitest";
+import { defaultLimits } from "./limits.ts";
+
+// The values of the PH-39 spec, 2.1. How LIMITS changes them is in
+// config.test.ts.
+it("has the spec's defaults", () => {
+  expect(defaultLimits).toEqual({
+    guestsPerIp: { max: 10, seconds: 3600 },
+    registrationsPerIp: { max: 5, seconds: 3600 },
+    registrationsPerEmail: { max: 3, seconds: 3600 },
+    resendsPerIp: { max: 5, seconds: 3600 },
+    resendsPerEmail: { max: 3, seconds: 3600 },
+    loginsPerIp: { max: 10, seconds: 900 },
+    loginFailuresPerEmail: { max: 10, seconds: 900 },
+    requests: { max: 300, seconds: 60 },
+    emails: { max: 150, seconds: 86400 },
+    lists: 200,
+    itemsPerList: 500,
+  });
+});

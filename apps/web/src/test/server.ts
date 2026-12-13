@@ -9,6 +9,7 @@ export const healthyBody = {
   version: "0.2.0",
   instance: "00000000",
   database: { status: "up", schemaVersion: "0000_init" },
+  redis: { status: "up" },
 } satisfies Health;
 
 // The handlers every test starts with; a test overrides one with server.use().

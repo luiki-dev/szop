@@ -513,8 +513,10 @@ jobs:
 
             # demo refuses a plan without a commit (spec of PH-12b, decision 7),
             # and the PR's head commit shows what demo-up on that branch would do.
+            # plan_only skips reading the Redis token, which szop-ci-plan may not
+            # read (PH-39 spec, 2.7, point 2).
             if [ "$m" = demo ]; then
-              var_args=(-var "deployed_commit=$HEAD_SHA")
+              var_args=(-var "deployed_commit=$HEAD_SHA" -var plan_only=true)
             fi
 
             echo "::group::terraform init infra/$m"

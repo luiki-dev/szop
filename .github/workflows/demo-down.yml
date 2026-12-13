@@ -143,6 +143,11 @@ jobs:
         run: terraform -chdir=infra/demo init -input=false -lockfile=readonly -lock-timeout=15m
 
       - id: destroy
+        env:
+          # Skips reading the Redis token, so a missing parameter cannot block the
+          # teardown. TF_VAR_, not -var: an older recorded commit has no such
+          # variable, and Terraform ignores an undeclared TF_VAR_ but not a -var.
+          TF_VAR_plan_only: "true"
         run: terraform -chdir=infra/demo destroy -auto-approve -input=false -lock-timeout=15m -no-color | tee "$RUNNER_TEMP/destroy.log"
 
       # Terraform only destroys what its state knows. Anything still tagged
@@ -180,6 +185,19 @@ jobs:
                   state=$(aws ecs describe-tasks --cluster "$cluster" --tasks "$arn" \
                     --query 'tasks[0].lastStatus || failures[0].reason' --output text 2>&1) || true
                   [[ "$state" == STOPPED || "$state" == MISSING || "$state" == *ClusterNotFoundException* ]] && continue
+                  ;;
+                arn:aws:elasticache:*)
+                  kind=${arn%:*}
+                  case "${kind##*:}" in
+                    replicationgroup) describe=(describe-replication-groups --replication-group-id) ;;
+                    cluster) describe=(describe-cache-clusters --cache-cluster-id) ;;
+                    subnetgroup) describe=(describe-cache-subnet-groups --cache-subnet-group-name) ;;
+                    *) describe=() ;;
+                  esac
+                  if (( ${#describe[@]} )); then
+                    state=$(aws elasticache "${describe[@]}" "${arn##*:}" --query 'length(*[])' --output text 2>&1) || true
+                    [[ "$state" == *NotFound* ]] && continue
+                  fi
                   ;;
                 arn:aws:ec2:*)
                   case "${arn##*:}" in

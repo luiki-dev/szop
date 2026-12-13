@@ -1,7 +1,8 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
+import { vi } from "vitest";
 import type { Email, EmailSender } from "../email/sender.ts";
-import { sameOrigin } from "./auth.ts";
+import { nextIp, sameOrigin } from "./auth.ts";
 
 // An email sender that records what it is asked to send.
 export function fakeEmail(): { sender: EmailSender; sent: Email[] } {
@@ -30,7 +31,7 @@ export async function registerAndGetLink(
     url: "/api/auth/sign-up/email",
     headers: {
       ...sameOrigin,
-      "x-forwarded-for": options.ip ?? `203.0.113.${String(randomInt(1, 255))}`,
+      "x-forwarded-for": options.ip ?? nextIp(),
       ...(options.cookie ? { cookie: options.cookie } : {}),
     },
     payload: body,
@@ -38,8 +39,10 @@ export async function registerAndGetLink(
   if (response.statusCode !== 200) {
     throw new Error(`Sign-up failed: ${String(response.statusCode)}`);
   }
-  // The sender is called in the background; let it run.
-  await new Promise((resolve) => setImmediate(resolve));
+  // The sender runs in the background, after the email cap's Redis call.
+  await vi.waitFor(() => {
+    if (fake.sent.length === before) throw new Error("no email yet");
+  });
   const text = fake.sent[before]?.text ?? "";
   const token = /verify\?token=([^\s&]+)/.exec(text)?.[1];
   if (!token) throw new Error("No verification link was sent");
@@ -72,11 +75,6 @@ export async function verifiedAccount(
   return account;
 }
 
-// A counter, not a random number, so two calls in one test never share an IP
-// (Better Auth allows 3 sign-ins in 10 seconds per IP). Its own range, apart
-// from the sign-up helpers' random addresses.
-let signInIp = 0;
-
 // POST /api/auth/sign-in/email, on its own IP unless one is given.
 export function signInRequest(
   app: FastifyInstance,
@@ -88,10 +86,24 @@ export function signInRequest(
     url: "/api/auth/sign-in/email",
     headers: {
       ...sameOrigin,
-      "x-forwarded-for":
-        options.ip ?? `192.0.2.${String((signInIp++ % 254) + 1)}`,
+      "x-forwarded-for": options.ip ?? nextIp(),
       ...(options.cookie ? { cookie: options.cookie } : {}),
     },
     payload: body,
+  });
+}
+
+// Resolves once every background send started before it has been handed to
+// the sender: a throwaway registration whose own email must arrive, behind
+// the others on the same Redis connection. A test that expects "nothing was
+// sent" calls it first, so a late email cannot slip past the assertion.
+export async function settle(
+  app: FastifyInstance,
+  fake: { sent: Email[] },
+): Promise<void> {
+  await registerAndGetLink(app, fake, {
+    name: "Probe",
+    email: `${randomUUID()}@example.com`,
+    password: "correct horse battery",
   });
 }

@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "./config.ts";
+import { defaultLimits } from "./limits/limits.ts";
 
 const valid = {
   HOST: "127.0.0.1",
@@ -21,6 +22,10 @@ const valid = {
   EMAIL_FROM: "Szop <noreply@szop.dzwoniec.com>",
   SMTP_HOST: "localhost",
   SMTP_PORT: "1025",
+  REDIS_HOST: "127.0.0.1",
+  REDIS_PORT: "6379",
+  REDIS_TLS: "none",
+  REDIS_KEY_PREFIX: "szop:",
 };
 
 const names = Object.keys(valid);
@@ -60,6 +65,13 @@ describe("loadConfig", () => {
         smtpHost: "localhost",
         smtpPort: 1025,
       },
+      redis: {
+        host: "127.0.0.1",
+        port: 6379,
+        tls: "none",
+        keyPrefix: "szop:",
+      },
+      limits: defaultLimits,
     });
   });
 
@@ -249,6 +261,98 @@ describe("loadConfig", () => {
     // The newline and indent make this line PORT's own, not DATABASE_PORT's.
     expect(message).toContain("\n  PORT:");
     expect(message).not.toContain(secret);
+  });
+});
+
+describe("redis settings", () => {
+  it("reads the password when there is one", () => {
+    expect(
+      loadConfig({ ...valid, REDIS_PASSWORD: "token" }).redis.password,
+    ).toBe("token");
+  });
+
+  it("accepts REDIS_TLS=verify-full with a password", () => {
+    const { redis } = loadConfig({
+      ...valid,
+      REDIS_TLS: "verify-full",
+      REDIS_PASSWORD: "token",
+    });
+    expect(redis.tls).toBe("verify-full");
+  });
+
+  it("requires REDIS_PASSWORD with verify-full, naming it as missing", () => {
+    expect(errorFor({ ...valid, REDIS_TLS: "verify-full" })).toContain(
+      "REDIS_PASSWORD: missing",
+    );
+  });
+
+  it.each(["REDIS_HOST", "REDIS_KEY_PREFIX", "REDIS_PASSWORD"])(
+    "rejects an empty %s instead of treating it as missing",
+    (name) => {
+      expect(errorFor({ ...valid, [name]: "" })).toMatch(
+        new RegExp(`${name}: (?!missing)`),
+      );
+    },
+  );
+
+  it("range-checks REDIS_PORT", () => {
+    for (const port of ["abc", "0", "70000", ""]) {
+      expect(errorFor({ ...valid, REDIS_PORT: port })).toMatch(
+        /REDIS_PORT: (?!missing)/,
+      );
+    }
+  });
+
+  it.each(["require", "VERIFY-FULL", ""])("rejects REDIS_TLS=%j", (value) => {
+    expect(errorFor({ ...valid, REDIS_TLS: value })).toMatch(
+      /REDIS_TLS: (?!missing)/,
+    );
+  });
+
+  it("never puts the password in an error", () => {
+    const password = "s3cr3t-redis-token";
+    const message = errorFor({
+      ...valid,
+      REDIS_PASSWORD: password,
+      REDIS_TLS: "require",
+      REDIS_PORT: password,
+    });
+    expect(message).toContain("REDIS_TLS:");
+    expect(message).not.toContain(password);
+  });
+});
+
+describe("LIMITS", () => {
+  it("replaces one entry and leaves the rest", () => {
+    const LIMITS = '{"requests":{"max":5,"seconds":10},"lists":2}';
+    expect(loadConfig({ ...valid, LIMITS }).limits).toEqual({
+      ...defaultLimits,
+      requests: { max: 5, seconds: 10 },
+      lists: 2,
+    });
+  });
+
+  it.each([
+    '{"request":{"max":5,"seconds":60}}',
+    '{"requests":{"max":0,"seconds":60}}',
+    '{"requests":{"max":5,"seconds":0}}',
+    '{"requests":{"max":1.5,"seconds":60}}',
+    '{"requests":{"max":5}}',
+    '{"requests":{"max":5,"seconds":60,"burst":1}}',
+    '{"lists":0}',
+    '{"lists":"2"}',
+    '{"requests":',
+    "[]",
+    "null",
+    "",
+  ])("stops the start on %j", (LIMITS) => {
+    expect(errorFor({ ...valid, LIMITS })).toMatch(/LIMITS: (?!missing)/);
+  });
+
+  it("says that a value is not JSON", () => {
+    expect(errorFor({ ...valid, LIMITS: "lists=2" })).toContain(
+      "LIMITS: must be JSON",
+    );
   });
 });
 

@@ -18,3 +18,9 @@ variable "deployed_commit" {
     error_message = "deployed_commit must be the full 40-digit commit hash, in lowercase."
   }
 }
+
+variable "plan_only" {
+  description = "True in CI's plan, whose role may not read parameters, and in a destroy, which needs no token: the Redis token is then not read, and the rest is planned or destroyed as usual. Never true for an apply."
+  type        = bool
+  default     = false
+}

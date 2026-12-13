@@ -1,0 +1,176 @@
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import type { FastifyInstance } from "fastify";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildApp } from "../app.ts";
+import type { Executor } from "../access/workspace.ts";
+import { lists, users } from "../db/schema.ts";
+import { insertItem } from "../items/repository.ts";
+import { insertList } from "../lists/repository.ts";
+import { testCatalog } from "../test/catalog.ts";
+import { testConfig } from "../test/config.ts";
+import { useTestDatabase } from "../test/database.ts";
+import { testRedis } from "../test/redis.ts";
+import { twoWorkspaces, type Guest } from "../test/workspaces.ts";
+import { checkItemQuota, checkListQuota, QuotaExceeded } from "./quotas.ts";
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// A transaction that runs `body`, then stays open until `finish()` is called.
+function holdOpen(
+  db: ReturnType<typeof useTestDatabase>["db"],
+  body: (tx: Executor) => Promise<void>,
+) {
+  let finish!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  let ready!: () => void;
+  const result = new Promise<void>((resolve) => {
+    ready = resolve;
+  });
+  const done = db.transaction(async (tx) => {
+    await body(tx);
+    ready();
+    await gate;
+  });
+  return { done, result, finish };
+}
+
+describe("the quota checks", () => {
+  const database = useTestDatabase();
+  let app: FastifyInstance;
+  let guest: Guest;
+
+  beforeEach(async () => {
+    app = buildApp({
+      config: testConfig(),
+      db: database.db,
+      catalog: testCatalog,
+      redis: testRedis(),
+    });
+    [guest] = await twoWorkspaces(app, database.db, testCatalog);
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const workspaceId = () => guest.context.workspaceId;
+  const newList = (tx: Executor) =>
+    insertList(tx, guest.context, { id: randomUUID(), name: "L" });
+  const newItem = (tx: Executor, listId: string) =>
+    insertItem(tx, guest.context, listId, { id: randomUUID(), name: "I" });
+
+  // B's check waits on A's lock until A commits; without the lock B counts
+  // before A commits, passes, and both commit over the limit.
+  async function secondIsRefused(
+    insertAndCheck: (tx: Executor) => Promise<void>,
+  ) {
+    const a = holdOpen(database.db, insertAndCheck);
+    await a.result;
+    const b = database.db.transaction(insertAndCheck).then(
+      () => "passed",
+      (error: unknown) => error,
+    );
+    await pause(200);
+    a.finish();
+    await a.done;
+    expect(await b).toBeInstanceOf(QuotaExceeded);
+  }
+
+  it("LIM-1.1: two list inserts in open transactions queue, and the second is refused", async () => {
+    await newList(database.db);
+    await secondIsRefused(async (tx) => {
+      await newList(tx);
+      await checkListQuota(tx, workspaceId(), 2);
+    });
+  });
+
+  it("LIM-1.2: two item inserts in open transactions queue, and the second is refused", async () => {
+    const { id: listId } = (await newList(database.db)).list;
+    await newItem(database.db, listId);
+    await secondIsRefused(async (tx) => {
+      await newItem(tx, listId);
+      await checkItemQuota(tx, { workspaceId: workspaceId(), id: listId }, 2);
+    });
+  });
+
+  // Both inserts hold the parent's key-share lock before either checks. A full
+  // "update" lock would make each wait for the other's share.
+  it("two inserts that both precede both checks do not deadlock: one passes, one is refused", async () => {
+    await newList(database.db);
+    let inserted = 0;
+    let bothInserted!: () => void;
+    const barrier = new Promise<void>((resolve) => {
+      bothInserted = resolve;
+    });
+    const run = () =>
+      database.db
+        .transaction(async (tx) => {
+          await newList(tx);
+          if (++inserted === 2) bothInserted();
+          await barrier;
+          await checkListQuota(tx, workspaceId(), 2);
+        })
+        .then(
+          () => "passed",
+          (error: unknown) => error,
+        );
+    const outcomes = await Promise.all([run(), run()]);
+    expect(outcomes.filter((o) => o === "passed")).toHaveLength(1);
+    expect(outcomes.filter((o) => o instanceof QuotaExceeded)).toHaveLength(1);
+  });
+
+  // The foreign key check holds a key-share lock on the parent. The quota
+  // lock is taken after the insert, while a deleter already waits behind that
+  // share; it must not queue behind the deleter and deadlock with it.
+  async function insertThenDeleteThenCheck(
+    insert: (tx: Executor) => Promise<void>,
+    check: (tx: Executor) => Promise<void>,
+    remove: () => Promise<unknown>,
+  ) {
+    let inserted!: () => void;
+    const hasInserted = new Promise<void>((resolve) => {
+      inserted = resolve;
+    });
+    let go!: () => void;
+    const mayCheck = new Promise<void>((resolve) => {
+      go = resolve;
+    });
+    const writer = database.db.transaction(async (tx) => {
+      await insert(tx);
+      inserted();
+      await mayCheck;
+      await check(tx);
+    });
+    await hasInserted;
+    const deleter = remove();
+    await pause(300);
+    go();
+    await expect(writer).resolves.toBeUndefined();
+    await deleter;
+  }
+
+  it("a list insert and the workspace's deletion at once do not deadlock", async () => {
+    await insertThenDeleteThenCheck(
+      async (tx) => {
+        await newList(tx);
+      },
+      (tx) => checkListQuota(tx, workspaceId(), 5),
+      () =>
+        database.db.delete(users).where(eq(users.id, guest.context.user.id)),
+    );
+  });
+
+  it("an item insert and the list's deletion at once do not deadlock", async () => {
+    const { id: listId } = (await newList(database.db)).list;
+    await insertThenDeleteThenCheck(
+      async (tx) => {
+        await newItem(tx, listId);
+      },
+      (tx) => checkItemQuota(tx, { workspaceId: workspaceId(), id: listId }, 5),
+      () => database.db.delete(lists).where(eq(lists.id, listId)),
+    );
+  });
+});

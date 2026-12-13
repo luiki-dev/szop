@@ -110,10 +110,10 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-  # Gives the release commit's image its version tag. If the registry has the
-  # commit's image already (a re-run after a partial push), only the tag is
-  # added, through the image's manifest; otherwise the image built above is
-  # pushed with both tags. It checks out no code and runs no project script.
+  # Pushes the image built above under the version tag, and under no other.
+  # Tags are immutable, so a version that exists is never replaced; a re-run
+  # after the tag was written fails at the lookup. It checks out no code and
+  # runs no project script.
   publish:
     name: publish
     needs: [release-please, build]
@@ -132,67 +132,32 @@ jobs:
           role-session-name: gh-${{ github.run_id }}
           aws-region: eu-central-1
 
-      # Only "not found" means an image is missing; any other error stops the
-      # job rather than pushing on a guess. A re-run after the version tag was
-      # written has nothing left to do: the tag is immutable, and put-image
-      # would fail on it.
-      - name: Look for the commit's image
-        id: lookup
+      # Only "not found" lets the job go on; any other error stops it rather
+      # than pushing on a guess.
+      - name: Check the version tag is free
         env:
-          COMMIT: ${{ needs.release-please.outputs.sha }}
           VERSION: ${{ needs.release-please.outputs.version }}
         run: |
-          if aws ecr describe-images --repository-name szop --image-ids "imageTag=$VERSION" > /dev/null 2>&1; then
-            echo "szop:$VERSION is in the registry already; nothing to push or tag."
-            echo "present=tagged" >> "$GITHUB_OUTPUT"
-            exit 0
+          if found=$(aws ecr describe-images --repository-name szop --image-ids "imageTag=$VERSION" 2>&1); then
+            echo "::error::szop:$VERSION is in the registry already; a version tag is never replaced"
+            exit 1
           fi
-          if found=$(aws ecr describe-images --repository-name szop --image-ids "imageTag=$COMMIT" 2>&1); then
-            echo "szop:$COMMIT is in the registry; adding the version tag to it."
-            echo "present=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [[ "$found" != *ImageNotFoundException* ]]; then
+          # The CLI prints "An error occurred (<code>) when calling the <operation> operation",
+          # after a blank line and, since v2.3x, an "aws: [ERROR]: " prefix. The code is matched with its
+          # operation, so another error that merely names the exception does not pass.
+          if [[ "$found" != *"An error occurred (ImageNotFoundException) when calling the DescribeImages operation"* ]]; then
             echo "$found"
-            echo "::error::Cannot tell whether szop:$COMMIT is in the registry"
+            echo "::error::Cannot tell whether szop:$VERSION is in the registry"
             exit 1
           fi
-          echo "present=false" >> "$GITHUB_OUTPUT"
-
-      # put-image with the same manifest adds a tag to the same digest, without
-      # pulling a layer.
-      - name: Tag the commit's image
-        if: steps.lookup.outputs.present == 'true'
-        env:
-          COMMIT: ${{ needs.release-please.outputs.sha }}
-          VERSION: ${{ needs.release-please.outputs.version }}
-        run: |
-          image=$(aws ecr batch-get-image --repository-name szop --image-ids "imageTag=$COMMIT" \
-            --accepted-media-types \
-              application/vnd.docker.distribution.manifest.v2+json \
-              application/vnd.docker.distribution.manifest.list.v2+json \
-              application/vnd.oci.image.manifest.v1+json \
-              application/vnd.oci.image.index.v1+json \
-            --output json)
-          if [ "$(jq '.images | length' <<< "$image")" != 1 ]; then
-            jq '.failures' <<< "$image"
-            echo "::error::Cannot read the manifest of szop:$COMMIT"
-            exit 1
-          fi
-          aws ecr put-image --repository-name szop --image-tag "$VERSION" \
-            --image-manifest "$(jq -r '.images[0].imageManifest' <<< "$image")" \
-            --image-manifest-media-type "$(jq -r '.images[0].imageManifestMediaType' <<< "$image")" \
-            > /dev/null
 
       - name: Download the image
-        if: steps.lookup.outputs.present == 'false'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: image
           path: ${{ runner.temp }}/image
 
       - name: Push the image
-        if: steps.lookup.outputs.present == 'false'
         env:
           COMMIT: ${{ needs.release-please.outputs.sha }}
           VERSION: ${{ needs.release-please.outputs.version }}
@@ -200,14 +165,11 @@ jobs:
           gunzip -c "$RUNNER_TEMP/image/image.tar.gz" | docker load
           uri=$(aws ecr describe-repositories --repository-names szop --query 'repositories[0].repositoryUri' --output text)
           aws ecr get-login-password | docker login --username AWS --password-stdin "${uri%%/*}"
-          for tag in "$COMMIT" "$VERSION"; do
-            docker tag "szop:$COMMIT" "$uri:$tag"
-            docker push "$uri:$tag"
-          done
+          docker tag "szop:$COMMIT" "$uri:$VERSION"
+          docker push "$uri:$VERSION"
 
       - name: Summary
         env:
-          COMMIT: ${{ needs.release-please.outputs.sha }}
           VERSION: ${{ needs.release-please.outputs.version }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
@@ -215,6 +177,6 @@ jobs:
           {
             echo "### Release $TAG"
             echo
-            echo "- \`szop:$VERSION\` and \`szop:$COMMIT\`"
+            echo "- \`szop:$VERSION\`"
             echo "- digest \`$digest\`"
           } >> "$GITHUB_STEP_SUMMARY"

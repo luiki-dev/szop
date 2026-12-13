@@ -1,4 +1,3 @@
-import { randomInt } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { testConfig } from "./config.ts";
 
@@ -10,6 +9,15 @@ export const sameOrigin = {
   "content-type": "application/json",
 };
 
+let ips = 0;
+
+// A client address no other call of this test file got: a counter, not a
+// random number, so two calls never share a per-address limit by chance.
+export function nextIp(): string {
+  ips++;
+  return `10.0.${String(ips >> 8)}.${String(ips & 255)}`;
+}
+
 // Signs in anonymously and returns the `cookie` header value for later
 // `inject` calls.
 export async function signIn(app: FastifyInstance): Promise<string> {
@@ -18,7 +26,7 @@ export async function signIn(app: FastifyInstance): Promise<string> {
     url: "/api/auth/sign-in/anonymous",
     headers: {
       ...sameOrigin,
-      "x-forwarded-for": `198.51.100.${String(randomInt(1, 255))}`,
+      "x-forwarded-for": nextIp(),
     },
     payload: {},
   });

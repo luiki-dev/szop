@@ -7,6 +7,8 @@ export const itemLimits = {
   note: 500,
   quantity: { min: 1, max: 9_999_000 },
   price: { min: 0, max: 9_999_999 },
+  // Items a list holds: the API's default quota, which LIMITS can override.
+  perList: 500,
 } as const;
 
 export const itemNameSchema = nameSchema("Enter a name.", itemLimits.name);

@@ -5,6 +5,7 @@ import {
   serializerCompiler,
   validatorCompiler,
 } from "fastify-type-provider-zod";
+import { cappedSender } from "./email/capped.ts";
 import { createEmailSender, type EmailSender } from "./email/sender.ts";
 import { createAuth } from "./auth/auth.ts";
 import { authRoutes } from "./auth/routes.ts";
@@ -12,9 +13,12 @@ import { catalogRoutes } from "./catalog/routes.ts";
 import type { Config } from "./config.ts";
 import type { Database } from "./db/database.ts";
 import { readJournal } from "./db/schema-version.ts";
+import type { Redis } from "./redis/redis.ts";
 import { errorHandler } from "./errors.ts";
 import { healthRoutes } from "./health/routes.ts";
 import { importRoutes } from "./import/routes.ts";
+import { createRateLimiter } from "./limits/limiter.ts";
+import { requestLimitPlugin } from "./limits/request-limit.ts";
 import { instanceId } from "./instance.ts";
 import { itemsRoutes } from "./items/routes.ts";
 import { listsRoutes } from "./lists/routes.ts";
@@ -41,6 +45,8 @@ export interface AppDeps {
   db: Database;
   // The seed catalog, read and checked at startup by loadSeed.
   catalog: Catalog;
+  // Connecting or connected; the caller creates it and closes it, as the pool.
+  redis: Redis;
   // Stdout when left out. Tests pass a stream they read back (ADR 0025,
   // decision 9).
   logStream?: LogStream;
@@ -59,6 +65,7 @@ export function buildApp({
   config,
   db,
   catalog,
+  redis,
   logStream,
   email = createEmailSender(config.email),
   breachFetch,
@@ -106,6 +113,16 @@ export function buildApp({
   app.register(crossSite);
   app.register(jsonOnly);
 
+  // One limiter for every limit; later tasks are handed this one.
+  const limiter = createRateLimiter(redis, {
+    limits: config.limits,
+    prefix: config.redis.keyPrefix,
+  });
+  app.register(requestLimitPlugin, {
+    limiter,
+    secret: config.betterAuthSecret,
+  });
+
   // Better Auth over this app's database. Null until a session hook sets it.
   app.decorateRequest("user", null);
   const auth = createAuth({
@@ -113,33 +130,61 @@ export function buildApp({
     secret: config.betterAuthSecret,
     origin: config.appOrigin,
     trustedProxies: config.trustedProxies,
-    email,
+    email: cappedSender(email, limiter),
     log: app.log,
     breachFetch,
     password,
   });
-  app.register(authRoutes, { prefix: "/api", auth });
+  app.register(authRoutes, {
+    prefix: "/api",
+    auth,
+    limiter,
+    secret: config.betterAuthSecret,
+  });
 
   // Each feature's routes are a plugin; later ones get their services as
   // plugin options.
   app.register(healthRoutes, {
     prefix: "/api",
     db,
+    redis,
     journal: readJournal(),
     commit: config.commit,
     version,
     instance: instanceId,
   });
 
-  app.register(registrationRoutes, { prefix: "/api", auth });
+  app.register(registrationRoutes, {
+    prefix: "/api",
+    auth,
+    limiter,
+    secret: config.betterAuthSecret,
+  });
 
   app.register(catalogRoutes, { prefix: "/api", db, auth, catalog });
 
-  app.register(listsRoutes, { prefix: "/api", db, auth, catalog });
+  app.register(listsRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
+    limits: config.limits,
+  });
 
-  app.register(importRoutes, { prefix: "/api", db, auth, catalog });
+  app.register(importRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
+    limits: config.limits,
+  });
 
-  app.register(itemsRoutes, { prefix: "/api", db, auth });
+  app.register(itemsRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    limits: config.limits,
+  });
 
   // The built SPA, and index.html for the app's own paths. Registered last:
   // its not-found handler answers every path no route above claims.

@@ -291,9 +291,9 @@ git fetch --prune
  main ──…──M12───────────M14 ──▶ tag v0.4.0 on M14   (immutable: the v* tag ruleset)
              \           /   ──▶ GitHub Release "v0.4.0" with the same notes
               ●─────────┘    ──▶ build, then publish (environment "release", main only):
-                                   ECR has szop:<hash of M14>?
-                                     yes → add the tag 0.4.0 to it
-                                     no  → push the image built, with both tags
+                                   ECR has szop:0.4.0?
+                                     yes → fail: the tag is taken, check its digest (ci-cd.md)
+                                     no  → push the image built, with the tag 0.4.0 only
 ```
 
 - **A version marks the code; it deploys nothing.** Nothing is running at this point, and that is fine.
@@ -347,7 +347,6 @@ The highest bump wins: a `feat` and three `fix`es since `v0.3.0` make `0.4.0`. A
 | Release PR merged | release-please tags and publishes the release; the follow-up job tags the image |
 | Owner presses `demo-up` | Image build if missing, `terraform apply` of `infra/demo`, health check |
 | Owner presses `demo-down`, or every night at 01:17 UTC | `terraform destroy` of `infra/demo` |
-| Owner presses `mutation` | StrykerJS mutation testing |
 | Monday | Dependabot version update PRs |
 
 ## When this all exists

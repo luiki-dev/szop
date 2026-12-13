@@ -15,6 +15,7 @@ import {
   signInRequest,
   verifiedAccount,
 } from "../test/registration.ts";
+import { testRedis } from "../test/redis.ts";
 
 describe("the guest remembered at sign-in", () => {
   const database = useTestDatabase();
@@ -29,6 +30,7 @@ describe("the guest remembered at sign-in", () => {
       catalog: testCatalog,
       email: fake.sender,
       breachFetch: () => Promise.resolve(new Response("")),
+      redis: testRedis(),
     });
   }
 

@@ -11,11 +11,14 @@ import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
 import { sendError } from "../errors.ts";
+import type { Limits } from "../limits/limits.ts";
+import { checkItemQuota } from "../limits/quotas.ts";
 import { deleteItem, insertItem, updateItem } from "./repository.ts";
 
 export interface ItemsRoutesOptions {
   db: Database;
   auth: Auth;
+  limits: Limits;
 }
 
 const listParams = z.object({ listId: z.string() });
@@ -25,7 +28,7 @@ const itemParams = z.object({ listId: z.string(), id: z.string() });
 // foreign list, item, category or unit is one 404.
 export function itemsRoutes(
   app: FastifyInstance,
-  { db, auth }: ItemsRoutesOptions,
+  { db, auth, limits }: ItemsRoutesOptions,
 ): void {
   app.addHook("preHandler", sessionHook(auth, db));
   const typed = app.withTypeProvider<ZodTypeProvider>();
@@ -51,7 +54,24 @@ export function itemsRoutes(
         request.user,
         listId.data,
       );
-      const result = await insertItem(db, context, listId.data, request.body);
+      // A null from insertItem (the list is gone) leaves the transaction
+      // aborted, so it ends here without a check.
+      const result = await db.transaction(async (tx) => {
+        const inserted = await insertItem(
+          tx,
+          context,
+          listId.data,
+          request.body,
+        );
+        if (inserted?.created) {
+          await checkItemQuota(
+            tx,
+            { workspaceId: context.workspaceId, id: listId.data },
+            limits.itemsPerList,
+          );
+        }
+        return inserted;
+      });
       if (result === null) return notFound(reply);
       return reply.code(result.created ? 201 : 200).send(result.item);
     },

@@ -1,7 +1,12 @@
 import { fromNodeHeaders } from "better-auth/node";
 import type { FastifyInstance } from "fastify";
 import { sendError } from "../errors.ts";
+import type { RateLimiter } from "../limits/limiter.ts";
+import type { CounterName } from "../limits/limits.ts";
+import { refuseTooMany, refuseUnavailable } from "../limits/refuse.ts";
+import { emailSubject, ipSubject } from "../limits/subjects.ts";
 import type { Auth } from "./auth.ts";
+import { muted } from "./muted.ts";
 
 // The only endpoints the app uses (NFR-4.12). An allowlist, so an endpoint a
 // Better Auth upgrade adds stays closed until it is listed here.
@@ -14,11 +19,22 @@ const allowed = new Set([
   "GET /api/auth/verify-email",
 ]);
 
+// A counter taken for a request, and whether the answer's status gives it
+// back (PH-39 spec, 2.4).
+interface Count {
+  name: CounterName;
+  subject: string;
+  refundIf: (status: number) => boolean;
+}
+
 // Better Auth's own endpoints under /api/auth/*, handed the request as a
 // Fetch API Request. Registered after the web baseline, so the cross-site and
 // JSON-only checks have run before Better Auth sees anything.
-export function authRoutes(app: FastifyInstance, options: { auth: Auth }) {
-  const { auth } = options;
+export function authRoutes(
+  app: FastifyInstance,
+  options: { auth: Auth; limiter: RateLimiter; secret: string },
+) {
+  const { auth, limiter, secret } = options;
   // createAuth always sets baseURL to the configured origin.
   const origin = auth.options.baseURL;
 
@@ -26,28 +42,111 @@ export function authRoutes(app: FastifyInstance, options: { auth: Auth }) {
     method: ["GET", "POST"],
     url: "/auth/*",
     handler: async (request, reply) => {
-      const { pathname } = new URL(request.url, origin);
-      if (!allowed.has(`${request.method} ${pathname}`)) {
+      // The pathname of the URL Better Auth is given below, so every spelling
+      // it routes to an endpoint (a query string, `/./`, a backslash) is the
+      // endpoint here; the others it answers 404 [Not found] itself.
+      const url = new URL(request.url, origin);
+      const key = `${request.method} ${url.pathname}`;
+      if (!allowed.has(key)) {
         return sendError(reply, 404, "not_found", "Not found");
       }
-      // Stryker disable next-line ConditionalExpression,LogicalOperator,StringLiteral: GET never has a body and a POST without one stringifies to undefined, so the guard only documents it
-      const hasBody = request.method !== "GET" && request.body !== undefined;
-      const response = await auth.handler(
-        new Request(new URL(request.url, origin), {
+
+      const ip = ipSubject(request.ip);
+      const counts: Count[] = [];
+      if (key === "POST /api/auth/sign-in/anonymous") {
+        counts.push({
+          name: "guestsPerIp",
+          subject: ip,
+          refundIf: (status) => status !== 200,
+        });
+      } else if (key === "POST /api/auth/sign-in/email") {
+        counts.push({
+          name: "loginsPerIp",
+          subject: ip,
+          refundIf: () => false,
+        });
+        const email = (request.body as { email?: unknown } | null)?.email;
+        if (typeof email === "string") {
+          counts.push({
+            name: "loginFailuresPerEmail",
+            // Taken before the password check, so parallel tries cannot pass.
+            subject: emailSubject(secret, email),
+            refundIf: (status) => status !== 401,
+          });
+        }
+      } else if (key === "POST /api/auth/sign-up/email") {
+        counts.push({
+          name: "registrationsPerIp",
+          subject: ip,
+          refundIf: (status) => status === 400 || status === 422,
+        });
+        const email = (request.body as { email?: unknown } | null)?.email;
+        if (typeof email === "string") {
+          counts.push({
+            name: "registrationsPerEmail",
+            subject: emailSubject(secret, email),
+            refundIf: (status) => status === 400 || status === 422,
+          });
+        }
+      }
+
+      // A try that failed may still have counted in Redis: never refund or
+      // retry after it, and the counters taken before stay taken.
+      const taken: Count[] = [];
+      let mute = false;
+      for (const count of counts) {
+        let waitMs: number;
+        try {
+          waitMs = await limiter.consume(count.name, count.subject);
+        } catch (error) {
+          request.log.warn({ err: error }, "Limit unavailable");
+          return refuseUnavailable(reply);
+        }
+        if (waitMs > 0) {
+          // Over the per-email limit the registration still goes through, but
+          // sends nothing (2.4, point 5).
+          if (count.name === "registrationsPerEmail") {
+            mute = true;
+            continue;
+          }
+          return refuseTooMany(reply, waitMs);
+        }
+        taken.push(count);
+      }
+
+      // A handler that throws counts as a 500.
+      let status = 500;
+      try {
+        // Stryker disable next-line ConditionalExpression,LogicalOperator,StringLiteral: GET never has a body and a POST without one stringifies to undefined, so the guard only documents it
+        const hasBody = request.method !== "GET" && request.body !== undefined;
+        const authRequest = new Request(url, {
           method: request.method,
           headers: fromNodeHeaders(request.headers),
           body: hasBody ? JSON.stringify(request.body) : undefined,
-        }),
-      );
-      reply.status(response.status);
-      response.headers.forEach((value, name) => {
-        // Set-Cookie values must stay separate: forEach would join them.
-        if (name !== "set-cookie") reply.header(name, value);
-      });
-      const cookies = response.headers.getSetCookie();
-      // Stryker disable next-line ConditionalExpression,EqualityOperator: an empty set-cookie array sends no header, so setting it always is the same
-      if (cookies.length > 0) reply.header("set-cookie", cookies);
-      return reply.send(await response.text());
+        });
+        const response = await (mute
+          ? muted.run(true, () => auth.handler(authRequest))
+          : auth.handler(authRequest));
+        status = response.status;
+        reply.status(response.status);
+        response.headers.forEach((value, name) => {
+          // Set-Cookie values must stay separate: forEach would join them.
+          if (name !== "set-cookie") reply.header(name, value);
+        });
+        const cookies = response.headers.getSetCookie();
+        // Stryker disable next-line ConditionalExpression,EqualityOperator: an empty set-cookie array sends no header, so setting it always is the same
+        if (cookies.length > 0) reply.header("set-cookie", cookies);
+        return await reply.send(await response.text());
+      } finally {
+        for (const count of taken) {
+          if (!count.refundIf(status)) continue;
+          try {
+            await limiter.refund(count.name, count.subject);
+          } catch (error) {
+            request.log.warn({ err: error }, "Limit refund failed");
+          }
+        }
+      }
     },
   });
 }

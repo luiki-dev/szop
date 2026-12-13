@@ -9,6 +9,7 @@ import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { useWebRoot, webRootFiles } from "../test/web-root.ts";
+import { testRedis } from "../test/redis.ts";
 
 const immutable = "public, max-age=31536000, immutable";
 
@@ -26,6 +27,7 @@ describe("serving the SPA", () => {
       catalog: testCatalog,
       config: testConfig({ webRoot: root }),
       db: database.db,
+      redis: testRedis(),
     });
     return app;
   }

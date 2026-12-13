@@ -1,3 +1,4 @@
+import { connect } from "node:net";
 import { healthSchema } from "@szop/shared";
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +10,12 @@ import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { testDatabaseSettings, useTestDatabase } from "../test/database.ts";
 import { captureLog, type LogLine } from "../test/log.ts";
+import {
+  closedPort,
+  tcpServer,
+  testRedis,
+  testRedisAt,
+} from "../test/redis.ts";
 import { readVersion } from "../version.ts";
 
 const commit = "0123456789abcdef0123456789abcdef01234567";
@@ -23,7 +30,12 @@ describe("GET /api/health", () => {
   });
 
   it("answers 200 with the commit and the schema version when the database is up", async () => {
-    app = buildApp({ catalog: testCatalog, config, db: database.db });
+    app = buildApp({
+      catalog: testCatalog,
+      config,
+      db: database.db,
+      redis: testRedis(),
+    });
 
     const response = await app.inject({ method: "GET", url: "/api/health" });
 
@@ -38,6 +50,7 @@ describe("GET /api/health", () => {
         status: "up",
         schemaVersion: readJournal().entries.at(-1)?.tag,
       },
+      redis: { status: "up" },
     });
 
     // The schema accepts the real body and drops nothing from it: a field
@@ -52,6 +65,7 @@ describe("GET /api/health", () => {
       catalog: testCatalog,
       config: testConfig({ commit: 123 as unknown as string }),
       db: database.db,
+      redis: testRedis(),
     });
 
     const response = await app.inject({ method: "GET", url: "/api/health" });
@@ -60,7 +74,12 @@ describe("GET /api/health", () => {
   });
 
   it("names this process with 8 hexadecimal characters, the same on every answer", async () => {
-    app = buildApp({ catalog: testCatalog, config, db: database.db });
+    app = buildApp({
+      catalog: testCatalog,
+      config,
+      db: database.db,
+      redis: testRedis(),
+    });
 
     const first = await app.inject({ method: "GET", url: "/api/health" });
     const second = await app.inject({ method: "GET", url: "/api/health" });
@@ -76,7 +95,12 @@ describe("GET /api/health", () => {
     const unreachable = createDatabase(
       testDatabaseSettings("szop_test_missing"),
     );
-    app = buildApp({ catalog: testCatalog, config, db: unreachable });
+    app = buildApp({
+      catalog: testCatalog,
+      config,
+      db: unreachable,
+      redis: testRedis(),
+    });
 
     try {
       const response = await app.inject({ method: "GET", url: "/api/health" });
@@ -88,12 +112,143 @@ describe("GET /api/health", () => {
         version: readVersion(),
         instance: instanceId,
         database: { status: "down" },
+        redis: { status: "up" },
       });
 
       const body: unknown = response.json();
       expect(healthSchema.parse(body)).toEqual(body);
     } finally {
       await unreachable.$client.end();
+    }
+  });
+});
+
+describe("GET /api/health with Redis down", () => {
+  const database = useTestDatabase();
+  let app: FastifyInstance;
+  const schemaVersion = readJournal().entries.at(-1)?.tag;
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  async function health(redis: ReturnType<typeof testRedisAt>) {
+    app = buildApp({ catalog: testCatalog, config, db: database.db, redis });
+    const started = performance.now();
+    const response = await app.inject({ method: "GET", url: "/api/health" });
+    return { response, took: performance.now() - started };
+  }
+
+  const expected = {
+    status: "error",
+    commit,
+    version: readVersion(),
+    instance: instanceId,
+    database: { status: "up", schemaVersion },
+    redis: { status: "down" },
+  };
+
+  it("answers 503 with the database still up when Redis cannot be reached", async () => {
+    const redis = testRedisAt({ port: await closedPort() });
+    try {
+      const { response } = await health(redis);
+
+      expect(response.statusCode).toBe(503);
+      expect(response.json()).toEqual(expected);
+      const body: unknown = response.json();
+      expect(healthSchema.parse(body)).toEqual(body);
+    } finally {
+      redis.destroy();
+    }
+  });
+
+  it("answers 503 within 1 s when Redis accepts the connection and never answers", async () => {
+    const hung = await tcpServer();
+    const redis = testRedisAt({ port: hung.port });
+    try {
+      const { response, took } = await health(redis);
+
+      expect(response.statusCode).toBe(503);
+      expect(response.json()).toEqual(expected);
+      expect(took).toBeLessThan(1000);
+    } finally {
+      redis.destroy();
+      await hung.close();
+    }
+  });
+
+  it("answers 503 naming both when the database and Redis are down", async () => {
+    const unreachable = createDatabase(
+      testDatabaseSettings("szop_test_missing"),
+    );
+    const redis = testRedisAt({ port: await closedPort() });
+    app = buildApp({
+      catalog: testCatalog,
+      config,
+      db: unreachable,
+      redis,
+    });
+    try {
+      const response = await app.inject({ method: "GET", url: "/api/health" });
+
+      expect(response.statusCode).toBe(503);
+      expect(response.json()).toMatchObject({
+        database: { status: "down" },
+        redis: { status: "down" },
+      });
+    } finally {
+      await unreachable.$client.end();
+      redis.destroy();
+    }
+  });
+
+  it.each(["closed", "hung"])(
+    "answers /api/live 200 when Redis is %s",
+    async (kind) => {
+      const hung = kind === "hung" ? await tcpServer() : undefined;
+      const redis = testRedisAt({ port: hung?.port ?? (await closedPort()) });
+      app = buildApp({ catalog: testCatalog, config, db: database.db, redis });
+      try {
+        const response = await app.inject({ method: "GET", url: "/api/live" });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ status: "ok" });
+      } finally {
+        redis.destroy();
+        await hung?.close();
+      }
+    },
+  );
+
+  it("starts with Redis down and reports it up once it comes, without a restart", async () => {
+    // Nothing listens on the port yet; a proxy to the real Redis takes it later.
+    const port = await closedPort();
+    const redis = testRedisAt({ port });
+    let proxy: Awaited<ReturnType<typeof tcpServer>> | undefined;
+    try {
+      const first = await health(redis);
+      expect(first.response.statusCode).toBe(503);
+
+      proxy = await tcpServer((socket) => {
+        const upstream = connect(testConfig().redis.port, "127.0.0.1");
+        upstream.on("error", () => socket.destroy());
+        socket.on("error", () => upstream.destroy());
+        socket.pipe(upstream).pipe(socket);
+      }, port);
+      await vi.waitFor(
+        async () => {
+          const response = await app.inject({
+            method: "GET",
+            url: "/api/health",
+          });
+          expect(response.statusCode).toBe(200);
+          expect(response.json()).toMatchObject({ redis: { status: "up" } });
+        },
+        { timeout: 5000, interval: 100 },
+      );
+    } finally {
+      redis.destroy();
+      await proxy?.close();
     }
   });
 });
@@ -112,7 +267,12 @@ describe("GET /api/health from pages of the same site", () => {
   });
 
   it("lets pages of the same site receive the answer", async () => {
-    app = buildApp({ catalog: testCatalog, config, db: database.db });
+    app = buildApp({
+      catalog: testCatalog,
+      config,
+      db: database.db,
+      redis: testRedis(),
+    });
 
     const response = await app.inject({ method: "GET", url: "/api/health" });
 
@@ -123,7 +283,12 @@ describe("GET /api/health from pages of the same site", () => {
     const unreachable = createDatabase(
       testDatabaseSettings("szop_test_missing"),
     );
-    app = buildApp({ catalog: testCatalog, config, db: unreachable });
+    app = buildApp({
+      catalog: testCatalog,
+      config,
+      db: unreachable,
+      redis: testRedis(),
+    });
 
     try {
       const response = await app.inject({ method: "GET", url: "/api/health" });
@@ -140,7 +305,12 @@ describe("GET /api/health from pages of the same site", () => {
   it.each(["/api/live", "/api/nothing-here"])(
     "keeps every other response same-origin: %s",
     async (url) => {
-      app = buildApp({ catalog: testCatalog, config, db: database.db });
+      app = buildApp({
+        catalog: testCatalog,
+        config,
+        db: database.db,
+        redis: testRedis(),
+      });
 
       const response = await app.inject({ method: "GET", url });
 
@@ -160,7 +330,12 @@ describe("GET /api/live", () => {
   });
 
   it("answers 200 while the database is up", async () => {
-    app = buildApp({ catalog: testCatalog, config, db: database.db });
+    app = buildApp({
+      catalog: testCatalog,
+      config,
+      db: database.db,
+      redis: testRedis(),
+    });
 
     const response = await app.inject({ method: "GET", url: "/api/live" });
 
@@ -173,7 +348,12 @@ describe("GET /api/live", () => {
     const unreachable = createDatabase(
       testDatabaseSettings("szop_test_missing"),
     );
-    app = buildApp({ catalog: testCatalog, config, db: unreachable });
+    app = buildApp({
+      catalog: testCatalog,
+      config,
+      db: unreachable,
+      redis: testRedis(),
+    });
 
     try {
       const live = await app.inject({ method: "GET", url: "/api/live" });
@@ -190,7 +370,12 @@ describe("GET /api/live", () => {
   // The load balancer reuses a connection for up to 60 seconds; a shorter
   // timeout would let the API close it just as a request arrives (a 502).
   it("keeps idle connections longer than the load balancer's 60 seconds", () => {
-    app = buildApp({ catalog: testCatalog, config, db: database.db });
+    app = buildApp({
+      catalog: testCatalog,
+      config,
+      db: database.db,
+      redis: testRedis(),
+    });
 
     expect(app.server.keepAliveTimeout).toBeGreaterThan(60_000);
   });
@@ -218,6 +403,7 @@ describe("the log", () => {
         config: testConfig({ logLevel: "info" }),
         db: database.db,
         logStream: log.stream,
+        redis: testRedis(),
       });
 
       const response = await app.inject({ method: "GET", url });
@@ -237,6 +423,7 @@ describe("the log", () => {
       config: testConfig({ logLevel: "info" }),
       db: unreachable,
       logStream: log.stream,
+      redis: testRedis(),
     });
 
     try {
@@ -261,6 +448,7 @@ describe("the log", () => {
         catalog: testCatalog,
         config: testConfig(),
         db: database.db,
+        redis: testRedis(),
       });
 
       expect(emitWarning).not.toHaveBeenCalled();
@@ -278,6 +466,7 @@ describe("the log", () => {
         config: testConfig({ logLevel: "info" }),
         db: database.db,
         logStream: log.stream,
+        redis: testRedis(),
       });
 
       await app.inject({ method: "GET", url });

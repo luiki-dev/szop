@@ -19,5 +19,7 @@ export default defineProject({
     include: ["src/**/*.test.ts"],
     // Creates the test databases once per run (src/test/global-setup.ts).
     globalSetup: ["src/test/global-setup.ts"],
+    // Connects the Redis client the tests' apps share (src/test/redis.ts).
+    setupFiles: ["src/test/redis-setup.ts"],
   },
 });

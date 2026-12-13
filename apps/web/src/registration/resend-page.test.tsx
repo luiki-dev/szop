@@ -43,12 +43,49 @@ describe("ResendPage", () => {
     expect(registeredAddress()).toBe("ania@example.com");
   });
 
-  it("goes to /register/sent whatever the answer", async () => {
+  it.each([
+    [
+      429,
+      "too_many_requests",
+      "Too many tries. Try again in 2 minutes.",
+      "Too many tries. Try again in 2 minutes.",
+    ],
+    [
+      503,
+      "service_unavailable",
+      "x",
+      "The link wasn't sent. Try again in a few minutes.",
+    ],
+  ])(
+    "LIM-4.8: a %i stays on the page with its text, the address kept and Send link active",
+    async (status, code, message, shown) => {
+      server.use(
+        http.post("/api/registration/resend", () =>
+          HttpResponse.json({ error: { code, message } }, { status }),
+        ),
+      );
+      const user = userEvent.setup();
+      const router = await renderApp("/register/resend");
+
+      await user.type(
+        await screen.findByLabelText("Email"),
+        "ania@example.com",
+      );
+      await user.click(screen.getByRole("button", { name: "Send link" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+      expect(router.state.location.pathname).toBe("/register/resend");
+      expect(screen.getByLabelText("Email")).toHaveValue("ania@example.com");
+      expect(screen.getByRole("button", { name: "Send link" })).toBeEnabled();
+    },
+  );
+
+  it("goes to /register/sent on any other answer", async () => {
     server.use(
       http.post("/api/registration/resend", () =>
         HttpResponse.json(
-          { error: { code: "too_many_requests", message: "Too many." } },
-          { status: 429 },
+          { error: { code: "internal_error", message: "Boom." } },
+          { status: 500 },
         ),
       ),
     );

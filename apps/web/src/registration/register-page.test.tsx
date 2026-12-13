@@ -129,20 +129,41 @@ describe("RegisterPage", () => {
     expect(registeredAddress()).toBe("ania@example.com");
   });
 
-  it("ACC-2.1: a sign-up refused by the rate limiter shows Better Auth's message, not the status line", async () => {
-    captureSignUp(429, {
-      message: "Too many requests. Please try again later.",
-    });
-    const user = userEvent.setup();
-    await renderApp("/register");
+  it.each([
+    [
+      "a 429 shows the server's text",
+      429,
+      {
+        error: {
+          code: "too_many_requests",
+          message: "Too many tries. Try again in 12 minutes.",
+        },
+      },
+      "Too many tries. Try again in 12 minutes.",
+    ],
+    [
+      "a 503 shows the screen's text",
+      503,
+      { error: { code: "service_unavailable", message: "x" } },
+      "Creating an account isn't working right now. Try again in a few minutes.",
+    ],
+  ])(
+    "LIM-4.8: %s, keeps the form filled and the button active",
+    async (_, status, body, shown) => {
+      captureSignUp(status, body);
+      const user = userEvent.setup();
+      await renderApp("/register");
 
-    await fill(user);
-    await user.click(screen.getByRole("button", { name: "Create account" }));
+      await fill(user);
+      await user.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Too many requests. Please try again later.",
-    );
-  });
+      expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+      expect(screen.getByLabelText("Email")).toHaveValue("ania@example.com");
+      expect(
+        screen.getByRole("button", { name: "Create account" }),
+      ).toBeEnabled();
+    },
+  );
 
   it("ACC-2.3: shows password_breached under Password", async () => {
     captureSignUp(400, {

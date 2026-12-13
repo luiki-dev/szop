@@ -1,6 +1,7 @@
 import { STATUS_CODES } from "node:http";
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import type { ApiError } from "@szop/shared";
+import { QuotaExceeded } from "./limits/quotas.ts";
 import { hasZodFastifySchemaValidationErrors } from "fastify-type-provider-zod";
 
 // Answers with the API's one error body: { error: { code, message } }.
@@ -33,6 +34,9 @@ export function errorHandler(
 ): FastifyReply {
   if (hasZodFastifySchemaValidationErrors(error)) {
     return sendError(reply, 400, "invalid_input", error.message);
+  }
+  if (error instanceof QuotaExceeded) {
+    return sendError(reply, 409, "quota_exceeded", error.message);
   }
   // No status counts as a server error.
   const status = error.statusCode ?? 500;

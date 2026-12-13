@@ -9,6 +9,7 @@ import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { twoWorkspaces, type Guest } from "../test/workspaces.ts";
+import { testRedis } from "../test/redis.ts";
 
 const [dairy] = testCatalog.categories;
 const [litre] = testCatalog.units;
@@ -25,6 +26,7 @@ describe("the items routes", () => {
       config: testConfig(),
       db: database.db,
       catalog: testCatalog,
+      redis: testRedis(),
     });
     [one, two] = await twoWorkspaces(app, database.db, testCatalog);
   });
@@ -357,6 +359,170 @@ describe("the items routes", () => {
       expect(response.json()).toMatchObject({
         error: { code: "unauthorized", message: "Sign-in required" },
       });
+    }
+  });
+});
+
+describe("the items quota", () => {
+  const database = useTestDatabase();
+  let app: FastifyInstance;
+  let one: Guest;
+  let two: Guest;
+
+  beforeEach(async () => {
+    app = buildApp({
+      config: testConfig({ limits: { itemsPerList: 3 } }),
+      db: database.db,
+      catalog: testCatalog,
+      redis: testRedis(),
+    });
+    [one, two] = await twoWorkspaces(app, database.db, testCatalog);
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const makeList = async (guest: Guest) => {
+    const id = randomUUID();
+    await guest.inject({
+      method: "POST",
+      url: "/api/lists",
+      payload: { id, name: "L" },
+    });
+    return id;
+  };
+  const add = (guest: Guest, listId: string, id = randomUUID()) =>
+    guest.inject({
+      method: "POST",
+      url: `/api/lists/${listId}/items`,
+      payload: { id, name: "Milk" },
+    });
+  const rows = async () =>
+    Number(
+      (
+        await database.db.execute<{ n: string }>(
+          sql`SELECT count(*) AS n FROM list_items`,
+        )
+      ).rows[0]?.n,
+    );
+  const refusal = {
+    error: {
+      code: "quota_exceeded",
+      message:
+        "You've reached the limit of 3 items on this list. Delete some to make room.",
+    },
+  };
+
+  it("LIM-1.2: refuses the item over the limit with 409 and no row; a retry passes; a deletion makes room; another list is not affected", async () => {
+    const listId = await makeList(one);
+    const otherList = await makeList(one);
+    const first = randomUUID();
+    expect((await add(one, listId, first)).statusCode).toBe(201);
+    expect((await add(one, listId)).statusCode).toBe(201);
+    expect((await add(one, listId)).statusCode).toBe(201);
+
+    const over = await add(one, listId);
+    expect(over.statusCode).toBe(409);
+    expect(over.json()).toEqual(refusal);
+    expect(await rows()).toBe(3);
+
+    expect((await add(one, listId, first)).statusCode).toBe(200);
+    expect((await add(one, otherList)).statusCode).toBe(201);
+
+    const deleted = await app.inject({
+      method: "DELETE",
+      url: `/api/lists/${listId}/items/${first}`,
+      headers: {
+        "sec-fetch-site": sameOrigin["sec-fetch-site"],
+        origin: sameOrigin.origin,
+        cookie: one.cookie,
+      },
+    });
+    expect(deleted.statusCode).toBe(204);
+    expect((await add(one, listId)).statusCode).toBe(201);
+  });
+
+  it("LIM-1.2: someone else's list answers 404 before any quota text, even when full", async () => {
+    const listId = await makeList(one);
+    for (let i = 0; i < 3; i++) await add(one, listId);
+
+    const response = await add(two, listId);
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual(notFound);
+  });
+
+  it("LIM-1.2: two additions at one below the limit give one 201 and one 409, never a 500", async () => {
+    for (let round = 0; round < 20; round++) {
+      const listId = await makeList(one);
+      await add(one, listId);
+      await add(one, listId);
+      const codes = (await Promise.all([add(one, listId), add(one, listId)]))
+        .map((r) => r.statusCode)
+        .sort();
+      expect(codes).toEqual([201, 409]);
+    }
+  });
+
+  it("LIM-1.2: a list above a lowered limit still accepts an edit and a deletion, and refuses an add", async () => {
+    const listId = await makeList(one);
+    const kept = randomUUID();
+    await database.db
+      .execute(sql`INSERT INTO list_items (workspace_id, list_id, id, name)
+      SELECT workspace_id, id, ${kept}::uuid, 'x' FROM lists WHERE id = ${listId}`);
+    await database.db
+      .execute(sql`INSERT INTO list_items (workspace_id, list_id, id, name)
+      SELECT workspace_id, id, gen_random_uuid(), 'x' FROM lists, generate_series(1, 4) WHERE id = ${listId}`);
+    const headers = {
+      "sec-fetch-site": sameOrigin["sec-fetch-site"],
+      origin: sameOrigin.origin,
+      cookie: one.cookie,
+    };
+
+    expect((await add(one, listId)).statusCode).toBe(409);
+    const edited = await one.inject({
+      method: "PATCH",
+      url: `/api/lists/${listId}/items/${kept}`,
+      payload: { name: "Edited" },
+    });
+    expect(edited.statusCode).toBe(200);
+    const deleted = await app.inject({
+      method: "DELETE",
+      url: `/api/lists/${listId}/items/${kept}`,
+      headers,
+    });
+    expect(deleted.statusCode).toBe(204);
+  });
+
+  it("LIM-3.2: with the defaults the message says 500", async () => {
+    const plain = buildApp({
+      config: testConfig(),
+      db: database.db,
+      catalog: testCatalog,
+      redis: testRedis(),
+    });
+    try {
+      const listId = await makeList(one);
+      await database.db
+        .execute(sql`INSERT INTO list_items (workspace_id, list_id, id, name)
+        SELECT workspace_id, id, gen_random_uuid(), 'x' FROM lists, generate_series(1, 500)
+        WHERE id = ${listId}`);
+      const over = await plain.inject({
+        method: "POST",
+        url: `/api/lists/${listId}/items`,
+        headers: { ...sameOrigin, cookie: one.cookie },
+        payload: { id: randomUUID(), name: "Milk" },
+      });
+      expect(over.statusCode).toBe(409);
+      expect(over.json()).toMatchObject({
+        error: {
+          message:
+            "You've reached the limit of 500 items on this list. Delete some to make room.",
+        },
+      });
+    } finally {
+      await plain.close();
     }
   });
 });

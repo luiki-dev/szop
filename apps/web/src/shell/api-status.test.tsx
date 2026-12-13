@@ -43,6 +43,7 @@ describe("APP-1.4: ApiStatus", () => {
       version: "0.2.0",
       instance: "00000000",
       database: { status: "down" },
+      redis: { status: "up" },
     } satisfies Health;
     server.use(
       http.get("/api/health", () =>
@@ -58,6 +59,26 @@ describe("APP-1.4: ApiStatus", () => {
     expect(dot("Database: down")).toHaveClass("bg-destructive");
   });
 
+  it("says the database is up when only Redis is down", async () => {
+    server.use(
+      http.get("/api/health", () =>
+        HttpResponse.json(
+          { ...healthyBody, status: "error", redis: { status: "down" } },
+          { status: 503 },
+        ),
+      ),
+    );
+
+    renderStatus();
+
+    expect(await screen.findByText("API: reachable")).toBeInTheDocument();
+    expect(dot("Database: up")).toHaveClass("bg-primary");
+    expect(screen.queryByText("Database: down")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(`Schema version: ${healthyBody.database.schemaVersion}`),
+    ).toBeInTheDocument();
+  });
+
   const commit = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
   const downBody = {
     status: "error",
@@ -65,6 +86,7 @@ describe("APP-1.4: ApiStatus", () => {
     version: "0.2.0",
     instance: "00000000",
     database: { status: "down" },
+    redis: { status: "up" },
   } satisfies Health;
 
   it.each([

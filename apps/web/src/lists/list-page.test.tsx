@@ -663,6 +663,46 @@ describe("ListPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("LIM-3.1: the box of a refused add and its name do not follow to the next list", async () => {
+    // A change in flight blocks leaving the screen, so only a settled refusal can be left behind.
+    const user = userEvent.setup();
+    const other = "0198a000-0000-7000-8000-0000000000bb";
+    const { router } = setup();
+    server.use(
+      http.get(`/api/lists/${other}`, () =>
+        HttpResponse.json({ ...list, id: other, name: "Party" }),
+      ),
+      http.post(`/api/lists/${id}/items`, () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: "quota_exceeded",
+              message: "You've reached the limit of 500 items on this list.",
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    await user.type(
+      await screen.findByRole("textbox", {
+        name: "Add an item to Weekly shop",
+      }),
+      "Bananas{Enter}",
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You've reached the limit",
+    );
+
+    await act(() => router.navigate(`/lists/${other}`));
+
+    const bar = await screen.findByRole("textbox", {
+      name: "Add an item to Party",
+    });
+    expect(bar).toHaveValue("");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it.each(["Escape", "Cancel"])(
     "APP-3.3: closing the dialog with %s returns the focus to the list's menu button",
     async (how) => {

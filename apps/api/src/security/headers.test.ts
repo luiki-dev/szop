@@ -5,6 +5,7 @@ import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { useWebRoot } from "../test/web-root.ts";
+import { testRedis } from "../test/redis.ts";
 
 // ADR 0012, decision 8; ADR 0025, decisions 4 and 5.
 const csp =
@@ -32,6 +33,7 @@ describe("NFR-4.3: security headers", () => {
       catalog: testCatalog,
       config: testConfig({ webRoot: webRoot.path }),
       db: database.db,
+      redis: testRedis(),
     });
 
     const response = await app.inject({ method, url, headers });

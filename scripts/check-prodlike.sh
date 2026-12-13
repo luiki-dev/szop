@@ -31,7 +31,7 @@ GIT_COMMIT="${GIT_COMMIT:-$(git rev-parse HEAD)}"
 export GIT_COMMIT
 
 compose=(docker compose --profile prodlike)
-services=(postgres-tls db-setup-prodlike app-prodlike nginx-prodlike)
+services=(postgres-tls redis-tls db-setup-prodlike app-prodlike nginx-prodlike)
 certs=.prodlike/certs
 url=https://localhost:8443
 
@@ -77,7 +77,7 @@ psql() {
 echo "==> Removing a previous run"
 remove
 
-# A throwaway certificate authority and the two server certificates it signs,
+# A throwaway certificate authority and the three server certificates it signs,
 # each naming its host in the SAN, which verify-full and browsers check. Never
 # committed, never installed on the system.
 echo "==> Making the certificates in $certs"
@@ -87,7 +87,7 @@ mkdir -p "$certs"
   cd "$certs"
   openssl req -x509 -newkey rsa:2048 -nodes -days 3 -subj "/CN=Szop prodlike CA" \
     -keyout ca.key -out ca.pem 2> /dev/null
-  for host in localhost postgres-tls; do
+  for host in localhost postgres-tls redis-tls; do
     name=${host%-tls}
     openssl req -newkey rsa:2048 -nodes -subj "/CN=$host" \
       -keyout "$name.key" -out "$name.csr" 2> /dev/null
@@ -96,7 +96,7 @@ mkdir -p "$certs"
   done
   # Readable by the containers' users; postgres-tls copies its key to 0600.
   chmod 0644 ./*
-  [[ -s ca.pem && -s localhost.pem && -s postgres.pem ]]
+  [[ -s ca.pem && -s localhost.pem && -s postgres.pem && -s redis.pem ]]
 ) || fail "could not make the certificates (is openssl installed and working?)"
 
 if $build; then
@@ -115,6 +115,20 @@ health=$(curl --silent --show-error --max-time 10 --cacert "$certs/ca.pem" "$url
   fail "GET $url/api/health failed"
 [[ "$health" == *'"status":"ok"'* && "$health" == *"\"commit\":\"$GIT_COMMIT\""* ]] ||
   fail "/api/health answered '$health', not ok with commit $GIT_COMMIT"
+# "ok" needs both up, so this is the app reaching Redis over TLS with the password.
+[[ "$health" == *'"redis":{"status":"up"}'* ]] ||
+  fail "/api/health answered '$health', without Redis up"
+
+# Both must fail to answer PONG: a plain connection to the TLS port, and a TLS
+# one without the password (an error reply, not a failed command).
+echo "==> Checking that redis-tls refuses a connection without TLS and one without the password"
+redis_cli() { "${compose[@]}" exec -T redis-tls redis-cli -h redis-tls "$@" 2>&1 || true; }
+[[ "$(redis_cli ping)" != *PONG* ]] ||
+  fail "redis-tls answered a connection without TLS"
+[[ "$(redis_cli --tls --cacert /certs/ca.pem ping)" != *PONG* ]] ||
+  fail "redis-tls answered a connection without the password"
+[[ "$(redis_cli --tls --cacert /certs/ca.pem -a redis-prodlike-local --no-auth-warning ping)" == *PONG* ]] ||
+  fail "redis-tls refused a connection with TLS and the password, so the two checks above prove nothing"
 
 # Right after the health check, while its pooled connection is still open.
 echo "==> Checking that the app's database connections use TLS"
@@ -142,4 +156,4 @@ echo "==> Running the prodlike Playwright project"
 pnpm --filter @szop/e2e exec playwright test -c playwright.prodlike.config.ts ||
   fail "the prodlike Playwright project failed"
 
-echo "OK: the prodlike profile serves commit ${GIT_COMMIT:0:7} over HTTPS, redirects HTTP, sends HSTS and the CSP, reaches PostgreSQL over TLS, sets a __Host- cookie and logs nothing on any screen"
+echo "OK: the prodlike profile serves commit ${GIT_COMMIT:0:7} over HTTPS, redirects HTTP, sends HSTS and the CSP, reaches PostgreSQL and Redis over TLS, refuses Redis without TLS or the password, sets a __Host- cookie and logs nothing on any screen"

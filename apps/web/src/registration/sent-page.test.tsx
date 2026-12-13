@@ -71,15 +71,49 @@ describe("SentPage", () => {
     expect(bodies).toEqual([{ email: "ania@example.com" }]);
   });
 
+  it.each([
+    [
+      429,
+      "too_many_requests",
+      "Too many tries. Try again in 2 minutes.",
+      "Too many tries. Try again in 2 minutes.",
+    ],
+    [
+      503,
+      "service_unavailable",
+      "x",
+      "The link wasn't sent. Try again in a few minutes.",
+    ],
+  ])(
+    "LIM-4.8: a resend answered %i shows its text in a box",
+    async (status, code, message, shown) => {
+      saveRegisteredAddress("ania@example.com");
+      server.use(
+        http.post("/api/registration/resend", () =>
+          HttpResponse.json({ error: { code, message } }, { status }),
+        ),
+      );
+      const user = userEvent.setup();
+      await renderApp("/register/sent");
+
+      await user.click(
+        await screen.findByRole("button", { name: "Send the link again" }),
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+      expect(
+        screen.getByRole("button", { name: "Send the link again" }),
+      ).toBeEnabled();
+    },
+  );
+
   it("tells when the link could not be sent", async () => {
     saveRegisteredAddress("ania@example.com");
     server.use(
       http.post("/api/registration/resend", () =>
         HttpResponse.json(
-          {
-            error: { code: "too_many_requests", message: "Too many requests." },
-          },
-          { status: 429 },
+          { error: { code: "internal_error", message: "Boom." } },
+          { status: 500 },
         ),
       ),
     );
@@ -91,6 +125,23 @@ describe("SentPage", () => {
     );
 
     // An error toast is also read out in a role="alert" copy.
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The link wasn't sent. Wait a minute and try again.",
+    );
+  });
+
+  it("a network failure keeps today's toast text", async () => {
+    saveRegisteredAddress("ania@example.com");
+    server.use(
+      http.post("/api/registration/resend", () => HttpResponse.error()),
+    );
+    const user = userEvent.setup();
+    await renderApp("/register/sent");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Send the link again" }),
+    );
+
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The link wasn't sent. Wait a minute and try again.",
     );

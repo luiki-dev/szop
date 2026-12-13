@@ -1,7 +1,14 @@
+import { randomUUID } from "node:crypto";
 import type { Config } from "../config.ts";
+import { defaultLimits, type Limits } from "../limits/limits.ts";
 
 // A whole Config for tests; each test overrides only what it is about.
-export function testConfig(overrides: Partial<Config> = {}): Config {
+// `limits` is merged over the defaults, as LIMITS is.
+export function testConfig(
+  overrides: Partial<Omit<Config, "limits">> & {
+    limits?: Partial<Limits>;
+  } = {},
+): Config {
   return {
     host: "127.0.0.1",
     port: 3000,
@@ -30,6 +37,15 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
       smtpHost: "127.0.0.1",
       smtpPort: 1025,
     },
+    // Redis from compose.yaml, like PostgreSQL. Each app gets a prefix of its
+    // own, so tests never meet each other's counters.
+    redis: {
+      host: "127.0.0.1",
+      port: 6379,
+      tls: "none",
+      keyPrefix: `szop-test-${randomUUID()}:`,
+    },
     ...overrides,
+    limits: { ...defaultLimits, ...overrides.limits },
   };
 }

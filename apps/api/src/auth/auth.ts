@@ -9,6 +9,7 @@ import { sendInBackground } from "../email/background.ts";
 import type { EmailSender } from "../email/sender.ts";
 import { existingAccountEmail, verificationEmail } from "../email/templates.ts";
 import { beforeVerification, verifyAfter } from "./verify.ts";
+import { muted } from "./muted.ts";
 import { rememberGuest } from "./guest-at-sign-in.ts";
 import { registeringGuest, signUpAfter, signUpBefore } from "./sign-up.ts";
 
@@ -23,8 +24,9 @@ export function createAuth(options: {
   db: Database;
   secret: string;
   origin: string;
-  // The API's TRUSTED_PROXIES, so the rate limiter resolves the client IP
-  // from X-Forwarded-For as the API does (ADR 0057).
+  // The API's TRUSTED_PROXIES. Better Auth stores the client's address in
+  // `sessions.ip_address`, read from X-Forwarded-For; without them a forged
+  // entry, or none, is stored (ADR 0057).
   trustedProxies?: string[];
   email: EmailSender;
   // Better Auth's own lines go here, with their message only (ADR 0078,
@@ -68,14 +70,8 @@ export function createAuth(options: {
       }),
       database: { generateId: "uuid" },
     },
-    // Anyone can mint a guest, so signing in is limited per address (SEC-02).
-    // shortcut: memory storage is per task, so two tasks allow up to 60 an hour;
-    // upgrade with the quotas of PH-20. `enabled` because Better Auth only
-    // limits in production by default.
-    rateLimit: {
-      enabled: true,
-      customRules: { "/sign-in/anonymous": { window: 60 * 60, max: 30 } },
-    },
+    // Our own limits (src/limits) count these endpoints, in Redis.
+    rateLimit: { enabled: false },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -91,6 +87,7 @@ export function createAuth(options: {
         id: uuidv7(),
       }),
       onExistingUserSignUp: ({ user }) => {
+        if (muted.getStore()) return Promise.resolve();
         sendInBackground(
           email,
           {
@@ -109,6 +106,7 @@ export function createAuth(options: {
       autoSignInAfterVerification: true,
       beforeEmailVerification: beforeVerification(options.db),
       sendVerificationEmail: ({ user, token }) => {
+        if (muted.getStore()) return Promise.resolve();
         sendInBackground(
           email,
           {

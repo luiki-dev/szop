@@ -14,6 +14,7 @@ import {
 } from "../test/database.ts";
 import { captureLog } from "../test/log.ts";
 import { errorSerializer, redactUrl } from "./log.ts";
+import { testRedis } from "../test/redis.ts";
 
 describe("NFR-4.5: redactUrl", () => {
   it.each([
@@ -50,6 +51,7 @@ describe("NFR-4.5: the request log", () => {
       config: testConfig({ logLevel: "info" }),
       db: database.db,
       logStream: log.stream,
+      redis: testRedis(),
     });
 
     await app.inject({ method: "GET", url: "/reset-password?token=s3cret" });
@@ -71,6 +73,7 @@ describe("NFR-4.5: the request log", () => {
       config: testConfig({ logLevel: "info" }),
       db: database.db,
       logStream: log.stream,
+      redis: testRedis(),
     });
     // A route that fails: the error handler logs it.
     app.get("/api/test-fails", () => {
@@ -233,6 +236,7 @@ describe("SEC-04: the error log", () => {
       config: testConfig(),
       db: database.db,
       catalog: testCatalog,
+      redis: testRedis(),
     });
     const guest = await signIn(signInApp);
     await signInApp.close();
@@ -248,6 +252,7 @@ describe("SEC-04: the error log", () => {
       db: dead,
       catalog: testCatalog,
       logStream: log.stream,
+      redis: testRedis(),
     });
 
     const response = await app.inject({

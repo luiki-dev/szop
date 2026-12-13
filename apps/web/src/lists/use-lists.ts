@@ -102,10 +102,10 @@ export function useRenameList(id: string) {
     },
     // The answer may have been lost on its way: the refetches ask what the
     // server holds (NET-1.5).
-    onError: (_, name, context) => {
+    onError: (error, name, context) => {
       // Stryker disable next-line OptionalChaining: onMutate always returns a context; the `?` only guards a failed onMutate
       setName(context?.previous);
-      showNotSaved(name);
+      showNotSaved(name, error);
       void queryClient.invalidateQueries({ queryKey: ["lists"], exact: true });
     },
     onSettled: () => {

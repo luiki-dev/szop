@@ -5,6 +5,7 @@ import { testCatalog } from "./test/catalog.ts";
 import { testConfig } from "./test/config.ts";
 import { useTestDatabase } from "./test/database.ts";
 import { captureLog, type LogLine } from "./test/log.ts";
+import { testRedis } from "./test/redis.ts";
 
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -31,6 +32,7 @@ describe("request IDs", () => {
       config: testConfig({ logLevel: "info" }),
       db: database.db,
       logStream: log.stream,
+      redis: testRedis(),
     });
 
     await app.inject({ method: "GET", url: "/" });
@@ -50,6 +52,7 @@ describe("request IDs", () => {
       config: testConfig({ logLevel: "info" }),
       db: database.db,
       logStream: log.stream,
+      redis: testRedis(),
     });
 
     await app.inject({

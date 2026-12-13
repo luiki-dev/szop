@@ -394,7 +394,7 @@ Decision 14:
 Decision 15:
 
 - **A field's error:** the field's border red, one line under it with an icon, 14 px semibold, tied to the control with `aria-describedby`, in registration, login, the item editor and the list's name field alike.
-- **A form's or a dialog's error:** `FormError`, the red box: red border, `destructive-surface` fill, ⚠, 14 px semibold, `role="alert"`, focused when it appears, above the action row. Its text and fill pass 4.5:1 in light and dark ([NFR-2](../requirements/NFR-non-functional-requirements.md#nfr-2).2, [NFR-2](../requirements/NFR-non-functional-requirements.md#nfr-2).9).
+- **A form's or a dialog's error:** `FormError`, the red box: red border, `destructive-surface` fill, ⚠, 14 px semibold, `role="alert"`, focused when it appears, above the action row. A refusal by a limit or a quota is this box too. In the add bar and the new list's name field it stands at the field (above the add bar's field, under the name) and the focus stays in the field, so the person can go on typing; the refused name is back in the empty add field, and the box goes when the text changes. Its text and fill pass 4.5:1 in light and dark ([NFR-2](../requirements/NFR-non-functional-requirements.md#nfr-2).2, [NFR-2](../requirements/NFR-non-functional-requirements.md#nfr-2).9).
 - **A load error:** `LoadError`, one card for lists, a list and the catalog: a red ⚠ and a red h2, grey text, "Try again" as the green primary button.
 - **The login warn banner** keeps its yellow, at 14 px.
 - **Toasts:** 10 s; ✕ on every toast, a 48 px tap target that closes it at once; radius 12; the text at the left, wrapping; Undo and ✕ one block pinned at the right, on one line. The error toast stays the one filled red surface, with a warning icon.

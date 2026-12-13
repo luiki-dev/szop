@@ -6,6 +6,7 @@ import { listNameSchema } from "@szop/shared";
 import logo from "@/brand/logo.svg";
 import raccoon from "@/brand/raccoon.svg";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { FormError } from "@/components/ui/form-error.tsx";
 import { cn } from "@/lib/utils.ts";
 import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
 
@@ -202,17 +203,30 @@ export function TitleField({
       ) : (
         input
       )}
-      {create && !desktop && <BottomBar>{createButton}</BottomBar>}
-      {message && (
-        <p
-          id={errorId}
-          role="alert"
-          className="flex items-start gap-1 px-2 pt-1 text-sm font-semibold text-destructive-text"
-        >
-          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {message}
-        </p>
+      {/* The refusal of a send is the red box; a typing error stays a line. */}
+      {message && message === error ? (
+        <div className="mt-3">
+          <FormError id={errorId} focus={false}>
+            {message}
+          </FormError>
+        </div>
+      ) : (
+        message && (
+          <p
+            id={errorId}
+            role="alert"
+            className="flex items-start gap-1 px-2 pt-1 text-sm font-semibold text-destructive-text"
+          >
+            <CircleAlert
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0"
+            />
+            {message}
+          </p>
+        )
       )}
+      {/* After the message: the bar's spacer would push it down the screen. */}
+      {create && !desktop && <BottomBar>{createButton}</BottomBar>}
     </>
   );
 }

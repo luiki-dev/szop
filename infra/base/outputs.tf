@@ -18,6 +18,11 @@ output "better_auth_secret_arn" {
   value       = aws_ssm_parameter.better_auth_secret.arn
 }
 
+output "redis_auth_token_arn" {
+  description = "The ARN of the demo Redis's password, for the task definition's secrets; infra/demo finds it by name."
+  value       = aws_ssm_parameter.redis_auth_token.arn
+}
+
 output "app_task_execution_role_arn" {
   description = "The role ECS uses to start the app's and db-setup's tasks; infra/demo finds it by name."
   value       = aws_iam_role.app_task_execution.arn
