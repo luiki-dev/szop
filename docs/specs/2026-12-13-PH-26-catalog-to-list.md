@@ -194,9 +194,9 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Create `apps/api/drizzle/0007_*.sql` and its snapshot. Modify `apps/api/src/db/schema.ts`, `catalog/{seed.ts,seed.yaml,repository.ts}`. Test `db/migration-data.test.ts`, `catalog/{seed,seed-load,repository}.test.ts`.
 - **Interfaces:** consumes 2.2; produces the columns and the index of 2.1; `readCatalog` answers `step` and `price`.
 - **Steps:**
-  - [ ] `migration-data.test.ts`: from the database as of `0006`, with units kg, g, l, ml, pcs, pack and one named "box": the steps become 500, 100000, 1000, 100000, 1000, 1000, 1000; products keep their rows with a null price; inserting "MILK" beside "Milk" then fails with 23505, in another workspace it does not, and "ŻUREK" beside "Żurek" does; an insert of a unit without a step still works.
-  - [ ] `seed.test.ts`: a step of 0.5 reads as 500; a unit without a step and a step of 0 are refused; the unit IDs equal the ones before the change.
-  - [ ] `repository.test.ts`: a copied catalog reads back with its steps and prices.
+  - [x] `migration-data.test.ts`: from the database as of `0006`, with units kg, g, l, ml, pcs, pack and one named "box": the steps become 500, 100000, 1000, 100000, 1000, 1000, 1000; products keep their rows with a null price; inserting "MILK" beside "Milk" then fails with 23505, in another workspace it does not, and "ŻUREK" beside "Żurek" does; an insert of a unit without a step still works.
+  - [x] `seed.test.ts`: a step of 0.5 reads as 500; a unit without a step and a step of 0 are refused; the unit IDs equal the ones before the change.
+  - [x] `repository.test.ts`: a copied catalog reads back with its steps and prices.
 - **Method and model:** subagent, Opus 5.5: it changes existing users' data.
 
 ### Task 3: the products API
@@ -395,10 +395,13 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 5. Task 1: expected: nothing on the step schema beyond "number". Did: `step` must be an integer of at least 1, and `price` an integer within `itemLimits.price`, in `catalogUnitSchema` and `catalogProductSchema`. Why: a step of 0 or a fraction of a thousandth would break `increased`, and a price must obey the same limits as an item's.
 6. Task 1: expected: the batch limit named in 2.2 only as "1 to 500". Did: the upper bound is `itemLimits.perList`. Why: it is the one place the number 500 lives.
 7. Decided by the owner on 2026-12-14, outside this spec's scope: the build stops for the 5-hour window at about 95%, not at 85 to 90%. `CLAUDE.md`, `docs/specs/CLAUDE.md` and `working-with-claude.md` say so now. **To do** in `/finish-phase`: the phase's ADR refines [ADR 0087](../decisions/0087-autonomous-phases.md), decision 10, with it.
+8. Task 2: expected: the backfill names the units `kg`, `g` and `ml`, without saying whether another case matches. Did: exact names only. Why: until now only the seed writes units, and it writes exactly these names, so nothing else can be a seed unit.
+9. Task 2: expected: a step in the seed is a number in units, and 0 is refused. Did: it must also be a whole number of thousandths within `itemLimits.quantity`. Why: the column's check has the same range, and a bad seed must fail at startup, not when a workspace is created.
 
 ### 4.2 Deviations
 
 1. Task 1: the test of `step.ts` was written together with its code, so there is no failing run of it on record.
+2. Task 2: expected: only the test files the task names change. Did: `catalog/routes.test.ts` renames one product instead of all. Why: the unique name now refuses two products called "Renamed" in one workspace.
 
 ### 4.3 Findings
 
@@ -416,6 +419,7 @@ From the spec's review, before the approval:
 From the build:
 
 9. ✅ ⚪ Task 1: two file summaries had lines over 80 characters and one described the default step wrongly; rewritten right after the review.
+10. ⬜ ⚪ Task 2: **Problem:** a workspace that the old version creates during the minute both versions run gets a step of 1 for every unit, also kg, g and ml, where [UNT-1](../requirements/UNT-units.md#unt-1) gives 0.5 and 100. The backfill has already run by then, so − and + stay too coarse or too fine there for good. Left as it is: 2.1 keeps the default for the old version on purpose, and no data is lost.
 
 ### 4.4 Questions waiting for the owner
 

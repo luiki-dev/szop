@@ -42,7 +42,7 @@ export async function readCatalog(
 ): Promise<Catalog> {
   const [unitRows, categoryRows, productRows] = await Promise.all([
     db
-      .select({ id: units.id, name: units.name })
+      .select({ id: units.id, name: units.name, step: units.step })
       .from(units)
       .where(eq(units.workspaceId, workspaceId)),
     db
@@ -60,14 +60,10 @@ export async function readCatalog(
         name: products.name,
         categoryId: products.categoryId,
         unitId: products.unitId,
+        price: products.price,
       })
       .from(products)
       .where(eq(products.workspaceId, workspaceId)),
   ]);
-  // shortcut: the columns come in task 2 of PH-26; these are the neutral values.
-  return {
-    units: unitRows.map((row) => ({ ...row, step: 1000 })),
-    categories: categoryRows,
-    products: productRows.map((row) => ({ ...row, price: null })),
-  };
+  return { units: unitRows, categories: categoryRows, products: productRows };
 }

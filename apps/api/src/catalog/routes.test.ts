@@ -132,7 +132,7 @@ describe("GET /api/catalog", () => {
     start();
     const [a, b] = await twoWorkspaces(app, database.db, testCatalog);
     await database.db.execute(
-      sql`UPDATE products SET name = 'Renamed' WHERE workspace_id = ${a.context.workspaceId}`,
+      sql`UPDATE products SET name = 'Renamed' WHERE name = 'Salt' AND workspace_id = ${a.context.workspaceId}`,
     );
 
     const names = async (cookie: string) =>
