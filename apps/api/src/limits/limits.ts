@@ -1,3 +1,4 @@
+import { itemLimits } from "@szop/shared";
 import { z } from "zod";
 
 const count = z.number().int().min(1);
@@ -40,7 +41,7 @@ export const defaultLimits: Limits = {
   requests: { max: 300, seconds: 60 },
   emails: { max: 150, seconds: 24 * hour },
   lists: 200,
-  itemsPerList: 500,
+  itemsPerList: itemLimits.perList,
 };
 
 // The LIMITS variable: JSON that replaces whole entries of the defaults.

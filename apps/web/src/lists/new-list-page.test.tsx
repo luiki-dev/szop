@@ -402,6 +402,8 @@ describe("NewListPage", () => {
     expect(box).toHaveClass("border-destructive");
     expect(field()).toHaveValue("Weekly shop");
     expect(field()).toHaveAttribute("aria-describedby", box.id);
+    // Right under the field: the phone's Create bar and its spacer come after.
+    expect(box.parentElement?.previousElementSibling).toBe(field());
     expect(router.state.location.pathname).toBe("/lists/new");
   });
 

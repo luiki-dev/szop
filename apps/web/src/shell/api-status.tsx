@@ -48,10 +48,12 @@ function Status({ query }: { query: ReturnType<typeof useHealth> }) {
       </>
     );
   }
+  // It answers, but the database or Redis is down.
+  const databaseUp = query.data.database.status === "up";
   return (
     <>
       <Line up>API: reachable</Line>
-      <Line up={false}>Database: down</Line>
+      <Line up={databaseUp}>{`Database: ${databaseUp ? "up" : "down"}`}</Line>
       <Version version={query.data.version} commit={query.data.commit} />
     </>
   );

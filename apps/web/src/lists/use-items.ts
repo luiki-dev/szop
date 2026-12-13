@@ -3,7 +3,12 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import type { ListItem, ListWithItems, UpdateItem } from "@szop/shared";
+import {
+  itemLimits,
+  type ListItem,
+  type ListWithItems,
+  type UpdateItem,
+} from "@szop/shared";
 import {
   ApiRequestError,
   createItem,
@@ -127,6 +132,11 @@ function newItem(id: string, name: string): ListItem {
   };
 }
 
+// A full list shows no row before the answer: the server would refuse it, and
+// the row would flash. If the server takes it, the refetch brings the row.
+const withItem = (items: ListItem[], item: ListItem) =>
+  items.length < itemLimits.perList ? [...items, item] : items;
+
 export function useAddItem(
   listId: string,
   itemId: string,
@@ -137,7 +147,7 @@ export function useAddItem(
     itemId,
     {
       send: (name) => createItem(listId, { id: itemId, name }),
-      apply: (items, name) => [...items, newItem(itemId, name)],
+      apply: (items, name) => withItem(items, newItem(itemId, name)),
       name: (name) => name,
     },
     onRefused,
@@ -184,7 +194,7 @@ export function useRemoveItem(listId: string, itemId: string) {
 export function useRestoreItem(listId: string, itemId: string) {
   return useItemMutation<ListItem, ListItem>(listId, itemId, {
     send: (item) => createItem(listId, item),
-    apply: (items, item) => [...items, item],
+    apply: withItem,
     name: (item) => item.name,
   });
 }

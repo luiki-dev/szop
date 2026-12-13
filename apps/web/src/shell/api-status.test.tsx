@@ -59,6 +59,23 @@ describe("APP-1.4: ApiStatus", () => {
     expect(dot("Database: down")).toHaveClass("bg-destructive");
   });
 
+  it("says the database is up when only Redis is down", async () => {
+    server.use(
+      http.get("/api/health", () =>
+        HttpResponse.json(
+          { ...healthyBody, status: "error", redis: { status: "down" } },
+          { status: 503 },
+        ),
+      ),
+    );
+
+    renderStatus();
+
+    expect(await screen.findByText("API: reachable")).toBeInTheDocument();
+    expect(dot("Database: up")).toHaveClass("bg-primary");
+    expect(screen.queryByText("Database: down")).not.toBeInTheDocument();
+  });
+
   const commit = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
   const downBody = {
     status: "error",

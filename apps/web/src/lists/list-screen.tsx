@@ -203,12 +203,13 @@ export function TitleField({
       ) : (
         input
       )}
-      {create && !desktop && <BottomBar>{createButton}</BottomBar>}
       {/* The refusal of a send is the red box; a typing error stays a line. */}
       {message && message === error ? (
-        <FormError id={errorId} focus={false}>
-          {message}
-        </FormError>
+        <div className="mt-3">
+          <FormError id={errorId} focus={false}>
+            {message}
+          </FormError>
+        </div>
       ) : (
         message && (
           <p
@@ -224,6 +225,8 @@ export function TitleField({
           </p>
         )
       )}
+      {/* After the message: the bar's spacer would push it down the screen. */}
+      {create && !desktop && <BottomBar>{createButton}</BottomBar>}
     </>
   );
 }

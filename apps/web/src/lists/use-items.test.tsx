@@ -8,7 +8,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { ListItem, ListWithItems } from "@szop/shared";
+import { itemLimits, type ListItem, type ListWithItems } from "@szop/shared";
 import { getList } from "../api/client.ts";
 import { bananas, listId, listWith, milk } from "../test/items.ts";
 import { server } from "../test/server.ts";
@@ -738,6 +738,37 @@ describe("the item hooks, quota and rate refusals", () => {
     expect(shown).not.toHaveBeenCalled();
     shown.mockRestore();
   });
+
+  it.each([
+    [itemLimits.perList - 1, 1],
+    [itemLimits.perList, 0],
+  ])(
+    "LIM-3.1: with %i items on the list, an add shows %i row before the answer",
+    async (count, shown) => {
+      let sent = false;
+      server.use(
+        withSession,
+        http.post(`${listPath}/items`, () => {
+          sent = true;
+          return delay("infinite");
+        }),
+      );
+      const full = Array.from({ length: count }, () => milk);
+      const { wrapper, items } = setup(listWith(...full));
+      const { result } = renderHook(() => useAddItem(listId, bananas.id), {
+        wrapper,
+      });
+
+      act(() => {
+        result.current.mutate("Bananas");
+      });
+
+      await waitFor(() => {
+        expect(sent).toBe(true);
+      });
+      expect(items()).toHaveLength(count + shown);
+    },
+  );
 
   it("LIM-3.1: when onRefused says it was not shown, the toast speaks", async () => {
     const shown = vi.spyOn(toasts.toastManager, "add");
