@@ -30,7 +30,7 @@ Szop is built in phases, grouped into stages. The [roadmap](docs/roadmap.md) has
 - Themes, including choosing light or dark mode yourself (for now, Szop follows your device's setting)
 - Android application
 - Advanced functionality for subscribers
-- AI-driven list creation for recipes, events and projects
+- AI-driven list creation: from a dish's name, from a photo of a paper list or a recipe, and for events and projects
 - Social login
 - Multiple store layouts to pick from per list
 - Manual ordering of items on a list
