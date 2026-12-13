@@ -161,7 +161,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 
 ## 3. Plan and progress
 
-⬜ Reviewed (`critical`, 2026-12-13). Part 1 waits for the owner's approval.
+🚧 Reviewed (`critical`, 2026-12-13). ✅ Part 1 approved by the owner on 2026-12-14.
 
 ### 3.1 Review Focus
 
@@ -390,6 +390,8 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 
 1. The roadmap heading "PH-26 Catalog and units" stays although units moved to PH-51: issue #55 and frozen documents link its anchor.
 2. The import warning's criterion is ACC-4.10, not ACC-4.8 as in the review: that ID was taken.
+3. Before task 1: ESLint now skips `.claude/worktrees/`. **Problem:** `pnpm lint` also walked a second session's worktree and ran out of memory, so no task could pass its checks. A small bug outside the scope.
+4. Task 1 fills the neutral values (a step of 1000, no price) where the API reads the catalog and the seed, and task 2 replaces them: the shared types require both fields, and every commit has to pass the typecheck.
 
 ### 4.2 Deviations
 
@@ -414,7 +416,7 @@ None.
 
 ### 4.5 The state
 
-The spec is written; the approval of part 1 comes next.
+Part 1 is approved and `main` is merged in (the file summaries of #524). Next: task 1.
 
 ### 4.6 Summary
 
