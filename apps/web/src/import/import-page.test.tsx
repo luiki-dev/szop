@@ -1,3 +1,63 @@
+// What is tested: the page at /import, opened through the real routes with the
+// API's answers replaced.
+//
+// Cases:
+// - /import:
+//   - each list is a Checkbox: a square box in a 48 px row, not the native look
+//   - ACC-4.7: opens with every list ticked
+//   - ACC-4.7: shows the items of each list, in the singular too
+//   - ACC-4.7: unticking a list follows in the counts, the sentence and the
+//     button
+//   - ACC-4.7: with none ticked, Import is off and a hint replaces the sentence
+//   - ACC-4.7: a tap on a row's name toggles it
+//   - ACC-4.7: words the sentence for one account list, and for none
+//   - ACC-4.7: words the sentence for an account with no lists
+//   - ACC-4.7: keeps all three wordings in the DOM, the other two hidden from
+//     assistive technology
+//   - ACC-4.7: while importing, the button is busy with its label kept, ignores
+//     clicks, and the controls are off
+//   - ACC-4.7: imports only the ticked lists, then goes to Lists with a toast
+//   - ACC-4.7: says 1 list in the toast for one
+//   - ACC-4.7: says 1 list for a single list, in the heading, the count and the
+//     button
+//   - ACC-4.7: a list unticked and ticked again is ticked
+//   - ACC-4.5: a quota_exceeded 409 shows the server's text, keeps the ticks,
+//     and Import can be pressed again
+//   - LIM-4.8: a 429 [Too many requests], or a 503 [Service unavailable] with
+//     no text of its own, on Import shows its text
+//   - ACC-4.7: a failed import shows an alert, keeps the ticks, and the next
+//     try removes it
+//   - ACC-4.9: Decide later goes to Lists without a request
+//   - ACC-4.9: Decide later is disabled while Import runs
+//   - ACC-4.9: Decide later shows busy while Lists loads
+//   - ACC-4.9: after a failure Decide later stays under the red box
+//   - ACC-4.7: a 409 goes to Lists with no toast and no error
+//   - ACC-4.7: a failed import that is not a lost connection leaves out that
+//     sentence
+//   - ACC-4.7: after an Import or a Discard answered with success or a 409
+//     [Conflict], opening /import again does not show the old lists
+//   - ACC-4.7: Discard asks first, for every list, ticked or not; Cancel keeps
+//     the ticks
+//   - ACC-4.7: says 1 list in the toast for one discarded
+//   - ACC-4.7: while discarding, Discard is busy with its label and Cancel is
+//     disabled
+//   - ACC-4.7: Escape and a tap on the backdrop do not close the dialog while
+//     it waits
+//   - ACC-4.7: after a failure the red box shows, a tap on the backdrop keeps
+//     the dialog and Escape closes it
+//   - ACC-4.7: confirming makes Discard busy, then goes to Lists with a toast
+//   - ACC-4.7: closing the dialog after a failed discard forgets the failure
+//   - ACC-4.7: a failed discard keeps the dialog open with the alert, and
+//     Discard tries again
+//   - ACC-4.7: a failed discard of one list says so in the singular
+//   - ACC-4.7: a failed discard that is not a lost connection leaves out that
+//     sentence
+//   - ACC-4.7: a 409 on Discard goes to Lists with no toast
+//   - ACC-4.7: goes to Lists for a guest's session, which the page asks by
+//     itself
+//   - ACC-4.7: goes to Lists when the question answers 204, 404 [Not found] or
+//     500 [Internal server error]
+
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";

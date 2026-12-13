@@ -1,3 +1,10 @@
+// Purpose: the routes that add, change and delete an item, under
+// /api/lists/:listId/items.
+// Logic: checks access to the list first, then writes; adding also checks the
+// quota in the same transaction.
+// Exports: `itemsRoutes`, the plugin registered by app.ts, and its options
+// `ItemsRoutesOptions`.
+
 import {
   createItemSchema,
   listItemSchema,

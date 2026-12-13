@@ -1,3 +1,14 @@
+// What is tested: sending an email in the background (background.ts), with a
+// fake send and log.
+//
+// Cases:
+// - sendInBackground:
+//   - returns before the send settles
+//   - logs a rejection once, without the address or the subject
+//   - logs a rejection that is not an Error
+//   - logs a rejection with null or undefined
+//   - logs nothing when the send succeeds
+
 import type { FastifyBaseLogger } from "fastify";
 import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendInBackground } from "./background.ts";

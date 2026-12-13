@@ -1,3 +1,13 @@
+// What is tested: which client address the app believes, behind a load balancer
+// and without one (app.ts).
+//
+// Cases:
+// - NFR-4.7: the client address:
+//   - trusting 10.0.0.0/16, logs the real client of a request through the load
+//     balancer (also seen as IPv6), and of one connecting directly
+//   - trusting no proxy, ignores the header
+//   - logs the load balancer itself when it sends no header
+
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";

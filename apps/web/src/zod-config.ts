@@ -1,3 +1,8 @@
+// Purpose: stops Zod from trying out `eval`, which our Content Security Policy
+// reports as a violation.
+// Logic: one setting. main.tsx must import this file before any other.
+// Exports: nothing; it is imported for its effect.
+
 // Stryker disable all: one configuration line, which the E2E CSP guard checks
 import { z } from "zod";
 

@@ -1,3 +1,11 @@
+// Purpose: the routes under /api/import: what there is to import, import the
+// chosen lists, or discard them all.
+// Logic: both writes run in one transaction that locks the guest, so that two
+// requests at once cannot copy the lists twice; the import checks the quotas,
+// and both delete the guest at the end.
+// Exports: `importRoutes` (the plugin registered by app.ts), its options
+// `ImportRoutesOptions`, and `guard` (the check that the caller is an account).
+
 import {
   discardedSchema,
   discardListsSchema,

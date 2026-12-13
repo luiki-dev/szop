@@ -1,3 +1,13 @@
+// Purpose: the page at /register/resend, which asks for a new confirmation
+// link.
+// Logic: goes to "Check your inbox" whatever the server answers, except for a
+// limit (429 [Too many requests]) or an outage (503 [Service unavailable]),
+// which it shows.
+// Exports:
+// - `ResendPage`: the page, through pages.ts.
+// - `linkUnavailable`: the text for a link that cannot be sent now, also for
+//   the login and sent pages.
+
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";

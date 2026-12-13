@@ -1,3 +1,37 @@
+// What is tested: the haul and its drawer.
+//
+// Cases:
+// - Haul:
+//   - ITM-7.1, ORD-1.1: checking moves the item to the haul, its chip first
+//   - ORD-1.3: the chips are newest first
+//   - ORD-1.4: a chip puts its item back, sending checked: false
+//   - ORD-1.4: a chip shows the name and the line total, or the name alone
+//   - ORD-1.9: before any check the haul says to check items off
+//   - ORD-1.5, ORD-1.10: the header counts k of n and the bar exposes value and
+//     maximum
+//   - ORD-1.2: a card disappears when its last item is checked
+//   - ORD-1.8: with the add bar focused the haul folds to one line
+//   - ORD-1.6, ORD-1.7, ORD-2.5: the header opens the drawer, newest first, and
+//     Esc closes it
+//   - ORD-1.6: ✕ closes the haul drawer
+//   - APR-2.2: the drawer's ↶ is after the name by default and before it with
+//     Left
+//   - ORD-1.3, ORD-1.6, ORD-1.10: chips that do not fit become +N more, which
+//     opens the drawer
+//   - ORD-1.8: the folded line opens the drawer
+//   - ORD-1.6: dragging the handle up opens the drawer:
+//     - opens past 24 px, and not at 24 px or less, or downwards
+//     - a cancelled pointer opens nothing, and a drag that ended is not heard
+//       again
+//   - ORD-1.6: the drawer says the quantity with its unit, the price, and
+//     nothing for what an item lacks
+//   - ORD-1.5: the bar's fill is the share of items checked
+//   - ORD-1.4: a chip animates in only when it is new to the tray
+//   - ORD-1.3: the chips that fit follow the tray's width:
+//     - shows no +N more when everything fits, and counts the rest when not
+//     - measures again when an item's name or price changes
+//     - measures again when the row resizes, and stops when the haul goes
+
 import {
   QueryClient,
   QueryClientProvider,

@@ -1,3 +1,12 @@
+// Purpose: the page at /register.
+// Logic: checks the fields on leaving them and on submit, offers to keep the
+// guest's lists when there are any, signs up, and words the errors, such as a
+// password known from a data leak.
+// Exports:
+// - `RegisterPage`: the page, through pages.ts.
+// - `emailError`: the check of an email address, also for the login and resend
+//   pages.
+
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { flushSync } from "react-dom";

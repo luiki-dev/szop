@@ -1,3 +1,15 @@
+// What is tested: the toast of a removed item and its Undo.
+//
+// Cases:
+// - UndoRemove:
+//   - ITM-7.3: the toast says what was removed and offers Undo
+//   - APP-3.1: Undo creates the item again with every field, checked or not
+//   - APP-3.1: the toast goes with the page that drew it, and a second removal
+//     replaces the first
+//   - APP-3.2: the toast stays while hovered, then goes after 10 seconds
+//   - APP-3.1: Undo while the delete is held is sent after it
+//   - APP-3.1: a second removal replaces the toast
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

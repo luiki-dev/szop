@@ -1,3 +1,24 @@
+// What is tested: the order and grouping of a list's items (item-order.ts).
+//
+// Cases:
+// - itemCards:
+//   - ORD-2.1: cards follow the category order
+//   - ORD-3.1: an item of a parent sits in the parent's card, before its
+//     subcategory's
+//   - ORD-2.2: items follow Polish rules
+//   - ORD-2.4: items with no category are in a last card
+//   - ORD-5.5: with sorting off one card, oldest first
+//   - puts checked items in no card, and makes none when nothing is unchecked
+// - haulItems:
+//   - ORD-2.5: the haul is newest first, ties by ID descending
+//   - ORD-2.5: times of differing fractional precision compare as instants
+// - the order of equal names and times:
+//   - ORD-2.2: items with the same name are in ID order, whatever order they
+//     came in
+//   - ORD-5.5: with sorting off, oldest first whatever order they came in
+//   - ORD-2.5: checked at the same time, the larger ID is first whatever order
+//     they came in
+
 import { describe, expect, it } from "vitest";
 import { orderCategories, type CatalogCategory } from "./catalog.ts";
 import { haulItems, itemCards } from "./item-order.ts";

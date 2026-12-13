@@ -1,3 +1,9 @@
+// Purpose: the React hooks that load and change the shopping lists.
+// Logic: keep the cached overview and the cached single lists in step after
+// each change.
+// Exports: `useLists`, `useList`, `useCreateList`, `useRenameList`,
+// `useDeleteLists`, used by the list pages and dialogs.
+
 import {
   useMutation,
   useQuery,

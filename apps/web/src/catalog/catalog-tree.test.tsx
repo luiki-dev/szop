@@ -1,3 +1,12 @@
+// What is tested: the drawing of the catalog's tree, alone.
+//
+// Cases:
+// - CatalogTree:
+//   - indents each level by 20 px and styles the top level as cards
+//   - keeps a level deeper than the classes reach at the last one
+//   - links a button to its list only when it is open and has rows
+//   - shows no unit element for a product without a unit
+
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { smallCatalog } from "../test/catalog.ts";

@@ -1,3 +1,14 @@
+// What is tested: naming the migration the database is at (schema-version.ts).
+//
+// Cases:
+// - schemaVersionFor:
+//   - names the migration recorded at a timestamp, given as a number or as text
+//   - says unknown for a migration the journal does not list
+//   - says unknown when no migration is recorded
+// - currentSchemaVersion:
+//   - names the latest migration recorded
+//   - says unknown when Drizzle's table has no row
+
 import { describe, expect, it } from "vitest";
 import type { Database } from "./database.ts";
 import {

@@ -1,3 +1,7 @@
+// Purpose: the menu's setting for the color scheme.
+// Logic: stores and applies System, Light or Dark.
+// Exports: `ColorSchemeControl`, for menu.tsx.
+
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";

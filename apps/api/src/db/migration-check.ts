@@ -1,3 +1,12 @@
+// Purpose: stops the API from starting on a database whose migrations do not
+// match the code.
+// Logic: compares the migration files with the ones recorded in the database
+// and names those that are unknown to the code, skipped or edited after they
+// ran.
+// Exports: `checkMigrations`, which server.ts calls before it migrates. The
+// rest are its parts, exported for the tests: reading both sides, comparing
+// them, the message, the error class and the types.
+
 import { sql } from "drizzle-orm";
 import { readMigrationFiles } from "drizzle-orm/migrator";
 import type { Database } from "./database.ts";

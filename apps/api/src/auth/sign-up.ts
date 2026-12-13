@@ -1,3 +1,10 @@
+// Purpose: the hooks that run before and after Better Auth creates an account.
+// Logic: before: checks the body, refuses a breached password and removes
+// earlier unverified accounts of the same address or guest. After: when two
+// sign-ups race, gives the loser the same answer as for an existing address.
+// Exports: `registeringGuest` (the guest behind the request), `signUpBefore`
+// and `signUpAfter`, all used by auth.ts.
+
 import { registrationSchema, uuidv7 } from "@szop/shared";
 import {
   APIError,

@@ -1,3 +1,7 @@
+// Purpose: the placeholder of a list's cards while the list loads.
+// Logic: none.
+// Exports: `ItemCardsSkeleton`, for the routes and the list page.
+
 // The list's placeholder: its own file, so the shell's first-load frame can
 // draw it without the list's chunk (items, haul, edit sheet).
 export function ItemCardsSkeleton() {

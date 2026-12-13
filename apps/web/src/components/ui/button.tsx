@@ -1,3 +1,11 @@
+// Purpose: the one button of the application.
+// Logic: the looks and sizes, and the `busy` state: the label stays, a spinner
+// shows, and clicks do nothing, also on a submit button.
+// Exports:
+// - `Button`: used by nearly every screen.
+// - `buttonVariants`: the same look as class names, for links that look like
+//   buttons.
+
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { LoaderCircle } from "lucide-react";

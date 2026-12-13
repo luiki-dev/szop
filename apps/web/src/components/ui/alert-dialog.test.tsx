@@ -1,3 +1,11 @@
+// What is tested: the confirmation dialog: Escape, and its Cancel button.
+//
+// Cases:
+// - AlertDialog:
+//   - Escape asks to close, and a busy dialog ignores it
+//   - Escape with no onOpenChange is harmless
+//   - Cancel is an outline button of the default size
+
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";

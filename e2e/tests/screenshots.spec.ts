@@ -1,3 +1,29 @@
+// What is tested: how the screens look: each test compares one screen with its
+// saved picture.
+//
+// Cases:
+// - screenshots:
+//   - lists-empty
+//   - lists, in light and dark
+//   - list, in light and dark
+//   - login, in light and dark
+//   - lists-selection
+//   - list-item-editor
+//   - list-category-picker
+//   - list-haul-drawer
+//   - list-confirmation-dialog
+//   - list-toast
+//   - list-load-error
+//   - lists-load-error
+//   - not-found
+//   - menu-drawer
+//   - register
+//   - register-sent
+//   - verify-refused
+//   - verify-failed
+//   - import
+//   - import-failed
+
 import { randomInt, randomUUID } from "node:crypto";
 import { logIn, password, register } from "../support/registration.ts";
 import { shot, stablePage } from "../support/screenshot.ts";

@@ -1,3 +1,24 @@
+// What is tested: the cards of items still to buy, with their rows.
+//
+// Cases:
+// - ItemCards:
+//   - ORD-1.2, ORD-2.3: a card per category with N left, headed by its own name
+//   - ORD-2.4: the No category card is italic and last
+//   - ORD-5.5: with sorting off one card says only N left
+//   - ITM-6.3: tapping the name opens the edit
+//   - ITM-6.3: Enter on the name opens the edit as a keyboard opening
+//   - shows the quantity with its unit and the line total
+//   - shows the quantity alone for an unknown unit
+// - the checkboxes' side:
+//   - APR-2.1, APR-2.2: the checkbox is after the name by default and before it
+//     with Left
+//   - ORD-5.5: the one card of an unsorted list has its count at the right,
+//     with no name
+//   - ORD-2.3: a category card's header is its name and its count, with nothing
+//     between
+//   - ORD-2.3: a card keeps its place in the page when the others around it
+//     change
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

@@ -1,3 +1,9 @@
+// Purpose: the row of buttons that ends a form or a dialog.
+// Logic: the layout only: on a phone the buttons are stacked with the main one
+// first; on a desktop they stand in one row, with a side action at the left.
+// Exports: `ActionRow`, for the forms and dialogs of the registration, import
+// and list screens.
+
 import {
   cloneElement,
   isValidElement,

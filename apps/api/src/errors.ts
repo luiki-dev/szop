@@ -1,3 +1,10 @@
+// Purpose: gives every error of the API one JSON shape.
+// Logic: a client error keeps its status and message; anything unexpected is
+// logged and answered with a generic 500 [Internal server error], so that no
+// detail leaks; a full quota becomes a 409 [Conflict].
+// Exports: `sendError` (used by routes, hooks and security plugins to answer an
+// error) and `errorHandler` (registered by app.ts).
+
 import { STATUS_CODES } from "node:http";
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import type { ApiError } from "@szop/shared";

@@ -1,3 +1,8 @@
+// Purpose: starts the built app for the end-to-end tests.
+// Logic: checks that the build, the settings, PostgreSQL and Redis are there,
+// recreates the test database and starts the API with limits fit for the tests.
+// Exports: nothing; playwright.config.ts runs it as a script.
+
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";

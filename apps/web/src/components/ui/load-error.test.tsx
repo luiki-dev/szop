@@ -1,3 +1,8 @@
+// What is tested: the card of a failed load.
+//
+// Cases:
+// - LoadError's Try again calls onRetry
+
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";

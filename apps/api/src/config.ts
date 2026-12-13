@@ -1,3 +1,13 @@
+// Purpose: reads the API's settings from the environment variables.
+// Logic: checks every variable with Zod and turns them into one typed object.
+// All problems are reported at once, by the variable's name and never with its
+// value, so that no secret reaches the log.
+// Exports:
+// - `loadConfig`: used by server.ts, send-test-email.ts and the test setup
+// - `Config`: all the settings, as app.ts receives them
+// - `DatabaseSettings`, `RedisSettings`, `EmailSettings`: the parts that the
+//   database, Redis and email modules take
+
 import { isIP } from "node:net";
 import { resolve } from "node:path";
 import { z } from "zod";

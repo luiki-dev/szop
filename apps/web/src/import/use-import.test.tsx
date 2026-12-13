@@ -1,3 +1,14 @@
+// What is tested: what an import and a discard do to the cached lists
+// (use-import.ts).
+//
+// Cases:
+// - the import and discard mutations:
+//   - ACC-4.2: after an import or a discard, also one answered 409 [Conflict],
+//     the cached lists are marked stale
+//   - NFR-3.4: after an import or a discard the account's lists are in the
+//     cache before Lists draws
+//   - NFR-3.4: when the lists cannot be read the cache keeps what it had
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";

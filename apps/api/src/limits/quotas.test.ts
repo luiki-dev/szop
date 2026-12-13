@@ -1,3 +1,17 @@
+// What is tested: the quota checks (quotas.ts) when two transactions run at
+// once.
+//
+// Cases:
+// - the quota checks:
+//   - LIM-1.1: two list inserts in open transactions queue, and the second is
+//     refused
+//   - LIM-1.2: two item inserts in open transactions queue, and the second is
+//     refused
+//   - two inserts that both precede both checks do not deadlock: one passes,
+//     one is refused
+//   - a list insert and the workspace's deletion at once do not deadlock
+//   - an item insert and the list's deletion at once do not deadlock
+
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";

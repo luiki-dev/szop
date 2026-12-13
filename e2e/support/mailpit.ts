@@ -1,3 +1,10 @@
+// Purpose: test helper: reads the emails that the app has sent to Mailpit, the
+// local mail catcher.
+// Logic: searches by the recipient; `latestEmail` waits until the email arrives
+// and takes the verification link out of it.
+// Exports: `latestEmail` and `emailCount`, used by support/registration.ts and
+// the login spec.
+
 // The newest email Mailpit (docker compose, http://localhost:8025) caught for
 // an address, polled until it arrives (ADR 0078). Each journey registers its
 // own random address, so a search by recipient finds only its own mail.

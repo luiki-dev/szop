@@ -1,3 +1,17 @@
+// What is tested: the text field: its hint and error tied to the input, and the
+// Show button of a secret.
+//
+// Cases:
+// - Field:
+//   - Field ties its error to the control
+//   - Field keeps its error link and joins a caller's description and class
+//   - Field passes a caller's type on to the input
+//   - Field without an error is valid and has no error text
+//   - Field with only a hint describes the control by it, with no error text
+//   - Field with only an error describes the control by it, with no hint
+//   - Field with neither hint nor error has no description
+//   - Field of a secret has a Show button that shows and hides it
+
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";

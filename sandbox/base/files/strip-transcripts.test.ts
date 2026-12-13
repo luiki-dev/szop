@@ -1,4 +1,17 @@
-// Tests for strip-transcripts.py (PH-49, ADR 0076). Run with: pnpm test --project scripts
+// What is tested: the script strip-transcripts.py (PH-49, ADR 0076), run on
+// sample transcripts.
+// Run with: pnpm test --project scripts
+//
+// Cases:
+// - token-usage.py gives the same report on the copy as on the original
+// - the copy holds none of the message text
+// - the copy keeps the folders and file names
+// - a cut last line is skipped
+// - an unchanged source is not rewritten
+// - a transcript that is gone, such as a dangling link, is skipped
+// - a file cut inside a multi-byte character or still being written does not
+//   stop the run
+
 import { spawnSync } from "node:child_process";
 import {
   mkdtempSync,

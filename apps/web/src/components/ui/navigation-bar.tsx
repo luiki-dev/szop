@@ -1,3 +1,8 @@
+// Purpose: the thin bar at the top of the screen while the next page waits for
+// its data.
+// Logic: shows only when the wait is longer than 300 ms.
+// Exports: `NavigationBar`, for the shell.
+
 import { useEffect, useState } from "react";
 import { useNavigation } from "react-router";
 

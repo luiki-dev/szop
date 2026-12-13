@@ -1,3 +1,9 @@
+// Purpose: the build and the development server of the web application.
+// Logic: besides the React and Tailwind plugins, it compresses the built files,
+// fails the build when the first screen grows over its size budget, and sends
+// /api to the API in development.
+// Exports: the config, as the default export that Vite loads.
+
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

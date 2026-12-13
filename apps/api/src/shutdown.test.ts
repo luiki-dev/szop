@@ -1,3 +1,12 @@
+// What is tested: the deadline of a shutdown (shutdown.ts).
+//
+// Cases:
+// - startShutdownDeadline:
+//   - does nothing before the deadline
+//   - closes the open connections at the deadline
+//   - exits with code 1 when the shutdown still has not finished
+//   - never keeps the process alive by itself
+
 import type { Server } from "node:http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startShutdownDeadline } from "./shutdown.ts";

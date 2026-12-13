@@ -1,3 +1,9 @@
+// Purpose: remembers which guest was using the browser when somebody logs in,
+// so that the import can offer the guest's lists.
+// Logic: writes the guest's ID on the new session after a sign-in with email. A
+// failure is logged and does not stop the sign-in.
+// Exports: `rememberGuest`, called by a hook in auth.ts.
+
 import { eq } from "drizzle-orm";
 import type { AnonymousOptions } from "better-auth/plugins";
 import type { FastifyBaseLogger } from "fastify";

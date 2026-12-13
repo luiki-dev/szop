@@ -1,3 +1,14 @@
+// What is tested: the access layer (workspace.ts): finding and creating a
+// user's workspace, and the check before touching a list, on a real database.
+//
+// Cases:
+// - the access layer:
+//   - findOwnWorkspace is null for no user and for a user without a workspace
+//   - findOwnWorkspace returns the owner's context for an existing workspace
+//   - ownWorkspace rejects with 401 without a user
+//   - ACC-1.1: two concurrent calls make one workspace
+//   - NFR-4.10: requireListAccess rejects 404 for a foreign and a missing list
+
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { lists } from "../db/schema.ts";

@@ -1,3 +1,10 @@
+// Purpose: the Catalog page at /catalog: the default catalog, to read only.
+// Logic: builds the tree, keeps which categories are open (separately while
+// searching), and handles the search, Expand all and Collapse all, the loading
+// state and a failed load.
+// Exports: `CatalogPage` and `CatalogSkeleton`, its loading state; both for the
+// routes.
+
 import { ChevronsDownUp, ChevronsUpDown, Search, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button.tsx";

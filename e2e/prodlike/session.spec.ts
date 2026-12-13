@@ -1,3 +1,9 @@
+// What is tested: the session cookie in the production-like environment, over
+// HTTPS.
+//
+// Cases:
+// - a guest's first change sets a __Host- session cookie
+
 import { expect, test } from "../support/test.ts";
 
 test("a guest's first change sets a __Host- session cookie", async ({

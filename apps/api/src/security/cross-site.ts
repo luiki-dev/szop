@@ -1,3 +1,10 @@
+// Purpose: refuses a change that another website asks for in the user's name
+// (cross-site request forgery).
+// Logic: for every method that can change data, trusts the browser's
+// Sec-Fetch-Site header, or compares Origin with Host when it is missing;
+// otherwise answers 403 [Forbidden].
+// Exports: `crossSite`, the plugin registered by app.ts.
+
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import fp from "fastify-plugin";
 import { sendError } from "../errors.ts";

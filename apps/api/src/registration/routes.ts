@@ -1,3 +1,10 @@
+// Purpose: the route that sends the verification link again, POST
+// /api/registration/resend.
+// Logic: counts tries per IP address and per email, then asks Better Auth to
+// send. The answer is the same for every email, so it does not tell who has an
+// account.
+// Exports: `registrationRoutes`, the plugin registered by app.ts.
+
 import { registrationSchema } from "@szop/shared";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";

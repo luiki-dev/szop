@@ -1,3 +1,9 @@
+// Purpose: the account's part of the menu.
+// Logic: a guest gets Log in and Create account; an account gets its name, its
+// email and Log out, which replaces the cached session and lists with a
+// guest's.
+// Exports: `AccountBox`, for menu.tsx.
+
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";

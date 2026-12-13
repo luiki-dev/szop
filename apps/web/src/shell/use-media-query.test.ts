@@ -1,3 +1,11 @@
+// What is tested: the hook that watches a media query (use-media-query.ts).
+//
+// Cases:
+// - useMediaQuery:
+//   - desktopQuery is Tailwind's lg breakpoint
+//   - follows a change and lets go of the query when unmounted
+//   - moves its listener when the query changes
+
 import { renderHook } from "@testing-library/react";
 import { act } from "react";
 import { describe, expect, it } from "vitest";

@@ -1,3 +1,8 @@
+// Purpose: asks for a confirmation before all of the guest's lists are deleted.
+// Logic: words one list or several, shows a failure, and cannot be closed while
+// the request runs. The request itself belongs to the page.
+// Exports: `DiscardDialog`, for the import page.
+
 import { useRef } from "react";
 import { FormError } from "@/components/ui/form-error.tsx";
 import {

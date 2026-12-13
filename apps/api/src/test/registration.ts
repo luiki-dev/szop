@@ -1,3 +1,10 @@
+// Purpose: test helper: the steps of a registration.
+// Logic: records emails instead of sending them, signs up, takes the link out
+// of the email, verifies and signs in, all through the real routes.
+// Exports: `fakeEmail`, `registerAndGetLink`, `verifiedAccount`,
+// `signInRequest` and `settle` (waits for emails sent in the background), used
+// by the auth, registration, import and lists tests.
+
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { vi } from "vitest";

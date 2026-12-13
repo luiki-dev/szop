@@ -1,3 +1,14 @@
+// What is tested: the test helper database.ts: emptying the tables and naming
+// the test databases.
+//
+// Cases:
+// - truncateAllTables:
+//   - empties the app's tables and leaves Drizzle's record alone
+// - testDatabaseName:
+//   - keeps the plain names outside Stryker
+//   - prefixes the names with Stryker's process number
+//   - refuses a process number that is not digits
+
 import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readJournal } from "../db/schema-version.ts";

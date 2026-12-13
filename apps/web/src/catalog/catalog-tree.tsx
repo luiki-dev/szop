@@ -1,3 +1,12 @@
+// Purpose: draws the catalog's categories and products as nested lists.
+// Logic: the indent of each level, the buttons that open and close a category,
+// a product's unit, and the highlight of what the search matched. Which
+// categories are open is the page's state.
+// Exports:
+// - `CatalogTree`: the tree, for the catalog page.
+// - `Highlighted`: a name with the matched part marked, here and in the
+//   category picker.
+
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils.ts";
 import { findMatch } from "./search.ts";

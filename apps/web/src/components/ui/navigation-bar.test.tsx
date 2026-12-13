@@ -1,3 +1,12 @@
+// What is tested: when the bar of a waiting page change shows, with fake
+// timers.
+//
+// Cases:
+// - NavigationBar:
+//   - NFR-3.4: with no move in progress it is never drawn
+//   - NFR-3.4: a move that ends before 300 ms never shows it
+//   - NFR-3.4: a move still waiting at 300 ms shows it until the move ends
+
 import { act, render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

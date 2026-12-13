@@ -1,3 +1,44 @@
+// What is tested: logging in and out through the real app, the limits on
+// logins, and what happens when Redis is down.
+//
+// Cases:
+// - sign-in and sign-out:
+//   - ACC-3.1: a verified account signs in, and after sign-out the next request
+//     is a new guest
+//   - ACC-3.2: an unknown address, a guest's and a wrong password answer the
+//     same, each with one password hash
+//   - ACC-3.2: a guest's own session (an anonymous user) has no password to
+//     sign in with
+//   - ACC-3.11: an unverified account with the right password answers 403
+//     EMAIL_NOT_VERIFIED and sends no email
+//   - ACC-3.12: signing in with a guest's cookie leaves the guest and its
+//     workspace untouched
+//   - ACC-2.8: the account's lists read from two sign-ins are the same
+//   - Review Focus 1: Better Auth 1.7.25's anonymous plugin: a sign-in with a
+//     cookie whose session row is gone answers 200 but clears the session
+//     cookie
+//   - Review Focus 1: a get-session first clears a dead cookie, so the sign-in
+//     after it answers 200 with the account's cookie
+//   - an address in upper case signs in
+//   - a converted guest's cookie signs in, and the new cookie reads lists
+//   - logs no address and no password, for a failed and a successful sign-in
+//   - LIM-4.3: login limits:
+//     - per address: 10 logins, right or wrong, then 429, also with the right
+//       password
+//     - per email: 10 wrong passwords from new addresses, then 429 for the
+//       right one too
+//     - the lock is the same for an address with no account
+//     - 9 wrong, one right, then one more wrong is still a 401
+//     - an email that is an array or an object takes nothing from the email
+//       counter
+//     - a 400 and a 403 are given back to the email counter
+//     - the address in another letter case shares the count
+//     - 20 parallel wrong logins from 20 addresses hash 10 times
+//     - holds with another spelling of the path: a trailing slash, a query
+//       string, a dot segment, an encoded letter, a double slash
+//   - LIM-4.11: Redis down:
+//     - answers 503 on both sign-in endpoints; get-session and sign-out work
+
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";

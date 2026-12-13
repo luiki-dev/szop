@@ -1,3 +1,8 @@
+// Purpose: decides in what order and groups the items of a list are shown.
+// Logic: puts the unchecked items into one card per category, in the catalog's
+// order, or into one card by name, and the checked ones into the haul.
+// Exports: `itemCards` with its type `ItemCard`, and `haulItems`.
+
 import type { OrderedCategory } from "./catalog.ts";
 import type { ListItem } from "./items.ts";
 import { compareNames } from "./names.ts";

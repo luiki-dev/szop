@@ -1,3 +1,9 @@
+// Purpose: the shape of a shopping list, alone, with its items, and in the
+// overview.
+// Logic: checks the name and, when deleting several, the list of IDs.
+// Exports: the schemas of every request and answer about lists, with their
+// types, used by the API's routes and the web application.
+
 import { z } from "zod";
 import { listItemSchema } from "./items.ts";
 import { nameSchema } from "./names.ts";

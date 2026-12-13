@@ -1,3 +1,8 @@
+// Purpose: test helper: a fake API for the web tests (Mock Service Worker).
+// Logic: answers the common calls by default; a test replaces the answers it
+// cares about.
+// Exports: `server` and `healthyBody`, the answer of a working API.
+
 import type { Health } from "@szop/shared";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";

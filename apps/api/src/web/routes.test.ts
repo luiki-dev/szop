@@ -1,3 +1,22 @@
+// What is tested: serving the built web application (web/routes.ts), from a
+// tiny build made for the test.
+//
+// Cases:
+// - serving the SPA:
+//   - NFR-3.2: sends index.html as Brotli to a browser, never cached
+//   - NFR-3.2: sends a fingerprinted asset as gzip, cached for a year
+//   - sends the plain file to a client that accepts no encoding
+//   - answers a client-side route with index.html, never cached
+//   - answers HEAD on a client-side route like GET, without a body
+//   - treats a dot in a folder name as a page, not a file
+//   - serves the app for a page address whose encoded ID holds dots
+//   - serves only the files found at startup
+//   - ignores the query string when it decides
+//   - answers unknown /api paths, missing files and a POST to a page with the
+//     JSON 404 [Not found]
+//   - still routes /api/health to its handler
+//   - keeps the API working when WEB_ROOT does not exist
+
 import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";

@@ -1,3 +1,8 @@
+// Purpose: test helper: registers and logs in as a user would, through the
+// screens.
+// Logic: fills in the forms and opens the link from the email.
+// Exports: `register`, `logIn` and `password`, the password they use.
+
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { latestEmail } from "./mailpit.ts";

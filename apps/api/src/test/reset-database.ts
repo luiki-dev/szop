@@ -1,3 +1,9 @@
+// Purpose: test helper: an empty database with a given name.
+// Logic: creates the database, or empties it when it is already there; it never
+// drops one.
+// Exports: `resetDatabase`, used by test/migrations.ts and the tests that need
+// a database of their own.
+
 import pg from "pg";
 import { testDatabaseSettings } from "./database.ts";
 

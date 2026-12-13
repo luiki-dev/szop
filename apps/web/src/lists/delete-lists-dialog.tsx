@@ -1,3 +1,9 @@
+// Purpose: asks for a confirmation before one or more lists are deleted.
+// Logic: sends the request, cannot be closed while it runs, and stays open
+// after a failure. When the answer was lost but the lists read afterwards show
+// that the delete worked, it closes as after a success.
+// Exports: `DeleteListsDialog`, for the lists page and the list page.
+
 import { useEffect, useRef } from "react";
 import type { List } from "@szop/shared";
 import { FormError } from "@/components/ui/form-error.tsx";

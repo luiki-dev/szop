@@ -1,3 +1,22 @@
+// What is tested: the limits on registrations, per IP address and per email,
+// and the cap on emails, through the real app.
+//
+// Cases:
+// - sign-up limits:
+//   - LIM-4.2: the 6th registration from one address answers 429; refused
+//     passwords use nothing up
+//   - a body that is null or whose email is no text answers 400
+//   - LIM-4.2 and LIM-4.9 per email, from new addresses:
+//     - refused passwords use nothing up: the registration after three still
+//       sends its email
+//     - a pending address: the 4th answers as the 3rd and sends nothing; its
+//       password replaces the pending one
+//     - a verified address: the 4th answers as the 3rd and sends nothing
+//   - LIM-4.6: over the cap the registration answers as usual, sends nothing,
+//     and the log names the kind without the address
+//   - LIM-4.11: with Redis down a registration answers 503, creates no account
+//     and sends no email
+
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";

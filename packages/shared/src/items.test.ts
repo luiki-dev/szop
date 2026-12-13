@@ -1,3 +1,22 @@
+// What is tested: the shape and limits of an item (items.ts).
+//
+// Cases:
+// - createItemSchema:
+//   - ITM-1.1: a name is required
+//   - ITM-1.2: a category, quantity, unit, note and price are optional
+//   - takes everything Undo sends back, nulls included
+//   - LIM-2.1: a name over 100 characters is refused
+//   - counts a name in code points
+//   - a note is at most 500 characters, and an empty one is none
+//   - refuses a quantity of 0, over the limit, or with a fraction of a
+//     thousandth
+//   - refuses a price that is negative, over the limit, or with a fraction of a
+//     cent
+//   - accepts the limits themselves
+// - updateItemSchema:
+//   - refuses an empty body
+//   - takes a check alone
+
 import { describe, expect, it } from "vitest";
 import { createItemSchema, updateItemSchema } from "./items.ts";
 

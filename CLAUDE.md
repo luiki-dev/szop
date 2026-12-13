@@ -112,6 +112,17 @@ Follow [ADR 0052](docs/decisions/0052-working-with-claude.md) as changed by [ADR
 - **Refer to requirements, use cases and requirement areas by link, never by plain ID**: `[ACC-1](../requirements/ACC-accounts-and-guest-mode.md#acc-1)`, `[UC-3](../requirements/UC-use-cases.md#uc-3-shop-in-a-store)`, `[SHR](../requirements/SHR-sharing.md)` (the path relative to the document). Link every mention, not only the first. Headings and code stay plain. Audits are point-in-time records and stay as written.
 - Long documents (roughly over 100 lines, with several sections: guides, walkthroughs, living docs) start with a `## Contents` section right after the introduction, linking every `##` and `###` heading. Keep it in sync when headings change. ADRs and the glossary don't need one.
 
+## File summaries in code
+
+Every `*.ts` and `*.tsx` file, tests and configuration included, starts with a summary in `//` comments, so the owner can understand a file before reading its code. Write it with a new file, and correct it in the same commit when a change makes it untrue.
+
+- **A source file** has three parts: `Purpose:` (what the file is for), `Logic:` (what logic it holds, or "none") and `Exports:` (what it exports and for what: each export by name when there are at most five, otherwise in general who uses them and for what).
+- **A test file** has two: `What is tested:` (the code or behavior, and how when that is not plain) and `Cases:` (the tests' titles as a list, nested like the `describe`s; a parameterized test is one line that says what its values cover).
+- It stands first in the file, with an empty line after it. Other comments, such as `// Stryker disable all` and the reasons behind the code, stay below it.
+- Use plain words, lines of at most 80 characters, and no history of changes.
+
+Examples: `apps/api/src/access/workspace.ts` and `apps/api/src/security/cross-site.test.ts`.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.

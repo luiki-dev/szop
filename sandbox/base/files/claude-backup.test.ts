@@ -1,4 +1,18 @@
-// Tests for claude-backup.sh (PH-49, ADR 0076). Run with: pnpm test --project scripts
+// What is tested: the script claude-backup.sh (PH-49, ADR 0076), run on
+// temporary folders and repositories.
+// Run with: pnpm test --project scripts
+//
+// Cases:
+// - start pulls memory written in the other environment
+// - end pushes the stripped transcripts and the usage log
+// - end on WSL never writes user/
+// - end in the sandbox writes user/ without the kit's keys or hooks
+// - no credential reaches the repository
+// - with no network it prints one line and exits 0
+// - a backup that failed earlier is pushed by the next
+// - a conflict keeps both versions
+// - a second backup running at once exits
+
 import { spawnSync } from "node:child_process";
 import {
   cpSync,

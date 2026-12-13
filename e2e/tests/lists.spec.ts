@@ -1,3 +1,26 @@
+// What is tested: the shopping lists in a real browser: creating, renaming,
+// selecting and deleting them.
+//
+// Cases:
+// - ACC-1.1, LST-1.1, LST-1.2, LST-1.5, LST-2.1, LST-2.3: a guest creates,
+//   renames and finds a list
+// - NFR-4.10, ACC-1.3, ACC-1.8: another visitor sees nothing, and clearing the
+//   cookies loses the lists
+// - LST-1.3, APP-3.3: a guest deletes a list from its screen after a
+//   confirmation
+// - LST-1.6, LST-1.7, LST-1.8: a guest selects lists with Select and deletes
+//   them at once
+// - OP-131: selecting lists does not move them
+// - LST-1.6, LST-1.7: on a phone a long press selects a list, and Back stops
+//   selecting
+// - APP-5.1, APP-5.2: an unknown path and an unusable list address show a
+//   not-found page
+// - ACC-1.6: two fresh tabs that create a list at the same moment share one
+//   workspace
+// - NET-1.8, OP-139: a rename on a held connection shows the new name at once,
+//   cannot be left, then puts the old name back
+// - #397: ✕ shows no background when Select starts
+
 import { expectAccessible } from "../support/accessibility.ts";
 import { expect, test } from "../support/test.ts";
 

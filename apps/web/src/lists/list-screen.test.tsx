@@ -1,3 +1,10 @@
+// What is tested: the title field of a list, alone.
+//
+// Cases:
+// - TitleField:
+//   - LST-1.2: with saveOnBlur, Enter leaves the field, and leaving saves
+//   - LST-1.2: a name that comes while the field is left replaces what it shows
+
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";

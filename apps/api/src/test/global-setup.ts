@@ -1,3 +1,9 @@
+// Purpose: prepares the databases once, before all API tests.
+// Logic: checks that PostgreSQL and Redis answer, migrates one template
+// database and copies it for each test worker.
+// Exports: the setup function, as the default export that Vitest calls (see
+// vitest.config.ts).
+
 import { once } from "node:events";
 import { availableParallelism } from "node:os";
 import pg from "pg";

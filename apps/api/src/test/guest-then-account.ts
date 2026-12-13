@@ -1,3 +1,10 @@
+// Purpose: test helper: the starting point of the import: a guest with lists
+// who then logs in to an account.
+// Logic: creates the guest and a verified account through the real routes, and
+// signs in with the guest's cookie.
+// Exports: `guestThenAccount` and its result type `GuestContext`, used by the
+// import tests.
+
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";

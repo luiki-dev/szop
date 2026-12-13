@@ -1,3 +1,15 @@
+// What is tested: registering and confirming the address in a real browser,
+// with the link from the real email.
+//
+// Cases:
+// - ACC-2.1 ACC-2.7: a guest with a list registers, opens the link and sees
+//   that list as the account's
+// - ACC-2.11: the link opened in a second context signs that one in, and the
+//   first shows the confirmed notice
+// - ACC-3.9: a used link shows Link not valid
+// - NFR-4.8: the address bar holds no token after /verify
+// - NFR-2.1: the registration pages pass axe
+
 import { randomUUID } from "node:crypto";
 import { expectAccessible } from "../support/accessibility.ts";
 import { guestList } from "../support/list.ts";

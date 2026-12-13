@@ -1,3 +1,21 @@
+// What is tested: the hook behind a long press (use-long-press.ts), with a fake
+// clock.
+//
+// Cases:
+// - useLongPress:
+//   - LST-1.6: fires after 500 ms of holding still
+//   - LST-1.6: does not fire after a pointerup at 300 ms
+//   - LST-1.6: does not fire after a move of more than 10 px (a scroll)
+//   - LST-1.6: does not fire after a pointercancel
+//   - LST-1.6: pressed() is true once, for the click that ends a long press
+//   - LST-1.6: onContextMenu is prevented while a press is held, not otherwise
+//   - LST-1.6: a short tap leaves the browser's context menu alone
+//   - LST-1.6: does not fire once the component is gone
+//   - LST-1.6: a second press restarts the wait
+//   - LST-1.6: a disabled press fires nothing and holds back no context menu
+//   - LST-1.6: a move without a press does nothing
+//   - LST-1.6: a small move, and a move of exactly 10 px, still fire
+
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useLongPress } from "./use-long-press.ts";

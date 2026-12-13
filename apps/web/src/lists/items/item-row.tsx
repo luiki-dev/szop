@@ -1,3 +1,8 @@
+// Purpose: one item's row in a card.
+// Logic: writes the quantity and the line's total, puts the checkbox on the
+// chosen side, and tells whether the item was opened from the keyboard.
+// Exports: `ItemRow`, for item-cards.tsx.
+
 import type { ReactNode } from "react";
 import { useCheckboxSide } from "../../shell/checkbox-side.ts";
 import {

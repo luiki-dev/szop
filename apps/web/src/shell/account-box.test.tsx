@@ -1,3 +1,28 @@
+// What is tested: the menu's account box, for a guest and for an account.
+//
+// Cases:
+// - PH-18b: the menu's account box:
+//   - renders nothing while the session loads, so an account holder sees no
+//     guest box
+//   - offers a guest to log in or to create an account
+//   - treats an anonymous session as a guest
+//   - marks the entry of /login and of /register as the current page
+//   - shows an account's name and email
+//   - shows the account after a reset, as the verify page does, with no reload
+// - PH-18c: Log out:
+//   - ACC-3.1: Log out ends the session, sets the guest's cache and goes to
+//     Lists (sign-out answers 200 or 401 [Unauthorized])
+//   - NFR-3.4: logging out sets the guest's session and empty lists without a
+//     refetch
+//   - ACC-3.1: Log out from a nested route lands on Lists, and with no
+//     onNavigate still focuses the page
+//   - shows Log out under the name and email
+//   - makes the button busy while the request runs, and ignores a second click
+//   - #475: Log out works again after logging in again, the box still mounted
+//   - changes nothing and toasts when sign-out fails
+// - OP-151: the page's own entry:
+//   - on /login and on /register the entry has no hover of a pressable button
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

@@ -1,3 +1,9 @@
+// Purpose: checks whether a new password is known from a data breach.
+// Logic: asks Have I Been Pwned by the first characters of the password's hash,
+// so the password never leaves the server. When the service fails or is too
+// slow, the password is accepted and a warning is logged.
+// Exports: `isBreached`, used by sign-up.ts.
+
 import { createHash } from "node:crypto";
 import type { FastifyBaseLogger } from "fastify";
 

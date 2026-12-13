@@ -1,3 +1,30 @@
+// What is tested: the dialog that confirms deleting lists, with its request.
+//
+// Cases:
+// - DeleteListsDialog:
+//   - APP-3.3: names the list, or the count, and focuses Cancel
+//   - APP-3.3: names the count for several lists
+//   - APP-3.3: Esc closes it without a request
+//   - APP-3.3: Cancel closes it without a request
+//   - NET-1.8: while deleting, Delete is busy with its label and Cancel is
+//     disabled
+//   - NET-1.8: Escape and a tap on the backdrop do not close the dialog while
+//     it waits
+//   - NET-1.7: after a failure the red box shows and Escape closes the dialog
+//   - NET-1.7: a failed delete keeps the dialog and its message, and Delete
+//     sends again
+//   - NET-1.7: a refused delete does not tell the person to check the
+//     connection
+//   - APP-3.3: closing after a failed delete forgets the message
+//   - NET-1.7: a failed delete of several lists says lists in the plural, and a
+//     retry sends one request with every ID
+//   - NET-1.5: a delete whose answer was lost closes the dialog
+//   - NET-1.5: a failed delete whose cached lists already lack the ID keeps the
+//     dialog while the refetch runs
+//   - NET-1.5: lists stamped in the send's own millisecond do not prove the
+//     delete was applied
+//   - APP-3.3: a 404 counts as deleted
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

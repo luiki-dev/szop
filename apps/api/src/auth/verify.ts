@@ -1,3 +1,10 @@
+// Purpose: the hooks around the verification of an email address, where a guest
+// becomes an account.
+// Logic: in one transaction marks the account verified, moves the guest's
+// workspace to it when the user asked for that, and marks the guest as
+// converted. Afterwards shapes the answer to `{ verified }`.
+// Exports: `beforeVerification` and `verifyAfter`, used by auth.ts.
+
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { sql } from "drizzle-orm";
 import type { Database } from "../db/database.ts";

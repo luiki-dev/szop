@@ -1,3 +1,13 @@
+// What is tested: that the API takes only JSON bodies (json-only.ts).
+//
+// Cases:
+// - NFR-4.2: JSON-only bodies:
+//   - refuses a text/plain, form or multipart body with 415 [Unsupported media
+//     type]
+//   - accepts an application/json body, with and without a charset
+//   - refuses a body without a Content-Type with 415
+//   - passes a same-origin DELETE without a body: the JSON rule is about bodies
+
 import type { FastifyInstance } from "fastify";
 import { apiErrorSchema } from "@szop/shared";
 import { afterEach, describe, expect, it } from "vitest";

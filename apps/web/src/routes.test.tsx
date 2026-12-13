@@ -1,3 +1,25 @@
+// What is tested: the routes' loaders and skeletons: what shows while a page
+// waits for its data.
+//
+// Cases:
+// - route loaders:
+//   - NFR-3.4: the first load's skeleton on the real path (fake timers):
+//     - data at 299 ms: no skeleton ever
+//     - data at exactly 300 ms: the skeleton stays until 800 ms
+//     - data at 800 or 1000 ms: the list is drawn at once, nothing waits
+//     - data at 350 ms: the skeleton shows from 300 ms and stays until 800 ms
+//   - NFR-3.4: a direct load of a list draws the frame and the list header at
+//     once, the skeleton past 300 ms, then the list
+//   - NFR-3.4: a move keeps the old page until the next one's data is in
+//   - NFR-3.4: a failed loader request still opens the page with its load error
+//   - NFR-3.4: the second of two moves wins
+//   - NFR-3.4: Back to a page in the cache draws at once
+//   - NFR-3.4: a move after a first load on a page with no loader waits too
+//   - NFR-3.4: a move from one list to another keeps the first list until the
+//     second's data is in
+//   - NFR-3.4: a move to /import keeps the old page until the answer is in
+//   - APP-2.1: /register/resend and /verify have their titles in the tab
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,

@@ -1,3 +1,9 @@
+// Purpose: the routes under /api/auth, which hand requests over to Better Auth.
+// Logic: lets only the listed endpoints through, counts tries per IP address
+// and per email and gives some of them back, turns the Fastify request into a
+// Fetch request and copies Better Auth's status, body and cookies to the reply.
+// Exports: `authRoutes`, the plugin registered by app.ts.
+
 import { fromNodeHeaders } from "better-auth/node";
 import type { FastifyInstance } from "fastify";
 import { sendError } from "../errors.ts";

@@ -1,3 +1,21 @@
+// What is tested: the Redis client (redis.ts), on the real Redis and on servers
+// that are closed or never answer.
+//
+// Cases:
+// - createRedis:
+//   - answers a PING from the real Redis
+//   - rejects a command at once on a closed port instead of queueing it
+//   - rejects within 1 s on a server that accepts and never answers
+//   - still answers after 6 s idle
+//   - logs the loss once, not at every retry
+//   - never puts the password in a log, even when the server echoes it
+// - destroy:
+//   - returns at once against a Redis that never answers and stops reconnecting
+// - withDeadline:
+//   - gives the call's value when it answers in time
+//   - rejects when the call takes longer than the deadline
+//   - passes the call's own rejection on
+
 import { afterEach, describe, expect, it } from "vitest";
 import { testConfig } from "../test/config.ts";
 import { closedPort, tcpServer, type TcpServer } from "../test/redis.ts";

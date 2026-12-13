@@ -1,3 +1,10 @@
+// Purpose: the haul: the tray with the checked items, and the drawer that shows
+// all of them.
+// Logic: puts the newest first, measures how many chips fit, counts k of n,
+// puts an item back, opens the drawer on a tap or a drag, and folds to one line
+// while an item is being typed.
+// Exports: `Haul`, for the list page.
+
 import { Undo2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {

@@ -1,3 +1,7 @@
+// Purpose: test data: a list with items.
+// Logic: none, beyond building the list from the given items.
+// Exports: `listWith`, the ready items `bananas` and `milk`, and `listId`.
+
 import type { ListItem, ListWithItems } from "@szop/shared";
 import { threeLists } from "./lists.ts";
 

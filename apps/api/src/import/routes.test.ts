@@ -1,3 +1,21 @@
+// What is tested: the route GET /api/import (routes.ts): what is offered for
+// import, and to whom.
+//
+// Cases:
+// - the import routes:
+//   - ACC-4.1: GET /api/import answers the guest's lists with item counts and
+//     the account's count
+//   - ACC-4.1: GET /api/import answers 204 for a guest without lists, a guest
+//     that never wrote, and a sign-in without a guest
+//   - ACC-4.1: GET /api/import answers 204 for a guest whose lists were all
+//     deleted
+//   - ACC-4.1: GET /api/import answers 204 when the recorded user is not an
+//     anonymous guest
+//   - a converted guest's lists are not offered
+//   - GET /api/import answers 401 without a session and 404 for a guest's
+//     session
+//   - two browsers with their own guests each see their own guest's lists
+
 import { importSummarySchema } from "@szop/shared";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";

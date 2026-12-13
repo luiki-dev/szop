@@ -1,3 +1,9 @@
+// Purpose: the rules of the form that edits an item.
+// Logic: turns an item into the form's text fields and back, reading quantities
+// and prices as the user types them and checking their limits.
+// Exports: `toFormValues`, `itemFormSchema` and the type `ItemFormValues`, used
+// by edit-item.tsx.
+
 import { z } from "zod";
 import {
   formatAmountInput,

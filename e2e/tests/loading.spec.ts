@@ -1,3 +1,15 @@
+// What is tested: what the user sees while a page loads: the previous page, or
+// a skeleton only when it takes long.
+//
+// Cases:
+// - NFR-3.4: a move from Lists to a list keeps Lists on screen
+// - NFR-3.4: creating the first list and going back shows no skeleton and no
+//   Create your first list
+// - NFR-3.4: logging out from a list shows no skeleton
+// - NFR-3.4: a reload of a list shows the skeleton only past 300 ms
+// - logging in with guest lists goes to /import without the account's empty
+//   lists first
+
 import { randomUUID } from "node:crypto";
 import { guestList } from "../support/list.ts";
 import { openMenu } from "../support/menu.ts";

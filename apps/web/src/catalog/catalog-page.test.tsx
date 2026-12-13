@@ -1,3 +1,25 @@
+// What is tested: the Catalog page without a search, opened through the real
+// routes with the API's answers replaced.
+//
+// Cases:
+// - CatalogPage:
+//   - PRD-2.1, APP-1.9: Catalog sits under Setup in the menu and opens the page
+//   - PRD-2.8, APP-4.1: shows skeleton cards while loading
+//   - PRD-2.2, PRD-2.3: shows the top-level categories collapsed, with their
+//     counts
+//   - PRD-2.2, PRD-2.5: opens a category to its products first, then its
+//     subcategories
+//   - announces the number of matches in a status region
+//   - PRD-2.4: expands and collapses everything
+//   - PRD-2.2: keeps a child open when its parent is closed and reopened
+//   - PRD-2.8, APP-4.3: says the catalog could not be loaded and offers Try
+//     again
+//   - PRD-2.8: shows the same error card for a body that does not match the
+//     schema
+//   - PRD-2.9: wraps a long product name
+//   - shows no unit text for a product without a unit
+//   - opens a category with nothing in it without an error
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   fireEvent,

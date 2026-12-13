@@ -1,3 +1,23 @@
+// What is tested: the search in the catalog (search.ts).
+//
+// Cases:
+// - foldForSearch:
+//   - lowercases and removes accents
+// - findMatch:
+//   - PRD-2.10: ignores case and accents
+//   - gives the indices in the original name
+//   - ignores spaces around the query
+//   - finds a match that starts at index 1
+//   - returns null for a blank query
+//   - returns null when nothing matches
+// - searchTree:
+//   - PRD-2.6: keeps a matching product with every ancestor, all open
+//   - PRD-2.7: opens a matching category only when something inside it matches
+//   - PRD-2.7: keeps a matching category closed, counting its whole contents
+//   - PRD-2.12: keeps nothing when nothing matches
+//   - returns null for a blank query
+//   - matches "(", "*" and "." literally, as no regular expression
+
 import { describe, expect, it } from "vitest";
 import { smallCatalog } from "../test/catalog.ts";
 import { foldForSearch, findMatch, searchTree } from "./search.ts";

@@ -1,3 +1,19 @@
+// What is tested: the rules of the form that edits an item (item-form.ts).
+//
+// Cases:
+// - the item form:
+//   - APP-6.2: an empty name and a bad number have their words
+//   - LIM-2.1: a quantity of 0, 10000 or with four decimals is refused, a price
+//     with three too
+//   - ITM-1.3: a decimal comma is read, and the amounts are whole thousandths
+//     and cents
+//   - ITM-6.1: an empty quantity becomes null and keeps the unit; an empty note
+//     becomes null
+//   - ITM-6.1: an item's values come back as the fields' text
+//   - LIM-2.1: the smallest and the largest quantity and price are accepted
+//   - APP-6.2: a bad number is a custom issue
+//   - ITM-6.1: an item with no unit shows the empty choice
+
 import { describe, expect, it } from "vitest";
 import { bananas } from "../../test/items.ts";
 import {

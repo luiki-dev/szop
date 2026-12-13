@@ -1,3 +1,8 @@
+// Purpose: decides how many chips fit in one row of the haul.
+// Logic: adds up the widths and leaves room for the "+N" chip when some do not
+// fit. Pure arithmetic, no DOM.
+// Exports: `fitChips`, used by haul.tsx.
+
 // How many chips fit in one row of `available` px: all of them when they do,
 // otherwise as many as leave room for the "+N more" button.
 export function fitChips(

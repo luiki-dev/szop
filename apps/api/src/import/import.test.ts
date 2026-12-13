@@ -1,3 +1,46 @@
+// What is tested: the two writes of the import (routes.ts): importing a guest's
+// lists and discarding them, also two at once and over the quotas.
+//
+// Cases:
+// - POST /api/import:
+//   - ACC-4.2, ACC-4.3, ACC-4.6, ACC-4.7: importing two of three lists copies
+//     them with their items and fields, maps categories and units, and deletes
+//     the guest with the third
+//   - the import creates the account's workspace when it had none
+//   - ACC-4.4: after an import, GET answers 204 and a second POST 409
+//     nothing_to_import
+//   - POST /api/import refuses an empty array, a repeated ID and another
+//     guest's list with 400, and changes nothing
+//   - a failure after the insert leaves both workspaces as they were
+//   - two imports at once on one session: one 200, one 409, the lists copied
+//     once
+//   - two sign-ins with one guest's cookie, imports at once: one 200, one 409,
+//     the lists copied once
+//   - ACC-4.2: lists and items made in one millisecond keep their order in the
+//     copies
+//   - a guest category chain that loops copies the items by the category's name
+//   - POST /api/import answers 401 without a session and 404 for a guest's
+//     session
+//   - ACC-4.4: discarding deletes the guest, its workspace and lists; GET
+//     answers 204 and a second discard 409
+//   - a discard with a body is refused with 400 and deletes nothing
+//   - a discard and an import at once: one 200, one 409
+//   - POST /api/import/discard answers 401 without a session and 404 for a
+//     guest's session
+// - the import routes under load and refusal:
+//   - on each of the three routes a refusal stops the handler, so nothing is
+//     logged as a failure
+//   - ACC-4.4: an import and a discard wait for the guest's row, and find the
+//     guest gone when it is released
+//   - GET /api/import reads without waiting for a lock on the guest
+//   - ACC-4.2: a guest list of exactly 2000 items is copied whole
+// - POST /api/import quotas:
+//   - ACC-4.5: an import that would pass the lists limit is refused with 409,
+//     copies nothing and keeps the guest; fewer lists then pass
+//   - ACC-4.5: with one list in the account the message says '1 list'
+//   - LIM-1.8: a list over the items limit refuses the import with 409, copies
+//     nothing and keeps the guest; unticked it passes
+
 import { randomUUID } from "node:crypto";
 import { importSummarySchema } from "@szop/shared";
 import { sql } from "drizzle-orm";

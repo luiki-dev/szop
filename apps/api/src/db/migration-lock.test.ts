@@ -1,3 +1,14 @@
+// What is tested: the lock around the migrations (migration-lock.ts), with
+// several migrators on a real database.
+//
+// Cases:
+// - withMigrationLock:
+//   - applies a pending data migration once when two migrators start at once
+//   - creates Drizzle's schema once on a fresh database
+//   - leaves no advisory lock behind
+//   - passes on the work's error and lets the next migrator in
+//   - logs while it waits and once it holds the lock
+
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

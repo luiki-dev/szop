@@ -1,3 +1,11 @@
+// Purpose: the database queries of the import of a guest's lists into an
+// account.
+// Logic: finds the guest remembered on the session and can lock it, counts and
+// reads its lists, inserts the copies in chunks, and deletes the guest.
+// Exports: six functions, all used by import/routes.ts: `findImportGuest`,
+// `readSummary`, `readGuestLists`, `insertCopies`, `countGuestLists`,
+// `deleteUser`.
+
 import type { ImportSummary } from "@szop/shared";
 import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import {

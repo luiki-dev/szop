@@ -1,3 +1,11 @@
+// What is tested: that open dialogs and the menu dim the whole window, and stop
+// when closed.
+//
+// Cases:
+// - #424: a dialog's backdrop dims the whole window, the scrollbar's gutter too
+// - #476: closing the menu takes the tint off the window at once
+// - #476: the open menu dims a short page evenly, below its content too
+
 import { listWith } from "../support/list.ts";
 import { redLevel } from "../support/pixel.ts";
 import { expect, test } from "../support/test.ts";

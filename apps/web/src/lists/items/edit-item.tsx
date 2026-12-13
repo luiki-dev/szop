@@ -1,3 +1,9 @@
+// Purpose: the Edit item form: a sheet on a phone, a dialog on a desktop.
+// Logic: checks the fields, steps the quantity, counts the line's total, opens
+// the category picker, saves or removes the item, and decides where the focus
+// goes after closing.
+// Exports: `EditItem`, for the list page.
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Dialog } from "@base-ui/react/dialog";
 import { ChevronRight, CircleAlert, Minus, Plus, X } from "lucide-react";

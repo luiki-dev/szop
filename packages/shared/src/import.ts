@@ -1,3 +1,10 @@
+// Purpose: the shapes of the requests and answers of the import of a guest's
+// lists.
+// Logic: only schemas; they refuse an empty or repeated choice of lists.
+// Exports: one schema for each request and answer, and the types
+// `ImportSummary` and `ImportLists`. The API's import routes and the import
+// page use them.
+
 import { z } from "zod";
 
 // What /import offers: the guest's lists, and how many the account has (PH-19).

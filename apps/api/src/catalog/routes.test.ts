@@ -1,3 +1,19 @@
+// What is tested: the route GET /api/catalog (routes.ts): who gets the default
+// catalog and who their own copy.
+//
+// Cases:
+// - GET /api/catalog:
+//   - PRD-2.1, ACC-1.2: answers GET /api/catalog with the catalog
+//   - ACC-1.3: sets no cookie
+//   - ACC-1.2: is read-only, POST, PUT and DELETE answer 404 [Not found]
+//   - answers a catalog that breaks the schema with a generic 500
+//   - ACC-1.3: a session without a workspace gets the seed and no cookie
+//   - gives the seed to a cookie whose session row was deleted
+//   - serves each workspace its own copy
+//   - serves an empty catalog to a workspace whose rows are gone
+//   - ACC-1.9: a workspace keeps the catalog it was created with after the seed
+//     changes
+
 import { apiErrorSchema, catalogSchema, type Catalog } from "@szop/shared";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";

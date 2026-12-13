@@ -1,3 +1,11 @@
+// What is tested: the cap on all emails (capped.ts).
+//
+// Cases:
+// - cappedSender:
+//   - sends while the cap has room
+//   - sends nothing over the cap and rejects as EmailCapReached
+//   - sends nothing when Redis fails, and passes its error on
+
 import { describe, expect, it, vi } from "vitest";
 import type { RateLimiter } from "../limits/limiter.ts";
 import { cappedSender } from "./capped.ts";

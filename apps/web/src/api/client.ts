@@ -1,3 +1,14 @@
+// Purpose: all the other calls to the API: health, catalog, lists, items and
+// the import.
+// Logic: gives up after 10 seconds and turns a failed answer into one kind of
+// error. When a write to lists or items gets a 401 [Unauthorized], it signs in
+// as a guest, once for all tabs, and repeats the call; a guest that has become
+// an account is sent to the login page. Reads and the import do not sign in.
+// Exports: one function per call, used by the query hooks and the router, and
+// helpers: for sending (`send`, `deadline`, `failure`, `guestSignIn`, used by
+// auth.ts) and for telling the user about an error (`ApiRequestError`,
+// `notSaved`, `refusalText`, used by the hooks and screens).
+
 import { z } from "zod";
 import {
   apiErrorSchema,

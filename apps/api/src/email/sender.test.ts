@@ -1,3 +1,12 @@
+// What is tested: the email sender (sender.ts): SMTP to the real Mailpit, SES
+// without calling AWS.
+//
+// Cases:
+// - createEmailSender:
+//   - sends through SMTP to Mailpit
+//   - rejects when the SMTP server cannot be reached
+//   - sends through SES with the From address
+
 import { randomUUID } from "node:crypto";
 import { SendEmailCommand, type SESv2Client } from "@aws-sdk/client-sesv2";
 import { describe, expect, it, vi } from "vitest";

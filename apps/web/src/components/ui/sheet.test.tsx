@@ -1,3 +1,15 @@
+// What is tested: what a sheet draws for each side, and in the haul's colors.
+//
+// Cases:
+// - Sheet:
+//   - a bottom sheet shows its title and a close button
+//   - a sheet is a side menu by default: a hidden title, a corner close button,
+//     no handle
+//   - a bottom sheet draws a handle and a visible title, with the close button
+//     in the row
+//   - a haul sheet takes the haul colors on its surface, handle and close
+//     button
+
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Sheet, SheetContent } from "./sheet.tsx";

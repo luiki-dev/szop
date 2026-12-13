@@ -1,3 +1,55 @@
+// What is tested: reading the settings from the environment (config.ts): which
+// values are accepted, which are refused and what the error says.
+//
+// Cases:
+// - loadConfig:
+//   - returns the typed config for a valid environment
+//   - refuses a BETTER_AUTH_SECRET under 32 characters, without echoing it
+//   - refuses an APP_ORIGIN with a path, with ftp, without a scheme, and one
+//     that is no URL
+//   - normalizes APP_ORIGIN to an origin
+//   - ignores variables it does not know
+//   - resolves a relative WEB_ROOT against the working directory
+//   - keeps an absolute WEB_ROOT as it is
+//   - names each required variable when it is missing
+//   - lists every problem at once
+//   - rejects an empty HOST, DATABASE_*, WEB_ROOT or TRUSTED_PROXIES instead of
+//     treating it as missing
+//   - range-checks PORT and DATABASE_PORT
+//   - rejects an unknown LOG_LEVEL, or one in upper case
+//   - reads DATABASE_TLS=verify-full
+//   - leaves caFile unset without DATABASE_CA_FILE
+//   - resolves DATABASE_CA_FILE
+//   - rejects an empty DATABASE_CA_FILE
+//   - rejects an unknown or empty DATABASE_TLS, or one in upper case
+//   - reads TRUSTED_PROXIES: none, one address or range, or several
+//   - rejects a malformed TRUSTED_PROXIES, or a range that holds every address
+//   - reads the commit
+//   - accepts unknown
+//   - refuses a commit that is empty, short, in upper case or a branch name
+//   - never puts a value in the error
+// - redis settings:
+//   - reads the password when there is one
+//   - accepts REDIS_TLS=verify-full with a password
+//   - requires REDIS_PASSWORD with verify-full, naming it as missing
+//   - rejects an empty REDIS_HOST, REDIS_KEY_PREFIX or REDIS_PASSWORD instead
+//     of treating it as missing
+//   - range-checks REDIS_PORT
+//   - rejects an unknown or empty REDIS_TLS, or one in upper case
+//   - never puts the password in an error
+// - LIMITS:
+//   - replaces one entry and leaves the rest
+//   - stops the start on unknown names, bad numbers, missing or extra fields,
+//     and text that is not a JSON object
+//   - says that a value is not JSON
+// - email settings:
+//   - refuses a start without EMAIL_TRANSPORT or EMAIL_FROM, naming each
+//   - requires SMTP_HOST and SMTP_PORT with smtp
+//   - ignores the SMTP settings with ses
+//   - accepts an EMAIL_FROM with and without a display name
+//   - refuses an empty or malformed EMAIL_FROM
+//   - refuses an unknown transport
+
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "./config.ts";
