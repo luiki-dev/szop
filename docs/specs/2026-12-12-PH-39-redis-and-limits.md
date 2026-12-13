@@ -640,6 +640,7 @@ The owner's remarks from the hand checks (2026-12-13, on the production-like env
 The first `demo-up` (2026-12-13, run 49137075202):
 
 41. ✅ 🟠 **Problem:** the deploy role could not create the demo's Redis: `CreateReplicationGroup` got 403 [Forbidden] and `demo-up` stopped half way. Expected: the role may create this one node (2.7, point 1). The condition asked for `ReplicasPerNodeGroup` = 0, but AWS leaves the key out when the request says 0, so it never matched; the simulation of item 9 missed it because it supplied the key itself. Found with a probe the owner ran as the administrator: each condition alone, against a subnet group that does not exist. The tags and the other four keys matched. Changed, with the owner's yes: `NumericEqualsIfExists`. **Not proved:** that AWS fills the key in, and so refuses, when the request asks for a replica, or for more nodes through another parameter. At worst a taken deploy role gets a few more `cache.t4g.micro` nodes: cost, not data.
+42. 🚧 🟠 **Problem:** the second `demo-up` (run 49139799016) passed item 41's condition and got 403 [Forbidden] on `parametergroup:*`. Expected: as in item 41. The request named no parameter group, so AWS checked the role against all of them, and the role allows `default.*` only. Changed: `redis.tf` names `default.redis7`, the group AWS picks by itself; the role stays as it is. Closed when a `demo-up` passes.
 
 ### 4.4 Questions waiting for the owner
 

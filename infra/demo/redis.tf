@@ -62,9 +62,11 @@ resource "aws_elasticache_replication_group" "main" {
   subnet_group_name  = aws_elasticache_subnet_group.main.name
   security_group_ids = [aws_security_group.redis.id]
 
-  # Both encryptions are required by the deploy role's conditions. No
-  # parameter group is named, so the default applies, the only one the role
-  # allows.
+  # The engine's default, named: without a name AWS checks the deploy role
+  # against parametergroup:*, and the role allows the defaults only.
+  parameter_group_name = "default.redis7"
+
+  # Both encryptions are required by the deploy role's conditions.
   at_rest_encryption_enabled = true
   transit_encryption_enabled = true
 
