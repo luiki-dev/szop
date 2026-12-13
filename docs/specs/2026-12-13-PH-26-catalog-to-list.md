@@ -397,7 +397,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 
 ### 4.2 Deviations
 
-None yet.
+1. Task 1: the test of `step.ts` was written together with its code, so there is no failing run of it on record.
 
 ### 4.3 Findings
 
@@ -412,13 +412,17 @@ From the spec's review, before the approval:
 7. ✖️ Steps need a criterion in [UNT-1](../requirements/UNT-units.md#unt-1): ITM-4.2 and ITM-6.5 test them, and UNT-1's text holds the values.
 8. ✖️ Two devices changing one product are not detected: the last one wins, as for items.
 
+From the build:
+
+9. ✅ ⚪ Task 1: two file summaries had lines over 80 characters and one described the default step wrongly; rewritten right after the review.
+
 ### 4.4 Questions waiting for the owner
 
 None.
 
 ### 4.5 The state
 
-Part 1 is approved and `main` is merged in (the file summaries of #524). Next: task 1.
+Part 1 is approved and `main` is merged in (the file summaries of #524). Task 1 is done and reviewed. Next: task 2, not started. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
 
 ### 4.6 Summary
 

@@ -1,7 +1,7 @@
 // Purpose: the step of a unit: how much a quantity grows in one move.
-// Logic: a unit without a step, or none at all, steps by 1000 (one whole).
-// Exports: `stepOf` and `increased`, for the duplicate question when a product
-// is added a second time.
+// Logic: with no unit, or an unknown one, the step is 1000 (one whole).
+// Exports: `stepOf`, for the item's edit form and the duplicate question, and
+// `increased`, for the duplicate question only.
 
 import type { CatalogUnit } from "./catalog.ts";
 

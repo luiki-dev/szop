@@ -1,9 +1,9 @@
 // Purpose: the shape and the limits of an item on a list.
 // Logic: checks the name, the note, the quantity and the price; a change must
-// name at least one field.
-// Exports: the schemas to read, create (one or a batch), update and increase an item, with their types,
-// the checks of the name and the note, and `itemLimits`. The API's routes and
-// the item form use them.
+// name at least one field, and the items of a batch must have distinct IDs.
+// Exports: the schemas to read, create (one or a batch), update and increase
+// an item, with their types, the checks of the name and the note, and
+// `itemLimits`. The API's routes and the item form use them.
 
 import { z } from "zod";
 import { nameSchema } from "./names.ts";
