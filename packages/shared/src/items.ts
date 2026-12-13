@@ -1,7 +1,7 @@
 // Purpose: the shape and the limits of an item on a list.
 // Logic: checks the name, the note, the quantity and the price; a change must
 // name at least one field.
-// Exports: the schemas to read, create and update an item, with their types,
+// Exports: the schemas to read, create (one or a batch), update and increase an item, with their types,
 // the checks of the name and the note, and `itemLimits`. The API's routes and
 // the item form use them.
 
@@ -71,6 +71,20 @@ export const updateItemSchema = z
     error: "Send at least one field",
   });
 
+export const createItemsSchema = z.object({
+  items: z
+    .array(createItemSchema)
+    .min(1)
+    .max(itemLimits.perList)
+    .refine((items) => new Set(items.map((i) => i.id)).size === items.length, {
+      error: "Item IDs must be distinct",
+    }),
+});
+
+export const increaseItemSchema = z.object({ by: quantitySchema });
+
 export type ListItem = z.infer<typeof listItemSchema>;
 export type CreateItem = z.infer<typeof createItemSchema>;
 export type UpdateItem = z.infer<typeof updateItemSchema>;
+export type CreateItems = z.infer<typeof createItemsSchema>;
+export type IncreaseItem = z.infer<typeof increaseItemSchema>;

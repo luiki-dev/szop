@@ -136,7 +136,7 @@ export function parseSeed(text: string): Catalog {
     }
     const id = uuidv5(lower(unit), seedNamespaces.units);
     unitIds.set(lower(unit), id);
-    catalog.units.push({ id, name: unit });
+    catalog.units.push({ id, name: unit, step: 1000 });
   }
 
   const categoryNames = new Set<string>();
@@ -185,6 +185,7 @@ export function parseSeed(text: string): Catalog {
           name: product.name,
           categoryId: id,
           unitId,
+          price: null,
         });
       }
       walk(category.subcategories ?? [], id, path);

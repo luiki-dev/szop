@@ -88,7 +88,7 @@ describe("GET /api/catalog", () => {
     const longName = "x".repeat(101);
     const response = await start({
       ...testCatalog,
-      units: [{ id: "l", name: longName }],
+      units: [{ id: "l", name: longName, step: 1000 }],
     }).inject({ method: "GET", url: "/api/catalog" });
 
     expect(response.statusCode).toBe(500);
@@ -172,7 +172,13 @@ describe("GET /api/catalog", () => {
         ...testCatalog.products.map((p, i) =>
           i === 0 ? { ...p, id: randomUUID(), name: "Renamed" } : p,
         ),
-        { id: randomUUID(), name: "Extra", categoryId: null, unitId: null },
+        {
+          id: randomUUID(),
+          name: "Extra",
+          categoryId: null,
+          unitId: null,
+          price: null,
+        },
       ],
     };
     const appA = buildApp({

@@ -184,9 +184,9 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Modify `packages/shared/src/{catalog,items,api-error,index}.ts`, every test fixture with a unit or product literal (`apps/web/src/test/catalog.ts`, `apps/api/src/test/catalog.ts` first). Create `packages/shared/src/step.ts`. Test `packages/shared/src/{catalog,items,step}.test.ts`.
 - **Interfaces:** produces everything in 2.2.
 - **Steps:**
-  - [ ] `step.test.ts`: `stepOf(null, units)` is 1000; kg gives 500; an unknown ID gives 1000; `increased(300, 500)` is 800; `increased(null, 100000)` is 200000. Fails, then code, then passes.
-  - [ ] `catalog.test.ts`: a product with only an ID and a name parses with three nulls; a price of -1 and of 10,000,000 fail; an empty update fails; a name of 101 characters fails.
-  - [ ] `items.test.ts`: a batch of 0, of 501 and with a repeated ID fail; `by: 0` fails.
+  - [x] `step.test.ts`: `stepOf(null, units)` is 1000; kg gives 500; an unknown ID gives 1000; `increased(300, 500)` is 800; `increased(null, 100000)` is 200000. Fails, then code, then passes.
+  - [x] `catalog.test.ts`: a product with only an ID and a name parses with three nulls; a price of -1 and of 10,000,000 fail; an empty update fails; a name of 101 characters fails.
+  - [x] `items.test.ts`: a batch of 0, of 501 and with a repeated ID fail; `by: 0` fails.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 2: the migration and the seed's steps
@@ -392,6 +392,8 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 2. The import warning's criterion is ACC-4.10, not ACC-4.8 as in the review: that ID was taken.
 3. Before task 1: ESLint now skips `.claude/worktrees/`. **Problem:** `pnpm lint` also walked a second session's worktree and ran out of memory, so no task could pass its checks. A small bug outside the scope.
 4. Task 1 fills the neutral values (a step of 1000, no price) where the API reads the catalog and the seed, and task 2 replaces them: the shared types require both fields, and every commit has to pass the typecheck.
+5. Task 1: expected: nothing on the step schema beyond "number". Did: `step` must be an integer of at least 1, and `price` an integer within `itemLimits.price`, in `catalogUnitSchema` and `catalogProductSchema`. Why: a step of 0 or a fraction of a thousandth would break `increased`, and a price must obey the same limits as an item's.
+6. Task 1: expected: the batch limit named in 2.2 only as "1 to 500". Did: the upper bound is `itemLimits.perList`. Why: it is the one place the number 500 lives.
 
 ### 4.2 Deviations
 

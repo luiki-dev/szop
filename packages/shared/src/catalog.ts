@@ -2,12 +2,13 @@
 // API and the browser.
 // Logic: also walks the categories in the order they are shown, parents before
 // children.
-// Exports: the schemas and their types, and `orderCategories` with
-// `OrderedCategory`. The API checks its answers with them and the web
+// Exports: the schemas and their types, `productLimits`, and
+// `orderCategories` with `OrderedCategory`. The API checks its answers with them and the web
 // application reads them.
 
 import { z } from "zod";
-import { compareNames } from "./names.ts";
+import { itemLimits } from "./items.ts";
+import { compareNames, nameSchema } from "./names.ts";
 
 // The body of GET /api/catalog (PH-15a spec): the seed catalog, flattened.
 // A category's parentId is null at the top level; position is its index
@@ -25,11 +26,14 @@ export const catalogProductSchema = z.object({
   name: z.string().min(1).max(100),
   categoryId: z.string().nullable(),
   unitId: z.string().nullable(),
+  price: z.int().min(itemLimits.price.min).max(itemLimits.price.max).nullable(),
 });
 
+// step: how much - and + change a quantity, in thousandths of the unit.
 export const catalogUnitSchema = z.object({
   id: z.string(),
   name: z.string().min(1).max(100),
+  step: z.int().min(1),
 });
 
 export const catalogSchema = z.object({
@@ -38,10 +42,56 @@ export const catalogSchema = z.object({
   units: z.array(catalogUnitSchema),
 });
 
+// timesListed: product ID to the number of items with its name on the user's
+// lists, only where above 0.
+export const catalogResponseSchema = catalogSchema.extend({
+  timesListed: z.record(z.string(), z.int()),
+});
+
+export const productLimits = {
+  name: 100,
+  perWorkspace: 2000,
+  price: itemLimits.price,
+} as const;
+
+const productFields = {
+  name: nameSchema("Enter a name.", productLimits.name),
+  categoryId: z.uuid().nullable(),
+  unitId: z.uuid().nullable(),
+  price: z
+    .int()
+    .min(productLimits.price.min)
+    .max(productLimits.price.max)
+    .nullable(),
+};
+
+export const createProductSchema = z.object({
+  id: z.uuid(),
+  name: productFields.name,
+  categoryId: productFields.categoryId.default(null),
+  unitId: productFields.unitId.default(null),
+  price: productFields.price.default(null),
+});
+
+// A field left out stays as it is, so none has a default.
+export const updateProductSchema = z
+  .object({
+    name: productFields.name.optional(),
+    categoryId: productFields.categoryId.optional(),
+    unitId: productFields.unitId.optional(),
+    price: productFields.price.optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, {
+    error: "Send at least one field",
+  });
+
 export type CatalogCategory = z.infer<typeof catalogCategorySchema>;
 export type CatalogProduct = z.infer<typeof catalogProductSchema>;
 export type CatalogUnit = z.infer<typeof catalogUnitSchema>;
 export type Catalog = z.infer<typeof catalogSchema>;
+export type CatalogResponse = z.infer<typeof catalogResponseSchema>;
+export type CreateProduct = z.infer<typeof createProductSchema>;
+export type UpdateProduct = z.infer<typeof updateProductSchema>;
 
 export type OrderedCategory = CatalogCategory & { depth: number };
 

@@ -64,5 +64,10 @@ export async function readCatalog(
       .from(products)
       .where(eq(products.workspaceId, workspaceId)),
   ]);
-  return { units: unitRows, categories: categoryRows, products: productRows };
+  // shortcut: the columns come in task 2 of PH-26; these are the neutral values.
+  return {
+    units: unitRows.map((row) => ({ ...row, step: 1000 })),
+    categories: categoryRows,
+    products: productRows.map((row) => ({ ...row, price: null })),
+  };
 }

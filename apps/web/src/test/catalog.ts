@@ -12,9 +12,9 @@ export const longName = "Wholegrain seeded rye bread with caraway";
 
 export const smallCatalog = {
   units: [
-    { id: "u1", name: "pcs" },
-    { id: "u2", name: "l" },
-    { id: "u3", name: "kg" },
+    { id: "u1", name: "pcs", step: 1000 },
+    { id: "u2", name: "l", step: 1000 },
+    { id: "u3", name: "kg", step: 500 },
   ],
   categories: [
     { id: "c1", parentId: null, position: 0, name: "Dairy & eggs" },
@@ -25,15 +25,39 @@ export const smallCatalog = {
     { id: "c6", parentId: null, position: 2, name: "Empty shelf" },
   ],
   products: [
-    { id: "p1", name: "Eggs", categoryId: "c1", unitId: "u1" },
-    { id: "p2", name: "Crème fraîche", categoryId: "c1", unitId: "u3" },
-    { id: "p3", name: "Milk", categoryId: "c2", unitId: "u2" },
-    { id: "p4", name: "Lactose-free milk", categoryId: "c2", unitId: "u2" },
-    { id: "p5", name: "Oat milk", categoryId: "c3", unitId: "u2" },
-    { id: "p6", name: "Cheddar", categoryId: "c4", unitId: "u3" },
-    { id: "p7", name: "Cream cheese", categoryId: "c4", unitId: "u3" },
-    { id: "p8", name: "Bread", categoryId: "c5", unitId: null },
-    { id: "p9", name: "Croissant", categoryId: "c5", unitId: "u1" },
-    { id: "p10", name: longName, categoryId: "c5", unitId: "u1" },
+    { id: "p1", name: "Eggs", categoryId: "c1", unitId: "u1", price: null },
+    {
+      id: "p2",
+      name: "Crème fraîche",
+      categoryId: "c1",
+      unitId: "u3",
+      price: null,
+    },
+    { id: "p3", name: "Milk", categoryId: "c2", unitId: "u2", price: null },
+    {
+      id: "p4",
+      name: "Lactose-free milk",
+      categoryId: "c2",
+      unitId: "u2",
+      price: null,
+    },
+    { id: "p5", name: "Oat milk", categoryId: "c3", unitId: "u2", price: null },
+    { id: "p6", name: "Cheddar", categoryId: "c4", unitId: "u3", price: null },
+    {
+      id: "p7",
+      name: "Cream cheese",
+      categoryId: "c4",
+      unitId: "u3",
+      price: null,
+    },
+    { id: "p8", name: "Bread", categoryId: "c5", unitId: null, price: null },
+    {
+      id: "p9",
+      name: "Croissant",
+      categoryId: "c5",
+      unitId: "u1",
+      price: null,
+    },
+    { id: "p10", name: longName, categoryId: "c5", unitId: "u1", price: null },
   ],
 } satisfies Catalog;
