@@ -30,15 +30,15 @@ The numbers in brackets are the decisions of the brainstorm, in `.sessions/brain
 
 | # | Decision | Why | Rejected |
 |---|---|---|---|
-| 1 | Up to five suggestions from the first letter: products already on your lists first, by how often, the best one nearest the field (5, 27, 28) | What you buy often is one tap or one ↑ away | The best one on top; a new table of purchases |
-| 2 | A pick adds the product at once, then asks for an optional quantity; "Ask for quantity" turns the question off (6, 18, 19) | The item is safe even if you leave the question | A starting quantity of 1 |
+| 1 | Up to five suggestions from the first letter: products already on your lists first, by how many items have the name now, the best one nearest the field (5, 27, 28) | What you buy often is one tap or one ↑ away | The best one on top; a new table of purchases |
+| 2 | A pick adds the product at once (unless the question of decision 4 comes first), then asks for an optional quantity; "Ask for quantity" turns the question off (6, 18, 19) | The item is safe even if you leave the question | A starting quantity of 1 |
 | 3 | Enter adds the typed text; a name equal to a product's acts as picking it (7, 32) | What you typed is never replaced by a guess | Enter takes the best suggestion |
-| 4 | A name already on the list or in the haul always asks: increase or add separately (8, 17, 34) | You decide, whatever the units; adding happens while shopping too | Asking only when the units match; ignoring the haul |
+| 4 | A name already on the list or in the haul always asks: increase or add separately (8, 17, 34) | You decide, whatever the units; adding happens while shopping too. The browser marks such products instead, and they cannot be ticked | Asking only when the units match; ignoring the haul |
 | 5 | Every unit has a step: kg 0.5, g 100, l 1, ml 100, others 1 (16) | − and + make sense for grams | A step per product; a starting value |
 | 6 | Product names are unique, ignoring case; only the name is required (12, 20) | A name finds its product, so items need no link to one | A product reference on each item |
 | 7 | "Update catalog price" in the item's edit, off until ticked (22, 23) | A one-off price does not change the catalog by accident | Always updating; hiding the checkbox |
 | 8 | The browser stays open while you tick; one button adds all or nothing (3, 10) | Inspiration and fast adding, from several categories | Closing after each product |
-| 9 | More than 3 ticks are never lost without a question (24, 29) | A slip costs a few taps at most | No question; always asking |
+| 9 | Leaving the browser or "Deselect all" asks first when more than 3 products are ticked; reloading or closing the tab does not ask (24, 29) | A slip costs a few taps at most | No question; always asking |
 | 10 | A tap on an item in the open haul edits it; only ↶ puts it back (30) | The real price is known at the shelf, after the item is checked | Put back, edit, check again |
 
 ### 1.4 Refinements against the conversation
@@ -71,8 +71,8 @@ Not decided in the brainstorm; Claude's proposals, approved with part 1 or chang
 2. **Review level: `critical`,** because the data model changes and the existing workspaces are migrated.
 3. **Mutation testing: yes,** one narrow run on the new logic (task 22).
 4. **Approved with this part, so not stops:** the migration (a price and a unique name for products, a step for units), four new API addresses for products, adding many and increasing.
-5. **Time:** 7 to 8 five-hour windows, over several days. When it runs late, "Ask for quantity" goes first (it is separate), then the PR is opened with the browser moved to a PR of its own.
-6. **Weekly limit:** 🟠 tight. 45% is used on 2026-12-13, and this needs 40 to 50%, so it may run out before the last tasks; the build then waits for the reset, with the state in part 4.
+5. **Time:** 7 to 8 five-hour windows, over several days. When it runs late, the "Ask for quantity" switch goes first (the quantity step itself stays), then the PR is opened with the browser moved to a PR of its own.
+6. **Weekly limit:** 🟠 tight. 46% is used on 2026-12-13, and this needs 40 to 50%, so it may run out before the last tasks; the build then waits for the reset, with the state in part 4.
 7. **Risks:** the keyboard on iPhone may not open after "Create", since the focus comes after the server's answer; the add field gets four things that can stand above it, and only one may show at a time.
 8. **Lenses:**
    1. Does it need building: the suggestion list's keyboard and screen-reader behaviour comes from Base UI's `Autocomplete`, already installed, not from own code.
@@ -91,21 +91,21 @@ Migration `0007`, safe for the old version running beside it ([Drizzle](../devel
 3. A unique index `products_workspace_id_name_key` on `(workspace_id, lower(name))`.
 4. `seed.yaml`: `units` becomes a list of `{ name, step }`, the step in units (0.5), read into thousandths. The unit IDs depend on the name only and do not change. Seed products have no price.
 
-"The same name" is `sameNameKey` in the browser and `lower()` in the database; names are stored trimmed and in NFC.
+"The same name" is `sameNameKey` in the browser and `lower()` in the database; names are stored trimmed and in NFC. Both agree on letters such as Ż because the database has a UTF-8 locale (the local image and RDS default to `en_US.UTF-8`); a test holds it.
 
 ### 2.2 Shared contracts (`packages/shared`)
 
 - `catalogUnitSchema` gains `step: number`; `catalogProductSchema` gains `price: number | null`.
 - `catalogResponseSchema = catalogSchema.extend({ timesListed: z.record(z.string(), z.number().int()) })`: product ID to the number of items with its name on the user's lists, checked or not, only where above 0. `CatalogResponse` is its type.
 - `productLimits = { name: 100, perWorkspace: 2000, price: itemLimits.price }`.
-- `createProductSchema` (`id` UUID, `name`, `categoryId`, `unitId`, `price`, the last three nullable and defaulting to null), `updateProductSchema` (the same without `id`, all optional, at least one).
+- `createProductSchema` (`id` UUID, `name`, `categoryId`, `unitId`, `price`, the last three nullable and defaulting to null), `updateProductSchema` (the same without `id`, all optional and without defaults, so a field left out stays as it is; at least one).
 - `createItemsSchema = { items: CreateItem[] }`, 1 to 500, IDs distinct; `increaseItemSchema = { by }`, within `itemLimits.quantity`.
-- `stepOf(unitId, units): number`, 1000 without a unit or with an unknown one; `increased(quantity, step): number` = `(quantity ?? step) + step`.
+- `stepOf(unitId, units): number`, 1000 without a unit or with an unknown one; `increased(quantity, step): number` = `(quantity ?? step) + step`. It serves the duplicate question only; − and + in the edit form start an empty quantity from 0, as today.
 - `api-error.ts`: the code `name_taken` (409).
 
 ### 2.3 API
 
-Every address needs a session and answers 401 [Unauthorized] without one; the browser then signs a guest in and retries, as for lists.
+Every address but `GET /api/catalog` needs a session and answers 401 [Unauthorized] without one; the browser then signs a guest in and retries, as for lists. Every lookup, also of a repeated ID, stays within the caller's workspace: an ID that exists elsewhere answers 404 and shows nothing of it. The general request limit covers the new addresses.
 
 | Address | Does | Answers |
 |---|---|---|
@@ -116,8 +116,10 @@ Every address needs a session and answers 401 [Unauthorized] without one; the br
 | `POST /api/lists/:listId/items/batch` | inserts all or nothing, in one transaction; repeated IDs are kept as stored | 201 with `{ items }`, 404, 409 `quota_exceeded` |
 | `POST /api/lists/:listId/items/:id/increase` | `quantity = least(coalesce(quantity, by) + by, max)` in one `UPDATE` | 200 with the item, 404 |
 
-- **Messages:** "Milk is already in the catalog."; "You've reached the limit of 2,000 products. Remove some to make room."; for the batch "Nothing was added. This list has 498 items and the limit is 500. Untick some products here.", where 498 is the count before the insert.
-- **Quota:** `checkProductQuota(tx, workspaceId, max)` beside the other two, locking the workspace's row; `Limits` gains `products: 2000`. `checkItemQuota`'s `message` becomes a function of the count, as in `checkListQuota`.
+- **Messages:** "Milk is already in the catalog."; "You've reached the limit of 2,000 products. Remove some to make room."; for the batch "Nothing was added. This list has 498 items and the limit is 500. Untick some products here.", where 498 is the count before the insert: the count after it minus the rows really inserted, so a repeated batch is never refused for its own rows.
+- **Quota:** `checkProductQuota(tx, workspaceId, max)` beside the other two, locking the workspace's row; `Limits` gains `products: 2000`, which `CounterName` excludes, as it does `lists`. `checkItemQuota`'s `message` becomes a function of the count, as in `checkListQuota`.
+- **The batch** has its own insert: `insertItem` answers null for a foreign ID or category without failing, and the batch must throw to roll back.
+- **An increase** is never sent again by itself after a lost answer; the list is read again instead.
 - **A unique violation** (23505 on the name index) ends the transaction and is turned into `name_taken` outside it.
 - **Import summary:** `ImportSummary` gains `ownProductCount`: the guest's products whose `created_at` differs from their workspace's (the copy is made in the same transaction, so a copied row has the same time) or whose `updated_at` differs from their `created_at`.
 
@@ -126,7 +128,7 @@ Every address needs a session and answers 401 [Unauthorized] without one; the br
 1. **`useCatalog`** goes stale after one minute instead of never; product changes write the cache at once and refetch. Logging out removes it.
 2. **`CatalogView`** (`catalog/catalog-view.tsx`): search, counts, expand and collapse, the tree; used by `/catalog` and the browser. It takes `renderProduct(product, level)` and a line for the right of the counts.
 3. **`useEntryState(name, initial)`** (`shell/use-entry-state.ts`): state kept in `sessionStorage` under the history entry's key, as the scroll position is. `/catalog` keeps the search text and both sets of open categories in it (#305). Unreadable storage means plain state.
-4. **`FormWindow`** (`components/ui/form-window.tsx`): the sheet on a phone, the centered dialog from `lg`, taken out of `EditItem` unchanged; the product form uses it. The fields both forms share (name, quantity with − and +, unit, price, category) come out with it, into `catalog/product-fields.tsx`.
+4. **`FormWindow`** (`components/ui/form-window.tsx`): the sheet on a phone, the centered dialog from `lg`, taken out of `EditItem` with its look and behaviour kept; the product form uses it. It takes `open`, `onOpenChange`, `title`, `finalFocus` and its content; the category picker shown inside the window moves with it, and what is about items only (the focus after a removal) stays in `EditItem`. The fields both forms share (name, quantity with − and +, unit, price, category) come out with it, into `catalog/product-fields.tsx`.
 5. **`useLeaveQuestion(active)`** (`shell/leave-question.tsx`): answers `{ asking, stay, leave, release }`. React Router allows one active blocker, so `AppShell` keeps the only one: it blocks while a save runs (and resets, as today) or while a page's question is active (and lets that page ask).
 6. **Routes:** `/catalog` becomes a lazy chunk, its skeleton staying in the entry chunk; `/lists/:id/add` is new, lazy, and loads the list and the catalog.
 
@@ -135,15 +137,15 @@ Every address needs a session and answers 401 [Unauthorized] without one; the br
 The mockup's pictures are the reference; the numbers are its pictures. This adds what they cannot show.
 
 1. **The add field (1.1 to 1.7).** A catalog button left of the field opens the browser. Above the field stands one thing at a time, the first that applies: the quota's refusal, the duplicate question, the suggestions, the "Save to catalog" offer.
-   1. Suggestions: products whose name holds the text, ignoring case and accents (`findMatch`). Right of the name: "€1.29 / l", or the unit alone. On a phone the list behind is dimmed and a tap on it closes the box; on a desktop it is not. ↑ from the field reaches the lowest row. Esc closes the box and keeps the text. The highlight's border is drawn whole, also at the box's rounded corners.
+   1. Suggestions: products whose name holds the text, ignoring case and accents (`findMatch`). Right of the name: "€1.29 / l", or the unit alone. On a phone the list behind is dimmed by the layer of [ITM-2.6](../requirements/ITM-list-items.md#itm-2), the only one: a tap on it closes the keyboard and, with it, the box. On a desktop nothing is dimmed. ↑ from the field reaches the lowest row. Esc closes the box and keeps the text. The highlight's border is drawn whole, also at the box's rounded corners.
    2. The quantity step: the field becomes "Quantity" of the named item, with its unit, empty, `inputmode="decimal"`, and a "Done" button. Enter or "Done" saves and returns to the add field; empty saves nothing; not a number shows the edit form's message and stays. Leaving saves a valid number.
    3. "Ask for quantity" in the ⋮ menu: `localStorage` key `szop-ask-quantity`, only the off state stored, after the pattern of `checkbox-side.ts`.
    4. The field's `name` is `item` and it carries the password managers' opt-out attributes (#434).
-2. **The duplicate question (2.1 to 2.2).** "**Milk** is already on the list (2 l)." or "… already in the haul (2 l)."; without a quantity, no brackets. "Add separately" and "Increase to 3 l", the main one last. ✕, Esc or changing the text closes it and keeps the text. Among several with the name, the one on the list wins over the haul, then the newest. When the increase would pass the largest quantity, only "Add separately" shows.
-3. **"Save to catalog" (2.3, 2.4).** After adding a name the catalog lacks: "**Birthday candles** isn't in your catalog. Save to catalog" and ✕; it stands until the next letter. The form "Add product" opens with the name filled. Saving also puts the category, unit and price on the item, only those filled in, and only if it is still on the list.
-4. **Editing an item (2.5, 2.7, 2.8).** − and + use the step of the unit chosen in the form; − is disabled when the result would be 0 or less. "Update catalog price" stands under the price for an item whose name in the form is in the catalog. The line under it says "Same as in the catalog" (disabled) or "€1.29 / l → €1.49 / l" ("no price" for an empty one); back to the same values, it disables and unticks. Save sends the item and the product separately; a failure of one shows its own "not saved" toast. A tap on a haul row opens the same window over the open haul; closing returns there with the focus on the row.
-5. **The browser (3.x).** Title "Add to <list>" with ←. A row is a checkbox with its whole width tappable. "4 selected" and "Deselect all" show from the first tick; a closed category shows "2 selected". The bar's button is "Add items", disabled, at 0, then "Add 1 item", "Add 4 items". Adding returns to the list. From 4 ticks, leaving (← , the phone's Back, any link) and "Deselect all" ask with the mockup's dialogs. Over the limit the red box stands above the button until a tick changes.
-6. **`/catalog` (4.x).** "Add product" is pinned at the bottom on a phone and at the right of the header row on a desktop. A tap on a product opens "Edit product" with "Remove product". After saving, the product's categories open, the page scrolls to it, and it is shaded for about two seconds. "Add product" starts with the category last saved until the page is left. The toast "Milk was removed from the catalog." offers "Undo" for 10 seconds. "No category" is the last group, only when it holds something.
+2. **The duplicate question (2.1 to 2.2).** "**Milk** is already on the list (2 l)." or "… already in the haul (2 l)."; without a quantity, no brackets. It comes before anything is added, also for a pick. "Add separately" and "Increase to 3 l", the main one last; after "Add separately" a picked product goes on to its quantity, a typed text and "Increase" return to the add field. ✕, Esc or changing the text closes it and keeps the text. Among several with the name, the one on the list wins over the haul, then the newest. When the increase would pass the largest quantity, only "Add separately" shows.
+3. **"Save to catalog" (2.3, 2.4).** After adding a name the catalog lacks: "**Birthday candles** isn't in your catalog. Save to catalog" and ✕; it stands until the next letter. The form "Add product" opens with the name filled. Saving also puts the category, unit and price on the item, only those filled in, and only if it still exists, on the list or in the haul.
+4. **Editing an item (2.5, 2.7, 2.8).** − and + use the step of the unit chosen in the form; − is disabled when the result would be 0 or less. "Update catalog price" stands under the price for an item whose name in the form is in the catalog. The line under it says "Same as in the catalog" (disabled) or "€1.29 / l → €1.49 / l" ("no price" for an empty one); back to the same values, it disables and unticks. Save sends the item and the product (its price and unit together, nothing else) separately; a failure of one shows its own "not saved" toast. A tap on a haul row opens the same window over the open haul; closing returns there with the focus on the row.
+5. **The browser (3.x).** Title "Add to <list>" with ←. A row is a checkbox with its whole width tappable. "4 selected" and "Deselect all" show from the first tick; a closed category shows "2 selected". The bar's button is "Add items", disabled, at 0, then "Add 1 item", "Add 4 items". A product whose name is on the list or in the haul shows "On the list" or "In the haul" and cannot be ticked. Adding returns to the list. From 4 ticks, leaving (← , the phone's Back, any link) and "Deselect all" ask with the mockup's dialogs. Over the limit the red box stands above the button until a tick changes.
+6. **`/catalog` (4.x).** "Add product" is pinned at the bottom on a phone and at the right of the header row on a desktop. A tap on a product opens "Edit product" with "Remove product". After saving, the product's categories open, the page scrolls to it, and it is shaded for about two seconds. "Add product" starts with the category last saved until the page is left. The toast "Milk was removed from the catalog." offers "Undo" for 10 seconds, which creates it again with its ID; when the name or the quota was taken meanwhile, a toast shows the server's message. "No category" is the last group, only when it holds something; in a form it is `null`, never an ID.
 7. **Not drawn.**
    1. Loading: the skeleton of the catalog, also in the browser.
    2. Offline: saving a product keeps the window open with "Not saved. Check your connection and try again."; adding from the browser keeps the ticks, with the same message.
@@ -159,7 +161,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 
 ## 3. Plan and progress
 
-⬜ Part 1 waits for the owner's approval.
+⬜ Reviewed (`critical`, 2026-12-13). Part 1 waits for the owner's approval.
 
 ### 3.1 Review Focus
 
@@ -192,7 +194,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Create `apps/api/drizzle/0007_*.sql` and its snapshot. Modify `apps/api/src/db/schema.ts`, `catalog/{seed.ts,seed.yaml,repository.ts}`. Test `db/migration-data.test.ts`, `catalog/{seed,seed-load,repository}.test.ts`.
 - **Interfaces:** consumes 2.2; produces the columns and the index of 2.1; `readCatalog` answers `step` and `price`.
 - **Steps:**
-  - [ ] `migration-data.test.ts`: from the database as of `0006`, with units kg, g, l, ml, pcs, pack and one named "box": the steps become 500, 100000, 1000, 100000, 1000, 1000, 1000; products keep their rows with a null price; inserting "MILK" beside "Milk" then fails with 23505, in another workspace it does not; an insert of a unit without a step still works.
+  - [ ] `migration-data.test.ts`: from the database as of `0006`, with units kg, g, l, ml, pcs, pack and one named "box": the steps become 500, 100000, 1000, 100000, 1000, 1000, 1000; products keep their rows with a null price; inserting "MILK" beside "Milk" then fails with 23505, in another workspace it does not, and "ŻUREK" beside "Żurek" does; an insert of a unit without a step still works.
   - [ ] `seed.test.ts`: a step of 0.5 reads as 500; a unit without a step and a step of 0 are refused; the unit IDs equal the ones before the change.
   - [ ] `repository.test.ts`: a copied catalog reads back with its steps and prices.
 - **Method and model:** subagent, Opus 5.5: it changes existing users' data.
@@ -203,8 +205,8 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Interfaces:** consumes tasks 1 and 2; produces the catalog addresses of 2.3, `checkProductQuota`, `Limits.products`.
 - **Steps:**
   - [ ] `quotas.test.ts`: the product over the limit rolls back with the message of 2.3; two creates at once at the limit leave exactly the limit.
-  - [ ] `routes.test.ts`, create: 201 with the product; the same ID again 200 and one row; "MILK" beside "Milk" 409 `name_taken` with "Milk is already in the catalog." (the stored name); a foreign category 404; no session 401; a user without a workspace gets one, with the product.
-  - [ ] Change and delete: only the given fields change; a user without a workspace changes a seed product; renaming to a taken name 409, to its own name in other case 200; another user's product 404; a deleted one 404 the second time, and it can be created again with the same ID.
+  - [ ] `routes.test.ts`, create: 201 with the product; the same ID again 200 and one row; "MILK" beside "Milk" 409 `name_taken` with "Milk is already in the catalog." (the stored name); a foreign category 404; an ID of another user's product 404; no session 401; a user without a workspace gets one, with the product.
+  - [ ] Change and delete: only the given fields change (a price alone keeps the category and the unit); a user without a workspace changes a seed product; renaming to a taken name 409, to its own name in other case 200; another user's product 404; a deleted one 404 the second time, and it can be created again with the same ID.
   - [ ] `PRD-3.1` and `PRD-1.2`: an item made from a product is unchanged after the product is changed and deleted.
   - [ ] `timesListed`: two items "milk" and "Milk" on two lists, one checked, give 2; another user's items do not count; the seed answers `{}`.
 - **Method and model:** subagent, Sonnet 5.5.
@@ -235,7 +237,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Create `apps/web/src/components/ui/form-window.tsx`, `catalog/product-fields.tsx`. Modify `lists/items/edit-item.tsx`. Test: the existing `edit-item.test.tsx`, unchanged.
 - **Interfaces:** produces `FormWindow` and the fields of 2.4, point 4.
 - **Steps:**
-  - [ ] The existing tests pass before the move and, without a change to them, after it.
+  - [ ] The existing tests, the focus ones included, pass before the move and, without a change to them, after it.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 7: adding, editing and removing on `/catalog`
@@ -244,7 +246,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Interfaces:** consumes tasks 4 to 6; produces `ProductForm { product?, initialName?, initialCategoryId?, onSaved(product), onOpenChange }`.
 - **Steps:**
   - [ ] `product-form.test.tsx`: PRD-1.1 with the name alone and with every field; an empty and a 101-character name are refused before sending (LIM-2.2); `name_taken` shows under the name and the window stays; the quota's message shows above Save; offline shows the message of 2.5 and keeps what was typed.
-  - [ ] `catalog-page.test.tsx`: PRD-1.2, PRD-1.3 with Undo putting back the same ID; PRD-1.7, and Cancel not changing it; `Add "birthday"` after an empty search fills the name; the saved product's categories are open.
+  - [ ] `catalog-page.test.tsx`: PRD-1.2, PRD-1.3 with Undo putting back the same ID, and the server's message when the name was taken meanwhile; PRD-1.7, and Cancel not changing it; `Add "birthday"` after an empty search fills the name; the saved product's categories are open.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 8: the import's warning and the products' E2E
@@ -262,7 +264,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Modify `apps/api/src/items/{routes,repository}.ts`, `limits/quotas.ts`. Test `items/routes.test.ts`.
 - **Interfaces:** produces the two item addresses of 2.3.
 - **Steps:**
-  - [ ] Batch: three items come back in the order of their IDs; the same batch twice leaves three; LIM-1.8, over the limit nothing is stored and the message counts what was there; one foreign category, or one ID from another list, 404 and nothing stored; another user's list 404.
+  - [ ] Batch: three items come back in the order of their IDs; the same batch twice leaves three, also on a list that is full by then; LIM-1.8, over the limit nothing is stored and the message counts what was there; one foreign category, or one ID from another list, 404 and nothing stored; another user's list 404.
   - [ ] ITM-4.3: two increases at once by 1000 of 2000 give 4000; from null by 100000 gives 200000; near the largest it stays at the largest; a checked item stays checked; another user's item 404.
 - **Method and model:** subagent, Sonnet 5.5.
 
@@ -308,7 +310,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Create `apps/web/src/lists/items/suggestions.tsx`. Modify `add-bar.tsx`, `lists/use-items.ts`. Test `add-bar.test.tsx`. Pictures 1.1 to 1.3, 1.7.
 - **Interfaces:** consumes tasks 12 and 13; `useAddItem` takes a `CreateItem` without its ID instead of a name; produces the add field's one state, `AddBarPanel = { kind: "none" | "suggestions" | "question" | "offer" | "refusal", … }`, and its step `{ kind: "name" } | { kind: "quantity", item }`.
 - **Steps:**
-  - [ ] ITM-2.1 and ITM-2.7: "m" shows five with the best last; ↑ highlights it; Esc keeps the text; no catalog, no box; roles and names as Base UI's `Autocomplete` (`inline`, `filter={null}`) gives them.
+  - [ ] ITM-2.1 and ITM-2.7: "m" shows five with the best last; ↑ highlights it; Esc keeps the text; no catalog, no box; roles and names as Base UI's `Autocomplete` gives them, with `inline`, `open` and `mode="none"` (the text never changes with the highlight, the filtering is `suggest`).
   - [ ] ITM-2.2 and ITM-2.3: a tap, and ↑ with Enter, add with the category, unit and price and no quantity; Enter without a highlight adds the text; "MILK" adds the product Milk; Enter while composing does nothing.
   - [ ] ITM-2.5: the quantity is focused and empty; "1,5" and Enter sends 1500 and the add field has the focus; empty sends nothing; "x" shows the message and stays; a blur with "2" saves; with "Ask for quantity" off the focus stays in the add field.
   - [ ] A refused add (the quota) during the quantity step returns to the name, with the text and the message.
@@ -342,7 +344,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 
 ### Task 18: the leave question
 
-- **Files:** Create `apps/web/src/shell/leave-question.tsx`. Modify `shell/app-shell.tsx`. Test `leave-question.test.tsx`, `shell.test.tsx`.
+- **Files:** Create `apps/web/src/shell/leave-question.tsx`. Modify `shell/app-shell.tsx`. Test `lists/list-page.test.tsx` (its blocker test), `leave-question.test.tsx`, `shell.test.tsx`.
 - **Interfaces:** produces `useLeaveQuestion` (2.4, point 5).
 - **Steps:**
   - [ ] Inactive, a link leaves; active, a link and Back ask, `stay` stays and `leave` goes where the user was going; `release` then navigating does not ask; while a save runs nothing leaves and nothing asks, as today.
@@ -354,7 +356,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Interfaces:** consumes tasks 5, 9, 13, 18; produces `useAddItems(listId)`.
 - **Steps:**
   - [ ] ITM-5.1, 5.2: ticks from two categories survive a search and a collapse; the closed category and the search line count them; the request holds each with its category, unit and price.
-  - [ ] ITM-5.3: the IDs grow in the order of ticking, unticked and ticked again goes last; a second press after a lost answer sends the same IDs; a changed tick makes new ones.
+  - [ ] ITM-5.3: the IDs are made at the press with `uuidv7(start + i)`, so they grow in the order of ticking, unticked and ticked again goes last; a second press after a lost answer sends the same IDs; a changed tick makes new ones.
   - [ ] ITM-5.4: a name on the list and one in the haul are marked and cannot be ticked.
   - [ ] ITM-5.5, 5.6: 3 ticks leave and clear at once, 4 ask, with the dialogs of the mockup; adding never asks.
   - [ ] LIM-1.8: the refusal shows, the ticks stay, a tick removes the message; offline as in 2.5, point 7.
@@ -395,7 +397,16 @@ None yet.
 
 ### 4.3 Findings
 
-None yet.
+From the spec's review, before the approval:
+
+1. ✅ 🟠 A partial change of a product could have reset the fields left out to null: 2.2 now has no defaults there.
+2. ✅ 🟠 The browser's "On the list" and "In the haul" marks were missing from part 2, and the order of the duplicate question and a pick was open: 2.5 says both.
+3. ✅ 🟠 A repeated batch on a full list, foreign IDs and the batch's rollback were not described: 2.3.
+4. ✅ ⚪ `Autocomplete` takes no `filter={null}`: `mode="none"`.
+5. ✅ ⚪ Undo after the name was taken, the only dimming layer, the interface of `FormWindow`, how the IDs get their order: 2.4, 2.5 and the tasks.
+6. ✖️ `inline` is not a prop of `Autocomplete`: it is, in the installed version's types.
+7. ✖️ Steps need a criterion in [UNT-1](../requirements/UNT-units.md#unt-1): ITM-4.2 and ITM-6.5 test them, and UNT-1's text holds the values.
+8. ✖️ Two devices changing one product are not detected: the last one wins, as for items.
 
 ### 4.4 Questions waiting for the owner
 
