@@ -53,7 +53,7 @@ resource "aws_elasticache_replication_group" "main" {
   node_type      = "cache.t4g.micro"
 
   # Both set, not num_cache_clusters: the deploy role's conditions refuse a
-  # create that sends no value for them.
+  # create without num_node_groups, or with any replica.
   num_node_groups            = 1
   replicas_per_node_group    = 0
   automatic_failover_enabled = false

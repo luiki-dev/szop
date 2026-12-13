@@ -1126,8 +1126,10 @@ data "aws_iam_policy_document" "ci_deploy_demo_redis" {
   }
 
   # One smallest node, with TLS and a password. A request that omits a key does
-  # not match, which is the safe side: infra/demo must set num_node_groups and
-  # replicas_per_node_group, because num_cache_clusters fills in neither key.
+  # not match, which is the safe side: infra/demo must set num_node_groups,
+  # because num_cache_clusters does not fill in its key. The replicas are the
+  # exception: AWS leaves their key out when the request says 0, so that
+  # condition needs IfExists (PH-39 spec, 4.3, item 41).
   # No other statement grants CreateReplicationGroup on replicationgroup:
   # resources, or these conditions would be bypassed.
   statement {
@@ -1166,7 +1168,7 @@ data "aws_iam_policy_document" "ci_deploy_demo_redis" {
     }
 
     condition {
-      test     = "NumericEquals"
+      test     = "NumericEqualsIfExists"
       variable = "elasticache:ReplicasPerNodeGroup"
       values   = ["0"]
     }
