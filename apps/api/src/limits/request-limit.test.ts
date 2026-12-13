@@ -109,6 +109,20 @@ describe("LIM-4.5: the general request limit", () => {
     expect((await get("/api/nope", nextIp())).statusCode).toBe(404);
   });
 
+  it("counts by the address the proxy saw, not a forged one", async () => {
+    start();
+    const ip = nextIp();
+
+    // The client writes the first entry, new each time; the proxy appends ip.
+    for (let i = 0; i < 3; i++) {
+      const response = await get("/api/nope", `${nextIp()}, ${ip}`);
+      expect(response.statusCode).toBe(404);
+    }
+
+    const refused = await get("/api/nope", `${nextIp()}, ${ip}`);
+    expect(refused.statusCode).toBe(429);
+  });
+
   it("gives the 429 the security headers", async () => {
     start({ max: 1 });
     const ip = nextIp();
