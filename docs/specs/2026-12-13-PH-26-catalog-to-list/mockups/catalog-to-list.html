@@ -1,0 +1,1453 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Szop - 2026-12-13-PH-26-catalog-to-list - catalog to list</title>
+    <meta
+      name="claude:search"
+      content="Static mockup of a shopping list app: suggestions and a quantity field while adding an item, the question about an item already on the list, a catalog browser for picking many products, and the catalog page with adding, editing and removing products. Phone and desktop pictures with a note under each."
+    />
+    <meta name="viewport" content="width=device-width" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --page: #cbd0d6;
+        --fg: #1f2937;
+        --card: #fff;
+        --muted: #f9fafb;
+        --mfg: #4b5563;
+        --border: #e5e7eb;
+        --input: #6b7280;
+        --primary: #3f7357;
+        --onprimary: #fff;
+        --accent: #e3eee7;
+        --onaccent: #3f7357;
+        --link: #2f5a43;
+        --red: #dc2626;
+        --redtext: #b91c1c;
+        --redbg: #fef2f2;
+        --haul: #1f2937;
+        --kb: #aeb4bc;
+      }
+      .dark {
+        --page: #111827;
+        --fg: #e5e7eb;
+        --card: #1f2937;
+        --muted: #2b3544;
+        --mfg: #9ca3af;
+        --border: #374151;
+        --input: #9ca3af;
+        --primary: #86c29c;
+        --onprimary: #10261a;
+        --accent: #10261a;
+        --onaccent: #86c29c;
+        --link: #86c29c;
+        --red: #f87171;
+        --redtext: #fca5a5;
+        --redbg: #450a0a;
+        --haul: #030712;
+        --kb: #4b5563;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-padding-top: 64px;
+      }
+      body {
+        margin: 0;
+        background: #f3f4f6;
+        color: #1f2937;
+        font:
+          16px/1.4 Gabarito,
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1240px;
+        margin: auto;
+        padding: 24px 16px 64px;
+      }
+      h1 {
+        font-size: 34px;
+        line-height: 1.1;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 24px;
+        margin: 56px 0 4px;
+      }
+      main > p,
+      section > p {
+        margin: 0 0 20px;
+        max-width: 72ch;
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: #f3f4f6;
+        border-bottom: 1px solid #d1d5db;
+        display: flex;
+        gap: 20px;
+        overflow-x: auto;
+        padding: 12px 16px;
+      }
+      nav a {
+        flex: none;
+        color: #2f5a43;
+        font-weight: 600;
+      }
+      .figs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 32px 28px;
+      }
+      figure {
+        margin: 0;
+        width: 380px;
+        max-width: 100%;
+      }
+      figure.wide {
+        width: 100%;
+      }
+      .wide > .scroll {
+        overflow-x: auto;
+      }
+      figcaption {
+        font-size: 15px;
+        margin-top: 10px;
+        max-width: 72ch;
+      }
+      figcaption b {
+        display: block;
+        font-size: 16px;
+      }
+      svg {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .phone,
+      .desk {
+        position: relative;
+        background: var(--page);
+        color: var(--fg);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .phone {
+        height: 740px;
+        border-radius: 24px;
+      }
+      .desk {
+        width: 1100px;
+        height: 640px;
+        border-radius: 12px;
+        flex-direction: row;
+      }
+      .side {
+        width: 210px;
+        flex: none;
+        background: var(--card);
+        padding: 20px;
+        font-weight: 600;
+        display: grid;
+        gap: 24px;
+        align-content: start;
+      }
+      .side b {
+        color: var(--link);
+        font-size: 22px;
+      }
+      .col {
+        width: 720px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        height: 60px;
+        padding: 0 20px;
+        font-weight: 800;
+        font-size: 20px;
+        flex: none;
+      }
+      .top span {
+        flex: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .top > svg {
+        color: var(--link);
+      }
+      .body {
+        flex: 1;
+        overflow: hidden;
+        padding: 4px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .dim .body,
+      .dim .top {
+        background: var(--page);
+        filter: brightness(0.6);
+      }
+      .card {
+        background: var(--card);
+        border-radius: 18px;
+        overflow: hidden;
+        flex: none;
+      }
+      .cat {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 16px 4px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .cat small,
+      .m {
+        color: var(--mfg);
+        font-weight: 400;
+        font-size: 14px;
+      }
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        margin: 0 4px;
+        padding: 6px 12px;
+        border-top: 1px solid var(--border);
+        font-weight: 600;
+      }
+      .cat + .item {
+        border: 0;
+      }
+      .item > span {
+        flex: 1;
+      }
+      .item .q {
+        flex: none;
+        text-align: right;
+        font-size: 14px;
+        line-height: 1.3;
+      }
+      .item i {
+        width: 28px;
+        height: 28px;
+        border: 2px solid var(--input);
+        border-radius: 50%;
+        flex: none;
+      }
+      .new {
+        background: var(--accent);
+        border-radius: 12px;
+      }
+      .bar {
+        background: var(--page);
+        border-top: 1px solid var(--border);
+        border-radius: 18px 18px 0 0;
+        padding: 12px 16px;
+        display: grid;
+        gap: 8px;
+        box-shadow: 0 -4px 12px rgb(0 0 0/0.08);
+        flex: none;
+        position: relative;
+      }
+      .r {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .r .in {
+        flex: 1;
+      }
+      .in {
+        height: 48px;
+        border: 2px solid var(--input);
+        border-radius: 12px;
+        background: var(--card);
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .in.f {
+        box-shadow: 0 0 0 3px var(--primary);
+      }
+      .in.e {
+        border-color: var(--red);
+      }
+      .in > span {
+        flex: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .ph {
+        color: var(--mfg);
+      }
+      .caret::after {
+        content: "";
+        display: inline-block;
+        width: 2px;
+        height: 20px;
+        background: var(--fg);
+        vertical-align: middle;
+        margin-left: 1px;
+      }
+      .btn {
+        min-height: 48px;
+        border-radius: 12px;
+        background: var(--primary);
+        color: var(--onprimary);
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 18px;
+        flex: none;
+      }
+      .btn.o {
+        background: var(--card);
+        color: var(--fg);
+        border: 1px solid var(--input);
+      }
+      .btn.i {
+        width: 48px;
+        padding: 0;
+      }
+      .btn.off,
+      .yes.off {
+        opacity: 0.5;
+      }
+      .back.mid {
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .dlg {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 20px;
+        display: grid;
+        gap: 12px;
+        width: 100%;
+      }
+      .dlg h3 {
+        margin: 0;
+        font-size: 18px;
+      }
+      .sheet.drawer {
+        background: var(--haul);
+        color: #fff;
+        height: 75%;
+        align-content: start;
+      }
+      .drawer .hr {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        border-top: 1px solid rgb(255 255 255/0.15);
+        font-weight: 600;
+      }
+      .drawer .hr > span {
+        flex: 1;
+      }
+      .drawer .hr > div {
+        text-align: right;
+        font-size: 14px;
+      }
+      .drawer small {
+        display: block;
+        font-weight: 400;
+        opacity: 0.75;
+      }
+      .drawer .hr > b {
+        width: 48px;
+        height: 48px;
+        border: 1px solid rgb(255 255 255/0.5);
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+      }
+      .sug {
+        background: var(--card);
+        border-radius: 18px;
+        overflow: hidden;
+      }
+      .sug > div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 50px;
+        padding: 4px 14px;
+        border-top: 1px solid var(--border);
+        line-height: 1.25;
+      }
+      .sug > div:first-child {
+        border: 0;
+      }
+      .sug > div:last-child {
+        border-radius: 0 0 18px 18px;
+      }
+      .sug .on {
+        background: var(--accent);
+        box-shadow: inset 0 0 0 2px var(--primary);
+      }
+      .sug span {
+        flex: 1;
+        font-weight: 600;
+      }
+      .sug span small {
+        display: block;
+        font-weight: 400;
+        font-size: 13px;
+        color: var(--mfg);
+      }
+      mark {
+        background: var(--accent);
+        color: var(--onaccent);
+      }
+      .ask {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+      }
+      .haul {
+        background: var(--haul);
+        color: #fff;
+        padding: 12px 16px;
+        border-radius: 18px 18px 0 0;
+        display: flex;
+        justify-content: space-between;
+        font-weight: 700;
+        flex: none;
+        margin-top: -1px;
+      }
+      .kb {
+        height: 215px;
+        background: var(--kb);
+        flex: none;
+        display: grid;
+        place-items: center;
+        font-size: 14px;
+      }
+      .search {
+        height: 48px;
+        border: 1px solid var(--input);
+        border-radius: 18px;
+        background: var(--card);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 14px;
+        flex: none;
+      }
+      .search span {
+        flex: 1;
+      }
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+      }
+      .tools > span {
+        flex: 1;
+      }
+      .c0,
+      .c1,
+      .p {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 16px;
+        min-height: 54px;
+        font-weight: 600;
+      }
+      .c1 {
+        background: var(--muted);
+        border-top: 1px solid var(--border);
+        padding-left: 34px;
+        min-height: 50px;
+      }
+      .c0 > span,
+      .c1 > span,
+      .p > span {
+        flex: 1;
+      }
+      .c0 svg,
+      .c1 svg {
+        color: var(--link);
+      }
+      .p {
+        border-top: 1px solid var(--border);
+        font-weight: 400;
+        min-height: 48px;
+        padding-left: 54px;
+      }
+      .p.flat {
+        padding-left: 16px;
+      }
+      .p.sel {
+        background: var(--accent);
+        font-weight: 600;
+      }
+      .p.off {
+        color: var(--mfg);
+      }
+      .pill {
+        background: var(--accent);
+        color: var(--onaccent);
+        border-radius: 99px;
+        padding: 2px 10px;
+        font-size: 14px;
+        font-weight: 600;
+        flex: none;
+      }
+      .pill.s {
+        background: var(--primary);
+        color: var(--onprimary);
+      }
+      .cb {
+        width: 24px;
+        height: 24px;
+        border: 2px solid var(--input);
+        border-radius: 8px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        background: var(--card);
+      }
+      .cb.t {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--onprimary);
+      }
+      .cb svg {
+        width: 16px;
+        height: 16px;
+        stroke-width: 3;
+      }
+      u {
+        color: var(--link);
+        font-weight: 600;
+      }
+      .red {
+        color: var(--redtext);
+      }
+      .err {
+        border: 2px solid var(--red);
+        background: var(--redbg);
+        color: var(--redtext);
+        font-weight: 600;
+        font-size: 14px;
+        border-radius: 12px;
+        padding: 10px 12px;
+        display: flex;
+        gap: 8px;
+      }
+      .fe {
+        color: var(--redtext);
+        font-weight: 600;
+        font-size: 14px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-top: 4px;
+      }
+      .back {
+        position: absolute;
+        inset: 0;
+        background: rgb(0 0 0/0.4);
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+      }
+      .sheet {
+        background: var(--card);
+        border-radius: 24px 24px 0 0;
+        padding: 8px 16px 20px;
+        display: grid;
+        gap: 12px;
+      }
+      .sheet > hr {
+        width: 40px;
+        height: 4px;
+        border: 0;
+        border-radius: 9px;
+        background: var(--border);
+        margin: 0 auto;
+      }
+      .sheet h3 {
+        font-size: 18px;
+        margin: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .desk .back {
+        justify-content: center;
+        align-items: center;
+        padding-left: 210px;
+      }
+      .desk .sheet {
+        border-radius: 24px;
+        width: 480px;
+        padding: 20px;
+      }
+      .desk .sheet > hr {
+        display: none;
+      }
+      .desk .acts {
+        flex-direction: row;
+        justify-content: flex-end;
+      }
+      .l {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .step {
+        padding: 0;
+      }
+      .step b {
+        width: 48px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .step > span {
+        text-align: center;
+        border-inline: 2px solid var(--input);
+        height: 44px;
+        line-height: 44px;
+      }
+      .acts {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 12px;
+        align-items: stretch;
+      }
+      .acts .red {
+        text-align: center;
+        text-decoration: underline;
+        font-weight: 600;
+        padding: 12px 0 0;
+      }
+      .desk .acts .red {
+        margin-right: auto;
+      }
+      .yes {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-height: 48px;
+        line-height: 1.25;
+        font-weight: 600;
+      }
+      .yes small {
+        display: block;
+        font-weight: 400;
+        color: var(--mfg);
+        font-size: 13px;
+      }
+      .toast {
+        background: var(--haul);
+        color: #fff;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin: 0 auto 12px;
+        width: 80%;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        font-size: 14px;
+        flex: none;
+      }
+      .toast span {
+        flex: 1;
+      }
+      .toast u {
+        color: #fff;
+      }
+      .menu {
+        position: absolute;
+        right: 20px;
+        top: 54px;
+        width: 240px;
+        background: var(--card);
+        border-radius: 18px;
+        box-shadow: 0 4px 14px rgb(0 0 0/0.3);
+        padding: 6px 4px;
+        font-weight: 600;
+      }
+      .menu div {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-height: 46px;
+        padding: 0 12px;
+      }
+      .menu .h {
+        border-top: 1px solid var(--border);
+        font-size: 13px;
+        color: var(--mfg);
+      }
+      .menu .line {
+        border-top: 1px solid var(--border);
+      }
+      .menu s {
+        width: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="#suggest">1. Suggestions</a
+      ><a href="#again">2. Already on the list, saving, prices</a
+      ><a href="#browse">3. Catalog browser</a
+      ><a href="#manage">4. Catalog page</a>
+    </nav>
+    <main>
+      <h1>From the catalog to the list</h1>
+      <p>
+        Static pictures, one per state, with what changes described under each.
+        Colors, buttons, fields and sheets are the ones Szop already has. Prices
+        and lists are sample data.
+      </p>
+      <div id="app"></div>
+    </main>
+    <script>
+      {
+        const P = {
+          back: '<path d="m12 19-7-7 7-7M19 12H5"/>',
+          menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+          dots: '<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="4"/>',
+          search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+          x: '<path d="M18 6 6 18M6 6l12 12"/>',
+          plus: '<path d="M5 12h14M12 5v14"/>',
+          minus: '<path d="M5 12h14"/>',
+          right: '<path d="m9 18 6-6-6-6"/>',
+          down: '<path d="m6 9 6 6 6-6"/>',
+          check: '<path d="M20 6 9 17l-5-5"/>',
+          warn: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+          tree: '<path d="M21 12h-8M21 6H8M21 18h-8M3 6v4c0 1.1.9 2 2 2h3M3 10v6c0 1.1.9 2 2 2h3"/>',
+          open: '<path d="m7 15 5 5 5-5M7 9l5-5 5 5"/>',
+          close: '<path d="m7 20 5-5 5 5M7 4l5 5 5-5"/>',
+        };
+        const ic = (n) =>
+          `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+        const top = (t, l = "back", r = "dots") =>
+          `<div class="top">${ic(l)}<span>${t}</span>${r ? ic(r) : ""}</div>`;
+        const item = ([n, q = "", p = "", c = ""]) =>
+          `<div class="item ${c}"><span>${n}</span>${q || p ? `<div class="q">${q}${p ? `<div class="m">${p}</div>` : ""}</div>` : ""}<i></i></div>`;
+        const cat = (n, ...items) =>
+          `<div class="card"><div class="cat"><span>${n}</span><small>${items.length} left</small></div>${items.map(item).join("")}</div>`;
+        const btn = (t, c = "") => `<div class="btn ${c}">${t}</div>`;
+        const add = (v, b = "Add") =>
+          `<div class="r">${btn(ic("tree"), "o i")}<div class="in ${v ? "f" : ""}"><span class="${v ? "caret" : "ph"}">${v || "+ Add item"}</span></div>${btn(b)}</div>`;
+        const bar = (h) => `<div class="bar">${h}</div>`;
+        const haul = (n) =>
+          `<div class="haul"><span>The haul</span><span>0 of ${n} items</span></div>`;
+        const kb = (t = "Keyboard") => `<div class="kb">${t}</div>`;
+        const sug = (rows, on = -1) =>
+          `<div class="sug">${rows.map(([n, c, p], i) => `<div class="${i === on ? "on" : ""}"><span>${n}<small>${c}</small></span><div class="m">${p}</div></div>`).join("")}</div>`;
+        const phone = (h, c = "") => `<div class="phone ${c}">${h}</div>`;
+        const desk = (h, over = "") =>
+          `<div class="scroll"><div class="desk"><div class="side"><b>szop</b><span>Lists</span><span>Catalog</span></div><div class="col">${h}</div>${over}</div></div>`;
+        const fig = (t, d, h, c = "") =>
+          `<figure class="${c}">${h}<figcaption><b>${t}</b>${d}</figcaption></figure>`;
+        const body = (h) => `<div class="body">${h}</div>`;
+        const G = "Weekend groceries";
+        const base = [
+          cat(
+            "Fresh fruit",
+            ["Bananas", "1.5 kg", "€2.99"],
+            ["Apples", "1 kg"],
+          ),
+          cat("Bread", ["Rye bread", "1 pcs"]),
+        ].join("");
+        const milk = (q, p, c) => cat("Milk", ["Milk", q, p, c]);
+        const found = [
+          ["<mark>Mil</mark>k", "Dairy &amp; eggs › Milk", "€1.29 / l"],
+          ["<mark>Mil</mark>k chocolate", "Sweets › Chocolate", "€1.79 / pcs"],
+          ["Butter<mark>mil</mark>k", "Dairy &amp; eggs › Milk", "l"],
+          [
+            "Lactose-free <mark>mil</mark>k",
+            "Dairy &amp; eggs › Milk",
+            "€1.59 / l",
+          ],
+          ["Oat <mark>mil</mark>k", "Milk › Plant-based", "l"],
+        ].reverse();
+        const qty = (v = "") =>
+          `<div><div class="l">Quantity of Milk (optional)</div><div class="r"><div class="in f"><span class="caret">${v}</span><span class="m" style="flex:none">l</span></div>${btn("Done")}</div></div>`;
+        const ask = (t, b) =>
+          `<div class="ask"><div class="r"><div style="flex:1">${t}</div>${ic("x")}</div>${btn(b)}${btn("Add separately", "o")}</div>`;
+        const field = (l, v, c = "", e = "") =>
+          `<div><div class="l">${l}</div><div class="in ${c}"><span>${v}</span>${l === "Category" ? ic("right") : l === "Unit" ? ic("down") : ""}</div>${e ? `<div class="fe">${ic("warn")}${e}</div>` : ""}</div>`;
+        const sheet = (t, h) =>
+          `<div class="back"><div class="sheet"><hr><h3>${t}${ic("x")}</h3>${h}</div></div>`;
+        const acts = (rm = "", wide = false) =>
+          wide
+            ? `<div class="acts">${rm ? `<div class="red">${rm}</div>` : ""}${btn("Cancel", "o")}${btn("Save")}</div>`
+            : `<div class="acts">${btn("Save")}${btn("Cancel", "o")}${rm ? `<div class="red">${rm}</div>` : ""}</div>`;
+        const product = (n, c, u, p, o = {}) =>
+          field("Name", n, o.c, o.e) +
+          field("Category", c) +
+          `<div class="two">${field("Unit", u)}${field("Price per unit", `<span class="m">€</span> ${p}`)}</div>` +
+          (o.err || "") +
+          acts(o.rm, o.wide);
+        const box = (t) =>
+          `<div class="cb ${t ? "t" : ""}">${t ? ic("check") : ""}</div>`;
+        const dlg = (t, d, b) =>
+          `<div class="back mid"><div class="dlg"><h3>${t}</h3><div>${d}</div>${btn(b)}${btn("Cancel", "o")}</div></div>`;
+        const browse = (over) =>
+          phone(
+            top("Add to " + G, "back", "") +
+              body(
+                search() +
+                  tools("4 selected &nbsp; <u>Deselect all</u>") +
+                  tree(),
+              ) +
+              bar(btn("Add 4 items")) +
+              over,
+          );
+        const drawer = `<div class="back"><div class="sheet drawer"><hr><h3>The haul${ic("x")}</h3><small>3 of 6 items · Newest first · ↶ puts an item back</small>${[
+          ["Milk", "2 l", "€2.58"],
+          ["Cheddar", "1 pack", "€2.19"],
+          ["Paper towels", "", ""],
+        ]
+          .map(
+            ([n, q, v]) =>
+              `<div class="hr"><span>${n}</span><div><small>${q}</small>${v}</div><b>↶</b></div>`,
+          )
+          .join("")}</div></div>`;
+        const editItem = (u, p, line, c = "", f = "", t = 0, under = "") =>
+          phone(
+            top(G) +
+              body(base) +
+              under +
+              sheet(
+                "Edit item",
+                field("Name", "Milk") +
+                  `<div class="two"><div><div class="l">Quantity</div><div class="in step"><b>${ic("minus")}</b><span>2</span><b>${ic("plus")}</b></div></div>${field("Unit", u, f === "u" ? "f" : "")}</div>` +
+                  field(
+                    "Price per unit",
+                    `<span class="m">€</span> ${p}`,
+                    f === "p" ? "f" : "",
+                  ) +
+                  `<div class="yes ${c}">${box(t)}<div>Update catalog price<small>${line}</small></div></div>` +
+                  field("Category", "Milk") +
+                  acts("Remove item"),
+              ),
+          );
+        const deskTop = `<div class="top" style="padding-right:16px"><span>Catalog</span><div style="font-size:16px">${btn(ic("plus") + "Add product")}</div></div>`;
+        const c0 = (n, k, o = false, s = "") =>
+          `<div class="c0">${ic(o ? "down" : "right")}<span>${n}</span>${s ? `<div class="pill s">${s} selected</div>` : ""}<div class="pill">${k}</div></div>`;
+        const c1 = (...a) => c0(...a).replace("c0", "c1");
+        const card = (h) => `<div class="card">${h}</div>`;
+        const pick = (n, p, s) =>
+          `<div class="p ${s === 1 ? "sel" : s === 2 ? "off" : ""}"><span>${n}</span>${s === 2 ? '<div class="m">On the list</div>' : `<div class="m">${p}</div>${box(s)}`}</div>`;
+        const prod = (n, p = "", c = "") =>
+          `<div class="p ${c}"><span>${n}</span><div class="m">${p}</div></div>`;
+        const search = (v = "") =>
+          `<div class="search">${ic("search")}<span class="${v ? "caret" : "ph"}">${v || "Search the catalog"}</span>${v ? ic("x") : ""}</div>`;
+        const tools = (t, extra = "", words = false) =>
+          `<div class="tools"><span>${t}</span>${btn(ic("open") + (words ? "Expand all" : ""), words ? "o" : "o i")}${btn(ic("close") + (words ? "Collapse all" : ""), words ? "o" : "o i")}${extra}</div>`;
+        const tree = (a = 1, b = 0) =>
+          card(c0("Fruit &amp; vegetables", 24, false, 2)) +
+          card(
+            c0("Dairy &amp; eggs", 24, true) +
+              c1("Milk", 8, true) +
+              pick("Buttermilk", "l", a) +
+              pick("Condensed milk", "l", 0) +
+              pick("Lactose-free milk", "€1.59 / l", a) +
+              pick("Milk", "", 2) +
+              c1("Plant-based", 4) +
+              c1("Cheese", 4, false, b),
+          );
+        const cata = (hl = "", more = "") =>
+          card(c0("Bakery", 20)) +
+          card(
+            c0("Dairy &amp; eggs", hl ? 25 : 24, true) +
+              c1("Milk", hl ? 9 : 8, true) +
+              prod("Buttermilk", "l") +
+              prod("Lactose-free milk", "€1.59 / l") +
+              prod("Milk", "€1.29 / l") +
+              hl +
+              c1("Cheese", 4),
+          ) +
+          more;
+        const none = card(
+          c0("<em>No category</em>", 2, true) +
+            prod("Birthday candles", "€2.50 / pack") +
+            prod("Lightbulb E27", ""),
+        );
+        const toast = (t, a = "<u>Undo</u>") =>
+          `<div class="toast"><span>${t}</span>${a}${ic("x")}</div>`;
+        const addP = bar(btn(ic("plus") + "Add product"));
+        const err = (t) =>
+          `<div class="err">${ic("warn")}<span>${t}</span></div>`;
+
+        const S = [
+          [
+            "suggest",
+            "1. Suggestions and the quantity",
+            "",
+            [
+              fig(
+                "1.1 At rest",
+                "New: the catalog button left of the field opens the browser of section 3. After creating a list, the cursor is in the field at once.",
+                phone(top(G) + body(base) + bar(add("")) + haul(3)),
+              ),
+              fig(
+                "1.2 Typing",
+                'From the first letter, up to five products show above the field, over the dimmed list. Products already used on your lists come first. The best one is at the bottom, nearest the field. Right: the price and unit, or the unit alone. Nothing matches: no box. "Add" and Enter add the typed text.',
+                phone(
+                  top(G) + body(base) + bar(sug(found) + add("mil")) + kb(),
+                  "dim",
+                ),
+              ),
+              fig(
+                "1.3 A suggestion is tapped",
+                'Milk is on the list at once, with its category, unit and price, and no quantity. The field becomes its quantity, empty. Leaving now keeps Milk on the list. "Done" matters on an iPhone, whose numeric keyboard has no Enter.',
+                phone(
+                  top(G) +
+                    body(base + milk("", "€1.29 / l", "new")) +
+                    bar(qty()) +
+                    kb("Numeric keyboard"),
+                ),
+              ),
+              fig(
+                "1.4 Done, or Enter",
+                "The quantity shows in the row and the field is back, empty and focused, for the next item. An empty quantity is fine: the row shows none.",
+                phone(
+                  top(G) +
+                    body(base + milk("2 l", "€2.58")) +
+                    bar(add(" ")) +
+                    kb(),
+                ),
+              ),
+              fig(
+                "1.5 Turning the quantity off",
+                '"Ask for quantity" in the list\'s ⋮ menu, on by default, kept on this device and valid for every list. Off: a tap on a suggestion goes from 1.2 straight to 1.4, with no quantity.',
+                phone(
+                  top(G) +
+                    body(base + milk("2 l", "€2.58")) +
+                    bar(add("")) +
+                    haul(4) +
+                    `<div class="menu"><div>${ic("check")}Sort by category</div><div>${ic("check")}Ask for quantity</div><div class="h">CHECKBOXES</div><div><s></s>Left</div><div>${ic("check")}Right</div><div class="line"><s></s>Rename</div><div class="red"><s></s>Delete</div></div>`,
+                ),
+              ),
+              fig(
+                "1.6 Dark",
+                "The same as 1.2.",
+                phone(
+                  top(G) + body(base) + bar(sug(found) + add("mil")) + kb(),
+                  "dim dark",
+                ),
+              ),
+              fig(
+                "1.7 Desktop, with the keyboard",
+                "The same order: one ↑ from the field reaches the best one, shown here. ↑ and ↓ move on, Enter picks the highlighted one, Esc closes the box and keeps the text. With none highlighted, Enter adds the typed text. The list is not dimmed.",
+                desk(
+                  top(G) +
+                    body(base) +
+                    bar(sug(found, 4) + add("mil")) +
+                    haul(3),
+                ),
+                "wide",
+              ),
+            ],
+          ],
+          [
+            "again",
+            "2. Already on the list, saving to the catalog, prices",
+            "",
+            [
+              fig(
+                "2.1 Already on the list",
+                'Shows after Enter, "Add" or a tap on a suggestion, when an item on the list or in the haul has the same name. With one in each, it is about the one on the list. A typed name that is a product\'s full name acts as a tap on it. Nothing is added until one of the buttons is pressed. ✕, Esc or changing the text closes the question and keeps the text. After "Add separately" a picked suggestion goes on to its quantity (1.3).',
+                phone(
+                  top(G) +
+                    body(base + milk("2 l", "€2.58")) +
+                    bar(
+                      ask(
+                        "<b>Milk</b> is already on the list (2 l).",
+                        "Increase to 3 l",
+                      ) + add("milk"),
+                    ) +
+                    kb(),
+                  "dim",
+                ),
+              ),
+              fig(
+                "2.1a Already in the haul",
+                "The same question. Increase changes the item in the haul and leaves it there (you took more). Add separately puts a new one on the list (still to take).",
+                phone(
+                  top(G) +
+                    body(base) +
+                    bar(
+                      ask(
+                        "<b>Milk</b> is already in the haul (2 l).",
+                        "Increase to 3 l",
+                      ) + add("milk"),
+                    ) +
+                    kb(),
+                  "dim",
+                ),
+              ),
+              fig(
+                "2.2 The item has no quantity",
+                "It counts as one step of its unit, so the increase gives two: 2 l, 200 g, 1 kg, or 2 with no unit. The step is always that of the item on the list.",
+                phone(
+                  top(G) +
+                    body(base + milk("", "€1.29 / l")) +
+                    bar(
+                      ask(
+                        "<b>Milk</b> is already on the list.",
+                        "Increase to 2 l",
+                      ) + add("milk"),
+                    ) +
+                    kb(),
+                  "dim",
+                ),
+              ),
+              fig(
+                "2.3 An item that is not in the catalog",
+                "It is added as today. The offer stands above the field until the next letter is typed or it is closed. Nothing is saved unless it is tapped.",
+                phone(
+                  top(G) +
+                    body(
+                      base +
+                        cat("<em>No category</em>", [
+                          "Birthday candles",
+                          "",
+                          "",
+                          "new",
+                        ]),
+                    ) +
+                    bar(
+                      `<div class="r"><div style="flex:1;font-size:14px"><b>Birthday candles</b> isn't in your catalog. <u>Save to catalog</u></div>${ic("x")}</div>` +
+                        add(" "),
+                    ) +
+                    kb(),
+                ),
+              ),
+              fig(
+                '2.4 "Save to catalog"',
+                "The product form with the name filled in. Only the name is required, so Save works at once. A category, unit or price chosen here goes to the product and to this item on the list.",
+                phone(
+                  top(G) +
+                    body(base) +
+                    bar(add("")) +
+                    haul(4) +
+                    sheet(
+                      "Add product",
+                      product(
+                        "Birthday candles",
+                        "<em>No category</em>",
+                        "No unit",
+                        "",
+                      ),
+                    ),
+                ),
+              ),
+              fig(
+                "2.5a Edit item, nothing changed",
+                'An item that is a catalog product always shows "Update catalog price". While its price and unit are the same as in the catalog, it is disabled. An item that is not in the catalog has no checkbox. − and + change the quantity by the unit\'s step.',
+                editItem("l", "1.29", "Same as in the catalog", "off"),
+              ),
+              fig(
+                "2.5b The price changed",
+                "It can be ticked, and starts unticked. The line under it says what Save would write. Putting the old price back disables and unticks it again.",
+                editItem("l", "1.49", "€1.29 / l → €1.49 / l", "", "p"),
+              ),
+              fig(
+                "2.5c The unit changed, and it is ticked",
+                "A changed unit is enough. Save changes this item, and the price and unit of the product in the catalog. Items on other lists stay as they are.",
+                editItem("pcs", "1.29", "€1.29 / l → €1.29 / pcs", "", "u", 1),
+              ),
+              fig(
+                "2.6 Desktop",
+                "The same question as 2.1, its buttons in one row with the main one last.",
+                desk(
+                  top(G) +
+                    body(base + milk("2 l", "€2.58")) +
+                    bar(
+                      `<div class="ask"><div class="r"><div style="flex:1"><b>Milk</b> is already on the list (2 l).</div>${btn("Add separately", "o")}${btn("Increase to 3 l")}${ic("x")}</div></div>` +
+                        add("milk"),
+                    ) +
+                    haul(4),
+                ),
+                "wide",
+              ),
+              fig(
+                "2.7 The haul, open",
+                "New: a tap on an item opens its edit. Only ↶ puts it back on the list, as today. The small chips of the closed haul also stay as they are: a tap puts the item back.",
+                phone(top(G) + body(base) + drawer),
+              ),
+              fig(
+                "2.8 Editing an item in the haul",
+                "The same window as 2.5a, over the open haul, on a desktop too. Save, Cancel and ✕ return to the open haul. The item stays checked and keeps its place there.",
+                editItem(
+                  "l",
+                  "1.29",
+                  "Same as in the catalog",
+                  "off",
+                  "",
+                  0,
+                  drawer,
+                ),
+              ),
+            ],
+          ],
+          [
+            "browse",
+            "3. The catalog browser",
+            "Opened with the catalog button left of the add field. It is the tree of the catalog page, for picking instead of editing.",
+            [
+              fig(
+                "3.1 Nothing selected",
+                "Every category is closed. The button at the bottom waits for the first product.",
+                phone(
+                  top("Add to " + G, "back", "") +
+                    body(
+                      search() +
+                        tools("21 categories") +
+                        [
+                          "Fruit &amp; vegetables:24",
+                          "Bakery:20",
+                          "Dairy &amp; eggs:24",
+                          "Meat &amp; poultry:20",
+                          "Fish &amp; seafood:20",
+                          "Drinks:32",
+                        ]
+                          .map((x) => card(c0(...x.split(":"))))
+                          .join(""),
+                    ) +
+                    bar(btn("Add items", "off")),
+                ),
+              ),
+              fig(
+                "3.2 Selecting",
+                'A tap anywhere on a row ticks it. Opening and closing categories keeps the ticks, and a closed category says how many it holds. "Deselect all" shows from the first tick and clears every tick, also in closed categories. Milk is on the list already, so it cannot be ticked. A product in the haul says "In the haul" and cannot be ticked either.',
+                phone(
+                  top("Add to " + G, "back", "") +
+                    body(
+                      search() +
+                        tools("4 selected &nbsp; <u>Deselect all</u>") +
+                        tree(),
+                    ) +
+                    bar(btn("Add 4 items")),
+                ),
+              ),
+              fig(
+                "3.3 Searching",
+                'The ticks stay while searching, also those of products the search hides. "Deselect all" clears those too.',
+                phone(
+                  top("Add to " + G, "back", "") +
+                    body(
+                      search("ched") +
+                        '<div class="tools">1 product · 5 selected &nbsp; <u>Deselect all</u></div>' +
+                        card(
+                          c0("Dairy &amp; eggs", 1, true) +
+                            c1("Cheese", 1, true) +
+                            pick("<mark>Ched</mark>dar", "€2.19 / pack", 1),
+                        ),
+                    ) +
+                    bar(btn("Add 5 items")),
+                ),
+              ),
+              fig(
+                "3.4 Added",
+                "Back on the list. The items have their category, unit and price, and no quantity.",
+                phone(
+                  top(G) +
+                    body(
+                      cat(
+                        "Fresh fruit",
+                        ["Bananas", "1.5 kg", "€2.99"],
+                        ["Apples", "1 kg"],
+                        ["Oranges", "", "€1.99 / kg", "new"],
+                        ["Pears", "", "€2.49 / kg", "new"],
+                      ) +
+                        cat(
+                          "Milk",
+                          ["Buttermilk", "", "", "new"],
+                          ["Lactose-free milk", "", "€1.59 / l", "new"],
+                          ["Milk", "2 l", "€2.58"],
+                        ) +
+                        cat("Cheese", ["Cheddar", "", "€2.19 / pack", "new"]),
+                    ) +
+                    bar(add("")) +
+                    haul(9),
+                ),
+              ),
+              fig(
+                "3.4a Leaving with more than 3 selected",
+                "← and the phone's own back ask first when 4 or more products are ticked. With 1 to 3 they go back at once. Cancel keeps every tick.",
+                browse(
+                  dlg(
+                    "Leave without adding?",
+                    "4 products are selected. They won't be added to the list.",
+                    "Leave",
+                  ),
+                ),
+              ),
+              fig(
+                '3.4b "Deselect all" with more than 3 selected',
+                "The same rule: 4 or more ask first, 1 to 3 are cleared at once.",
+                browse(
+                  dlg(
+                    "Deselect 4 products?",
+                    "This also clears the ones in closed categories.",
+                    "Deselect all",
+                  ),
+                ),
+              ),
+              fig(
+                "3.5 Over the limit",
+                "Nothing is added and every tick stays. The box goes when a tick changes.",
+                phone(
+                  top("Add to " + G, "back", "") +
+                    body(
+                      search() +
+                        tools("4 selected &nbsp; <u>Deselect all</u>") +
+                        tree(),
+                    ) +
+                    bar(
+                      err(
+                        "Nothing was added. This list has 498 items and the limit is 500. Untick some products here.",
+                      ) + btn("Add 4 items"),
+                    ),
+                ),
+              ),
+              fig(
+                "3.6 Desktop",
+                "The button stays at the bottom of the column.",
+                desk(
+                  top("Add to " + G, "back", "") +
+                    body(
+                      search() +
+                        tools(
+                          "4 selected &nbsp; <u>Deselect all</u>",
+                          "",
+                          true,
+                        ) +
+                        tree(),
+                    ) +
+                    bar(
+                      `<div class="r" style="justify-content:flex-end">${btn("Add 4 items")}</div>`,
+                    ),
+                ),
+                "wide",
+              ),
+            ],
+          ],
+          [
+            "manage",
+            "4. The catalog page",
+            "The page /catalog from the menu, which is read-only today.",
+            [
+              fig(
+                "4.1 The page",
+                'New: prices in the rows, every row opens its product, and "Add product" is pinned at the bottom, where "New list" is on Lists.',
+                phone(
+                  top("Catalog", "menu", "") +
+                    body(
+                      search() + tools("21 categories · 431 products") + cata(),
+                    ) +
+                    addP,
+                ),
+              ),
+              fig(
+                '4.2 "Add product"',
+                'All four fields, also when opened from here with no category in hand. Category opens the same picker as in "Edit item". Only the name is required.',
+                phone(
+                  top("Catalog", "menu", "") +
+                    body(search() + cata()) +
+                    sheet(
+                      "Add product",
+                      product(
+                        '<span class="caret"></span>',
+                        "<em>No category</em>",
+                        "No unit",
+                        "",
+                        { c: "f" },
+                      ),
+                    ),
+                ),
+              ),
+              fig(
+                "4.3 Saved",
+                "Its category opens, scrolled to the new product, which is shaded for a moment. It is suggested on lists from now on.",
+                phone(
+                  top("Catalog", "menu", "") +
+                    body(
+                      search() +
+                        tools("21 categories · 432 products") +
+                        cata(prod("Rice drink", "€1.99 / l", "sel")),
+                    ) +
+                    addP,
+                ),
+              ),
+              fig(
+                "4.3b The next product",
+                'Category keeps the one last saved, so filling one category needs no picking. The other fields are empty. It is remembered until you leave the page; then it starts at "No category" again. Cancel does not change it.',
+                phone(
+                  top("Catalog", "menu", "") +
+                    body(search() + cata()) +
+                    sheet(
+                      "Add product",
+                      product(
+                        '<span class="caret"></span>',
+                        "Milk",
+                        "No unit",
+                        "",
+                        { c: "f" },
+                      ),
+                    ),
+                ),
+              ),
+              fig(
+                "4.4 Editing",
+                "A tap on a product. The products Szop comes with are edited the same way. Items already on lists do not change.",
+                phone(
+                  top("Catalog", "menu", "") +
+                    body(search() + cata()) +
+                    sheet(
+                      "Edit product",
+                      product("Milk", "Milk", "l", "1.29", {
+                        rm: "Remove product",
+                      }),
+                    ),
+                ),
+              ),
+              fig(
+                "4.5 Removed",
+                "The product goes at once, with Undo for 10 seconds. Items on lists stay.",
+                phone(
+                  top("Catalog", "menu", "") +
+                    body(
+                      search() +
+                        tools("21 categories · 430 products") +
+                        cata().replace(prod("Milk", "€1.29 / l"), ""),
+                    ) +
+                    toast("Milk was removed from the catalog.") +
+                    addP,
+                ),
+              ),
+              fig(
+                "4.6 The name is taken",
+                'Ignoring case. The window stays open with everything typed. The limit of 2,000 products is a red box above Save: "You\'ve reached the limit of 2,000 products. Remove some to make room."',
+                phone(
+                  top("Catalog", "menu", "") +
+                    body(search() + cata()) +
+                    sheet(
+                      "Add product",
+                      product("milk", "<em>No category</em>", "l", "1.35", {
+                        c: "e",
+                        e: "Milk is already in the catalog.",
+                      }),
+                    ),
+                ),
+              ),
+              fig(
+                "4.7 Nothing found",
+                "The button opens the form with the searched name filled in.",
+                phone(
+                  top("Catalog", "menu", "") +
+                    body(
+                      search("birthday") +
+                        '<div class="tools">0 products</div>' +
+                        card(
+                          `<div style="padding:16px;display:grid;gap:12px">No products match "birthday".${btn(ic("plus") + 'Add "birthday"', "o")}</div>`,
+                        ),
+                    ) +
+                    addP,
+                ),
+              ),
+              fig(
+                "4.8 Products without a category",
+                "A group at the end of the catalog, only when it holds something. The unit and price may be missing.",
+                phone(
+                  top("Catalog", "menu", "") +
+                    body(
+                      card(c0("Household", 20)) +
+                        card(c0("Pet supplies", 12)) +
+                        none,
+                    ) +
+                    addP,
+                ),
+              ),
+              fig(
+                "4.9 Desktop",
+                '"Add product" stands at the right end of the header, where "New list" is on Lists.',
+                desk(
+                  deskTop +
+                    body(
+                      search() +
+                        tools("21 categories · 431 products", "", true) +
+                        cata(),
+                    ),
+                ),
+                "wide",
+              ),
+              fig(
+                "4.10 Desktop, editing",
+                "A dialog in the middle of the column.",
+                desk(
+                  deskTop + body(search() + cata()),
+                  sheet(
+                    "Edit product",
+                    product("Milk", "Milk", "l", "1.29", {
+                      rm: "Remove product",
+                      wide: true,
+                    }),
+                  ),
+                ),
+                "wide",
+              ),
+            ],
+          ],
+        ];
+        document.getElementById("app").innerHTML = S.map(
+          ([id, t, p, f]) =>
+            `<section id="${id}"><h2>${t}</h2>${p ? `<p>${p}</p>` : ""}<div class="figs">${f.join("")}</div></section>`,
+        ).join("");
+      }
+    </script>
+  </body>
+</html>

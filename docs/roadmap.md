@@ -60,6 +60,7 @@ What is built in which order, and how far along it is. Each **phase** is a brain
   - [PH-24 Catalog browser](#ph-24-catalog-browser)
   - [PH-25 Archive and duplicate](#ph-25-archive-and-duplicate)
   - [PH-26 Catalog and units](#ph-26-catalog-and-units)
+  - [PH-51 Units](#ph-51-units)
   - [PH-27 Categories](#ph-27-categories)
   - [PH-28 Templates](#ph-28-templates)
   - [PH-29 Password reset and change](#ph-29-password-reset-and-change)
@@ -359,10 +360,11 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 | [PH-20 Quotas and rate limits](#ph-20-quotas-and-rate-limits) | 🚧 In progress | [Spec](specs/2026-12-12-PH-39-redis-and-limits.md) | — | [#518](https://github.com/luiki-dev/szop/pull/518) | [#49](https://github.com/luiki-dev/szop/issues/49) |
 | [PH-21 Shop in a store](#ph-21-shop-in-a-store) | ⬜ Not started | — | — | — | [#50](https://github.com/luiki-dev/szop/issues/50) |
 | [PH-22 Offline state](#ph-22-offline-state) | ⬜ Not started | — | — | — | [#51](https://github.com/luiki-dev/szop/issues/51) |
-| [PH-23 Smart input](#ph-23-smart-input) | ⬜ Not started | — | — | — | [#52](https://github.com/luiki-dev/szop/issues/52) |
-| [PH-24 Catalog browser](#ph-24-catalog-browser) | ⬜ Not started | — | — | — | [#53](https://github.com/luiki-dev/szop/issues/53) |
+| [PH-23 Smart input](#ph-23-smart-input) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | — | [#52](https://github.com/luiki-dev/szop/issues/52) |
+| [PH-24 Catalog browser](#ph-24-catalog-browser) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | — | [#53](https://github.com/luiki-dev/szop/issues/53) |
 | [PH-25 Archive and duplicate](#ph-25-archive-and-duplicate) | ⬜ Not started | — | — | — | [#54](https://github.com/luiki-dev/szop/issues/54) |
-| [PH-26 Catalog and units](#ph-26-catalog-and-units) | ⬜ Not started | — | — | — | [#55](https://github.com/luiki-dev/szop/issues/55) |
+| [PH-26 Catalog and units](#ph-26-catalog-and-units) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | — | [#55](https://github.com/luiki-dev/szop/issues/55) |
+| [PH-51 Units](#ph-51-units) | ⬜ Not started | — | — | — | [#521](https://github.com/luiki-dev/szop/issues/521) |
 | [PH-27 Categories](#ph-27-categories) | ⬜ Not started | — | — | — | [#56](https://github.com/luiki-dev/szop/issues/56) |
 | [PH-28 Templates](#ph-28-templates) | ⬜ Not started | — | — | — | [#57](https://github.com/luiki-dev/szop/issues/57) |
 | [PH-29 Password reset and change](#ph-29-password-reset-and-change) | ⬜ Not started | — | — | — | [#58](https://github.com/luiki-dev/szop/issues/58) |
@@ -626,8 +628,8 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 
 ### PH-23 Smart input
 
-- **Goal:** typing into a list's input suggests catalog products, and picking one adds it with its defaults. Enter adds the typed text as a one-off item, with an offer to save it to the catalog, and a duplicate offers to increase the existing item's quantity instead.
-- **Delivers:** [ITM-2](requirements/ITM-list-items.md#itm-2) (the rest: ITM-2.1, ITM-2.2 and ITM-2.5; ITM-2.3 and ITM-2.4 came with [PH-17](#ph-17-list-items)), [ITM-3](requirements/ITM-list-items.md#itm-3), [ITM-4](requirements/ITM-list-items.md#itm-4); completes [UC-1](requirements/UC-use-cases.md#uc-1-first-visit-as-a-guest).
+- **Goal:** typing into a list's input suggests catalog products, and picking one adds it with its category, unit and price, then asks for the quantity. Enter adds the typed text as a one-off item, with an offer to save it to the catalog, and a duplicate offers to increase the existing item's quantity. An item in the haul can be edited.
+- **Delivers:** [ITM-2](requirements/ITM-list-items.md#itm-2) (the rest; ITM-2.4 came with [PH-17](#ph-17-list-items) and ITM-2.6 with [PH-46](#ph-46-list-items-polish)), [ITM-3](requirements/ITM-list-items.md#itm-3), [ITM-4](requirements/ITM-list-items.md#itm-4), [ITM-6](requirements/ITM-list-items.md#itm-6) (part: ITM-6.5 and ITM-6.6), [ORD-1](requirements/ORD-list-display-and-ordering.md#ord-1) (part: ORD-1.7), [LST-1](requirements/LST-shopping-lists.md#lst-1) (part: LST-1.10); completes [UC-1](requirements/UC-use-cases.md#uc-1-first-visit-as-a-guest).
 - **Depends on:** —
 - **Owner steps:** none.
 - **Expected path:** full.
@@ -653,12 +655,21 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 
 ### PH-26 Catalog and units
 
-- **Goal:** a user adds, edits and deletes catalog products and units. The smart input suggests the new products, and items already on lists stay as they were.
-- **Delivers:** [PRD-1](requirements/PRD-catalog.md#prd-1), [PRD-3](requirements/PRD-catalog.md#prd-3), [UNT-1](requirements/UNT-units.md#unt-1), [LIM-1](requirements/LIM-limits.md#lim-1) (part: products and units), [LIM-2](requirements/LIM-limits.md#lim-2) (part: product and unit names); completes [UC-7](requirements/UC-use-cases.md#uc-7-customize-the-catalog).
+- **Goal:** a user adds, edits and deletes catalog products, with prices. The smart input suggests the new products, and items already on lists stay as they were. The units moved to [PH-51](#ph-51-units).
+- **Delivers:** [PRD-1](requirements/PRD-catalog.md#prd-1), [PRD-3](requirements/PRD-catalog.md#prd-3), [ITM-6](requirements/ITM-list-items.md#itm-6) (part: ITM-6.2 and ITM-6.4), [ACC-4](requirements/ACC-accounts-and-guest-mode.md#acc-4) (part: ACC-4.10), [LIM-1](requirements/LIM-limits.md#lim-1) (part: products), [LIM-2](requirements/LIM-limits.md#lim-2) (part: product names); completes [UC-7](requirements/UC-use-cases.md#uc-7-customize-the-catalog).
 - **Depends on:** —
 - **Owner steps:** none.
 - **Expected path:** full.
 - **Open points:** the sub-issues of [#55](https://github.com/luiki-dev/szop/issues/55).
+
+### PH-51 Units
+
+- **Goal:** a user adds, renames and deletes units, and sets the step by which − and + change a quantity in each.
+- **Delivers:** [UNT-1](requirements/UNT-units.md#unt-1) (the rest), [LIM-1](requirements/LIM-limits.md#lim-1) (part: units), [LIM-2](requirements/LIM-limits.md#lim-2) (part: unit names).
+- **Depends on:** [PH-26](#ph-26-catalog-and-units), which adds the step to the units.
+- **Owner steps:** none.
+- **Expected path:** bounded, likely.
+- **Open points:** the sub-issues of [#521](https://github.com/luiki-dev/szop/issues/521).
 
 ### PH-27 Categories
 

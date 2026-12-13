@@ -4,7 +4,7 @@ Creating, viewing, archiving, duplicating and resetting shopping lists. Part of 
 
 ## LST-1
 
-🎯 [MVP] · ✅ Done (9 of 9) · ✅ Criteria finalized ([PH-16c](../roadmap.md#ph-16c-managing-lists))
+🎯 [MVP] · 🚧 In progress (9 of 10) · ✅ Criteria finalized ([PH-23](../roadmap.md#ph-23-smart-input))
 
 Create, rename and delete a list. Deleting requires confirmation.
 
@@ -19,6 +19,7 @@ Create, rename and delete a list. Deleting requires confirmation.
 | LST-1.7 | While selecting, the header shows how many lists are selected, "Select all" (or "Deselect all" when all are) and Delete, disabled with none selected; selecting started by a long press stops when the last list is deselected. | ✅ [PH-16c](../roadmap.md#ph-16c-managing-lists) |
 | LST-1.8 | Delete asks once for the selected lists, naming their count; after confirming, all of them are deleted or, on failure, none, and the lists page stays. | ✅ [PH-16c](../roadmap.md#ph-16c-managing-lists) |
 | LST-1.9 | The new list's screen keeps the name a field until the list is created, with "Create", which creates it as Enter does; "Create" is disabled while the name is empty or too long. | ✅ [PH-16c](../roadmap.md#ph-16c-managing-lists) |
+| LST-1.10 | After a list is created, its add field has the focus. | 🚧 [PH-23](../roadmap.md#ph-23-smart-input) · [OP-170](https://github.com/luiki-dev/szop/issues/519) |
 
 ## LST-2
 
