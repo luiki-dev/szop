@@ -1,3 +1,9 @@
+// Purpose: test helper: measures the contrast of the design's colors.
+// Logic: lets the browser resolve each color role to red, green and blue, and
+// computes the contrast by WCAG's formula.
+// Exports: `readRoleColors`, `contrastRatio` and the type `Rgb`, used by the
+// design spec.
+
 import type { Page } from "@playwright/test";
 
 // An sRGB color, each channel 0 to 255.

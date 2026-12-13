@@ -1,3 +1,9 @@
+// Purpose: the React hook behind a long press on a list, which starts the
+// selection.
+// Logic: fires after half a second, unless the finger moves or lifts, and keeps
+// the browser's own menu from opening.
+// Exports: `useLongPress`, used by lists-page.tsx.
+
 import { useEffect, useRef } from "react";
 
 // A finger that moves further than this is scrolling, not pressing.

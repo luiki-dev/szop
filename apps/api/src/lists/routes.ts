@@ -1,3 +1,10 @@
+// Purpose: the routes of the shopping lists, under /api/lists: show all or one,
+// create, change, delete one or several.
+// Logic: reading without a workspace gives an empty answer; the first list
+// creates the workspace; creating checks the quota in the same transaction.
+// Exports: `listsRoutes`, the plugin registered by app.ts, and its options
+// `ListsRoutesOptions`.
+
 import {
   type Catalog,
   createListSchema,

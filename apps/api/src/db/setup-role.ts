@@ -1,3 +1,12 @@
+// Purpose: the work behind db-setup.ts: gives the app its own database role
+// instead of the master user.
+// Logic: reads its own settings, computes the password's SCRAM verifier locally
+// (so the password itself is never sent), then creates or updates the role and
+// makes it the owner of the database in one transaction with timeouts.
+// Exports: `loadSetupConfig` and `setupAppRole` (used by db-setup.ts),
+// `scramVerifier` and `setupTimeouts` (their parts), and the types of the
+// settings.
+
 import { createHash, createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import pg from "pg";

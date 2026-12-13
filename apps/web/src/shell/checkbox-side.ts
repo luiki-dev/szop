@@ -1,3 +1,11 @@
+// Purpose: the setting that puts an item's checkbox on the left or on the
+// right.
+// Logic: kept in localStorage, or in memory when the browser refuses storage;
+// every component that shows it updates at once.
+// Exports: `useCheckboxSide` (used by the list), `readCheckboxSide` and
+// `storeCheckboxSide` (used by the setting's control), the type `CheckboxSide`
+// and the storage key `checkboxSideKey`.
+
 import { useSyncExternalStore } from "react";
 
 // Which side of a row the checkbox sits on (APR-2): Right, the default, or

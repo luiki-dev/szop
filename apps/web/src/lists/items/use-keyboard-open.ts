@@ -1,3 +1,9 @@
+// Purpose: the React hook that tells whether the phone's on-screen keyboard is
+// open.
+// Logic: browsers do not say it, so it compares the height of the visible area
+// with the window's, on touch devices only.
+// Exports: `useKeyboardOpen`, used by list-page.tsx.
+
 import { useEffect, useState } from "react";
 import { coarseQuery } from "../../shell/use-media-query.ts";
 

@@ -1,3 +1,12 @@
+// Purpose: test helper: a real PostgreSQL database for a test file.
+// Logic: names one database per test worker (and per Stryker process), connects
+// to it and empties its tables before each test.
+// Exports:
+// - `useTestDatabase`: what a test file calls
+// - `testDatabaseSettings`, `testDatabaseName`: for the setup code that creates
+//   the databases
+// - `truncateAllTables`: the emptying, for its own test
+
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { sql } from "drizzle-orm";

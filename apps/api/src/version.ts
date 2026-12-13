@@ -1,3 +1,7 @@
+// Purpose: tells which release of Szop is running.
+// Logic: reads the version from the root package.json.
+// Exports: `readVersion`, used by app.ts for the health answer.
+
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 

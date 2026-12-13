@@ -1,3 +1,16 @@
+// Purpose: the access layer: the one place that decides which workspace and
+// which list a user may touch.
+// Logic: finds the user's workspace, or creates it on the first write with its
+// own copy of the catalog; answers 401 [Unauthorized] without a user and 404
+// [Not found] for a list that is missing or someone else's.
+// Exports:
+// - `Executor`: the database or an open transaction, taken by every repository
+// - `WorkspaceContext`: the user with their workspace, which the repositories
+//   demand instead of a bare ID
+// - `findOwnWorkspace`, `ownWorkspace`: look the workspace up, or also create
+//   it; used by the catalog, lists and import code
+// - `requireListAccess`: the check before every read or write of one list
+
 import type { Catalog, List } from "@szop/shared";
 import { eq } from "drizzle-orm";
 import { insertCatalog } from "../catalog/repository.ts";

@@ -1,3 +1,14 @@
+// What is tested: the parts of the item queries (repository.ts) that the routes
+// do not show: errors, and a check left as it is.
+//
+// Cases:
+// - isForeignKeyViolation:
+//   - NFR-4.10: sees code 23503 on the error or on its cause, nothing else
+// - the items repository:
+//   - NFR-4.10: an error that is not a refused reference is thrown, not turned
+//     into null
+//   - ITM-7.4: an update without `checked` leaves the check as it is
+
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { ownWorkspace } from "../access/workspace.ts";

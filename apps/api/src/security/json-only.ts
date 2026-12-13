@@ -1,3 +1,9 @@
+// Purpose: makes the API accept only JSON bodies, which a plain HTML form
+// cannot send.
+// Logic: removes Fastify's text/plain parser, so that any other type gets a 415
+// [Unsupported media type].
+// Exports: `jsonOnly`, the plugin registered by app.ts.
+
 import type { FastifyInstance } from "fastify";
 import fp from "fastify-plugin";
 

@@ -1,3 +1,30 @@
+// What is tested: the rules that the database itself enforces (schema.ts):
+// keys, references, deletions and limits.
+//
+// Cases:
+// - the schema:
+//   - gives every table created_at and updated_at as timestamptz NOT NULL
+//   - makes lists_pkey cover (workspace_id, id) in that order
+//   - allows one workspace per user
+//   - deletes a user's workspace and lists with the user
+//   - defaults workspaces.id and users.id to uuidv7()
+//   - gives every workspace-owned table a NOT NULL workspace_id that references
+//     workspaces and starts its key
+//   - keeps every reference to a workspace-owned table inside the workspace
+//   - the catalog tables:
+//     - refuses a reference to a row of another workspace
+//     - cascades and nulls on delete as intended
+//     - refuses an empty or long name and a negative position
+//   - list_items:
+//     - ITM-7: list_items_pkey covers (workspace_id, id)
+//     - deletes a list's items with the list
+//     - deleting a category or unit clears only that column of its items
+//     - LIM-2.1: the database refuses a name of 101 characters and a note of
+//       501
+//     - ITM-1.2: refuses a quantity or price outside its range
+//     - NFR-4.10: an item cannot point at another workspace's list, category or
+//       unit
+
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "../test/database.ts";

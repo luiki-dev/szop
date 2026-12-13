@@ -1,3 +1,9 @@
+// Purpose: makes sure that a shutdown ends even when a connection stays open.
+// Logic: closes the open connections at the deadline, and after a grace period
+// ends the process.
+// Exports: `startShutdownDeadline`, used by server.ts, and its options
+// `ShutdownDeadlineOptions`.
+
 import type { Server } from "node:http";
 import type { FastifyBaseLogger } from "fastify";
 

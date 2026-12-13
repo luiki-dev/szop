@@ -1,3 +1,8 @@
+// Purpose: gives Better Auth's command-line tool an instance to read the tables
+// from.
+// Logic: none; the instance has dummy settings and is never used by the app.
+// Exports: `auth`, the name the tool looks for.
+
 // Stryker disable all: only Better Auth's CLI loads it
 import Fastify from "fastify";
 import { createDatabase } from "../db/database.ts";

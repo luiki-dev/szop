@@ -1,3 +1,14 @@
+// What is tested: the rules of the registration form (accounts.ts).
+//
+// Cases:
+// - displayNameSchema:
+//   - ACC-2.12: trims, and accepts 1 to 50 characters
+//   - ACC-2.12: refuses an empty, a blank, a 51-character and a
+//     control-character name
+// - registrationSchema:
+//   - ACC-2.2: counts a password in UTF-16 code units, 15 to 128
+//   - refuses a keepGuestData that is not a boolean, and a placeholder address
+
 import { describe, expect, it } from "vitest";
 import {
   displayNameSchema,

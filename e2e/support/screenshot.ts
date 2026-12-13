@@ -1,3 +1,8 @@
+// Purpose: test helper: takes screenshots that come out the same every time.
+// Logic: stops the clock, hides what changes between runs and compares the page
+// with the saved picture.
+// Exports: `stablePage`, `masks` and `shot`, used by the screenshots spec.
+
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./test.ts";
 

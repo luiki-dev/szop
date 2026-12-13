@@ -1,3 +1,9 @@
+// Purpose: the Vitest project of the API's tests.
+// Logic: none; it points the shared package at its sources and names the global
+// setup (databases) and the per-file setup (Redis).
+// Exports: the config, as the default export that the root vitest.config.ts
+// picks up.
+
 import { fileURLToPath } from "node:url";
 import { defineProject } from "vitest/config";
 

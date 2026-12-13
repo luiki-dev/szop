@@ -1,3 +1,10 @@
+// What is tested: remembering the address of the last sign-up
+// (registered-address.ts).
+//
+// Cases:
+// - the registered address:
+//   - is kept, read and forgotten
+
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   forgetRegisteredAddress,

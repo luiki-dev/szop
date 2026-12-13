@@ -1,3 +1,7 @@
+// Purpose: test data: three shopping lists.
+// Logic: none.
+// Exports: `threeLists`.
+
 import type { List } from "@szop/shared";
 
 // Three lists in the order the API sends them: newest first.

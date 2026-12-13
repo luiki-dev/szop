@@ -1,3 +1,8 @@
+// Purpose: test data: a small valid catalog.
+// Logic: none.
+// Exports: `testCatalog`, passed to `buildApp` in the API tests instead of the
+// real seed.
+
 import type { Catalog } from "@szop/shared";
 
 // A small valid catalog for tests that pass one to buildApp: two categories

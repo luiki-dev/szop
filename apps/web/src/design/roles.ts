@@ -1,3 +1,7 @@
+// Purpose: the table of color roles that the /design page shows.
+// Logic: none; only data.
+// Exports: `colorRoles` and its type `ColorRole`, used by design-page.tsx.
+
 // Stryker disable all: the colour-role table: class names and labels, no logic
 // The color roles of index.css that /design shows, one swatch each, with the
 // text role that goes on it where there is one. The class names are written

@@ -1,3 +1,28 @@
+// What is tested: the counters in Redis (limiter.ts), on a real Redis and on
+// one that is down or never answers.
+//
+// Cases:
+// - consume:
+//   - allows max tries and then gives the wait until the window ends
+//   - does not extend the wait for a refused try
+//   - allows again after the window
+//   - lets exactly max of 50 parallel tries through
+//   - shares the count between two limiters on two clients
+//   - counts each name and each subject apart
+//   - survives Redis losing its script cache, as a restart does
+// - refund:
+//   - makes room for one more try
+//   - leaves no key after the window
+//   - never gives more than max, when late refunds outnumber the new window's
+//     tries
+// - takeEmail:
+//   - is true max times, then false
+//   - is true again when the first email leaves the window, not when all do
+// - gives every key an expiry within its window
+// - when Redis fails:
+//   - rejects while Redis is down
+//   - rejects within a second when Redis never answers
+
 import { once } from "node:events";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterEach, describe, expect, it } from "vitest";

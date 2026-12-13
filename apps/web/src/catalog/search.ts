@@ -1,3 +1,12 @@
+// Purpose: the search in the catalog.
+// Logic: compares without case and accents, and keeps of the tree only what
+// matches, with the categories to open and the number of results.
+// Exports:
+// - `searchTree`, with its types `SearchNode` and `SearchResult`: used by the
+//   catalog page and the category picker
+// - `findMatch`: where the match is in a name, for the highlight
+// - `foldForSearch`: the comparison form of a text, for the tests
+
 import type { CatalogProduct } from "@szop/shared";
 import type { CatalogNode } from "./tree.ts";
 

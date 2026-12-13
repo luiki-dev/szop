@@ -1,3 +1,28 @@
+// What is tested: the catalog's shape and the order of its categories
+// (catalog.ts), also on randomly generated trees.
+//
+// Cases:
+// - catalogSchema:
+//   - accepts categories, products with and without a unit, and units
+//   - rejects a category name of 101 characters
+//   - rejects an empty name
+//   - rejects a negative position
+// - ORD-2.1, ORD-3.1: orderCategories:
+//   - returns an empty list for an empty list
+//   - orders one level by position
+//   - breaks a tie in position by name
+//   - walks five levels with depths 0 to 4
+//   - puts each parent directly before its own subtree
+//   - treats a category whose parent does not exist as top-level
+//   - drops categories reachable only through a cycle
+// - ORD-2.1, ORD-3.1: orderCategories properties:
+//   - returns a permutation of its input
+//   - puts every category after its parent
+//   - keeps a subtree contiguous, right after its root
+//   - lists siblings by position, then by name
+//   - sets depth to the number of ancestors
+//   - gives the same output for two shuffles of the same forest
+
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {

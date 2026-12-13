@@ -1,3 +1,12 @@
+// Purpose: opens the connection to PostgreSQL.
+// Logic: creates a small connection pool with a connect timeout and, when
+// asked, TLS that verifies the server's certificate, and puts Drizzle on top of
+// it.
+// Exports:
+// - `createDatabase`: used by server.ts, the scripts and the test setup
+// - `Database`: the type that the repositories, routes and hooks take
+// - `rdsCaBundle`: the path of the AWS certificate bundle, for its test
+
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";

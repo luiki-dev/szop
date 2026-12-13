@@ -1,3 +1,16 @@
+// What is tested: preparing the copies of lists and items (remap.ts); no
+// database.
+//
+// Cases:
+// - remapLists:
+//   - ACC-4.2: new IDs in the originals' order
+//   - ACC-4.2: lists of one moment and items keep the ID order, whatever order
+//     they come in
+//   - ACC-4.2: an item whose list is not among the lists is refused, naming the
+//     list
+//   - ACC-4.2: items move under their new lists
+//   - ACC-4.2, ACC-4.6: every field is copied and category and unit are mapped
+
 import { describe, expect, it } from "vitest";
 import { remapLists, type GuestItem, type GuestList } from "./remap.ts";
 

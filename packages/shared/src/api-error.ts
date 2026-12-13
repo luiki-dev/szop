@@ -1,3 +1,7 @@
+// Purpose: the one shape of every error the API answers.
+// Logic: none; only the schema.
+// Exports: `apiErrorSchema` and its type `ApiError`.
+
 import { z } from "zod";
 
 // The body of every error the API answers, whatever the status: a stable,

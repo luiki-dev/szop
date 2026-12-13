@@ -1,3 +1,8 @@
+// Purpose: makes the IDs of new rows.
+// Logic: a version 7 UUID starts with the time, so that rows sort by when they
+// were made.
+// Exports: `uuidv7`, used by the web application and the API.
+
 // A version 7 UUID (RFC 9562): 48 bits of milliseconds, then random bits, so
 // IDs made later sort later. No dependency for a few lines.
 export function uuidv7(now: number = Date.now()): string {

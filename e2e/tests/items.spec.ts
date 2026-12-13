@@ -1,3 +1,48 @@
+// What is tested: the list page in a real browser: adding, editing, checking
+// and sorting items, on a phone and a desktop.
+//
+// Cases:
+// - APP-1.8: Tab never leaves the focused row under the add bar and the haul
+// - ITM-2.3, ITM-2.4, APP-1.8: a guest adds items one after another with Enter,
+//   and the add bar stays pinned
+// - ITM-6.1, APP-3.1: a guest edits an item in the sheet, picks its category,
+//   removes it and undoes
+// - ITM-7.1, ORD-1.4, ORD-1.6, ORD-1.7, ORD-1.11: a guest checks items into the
+//   haul and puts them back from a chip and from the drawer
+// - APP-1.8: the list stays put when the keyboard opens for the add bar (#412)
+// - ORD-1.8: the haul folds only while the keyboard is open for the add bar
+//   (OP-138)
+// - ORD-1.8: the first tap after typing opens the drawer from the folded line
+// - ITM-2.6: with the keyboard open, a tap on the dimmed list only closes the
+//   keyboard, and the list still scrolls
+// - ORD-1.3: the collapsed haul keeps its height at the first check
+// - ORD-5.1, ORD-5.2, ORD-5.3, APR-2.2, APR-2.3: a guest turns sorting off and
+//   on, keeps it after a reload, and moves the checkboxes
+// - ITM-2.3, ITM-6.1, ITM-7.1, ITM-5.1, ORD-5.1, ORD-1.6: the list items
+//   journey on a phone and on a desktop
+// - ORD-1.8: by touch, the first tap after typing opens the drawer from the
+//   folded line
+// - ITM-2.6: by touch, with the keyboard open, a tap on the dimmed list only
+//   closes the keyboard
+// - ORD-1.6: dragging the haul's drawer down closes it (#404)
+// - ITM-6.1: on a desktop, Tab after Enter opens Edit item stays in the dialog
+//   (#405)
+// - ITM-6.1: closing Edit item gives the focus back to the item, with a ring
+//   only when it was opened from the keyboard (#415)
+// - ITM-6.1: when a category change moves the item to another card, closing
+//   Edit item still gives the focus back to the item (#415)
+// - ITM-6.1: after Remove the focus goes to the page after a tap and to the add
+//   bar after the keyboard, never to the body (#415)
+// - ITM-6.1: Quantity is as tall as the other fields (#413)
+// - ITM-6.1, LST-1.3: on a desktop, the dialogs are centered on the list's
+//   column, not the screen (#406)
+// - APP-3.1: the toast is centered on the haul, at 75 % of its width on a phone
+//   and 60 % on a desktop (#414)
+// - ITM-6.1: the category picker keeps its height while searching (#406)
+// - ITM-6.1: the category picker over the editor dims the editor and the page
+//   once more
+// - ITM-6.1: in the category picker only the list of categories scrolls (#417)
+
 import { expectAccessible } from "../support/accessibility.ts";
 import { listWith, openKeyboard, tap, touchTap } from "../support/list.ts";
 import { expect, test } from "../support/test.ts";

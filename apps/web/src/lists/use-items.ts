@@ -1,3 +1,14 @@
+// Purpose: the React hooks that change the items of a list.
+// Logic: show the change at once, send it in order with the item's other
+// changes, and on a failure put the old value back and tell the user. The list
+// is loaded again only when the last change has finished.
+// Exports:
+// - `useAddItem`, `useUpdateItem`, `useRemoveItem`, `useRestoreItem`: one
+//   change each, for the parts of the list page
+// - `useSortByCategory`: the list's sort setting
+// - `othersWait`, `refetchIfLast`: the rule about the last change, also used by
+//   use-lists.ts
+
 import {
   useMutation,
   useQueryClient,

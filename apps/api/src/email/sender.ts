@@ -1,3 +1,10 @@
+// Purpose: sends emails.
+// Logic: builds a nodemailer transport from the settings: SMTP (Mailpit, on a
+// developer's machine) or Amazon SES.
+// Exports: `createEmailSender` (used by app.ts and send-test-email.ts), and the
+// types `Email` and `EmailSender` (for the code that writes, wraps or fakes
+// emails).
+
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import nodemailer from "nodemailer";
 import type { EmailSettings } from "../config.ts";

@@ -1,3 +1,30 @@
+// What is tested: the setting System, Light or Dark (color-scheme.ts).
+//
+// Cases:
+// - readColorScheme:
+//   - reads light, dark and system
+//   - APR-1.2: is system when nothing is stored
+//   - is system for a value it does not know
+//   - APR-1.5: is system when the storage throws
+// - storeColorScheme:
+//   - stores dark
+//   - removes the key for system
+//   - does not throw when the storage throws
+// - applyColorScheme:
+//   - adds the class for dark and removes it for light
+//   - follows the system for system
+// - followSystemColorScheme:
+//   - APR-1.2: follows the system while the choice is system, with nothing
+//     rendered
+//   - APR-1.3: keeps a stored light choice when the system turns dark
+//   - keeps the session's choice when the storage throws and the system changes
+//   - stops following once stopped
+// - the constants:
+//   - keep the choice under szop-color-scheme, which public/color-scheme.js
+//     also reads
+//   - ask the system for prefers-color-scheme: dark
+//   - stops listening to the system once stopped
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubMatchMedia } from "../test/match-media.ts";
 import {

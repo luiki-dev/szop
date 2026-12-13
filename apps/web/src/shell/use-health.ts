@@ -1,3 +1,7 @@
+// Purpose: the React hook that asks whether the API works.
+// Logic: asks without retries, so that a failure shows at once.
+// Exports: `useHealth`, used by api-status.tsx.
+
 import { useQuery } from "@tanstack/react-query";
 import { getHealth } from "../api/client.ts";
 

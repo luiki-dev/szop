@@ -1,3 +1,8 @@
+// Purpose: the settings of the few end-to-end checks that need the
+// production-like environment, with HTTPS.
+// Logic: none; it starts no server, because scripts/check-prodlike.sh does.
+// Exports: the config, as the default export that Playwright loads.
+
 import { defineConfig, devices } from "@playwright/test";
 
 // The checks against the prodlike profile over HTTPS. Run only by

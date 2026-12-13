@@ -1,3 +1,34 @@
+// What is tested: confirming the email address (verify.ts): the link itself,
+// and a guest's workspace moving to the account.
+//
+// Cases:
+// - verify-email:
+//   - ACC-3.9: a verification answers { verified: true } and signs in
+//   - ACC-3.9: a second use answers { verified: false } with no cookie
+//   - ACC-3.9: a link past 24 hours answers TOKEN_EXPIRED
+//   - ACC-2.9: the first link after a replacement answers INVALID_TOKEN
+//   - beforeEmailVerification writes the verified flag in the move's
+//     transaction, so a failure leaves the account unverified
+//   - ACC-2.7: ticked, the guest's workspace with its lists, catalog and
+//     categories is the account's
+//   - ACC-2.7: with no workspace at sign-up and a list added before
+//     verification, the list is the account's
+//   - ACC-2.10: unticked, the account starts with the default catalog and no
+//     lists, and the guest's workspace is untouched
+//   - ACC-2.11: verified with a second guest's cookie, that browser is the
+//     account's, its own workspace untouched, and the registering guest's next
+//     read and write answer 401 guest_converted
+//   - the move run twice leaves one workspace and one conversion
+//   - an import deleting the guest while the move waits on it neither deadlocks
+//     nor fails
+//   - a verification with no registering guest moves nothing and converts
+//     nobody
+//   - the hook run for an account deleted meanwhile fails and moves nothing
+//   - the hook verifies the account with the move, so a re-sign-up leaves the
+//     moved workspace in place
+//   - ACC-2.9: one guest signing up twice, the earlier link answers 401 and
+//     moves nothing, the later one moves the workspace
+
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";

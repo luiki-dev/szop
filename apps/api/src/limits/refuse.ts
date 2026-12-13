@@ -1,3 +1,10 @@
+// Purpose: the answers of a request that a limit stops.
+// Logic: 429 [Too many requests] with the time to wait, in words and in the
+// Retry-After header; 503 [Service unavailable] when Redis cannot count.
+// Exports: `refuseTooMany` and `refuseUnavailable` (used by the auth and
+// registration routes, the first also by the request limit) and `waitText` (the
+// words, for its test).
+
 import type { FastifyReply } from "fastify";
 import { sendError } from "../errors.ts";
 

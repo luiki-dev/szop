@@ -1,3 +1,17 @@
+// What is tested: the route that sends the verification link again (routes.ts),
+// and its limits.
+//
+// Cases:
+// - POST /api/registration/resend:
+//   - ACC-3.5: the same answer for an unknown, an unverified and a verified
+//     address; only the unverified gets an email
+//   - answers 400 to an invalid address
+//   - LIM-4.4: the 6th resend from one address answers 429, another address 204
+//   - LIM-4.4: the 4th resend for one address answers 204 and does not call
+//     Better Auth, however the address stands
+//   - LIM-4.11: with Redis down a resend answers 503 and sends no email
+//   - a resent link verifies
+
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import Fastify from "fastify";

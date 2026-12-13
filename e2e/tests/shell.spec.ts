@@ -1,3 +1,23 @@
+// What is tested: the frame around every page: the menu, the color scheme,
+// focus and toasts.
+//
+// Cases:
+// - APP-1.4: the shell shows the menu, the API's status and the pages
+// - APR-1.4: the color scheme survives a reload and is set before the app runs
+// - APP-1.7: the content is at most 720 px wide on a wide screen
+// - NFR-2.3: every button and every link in the menu is at least 48 px high
+// - every box in the menu is 12 px from the edge and every text and icon 24 px
+// - NFR-2.4: everything focused with the keyboard shows a focus ring
+// - NFR-2.8: the focus ring is drawn in the ring color, on links as on buttons
+// - NFR-2.6: focus stays inside the open menu drawer
+// - NFR-2.7: the drawer slides in 200 ms, and not at all with reduced motion
+// - APP-1.1: the drawer opens from the left, and a tap on the dimmed page
+//   closes it
+// - APP-1.10: a page opened from the menu starts at the top; Back returns to
+//   where it was scrolled
+// - APP-3.1: a toast is centered on the content column, on a phone and a
+//   desktop (#465)
+
 import { expectAccessible } from "../support/accessibility.ts";
 import { contrastRatio, readRoleColors } from "../support/contrast.ts";
 import { openMenu } from "../support/menu.ts";

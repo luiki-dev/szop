@@ -1,3 +1,23 @@
+// What is tested: the general limit on requests (request-limit.ts), and the
+// words for the waiting time (refuse.ts).
+//
+// Cases:
+// - waitText:
+//   - rounds the wait up to whole minutes
+// - LIM-4.5: the general request limit:
+//   - refuses the fourth request of a session, and only that session
+//   - counts requests without a session, and forged cookies, by address
+//   - counts by the address the proxy saw, not a forged one
+//   - gives the 429 the security headers
+//   - refuses a cross-site request as before, without counting it
+//   - makes no database query for a refused request
+//   - never refuses /api/live and /api/health, whatever their spelling
+//   - counts any path under /api as an API request, also an encoded or an
+//     unknown one
+//   - does not count pages, nor paths that only look like the API's
+//   - LIM-4.11: Redis failing:
+//     - lets requests through, logging once, when it is down or hung
+
 import { once } from "node:events";
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";

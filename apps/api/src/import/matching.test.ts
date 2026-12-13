@@ -1,3 +1,29 @@
+// What is tested: matching a guest's categories and units with the account's
+// (matching.ts); no database.
+//
+// Cases:
+// - categoryMatcher:
+//   - ACC-4.3: the same full path matches
+//   - ACC-4.3: the same path in another case, spaces or Unicode form matches
+//   - ACC-4.3: a moved category is found by its unique name
+//   - ACC-4.3: the full path wins over a name the account uses twice
+//   - ACC-4.3: a name used twice gives none when the path matches neither
+//   - ACC-4.3: a name used twice in the account gives none
+//   - ACC-4.3: a missing category gives none
+//   - ACC-4.3: a renamed default category with the guest's ID gives none
+//   - ACC-4.3: a guest category with a broken chain matches by name
+//   - ACC-4.3: a cycle in the guest chain matches by name and ends
+//   - ACC-4.3: a cycle in the guest chain gives no path, so the name decides
+//   - ACC-4.3: a missing parent gives no path, so the name decides
+//   - ACC-4.3: a cycle in the account chain does not hang
+//   - ACC-4.3: two account categories with the same path give none
+//   - ACC-4.3: null stays null, and so does an unknown ID
+// - unitMatcher:
+//   - ACC-4.6: the same name matches, in any case
+//   - ACC-4.6: a renamed unit with the guest's ID gives none
+//   - ACC-4.6: a missing unit gives none, and null stays null
+//   - ACC-4.6: two units with the name give none
+
 import type { CatalogCategory, CatalogUnit } from "@szop/shared";
 import { describe, expect, it } from "vitest";
 import { categoryMatcher, unitMatcher } from "./matching.ts";

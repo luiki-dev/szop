@@ -1,3 +1,10 @@
+// Purpose: the React hooks of the import page.
+// Logic: load what there is to import, send the choice, and refresh the cached
+// lists and catalog afterwards.
+// Exports: `useImportSummary` (also used by the redirect), `useImportLists`,
+// `useDiscardGuestLists` and `nothingToImport` (recognizes the answer "already
+// done").
+
 import {
   useMutation,
   useQuery,

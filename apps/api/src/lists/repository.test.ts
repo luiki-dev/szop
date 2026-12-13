@@ -1,3 +1,13 @@
+// What is tested: the parts of the list queries (repository.ts) that the routes
+// do not show.
+//
+// Cases:
+// - the lists repository:
+//   - takes the workspace context, not a bare workspace ID
+//   - LST-1.3: deleteList says whether it deleted a row
+//   - LST-1.8: a failure after deleteLists in a transaction leaves every list
+//   - LST-1.2: updateList writes only when a field it was given changes
+
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { ownWorkspace } from "../access/workspace.ts";

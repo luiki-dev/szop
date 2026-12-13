@@ -1,3 +1,9 @@
+// Purpose: the rules of the registration form, the same in the browser and on
+// the server.
+// Logic: checks the name, the email address and the length of the password.
+// Exports: `registrationSchema` with its type `Registration`,
+// `displayNameSchema` and `passwordLimits`.
+
 import { z } from "zod";
 import { nameSchema } from "./names.ts";
 

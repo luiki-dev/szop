@@ -1,3 +1,9 @@
+// Purpose: test helper: requests that act as a browser of a guest.
+// Logic: gives the headers of the app's own pages, a fresh address for each
+// call so that limits do not mix, and a sign-in as a guest.
+// Exports: `sameOrigin`, `nextIp`, `signIn` (returns the cookie) and `noEmail`
+// (a sender that does nothing), used by most route tests.
+
 import type { FastifyInstance } from "fastify";
 import { testConfig } from "./config.ts";
 

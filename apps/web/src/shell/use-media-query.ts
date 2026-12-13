@@ -1,3 +1,10 @@
+// Purpose: the React hook that tells whether a CSS media query matches, and
+// keeps watching it.
+// Logic: subscribes to the browser's matchMedia.
+// Exports: `useMediaQuery`, and the two queries the app asks: `desktopQuery` (a
+// wide screen) and `coarseQuery` (a touch screen). Used by every part that
+// differs between a phone and a desktop.
+
 import { useCallback, useSyncExternalStore } from "react";
 
 // Tailwind's lg breakpoint: from here the menu is a sidebar, below it a

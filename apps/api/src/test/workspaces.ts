@@ -1,3 +1,9 @@
+// Purpose: test helper: two guests with a workspace each, to prove that one
+// cannot reach the other's data.
+// Logic: signs both in and creates their workspaces.
+// Exports: `twoWorkspaces` and the type `Guest`, used by the lists, items and
+// repository tests.
+
 import type { Catalog } from "@szop/shared";
 import type {
   FastifyInstance,

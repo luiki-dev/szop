@@ -1,3 +1,7 @@
+// Purpose: test helper: reads a color from the screen as the user sees it.
+// Logic: takes a screenshot of one spot and reads its pixel.
+// Exports: `redLevel`.
+
 import type { Page } from "@playwright/test";
 
 // The red level of one pixel of the window, as painted: a backdrop's tint

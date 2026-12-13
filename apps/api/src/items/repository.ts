@@ -1,3 +1,12 @@
+// Purpose: the database queries of the items on a list.
+// Logic: every query is limited to the caller's workspace. Adding an item twice
+// with one ID keeps the first; a reference to a category or unit that is not
+// there gives null instead of an error.
+// Exports:
+// - `listItemsOf`: the items of a list, for the lists routes
+// - `insertItem`, `updateItem`, `deleteItem`: for the items routes
+// - `isForeignKeyViolation`: recognizes the database's refusal, for the tests
+
 import type { CreateItem, ListItem, UpdateItem } from "@szop/shared";
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Executor, WorkspaceContext } from "../access/workspace.ts";

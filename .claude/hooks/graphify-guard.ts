@@ -1,3 +1,12 @@
+// Purpose: Claude Code hook that runs before a Read, Glob, Grep or Bash call
+// and lets graphify's own guard speak only when the call touches code that is
+// in the graph.
+// Logic: finds the paths the call touches, asks `git check-ignore` with
+// .graphifyignore whether all of them are ignored, and if not, passes the call
+// on to `graphify hook-guard`. On any error it stays silent and never blocks
+// the call.
+// Exports: nothing; Claude Code runs it as a script.
+
 // Claude Code PreToolUse hook: runs graphify's own guard only for paths in the graph.
 //
 // graphify's `hook-guard` nudges Claude toward the code map before a search or a

@@ -1,3 +1,11 @@
+// Purpose: finds out who sent a request.
+// Logic: reads the session cookie through Better Auth, sets `request.user`,
+// passes a renewed cookie on, and answers 401 [Unauthorized] guest_converted
+// when the guest has become an account. It also adds `user` to Fastify's
+// request type.
+// Exports: `sessionHook` (added by the catalog, lists, items and import routes)
+// and the type `SessionUser` (for the access layer and the import).
+
 import type { preHandlerAsyncHookHandler } from "fastify";
 import { fromNodeHeaders } from "better-auth/node";
 import { sql } from "drizzle-orm";

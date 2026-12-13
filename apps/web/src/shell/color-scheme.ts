@@ -1,3 +1,11 @@
+// Purpose: the setting System, Light or Dark.
+// Logic: keeps it in localStorage and sets the class "dark" on the page.
+// public/color-scheme.js does the same before the app loads, and the two must
+// stay in step.
+// Exports: `readColorScheme`, `storeColorScheme`, `applyColorScheme` and the
+// type `ColorScheme` (used by the setting's control), `followSystemColorScheme`
+// (used by main.tsx), and the constants `storageKey` and `darkQuery`.
+
 // The user's color scheme (APR-1; ADR 0049): System, the default, Light or
 // Dark, kept on the device. Dark mode is the class "dark" on <html>, which
 // Tailwind's dark: variant and the dark roles in index.css follow.

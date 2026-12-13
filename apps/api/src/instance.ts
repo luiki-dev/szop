@@ -1,3 +1,9 @@
+// Purpose: gives this running process a short random name, to tell the copies
+// of the API apart.
+// Logic: one random value, made at start.
+// Exports: `instanceId`, used by the logs (server.ts, send-test-email.ts) and
+// the health answer (through app.ts).
+
 import { randomBytes } from "node:crypto";
 
 // Names this process, so /api/health and the startup log tell the tasks

@@ -1,3 +1,8 @@
+// Purpose: test helper: the steps on a shopping list that many specs repeat.
+// Logic: taps by finger or mouse, creates a list as a guest, with or without
+// items, and imitates the phone's keyboard.
+// Exports: `tap`, `touchTap`, `listWith`, `guestList`, `openKeyboard`.
+
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./test.ts";
 

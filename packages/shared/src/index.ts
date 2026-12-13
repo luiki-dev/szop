@@ -1,3 +1,8 @@
+// Purpose: the entry point of the shared package: everything that both the API
+// and the web application import from @szop/shared.
+// Logic: none; it only re-exports the other files.
+// Exports: the schemas, types and rules of all the files in this folder.
+
 export { healthSchema, type Health } from "./health.ts";
 export { apiErrorSchema, type ApiError } from "./api-error.ts";
 export {

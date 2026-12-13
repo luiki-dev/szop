@@ -1,3 +1,10 @@
+// Purpose: decides where Cancel leads from the login and registration pages:
+// back to the page the user came from.
+// Logic: remembers the last page that is not a part of that journey.
+// Exports: `useRememberOrigin` (used by the app shell), `useCancel` (used by
+// the pages), `journey` (the paths that belong to it) and `resetOrigin` (for
+// the test setup).
+
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 

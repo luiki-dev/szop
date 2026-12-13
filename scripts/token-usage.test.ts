@@ -1,4 +1,14 @@
-// Tests for token-usage.py's default --projects (PH-49, ADR 0076). Run with: pnpm test --project scripts
+// What is tested: where the script token-usage.py finds its transcripts by
+// default (PH-49, ADR 0076), and how it counts them.
+// Run with: pnpm test --project scripts
+//
+// Cases:
+// - the default --projects comes from the repository's root
+// - outside a git repository it names --projects
+// - a call in two transcripts goes to the same session whatever the order on
+//   disk
+// - a dangling link in the projects folder is skipped
+
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

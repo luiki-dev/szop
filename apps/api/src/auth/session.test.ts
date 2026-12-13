@@ -1,3 +1,17 @@
+// What is tested: the session hook (session.ts), on the real app with a small
+// route that answers who the user is.
+//
+// Cases:
+// - sessionHook:
+//   - ACC-1.3: without a cookie there is no user and no Set-Cookie
+//   - answers the user's ID after sign-in
+//   - ACC-1.7: a session lasts 30 days
+//   - ACC-1.7: a read with 2 days left renews the session and the cookie
+//   - an expired session is no user
+//   - NFR-4.9: a deleted session is no user at once
+//   - ACC-2.11: a converted guest's session answers 401 guest_converted on
+//     every request
+
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

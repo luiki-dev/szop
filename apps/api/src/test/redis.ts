@@ -1,3 +1,11 @@
+// Purpose: test helper: Redis for the tests, working or broken.
+// Logic: keeps one client per test file, and starts small TCP servers that
+// stand in for a Redis that hangs or stops answering.
+// Exports: `testRedis` (the working client, used by most tests),
+// `openTestRedis` and `closeTestRedis` (for redis-setup.ts), and clients and
+// servers for the tests of failures: `testRedisAt`, `tcpServer`, `closedPort`,
+// `tcpServerSilentOnEval`.
+
 import { once } from "node:events";
 import { createServer, type Socket } from "node:net";
 import type { RedisSettings } from "../config.ts";

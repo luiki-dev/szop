@@ -1,3 +1,7 @@
+// Purpose: sends an email without making the request wait for it.
+// Logic: starts the send and logs a failure without the address or the subject.
+// Exports: `sendInBackground`, used by auth.ts.
+
 import type { FastifyBaseLogger } from "fastify";
 import type { Email, EmailSender } from "./sender.ts";
 

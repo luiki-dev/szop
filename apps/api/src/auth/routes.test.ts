@@ -1,3 +1,39 @@
+// What is tested: the routes under /api/auth (routes.ts): which endpoints are
+// open, the cookies, and the limit on new guests.
+//
+// Cases:
+// - /api/auth:
+//   - signs in anonymously: a cookie, an anonymous user, no workspace
+//   - answers 403 to a sign-in without Sec-Fetch-Site and Origin
+//   - answers 415 to a sign-in that is not JSON
+//   - NFR-4.9: on an https origin the cookie is __Host-, HttpOnly, Secure,
+//     SameSite=Lax, Path=/, without Domain
+//   - NFR-4.9: on an http origin the cookie has no prefix and no Secure
+//   - passes the JSON body, the status and the headers of Better Auth through
+//   - NFR-4.12: any other path or method under /api/auth answers 404 in the
+//     error format
+//   - NFR-4.12: sign-up and verify-email answer; send-verification-email
+//     answers 404
+//   - NFR-4.12: /sign-in/email is open, and an unlisted sign-in path still
+//     answers 404
+//   - NFR-4.13: a body larger than 16 KiB answers 413, on an auth route and on
+//     another
+//   - LIM-4.1: guests per address:
+//     - refuses the 11th guest of one address, not another address
+//     - refuses the 11th guest behind a forged address
+//     - LIM-4.10: two instances count together
+//     - LIM-4.7: two addresses of one /64 share the count
+//     - gives the try back when the answer is not 200
+//     - holds with another spelling of the path: a trailing slash, a query
+//       string, a dot segment, a backslash, an encoded letter and others
+//   - a refund that fails leaves Better Auth's answer unchanged
+//   - a handler that throws:
+//     - gives a guest's try back: a 500 is not a 200
+//     - gives the email's try back: a 500 is not a 401
+//   - stores the client's address with the session, not a forged one
+//   - trusts only its own origin and sets no default proxies or Secure on http
+//   - NFR-4.9: on an https origin every cookie is Secure
+
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import Fastify, { type FastifyInstance } from "fastify";

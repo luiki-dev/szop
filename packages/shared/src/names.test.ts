@@ -1,3 +1,13 @@
+// What is tested: sorting and comparing names (names.ts).
+//
+// Cases:
+// - compareNames:
+//   - ORD-2.2, ORD-2.3: sorts by Polish rules
+//   - keeps case variants next to each other
+//   - sorts numbers by value
+// - sameNameKey:
+//   - ACC-4.3: ignores outer spaces, case and Unicode form
+
 import { describe, expect, it } from "vitest";
 import { compareNames, sameNameKey } from "./names.ts";
 

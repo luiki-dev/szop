@@ -1,3 +1,7 @@
+// Purpose: test data: a small catalog with nested categories.
+// Logic: none.
+// Exports: `smallCatalog`, and `longName`, the long category name in it.
+
 import type { Catalog } from "@szop/shared";
 
 // A small catalog for the page's tests: three levels under "Dairy & eggs",

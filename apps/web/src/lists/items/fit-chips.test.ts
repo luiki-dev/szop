@@ -1,3 +1,12 @@
+// What is tested: how many chips fit in the haul's row (fit-chips.ts).
+//
+// Cases:
+// - fitChips:
+//   - ORD-1.3: all chips when they fit, with no room kept for +N more
+//   - ORD-1.3: one too many leaves room for +N more
+//   - ORD-1.3: none fit when even one chip and +N more do not
+//   - ORD-1.3: a row that holds the chips and +N more to the pixel keeps them
+
 import { describe, expect, it } from "vitest";
 import { fitChips } from "./fit-chips.ts";
 

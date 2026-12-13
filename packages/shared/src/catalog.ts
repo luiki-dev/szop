@@ -1,3 +1,11 @@
+// Purpose: the shape of the catalog (categories, products, units) between the
+// API and the browser.
+// Logic: also walks the categories in the order they are shown, parents before
+// children.
+// Exports: the schemas and their types, and `orderCategories` with
+// `OrderedCategory`. The API checks its answers with them and the web
+// application reads them.
+
 import { z } from "zod";
 import { compareNames } from "./names.ts";
 

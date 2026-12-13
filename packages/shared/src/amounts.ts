@@ -1,3 +1,10 @@
+// Purpose: reads, shows and multiplies quantities and prices.
+// Logic: keeps them as whole numbers (thousandths and cents), so that no
+// rounding errors of decimal numbers appear.
+// Exports: `parseAmount` with its result type `ParsedAmount`, `formatQuantity`,
+// `formatPrice`, `formatAmountInput` and `lineTotal`, used by the list screens
+// and the item form.
+
 import type { ListItem } from "./items.ts";
 
 export type ParsedAmount = { ok: true; value: number | null } | { ok: false };

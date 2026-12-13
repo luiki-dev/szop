@@ -1,3 +1,11 @@
+// What is tested: copying a catalog into a workspace (repository.ts), on a real
+// database.
+//
+// Cases:
+// - insertCatalog:
+//   - ACC-1.4: writes every unit, category and product into the workspace
+//   - writes nothing for an empty catalog
+
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { workspaces } from "../db/schema.ts";

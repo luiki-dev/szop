@@ -1,3 +1,9 @@
+// What is tested: what the user sees when a list is full.
+//
+// Cases:
+// - LIM-3.1: adding an item to a full list shows the quota's box above the
+//   field, and room made lets the add pass
+
 import { expectAccessible } from "../support/accessibility.ts";
 import { guestList } from "../support/list.ts";
 import { expect, test } from "../support/test.ts";

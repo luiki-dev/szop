@@ -1,3 +1,10 @@
+// Purpose: turns the flat catalog from the API into a tree that can be shown.
+// Logic: nests the categories and counts the products in each, subcategories
+// included.
+// Exports: `buildCatalogTree`, the type `CatalogNode`, `allCategoryIds` (to
+// open everything) and `pluralize` (a count with its word), used by the catalog
+// page and the category picker.
+
 import {
   compareNames,
   orderCategories,

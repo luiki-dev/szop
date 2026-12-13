@@ -1,3 +1,12 @@
+// Purpose: limits how many lists a workspace and how many items a list may
+// hold.
+// Logic: runs after the insert, in the same transaction, with the parent row
+// locked, so that two inserts at once cannot both pass; throws when the count
+// is over the limit.
+// Exports: `checkListQuota` (lists and import routes), `checkItemQuota` (items
+// routes) and the error `QuotaExceeded`, which errors.ts turns into a 409
+// [Conflict].
+
 import { and, count, eq } from "drizzle-orm";
 import type { Executor } from "../access/workspace.ts";
 import { listItems, lists, workspaces } from "../db/schema.ts";

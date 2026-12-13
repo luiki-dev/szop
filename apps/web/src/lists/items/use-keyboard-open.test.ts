@@ -1,3 +1,17 @@
+// What is tested: the hook that detects the phone's keyboard
+// (use-keyboard-open.ts), with a fake visual viewport.
+//
+// Cases:
+// - useKeyboardOpen:
+//   - ORD-1.8: tells the keyboard open from a viewport 150 px shorter at the
+//     same width
+//   - ORD-1.8: measures at once, so the first resize can already be a keyboard
+//   - ORD-1.8: stops listening to the viewport when its screen goes
+//   - ORD-1.8: starts over when the width changes, as when the phone turns
+//   - ORD-1.8: counts a shortened window closed on a fine pointer, as on a
+//     desktop
+//   - ORD-1.8: counts the keyboard closed without visualViewport
+
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { coarseQuery } from "../../shell/use-media-query.ts";

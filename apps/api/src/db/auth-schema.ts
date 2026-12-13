@@ -1,3 +1,9 @@
+// Purpose: the Drizzle definitions of Better Auth's four tables, adapted to
+// Szop's conventions.
+// Logic: none; only columns, keys and indexes.
+// Exports: `users`, `sessions`, `accounts`, `verifications`. schema.ts
+// re-exports them, and the rest of the API imports them from there.
+
 // Stryker disable all: Better Auth's tables, checked by schema.test.ts
 // Generated once by Better Auth's CLI (`pnpm dlx @better-auth/cli generate
 // --config src/auth/cli.ts`), then edited by hand to Szop's table conventions

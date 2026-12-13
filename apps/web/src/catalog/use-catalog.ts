@@ -1,3 +1,7 @@
+// Purpose: the React hook that loads the catalog.
+// Logic: fetches it once and keeps it for the session.
+// Exports: `useCatalog`, used by the catalog page and the list page.
+
 import { useQuery } from "@tanstack/react-query";
 import { getCatalog } from "../api/client.ts";
 

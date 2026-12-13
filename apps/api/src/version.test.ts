@@ -1,3 +1,9 @@
+// What is tested: reading the release version (version.ts).
+//
+// Cases:
+// - readVersion:
+//   - returns the version of the root package.json
+
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readVersion } from "./version.ts";

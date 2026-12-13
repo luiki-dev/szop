@@ -1,3 +1,18 @@
+// What is tested: the refusal of requests from other websites (cross-site.ts).
+//
+// Cases:
+// - NFR-4.1: the cross-site check:
+//   - for each method that can change data (POST, PUT, PATCH, DELETE):
+//     - passes with Sec-Fetch-Site: same-origin
+//     - refuses Sec-Fetch-Site: same-site, cross-site and none
+//     - passes without Sec-Fetch-Site when Origin matches Host
+//     - refuses an Origin from another host, from another port, and an opaque
+//       one
+//     - refuses a request with neither header
+//     - Sec-Fetch-Site wins over a matching Origin
+//   - does not check GET, HEAD and OPTIONS, which never change anything
+//   - compares the raw Host, not request.host
+
 import type { FastifyInstance } from "fastify";
 import { apiErrorSchema } from "@szop/shared";
 import { afterEach, describe, expect, it } from "vitest";

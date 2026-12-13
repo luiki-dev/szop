@@ -1,3 +1,14 @@
+// What is tested: logging in and out in a real browser.
+//
+// Cases:
+// - ACC-3.1: register, verify, log out to an empty guest, log in again and see
+//   the lists
+// - ACC-2.8: a second browser context logs in and sees the same lists
+// - ACC-3.2: a wrong password shows the one message
+// - ACC-3.11: an unverified account's right password shows Confirm your address
+//   first, and the link is sent again
+// - NFR-2.1: /login's states and /verify's failed state pass axe
+
 import { randomUUID } from "node:crypto";
 import { expectAccessible } from "../support/accessibility.ts";
 import { guestList } from "../support/list.ts";

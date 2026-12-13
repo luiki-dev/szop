@@ -1,3 +1,9 @@
+// Purpose: the common rules of names: lists, items, categories and users.
+// Logic: sorts by the Polish alphabet with numbers by value, refuses empty
+// names and invisible characters, and tells when two names count as the same.
+// Exports: `compareNames`, `sameNameKey` and `nameSchema` (the base of the name
+// checks in the other files of this folder).
+
 import { z } from "zod";
 
 // Names sort by Polish rules, numbers by value (PH-15a spec, decision 13;

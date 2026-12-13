@@ -1,4 +1,15 @@
-// Tests for guard-git-push.ts. Run with: pnpm test
+// What is tested: the hook guard-git-push.ts: mostly its check alone, and the
+// whole script as a process.
+// Run with: pnpm test
+//
+// Cases:
+// - allows: plain pushes (upstream, dry run, push options), other git commands
+//   and other commands, also ones that only look like a forced push
+// - blocks: force, mirror, delete, prune and tags, also when quoted, behind a
+//   wrapper, a subshell or a keyword, in `env -S` and behind a git alias
+// - hook exits 2 with the reason on stderr for a blocked push
+// - hook exits 0 for an allowed command
+
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";

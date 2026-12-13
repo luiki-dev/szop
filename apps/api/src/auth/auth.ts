@@ -1,3 +1,11 @@
+// Purpose: configures Better Auth, the library behind guests, accounts and
+// sessions.
+// Logic: maps it to our own tables, and sets the cookies, the 30-day sessions,
+// email and password login, the verification emails, the extra guest fields and
+// the hooks around sign-up, sign-in and verification.
+// Exports: `createAuth` (builds the instance for app.ts, cli.ts and some tests)
+// and the type `Auth` (for the routes and the session hook).
+
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { passwordLimits, uuidv7 } from "@szop/shared";

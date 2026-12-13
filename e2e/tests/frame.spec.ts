@@ -1,3 +1,15 @@
+// What is tested: that the pages share one frame: titles, content and cards
+// stand at the same places.
+//
+// Cases:
+// - every page's title row stands at the same place
+// - APP-1.8: on a phone, New list fills a bar at the bottom of the screen
+// - LST-1.9, OP-132: on a desktop the empty list's raccoon peeks in from under
+//   the sidebar
+// - the content starts 16 px under the title row
+// - the first element of Lists and of a list stand at one height
+// - the cards keep one width from login to /import
+
 import { randomUUID } from "node:crypto";
 import { listWith } from "../support/list.ts";
 import { logIn, password, register } from "../support/registration.ts";

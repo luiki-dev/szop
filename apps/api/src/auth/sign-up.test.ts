@@ -1,3 +1,29 @@
+// What is tested: registering an account through the real app (sign-up.ts):
+// what is refused, what is stored and which email is sent.
+//
+// Cases:
+// - sign-up:
+//   - ACC-2.1 ACC-2.2: a sign-up answers 200 with no session and one
+//     verification email
+//   - ACC-2.2: 14 and 129 code units are refused, 15 and 128 and " 😀 …"
+//     accepted
+//   - ACC-2.3: a breached password answers 400 password_breached and deletes
+//     nothing
+//   - ACC-2.4: the service failing accepts the password
+//   - ACC-2.12: an empty, a 51-character and a control-character name answer
+//     400
+//   - refuses a keepGuestData that is not a boolean, and an address on the
+//     anonymous plugin's domain
+//   - sets registered_by_guest from a guest's session, and keep_guest_data from
+//     the body
+//   - leaves registered_by_guest null with no session
+//   - ACC-2.5 ACC-2.6: a new, an unverified and a verified address answer the
+//     same keys and values
+//   - ACC-2.9: a second sign-up for an unverified address replaces it
+//   - ACC-2.9: a refused sign-up leaves the unverified account and the guests
+//   - ACC-2.9: two sign-ups at once end in one account and two equal answers
+//   - logs no address
+
 import { createHash, randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";

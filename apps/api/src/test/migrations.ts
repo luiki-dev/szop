@@ -1,3 +1,8 @@
+// Purpose: test helper: a database as it was at an earlier migration.
+// Logic: creates an empty database and applies the migrations up to a given
+// one.
+// Exports: `migratedDatabase`, used by db/migration-data.test.ts.
+
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

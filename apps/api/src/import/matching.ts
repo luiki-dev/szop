@@ -1,3 +1,9 @@
+// Purpose: finds the account's category and unit that correspond to a guest's,
+// when lists are imported.
+// Logic: a category matches by its full path, or else by its name when only one
+// has it; a unit matches by a unique name. No clear match gives none.
+// Exports: `categoryMatcher` and `unitMatcher`, used by import/repository.ts.
+
 import {
   sameNameKey,
   type CatalogCategory,

@@ -1,3 +1,45 @@
+// What is tested: the calls about the account (auth.ts): what is sent, and how
+// each answer is understood. The API is faked.
+//
+// Cases:
+// - signUp:
+//   - throws Better Auth's code
+// - signUp with no guest session:
+//   - ACC-2.7: signs in as a guest before the sign-up, so a list added later
+//     has a session to join
+// - resendLink:
+//   - reads the code of the app's shape
+// - getSession:
+//   - answers null with no session and the user with one
+// - getWorkspace:
+//   - counts the lists; a 401 is no workspace
+// - signIn:
+//   - ACC-3.1: posts the email and password, and 200 is signed in
+//   - ACC-3.2: 401 is wrong
+//   - ACC-3.11: 403 EMAIL_NOT_VERIFIED is unverified
+//   - 429 [Too many requests] and 500 [Internal server error] throw an
+//     ApiRequestError with the status
+//   - a 403 [Forbidden] INVALID_ORIGIN and a 400 [Bad request]
+//     EMAIL_NOT_VERIFIED throw
+//   - names the POST in the message of an error with no body
+//   - asks get-session first, so a dead cookie is cleared, and posts after it
+//     answers
+//   - does not post when get-session fails
+//   - NET-1.4: aborts after the time limit
+// - signOut:
+//   - ACC-3.1: posts an empty body, and 200 and 401 resolve
+//   - rejects on a 500
+//   - names the request when the body has no message
+//   - NET-1.4: aborts after the time limit
+// - verifyEmail:
+//   - verified is { verified: true }
+//   - a 400 [Bad request] INVALID_TOKEN, and a 401 [Unauthorized] with or
+//     without a code, is refused
+//   - a 500 [Internal server error], no answer and an unreadable 200 are failed
+//   - a 5xx whose body says verified is still failed
+//   - a spent link, 200 { verified: false }, is refused
+//   - NET-1.4: the time limit is failed
+
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "../test/server.ts";

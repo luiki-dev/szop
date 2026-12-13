@@ -1,3 +1,11 @@
+// What is tested: the setting of the checkbox's side (checkbox-side.ts).
+//
+// Cases:
+// - checkbox side:
+//   - APR-2.1: is right when nothing is stored or the value is unknown
+//   - APR-2.3: stores left and forgets it for right
+//   - APR-2.3: holds for the visit when the storage throws
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkboxSideKey,

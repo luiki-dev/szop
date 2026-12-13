@@ -1,3 +1,13 @@
+// What is tested: the texts of the emails (templates.ts).
+//
+// Cases:
+// - verificationEmail:
+//   - has the subject, the greeting, the link and the closing line
+//   - holds no name: the text is the same for any link but the link
+//   - escapes the link in the HTML and has the button
+// - existingAccountEmail:
+//   - has the subject, the button and no reset line
+
 import { describe, expect, it } from "vitest";
 import { existingAccountEmail, verificationEmail } from "./templates.ts";
 
