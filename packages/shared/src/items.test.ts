@@ -3,6 +3,7 @@
 // Cases:
 // - createItemSchema:
 //   - ITM-1.1: a name is required
+//   - an ID in capitals is read as lowercase
 //   - ITM-1.2: a category, quantity, unit, note and price are optional
 //   - takes everything Undo sends back, nulls included
 //   - LIM-2.1: a name over 100 characters is refused
@@ -18,7 +19,7 @@
 //   - takes a check alone
 // - createItemsSchema:
 //   - refuses a batch of 0 and of 501
-//   - refuses a repeated ID
+//   - refuses a repeated ID, also in upper and lower case
 //   - accepts a batch of 500
 // - increaseItemSchema:
 //   - refuses by: 0
@@ -37,6 +38,12 @@ const create = (extra: object = {}) =>
   createItemSchema.safeParse({ id, name: "Milk", ...extra });
 
 describe("createItemSchema", () => {
+  it("an ID in capitals is read as lowercase", () => {
+    const upper = "0198A000-0000-7000-8000-00000000000A";
+    expect(create({ id: upper }).data?.id).toBe(upper.toLowerCase());
+    expect(create({ id: "not-a-uuid" }).success).toBe(false);
+  });
+
   it("ITM-1.1: a name is required", () => {
     expect(createItemSchema.safeParse({ id }).success).toBe(false);
     const blank = create({ name: "   " });
@@ -128,6 +135,18 @@ describe("createItemsSchema", () => {
   it("refuses a repeated ID", () => {
     expect(
       createItemsSchema.safeParse({ items: [item(1), item(1)] }).success,
+    ).toBe(false);
+  });
+
+  it("refuses a repeated ID in upper and lower case", () => {
+    const lower = "0198a000-0000-7000-8000-00000000000a";
+    expect(
+      createItemsSchema.safeParse({
+        items: [
+          { id: lower, name: "Milk" },
+          { id: lower.toUpperCase(), name: "Milk" },
+        ],
+      }).success,
     ).toBe(false);
   });
 

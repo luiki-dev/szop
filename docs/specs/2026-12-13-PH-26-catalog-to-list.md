@@ -474,6 +474,7 @@ From the build:
 20. ✅ 🟠 Task 8: **Problem:** the count missed a product made by the guest's first write: workspace and product were made in one transaction, so the new product had the workspace's time and looked like a seed copy, and the import gave no warning ([ACC-4.10](../requirements/ACC-accounts-and-guest-mode.md#acc-4)). **To do:** done, 4.1 point 35.
 21. ✅ 🟠 Task 9: **Problem:** `architecture.md` and the Items row of `threat-model.md` did not list `items/batch` and `items/:id/increase`, nor the 404 for a batch ID of another list. **To do:** done, both added.
 22. ✅ 🟠 Task 9: **Problem:** two batches with the same IDs in opposite orders could deadlock (40P01 [Deadlock detected], a 500), since a multi-row `INSERT ... ON CONFLICT DO NOTHING` takes its key locks in row order. **To do:** done, the values are inserted sorted by ID and the answer keeps the request's order; the test with opposite orders (20 rounds of 200 items) passed also without the sort, so it does not prove the fix.
+23. ✅ 🟠 Task 9: **Problem:** `z.uuid()` accepts capitals while PostgreSQL gives an ID back in lowercase, so a batch with a capital ID was stored but missing from the answer, and one ID in both cases passed the distinct check. **To do:** done, `createItemSchema`'s ID is read as lowercase.
 
 
 ### 4.4 Questions waiting for the owner

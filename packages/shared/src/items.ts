@@ -56,7 +56,8 @@ const fields = {
 
 // Undo sends every field back, checkedAt included.
 export const createItemSchema = z.object({
-  id: z.uuid(),
+  // Lowercase, as the database gives an ID back: a capital would not match.
+  id: z.uuid().toLowerCase(),
   ...fields,
   checkedAt: z.iso.datetime().nullable().optional(),
 });

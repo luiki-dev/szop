@@ -20,6 +20,7 @@
 //   - NFR-4.10: a batch with a foreign category, another list's ID or another
 //     user's list is one 404 and stores nothing
 //   - NFR-4.13: a batch over 16 KiB is 413 and stores nothing
+//   - ITM-4.3: a batch with an ID in capitals answers 201 with that item
 //   - NFR-4.10: an ID held only by another workspace is free in a batch
 //   - LIM-1.8: two batches with the same IDs in opposite orders at once both
 //     answer 201 and store each row once
@@ -438,6 +439,18 @@ describe("the items routes", () => {
       expect(response.json()).toEqual(notFound);
     }
     expect(await count()).toBe(1);
+  });
+
+  it("ITM-4.3: a batch with an ID in capitals answers 201 with that item", async () => {
+    const listId = await makeList(one);
+    const id = randomUUID().toUpperCase();
+
+    const response = await batch(one, listId, [{ id, name: "Milk" }]);
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({
+      items: [{ id: id.toLowerCase(), name: "Milk" }],
+    });
   });
 
   it("NFR-4.10: an ID held only by another workspace is free in a batch", async () => {
