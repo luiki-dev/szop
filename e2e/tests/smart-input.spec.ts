@@ -17,36 +17,16 @@
 import { expectAccessible } from "../support/accessibility.ts";
 import { addItem, guestList, listWith } from "../support/list.ts";
 import { expect, test } from "../support/test.ts";
+import { written } from "../support/written.ts";
 
 type BrowserContext = import("@playwright/test").BrowserContext;
 type Page = import("@playwright/test").Page;
-type Response = import("@playwright/test").Response;
 
 const addField = (page: Page) =>
   page.getByRole("combobox", { name: "Add an item to Weekend groceries" });
 
 const increaseRequest = /\/increase$/;
 const itemRequest = /\/items\/[^/]+$/;
-
-// Resolves when `count` writes of this kind have succeeded. Start it before the
-// action that sends them: a reload or a second tab must not outrun a write.
-function written(page: Page, method: string, path: RegExp, count = 1) {
-  return new Promise<void>((resolve) => {
-    let seen = 0;
-    const onResponse = (response: Response) => {
-      if (
-        response.request().method() === method &&
-        path.test(new URL(response.url()).pathname) &&
-        response.ok() &&
-        ++seen === count
-      ) {
-        page.off("response", onResponse);
-        resolve();
-      }
-    };
-    page.on("response", onResponse);
-  });
-}
 
 test("LST-1.10: a new list takes the typing at once, and Back and a reload do not take the focus", async ({
   page,
