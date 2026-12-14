@@ -301,8 +301,8 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Create `apps/web/src/lists/items/suggest.ts`, `find-duplicate.ts` and their tests.
 - **Interfaces:** produces `suggest(catalog: CatalogResponse, text: string): CatalogProduct[]`, at most five, best first; `findDuplicate(items: ListItem[], name: string): ListItem | undefined`.
 - **Steps:**
-  - [ ] `suggest.test.ts`, ITM-2.7: for "mi", with Oat milk listed 3 times, Milk once, Minced meat and Almond milk never: Oat milk, Milk, Minced meat, Almond milk; equal counts go by the name; "zurek" finds "Żurek"; a blank text gives nothing; a sixth match is left out.
-  - [ ] `find-duplicate.test.ts`, ITM-4.1: "MILK " finds "Milk"; the unchecked one wins over a newer checked one; among unchecked ones the newest; a name in two Unicode forms is the same.
+  - [x] `suggest.test.ts`, ITM-2.7: for "mi", with Oat milk listed 3 times, Milk once, Minced meat and Almond milk never: Oat milk, Milk, Minced meat, Almond milk; equal counts go by the name; "zurek" finds "Żurek"; a blank text gives nothing; a sixth match is left out.
+  - [x] `find-duplicate.test.ts`, ITM-4.1: "MILK " finds "Milk"; the unchecked one wins over a newer checked one; among unchecked ones the newest; a name in two Unicode forms is the same.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 14: the suggestion box and picking
@@ -441,6 +441,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 47. Task 12: expected: picture 1.5 places "Ask for quantity". Did: right after "Sort by category", in the same group, before the Checkboxes group. Why: the picture shows it there.
 48. Task 12: expected: the lost-answer path gets its own test. Did: its existing test (NET-1.5) also asserts the focus, and the focus has its own test after Create. Why: the path's behaviour is the same; the assertion is one line, so a copy of the test would only repeat its setup.
 49. Task 12: expected: the Back case navigates straight back. Did: it waits until the list's bar has left the page before going back. Why: the router reports the lists address while the list screen is still drawn, so the check would otherwise read the old screen's focus.
+50. Task 13: expected: "equal counts go by the name" and a fixed last tie-break by ID. Did: `compareNames` sorts "milk" before "Milk", so only identical names tie; those go by the lower ID first. Why: the order must not depend on the input's, and the test uses two "Milk" products to prove it.
 
 ### 4.2 Deviations
 
@@ -492,6 +493,7 @@ From the build:
 25. ✅ 🟠 Task 10: **Problem:** the boundaries "− disabled when the result is exactly 0" and "+ may land exactly on the largest quantity" with a step other than 1000 had no test. **To do:** both are tested.
 26. ✅ 🟠 Task 10: **Problem:** a disabled "Update catalog price" looked like an enabled one; picture 2.5a draws it faded. **To do:** the house `Checkbox` draws a disabled one at half opacity (its only other user passing `disabled` is `/import`, while it works; no E2E screenshot shows a disabled one), and `visual-design.md` section 6 says so.
 27. ⏳ ⚪ Task 12: **Problem:** the ⋮ menu's description in [`visual-design.md`](../architecture/visual-design.md) section 6 lists the entries without "Ask for quantity", so the living document is behind the screen. **To do:** in task 21, with the other living docs.
+28. ⏳ ⚪ Task 13: **Problem:** `new-list-page.test.tsx` ("LST-1.1, LST-1.5: Enter creates the list and replaces the address") failed once in two full web runs and passed alone and in the next full run, so it is flaky under load. **To do:** look at its wait for the address change; outside this task.
 
 
 ### 4.4 Questions waiting for the owner
