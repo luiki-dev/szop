@@ -13,11 +13,18 @@
 //     step like + and −
 //   - ITM-6.5: − and + use the unit's step, also after the unit changes, and
 //     ArrowUp and ArrowDown do the same
+//   - ITM-6.5: − is disabled when the result is exactly 0
+//   - ITM-6.5: + may land exactly on the largest quantity and is disabled one
+//     step later
 //   - ITM-6.5: an empty quantity in g steps to 100
 //   - ITM-6.4: no box for a name that is not in the catalog
 //   - ITM-6.4: the box is disabled at first, a price or a unit enables it, the
 //     old values disable and untick it, a rename compares with the other
 //     product
+//   - ITM-6.4: no price shows with its unit, and an unreadable price disables
+//     the box with no line
+//   - ITM-6.2: a tick does not follow a rename to another product that
+//     differs too
 //   - ITM-6.2: unticked sends no product request; ticked sends the price and
 //     unit together
 //   - ITM-6.2: a failed product save shows its toast with the form closed, and
@@ -281,7 +288,7 @@ describe("EditItem", () => {
     expect(minus).toBeEnabled();
     await userEvent.click(minus);
     await userEvent.click(
-      minus.nextElementSibling?.nextElementSibling as Element,
+      screen.getByRole("button", { name: "Increase quantity" }),
     );
     await userEvent.type(quantity, "{ArrowDown}");
     expect(quantity).toHaveValue("0.3");
@@ -292,6 +299,22 @@ describe("EditItem", () => {
     await userEvent.selectOptions(screen.getByLabelText("Unit"), "g");
     await userEvent.type(quantity, "{ArrowUp}");
     expect(quantity).toHaveValue("100.3");
+  });
+
+  it("ITM-6.5: − is disabled when the result is exactly 0", () => {
+    setup({ ...bananas, quantity: 500, unitId: "u3" }, false, priced);
+    expect(
+      screen.getByRole("button", { name: "Decrease quantity" }),
+    ).toBeDisabled();
+  });
+
+  it("ITM-6.5: + may land exactly on the largest quantity and is disabled one step later", async () => {
+    setup({ ...bananas, quantity: 9998500, unitId: "u3" }, false, priced);
+    const plus = screen.getByRole("button", { name: "Increase quantity" });
+    expect(plus).toBeEnabled();
+    await userEvent.click(plus);
+    expect(screen.getByLabelText("Quantity")).toHaveValue("9999");
+    expect(plus).toBeDisabled();
   });
 
   it("ITM-6.5: an empty quantity in g steps to 100", async () => {
@@ -341,7 +364,47 @@ describe("EditItem", () => {
     await userEvent.clear(screen.getByLabelText("Name"));
     await userEvent.type(screen.getByLabelText("Name"), "Eggs");
     expect(toggle()).toBeEnabled();
-    expect(toggle()).toHaveAccessibleDescription("no price → no price");
+    expect(toggle()).toHaveAccessibleDescription(
+      "no price / pcs → no price / l",
+    );
+  });
+
+  it("ITM-6.4: no price shows with its unit, and an unreadable price disables the box with no line", async () => {
+    setup({ ...milk, name: "Eggs", unitId: "u3" }, false, priced);
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "g");
+    expect(toggle()).toHaveAccessibleDescription(
+      "no price / pcs → no price / g",
+    );
+
+    await userEvent.type(screen.getByLabelText("Price per unit"), "x");
+    expect(toggle()).toBeDisabled();
+    expect(toggle()).not.toHaveAccessibleDescription();
+  });
+
+  it("ITM-6.2: a tick does not follow a rename to another product that differs too", async () => {
+    const products: unknown[] = [];
+    server.use(
+      http.patch("/api/catalog/products/:id", async ({ request }) => {
+        products.push(await request.json());
+        return HttpResponse.json(priced.products[0]);
+      }),
+    );
+    const { patches } = setup(milkItem, false, priced);
+    await userEvent.clear(screen.getByLabelText("Price per unit"));
+    await userEvent.type(screen.getByLabelText("Price per unit"), "1.49");
+    await userEvent.click(toggle());
+    expect(toggle()).toBeChecked();
+
+    // Pasted over the name: no half-typed name that matches no product.
+    await userEvent.tripleClick(screen.getByLabelText("Name"));
+    await userEvent.paste("Eggs");
+    expect(toggle()).toBeEnabled();
+    expect(toggle()).not.toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(patches).toHaveLength(1);
+    });
+    expect(products).toEqual([]);
   });
 
   it("ITM-6.2: unticked sends no product request; ticked sends the price and unit together", async () => {
@@ -393,9 +456,13 @@ describe("EditItem", () => {
     });
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(
-      await screen.findAllByText(/Milk wasn't saved/, undefined, {
-        timeout: 3000,
-      }),
+      await screen.findAllByText(
+        /Milk's catalog price wasn't saved/,
+        undefined,
+        {
+          timeout: 3000,
+        },
+      ),
     ).not.toHaveLength(0);
     expect(patches).toHaveLength(1);
   });

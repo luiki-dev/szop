@@ -1,11 +1,10 @@
 // Purpose: the Edit item form, in the form window.
-// Logic: checks the fields, steps the quantity, counts the line's total, shows
-// the category picker, offers the catalog update, saves or removes the item, and decides where the focus
-// goes after closing.
+// Logic: checks the fields, steps the quantity by the unit's step, counts the
+// line's total, shows the category picker, offers "Update catalog price"
+// (it writes the price and unit to the product of the same name, and its tick
+// belongs to the one product it was given for), saves or removes the item,
+// and decides where the focus goes after closing.
 // Exports: `EditItem`, for the list page.
-//
-// The quantity steps by the chosen unit's step; "Update catalog price" writes
-// the item's price and unit to the catalog product of the same name.
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Minus, Plus } from "lucide-react";
@@ -177,7 +176,7 @@ function EditForm({
     control,
     name: ["name", "quantity", "unitId", "price", "categoryId"],
   });
-  const [ticked, setTicked] = useState(false);
+  const [tickedId, setTickedId] = useState<string | null>(null);
   const category = catalog.categories.find((c) => c.id === categoryId);
 
   const quantity = parseAmount(quantityText, 3);
@@ -201,15 +200,15 @@ function EditForm({
     product !== undefined &&
     price.ok &&
     (price.value !== product.price || newUnitId !== product.unitId);
-  // Back to the catalog's values: the box unticks.
-  if (ticked && !differs) setTicked(false);
+  // Back to the catalog's values, or another product: the box unticks.
+  if (tickedId !== null && !(differs && product.id === tickedId))
+    setTickedId(null);
+  const ticked = tickedId !== null;
   const unitName = (id: string | null) => units.find((u) => u.id === id)?.name;
   const priceLine = (cents: number | null, id: string | null) => {
     const name = unitName(id);
-    if (cents === null) return "no price";
-    return name === undefined
-      ? formatPrice(cents)
-      : `${formatPrice(cents)} / ${name}`;
+    const text = cents === null ? "no price" : formatPrice(cents);
+    return name === undefined ? text : `${text} / ${name}`;
   };
   const line =
     quantity.ok && price.ok && price.value !== null
@@ -245,7 +244,7 @@ function EditForm({
                   changes: { price: values.price, unitId: values.unitId },
                 })
                 .catch((error: unknown) => {
-                  showNotSaved(product.name, error);
+                  showNotSaved(`${product.name}'s catalog price`, error);
                 });
             }
             onOpenChange(false);
@@ -331,13 +330,17 @@ function EditForm({
         {product && (
           <Checkbox
             checked={ticked}
-            onCheckedChange={setTicked}
+            onCheckedChange={(on) => {
+              setTickedId(on ? product.id : null);
+            }}
             disabled={!differs}
             label="Update catalog price"
             hint={
-              differs
-                ? `${priceLine(product.price, product.unitId)} → ${priceLine(price.value, newUnitId)}`
-                : "Same as in the catalog"
+              !price.ok
+                ? undefined
+                : differs
+                  ? `${priceLine(product.price, product.unitId)} → ${priceLine(price.value, newUnitId)}`
+                  : "Same as in the catalog"
             }
           />
         )}
