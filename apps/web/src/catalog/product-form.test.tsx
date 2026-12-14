@@ -14,6 +14,8 @@
 //   - PRD-1.2: closes without a request when nothing changed
 //   - PRD-1.3: removes the product and tells the caller
 //   - PRD-1.7: starts with the category it is given, and Cancel saves nothing
+//   - while a save is on its way nothing closes the window, Cancel and Remove
+//     product are off, and a refusal after that is still shown
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -264,5 +266,37 @@ describe("ProductForm", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(onSaved).not.toHaveBeenCalled();
     expect(sent).toHaveLength(0);
+  });
+
+  it("while a save is on its way nothing closes the window, Cancel and Remove product are off, and a refusal after that is still shown", async () => {
+    let answer: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.patch("/api/catalog/products/p3", async () => {
+        await gate;
+        return HttpResponse.json(
+          { error: { code: "internal", message: "Broke." } },
+          { status: 500 },
+        );
+      }),
+    );
+    const { onOpenChange } = setup({ product: milk });
+
+    await userEvent.type(screen.getByLabelText("Price per unit"), "1.29");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Remove product" }),
+    ).toBeDisabled();
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Edit product" })).toBeVisible();
+
+    answer();
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

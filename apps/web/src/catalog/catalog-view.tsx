@@ -2,7 +2,8 @@
 // Logic: builds the tree, keeps which categories are open (separately while
 // searching) and the search text in the history entry's memory, so Back finds
 // them again, handles the search's Escape and clear button, opens the
-// categories of a product just saved and shades it for a moment.
+// categories of a product just saved (and clears a search that would hide
+// it) and shades it for a moment, each time it is saved.
 // Exports: `CatalogView`, for the catalog page and the add-items browser.
 
 import { ChevronsDownUp, ChevronsUpDown, Plus, Search, X } from "lucide-react";
@@ -34,6 +35,14 @@ function displayNode(found: SearchNode): CatalogNode {
   };
 }
 
+function containsProduct(nodes: CatalogNode[], id: string): boolean {
+  return nodes.some(
+    (node) =>
+      node.products.some((product) => product.id === id) ||
+      containsProduct(node.children, id),
+  );
+}
+
 interface ViewProps {
   catalog: CatalogResponse;
   // How a product's row is drawn, with the level of its list; the tree's own
@@ -42,9 +51,9 @@ interface ViewProps {
   // Shown at the right of the counts, before Expand all.
   aside?: ReactNode;
   // Opens a product from its row (the tree's own row).
-  onOpenProduct?: (product: CatalogProduct) => void;
+  onOpenProduct?: (product: CatalogProduct, opener: HTMLElement) => void;
   // Offers "Add <search text>" when nothing matches the search.
-  onAddNamed?: (name: string) => void;
+  onAddNamed?: (name: string, opener: HTMLElement) => void;
   // A product just saved: its categories open, the page scrolls to it and it
   // is shaded for about two seconds.
   revealed?: CatalogProduct | undefined;
@@ -88,8 +97,9 @@ export function CatalogView({
   const shown = useMemo(() => result?.nodes.map(displayNode), [result]);
 
   // A product just saved opens its categories and is shaded for two seconds;
-  // set while drawing, as useEntryState does, since it answers a new prop.
-  const [flashId, setFlashId] = useState<string>();
+  // set while drawing, as useEntryState does, since it answers a new prop. The
+  // flash is an object, so saving the same product again starts it again.
+  const [flash, setFlash] = useState<{ id: string }>();
   const [seen, setSeen] = useState(revealed);
   if (revealed !== seen) {
     setSeen(revealed);
@@ -105,23 +115,32 @@ export function CatalogView({
       )
         ids.push(at);
       setOpenIds((previous) => [...new Set([...previous, ...ids])]);
-      setFlashId(revealed.id);
+      // A search that does not show the product is cleared, or nothing would
+      // say it was saved; one that shows it keeps its text, with the
+      // product's categories open in it.
+      if (shown && !containsProduct(shown, revealed.id)) {
+        setText("");
+        setToggledIds(null);
+      } else if (searchOpen) {
+        setToggledIds([...new Set([...searchOpen, ...ids])]);
+      }
+      setFlash({ id: revealed.id });
     }
   }
+  const flashId = flash?.id;
   useEffect(() => {
-    if (!flashId) return;
+    if (!flash) return;
     // The row exists once the categories are open.
+    const row = document.querySelector(`[data-product-id="${flash.id}"]`);
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- jsdom has no scrollIntoView
-    document.querySelector(`[data-product-id="${flashId}"]`)?.scrollIntoView?.({
-      block: "center",
-    });
+    row?.scrollIntoView?.({ block: "center" });
     const timer = setTimeout(() => {
-      setFlashId(undefined);
+      setFlash(undefined);
     }, 2000);
     return () => {
       clearTimeout(timer);
     };
-  }, [flashId]);
+  }, [flash]);
 
   function changeText(value: string) {
     setText(value);
@@ -228,8 +247,8 @@ export function CatalogView({
             {onAddNamed && (
               <Button
                 variant="outline"
-                onClick={() => {
-                  onAddNamed(trimmed);
+                onClick={(event) => {
+                  onAddNamed(trimmed, event.currentTarget);
                 }}
               >
                 <Plus aria-hidden="true" />

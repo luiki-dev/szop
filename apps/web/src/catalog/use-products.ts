@@ -3,7 +3,8 @@
 // catalog, so the page shows it before the refetch. A removal shows at once
 // and, when the server refuses it, puts the product back in its place and
 // tells the user; a restore refused for a taken name shows the server's
-// message. The last write to settle asks the server for the catalog.
+// message; a removal and its restore of one product run one after the other.
+// The last write to settle asks the server for the catalog.
 // Exports: `useSaveProduct`, `useRemoveProduct`, `useRestoreProduct` (the
 // catalog page's and the product form's changes) and `findProduct` (the
 // product with a name, for the duplicate checks).
@@ -97,15 +98,19 @@ export function useSaveProduct() {
   });
 }
 
+// A removal and its Undo share the product's scope, so TanStack Query sends
+// the create only after the delete is answered; sent beside it, the server
+// would answer with the product still there and the delete would then remove it.
 // Undo of a removal: a create with every field. A failure is the undo's own
 // toast, since no form is open to say it.
-export function useRestoreProduct() {
+export function useRestoreProduct(productId: string) {
   const queryClient = useQueryClient();
   const keep = useKeep();
   return useMutation({
     mutationFn: (product: CreateProduct) => createProduct(product),
     networkMode,
     mutationKey: key,
+    scope: { id: productId },
     onSuccess: keep,
     onSettled: () => {
       refetchIfLast(queryClient);
@@ -120,12 +125,13 @@ export function useRestoreProduct() {
   });
 }
 
-export function useRemoveProduct() {
+export function useRemoveProduct(productId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (product: CatalogProduct) => deleteProduct(product.id),
     networkMode,
     mutationKey: key,
+    scope: productId === undefined ? undefined : { id: productId },
     onMutate: async (product) => {
       await queryClient.cancelQueries({ queryKey: key });
       const at =

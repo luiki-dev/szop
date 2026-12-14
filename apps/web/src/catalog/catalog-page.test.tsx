@@ -32,6 +32,19 @@
 //   - PRD-1.1: Add "birthday" after an empty search fills the name
 //   - PRD-1.3: removing shows a toast, and Undo puts back the same ID
 //   - PRD-1.3: Undo shows the server's message when the name was taken meanwhile
+//   - PRD-1.1: on a desktop the header's Add product opens the form, and is
+//     missing while the catalog loads
+//   - PRD-1.1: the header's Add product is missing after a failed load
+//   - PRD-1.2, PRD-1.3: the focus goes back to the row after Cancel and Save
+//     (also when the row moved to another category), and to the page after
+//     Remove product
+//   - PRD-1.1: Add "birthday" gives the focus back to its button after Cancel
+//     and to the saved product's row after Save
+//   - PRD-1.3: Undo pressed while the delete is on its way sends the create
+//     after the delete is answered
+//   - PRD-1.1: a product saved while a search hides it clears the search
+//   - PRD-1.1: a product saved while a search shows it keeps the search and
+//     is visible there, in a category or without one, when it was closed
 //   - APP-1.10: Back restores the search and the open categories, also after
 //     a refetch of the catalog, and a new entry starts empty
 
@@ -130,9 +143,12 @@ function openMilk() {
 const categoryField = () => screen.getByRole("button", { name: /^Category/ });
 async function pickCheese() {
   await userEvent.click(categoryField());
-  await userEvent.click(
-    screen.getByRole("button", { name: "Dairy & eggs, subcategories" }),
-  );
+  // The picker opens the chosen category's parents already.
+  const parent = screen.getByRole("button", {
+    name: "Dairy & eggs, subcategories",
+  });
+  if (parent.getAttribute("aria-expanded") === "false")
+    await userEvent.click(parent);
   await userEvent.click(screen.getByRole("radio", { name: "Cheese" }));
 }
 
@@ -628,5 +644,183 @@ describe("CatalogPage", () => {
     expect(
       (await screen.findAllByText("Milk is already in the catalog."))[0],
     ).toBeVisible();
+  });
+
+  it("PRD-1.1: on a desktop the header's Add product opens the form, and is missing while the catalog loads and after a failed load", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("/api/catalog", async () => {
+        await gate;
+        return HttpResponse.json(smallCatalog);
+      }),
+    );
+    await renderApp("/catalog", true);
+    await screen.findAllByTestId("skeleton-card");
+    expect(screen.queryByRole("button", { name: "Add product" })).toBeNull();
+
+    release();
+    fireEvent.click(await screen.findByRole("button", { name: "Add product" }));
+    expect(
+      await screen.findByRole("heading", { name: "Add product" }),
+    ).toBeVisible();
+  });
+
+  it("PRD-1.1: the header's Add product is missing after a failed load", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    server.use(
+      http.get("/api/catalog", () =>
+        HttpResponse.json(
+          { error: { code: "internal_error", message: "Broke." } },
+          { status: 500 },
+        ),
+      ),
+    );
+    await renderApp();
+
+    expect(
+      await screen.findByText("The catalog could not be loaded."),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add product" })).toBeNull();
+  });
+
+  it("PRD-1.2, PRD-1.3: the focus goes back to the row after Cancel and Save (also when the row moved to another category), and to the page after Remove product", async () => {
+    serveWritable();
+    await renderApp();
+    openMilk();
+
+    fireEvent.click(screen.getByRole("button", { name: "Milk, l" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Milk, l" })).toHaveFocus();
+    });
+
+    const before = screen.getByRole("button", { name: "Milk, l" });
+    fireEvent.click(before);
+    await pickCheese();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Milk, l" })).toHaveFocus();
+    });
+    expect(before.isConnected).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Milk, l" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove product" }),
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("main")).toHaveFocus();
+    });
+  });
+
+  it('PRD-1.1: Add "birthday" gives the focus back to its button after Cancel and to the saved product\'s row after Save', async () => {
+    serveWritable();
+    await renderApp();
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search the catalog" }),
+      "birthday",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: 'Add "birthday"' }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: 'Add "birthday"' }),
+      ).toHaveFocus();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: 'Add "birthday"' }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "birthday" })).toHaveFocus();
+    });
+  });
+
+  it("PRD-1.3: Undo pressed while the delete is on its way sends the create after the delete is answered", async () => {
+    const { created } = serveWritable();
+    let answer = () => {};
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.delete("/api/catalog/products/:id", async () => {
+        await gate;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await renderApp();
+    openMilk();
+    fireEvent.click(screen.getByRole("button", { name: "Milk, l" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove product" }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(created).toHaveLength(0);
+
+    answer();
+    await waitFor(() => {
+      expect(created).toHaveLength(1);
+    });
+  });
+
+  it("PRD-1.1: a product saved while a search hides it clears the search", async () => {
+    serveWritable();
+    await renderApp();
+    const search = screen.getByRole("searchbox", {
+      name: "Search the catalog",
+    });
+    await userEvent.type(search, "milk");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.type(await screen.findByLabelText("Name"), "Oat drink");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Oat drink" }),
+    ).toBeVisible();
+    expect(search).toHaveValue("");
+  });
+
+  it("PRD-1.1: a product saved while a search shows it keeps the search and is visible there, in a category or without one, when it was closed", async () => {
+    serveWritable();
+    await renderApp();
+    const search = screen.getByRole("searchbox", {
+      name: "Search the catalog",
+    });
+    await userEvent.type(search, "milk");
+    fireEvent.click(category("Milk"));
+    expect(screen.queryByRole("button", { name: "Milk, l" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.type(await screen.findByLabelText("Name"), "Milk shake");
+    await userEvent.click(categoryField());
+    await userEvent.click(
+      screen.getByRole("button", { name: "Dairy & eggs, subcategories" }),
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Milk" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByRole("button", { name: "Milk shake" }),
+    ).toBeVisible();
+    expect(search).toHaveValue("milk");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.type(await screen.findByLabelText("Name"), "Milk jam");
+    await userEvent.click(categoryField());
+    await userEvent.click(screen.getByRole("radio", { name: "No category" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByRole("button", { name: "Milk jam" }),
+    ).toBeVisible();
+    expect(search).toHaveValue("milk");
   });
 });

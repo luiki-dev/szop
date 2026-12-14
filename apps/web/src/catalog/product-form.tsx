@@ -2,7 +2,8 @@
 // Logic: checks the fields, saves a new product or only what changed, removes
 // a product, shows the category picker, and says why a save was refused: a
 // taken name under the name, any other refusal above Save, with what was typed
-// kept.
+// kept. While a save is on its way nothing closes the window, so a refusal
+// is always seen, and when it closes the focus goes back to a row or the page.
 // Exports: `ProductForm`, for the catalog page.
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -63,6 +64,7 @@ export function ProductForm({
   onSaved,
   onRemoved,
   onOpenChange,
+  opener = null,
 }: {
   // The product to edit; missing for Add product.
   product?: CatalogProduct;
@@ -71,15 +73,19 @@ export function ProductForm({
   onSaved: (product: CatalogProduct) => void;
   onRemoved?: (product: CatalogProduct) => void;
   onOpenChange: (open: boolean) => void;
+  // What the user pressed to open the form, where the focus goes back to.
+  opener?: HTMLElement | null;
 }) {
   const desktop = useMediaQuery(desktopQuery);
   const catalog = useCatalog().data as CatalogResponse;
   const save = useSaveProduct();
-  const remove = useRemoveProduct();
+  const remove = useRemoveProduct(product?.id);
   const [picking, setPicking] = useState(false);
   const [refused, setRefused] = useState<string>();
   // A second try after a lost answer sends the same ID, so it makes one product.
   const id = useRef(uuidv7());
+  const savedId = useRef<string | undefined>(undefined);
+  const removed = useRef(false);
   const form = useForm<FormValues, unknown, Values>({
     resolver: zodResolver(productFormSchema),
     defaultValues: {
@@ -110,11 +116,15 @@ export function ProductForm({
           onOpenChange(false);
           return;
         }
-        onSaved(await save.mutateAsync({ id: product.id, changes }));
+        const answer = await save.mutateAsync({ id: product.id, changes });
+        savedId.current = answer.id;
+        onSaved(answer);
       } else {
-        onSaved(
-          await save.mutateAsync({ create: { id: id.current, ...values } }),
-        );
+        const answer = await save.mutateAsync({
+          create: { id: id.current, ...values },
+        });
+        savedId.current = answer.id;
+        onSaved(answer);
       }
       onOpenChange(false);
     } catch (error) {
@@ -124,12 +134,41 @@ export function ProductForm({
     }
   };
 
+  // The focus goes to the saved product's row, else the button or row that
+  // opened the form while it is there, else the product's row; a removed
+  // product leaves the page itself. The list is drawn again after the form
+  // closes, so a row looked up too early is looked up once more.
+  const refocus = () => {
+    const rowOf = (rowId: string | undefined) =>
+      rowId === undefined
+        ? null
+        : document.querySelector<HTMLElement>(
+            `[data-product-id="${rowId}"] button`,
+          );
+    const target = removed.current
+      ? null
+      : (rowOf(savedId.current) ??
+        (opener?.isConnected ? opener : null) ??
+        rowOf(product?.id));
+    (target ?? document.querySelector<HTMLElement>("main"))?.focus();
+  };
+  const finalFocus = () => {
+    refocus();
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) refocus();
+    });
+    return false;
+  };
+
   return (
     <FormWindow
       open
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        // Closing now would hide the refusal of a save still on its way.
+        if (next || !save.isPending) onOpenChange(next);
+      }}
       title={product ? "Edit product" : "Add product"}
-      finalFocus={() => true}
+      finalFocus={finalFocus}
       picking={picking}
     >
       <form
@@ -181,6 +220,7 @@ export function ProductForm({
               <Button
                 type="button"
                 variant="outline"
+                disabled={save.isPending}
                 onClick={() => {
                   onOpenChange(false);
                 }}
@@ -192,7 +232,9 @@ export function ProductForm({
               product && (
                 <TextAction
                   tone="destructive"
+                  disabled={save.isPending}
                   onClick={() => {
+                    removed.current = true;
                     remove.mutate(product);
                     onRemoved?.(product);
                     onOpenChange(false);

@@ -1,6 +1,7 @@
 // Purpose: the frame around every page.
 // Logic: the header with a menu drawer on a phone and the sidebar on a desktop,
-// the page's title from its route, the redirect to /import, no leaving the page
+// the page's title from its route, a place in the desktop header for the
+// page's own button, the redirect to /import, no leaving the page
 // while a change is being saved, the scroll position and the toasts.
 // Exports:
 // - `AppShell`: the frame, for the routes.
@@ -27,6 +28,7 @@ import type { RouteHandle } from "../routes.tsx";
 import { Menu } from "./menu.tsx";
 import { Toasts } from "./toasts.tsx";
 import { useRememberOrigin } from "../registration/use-cancel.ts";
+import { HeaderSlot } from "./header-slot.ts";
 import { desktopQuery, useMediaQuery } from "./use-media-query.ts";
 
 function isRouteHandle(handle: unknown): handle is RouteHandle {
@@ -112,6 +114,8 @@ function Frame({
 }) {
   const desktop = useMediaQuery(desktopQuery);
   const { title, header, action } = useRouteHandle();
+  // The desktop header's place for a page's own button (see header-slot.ts).
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     // A page with its own header sets the tab's title itself.
@@ -161,10 +165,13 @@ function Frame({
             >
               {title}
             </h1>
-            {action}
+            <div className="flex items-center gap-3">
+              {action}
+              <div ref={setSlot} className="contents" />
+            </div>
           </div>
         )}
-        {children}
+        <HeaderSlot value={slot}>{children}</HeaderSlot>
       </main>
       {after}
     </div>

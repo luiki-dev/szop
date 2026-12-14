@@ -1,8 +1,8 @@
 // Purpose: draws the catalog's categories and products as nested lists.
 // Logic: the indent of each level, the buttons that open and close a category,
 // a product's price and unit (a button when it opens the product, or the
-// caller's own row), and the highlight of
-// what the search matched. Which categories are open is the view's state.
+// caller's own row), and the highlight of what the search matched. Which
+// categories are open is the view's state.
 // Exports:
 // - `CatalogTree`: the tree, for the catalog view.
 // - `indentOf`: the indent class of a level, for a caller's own product row.
@@ -36,7 +36,7 @@ interface TreeProps {
   // own <li>, indented by indentOf. The tree's own row when missing.
   renderProduct?: (product: CatalogProduct, level: number) => ReactNode;
   // Makes the tree's own row a button that opens the product.
-  onOpenProduct?: (product: CatalogProduct) => void;
+  onOpenProduct?: (product: CatalogProduct, opener: HTMLElement) => void;
   // The product shaded for a moment after it was saved.
   flashId?: string | undefined;
 }
@@ -168,8 +168,8 @@ function CategoryItem({
                       label === "" ? product.name : `${product.name}, ${label}`
                     }
                     className={row}
-                    onClick={() => {
-                      onOpenProduct(product);
+                    onClick={(event) => {
+                      onOpenProduct(product, event.currentTarget);
                     }}
                   >
                     {content}

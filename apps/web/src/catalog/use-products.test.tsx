@@ -143,7 +143,9 @@ describe("the product hooks", () => {
       }),
     );
     const { wrapper, products } = setup();
-    const { result } = renderHook(() => useRemoveProduct(), { wrapper });
+    const { result } = renderHook(() => useRemoveProduct(first.id), {
+      wrapper,
+    });
 
     act(() => {
       result.current.mutate(first);
@@ -168,7 +170,9 @@ describe("the product hooks", () => {
       }),
     );
     const { wrapper, products } = setup();
-    const { result } = renderHook(() => useRemoveProduct(), { wrapper });
+    const { result } = renderHook(() => useRemoveProduct(first.id), {
+      wrapper,
+    });
 
     act(() => {
       result.current.mutate(second);
@@ -199,7 +203,9 @@ describe("the product hooks", () => {
       }),
     );
     const { wrapper, products } = setup();
-    const { result } = renderHook(() => useRemoveProduct(), { wrapper });
+    const { result } = renderHook(() => useRemoveProduct(first.id), {
+      wrapper,
+    });
 
     await act(() => result.current.mutateAsync(first));
 
@@ -220,7 +226,9 @@ describe("the product hooks", () => {
       }),
     );
     const { wrapper, products } = setup();
-    const { result } = renderHook(() => useRestoreProduct(), { wrapper });
+    const { result } = renderHook(() => useRestoreProduct(fresh.id), {
+      wrapper,
+    });
 
     await act(() => result.current.mutateAsync(fresh));
 
@@ -271,8 +279,8 @@ describe("the product hooks, writes in flight together", () => {
     // An observer, so that a refetch really runs.
     const { result } = renderHook(
       () => ({
-        a: useRemoveProduct(),
-        b: useRemoveProduct(),
+        a: useRemoveProduct(first.id),
+        b: useRemoveProduct(second.id),
         catalog: useCatalog(),
       }),
       { wrapper },
@@ -311,7 +319,7 @@ describe("the product hooks, writes in flight together", () => {
     const { wrapper } = setup();
     const { result } = renderHook(
       () => ({
-        remove: useRemoveProduct(),
+        remove: useRemoveProduct(first.id),
         save: useSaveProduct(),
         catalog: useCatalog(),
       }),

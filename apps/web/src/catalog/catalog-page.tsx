@@ -2,19 +2,22 @@
 // and remove.
 // Logic: loads the catalog and shows it in a CatalogView; opens the product
 // form from a row, the Add product buttons or an empty search; remembers the
-// category last saved while the page is open; offers Undo for a removal.
+// category last saved while the page is open; offers Undo for a removal. On a
+// desktop its Add product button is drawn in the shell's header, once the
+// catalog is loaded.
 // Exports: `CatalogPage`, for the routes (its own chunk).
 
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { CatalogProduct } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { BottomBar } from "../lists/list-screen.tsx";
 import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
+import { useHeaderSlot } from "../shell/header-slot.ts";
 import { toastManager } from "../shell/toasts.tsx";
-import { addProductEvent } from "./add-product-action.tsx";
 import { CatalogSkeleton } from "./catalog-skeleton.tsx";
 import { CatalogView } from "./catalog-view.tsx";
 import { ProductForm } from "./product-form.tsx";
@@ -25,7 +28,7 @@ import { useRestoreProduct } from "./use-products.ts";
 // The page renders it with the removed product's key, so a second removal
 // replaces the toast; Undo creates the product again with its own ID.
 function UndoRemoveProduct({ product }: { product: CatalogProduct }) {
-  const { mutate } = useRestoreProduct();
+  const { mutate } = useRestoreProduct(product.id);
   useEffect(
     () => {
       const id = toastManager.add({
@@ -48,14 +51,40 @@ function UndoRemoveProduct({ product }: { product: CatalogProduct }) {
   return null;
 }
 
+function AddProductButton({
+  onOpen,
+  className,
+}: {
+  onOpen: (opener: HTMLElement) => void;
+  className?: string;
+}) {
+  return (
+    <Button
+      {...(className ? { className } : {})}
+      onClick={(event) => {
+        onOpen(event.currentTarget);
+      }}
+    >
+      <Plus aria-hidden="true" />
+      Add product
+    </Button>
+  );
+}
+
 // What the form window shows: a new product (with a name from the search) or
 // one to edit.
-type Open = { product?: CatalogProduct; name?: string } | null;
+// `opener` is the button or row pressed, where the focus returns to.
+type Open = {
+  product?: CatalogProduct;
+  name?: string;
+  opener: HTMLElement | null;
+} | null;
 
 // The Catalog page at /catalog. The shell gives it its title.
 export function CatalogPage() {
   const query = useCatalog();
   const desktop = useMediaQuery(desktopQuery);
+  const slot = useHeaderSlot();
   const [open, setOpen] = useState<Open>(null);
   const [saved, setSaved] = useState<CatalogProduct>();
   // `n` makes a second removal of the same product a new toast.
@@ -65,20 +94,6 @@ export function CatalogPage() {
   }>();
   // The category last saved, until the page is left (PRD-1.7).
   const [lastCategory, setLastCategory] = useState<string | null>(null);
-  const loaded = query.data !== undefined;
-
-  // The header's button, on a desktop, lives in the route table.
-  useEffect(() => {
-    if (!loaded) return;
-    const add = () => {
-      setOpen({});
-    };
-    window.addEventListener(addProductEvent, add);
-    return () => {
-      window.removeEventListener(addProductEvent, add);
-    };
-  }, [loaded]);
-
   // A failed refetch keeps the catalog on screen: the card is for one never loaded.
   if (query.isError && !query.data) {
     return (
@@ -104,30 +119,38 @@ export function CatalogPage() {
     <>
       <CatalogView
         catalog={query.data}
-        onOpenProduct={(product) => {
-          setOpen({ product });
+        onOpenProduct={(product, opener) => {
+          setOpen({ product, opener });
         }}
-        onAddNamed={(name) => {
-          setOpen({ name });
+        onAddNamed={(name, opener) => {
+          setOpen({ name, opener });
         }}
         revealed={saved}
       />
-      {!desktop && (
-        <BottomBar>
-          <Button
-            className="w-full"
-            onClick={() => {
-              setOpen({});
+      {desktop ? (
+        slot &&
+        createPortal(
+          <AddProductButton
+            onOpen={(opener) => {
+              setOpen({ opener });
             }}
-          >
-            <Plus aria-hidden="true" />
-            Add product
-          </Button>
+          />,
+          slot,
+        )
+      ) : (
+        <BottomBar>
+          <AddProductButton
+            className="w-full"
+            onOpen={(opener) => {
+              setOpen({ opener });
+            }}
+          />
         </BottomBar>
       )}
       {open && (
         <ProductForm
           {...(open.product ? { product: open.product } : {})}
+          opener={open.opener}
           initialName={open.name ?? ""}
           initialCategoryId={lastCategory}
           onSaved={(product) => {
