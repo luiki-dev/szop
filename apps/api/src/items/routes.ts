@@ -1,7 +1,9 @@
 // Purpose: the routes that add, change and delete an item, under
 // /api/lists/:listId/items.
-// Logic: checks access to the list first, then writes; adding also checks the
-// quota in the same transaction. A batch is one transaction, all or nothing.
+// Logic: reads the session before any body (the batch takes up to 256 KiB, the
+// other routes 16 KiB); checks access to the list first, then writes; adding
+// also checks the quota in the same transaction. A batch is one transaction,
+// all or nothing.
 // Exports: `itemsRoutes`, the plugin registered by app.ts, and its options
 // `ItemsRoutesOptions`.
 
@@ -46,7 +48,9 @@ export function itemsRoutes(
   app: FastifyInstance,
   { db, auth, limits }: ItemsRoutesOptions,
 ): void {
-  app.addHook("preHandler", sessionHook(auth, db));
+  // onRequest, before the body is read: the batch route's larger body limit
+  // must cost an anonymous caller nothing (NFR-4.13).
+  app.addHook("onRequest", sessionHook(auth, db));
   const typed = app.withTypeProvider<ZodTypeProvider>();
 
   typed.post(
@@ -96,6 +100,13 @@ export function itemsRoutes(
   typed.post(
     "/lists/:listId/items/batch",
     {
+      // 500 items take up to 143 KB (spec 2.2); the only route above 16 KiB.
+      bodyLimit: 256 * 1024,
+      // Runs after the plugin's session hook and before the body is read.
+      onRequest: (request, reply) => {
+        if (request.user === null) return Promise.resolve(unauthorized(reply));
+        return Promise.resolve();
+      },
       // Stryker disable next-line ObjectLiteral: a path parameter is always a string, so `{}` behaves the same
       schema: {
         params: listParams,

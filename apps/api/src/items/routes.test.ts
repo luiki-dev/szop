@@ -19,7 +19,12 @@
 //   - ITM-4.3: a batch answers in the request's order and a repeat keeps it
 //   - NFR-4.10: a batch with a foreign category, another list's ID or another
 //     user's list is one 404 and stores nothing
-//   - NFR-4.13: a batch over 16 KiB is 413 and stores nothing
+//   - NFR-4.13: 500 items with names of 100 characters are stored with 201
+//   - NFR-4.13: a batch over 256 KiB is 413 and stores nothing
+//   - NFR-4.13: a body over 16 KiB to the single add is still 413
+//   - NFR-4.13: a batch without a session is 401 before its body is read
+//   - ACC-2.11: a converted guest's session is 401 guest_converted on the
+//     batch, also with an invalid body
 //   - ITM-4.3: a batch with an ID in capitals answers 201 with that item
 //   - NFR-4.10: an ID held only by another workspace is free in a batch
 //   - LIM-1.8: two batches with the same IDs in opposite orders at once both
@@ -484,15 +489,69 @@ describe("the items routes", () => {
     }
   });
 
-  it("NFR-4.13: a batch over 16 KiB answers 413 and stores nothing", async () => {
+  it("NFR-4.13: 500 items with names of 100 characters are stored with 201", async () => {
     const listId = await makeList(one);
-    const items = Array.from({ length: 150 }, () => ({
+    const items = Array.from({ length: 500 }, () => ({
       id: randomUUID(),
       name: "x".repeat(100),
     }));
     const response = await batch(one, listId, items);
+    expect(response.statusCode).toBe(201);
+    expect(await count()).toBe(500);
+  });
+
+  it("NFR-4.13: a batch over 256 KiB answers 413 and stores nothing", async () => {
+    const listId = await makeList(one);
+    const response = await one.inject({
+      method: "POST",
+      url: `/api/lists/${listId}/items/batch`,
+      payload: { items: [{ id: randomUUID(), name: "x".repeat(256 * 1024) }] },
+    });
     expect(response.statusCode).toBe(413);
     expect(await count()).toBe(0);
+  });
+
+  it("NFR-4.13: a body over 16 KiB to the single add still answers 413", async () => {
+    const listId = await makeList(one);
+    const response = await create(one, listId, {
+      id: randomUUID(),
+      name: "x".repeat(16 * 1024),
+    });
+    expect(response.statusCode).toBe(413);
+    expect(await count()).toBe(0);
+  });
+
+  it("NFR-4.13: a batch without a session is 401 before its body is read, though it is over the limit or not JSON", async () => {
+    const listId = randomUUID();
+    const send = (payload: string) =>
+      app.inject({
+        method: "POST",
+        url: `/api/lists/${listId}/items/batch`,
+        headers: sameOrigin,
+        payload,
+      });
+    for (const payload of ["x".repeat(300 * 1024), "{not json"]) {
+      const response = await send(payload);
+      expect(response.statusCode).toBe(401);
+      expect(response.json()).toMatchObject({
+        error: { code: "unauthorized" },
+      });
+    }
+  });
+
+  it("ACC-2.11: a converted guest's session answers 401 guest_converted on the batch, also with an invalid body", async () => {
+    const listId = await makeList(one);
+    await database.db.execute(sql`UPDATE users SET converted_at = now()`);
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/lists/${listId}/items/batch`,
+      headers: { ...sameOrigin, cookie: one.cookie },
+      payload: "{not json",
+    });
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toMatchObject({
+      error: { code: "guest_converted" },
+    });
   });
 
   it("ITM-4.3: two increases at once add up; a null quantity starts at the amount; the largest holds; a check stays", async () => {
