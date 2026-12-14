@@ -13,6 +13,7 @@
 
 import { randomUUID } from "node:crypto";
 import { expectAccessible } from "../support/accessibility.ts";
+import { addItem } from "../support/list.ts";
 import { logIn, password, register } from "../support/registration.ts";
 import { expect, guardContext, test } from "../support/test.ts";
 // Type-only imports, as in login.spec.ts: the lint rule bars the package name.
@@ -26,11 +27,10 @@ async function newList(page: Page, name: string) {
   await field.fill(name);
   await field.press("Enter");
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
-  const add = page.getByRole("textbox", {
+  const add = page.getByRole("combobox", {
     name: `Add an item to ${name}`,
   });
-  await add.fill("Milk");
-  await add.press("Enter");
+  await addItem(add, "Milk");
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
 }
 
@@ -92,7 +92,7 @@ test("ACC-4.1, ACC-4.2, ACC-4.4, ACC-4.7: a guest with two lists logs in, untick
   await expect(page.getByText("Weekend groceries")).toBeVisible();
   await expect(page.getByText("Hardware store")).toHaveCount(0);
   await page.getByText("Weekend groceries").click();
-  await expect(page.getByText("Milk")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Milk" })).toBeVisible();
 
   await expectNotAskedAgain(page, page.getByText("Weekend groceries"));
 });

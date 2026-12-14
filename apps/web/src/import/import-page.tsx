@@ -58,7 +58,7 @@ export function ImportPage() {
     );
   }
 
-  const { lists, accountListCount } = query.data;
+  const { lists, accountListCount, ownProductCount } = query.data;
   const ticked = lists.filter((list) => !unticked.has(list.id));
   const count = ticked.length;
   const all = count === lists.length;
@@ -174,6 +174,12 @@ export function ImportPage() {
             </p>
           ))}
         </div>
+        {ownProductCount > 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {plural(ownProductCount, "product", "products")} you added or
+            changed in this browser will be lost.
+          </p>
+        ) : null}
         {failed ? (
           <FormError>
             {refusalText(failed, notImported(failed)) ?? notImported(failed)}

@@ -3,6 +3,7 @@
 // Cases:
 // - createItemSchema:
 //   - ITM-1.1: a name is required
+//   - an ID in capitals is read as lowercase
 //   - ITM-1.2: a category, quantity, unit, note and price are optional
 //   - takes everything Undo sends back, nulls included
 //   - LIM-2.1: a name over 100 characters is refused
@@ -16,15 +17,33 @@
 // - updateItemSchema:
 //   - refuses an empty body
 //   - takes a check alone
+// - createItemsSchema:
+//   - refuses a batch of 0 and of 501
+//   - refuses a repeated ID, also in upper and lower case
+//   - accepts a batch of 500
+// - increaseItemSchema:
+//   - refuses by: 0
+//   - accepts by within the quantity limits
 
 import { describe, expect, it } from "vitest";
-import { createItemSchema, updateItemSchema } from "./items.ts";
+import {
+  createItemSchema,
+  createItemsSchema,
+  increaseItemSchema,
+  updateItemSchema,
+} from "./items.ts";
 
 const id = "0198a000-0000-7000-8000-000000000001";
 const create = (extra: object = {}) =>
   createItemSchema.safeParse({ id, name: "Milk", ...extra });
 
 describe("createItemSchema", () => {
+  it("an ID in capitals is read as lowercase", () => {
+    const upper = "0198A000-0000-7000-8000-00000000000A";
+    expect(create({ id: upper }).data?.id).toBe(upper.toLowerCase());
+    expect(create({ id: "not-a-uuid" }).success).toBe(false);
+  });
+
   it("ITM-1.1: a name is required", () => {
     expect(createItemSchema.safeParse({ id }).success).toBe(false);
     const blank = create({ name: "   " });
@@ -96,5 +115,54 @@ describe("updateItemSchema", () => {
 
   it("takes a check alone", () => {
     expect(updateItemSchema.safeParse({ checked: true }).success).toBe(true);
+  });
+});
+
+describe("createItemsSchema", () => {
+  const item = (n: number) => ({
+    id: `0198a000-0000-7000-8000-${String(n).padStart(12, "0")}`,
+    name: "Milk",
+  });
+  const batch = (n: number) => ({
+    items: Array.from({ length: n }, (_, i) => item(i + 1)),
+  });
+
+  it("refuses a batch of 0 and of 501", () => {
+    expect(createItemsSchema.safeParse(batch(0)).success).toBe(false);
+    expect(createItemsSchema.safeParse(batch(501)).success).toBe(false);
+  });
+
+  it("refuses a repeated ID", () => {
+    expect(
+      createItemsSchema.safeParse({ items: [item(1), item(1)] }).success,
+    ).toBe(false);
+  });
+
+  it("refuses a repeated ID in upper and lower case", () => {
+    const lower = "0198a000-0000-7000-8000-00000000000a";
+    expect(
+      createItemsSchema.safeParse({
+        items: [
+          { id: lower, name: "Milk" },
+          { id: lower.toUpperCase(), name: "Milk" },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("accepts a batch of 500", () => {
+    expect(createItemsSchema.safeParse(batch(500)).success).toBe(true);
+  });
+});
+
+describe("increaseItemSchema", () => {
+  it("refuses by: 0", () => {
+    expect(increaseItemSchema.safeParse({ by: 0 }).success).toBe(false);
+  });
+
+  it("accepts by within the quantity limits", () => {
+    expect(increaseItemSchema.safeParse({ by: 1 }).success).toBe(true);
+    expect(increaseItemSchema.safeParse({ by: 9_999_000 }).success).toBe(true);
+    expect(increaseItemSchema.safeParse({ by: 9_999_001 }).success).toBe(false);
   });
 });

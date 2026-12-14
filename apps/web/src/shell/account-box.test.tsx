@@ -13,7 +13,8 @@
 //   - ACC-3.1: Log out ends the session, sets the guest's cache and goes to
 //     Lists (sign-out answers 200 or 401 [Unauthorized])
 //   - NFR-3.4: logging out sets the guest's session and empty lists without a
-//     refetch
+//     refetch, and takes the catalog out of the cache
+//   - the next login reads its own catalog, not the account's
 //   - ACC-3.1: Log out from a nested route lands on Lists, and with no
 //     onNavigate still focuses the page
 //   - shows Log out under the name and email
@@ -30,7 +31,9 @@ import { delay, http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { buttonVariants } from "@/components/ui/button.tsx";
+import { getCatalog } from "../api/client.ts";
 import { ListsPage } from "../lists/lists-page.tsx";
+import { smallCatalog } from "../test/catalog.ts";
 import { server } from "../test/server.ts";
 import { AccountBox } from "./account-box.tsx";
 import { Toasts } from "./toasts.tsx";
@@ -225,13 +228,34 @@ describe("PH-18c: Log out", () => {
       queryClient.getQueryCache().find({ queryKey: ["lists"], exact: true }),
     ).toBe(listsEntry);
     expect(queryClient.getQueryData(["lists", "1"])).toBeUndefined();
-    // The account's other answers go; what is not the account's stays.
+    // The account's other answers go, the catalog with its products too.
     expect(queryClient.getQueryData(["import"])).toBeUndefined();
-    expect(queryClient.getQueryData(["catalog"])).toEqual({ units: [] });
-    expect(queryClient.getQueryData(["catalog", "search"])).toEqual({
-      units: [],
-    });
+    expect(queryClient.getQueryData(["catalog"])).toBeUndefined();
+    expect(queryClient.getQueryData(["catalog", "search"])).toBeUndefined();
     expect(sessions).not.toHaveBeenCalled();
+  });
+
+  it("the next login reads its own catalog, not the account's", async () => {
+    signOutAnswers(200);
+    server.use(
+      http.get("/api/lists", () => HttpResponse.json({ lists: [] })),
+      http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
+    );
+    const { queryClient } = renderLoggedIn();
+    await screen.findByText("ania@example.com");
+    queryClient.setQueryData(["catalog"], {
+      ...smallCatalog,
+      products: [],
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Log out" }));
+    await screen.findByRole("link", { name: "Log in" });
+    const own = await queryClient.query({
+      queryKey: ["catalog"],
+      queryFn: getCatalog,
+    });
+
+    expect(own.products).toEqual(smallCatalog.products);
   });
 
   it("ACC-3.1: Log out from a nested route lands on Lists, and with no onNavigate still focuses the page", async () => {

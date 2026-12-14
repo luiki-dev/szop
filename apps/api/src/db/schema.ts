@@ -20,6 +20,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { users } from "./auth-schema.ts";
@@ -87,13 +88,15 @@ export const lists = pgTable(
 );
 
 // The workspace's copy of the default data. Like `lists`, `id` has no default:
-// the seed and, later, the browser create the IDs. ADR 0060, decision 3.
+// the seed and, later, the browser create the IDs. ADR 0060, decision 3. The
+// step is in thousandths of the unit, a product's price in cents per unit.
 export const units = pgTable(
   "units",
   {
     workspaceId: uuid("workspace_id").notNull(),
     id: uuid("id").notNull(),
     name: text("name").notNull(),
+    step: integer("step").default(1000).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -113,6 +116,7 @@ export const units = pgTable(
       "units_name_check",
       sql`char_length(${table.name}) BETWEEN 1 AND 100`,
     ),
+    check("units_step_check", sql`${table.step} BETWEEN 1 AND 9999000`),
   ],
 );
 
@@ -163,6 +167,7 @@ export const products = pgTable(
     name: text("name").notNull(),
     categoryId: uuid("category_id"),
     unitId: uuid("unit_id"),
+    price: integer("price"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -191,10 +196,15 @@ export const products = pgTable(
       columns: [table.workspaceId, table.unitId],
       foreignColumns: [units.workspaceId, units.id],
     }).onDelete("set null"),
+    uniqueIndex("products_workspace_id_name_key").on(
+      table.workspaceId,
+      sql`lower(${table.name})`,
+    ),
     check(
       "products_name_check",
       sql`char_length(${table.name}) BETWEEN 1 AND 100`,
     ),
+    check("products_price_check", sql`${table.price} BETWEEN 0 AND 9999999`),
   ],
 );
 

@@ -1,13 +1,14 @@
 // Purpose: the database queries of the import of a guest's lists into an
 // account.
 // Logic: finds the guest remembered on the session and can lock it, counts and
-// reads its lists, inserts the copies in chunks, and deletes the guest.
+// reads its lists and counts the products it added or changed, inserts the
+// copies in chunks, and deletes the guest.
 // Exports: six functions, all used by import/routes.ts: `findImportGuest`,
 // `readSummary`, `readGuestLists`, `insertCopies`, `countGuestLists`,
 // `deleteUser`.
 
 import type { ImportSummary } from "@szop/shared";
-import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import {
   findOwnWorkspace,
   type Executor,
@@ -15,7 +16,14 @@ import {
 } from "../access/workspace.ts";
 import type { SessionUser } from "../auth/session.ts";
 import { readCatalog } from "../catalog/repository.ts";
-import { listItems, lists, sessions, users, workspaces } from "../db/schema.ts";
+import {
+  listItems,
+  lists,
+  products as productsTable,
+  sessions,
+  users,
+  workspaces,
+} from "../db/schema.ts";
 import { categoryMatcher, unitMatcher } from "./matching.ts";
 import { remapLists, type GuestItem, type GuestList } from "./remap.ts";
 
@@ -46,8 +54,9 @@ export async function findImportGuest(
   return row?.id ?? null;
 }
 
-// The guest's lists, newest first, with their item counts; null when the
-// guest has no workspace or no list.
+// The guest's lists, newest first, with their item counts, and how many of its
+// products it added or changed; null when the guest has no workspace or no
+// list.
 export async function readSummary(
   db: Executor,
   guestId: string,
@@ -81,7 +90,27 @@ export async function readSummary(
         .where(eq(lists.workspaceId, context.workspaceId))
     : // Stryker disable next-line ArrayDeclaration: destructuring any other array leaves `own` without `n`, which reads as 0 as well
       [];
-  return { lists: guestLists, accountListCount: own?.n ?? 0 };
+  // A copied seed row has its workspace's time, and an untouched one equal
+  // created_at and updated_at; anything else was added or changed.
+  const [products] = await db
+    .select({ n: count() })
+    .from(workspaces)
+    .innerJoin(productsTable, eq(productsTable.workspaceId, workspaces.id))
+    .where(
+      and(
+        eq(workspaces.userId, guestId),
+        or(
+          ne(productsTable.createdAt, workspaces.createdAt),
+          ne(productsTable.updatedAt, productsTable.createdAt),
+        ),
+      ),
+    );
+  return {
+    lists: guestLists,
+    accountListCount: own?.n ?? 0,
+    // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
+    ownProductCount: products?.n ?? 0,
+  };
 }
 
 // The guest's lists with these IDs and their items; null when any ID is not a

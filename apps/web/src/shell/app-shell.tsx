@@ -1,14 +1,23 @@
 // Purpose: the frame around every page.
 // Logic: the header with a menu drawer on a phone and the sidebar on a desktop,
-// the page's title from its route, the redirect to /import, no leaving the page
-// while a change is being saved, the scroll position and the toasts.
+// the page's title from its route, a place in the desktop header for the
+// page's own button, the redirect to /import, no leaving the page
+// while a change is being saved, the page's question before it is left, the
+// scroll position and the toasts.
 // Exports:
 // - `AppShell`: the frame, for the routes.
 // - `AppShellFallback`: the frame with the page's skeleton, shown on the first
 //   load until the data is there, for the routes.
 
 import { Menu as MenuIcon } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Outlet,
   ScrollRestoration,
@@ -24,9 +33,11 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ListHeader } from "../lists/list-screen.tsx";
 import { useImportRedirect } from "../import/use-import-redirect.ts";
 import type { RouteHandle } from "../routes.tsx";
+import { LeaveQuestionContext } from "./leave-question.tsx";
 import { Menu } from "./menu.tsx";
 import { Toasts } from "./toasts.tsx";
 import { useRememberOrigin } from "../registration/use-cancel.ts";
+import { HeaderSlot } from "./header-slot.ts";
 import { desktopQuery, useMediaQuery } from "./use-media-query.ts";
 
 function isRouteHandle(handle: unknown): handle is RouteHandle {
@@ -112,6 +123,8 @@ function Frame({
 }) {
   const desktop = useMediaQuery(desktopQuery);
   const { title, header, action } = useRouteHandle();
+  // The desktop header's place for a page's own button (see header-slot.ts).
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     // A page with its own header sets the tab's title itself.
@@ -162,9 +175,11 @@ function Frame({
               {title}
             </h1>
             {action}
+            {/* No box of its own: a page's button is a flex item of the row. */}
+            <div ref={setSlot} className="contents" />
           </div>
         )}
-        {children}
+        <HeaderSlot value={slot}>{children}</HeaderSlot>
       </main>
       {after}
     </div>
@@ -188,10 +203,30 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
     // Stryker disable next-line ArrayDeclaration: the one caller's function is made once and never changes
     [onMounted],
   );
-  const blocker = useBlocker(() => queryClient.isMutating() > 0);
+  // A page may also ask before it is left (useLeaveQuestion); the save wins.
+  // Only a change of the path counts as leaving.
+  const wanted = useRef(false);
+  const saving = useRef(false);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    saving.current = queryClient.isMutating() > 0;
+    return (
+      saving.current ||
+      (wanted.current && currentLocation.pathname !== nextLocation.pathname)
+    );
+  });
   useEffect(() => {
-    if (blocker.state === "blocked") blocker.reset();
+    if (blocker.state === "blocked" && saving.current) blocker.reset();
   }, [blocker]);
+  // Stable, so a new blocker object never re-runs the page's effect and
+  // turns a released question on again.
+  const want = useCallback((on: boolean) => {
+    wanted.current = on;
+  }, []);
+  const isSaving = useCallback(() => saving.current, []);
+  const question = useMemo(
+    () => ({ want, saving: isSaving, blocker }),
+    [want, isSaving, blocker],
+  );
 
   return (
     <Frame
@@ -204,7 +239,9 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
         </>
       }
     >
-      <Outlet />
+      <LeaveQuestionContext value={question}>
+        <Outlet />
+      </LeaveQuestionContext>
     </Frame>
   );
 }

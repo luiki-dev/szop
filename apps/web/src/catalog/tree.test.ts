@@ -6,12 +6,17 @@
 //   - carries the depth of each node
 //   - counts the products of the whole subtree
 //   - gives a category with nothing in it zero products and no children
+//   - PRD-1.6: ends with a "No category" group for products with none or an
+//     unknown one, and has none when every product has a category
+//   - PRD-1.6: finds the "No category" group by the search
+// - priceLabel: price and unit, price alone, unit alone, nothing
 // - allCategoryIds:
 //   - lists every category at every level
 
 import { describe, expect, it } from "vitest";
 import { smallCatalog } from "../test/catalog.ts";
-import { allCategoryIds, buildCatalogTree } from "./tree.ts";
+import { searchTree } from "./search.ts";
+import { allCategoryIds, buildCatalogTree, priceLabel } from "./tree.ts";
 
 describe("buildCatalogTree", () => {
   const nodes = buildCatalogTree(smallCatalog);
@@ -67,5 +72,73 @@ describe("allCategoryIds", () => {
     expect(allCategoryIds(buildCatalogTree(smallCatalog))).toEqual(
       new Set(["c1", "c2", "c3", "c4", "c5", "c6"]),
     );
+  });
+});
+
+describe("the No category group", () => {
+  const withLoose = {
+    ...smallCatalog,
+    products: [
+      ...smallCatalog.products,
+      {
+        id: "q1",
+        name: "Candles",
+        categoryId: null,
+        unitId: null,
+        price: null,
+      },
+      {
+        id: "q2",
+        name: "Batteries",
+        categoryId: "gone",
+        unitId: null,
+        price: null,
+      },
+    ],
+  };
+
+  it("PRD-1.6: ends with the products that have no or an unknown category", () => {
+    const nodes = buildCatalogTree(withLoose);
+    const last = nodes.at(-1);
+
+    expect(last?.category.id).toBe("none");
+    expect(last?.category.name).toBe("No category");
+    expect(last?.products.map((p) => p.name)).toEqual(["Batteries", "Candles"]);
+    expect(last?.productCount).toBe(2);
+    expect(last?.depth).toBe(0);
+    expect(nodes.at(-2)?.category.name).toBe("Empty shelf");
+  });
+
+  it("PRD-1.6: is missing when every product has a category", () => {
+    expect(
+      buildCatalogTree(smallCatalog).some((n) => n.category.id === "none"),
+    ).toBe(false);
+  });
+
+  it("PRD-1.6: is found by the search, by its name and by its products", () => {
+    const nodes = buildCatalogTree(withLoose);
+
+    expect(
+      searchTree(nodes, "no cat")?.nodes.map((n) => n.node.category.id),
+    ).toEqual(["none"]);
+    const byProduct = searchTree(nodes, "candle");
+    expect(byProduct?.nodes[0]?.node.category.id).toBe("none");
+    expect(byProduct?.open.has("none")).toBe(true);
+  });
+});
+
+describe("priceLabel", () => {
+  const units = new Map([["u2", "l"]]);
+  const base = { id: "p", name: "Milk", categoryId: null };
+
+  it("writes the price and the unit, either, or nothing", () => {
+    expect(priceLabel({ ...base, unitId: "u2", price: 129 }, units)).toBe(
+      "€1.29 / l",
+    );
+    expect(priceLabel({ ...base, unitId: null, price: 129 }, units)).toBe(
+      "€1.29",
+    );
+    expect(priceLabel({ ...base, unitId: "u2", price: null }, units)).toBe("l");
+    expect(priceLabel({ ...base, unitId: null, price: null }, units)).toBe("");
   });
 });

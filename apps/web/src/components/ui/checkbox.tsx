@@ -1,6 +1,9 @@
 // Purpose: a checkbox with a label, where the whole row can be tapped.
-// Logic: none, besides tying the label and the hint to the native input.
-// Exports: `Checkbox`, for the register, import and lists pages.
+// Logic: none, besides tying the label, the hint and the text at the end to
+// the native input. The square can sit after the text (`boxLast`), and a busy
+// box ignores its changes but keeps the focus, which `disabled` would not.
+// Exports: `Checkbox`, for the register, import, lists and catalog browser
+// pages.
 
 import { Check } from "lucide-react";
 import { useId, type ReactNode } from "react";
@@ -15,6 +18,9 @@ export function Checkbox({
   onCheckedChange,
   label,
   hint,
+  end,
+  boxLast = false,
+  busy = false,
   disabled,
   className,
 }: {
@@ -22,35 +28,45 @@ export function Checkbox({
   onCheckedChange: (checked: boolean) => void;
   label: ReactNode;
   hint?: ReactNode;
+  // Text at the right of the label, read with it ("Milk €1.29 / l").
+  end?: ReactNode;
+  // The square at the right of the row, after the text.
+  boxLast?: boolean;
+  // A change is on its way: the box says so and does not change.
+  busy?: boolean;
   disabled?: boolean;
   className?: string;
 }) {
   const id = useId();
+  const box = (
+    <span className="relative flex size-6 shrink-0 items-center justify-center">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        aria-disabled={busy || undefined}
+        onChange={(event) => {
+          if (!busy) onCheckedChange(event.target.checked);
+        }}
+        aria-labelledby={`${id}-label${end ? ` ${id}-end` : ""}`}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        className="peer size-6 shrink-0 cursor-pointer appearance-none rounded-inner border-2 border-foreground outline-none checked:border-primary checked:bg-primary disabled:cursor-default"
+      />
+      <Check
+        aria-hidden="true"
+        className="pointer-events-none absolute size-4 text-primary-foreground opacity-0 peer-checked:opacity-100"
+      />
+    </span>
+  );
   return (
     <label
       className={cn(
-        "flex min-h-12 cursor-pointer items-center gap-3 text-sm has-focus-visible:ring-3 has-focus-visible:ring-ring has-disabled:cursor-default",
+        "flex min-h-12 cursor-pointer items-center gap-3 text-sm has-focus-visible:ring-3 has-focus-visible:ring-ring has-disabled:cursor-default has-disabled:opacity-50 has-aria-disabled:opacity-50",
         className,
       )}
     >
-      <span className="relative flex size-6 shrink-0 items-center justify-center">
-        <input
-          type="checkbox"
-          checked={checked}
-          disabled={disabled}
-          onChange={(event) => {
-            onCheckedChange(event.target.checked);
-          }}
-          aria-labelledby={`${id}-label`}
-          aria-describedby={hint ? `${id}-hint` : undefined}
-          className="peer size-6 shrink-0 cursor-pointer appearance-none rounded-inner border-2 border-foreground outline-none checked:border-primary checked:bg-primary disabled:cursor-default"
-        />
-        <Check
-          aria-hidden="true"
-          className="pointer-events-none absolute size-4 text-primary-foreground opacity-0 peer-checked:opacity-100"
-        />
-      </span>
-      <span className="min-w-0">
+      {!boxLast && box}
+      <span className="min-w-0 flex-1">
         <span id={`${id}-label`} className="block font-semibold">
           {label}
         </span>
@@ -60,6 +76,12 @@ export function Checkbox({
           </span>
         )}
       </span>
+      {end && (
+        <span id={`${id}-end`} className="shrink-0 text-muted-foreground">
+          {end}
+        </span>
+      )}
+      {boxLast && box}
     </label>
   );
 }

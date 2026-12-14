@@ -1,7 +1,8 @@
 // Purpose: test helper: the steps on a shopping list that many specs repeat.
 // Logic: taps by finger or mouse, creates a list as a guest, with or without
 // items, and imitates the phone's keyboard.
-// Exports: `tap`, `touchTap`, `listWith`, `guestList`, `openKeyboard`.
+// Exports: `tap`, `touchTap`, `addItem`, `listWith`, `guestList`,
+// `openKeyboard`.
 
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./test.ts";
@@ -31,12 +32,22 @@ export async function touchTap(page: Page, target: Locator) {
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
 }
 
+// Adds an item from the keyboard. A name from the catalog opens the quantity
+// step, which the second Enter leaves empty; for any other name the second
+// Enter meets an empty field and does nothing.
+export async function addItem(add: Locator, name: string) {
+  await add.fill(name);
+  await add.press("Enter");
+  await add.page().keyboard.press("Enter");
+  await expect(add).toBeFocused();
+}
+
 export async function listWith(page: Page, count: number) {
   await page.goto("/lists/new");
   const name = page.getByRole("textbox", { name: "List name" });
   await name.fill("Weekend groceries");
   await name.press("Enter");
-  const add = page.getByRole("textbox", {
+  const add = page.getByRole("combobox", {
     name: "Add an item to Weekend groceries",
   });
   for (let i = 1; i <= count; i++) {

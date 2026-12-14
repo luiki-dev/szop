@@ -445,6 +445,7 @@ describe("the lists routes", () => {
       (await rowsOf("units")).map((r) => ({
         id: r.id as string,
         name: r.name as string,
+        step: 1000,
       })),
     ),
     categories: sortById(
@@ -461,6 +462,7 @@ describe("the lists routes", () => {
         name: r.name as string,
         categoryId: r.category_id as string | null,
         unitId: r.unit_id as string | null,
+        price: null,
       })),
     ),
   });
@@ -534,6 +536,7 @@ describe("the lists routes", () => {
             name: "Orphan",
             categoryId: null,
             unitId: randomUUID(),
+            price: null,
           },
         ],
       },

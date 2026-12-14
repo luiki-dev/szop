@@ -40,10 +40,13 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
     queryClient.setQueryData(["session"], null);
     queryClient.setQueryData(["lists"], []);
     await navigate("/");
-    // The account's other answers are not in use any more.
+    // The account's other answers, and its catalog with its own products, are
+    // not in use any more.
     queryClient.removeQueries({
       predicate: ({ queryKey: [first, second] }) =>
-        first === "import" || (first === "lists" && second !== undefined),
+        first === "import" ||
+        first === "catalog" ||
+        (first === "lists" && second !== undefined),
     });
     onNavigate?.();
     // The button is gone (on a wide screen it is the menu's own): keep the

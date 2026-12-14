@@ -11,9 +11,28 @@
 //   - ITM-6.1: + on an empty quantity gives 1, and − is disabled at 1
 //   - ITM-6.1: + is disabled at the largest quantity, and ArrowUp and ArrowDown
 //     step like + and −
-//   - ITM-5.1: the line total shows under the price
-//   - ITM-5.1: with no quantity the line is the price alone, and with no price
-//     or a bad number there is none
+//   - ITM-6.5: − and + use the unit's step, also after the unit changes, and
+//     ArrowUp and ArrowDown do the same
+//   - ITM-6.5: − is disabled when the result is exactly 0
+//   - ITM-6.5: + may land exactly on the largest quantity and is disabled one
+//     step later
+//   - ITM-6.5: an empty quantity in g steps to 100
+//   - ITM-6.4: no box for a name that is not in the catalog
+//   - ITM-6.4: the box is disabled at first, a price or a unit enables it, the
+//     old values disable and untick it, a rename compares with the other
+//     product
+//   - ITM-6.4: no price shows with its unit, and an unreadable price disables
+//     the box with an empty line, which keeps the box's height
+//   - ITM-6.2: a tick does not follow a rename to another product that
+//     differs too
+//   - ITM-6.2: unticked sends no product request; ticked sends the price and
+//     unit together
+//   - ITM-6.2: a failed product save shows its toast with the form closed, and
+//     the item's change stays
+//   - the line total shows under the price
+//   - with no quantity, no price or a bad number the line is empty
+//     and keeps its place, and the price's error takes that place
+//   - the password managers skip the name
 //   - APP-6.2: the quantity and price errors are tied to their fields, and a
 //     valid field is not marked
 //   - ITM-6.1: a quantity of exactly 1 cannot be lowered, and only the arrow
@@ -56,19 +75,24 @@ import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ListItem } from "@szop/shared";
-import { bananas, listId, listWith } from "../../test/items.ts";
+import type { CatalogResponse, ListItem } from "@szop/shared";
+import { bananas, listId, listWith, milk } from "../../test/items.ts";
 import { smallCatalog } from "../../test/catalog.ts";
 import { stubMatchMedia } from "../../test/match-media.ts";
 import { server } from "../../test/server.ts";
 import { desktopQuery } from "../../shell/use-media-query.ts";
+import { Toasts } from "../../shell/toasts.tsx";
 import { EditItem } from "./edit-item.tsx";
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function setup(item: ListItem = bananas, desktop = false) {
+function setup(
+  item: ListItem = bananas,
+  desktop = false,
+  catalog: CatalogResponse = smallCatalog,
+) {
   stubMatchMedia({ [desktopQuery]: desktop });
   const patches: Record<string, unknown>[] = [];
   const deletes: string[] = [];
@@ -97,13 +121,25 @@ function setup(item: ListItem = bananas, desktop = false) {
         ringOnClose={false}
         onOpenChange={onOpenChange}
         onRemoved={onRemoved}
-        units={smallCatalog.units}
-        catalog={smallCatalog}
+        units={catalog.units}
+        catalog={catalog}
       />
     </QueryClientProvider>,
   );
   return { patches, deletes, onOpenChange, onRemoved };
 }
+
+// Milk costs 1.29 per l in this catalog; "g" has a step of 100 (in thousandths).
+const priced = {
+  ...smallCatalog,
+  units: [...smallCatalog.units, { id: "u4", name: "g", step: 100000 }],
+  products: smallCatalog.products.map((p) =>
+    p.id === "p3" ? { ...p, price: 129 } : p,
+  ),
+} satisfies CatalogResponse;
+const milkItem: ListItem = { ...milk, unitId: "u2", price: 129 };
+const toggle = () =>
+  screen.getByRole("checkbox", { name: "Update catalog price" });
 
 const six = { ...bananas, quantity: 6000, price: 33, unitId: "u1" };
 
@@ -241,24 +277,239 @@ describe("EditItem", () => {
     expect(plus).toBeEnabled();
   });
 
-  it("ITM-5.1: the line total shows under the price", () => {
+  it("ITM-6.5: − and + use the unit's step, also after the unit changes, and ArrowUp and ArrowDown do the same", async () => {
+    setup({ ...bananas, quantity: 300, unitId: "u3" }, false, priced);
+    const quantity = screen.getByLabelText("Quantity");
+    const minus = screen.getByRole("button", { name: "Decrease quantity" });
+    expect(minus).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Increase quantity" }),
+    );
+    expect(quantity).toHaveValue("0.8");
+    expect(minus).toBeEnabled();
+    await userEvent.click(minus);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Increase quantity" }),
+    );
+    await userEvent.type(quantity, "{ArrowDown}");
+    expect(quantity).toHaveValue("0.3");
+    expect(minus).toBeDisabled();
+    await userEvent.type(quantity, "{ArrowDown}");
+    expect(quantity).toHaveValue("0.3");
+
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "g");
+    await userEvent.type(quantity, "{ArrowUp}");
+    expect(quantity).toHaveValue("100.3");
+  });
+
+  it("ITM-6.5: − is disabled when the result is exactly 0", () => {
+    setup({ ...bananas, quantity: 500, unitId: "u3" }, false, priced);
+    expect(
+      screen.getByRole("button", { name: "Decrease quantity" }),
+    ).toBeDisabled();
+  });
+
+  it("ITM-6.5: + may land exactly on the largest quantity and is disabled one step later", async () => {
+    setup({ ...bananas, quantity: 9998500, unitId: "u3" }, false, priced);
+    const plus = screen.getByRole("button", { name: "Increase quantity" });
+    expect(plus).toBeEnabled();
+    await userEvent.click(plus);
+    expect(screen.getByLabelText("Quantity")).toHaveValue("9999");
+    expect(plus).toBeDisabled();
+  });
+
+  it("ITM-6.5: an empty quantity in g steps to 100", async () => {
+    setup({ ...bananas, unitId: "u4" }, false, priced);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Increase quantity" }),
+    );
+    expect(screen.getByLabelText("Quantity")).toHaveValue("100");
+    expect(
+      screen.getByRole("button", { name: "Decrease quantity" }),
+    ).toBeDisabled();
+  });
+
+  it("ITM-6.4: no box for a name that is not in the catalog", () => {
+    setup(bananas, false, priced);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("ITM-6.4: the box is disabled at first, a price or a unit enables it, the old values disable and untick it, a rename compares with the other product", async () => {
+    setup(milkItem, false, priced);
+    expect(toggle()).toBeDisabled();
+    expect(toggle()).toHaveAccessibleDescription("Same as in the catalog");
+
+    const price = screen.getByLabelText("Price per unit");
+    await userEvent.clear(price);
+    await userEvent.type(price, "1.49");
+    expect(toggle()).toBeEnabled();
+    expect(toggle()).not.toBeChecked();
+    expect(toggle()).toHaveAccessibleDescription("€1.29 / l → €1.49 / l");
+    await userEvent.click(toggle());
+    expect(toggle()).toBeChecked();
+
+    await userEvent.clear(price);
+    await userEvent.type(price, "1.29");
+    expect(toggle()).toBeDisabled();
+    expect(toggle()).not.toBeChecked();
+
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "pcs");
+    expect(toggle()).toBeEnabled();
+    expect(toggle()).toHaveAccessibleDescription("€1.29 / l → €1.29 / pcs");
+
+    await userEvent.type(price, "x");
+    expect(toggle()).toBeDisabled();
+
+    await userEvent.clear(price);
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "l");
+    await userEvent.clear(screen.getByLabelText("Name"));
+    await userEvent.type(screen.getByLabelText("Name"), "Eggs");
+    expect(toggle()).toBeEnabled();
+    expect(toggle()).toHaveAccessibleDescription(
+      "no price / pcs → no price / l",
+    );
+  });
+
+  it("ITM-6.4: no price shows with its unit, and an unreadable price disables the box with an empty line, which keeps the box's height", async () => {
+    setup({ ...milk, name: "Eggs", unitId: "u3" }, false, priced);
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "g");
+    expect(toggle()).toHaveAccessibleDescription(
+      "no price / pcs → no price / g",
+    );
+
+    await userEvent.type(screen.getByLabelText("Price per unit"), "x");
+    expect(toggle()).toBeDisabled();
+    expect(toggle()).not.toHaveAccessibleDescription();
+    const hint = document.getElementById(
+      toggle().getAttribute("aria-describedby") ?? "",
+    );
+    // A no-break space: a plain one would give the line no height.
+    expect(hint?.textContent).toBe("\u00a0");
+  });
+
+  it("ITM-6.2: a tick does not follow a rename to another product that differs too", async () => {
+    const products: unknown[] = [];
+    server.use(
+      http.patch("/api/catalog/products/:id", async ({ request }) => {
+        products.push(await request.json());
+        return HttpResponse.json(priced.products[0]);
+      }),
+    );
+    const { patches } = setup(milkItem, false, priced);
+    await userEvent.clear(screen.getByLabelText("Price per unit"));
+    await userEvent.type(screen.getByLabelText("Price per unit"), "1.49");
+    await userEvent.click(toggle());
+    expect(toggle()).toBeChecked();
+
+    // Pasted over the name: no half-typed name that matches no product.
+    await userEvent.tripleClick(screen.getByLabelText("Name"));
+    await userEvent.paste("Eggs");
+    expect(toggle()).toBeEnabled();
+    expect(toggle()).not.toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(patches).toHaveLength(1);
+    });
+    expect(products).toEqual([]);
+  });
+
+  it("ITM-6.2: unticked sends no product request; ticked sends the price and unit together", async () => {
+    const products: unknown[] = [];
+    server.use(
+      http.patch("/api/catalog/products/p3", async ({ request }) => {
+        products.push(await request.json());
+        return HttpResponse.json({ ...priced.products[2], price: 149 });
+      }),
+    );
+    const { patches } = setup(milkItem, false, priced);
+    const price = screen.getByLabelText("Price per unit");
+    await userEvent.clear(price);
+    await userEvent.type(price, "1.49");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(patches).toHaveLength(1);
+    });
+    expect(products).toEqual([]);
+
+    cleanup();
+    patches.length = 0;
+    setup(milkItem, false, priced);
+    const again = screen.getByLabelText("Price per unit");
+    await userEvent.clear(again);
+    await userEvent.type(again, "1.49");
+    await userEvent.click(toggle());
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(products).toEqual([{ price: 149, unitId: "u2" }]);
+    });
+  });
+
+  it("ITM-6.2: a failed product save shows its toast with the form closed, and the item's change stays", async () => {
+    server.use(
+      http.patch("/api/catalog/products/p3", () =>
+        HttpResponse.json({ error: "x" }, { status: 500 }),
+      ),
+    );
+    const { patches, onOpenChange } = setup(milkItem, false, priced);
+    const price = screen.getByLabelText("Price per unit");
+    await userEvent.clear(price);
+    await userEvent.type(price, "1.49");
+    await userEvent.click(toggle());
+    // The form is unmounted when it closes, as the list page does.
+    onOpenChange.mockImplementation(() => {
+      cleanup();
+      render(<Toasts />);
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findAllByText(
+        /Milk's catalog price wasn't saved/,
+        undefined,
+        {
+          timeout: 3000,
+        },
+      ),
+    ).not.toHaveLength(0);
+    expect(patches).toHaveLength(1);
+  });
+
+  it("the line total shows under the price", () => {
     setup(six);
     expect(screen.getByText("6 × €0.33 = €1.98")).toBeInTheDocument();
   });
 
-  it("ITM-5.1: with no quantity the line is the price alone, and with no price or a bad number there is none", async () => {
-    setup({ ...six, quantity: null });
-    expect(screen.getByText("€0.33 = €0.33")).toBeInTheDocument();
+  it("with no quantity, no price or a bad number the line is empty and keeps its place, and the price's error takes that place", async () => {
+    setup(six);
+    const quantity = screen.getByLabelText("Quantity");
+    const price = screen.getByLabelText("Price per unit");
+    const line = screen.getByText("6 × €0.33 = €1.98");
+    const expectEmpty = () => {
+      expect(line).toBeInTheDocument();
+      expect(line.textContent).toBe("\u00a0");
+    };
 
-    await userEvent.type(screen.getByLabelText("Quantity"), "x");
-    expect(screen.queryByText(/=/)).toBeNull();
-    await userEvent.clear(screen.getByLabelText("Quantity"));
-    expect(screen.getByText("€0.33 = €0.33")).toBeInTheDocument();
+    await userEvent.clear(quantity);
+    expectEmpty();
+    await userEvent.type(quantity, "x");
+    expectEmpty();
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "2");
+    expect(line).toHaveTextContent("2 × €0.33 = €0.66");
+    await userEvent.clear(price);
+    expectEmpty();
+    await userEvent.type(price, "x");
+    expectEmpty();
 
-    await userEvent.clear(screen.getByLabelText("Price per unit"));
-    expect(screen.queryByText(/=/)).toBeNull();
-    await userEvent.type(screen.getByLabelText("Price per unit"), "x");
-    expect(screen.queryByText(/=/)).toBeNull();
+    await userEvent.tab();
+    expect(price).toHaveAttribute("aria-invalid", "true");
+    expect(line).not.toBeInTheDocument();
+  });
+
+  it("the password managers skip the name", () => {
+    setup();
+    const name = screen.getByLabelText("Name");
+    expect(name).toHaveAttribute("data-1p-ignore");
+    expect(name).toHaveAttribute("data-protonpass-ignore", "true");
   });
 
   it("APP-6.2: the quantity and price errors are tied to their fields, and a valid field is not marked", async () => {

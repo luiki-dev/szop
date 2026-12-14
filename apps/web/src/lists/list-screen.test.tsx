@@ -1,14 +1,16 @@
 // What is tested: the title field of a list, alone.
 //
 // Cases:
+// - BottomBar: sets --bar-offset to its height and clears it on leaving
 // - TitleField:
 //   - LST-1.2: with saveOnBlur, Enter leaves the field, and leaving saves
 //   - LST-1.2: a name that comes while the field is left replaces what it shows
 
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { TitleField } from "./list-screen.tsx";
+import { BottomBar, TitleField } from "./list-screen.tsx";
 
 const field = () => screen.getByRole("textbox", { name: "List name" });
 
@@ -53,5 +55,36 @@ describe("TitleField", () => {
     );
 
     expect(field()).toHaveValue("PARTY 2");
+  });
+});
+
+describe("BottomBar", () => {
+  it("APP-1.8: sets --bar-offset to the bar's height, and clears it on leaving", () => {
+    const callbacks: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          callbacks.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(76);
+    render(<BottomBar>Go</BottomBar>);
+    const style = document.documentElement.style;
+
+    act(() => {
+      callbacks.forEach((call) => {
+        call();
+      });
+    });
+    expect(style.getPropertyValue("--bar-offset")).toBe("76px");
+
+    cleanup();
+    expect(style.getPropertyValue("--bar-offset")).toBe("");
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 });
