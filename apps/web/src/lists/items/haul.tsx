@@ -314,6 +314,10 @@ export function Haul({
         side="bottom"
         surface="haul"
         className="h-sheet-mid"
+        // The opener goes with the last item, so the add field takes the focus.
+        finalFocus={() =>
+          n === 0 ? document.querySelector<HTMLElement>("[data-add-bar]") : true
+        }
       >
         <div className="flex items-baseline justify-end gap-2">
           <span className="font-bold">{count}</span>

@@ -23,6 +23,8 @@
 //     - removing returns to the drawer, tells the page for Undo and keeps the
 //       focus inside the drawer
 //   - ORD-1.6: ✕ closes the haul drawer
+//   - ORD-1.6: closing the drawer after its only item was removed puts the
+//     focus on the add field
 //   - APR-2.2: the drawer's ↶ is after the name by default and before it with
 //     Left
 //   - ORD-1.3, ORD-1.6, ORD-1.10: chips that do not fit become +N more, which
@@ -423,6 +425,30 @@ describe("Haul", () => {
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  it("ORD-1.6: closing the drawer after its only item was removed puts the focus on the add field", async () => {
+    render(<input data-add-bar aria-label="Add an item" />);
+    mount([{ ...bananas, checkedAt: at(1) }]);
+    await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
+    const dialog = await screen.findByRole("dialog", { name: "The haul" });
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: /^Bananas/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove item" }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Edit item" })).toBeNull();
+    });
+
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Close" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Add an item")).toHaveFocus();
     });
   });
 
