@@ -8,6 +8,8 @@ The units of measure items and products use. Part of the [functional requirement
 
 Add, rename and delete units. Items that already use a unit keep its label.
 
+A unit has a step, by which − and + and the increase of an item already on the list change a quantity: kg 0.5, g 100, l 1, ml 100, pcs 1 and pack 1. Without a unit the step is 1.
+
 | ID | Criterion | Status |
 |---|---|---|
 | UNT-1.1 | A new workspace starts with the default units, such as pcs, kg, g, l, ml and pack. | ✅ [PH-16b](../roadmap.md#ph-16b-workspace-from-the-default-data) |

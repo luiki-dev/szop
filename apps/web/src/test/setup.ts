@@ -53,6 +53,8 @@ afterEach(() => {
 afterEach(() => {
   cleanup();
   server.resetHandlers();
+  // The history entries of a memory router all start with the key "default".
+  sessionStorage.clear();
 });
 
 afterAll(() => {

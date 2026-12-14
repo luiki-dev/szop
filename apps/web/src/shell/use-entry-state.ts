@@ -1,0 +1,61 @@
+// Purpose: state that a history entry remembers, so Back finds a page as it
+// was.
+// Logic: keeps the value in sessionStorage under the entry's key, as the
+// router's scroll restoration does with the scroll position, and the path,
+// since a tab's first entry always has the key "default". A new entry (a link
+// to the same page) starts from the initial value. Storage that
+// cannot be read or written leaves plain state.
+// Exports: `useEntryState`, for pages whose search or open parts must survive
+// a visit elsewhere.
+
+import { useState, type SetStateAction } from "react";
+import { useLocation } from "react-router";
+
+const storageKey = (entry: string, name: string) =>
+  `szop-entry-state:${entry}:${name}`;
+
+function read<T>(entry: string, name: string, initial: T): T {
+  try {
+    const stored = sessionStorage.getItem(storageKey(entry, name));
+    // shortcut: the stored text is trusted to be this hook's own JSON.
+    return stored === null ? initial : (JSON.parse(stored) as T);
+  } catch {
+    return initial;
+  }
+}
+
+// The value must survive JSON: no Set or Map.
+export function useEntryState<T>(
+  name: string,
+  initial: T,
+): [T, (value: SetStateAction<T>) => void] {
+  const location = useLocation();
+  const entry = `${location.key}:${location.pathname}`;
+  const [state, setState] = useState(() => ({
+    entry,
+    value: read(entry, name, initial),
+  }));
+  let current = state;
+  if (state.entry !== entry) {
+    current = { entry, value: read(entry, name, initial) };
+    setState(current);
+  }
+
+  function set(action: SetStateAction<T>) {
+    setState((previous) => {
+      const base =
+        previous.entry === entry ? previous.value : read(entry, name, initial);
+      const value =
+        typeof action === "function"
+          ? (action as (value: T) => T)(base)
+          : action;
+      try {
+        sessionStorage.setItem(storageKey(entry, name), JSON.stringify(value));
+      } catch {
+        // Plain state is all that is left.
+      }
+      return { entry, value };
+    });
+  }
+  return [current.value, set];
+}

@@ -19,6 +19,38 @@
 //   - PRD-2.9: wraps a long product name
 //   - shows no unit text for a product without a unit
 //   - opens a category with nothing in it without an error
+//   - PRD-1.6: shows the "No category" group last, with the price of a product
+//   - PRD-1.6: counts the "No category" group's products, not as a category,
+//     and Expand all opens it
+//   - keeps the catalog on screen when a refetch fails
+//   - PRD-1.2: a tap on a product opens Edit product, and saving shows the
+//     change in its row
+//   - PRD-1.1: Add product saves, opens the product's categories and shades it
+//   - PRD-1.7: Add product starts with the category last saved, and Cancel
+//     does not change it
+//   - PRD-1.7: the category is forgotten when the page is left
+//   - PRD-1.1: Add "birthday" after an empty search fills the name
+//   - PRD-1.3: removing shows a toast, and Undo puts back the same ID
+//   - PRD-1.3: Undo shows the server's message when the name was taken
+//     meanwhile
+//   - PRD-1.1: on a desktop the header's Add product opens the form, and is
+//     missing while the catalog loads
+//   - PRD-1.1: the header's Add product is missing after a failed load
+//   - PRD-1.2, PRD-1.3: the focus goes back to the row after Cancel and Save
+//     (also when the row moved to another category), and to the page after
+//     Remove product
+//   - PRD-1.1: Add "birthday" gives the focus back to its button after Cancel
+//     and to the saved product's row after Save
+//   - ITM-6.1 (#415): the focus goes back with the ring only when the form was
+//     opened from the keyboard, from a row or from Add product, after Cancel
+//     and after Save
+//   - PRD-1.3: Undo pressed while the delete is on its way sends the create
+//     after the delete is answered
+//   - PRD-1.1: a product saved while a search hides it clears the search
+//   - PRD-1.1: a product saved while a search shows it keeps the search and
+//     is visible there, in a category or without one, when it was closed
+//   - APP-1.10: Back restores the search and the open categories, also after
+//     a refetch of the catalog, and a new entry starts empty
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -32,7 +64,8 @@ import {
 import { http, HttpResponse, type JsonBodyType } from "msw";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { createRoutes } from "../routes.tsx";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { smallCatalog, longName } from "../test/catalog.ts";
@@ -65,10 +98,62 @@ async function renderApp(path = "/catalog", held = false) {
   await waitFor(() => {
     expect(screen.getByRole("main")).toBeInTheDocument();
   });
+  return { router, client };
 }
 
 function serveCatalog(body: JsonBodyType = smallCatalog) {
   server.use(http.get("/api/catalog", () => HttpResponse.json(body)));
+}
+
+// A catalog that keeps what the writes do, as the real API would, so the
+// refetch after a write answers with it.
+function serveWritable() {
+  const products: Record<string, unknown>[] = [...smallCatalog.products];
+  const at = (id: string) => products.findIndex((one) => one.id === id);
+  const created: unknown[] = [];
+  server.use(
+    http.get("/api/catalog", () =>
+      HttpResponse.json({ ...smallCatalog, products }),
+    ),
+    http.post("/api/catalog/products", async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      created.push(body);
+      products.push(body);
+      return HttpResponse.json(body, { status: 201 });
+    }),
+    http.patch("/api/catalog/products/:id", async ({ request, params }) => {
+      const i = at(String(params.id));
+      products[i] = {
+        ...products[i],
+        ...((await request.json()) as object),
+      };
+      return HttpResponse.json(products[i]);
+    }),
+    http.delete("/api/catalog/products/:id", ({ params }) => {
+      products.splice(at(String(params.id)), 1);
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  return { created };
+}
+
+// The "Milk" product's row, once its categories are open.
+function openMilk() {
+  fireEvent.click(category("Dairy & eggs"));
+  fireEvent.click(category("Milk"));
+}
+
+// The Category field's button, and picking Cheese in its picker.
+const categoryField = () => screen.getByRole("button", { name: /^Category/ });
+async function pickCheese() {
+  await userEvent.click(categoryField());
+  // The picker opens the chosen category's parents already.
+  const parent = screen.getByRole("button", {
+    name: "Dairy & eggs, subcategories",
+  });
+  if (parent.getAttribute("aria-expanded") === "false")
+    await userEvent.click(parent);
+  await userEvent.click(screen.getByRole("radio", { name: "Cheese" }));
 }
 
 const category = (name: string) =>
@@ -320,5 +405,501 @@ describe("CatalogPage", () => {
       screen.queryByRole("button", { name: "Try again" }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("3 categories · 10 products")).toBeInTheDocument();
+  });
+
+  it("PRD-1.6: shows the No category group last, with the price of a product", async () => {
+    serveCatalog({
+      ...smallCatalog,
+      products: [
+        ...smallCatalog.products,
+        {
+          id: "q1",
+          name: "Candles",
+          categoryId: null,
+          unitId: "u2",
+          price: 129,
+        },
+      ],
+    });
+    await renderApp();
+
+    const groups = (
+      await screen.findAllByRole("button", { name: /products?$/ })
+    )
+      .filter((button) => button.getAttribute("aria-expanded") !== null)
+      .map((button) => button.getAttribute("aria-label"));
+    expect(groups.at(-1)).toBe("No category, 1 product");
+
+    fireEvent.click(category("No category"));
+    expect(screen.getByText("Candles")).toBeVisible();
+    expect(screen.getByText("€1.29 / l")).toBeVisible();
+  });
+
+  it("APP-1.10: Back restores the search and the open categories, a new entry starts empty", async () => {
+    serveCatalog();
+    const { router, client } = await renderApp();
+    const search = await screen.findByRole("searchbox", {
+      name: "Search the catalog",
+    });
+    expect(search).toHaveAttribute("name", "search");
+
+    fireEvent.click(category("Bakery"));
+    fireEvent.change(search, { target: { value: "croiss" } });
+    fireEvent.click(category("Bakery"));
+    fireEvent.change(search, { target: { value: "" } });
+    fireEvent.change(search, { target: { value: "milk" } });
+    // A refetch swaps the data while the page is open.
+    await act(() => client.invalidateQueries({ queryKey: ["catalog"] }));
+    expect(screen.getByRole("searchbox")).toHaveValue("milk");
+
+    await act(() => router.navigate("/design"));
+    await act(() => router.navigate(-1));
+    expect(await screen.findByRole("searchbox")).toHaveValue("milk");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    // The browsing set came back too: Bakery was opened first.
+    expect(category("Bakery")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Bread")).toBeVisible();
+
+    await act(() => router.navigate("/catalog"));
+    expect(await screen.findByRole("searchbox")).toHaveValue("");
+    expect(category("Bakery")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("PRD-1.6: counts the No category products but not the group, and Expand all opens it", async () => {
+    serveCatalog({
+      ...smallCatalog,
+      products: [
+        ...smallCatalog.products,
+        {
+          id: "q1",
+          name: "Candles",
+          categoryId: null,
+          unitId: null,
+          price: null,
+        },
+      ],
+    });
+    await renderApp();
+
+    expect(await screen.findByText("3 categories · 11 products")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+    expect(category("No category")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Candles")).toBeVisible();
+  });
+
+  it("keeps the catalog and its open category when a refetch fails", async () => {
+    serveCatalog();
+    const { client } = await renderApp();
+    fireEvent.click(await screen.findByRole("button", { name: /^Bakery/ }));
+    server.use(
+      http.get("/api/catalog", () =>
+        HttpResponse.json(
+          { error: { code: "internal_error", message: "Down" } },
+          { status: 500 },
+        ),
+      ),
+    );
+
+    await act(() => client.invalidateQueries({ queryKey: ["catalog"] }));
+    expect(client.getQueryState(["catalog"])?.status).toBe("error");
+
+    // The observers are told of the failure one tick later.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryByText("The catalog could not be loaded.")).toBeNull();
+    expect(category("Bakery")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Bread")).toBeVisible();
+  });
+
+  it("PRD-1.2: a tap on a product opens Edit product, and saving shows the change in its row", async () => {
+    serveWritable();
+    await renderApp();
+    openMilk();
+
+    fireEvent.click(screen.getByRole("button", { name: "Milk, l" }));
+    expect(
+      await screen.findByRole("heading", { name: "Edit product" }),
+    ).toBeVisible();
+    await userEvent.type(screen.getByLabelText("Price per unit"), "1.29");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Milk, €1.29 / l" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Edit product" })).toBeNull();
+  });
+
+  it("PRD-1.1, PRD-1.7: Add product opens the saved product's categories and the next one starts with that category, also after Cancel", async () => {
+    serveWritable();
+    await renderApp();
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    expect(
+      await screen.findByRole("heading", { name: "Add product" }),
+    ).toBeVisible();
+    expect(categoryField()).toHaveTextContent("No category");
+
+    await userEvent.type(screen.getByLabelText("Name"), "Oat drink");
+    await pickCheese();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const row = await screen.findByRole("button", { name: "Oat drink" });
+    expect(row).toBeVisible();
+    expect(row.closest("li")).toHaveClass("bg-accent");
+    expect(category("Cheese")).toHaveAttribute("aria-expanded", "true");
+    expect(category("Dairy & eggs")).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await screen.findByRole("heading", { name: "Add product" });
+    expect(categoryField()).toHaveTextContent("Cheese");
+    await userEvent.click(categoryField());
+    await userEvent.click(screen.getByRole("radio", { name: "Dairy & eggs" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await screen.findByRole("heading", { name: "Add product" });
+    expect(categoryField()).toHaveTextContent("Cheese");
+  });
+
+  it("PRD-1.7: the category is forgotten when the page is left", async () => {
+    serveWritable();
+    const { router } = await renderApp();
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.type(await screen.findByLabelText("Name"), "Oat drink");
+    await pickCheese();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("button", { name: "Oat drink" });
+
+    await act(async () => {
+      await router.navigate("/");
+    });
+    await act(async () => {
+      await router.navigate("/catalog");
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Add product" }));
+
+    await screen.findByRole("heading", { name: "Add product" });
+    expect(categoryField()).toHaveTextContent("No category");
+  });
+
+  it('PRD-1.1: Add "birthday" after an empty search fills the name', async () => {
+    serveCatalog();
+    await renderApp();
+
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search the catalog" }),
+      "birthday",
+    );
+    fireEvent.click(screen.getByRole("button", { name: 'Add "birthday"' }));
+
+    expect(await screen.findByLabelText("Name")).toHaveValue("birthday");
+  });
+
+  it("PRD-1.3: removing shows a toast, and Undo puts back the same ID", async () => {
+    const { created } = serveWritable();
+    await renderApp();
+    openMilk();
+    fireEvent.click(screen.getByRole("button", { name: "Milk, l" }));
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove product" }),
+    );
+
+    // The toast is also read out in a live copy.
+    expect(
+      (await screen.findAllByText("Milk was removed from the catalog."))[0],
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Milk, l" })).toBeNull();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+
+    await waitFor(() => {
+      expect(created).toHaveLength(1);
+    });
+    expect(created[0]).toEqual(smallCatalog.products[2]);
+    expect(
+      await screen.findByRole("button", { name: "Milk, l" }),
+    ).toBeVisible();
+  });
+
+  it("PRD-1.3: Undo shows the server's message when the name was taken meanwhile", async () => {
+    serveWritable();
+    server.use(
+      http.post("/api/catalog/products", () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: "name_taken",
+              message: "Milk is already in the catalog.",
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    await renderApp();
+    openMilk();
+    fireEvent.click(screen.getByRole("button", { name: "Milk, l" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove product" }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+
+    expect(
+      (await screen.findAllByText("Milk is already in the catalog."))[0],
+    ).toBeVisible();
+  });
+
+  it("PRD-1.1: on a desktop the header's Add product opens the form, and is missing while the catalog loads and after a failed load", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("/api/catalog", async () => {
+        await gate;
+        return HttpResponse.json(smallCatalog);
+      }),
+    );
+    await renderApp("/catalog", true);
+    await screen.findAllByTestId("skeleton-card");
+    expect(screen.queryByRole("button", { name: "Add product" })).toBeNull();
+
+    release();
+    fireEvent.click(await screen.findByRole("button", { name: "Add product" }));
+    expect(
+      await screen.findByRole("heading", { name: "Add product" }),
+    ).toBeVisible();
+  });
+
+  it("PRD-1.1: the header's Add product is missing after a failed load", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    server.use(
+      http.get("/api/catalog", () =>
+        HttpResponse.json(
+          { error: { code: "internal_error", message: "Broke." } },
+          { status: 500 },
+        ),
+      ),
+    );
+    await renderApp();
+
+    expect(
+      await screen.findByText("The catalog could not be loaded."),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add product" })).toBeNull();
+  });
+
+  it("PRD-1.2, PRD-1.3: the focus goes back to the row after Cancel and Save (also when the row moved to another category), and to the page after Remove product", async () => {
+    serveWritable();
+    await renderApp();
+    openMilk();
+
+    fireEvent.click(screen.getByRole("button", { name: "Milk, l" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Milk, l" })).toHaveFocus();
+    });
+
+    const before = screen.getByRole("button", { name: "Milk, l" });
+    fireEvent.click(before);
+    await pickCheese();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Milk, l" })).toHaveFocus();
+    });
+    expect(before.isConnected).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Milk, l" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove product" }),
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("main")).toHaveFocus();
+    });
+  });
+
+  it('PRD-1.1: Add "birthday" gives the focus back to its button after Cancel and to the saved product\'s row after Save', async () => {
+    serveWritable();
+    await renderApp();
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search the catalog" }),
+      "birthday",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: 'Add "birthday"' }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: 'Add "birthday"' }),
+      ).toHaveFocus();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: 'Add "birthday"' }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "birthday" })).toHaveFocus();
+    });
+  });
+
+  it("PRD-1.3: Undo pressed while the delete is on its way sends the create after the delete is answered", async () => {
+    const { created } = serveWritable();
+    let answer = () => {};
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.delete("/api/catalog/products/:id", async () => {
+        await gate;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await renderApp();
+    openMilk();
+    fireEvent.click(screen.getByRole("button", { name: "Milk, l" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove product" }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(created).toHaveLength(0);
+
+    answer();
+    await waitFor(() => {
+      expect(created).toHaveLength(1);
+    });
+  });
+
+  it("PRD-1.1: a product saved while a search hides it clears the search", async () => {
+    serveWritable();
+    await renderApp();
+    const search = screen.getByRole("searchbox", {
+      name: "Search the catalog",
+    });
+    await userEvent.type(search, "milk");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.type(await screen.findByLabelText("Name"), "Oat drink");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Oat drink" }),
+    ).toBeVisible();
+    expect(search).toHaveValue("");
+  });
+
+  it("PRD-1.1: a product saved while a search shows it keeps the search and is visible there, in a category or without one, when it was closed", async () => {
+    serveWritable();
+    await renderApp();
+    const search = screen.getByRole("searchbox", {
+      name: "Search the catalog",
+    });
+    await userEvent.type(search, "milk");
+    fireEvent.click(category("Milk"));
+    expect(screen.queryByRole("button", { name: "Milk, l" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.type(await screen.findByLabelText("Name"), "Milk shake");
+    await userEvent.click(categoryField());
+    await userEvent.click(
+      screen.getByRole("button", { name: "Dairy & eggs, subcategories" }),
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Milk" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByRole("button", { name: "Milk shake" }),
+    ).toBeVisible();
+    expect(search).toHaveValue("milk");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.type(await screen.findByLabelText("Name"), "Milk jam");
+    await userEvent.click(categoryField());
+    await userEvent.click(screen.getByRole("radio", { name: "No category" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByRole("button", { name: "Milk jam" }),
+    ).toBeVisible();
+    expect(search).toHaveValue("milk");
+  });
+
+  it("ITM-6.1 (#415): the focus goes back with the ring only when the form was opened from the keyboard, from a row or from Add product, after Cancel and after Save", async () => {
+    serveWritable();
+    await renderApp();
+    openMilk();
+    const focused: { el: HTMLElement; ring: unknown }[] = [];
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with its element below
+    const real = HTMLElement.prototype.focus;
+    vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (
+      this: HTMLElement,
+      options?: FocusOptions & { focusVisible?: boolean },
+    ) {
+      focused.push({ el: this, ring: options?.focusVisible });
+      real.call(this, options);
+    });
+    // What the last focus() on the element was asked to show.
+    const ringOf = (el: HTMLElement) =>
+      focused.findLast((call) => call.el === el)?.ring;
+    try {
+      const milk = () => screen.getByRole("button", { name: /^Milk, (l|€)/ });
+
+      await userEvent.click(milk());
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => {
+        expect(ringOf(milk())).toBe(false);
+      });
+
+      milk().focus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => {
+        expect(ringOf(milk())).toBe(true);
+      });
+
+      await userEvent.click(milk());
+      await userEvent.type(await screen.findByLabelText("Price per unit"), "2");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => {
+        expect(ringOf(milk())).toBe(false);
+      });
+
+      milk().focus();
+      await userEvent.keyboard("{Enter}");
+      const price = await screen.findByLabelText("Price per unit");
+      await userEvent.clear(price);
+      await userEvent.type(price, "3");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => {
+        expect(ringOf(milk())).toBe(true);
+      });
+
+      const add = screen.getByRole("button", { name: "Add product" });
+      await userEvent.click(add);
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => {
+        expect(ringOf(add)).toBe(false);
+      });
+      add.focus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => {
+        expect(ringOf(add)).toBe(true);
+      });
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });

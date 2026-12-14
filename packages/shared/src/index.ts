@@ -10,14 +10,22 @@ export {
   catalogProductSchema,
   catalogUnitSchema,
   catalogSchema,
+  catalogResponseSchema,
+  productLimits,
+  createProductSchema,
+  updateProductSchema,
   orderCategories,
   type Catalog,
+  type CatalogResponse,
+  type CreateProduct,
+  type UpdateProduct,
   type CatalogCategory,
   type CatalogProduct,
   type CatalogUnit,
   type OrderedCategory,
 } from "./catalog.ts";
 export { compareNames, sameNameKey } from "./names.ts";
+export { stepOf, increased } from "./step.ts";
 export { uuidv7 } from "./uuid.ts";
 export {
   listNameSchema,
@@ -40,9 +48,13 @@ export {
   listItemSchema,
   createItemSchema,
   updateItemSchema,
+  createItemsSchema,
+  increaseItemSchema,
   type ListItem,
   type CreateItem,
   type UpdateItem,
+  type CreateItems,
+  type IncreaseItem,
 } from "./items.ts";
 export {
   parseAmount,

@@ -1,7 +1,8 @@
 // Purpose: the page at /lists/new: an empty list's screen with a field for the
 // name.
 // Logic: creates the list with an ID made once, so that a second try cannot
-// make a second list. When the answer was lost, it looks for the list before it
+// make a second list. It marks the new list for the focus of its add field
+// (created-list.ts). When the answer was lost, it looks for the list before it
 // reports a failure, and it words the errors.
 // Exports: `NewListPage`, for the routes.
 
@@ -11,6 +12,7 @@ import { uuidv7 } from "@szop/shared";
 import { EmptyList, ListHeader, TitleField } from "./list-screen.tsx";
 import { notSaved, refusalText } from "../api/client.ts";
 import { useCreateList, useLists } from "./use-lists.ts";
+import { markCreated } from "./created-list.ts";
 
 function setTitle() {
   document.title = "New list · Szop";
@@ -34,8 +36,10 @@ export function NewListPage() {
   // The answer was lost but the list exists: go on as after a success. The
   // mutation has settled here, so the shell's blocker does not hold this.
   useEffect(() => {
-    if (applied)
+    if (applied) {
+      markCreated(create.variables.id);
       void navigate(`/lists/${create.variables.id}`, { replace: true });
+    }
   }, [applied, create.variables, navigate]);
 
   // Stryker disable next-line ArrayDeclaration: the dependency list of a run-once effect; a constant item behaves the same
@@ -69,6 +73,7 @@ export function NewListPage() {
                 { id: id.current, name },
                 {
                   onSuccess: (list) => {
+                    markCreated(list.id);
                     void navigate(`/lists/${list.id}`, { replace: true });
                   },
                 },

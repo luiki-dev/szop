@@ -13,6 +13,11 @@
 //   - list-haul-drawer
 //   - list-confirmation-dialog
 //   - list-toast
+//   - list-suggestions
+//   - list-duplicate-question
+//   - list-save-offer
+//   - list-catalog-browser
+//   - catalog-product-form
 //   - list-load-error
 //   - lists-load-error
 //   - not-found
@@ -25,6 +30,7 @@
 //   - import-failed
 
 import { randomInt, randomUUID } from "node:crypto";
+import { addItem } from "../support/list.ts";
 import { logIn, password, register } from "../support/registration.ts";
 import { shot, stablePage } from "../support/screenshot.ts";
 import { expect, guardContext, test } from "../support/test.ts";
@@ -47,10 +53,9 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     await field.fill(name);
     await field.press("Enter");
     await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
-    const add = page.getByRole("textbox", { name: `Add an item to ${name}` });
+    const add = page.getByRole("combobox", { name: `Add an item to ${name}` });
     for (const item of items) {
-      await add.fill(item);
-      await add.press("Enter");
+      await addItem(add, item);
     }
     await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(
       items.length,
@@ -152,6 +157,63 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
       .getByRole("button", { name: "Remove item" })
       .click();
     await shot(page, "list-toast", page.getByText("Removed Bananas"));
+  });
+
+  const addField = (page: Page) =>
+    page.getByRole("combobox", { name: "Add an item to Weekend groceries" });
+
+  test("list-suggestions", async ({ page }) => {
+    await newList(page, "Weekend groceries", ["Bananas"]);
+    await addField(page).fill("milk");
+    await shot(
+      page,
+      "list-suggestions",
+      page.getByRole("listbox", { name: "Suggestions" }),
+    );
+  });
+
+  test("list-duplicate-question", async ({ page }) => {
+    await newList(page, "Weekend groceries", ["Bananas", "Milk"]);
+    await addField(page).fill("milk");
+    await addField(page).press("Enter");
+    await shot(
+      page,
+      "list-duplicate-question",
+      page.getByText(/is already on the list/).first(),
+    );
+  });
+
+  test("list-save-offer", async ({ page }) => {
+    await newList(page, "Weekend groceries", ["Bananas", "Birthday candles"]);
+    await shot(
+      page,
+      "list-save-offer",
+      page.getByRole("button", { name: "Save to catalog" }),
+    );
+  });
+
+  test("list-catalog-browser", async ({ page }) => {
+    await newList(page, "Weekend groceries", ["Apples"]);
+    await page.getByRole("link", { name: "Add from the catalog" }).click();
+    for (const name of [/^Fruit & vegetables/, /^Fresh fruit/]) {
+      await page.getByRole("button", { name }).click();
+    }
+    await page.getByRole("checkbox", { name: /^Bananas/ }).check();
+    await page.getByRole("checkbox", { name: /^Pears/ }).check();
+    await shot(
+      page,
+      "list-catalog-browser",
+      page.getByRole("button", { name: "Add 2 items" }),
+    );
+  });
+
+  test("catalog-product-form", async ({ page }) => {
+    await page.goto("/catalog");
+    await page.getByRole("button", { name: "Add product" }).click();
+    const form = page.getByRole("dialog", { name: "Add product" });
+    await form.getByLabel("Name").fill("Oat drink");
+    await form.getByLabel("Price per unit").fill("1.29");
+    await shot(page, "catalog-product-form", form);
   });
 
   test("list-load-error", async ({ page }) => {

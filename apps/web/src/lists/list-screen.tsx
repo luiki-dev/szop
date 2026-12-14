@@ -8,9 +8,18 @@
 // - `EmptyList`: what a list without items shows.
 // - `BottomBar`: the bar pinned at the bottom on a phone, also for the lists
 //   page.
+// - `useBarOffset`: the ref callback that keeps scrolling a focused element
+//   into view clear of a pinned bar (APP-1.8).
 
 import { ArrowDown, ArrowLeft, CircleAlert } from "lucide-react";
-import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useCallback,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useIsMutating } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { listNameSchema } from "@szop/shared";
@@ -21,14 +30,45 @@ import { FormError } from "@/components/ui/form-error.tsx";
 import { cn } from "@/lib/utils.ts";
 import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
 
+// The bar's real height goes to --bar-offset, which index.css turns into the
+// page's scroll padding: Tab never leaves the focused row under the bar. Not
+// --toast-offset, which also moves the toasts. The bar needs data-pinned-bar.
+export function useBarOffset() {
+  return useCallback((bar: HTMLElement | null) => {
+    if (!bar || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement.style;
+    const observer = new ResizeObserver(() => {
+      root.setProperty("--bar-offset", `${String(bar.offsetHeight)}px`);
+    });
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      root.removeProperty("--bar-offset");
+    };
+    // Stryker disable next-line ArrayDeclaration: the callback uses nothing from the render, so a constant item gives the same stable callback
+  }, []);
+}
+
 // A bar pinned to the bottom of a phone's screen, within the thumb's reach,
 // with a spacer that keeps the page's last item clear of it.
-export function BottomBar({ children }: { children: ReactNode }) {
+export function BottomBar({
+  children,
+  tall = false,
+}: {
+  children: ReactNode;
+  // A box stands above the button, up to three lines: the spacer grows.
+  tall?: boolean;
+}) {
+  const barRef = useBarOffset();
   return (
     <>
       {/* The button's 48 px and the bar's py-3. */}
-      <div className="h-18" />
-      <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-column bg-background px-4 py-3 md:px-6">
+      <div className={tall ? "h-44" : "h-18"} />
+      <div
+        ref={barRef}
+        data-pinned-bar
+        className="fixed inset-x-0 bottom-0 mx-auto flex max-w-column bg-background px-4 py-3 md:px-6"
+      >
         {children}
       </div>
     </>

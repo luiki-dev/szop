@@ -44,6 +44,7 @@ export default defineConfig(
     "docs/",
     ".superpowers/",
     ".sessions/",
+    ".claude/worktrees/",
     "coverage/",
     "**/dist/",
     "e2e/playwright-report/",

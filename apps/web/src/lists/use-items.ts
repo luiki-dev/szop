@@ -1,10 +1,15 @@
 // Purpose: the React hooks that change the items of a list.
 // Logic: show the change at once, send it in order with the item's other
-// changes, and on a failure put the old value back and tell the user. The list
-// is loaded again only when the last change has finished.
+// changes, and on a failure put the old value back and tell the user. An add
+// that fails takes the item's waiting updates with it, and one refused by the
+// quota all its waiting changes. The list is loaded again only when the last
+// change has finished.
+// `useAddItems` is the exception: the catalog browser's batch waits for the
+// answer and then writes the answered items into the list.
 // Exports:
-// - `useAddItem`, `useUpdateItem`, `useRemoveItem`, `useRestoreItem`: one
-//   change each, for the parts of the list page
+// - `useAddItem`, `useUpdateItem`, `useIncreaseItem`, `useRemoveItem`,
+//   `useRestoreItem`: one change each, for the parts of the list page
+// - `useAddItems`: the catalog browser's batch
 // - `useSortByCategory`: the list's sort setting
 // - `othersWait`, `refetchIfLast`: the rule about the last change, also used by
 //   use-lists.ts
@@ -15,7 +20,10 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import {
+  increased,
   itemLimits,
+  type CreateItem,
+  type CreateItems,
   type ListItem,
   type ListWithItems,
   type UpdateItem,
@@ -23,7 +31,9 @@ import {
 import {
   ApiRequestError,
   createItem,
+  createItems,
   deleteItem,
+  increaseItem,
   updateItem,
   updateList,
 } from "../api/client.ts";
@@ -67,6 +77,7 @@ export function othersWait(queryClient: QueryClient, scope: string) {
 // What an item's change is: how the list shows it, and what its name is in
 // the failure toast.
 interface Change<Variables, Answer> {
+  kind: "add" | "update" | "remove";
   send: (variables: Variables) => Promise<Answer>;
   apply: (items: ListItem[], variables: Variables) => ListItem[];
   name: (variables: Variables, previous: ListItem | undefined) => string;
@@ -78,6 +89,7 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
   change: Change<Variables, Answer>,
   // A refused add: true when the screen showed the reason, so no toast.
   onRefused?: (name: string, message: string) => boolean,
+  onFailed?: () => void,
 ) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -85,6 +97,7 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
     // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
     networkMode: "always",
     scope: { id: itemId },
+    meta: { kind: change.kind },
     mutationKey: listKey(listId),
     onMutate: async (variables: Variables) => {
       await queryClient.cancelQueries({ queryKey: listKey(listId) });
@@ -121,6 +134,19 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
         error instanceof ApiRequestError &&
         error.code === "quota_exceeded" &&
         error.message !== "";
+      // The item is off the screen again: an update sent now would fail too and
+      // bring it back. A remove still goes, since the server may hold the item
+      // when only the answer was lost; after the quota's refusal it does not.
+      if (change.kind === "add") {
+        const mutations = queryClient.getMutationCache();
+        for (const waiting of mutations.getAll()) {
+          if (waiting.options.scope?.id !== itemId || !waiting.state.isPaused)
+            continue;
+          if (!quota && waiting.meta?.kind !== "update") break;
+          mutations.remove(waiting);
+        }
+      }
+      onFailed?.();
       if (!(quota && onRefused?.(name, error.message)))
         showNotSaved(name, error);
     },
@@ -128,19 +154,6 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
       refetchIfLast(queryClient, listId);
     },
   });
-}
-
-function newItem(id: string, name: string): ListItem {
-  return {
-    id,
-    name,
-    quantity: null,
-    unitId: null,
-    price: null,
-    categoryId: null,
-    note: null,
-    checkedAt: null,
-  };
 }
 
 // A full list shows no row before the answer: the server would refuse it, and
@@ -152,21 +165,62 @@ export function useAddItem(
   listId: string,
   itemId: string,
   onRefused?: (name: string, message: string) => boolean,
+  // Any failure, the refusals included.
+  onFailed?: () => void,
 ) {
-  return useItemMutation<string, ListItem>(
+  return useItemMutation<Omit<CreateItem, "id">, ListItem>(
     listId,
     itemId,
     {
-      send: (name) => createItem(listId, { id: itemId, name }),
-      apply: (items, name) => withItem(items, newItem(itemId, name)),
-      name: (name) => name,
+      kind: "add",
+      send: (fields) => createItem(listId, { id: itemId, ...fields }),
+      apply: (items, fields) =>
+        withItem(items, {
+          id: itemId,
+          quantity: null,
+          unitId: null,
+          price: null,
+          categoryId: null,
+          note: null,
+          checkedAt: null,
+          ...fields,
+        }),
+      name: ({ name }) => name,
     },
     onRefused,
+    onFailed,
   );
+}
+
+// The catalog browser's batch: not optimistic, since the page waits for the
+// answer. On success the answered items go into the cached list (once each),
+// after a refetch in flight is cancelled so its older answer cannot take them
+// out again.
+export function useAddItems(listId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateItems) => createItems(listId, body),
+    // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
+    networkMode: "always",
+    mutationKey: listKey(listId),
+    // A lost answer may have been stored, and a deleted list answers 404:
+    // only the server's word says which, and the page shows it.
+    onError: () => {
+      refetchIfLast(queryClient, listId);
+    },
+    onSuccess: async (added) => {
+      await queryClient.cancelQueries({ queryKey: listKey(listId) });
+      writeItems(queryClient, listId, (items) => [
+        ...items,
+        ...added.filter((one) => !items.some((item) => item.id === one.id)),
+      ]);
+    },
+  });
 }
 
 export function useUpdateItem(listId: string, itemId: string) {
   return useItemMutation<UpdateItem, ListItem>(listId, itemId, {
+    kind: "update",
     send: (changes) => updateItem(listId, itemId, changes),
     apply: (items, { checked, ...fields }) =>
       items.map((item) =>
@@ -187,9 +241,34 @@ export function useUpdateItem(listId: string, itemId: string) {
   });
 }
 
+// The step is sent, not the new total, so two increases at once both count.
+export function useIncreaseItem(listId: string, itemId: string) {
+  return useItemMutation<number, ListItem>(listId, itemId, {
+    kind: "update",
+    send: (by) => increaseItem(listId, itemId, by),
+    apply: (items, by) =>
+      items.map((item) =>
+        item.id === itemId
+          ? {
+              ...item,
+              // The server stops at the largest quantity too.
+              quantity: Math.min(
+                increased(item.quantity, by),
+                itemLimits.quantity.max,
+              ),
+            }
+          : item,
+      ),
+    // Stryker disable next-line StringLiteral: an increase starts from an item shown in the list, so `previous` is never missing
+    // Stryker disable next-line OptionalChaining: same, `previous` is never missing
+    name: (_, previous) => previous?.name ?? "",
+  });
+}
+
 export function useRemoveItem(listId: string, itemId: string) {
   // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- `mutate()` takes no argument only when the variables are void
   return useItemMutation<void, undefined>(listId, itemId, {
+    kind: "remove",
     send: async () => {
       await deleteItem(listId, itemId);
       return undefined;
@@ -204,6 +283,7 @@ export function useRemoveItem(listId: string, itemId: string) {
 // Undo: a create with every field.
 export function useRestoreItem(listId: string, itemId: string) {
   return useItemMutation<ListItem, ListItem>(listId, itemId, {
+    kind: "add",
     send: (item) => createItem(listId, item),
     apply: withItem,
     name: (item) => item.name,

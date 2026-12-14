@@ -2,11 +2,13 @@
 // Logic: nests the categories and counts the products in each, subcategories
 // included.
 // Exports: `buildCatalogTree`, the type `CatalogNode`, `allCategoryIds` (to
-// open everything) and `pluralize` (a count with its word), used by the
-// catalog's page, tree and search and by the category picker.
+// open everything), `pluralize` (a count with its word) and `priceLabel` (a
+// product's price and unit), used by the catalog's page, tree and search and
+// by the category picker, the add bar's suggestions and the catalog browser.
 
 import {
   compareNames,
+  formatPrice,
   orderCategories,
   type Catalog,
   type CatalogCategory,
@@ -24,8 +26,9 @@ export interface CatalogNode {
 }
 
 // The tree the page shows: categories in the store's order (orderCategories),
-// each with its own products sorted by name. A product with no category is
-// not in the tree.
+// each with its own products sorted by name. A product with no category, or
+// one the catalog lacks, is in the last group, "No category", which exists
+// only when it has one.
 export function buildCatalogTree(catalog: Catalog): CatalogNode[] {
   // A product with no category lands under the key null, which no category
   // looks up.
@@ -66,6 +69,29 @@ export function buildCatalogTree(catalog: Catalog): CatalogNode[] {
     node.productCount += node.products.length;
     if (parent) parent.productCount += node.productCount;
   }
+
+  // What no category took (no category, or one that is not in the catalog).
+  const known = new Set(catalog.categories.map((category) => category.id));
+  const loose = catalog.products
+    .filter(
+      (product) =>
+        product.categoryId === null || !known.has(product.categoryId),
+    )
+    .toSorted((a, b) => compareNames(a.name, b.name));
+  if (loose.length > 0) {
+    roots.push({
+      category: {
+        id: "none",
+        parentId: null,
+        position: 0,
+        name: "No category",
+      },
+      depth: 0,
+      products: loose,
+      children: [],
+      productCount: loose.length,
+    });
+  }
   return roots;
 }
 
@@ -84,4 +110,18 @@ export function allCategoryIds(nodes: readonly CatalogNode[]): Set<string> {
 
 export function pluralize(count: number, one: string, many: string): string {
   return `${String(count)} ${count === 1 ? one : many}`;
+}
+
+// What a product shows at the right of its name: "€1.29 / l", "€1.29", "l" or
+// "".
+export function priceLabel(
+  product: CatalogProduct,
+  unitNames: ReadonlyMap<string, string>,
+): string {
+  const unit =
+    product.unitId === null ? undefined : unitNames.get(product.unitId);
+  const price = product.price === null ? undefined : formatPrice(product.price);
+  return price !== undefined && unit !== undefined
+    ? `${price} / ${unit}`
+    : (price ?? unit ?? "");
 }

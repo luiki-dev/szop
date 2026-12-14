@@ -4,11 +4,13 @@
 // - DesignPage:
 //   - shows a swatch for every color role
 //   - shows the sections
+//   - opens a form window
 //   - leaves the way back to the menu
 //   - does not take focus on load
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
@@ -46,11 +48,29 @@ describe("DesignPage", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Design system" }),
     ).toBeInTheDocument();
-    for (const name of ["Colors", "Type", "Buttons", "Icons", "Shape"]) {
+    for (const name of [
+      "Colors",
+      "Type",
+      "Buttons",
+      "Forms",
+      "Icons",
+      "Shape",
+    ]) {
       expect(
         screen.getByRole("heading", { level: 2, name }),
       ).toBeInTheDocument();
     }
+  });
+
+  it("opens a form window", async () => {
+    renderDesign();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Open a form window" }),
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Form window" }),
+    ).toBeInTheDocument();
   });
 
   it("leaves the way back to the menu", () => {
