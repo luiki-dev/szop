@@ -148,8 +148,8 @@ describe("the import routes", () => {
       method: "POST" | "PATCH" | "DELETE",
       url: string,
       payload?: object,
-    ) => ReturnType<FastifyInstance["inject"]>;
-    const create = (name: string, id = randomUUID()) => ({ id, name });
+    ) => Promise<{ statusCode: number }>;
+    const create = (name: string, id: string = randomUUID()) => ({ id, name });
 
     it("a fresh copy of the seed counts 0", async () => {
       const { count } = await guestWho(async () => {});
