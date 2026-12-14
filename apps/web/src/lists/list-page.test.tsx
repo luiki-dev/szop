@@ -316,7 +316,7 @@ describe("ListPage", () => {
       screen.queryByText("Nothing on this list yet"),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("textbox", { name: "Add an item to Weekly shop" }),
+      screen.getByRole("combobox", { name: "Add an item to Weekly shop" }),
     ).toBeVisible();
   });
 
@@ -330,7 +330,7 @@ describe("ListPage", () => {
       screen.queryByText("Nothing on this list yet"),
     ).not.toBeInTheDocument();
     await user.type(
-      screen.getByRole("textbox", { name: "Add an item to Weekly shop" }),
+      screen.getByRole("combobox", { name: "Add an item to Weekly shop" }),
       "Bread{Enter}",
     );
     expect(await screen.findByText("Bread")).toBeVisible();
@@ -443,7 +443,7 @@ describe("ListPage", () => {
     ).toBeInTheDocument();
     expect(document.title).toBe("Szop");
     expect(
-      screen.queryByRole("textbox", { name: /Add an item/ }),
+      screen.queryByRole("combobox", { name: /Add an item/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -797,7 +797,7 @@ describe("ListPage", () => {
       ),
     );
     await user.type(
-      await screen.findByRole("textbox", {
+      await screen.findByRole("combobox", {
         name: "Add an item to Weekly shop",
       }),
       "Bananas{Enter}",
@@ -808,7 +808,7 @@ describe("ListPage", () => {
 
     await act(() => router.navigate(`/lists/${other}`));
 
-    const bar = await screen.findByRole("textbox", {
+    const bar = await screen.findByRole("combobox", {
       name: "Add an item to Party",
     });
     expect(bar).toHaveValue("");
@@ -1469,7 +1469,7 @@ describe("ListPage", () => {
   describe("while the phone's keyboard is open for the add bar", () => {
     const checked = { ...bananas, checkedAt: "2026-10-30T12:00:00.000Z" };
     const addBar = () =>
-      screen.findByRole("textbox", { name: "Add an item to Weekly shop" });
+      screen.findByRole("combobox", { name: "Add an item to Weekly shop" });
     const haul = () => screen.queryByRole("region", { name: "The haul" });
     const dimmer = () =>
       document.querySelector<HTMLElement>("div[aria-hidden='true'].fixed");
@@ -1576,7 +1576,7 @@ describe("the add field's focus after Create (LST-1.10)", () => {
     forgetCreated(id);
   });
   const addField = () =>
-    screen.findByRole("textbox", { name: "Add an item to Weekly shop" });
+    screen.findByRole("combobox", { name: "Add an item to Weekly shop" });
 
   it("LST-1.10: a list opened after its create focuses the add field once it is drawn, and forgets the mark", async () => {
     markCreated(id);
@@ -1601,7 +1601,7 @@ describe("the add field's focus after Create (LST-1.10)", () => {
     const { router } = setup();
     await waitFor(() => {
       expect(
-        screen.getByRole("textbox", { name: "Add an item to Weekly shop" }),
+        screen.getByRole("combobox", { name: "Add an item to Weekly shop" }),
       ).toHaveFocus();
     });
     await router.navigate("/");

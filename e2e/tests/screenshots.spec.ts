@@ -25,6 +25,7 @@
 //   - import-failed
 
 import { randomInt, randomUUID } from "node:crypto";
+import { addItem } from "../support/list.ts";
 import { logIn, password, register } from "../support/registration.ts";
 import { shot, stablePage } from "../support/screenshot.ts";
 import { expect, guardContext, test } from "../support/test.ts";
@@ -47,10 +48,9 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     await field.fill(name);
     await field.press("Enter");
     await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
-    const add = page.getByRole("textbox", { name: `Add an item to ${name}` });
+    const add = page.getByRole("combobox", { name: `Add an item to ${name}` });
     for (const item of items) {
-      await add.fill(item);
-      await add.press("Enter");
+      await addItem(add, item);
     }
     await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(
       items.length,

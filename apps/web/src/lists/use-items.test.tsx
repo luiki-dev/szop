@@ -103,7 +103,7 @@ describe("the item hooks", () => {
     });
 
     act(() => {
-      result.current.mutate("Bananas");
+      result.current.mutate({ name: "Bananas" });
     });
 
     await waitFor(() => {
@@ -126,7 +126,7 @@ describe("the item hooks", () => {
     });
 
     act(() => {
-      result.current.mutate("Bananas");
+      result.current.mutate({ name: "Bananas" });
     });
 
     await waitFor(() => {
@@ -441,7 +441,7 @@ describe("the item hooks, edge by edge", () => {
     });
 
     act(() => {
-      result.current.mutate("Bananas");
+      result.current.mutate({ name: "Bananas" });
     });
 
     await waitFor(() => {
@@ -771,7 +771,7 @@ describe("the item hooks, quota and rate refusals", () => {
     );
 
     act(() => {
-      result.current.mutate("Bananas");
+      result.current.mutate({ name: "Bananas" });
     });
 
     await waitFor(() => {
@@ -803,7 +803,7 @@ describe("the item hooks, quota and rate refusals", () => {
       });
 
       act(() => {
-        result.current.mutate("Bananas");
+        result.current.mutate({ name: "Bananas" });
       });
 
       await waitFor(() => {
@@ -829,7 +829,7 @@ describe("the item hooks, quota and rate refusals", () => {
     );
 
     act(() => {
-      result.current.mutate("Bananas");
+      result.current.mutate({ name: "Bananas" });
     });
 
     await waitFor(() => {
@@ -863,7 +863,7 @@ describe("the item hooks, quota and rate refusals", () => {
     );
 
     act(() => {
-      result.current.mutate("Bananas");
+      result.current.mutate({ name: "Bananas" });
     });
 
     await waitFor(() => {

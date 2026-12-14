@@ -1,5 +1,5 @@
 // What is tested: the field that adds items: the adds, the focus it reports,
-// and a refused add.
+// the suggestions, a pick, the quantity step, and a refused add.
 //
 // Cases:
 // - AddBar:
@@ -31,6 +31,46 @@
 //     comes back
 //   - a refusal that arrives after a later add succeeded still shows, and the
 //     later row stays
+// - AddBar, the suggestions:
+//   - ITM-2.1 and ITM-2.7: one letter shows five products above the field, the
+//     best one last, with the path and the price
+//   - ITM-2.7: the arrow up highlights the nearest one and leaves the text; a
+//     changed text drops the highlight
+//   - ITM-2.1: Esc closes the box and keeps the text, and the next letter opens
+//     it
+//   - ITM-2.1: no box without a catalog, a match or the focus
+// - AddBar, a pick:
+//   - ITM-2.2 and ITM-2.3: each way to pick (a tap, the arrow up with Enter, a
+//     product's full name) adds the product with its category, unit and price,
+//     and no quantity
+//   - ITM-2.3: Enter without a highlight adds the text alone, with no quantity
+//     step
+//   - ITM-2.3: Enter that ends a composition, told by either sign, adds
+//     nothing, highlighted or not
+// - AddBar, the quantity step:
+//   - ITM-2.5: the field is empty, named after the item, with its unit and a
+//     numeric keyboard
+//   - ITM-2.5: Enter or Done saves the number once, to the added item, and
+//     returns to the add field
+//   - ITM-2.5: an empty quantity sends nothing
+//   - ITM-2.5: what is not a number shows the edit form's message and stays,
+//     until it is corrected
+//   - ITM-2.5: leaving the step with a number, an empty field or what is not a
+//     number: only the number is saved, and the focus is not taken back
+//   - ORD-1.8: a tap elsewhere keeps the step in its place until the click
+//   - APP-6.1: Tab reaches Done without ending the step, and Done saves once
+//   - ITM-2.8: with Ask for quantity off, a pick leaves the focus in the add
+//     field
+//   - ITM-2.5: Enter that ends a composition, told by either sign, does not
+//     save
+//   - ITM-2.5: the quantity waits for the add, and the next add is an item of
+//     its own
+//   - the step ends when the item is removed or the list is gone
+// - AddBar, a pick refused by the quota (LIM-3.1):
+//   - during the quantity step, returns to the name with its text and the
+//     message, and drops the quantity
+//   - after the step, sends no quantity for the item that was never made
+//   - during another item's step, leaves that step
 
 import {
   MutationCache,
@@ -39,6 +79,7 @@ import {
 } from "@tanstack/react-query";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -47,10 +88,13 @@ import {
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ListWithItems } from "@szop/shared";
+import type { CatalogResponse, ListWithItems } from "@szop/shared";
+import { smallCatalog } from "../../test/catalog.ts";
 import { listId, listWith } from "../../test/items.ts";
 import { server } from "../../test/server.ts";
 import * as toasts from "../../shell/toasts.tsx";
+import { storeAskQuantity } from "../../shell/ask-quantity.ts";
+import { useList } from "../use-lists.ts";
 import { AddBar } from "./add-bar.tsx";
 
 function setup() {
@@ -79,6 +123,8 @@ function setup() {
       <AddBar
         listId={listId}
         listName="Weekend groceries"
+        catalog={undefined}
+        items={undefined}
         onFocusChange={onFocusChange}
       />
     </QueryClientProvider>,
@@ -88,7 +134,9 @@ function setup() {
     onFocusChange,
     unmount,
     field: () =>
-      screen.getByRole("textbox", { name: "Add an item to Weekend groceries" }),
+      screen.getByRole("combobox", {
+        name: "Add an item to Weekend groceries",
+      }),
   };
 }
 
@@ -114,11 +162,17 @@ describe("AddBar", () => {
     client.setQueryData(["lists", listId], listWith());
     render(
       <QueryClientProvider client={client}>
-        <AddBar listId={listId} listName="L" onFocusChange={() => undefined} />
+        <AddBar
+          listId={listId}
+          listName="L"
+          catalog={undefined}
+          items={undefined}
+          onFocusChange={() => undefined}
+        />
       </QueryClientProvider>,
     );
     await userEvent.type(
-      screen.getByRole("textbox", { name: "Add an item to L" }),
+      screen.getByRole("combobox", { name: "Add an item to L" }),
       "Milk{Enter}Eggs{Enter}",
     );
     const rows = () =>
@@ -380,13 +434,13 @@ const refusal = () =>
 const created = (body: { id: string; name: string }) =>
   HttpResponse.json(
     {
-      ...body,
       quantity: null,
       unitId: null,
       price: null,
       categoryId: null,
       note: null,
       checkedAt: null,
+      ...body,
     },
     { status: 201 },
   );
@@ -412,13 +466,19 @@ describe("AddBar, a refused add (LIM-3.1)", () => {
     client.setQueryData(["lists", listId], listWith());
     const view = render(
       <QueryClientProvider client={client}>
-        <AddBar listId={listId} listName="L" onFocusChange={() => undefined} />
+        <AddBar
+          listId={listId}
+          listName="L"
+          catalog={undefined}
+          items={undefined}
+          onFocusChange={() => undefined}
+        />
       </QueryClientProvider>,
     );
     return {
       ...view,
       client,
-      field: () => screen.getByRole("textbox", { name: "Add an item to L" }),
+      field: () => screen.getByRole("combobox", { name: "Add an item to L" }),
       rows: () => client.getQueryData<ListWithItems>(["lists", listId])?.items,
     };
   }
@@ -544,5 +604,524 @@ describe("AddBar, a refused add (LIM-3.1)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(quota);
     expect(rows()?.map((row) => row.name)).toEqual(["Eggs"]);
     expect(field()).toHaveValue("Milk");
+  });
+});
+
+// An item's category and unit are UUIDs, or its answer is not read.
+const uuid = (id: string) =>
+  id.replace(
+    /^([cpu])(\d+)$/,
+    (_, kind: string, n: string) =>
+      `0198c000-0000-7000-8000-${kind === "u" ? "a" : kind === "p" ? "b" : "c"}${n.padStart(11, "0")}`,
+  );
+// The catalog's Milk with a price, so a pick shows all it copies.
+const priced: CatalogResponse = {
+  units: smallCatalog.units.map((unit) => ({ ...unit, id: uuid(unit.id) })),
+  categories: smallCatalog.categories.map((category) => ({
+    ...category,
+    id: uuid(category.id),
+    parentId: category.parentId && uuid(category.parentId),
+  })),
+  products: smallCatalog.products.map((product) => ({
+    ...product,
+    id: uuid(product.id),
+    categoryId: uuid(product.categoryId),
+    unitId: product.unitId && uuid(product.unitId),
+    price: product.id === "p3" ? 129 : null,
+  })),
+  timesListed: {},
+};
+
+// The bar as the list page draws it: the items come from the cached list.
+function Page({
+  catalog,
+  onFocusChange,
+}: {
+  catalog: CatalogResponse | undefined;
+  onFocusChange: (focused: boolean) => void;
+}) {
+  const list = useList(listId, false);
+  return (
+    <AddBar
+      listId={listId}
+      listName="L"
+      catalog={catalog}
+      items={list.data?.items}
+      onFocusChange={onFocusChange}
+    />
+  );
+}
+
+function smartSetup(catalog: CatalogResponse | null = priced) {
+  const posts: Record<string, unknown>[] = [];
+  const patches: { id: string; body: unknown }[] = [];
+  server.use(
+    http.get(`/api/lists/${listId}`, () => delay("infinite")),
+    http.post(`/api/lists/${listId}/items`, async ({ request }) => {
+      const body = (await request.json()) as { id: string; name: string };
+      posts.push(body);
+      return created(body);
+    }),
+    http.patch(
+      `/api/lists/${listId}/items/:id`,
+      async ({ request, params }) => {
+        const body = await request.json();
+        patches.push({ id: String(params.id), body });
+        return HttpResponse.json({
+          ...rows()?.find((row) => row.id === params.id),
+        });
+      },
+    ),
+  );
+  const client = new QueryClient();
+  client.setQueryData(["lists", listId], listWith());
+  const rows = () =>
+    client.getQueryData<ListWithItems>(["lists", listId])?.items;
+  const onFocusChange = vi.fn();
+  render(
+    <QueryClientProvider client={client}>
+      <Page catalog={catalog ?? undefined} onFocusChange={onFocusChange} />
+      <button type="button">Elsewhere</button>
+    </QueryClientProvider>,
+  );
+  return {
+    posts,
+    patches,
+    client,
+    rows,
+    onFocusChange,
+    field: () => screen.getByRole("combobox", { name: "Add an item to L" }),
+  };
+}
+
+const options = () => screen.queryAllByRole("option");
+
+describe("AddBar, the suggestions", () => {
+  it("ITM-2.1 and ITM-2.7: one letter shows five products above the field, the best one last, with the path and the price", async () => {
+    const { field } = smartSetup();
+    expect(options()).toHaveLength(0);
+    expect(field()).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.type(field(), "m");
+
+    expect(options().map((row) => row.textContent)).toEqual([
+      "Oat milkMilk › Plant-basedl",
+      "Lactose-free milkDairy & eggs › Milkl",
+      "Crème fraîcheDairy & eggskg",
+      "Cream cheeseDairy & eggs › Cheesekg",
+      "MilkDairy & eggs › Milk€1.29 / l",
+    ]);
+    expect(field()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("listbox")).toHaveAccessibleName("Suggestions");
+    expect(screen.getByRole("status")).toHaveTextContent("5 suggestions");
+    expect(screen.getByRole("listbox").compareDocumentPosition(field())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("ITM-2.7: the arrow up highlights the nearest one and leaves the text; a changed text drops the highlight", async () => {
+    const { field, posts } = smartSetup();
+    await userEvent.type(field(), "m");
+    expect(field()).not.toHaveAttribute("aria-activedescendant");
+
+    await userEvent.keyboard("{ArrowUp}");
+
+    const last = options().at(-1);
+    expect(last).toHaveAttribute("data-highlighted");
+    expect(field()).toHaveAttribute("aria-activedescendant", last?.id);
+    expect(field()).toHaveValue("m");
+
+    await userEvent.keyboard("il");
+    expect(document.querySelector("[data-highlighted]")).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(posts.map((post) => post.name)).toEqual(["mil"]);
+    });
+  });
+
+  it("ITM-2.1: Esc closes the box and keeps the text, and the next letter opens it", async () => {
+    const { field } = smartSetup();
+    await userEvent.type(field(), "m{Escape}");
+
+    expect(options()).toHaveLength(0);
+    expect(field()).toHaveValue("m");
+    expect(field()).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(field()).toHaveValue("m");
+
+    await userEvent.keyboard("i");
+    expect(options()).not.toHaveLength(0);
+  });
+
+  it("ITM-2.1: no box without a catalog, a match or the focus", async () => {
+    const { field } = smartSetup();
+    await userEvent.type(field(), "xyz");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+    await userEvent.clear(field());
+    await userEvent.type(field(), "m");
+    expect(options()).toHaveLength(5);
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(options()).toHaveLength(0);
+    cleanup();
+
+    const none = smartSetup(null);
+    await userEvent.type(none.field(), "m");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+});
+
+const quantity = () => screen.getByRole("textbox", { name: /^Quantity of/ });
+const noQuantity = () => {
+  expect(screen.queryByRole("textbox", { name: /^Quantity of/ })).toBeNull();
+};
+const milkFields = {
+  name: "Milk",
+  categoryId: uuid("c2"),
+  unitId: uuid("u2"),
+  price: 129,
+};
+
+describe("AddBar, a pick", () => {
+  it.each([
+    [
+      "a tap on the row",
+      "m",
+      async () => {
+        await userEvent.click(screen.getByRole("option", { name: /^Milk/ }));
+      },
+    ],
+    [
+      "the arrow up and Enter",
+      "m",
+      async () => {
+        await userEvent.keyboard("{ArrowUp}{Enter}");
+      },
+    ],
+    [
+      "Enter on the product's name in other letters",
+      "MILK",
+      async () => {
+        await userEvent.keyboard("{Enter}");
+      },
+    ],
+    [
+      "Add on the product's name with the box closed",
+      " milk {Escape}",
+      async () => {
+        await userEvent.click(screen.getByRole("button", { name: "Add" }));
+      },
+    ],
+  ])(
+    "ITM-2.2 and ITM-2.3: %s adds the product with its category, unit and price, and no quantity",
+    async (_how, typed, pick) => {
+      const { field, posts, rows } = smartSetup();
+      await userEvent.type(field(), typed);
+
+      await pick();
+
+      expect(quantity()).toHaveFocus();
+      await waitFor(() => {
+        expect(rows()).toEqual([
+          expect.objectContaining({ ...milkFields, quantity: null }),
+        ]);
+      });
+      await waitFor(() => {
+        expect(posts).toEqual([{ id: rows()?.[0]?.id, ...milkFields }]);
+      });
+    },
+  );
+
+  it("ITM-2.3: Enter without a highlight adds the text alone, with no quantity step", async () => {
+    const { field, posts } = smartSetup();
+
+    await userEvent.type(field(), "mil");
+    await userEvent.hover(screen.getByRole("option", { name: /^Milk/ }));
+    await userEvent.keyboard("{Enter}");
+
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    expect(posts[0]).toEqual({ id: posts[0]?.id, name: "mil" });
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveValue("");
+    noQuantity();
+  });
+
+  it.each([
+    ["isComposing", { isComposing: true }],
+    ["the key code 229", { keyCode: 229 }],
+  ])(
+    "ITM-2.3: Enter that ends a composition (%s) adds nothing, highlighted or not",
+    async (_how, composing) => {
+      const { field, rows } = smartSetup();
+      await userEvent.type(field(), "m");
+
+      // A cancelled Enter does not submit the form.
+      expect(fireEvent.keyDown(field(), { key: "Enter", ...composing })).toBe(
+        false,
+      );
+      await userEvent.keyboard("{ArrowUp}");
+      fireEvent.keyDown(field(), { key: "Enter", ...composing });
+
+      expect(rows()).toEqual([]);
+      expect(field()).toHaveValue("m");
+    },
+  );
+});
+
+describe("AddBar, the quantity step", () => {
+  afterEach(() => {
+    storeAskQuantity(true);
+  });
+
+  async function picked() {
+    const view = smartSetup();
+    await userEvent.type(view.field(), "milk{Enter}");
+    await waitFor(() => {
+      expect(view.posts).toHaveLength(1);
+    });
+    expect(quantity()).toHaveFocus();
+    return view;
+  }
+  // Long enough for a second, unwanted request to arrive.
+  const settle = () => act(() => new Promise((done) => setTimeout(done, 50)));
+
+  it("ITM-2.5: the field is empty, named after the item, with its unit and a numeric keyboard", async () => {
+    await picked();
+
+    expect(quantity()).toHaveFocus();
+    expect(quantity()).toHaveValue("");
+    expect(quantity()).toHaveAccessibleName("Quantity of Milk (optional)");
+    expect(quantity()).toHaveAccessibleDescription("l");
+    expect(quantity()).toHaveAttribute("inputmode", "decimal");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["Enter", () => userEvent.keyboard("{Enter}")],
+    [
+      "Done",
+      () => userEvent.click(screen.getByRole("button", { name: "Done" })),
+    ],
+  ])(
+    "ITM-2.5: %s saves the number once, to the added item, and returns to the add field",
+    async (_how, finish) => {
+      const { field, posts, patches, onFocusChange } = await picked();
+
+      await userEvent.keyboard("1,5");
+      await finish();
+
+      expect(field()).toHaveFocus();
+      expect(field()).toHaveValue("");
+      await settle();
+      expect(patches).toEqual([{ id: posts[0]?.id, body: { quantity: 1500 } }]);
+      // Never "the focus is gone" on the way there and back.
+      expect(onFocusChange).not.toHaveBeenCalledWith(false);
+    },
+  );
+
+  it("ITM-2.5: an empty quantity sends nothing", async () => {
+    const { field, patches } = await picked();
+
+    await userEvent.keyboard("{Enter}");
+
+    expect(field()).toHaveFocus();
+    await settle();
+    expect(patches).toEqual([]);
+  });
+
+  it("ITM-2.5: what is not a number shows the edit form's message and stays, until it is corrected", async () => {
+    const { field, patches } = await picked();
+
+    await userEvent.keyboard("x{Enter}");
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter a number, such as 1.5.",
+    );
+    expect(quantity()).toHaveFocus();
+    expect(quantity()).toBeInvalid();
+    expect(quantity()).toHaveAccessibleDescription(
+      "l Enter a number, such as 1.5.",
+    );
+    await userEvent.keyboard("{Backspace}2");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.keyboard("{Enter}");
+    expect(field()).toHaveFocus();
+    await waitFor(() => {
+      expect(patches.map((patch) => patch.body)).toEqual([{ quantity: 2000 }]);
+    });
+  });
+
+  it.each([
+    ["a number is saved", "2", [{ quantity: 2000 }]],
+    ["nothing is sent for an empty field", "", []],
+    ["what is not a number is dropped", "x", []],
+  ])(
+    "ITM-2.5: leaving the step, %s, and the focus is not taken back",
+    async (_what, typed, bodies) => {
+      const { field, patches, onFocusChange } = await picked();
+      if (typed) await userEvent.keyboard(typed);
+
+      await userEvent.click(screen.getByRole("button", { name: "Elsewhere" }));
+
+      await waitFor(noQuantity);
+      expect(field()).not.toHaveFocus();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(onFocusChange).toHaveBeenLastCalledWith(false);
+      await settle();
+      expect(patches.map((patch) => patch.body)).toEqual(bodies);
+    },
+  );
+
+  it("ORD-1.8: a tap elsewhere keeps the step in its place until the click", async () => {
+    await picked();
+
+    await userEvent.pointer({ keys: "[MouseLeft>]", target: document.body });
+    expect(quantity()).toBeInTheDocument();
+    fireEvent.click(document.body);
+
+    await waitFor(noQuantity);
+  });
+
+  it("APP-6.1: Tab reaches Done without ending the step, and Done saves once", async () => {
+    const { field, patches } = await picked();
+
+    await userEvent.keyboard("3{Tab}");
+    expect(screen.getByRole("button", { name: "Done" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+
+    expect(field()).toHaveFocus();
+    await settle();
+    expect(patches.map((patch) => patch.body)).toEqual([{ quantity: 3000 }]);
+  });
+
+  it("ITM-2.8: with Ask for quantity off, a pick leaves the focus in the add field", async () => {
+    storeAskQuantity(false);
+    const { field, posts } = smartSetup();
+    await userEvent.type(field(), "milk{Enter}");
+
+    await waitFor(() => {
+      expect(posts).toEqual([{ id: posts[0]?.id, ...milkFields }]);
+    });
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveValue("");
+    noQuantity();
+  });
+
+  it.each([
+    ["isComposing", { isComposing: true }],
+    ["the key code 229", { keyCode: 229 }],
+  ])(
+    "ITM-2.5: Enter that ends a composition (%s) does not save",
+    async (_how, composing) => {
+      await picked();
+      await userEvent.keyboard("2");
+
+      expect(
+        fireEvent.keyDown(quantity(), { key: "Enter", ...composing }),
+      ).toBe(false);
+    },
+  );
+
+  it("ITM-2.5: the quantity waits for the add, and the next add is an item of its own", async () => {
+    const { field, posts, patches, rows } = smartSetup();
+    const adds = holdAdds(created);
+    await userEvent.type(field(), "milk{Enter}2{Enter}eggs{Enter}");
+    await adds.arrived(2);
+    adds.release(2);
+    await settle();
+    expect(patches).toEqual([]);
+    expect(rows()?.map((row) => [row.name, row.quantity])).toEqual([
+      ["Milk", 2000],
+      ["Eggs", null],
+    ]);
+
+    adds.release(1);
+
+    await waitFor(() => {
+      expect(patches).toEqual([
+        { id: rows()?.[0]?.id, body: { quantity: 2000 } },
+      ]);
+    });
+    expect(posts).toEqual([]);
+  });
+
+  it.each([
+    ["the item is removed", () => listWith()],
+    ["the list is gone", () => undefined],
+  ])("the step ends when %s", async (_what, data) => {
+    const { client, patches } = await picked();
+    await userEvent.keyboard("2");
+
+    act(() => {
+      const next = data();
+      if (next) client.setQueryData(["lists", listId], next);
+      else
+        client.setQueryData(["lists", listId], {
+          ...listWith(),
+          items: undefined,
+        });
+    });
+
+    await waitFor(noQuantity);
+    await settle();
+    expect(patches).toEqual([]);
+  });
+});
+
+describe("AddBar, a pick refused by the quota (LIM-3.1)", () => {
+  async function heldPick(typed: string) {
+    const toast = vi.spyOn(toasts.toastManager, "add");
+    const view = smartSetup();
+    const adds = holdAdds((body, n) => (n === 1 ? refusal() : created(body)));
+    await userEvent.type(view.field(), `milk{Enter}${typed}`);
+    await adds.arrived(1);
+    adds.release(1);
+    const box = await screen.findByRole("alert");
+    expect(box).toHaveTextContent("You've reached the limit of 500 items");
+    // Long enough for an update to arrive, if one were sent.
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(view.patches).toEqual([]);
+    expect(toast).not.toHaveBeenCalled();
+    toast.mockRestore();
+    return view;
+  }
+
+  it("during the quantity step, returns to the name with its text and the message, and drops the quantity", async () => {
+    const { field, rows } = await heldPick("2");
+
+    noQuantity();
+    expect(field()).toHaveValue("Milk");
+    expect(field()).toHaveFocus();
+    expect(rows()).toEqual([]);
+  });
+
+  it("after the step, sends no quantity for the item that was never made", async () => {
+    const { field, rows, client } = await heldPick("2{Enter}");
+
+    expect(field()).toHaveValue("Milk");
+    expect(rows()).toEqual([]);
+    expect(client.isMutating()).toBe(0);
+  });
+
+  it("during another item's step, leaves that step", async () => {
+    const { field, rows } = smartSetup();
+    const adds = holdAdds((body, n) => (n === 1 ? refusal() : created(body)));
+    await userEvent.type(field(), "bread rolls{Enter}milk{Enter}");
+    await adds.arrived(2);
+    adds.release(2);
+    adds.release(1);
+
+    await waitFor(() => {
+      expect(rows()?.map((row) => row.name)).toEqual(["Milk"]);
+    });
+    expect(quantity()).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You've reached the limit of 500 items",
+    );
+    expect(field()).toHaveValue("bread rolls");
   });
 });

@@ -371,6 +371,8 @@ export function ListPage() {
           key={id}
           listId={id}
           listName={name}
+          catalog={catalog.data}
+          items={query.data?.items}
           onFocusChange={setBarFocused}
         />
         {query.data && catalog.data && (

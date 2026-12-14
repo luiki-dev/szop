@@ -41,7 +41,7 @@ test("LIM-3.1: adding an item to a full list shows the quota's box above the fie
   await page.reload();
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(limit);
 
-  const add = page.getByRole("textbox", {
+  const add = page.getByRole("combobox", {
     name: "Add an item to Weekend groceries",
   });
   await add.fill("Bananas");

@@ -310,10 +310,10 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Create `apps/web/src/lists/items/suggestions.tsx`. Modify `add-bar.tsx`, `lists/use-items.ts`. Test `add-bar.test.tsx`. Pictures 1.1 to 1.3, 1.7.
 - **Interfaces:** consumes tasks 12 and 13; `useAddItem` takes a `CreateItem` without its ID instead of a name; produces the add field's one state, `AddBarPanel = { kind: "none" | "suggestions" | "question" | "offer" | "refusal", … }`, and its step `{ kind: "name" } | { kind: "quantity", item }`.
 - **Steps:**
-  - [ ] ITM-2.1 and ITM-2.7: "m" shows five with the best last; ↑ highlights it; Esc keeps the text; no catalog, no box; roles and names as Base UI's `Autocomplete` gives them, with `inline`, `open` and `mode="none"` (the text never changes with the highlight, the filtering is `suggest`).
-  - [ ] ITM-2.2 and ITM-2.3: a tap, and ↑ with Enter, add with the category, unit and price and no quantity; Enter without a highlight adds the text; "MILK" adds the product Milk; Enter while composing does nothing.
-  - [ ] ITM-2.5: the quantity is focused and empty; "1,5" and Enter sends 1500 and the add field has the focus; empty sends nothing; "x" shows the message and stays; a blur with "2" saves; with "Ask for quantity" off the focus stays in the add field.
-  - [ ] A refused add (the quota) during the quantity step returns to the name, with the text and the message.
+  - [x] ITM-2.1 and ITM-2.7: "m" shows five with the best last; ↑ highlights it; Esc keeps the text; no catalog, no box; roles and names as Base UI's `Autocomplete` gives them, with `inline`, `open` and `mode="none"` (the text never changes with the highlight, the filtering is `suggest`).
+  - [x] ITM-2.2 and ITM-2.3: a tap, and ↑ with Enter, add with the category, unit and price and no quantity; Enter without a highlight adds the text; "MILK" adds the product Milk; Enter while composing does nothing.
+  - [x] ITM-2.5: the quantity is focused and empty; "1,5" and Enter sends 1500 and the add field has the focus; empty sends nothing; "x" shows the message and stays; a blur with "2" saves; with "Ask for quantity" off the focus stays in the add field.
+  - [x] A refused add (the quota) during the quantity step returns to the name, with the text and the message.
 - **Method and model:** subagent, Opus 5.5: focus, the phone's keyboard and the haul's folding meet here.
 
 ### Task 15: the duplicate question
@@ -442,6 +442,12 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 48. Task 12: expected: the lost-answer path gets its own test. Did: its existing test (NET-1.5) also asserts the focus, and the focus has its own test after Create. Why: the path's behaviour is the same; the assertion is one line, so a copy of the test would only repeat its setup.
 49. Task 12: expected: the Back case navigates straight back. Did: it waits until the list's bar has left the page before going back. Why: the router reports the lists address while the list screen is still drawn, so the check would otherwise read the old screen's focus.
 50. Task 13: expected: "equal counts go by the name" and a fixed last tie-break by ID. Did: `compareNames` sorts "milk" before "Milk", so only identical names tie; those go by the lower ID first. Why: the order must not depend on the input's, and the test uses two "Milk" products to prove it.
+51. Task 14: expected: the bar keeps its form library. Did: `AddBar` holds its text and step as plain state, with the same shared schemas. Why: the move of the focus to the quantity and back must be drawn inside the same tap or key press (`flushSync`), or a phone closes its keyboard; the form library checks the text asynchronously, after the press.
+52. Task 14: expected: no place is stated for the length of the category path. Did: the category and the one above it ("Milk › Plant-based"). Why: pictures 1.1 and 1.2 draw Oat milk so, without "Dairy & eggs".
+53. Task 14: expected: the number of suggestions is spoken if Base UI offers it simply. Did: Base UI's `Autocomplete.Status` says "5 suggestions". Why: it is one element of the component already used, and no live region of our own.
+54. Task 14: expected: nothing says what the mouse over a row does to Enter. Did: the row is shaded, but only the arrows choose it for Enter. Why: a pointer resting above the field would otherwise make Enter add a product the person did not choose.
+55. Task 14: expected: picture 1.3 draws the list undimmed during the quantity step on a phone. Did: it stays dimmed. Why: the step counts as the field having the focus ([ITM-2.6](../requirements/ITM-list-items.md#itm-2)), and undimming for one step would flash.
+56. Task 14: expected: no quantity is sent after a refused add. Did: `use-items.ts` drops the refused item's waiting changes when the answer is the quota's. Why: the quantity may be given before the refusal arrives, and it then waits in the item's mutation scope; the item was never made, so it would get 404 [Not Found] and a second message.
 
 ### 4.2 Deviations
 
@@ -458,6 +464,8 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 11. Task 10: expected: `catalog/product-fields.tsx` changes. Did: it does not; the house `Checkbox` of `components/ui` carries the box, its label and its line. The tests were written after the code, so there is no failing run on record. No existing test assumed a step of 1 for a unit whose step differs, so none changed.
 12. Task 11: expected: a check of Esc, the focus and a removal in a real browser. Did: only component tests (jsdom). Why: the dev server and E2E setup were not cheap to start here (the server on port 3000 serves an old build); the nesting, the ring on a keyboard return and the focus after a removal remain for the E2E task and the hand checks.
 13. Task 12: expected: the sort tests of the menu see one check item. Did: they name the two check items, "Sort by category" and "Ask for quantity", and click the sort item by its name. Why: picture 1.5 adds the second check item, so the tests that named the only one had to change.
+14. Task 14: expected: the E2E files stay as they are. Did: `e2e/support/list.ts` gets `addItem`, which adds a name and passes the quantity step; tests about items without a category use names the catalog lacks (Balloons, Streamers, Confetti); the field is found by the role combobox, and the bottom block by `data-bottom-block`. Why: a name equal to a product's now brings its category and asks for a quantity. No check was removed; the refusal in `quotas.spec.ts` now happens during the quantity step.
+15. Task 14: the screenshot test's items now have categories, so its pictures of the list differ from the baselines until task 21 retakes them.
 
 ### 4.3 Findings
 
@@ -494,6 +502,8 @@ From the build:
 26. ✅ 🟠 Task 10: **Problem:** a disabled "Update catalog price" looked like an enabled one; picture 2.5a draws it faded. **To do:** the house `Checkbox` draws a disabled one at half opacity (its only other user passing `disabled` is `/import`, while it works; no E2E screenshot shows a disabled one), and `visual-design.md` section 6 says so.
 27. ⏳ ⚪ Task 12: **Problem:** the ⋮ menu's description in [`visual-design.md`](../architecture/visual-design.md) section 6 lists the entries without "Ask for quantity", so the living document is behind the screen. **To do:** in task 21, with the other living docs.
 28. ✅ ⚪ Task 12: **Problem:** the test "LST-1.1, LST-1.5: Enter creates the list and replaces the address" failed in 2 of 3 full web runs. Its Back ran right after the create, while the list page's clearing replace (a navigation, point 45) was still on its way; that replace overwrote the Back, and the location stayed on the list. Reproduced with a Back issued while the clearing replace was in flight. A person pressing Back in the same few milliseconds could have the same loss. **To do:** done: the clearing navigation is gone; the test of Back right after Create covers it. Severity: minor, since the window is the first draw of the list.
+29. ✅ ⚪ Task 14: **Problem:** the helper `until` in `routes.test.tsx` polled inside one `act()`, so React never drew a page that arrived while it waited. The list page's chunk, now with Base UI's `Autocomplete`, takes 400 to 500 ms under a full run, and 13 to 15 tests failed. **To do:** done: one `act()` per look; six full runs in a row passed. The app was not at fault.
+30. ⬜ ⚪ Task 14: **Problem:** the test "focus goes back to the row after Cancel and Save" in `catalog-page.test.tsx` failed in two full web runs while point 29 was open, and never alone or since (seven full runs). Its cause is not known, so it may fail in CI without a fault in the app. **To do:** look into it if it fails again.
 
 
 ### 4.4 Questions waiting for the owner

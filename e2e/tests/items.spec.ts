@@ -44,7 +44,13 @@
 // - ITM-6.1: in the category picker only the list of categories scrolls (#417)
 
 import { expectAccessible } from "../support/accessibility.ts";
-import { listWith, openKeyboard, tap, touchTap } from "../support/list.ts";
+import {
+  addItem,
+  listWith,
+  openKeyboard,
+  tap,
+  touchTap,
+} from "../support/list.ts";
 import { expect, test } from "../support/test.ts";
 
 test.use({ viewport: { width: 390, height: 700 } });
@@ -69,7 +75,7 @@ test("APP-1.8: Tab never leaves the focused row under the add bar and the haul",
     await page.keyboard.press("Tab");
     const covered = await page.evaluate(() => {
       const focused = document.activeElement;
-      const block = document.querySelector("form")?.parentElement;
+      const block = document.querySelector("[data-bottom-block]");
       if (!focused || !block || block.contains(focused)) return false;
       return (
         focused.getBoundingClientRect().bottom >
@@ -90,30 +96,30 @@ test("ITM-2.3, ITM-2.4, APP-1.8: a guest adds items one after another with Enter
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
   await expect(page.getByText("Nothing on this list yet")).toBeVisible();
 
-  const add = page.getByRole("textbox", {
+  const add = page.getByRole("combobox", {
     name: "Add an item to Weekend groceries",
   });
   const barBottom = () =>
     add.evaluate(
-      (el) => el.closest("form")?.parentElement?.getBoundingClientRect().bottom,
+      (el) => el.closest("[data-bottom-block]")?.getBoundingClientRect().bottom,
     );
   // On an empty list the bar is already at the bottom of the screen; the bar and the haul under it move as one.
   expect(await barBottom()).toBeCloseTo(700, 0);
-  await add.fill("Bananas");
+  await add.fill("Balloons");
   await add.press("Enter");
   await expect(add).toBeFocused();
-  await add.pressSequentially("Milk");
+  await add.pressSequentially("Streamers");
   await add.press("Enter");
-  await add.pressSequentially("Bread");
+  await add.pressSequentially("Confetti");
   await add.press("Enter");
 
   const card = page.locator("section", {
     has: page.getByRole("heading", { name: "No category" }),
   });
   await expect(card.getByRole("button")).toHaveText([
-    /Bananas/,
-    /Bread/,
-    /Milk/,
+    /Balloons/,
+    /Confetti/,
+    /Streamers/,
   ]);
   await expect(card.getByText("3 left")).toBeVisible();
   await expect.poll(barBottom).toBeCloseTo(700, 0);
@@ -127,7 +133,7 @@ test("ITM-2.3, ITM-2.4, APP-1.8: a guest adds items one after another with Enter
     window.scrollTo(0, 0);
   });
   const bar = await add.evaluate((el) =>
-    el.closest("form")?.parentElement?.getBoundingClientRect(),
+    el.closest("[data-bottom-block]")?.getBoundingClientRect(),
   );
   expect(bar?.bottom).toBeCloseTo(700, 0);
   await page.mouse.wheel(0, 400);
@@ -136,7 +142,7 @@ test("ITM-2.3, ITM-2.4, APP-1.8: a guest adds items one after another with Enter
       async () =>
         (
           await add.evaluate((el) =>
-            el.closest("form")?.parentElement?.getBoundingClientRect(),
+            el.closest("[data-bottom-block]")?.getBoundingClientRect(),
           )
         )?.bottom,
     )
@@ -150,13 +156,13 @@ test("ITM-6.1, APP-3.1: a guest edits an item in the sheet, picks its category, 
   const name = page.getByRole("textbox", { name: "List name" });
   await name.fill("Weekend groceries");
   await name.press("Enter");
-  const add = page.getByRole("textbox", {
+  const add = page.getByRole("combobox", {
     name: "Add an item to Weekend groceries",
   });
-  await add.fill("Bananas");
+  await add.fill("Balloons");
   await add.press("Enter");
 
-  await page.getByRole("button", { name: /Bananas/ }).click();
+  await page.getByRole("button", { name: /Balloons/ }).click();
   const sheet = page.getByRole("dialog", { name: "Edit item" });
   await sheet.getByRole("textbox", { name: "Quantity" }).fill("6");
   await sheet.getByLabel("Price per unit").fill("0,33");
@@ -164,7 +170,7 @@ test("ITM-6.1, APP-3.1: a guest edits an item in the sheet, picks its category, 
   await expectAccessible(page);
   await sheet.getByRole("button", { name: "Save" }).click();
 
-  const row = page.getByRole("button", { name: /Bananas/ });
+  const row = page.getByRole("button", { name: /Balloons/ });
   await expect(row).toContainText("6");
   await expect(row).toContainText("€1.98");
   await expect(row).toContainText("ripe");
@@ -174,10 +180,10 @@ test("ITM-6.1, APP-3.1: a guest edits an item in the sheet, picks its category, 
     .getByRole("dialog", { name: "Edit item" })
     .getByRole("button", { name: "Remove item" })
     .click();
-  await expect(page.getByText("Removed Bananas")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Bananas/ })).toHaveCount(0);
+  await expect(page.getByText("Removed Balloons")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Balloons/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(page.getByRole("button", { name: /Bananas/ })).toContainText(
+  await expect(page.getByRole("button", { name: /Balloons/ })).toContainText(
     "€1.98",
   );
 
@@ -199,7 +205,7 @@ test("ITM-6.1, APP-3.1: a guest edits an item in the sheet, picks its category, 
   ];
   for (const { size, parent, sub: wanted, desktop } of picks) {
     await page.setViewportSize(size);
-    await page.getByRole("button", { name: /Bananas/ }).press("Enter");
+    await page.getByRole("button", { name: /Balloons/ }).press("Enter");
     const field = page.getByRole("button", { name: /^Category/ });
     await field.focus();
     await field.press("Enter");
@@ -244,7 +250,7 @@ test("ITM-6.1, APP-3.1: a guest edits an item in the sheet, picks its category, 
     await expect(page.getByText("wasn't saved")).toHaveCount(0);
 
     // Reopened, the field holds what was picked.
-    await page.getByRole("button", { name: /Bananas/ }).press("Enter");
+    await page.getByRole("button", { name: /Balloons/ }).press("Enter");
     await expect(page.getByRole("button", { name: /^Category/ })).toContainText(
       subName,
     );
@@ -259,10 +265,10 @@ test("ITM-7.1, ORD-1.4, ORD-1.6, ORD-1.7, ORD-1.11: a guest checks items into th
   const name = page.getByRole("textbox", { name: "List name" });
   await name.fill("Weekend groceries");
   await name.press("Enter");
-  const add = page.getByRole("textbox", {
+  const add = page.getByRole("combobox", {
     name: "Add an item to Weekend groceries",
   });
-  for (const item of ["Bananas", "Milk", "Bread"]) {
+  for (const item of ["Balloons", "Streamers", "Confetti"]) {
     await add.fill(item);
     await add.press("Enter");
   }
@@ -272,8 +278,8 @@ test("ITM-7.1, ORD-1.4, ORD-1.6, ORD-1.7, ORD-1.11: a guest checks items into th
   await expect(page.getByText("3 left")).toBeVisible();
   await expect(page.getByText("0 of 3 items")).toBeVisible();
 
-  await page.getByRole("checkbox", { name: "Bananas" }).click();
-  await page.getByRole("checkbox", { name: "Milk" }).click();
+  await page.getByRole("checkbox", { name: "Balloons" }).click();
+  await page.getByRole("checkbox", { name: "Streamers" }).click();
   await expect(page.getByText("2 of 3 items")).toBeVisible();
   await expect(page.getByText("wasn't saved")).toHaveCount(0);
   await expect(page.getByText("1 left")).toBeVisible();
@@ -286,12 +292,12 @@ test("ITM-7.1, ORD-1.4, ORD-1.6, ORD-1.7, ORD-1.11: a guest checks items into th
   ).toBeCloseTo(700, 0);
 
   // A toast sits above the add bar while the haul shows chips.
-  await page.getByRole("button", { name: "Bread" }).click();
+  await page.getByRole("button", { name: "Confetti" }).click();
   await page
     .getByRole("dialog", { name: "Edit item" })
     .getByRole("button", { name: "Remove item" })
     .click();
-  const toast = page.getByText("Removed Bread");
+  const toast = page.getByText("Removed Confetti");
   await expect(toast).toBeVisible();
   const toastBottom = await toast.evaluate(
     (el) => el.parentElement?.getBoundingClientRect().bottom ?? 0,
@@ -301,10 +307,10 @@ test("ITM-7.1, ORD-1.4, ORD-1.6, ORD-1.7, ORD-1.11: a guest checks items into th
   );
   expect(toastBottom).toBeLessThanOrEqual(barTop);
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(page.getByRole("checkbox", { name: "Bread" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Confetti" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Put Milk back" }).click();
-  await expect(page.getByRole("checkbox", { name: "Milk" })).toBeVisible();
+  await page.getByRole("button", { name: "Put Streamers back" }).click();
+  await expect(page.getByRole("checkbox", { name: "Streamers" })).toBeVisible();
 
   // Drag the handle up to open the drawer.
   const header = page.getByRole("button", { name: /^The haul/ });
@@ -317,7 +323,7 @@ test("ITM-7.1, ORD-1.4, ORD-1.6, ORD-1.7, ORD-1.11: a guest checks items into th
   const drawer = page.getByRole("dialog", { name: "The haul" });
   await expect(drawer).toBeVisible();
   await expectAccessible(page);
-  await drawer.getByRole("button", { name: "Put Bananas back" }).click();
+  await drawer.getByRole("button", { name: "Put Balloons back" }).click();
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(page.getByText("3 left")).toBeVisible();
@@ -327,7 +333,7 @@ test("ITM-7.1, ORD-1.4, ORD-1.6, ORD-1.7, ORD-1.11: a guest checks items into th
 
   // On a desktop the haul and the drawer stay within the 720 px column.
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.getByRole("checkbox", { name: "Bread" }).click();
+  await page.getByRole("checkbox", { name: "Confetti" }).click();
   const wide = await tray.evaluate((el) => {
     const r = el.getBoundingClientRect();
     return { width: r.width, bottom: r.bottom };
@@ -430,7 +436,7 @@ test("ORD-1.3: the collapsed haul keeps its height at the first check", async ({
 }) => {
   await listWith(page, 2);
   await page
-    .getByRole("textbox", { name: "Add an item to Weekend groceries" })
+    .getByRole("combobox", { name: "Add an item to Weekend groceries" })
     .blur();
   const tray = page.getByRole("region", { name: "The haul" });
   const height = async () => (await tray.boundingBox())?.height ?? 0;
@@ -450,10 +456,10 @@ test("ORD-5.1, ORD-5.2, ORD-5.3, APR-2.2, APR-2.3: a guest turns sorting off and
   const name = page.getByRole("textbox", { name: "List name" });
   await name.fill("Weekend groceries");
   await name.press("Enter");
-  const add = page.getByRole("textbox", {
+  const add = page.getByRole("combobox", {
     name: "Add an item to Weekend groceries",
   });
-  await add.fill("Bananas");
+  await add.fill("Balloons");
   await add.press("Enter");
   await expect(
     page.getByRole("heading", { name: "No category" }),
@@ -473,9 +479,9 @@ test("ORD-5.1, ORD-5.2, ORD-5.3, APR-2.2, APR-2.3: a guest turns sorting off and
   await page.keyboard.press("Escape");
 
   // Checked items go to the haul with sorting off too.
-  await page.getByRole("checkbox", { name: "Bananas" }).click();
+  await page.getByRole("checkbox", { name: "Balloons" }).click();
   await expect(page.getByText("Everything's in the haul")).toBeVisible();
-  await page.getByRole("button", { name: "Put Bananas back" }).click();
+  await page.getByRole("button", { name: "Put Balloons back" }).click();
 
   await (await sortItem()).click();
   await expect(
@@ -484,7 +490,7 @@ test("ORD-5.1, ORD-5.2, ORD-5.3, APR-2.2, APR-2.3: a guest turns sorting off and
 
   // The checkboxes' side: Right by default, Left after the choice, kept on reload.
   const box = async () =>
-    (await page.getByRole("checkbox", { name: "Bananas" }).boundingBox())?.x ??
+    (await page.getByRole("checkbox", { name: "Balloons" }).boundingBox())?.x ??
     0;
   const right = await box();
   await page.getByRole("radio", { name: "Left" }).click();
@@ -514,18 +520,17 @@ for (const size of [
     const listName = page.getByRole("textbox", { name: "List name" });
     await listName.fill("Weekend groceries");
     await listName.press("Enter");
-    const add = page.getByRole("textbox", {
+    const add = page.getByRole("combobox", {
       name: "Add an item to Weekend groceries",
     });
-    for (const item of ["Bananas", "Milk", "Bread"]) {
-      await add.fill(item);
-      await add.press("Enter");
+    for (const item of ["Balloons", "Milk", "Bread"]) {
+      await addItem(add, item);
     }
     await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
     await expectAccessible(page);
 
-    // Edit Bananas: quantity, price and category (the first subcategory of Bakery).
-    await page.getByRole("button", { name: /Bananas/ }).click();
+    // Edit Balloons: quantity, price and category (the first subcategory of Bakery).
+    await page.getByRole("button", { name: /Balloons/ }).click();
     const sheet = page.getByRole("dialog", { name: "Edit item" });
     await sheet.getByRole("textbox", { name: "Quantity" }).fill("6");
     await sheet.getByLabel("Price per unit").fill("0,33");
@@ -539,15 +544,15 @@ for (const size of [
     await picker.getByRole("radio", { name: "Fresh fruit" }).click();
     await sheet.getByRole("button", { name: "Save" }).click();
     await expect(sheet).toBeHidden();
-    const bananas = page.getByRole("button", { name: /Bananas/ });
-    await expect(bananas).toContainText("6");
-    await expect(bananas).toContainText("€1.98");
+    const balloons = page.getByRole("button", { name: /Balloons/ });
+    await expect(balloons).toContainText("6");
+    await expect(balloons).toContainText("€1.98");
     await expect(
       page.getByRole("heading", { name: /Fresh fruit/ }),
     ).toBeVisible();
 
     // Check two; put one back from its chip and one from the drawer.
-    await page.getByRole("checkbox", { name: "Bananas" }).click();
+    await page.getByRole("checkbox", { name: "Balloons" }).click();
     await page.getByRole("checkbox", { name: "Milk" }).click();
     await expect(page.getByText("2 of 3 items")).toBeVisible();
     await page.getByRole("button", { name: "Put Milk back" }).click();
@@ -556,7 +561,7 @@ for (const size of [
     const drawer = page.getByRole("dialog", { name: "The haul" });
     await expect(drawer).toBeVisible();
     await expectAccessible(page);
-    await drawer.getByRole("button", { name: "Put Bananas back" }).click();
+    await drawer.getByRole("button", { name: "Put Balloons back" }).click();
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect(page.getByText("0 of 3 items")).toBeVisible();
@@ -592,7 +597,7 @@ for (const size of [
     await expect(
       page.getByRole("button", { name: "Put Bread back" }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: /Bananas/ })).toContainText(
+    await expect(page.getByRole("button", { name: /Balloons/ })).toContainText(
       "€1.98",
     );
     await expect(

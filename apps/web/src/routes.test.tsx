@@ -71,13 +71,15 @@ const settle = () =>
     await new Promise((resolve) => realSetTimeout(resolve, 150));
   });
 
-// Waits in real time, never moving the fake clock, until `done` holds.
-const until = (done: () => boolean) =>
-  act(async () => {
-    for (let waited = 0; !done() && waited < 5000; waited += 20) {
+// Waits in real time, never moving the fake clock, until `done` holds. One
+// act() per look: React draws what came in only when an act() ends.
+const until = async (done: () => boolean) => {
+  for (let waited = 0; !done() && waited < 5000; waited += 20) {
+    await act(async () => {
       await new Promise((resolve) => realSetTimeout(resolve, 20));
-    }
-  });
+    });
+  }
+};
 
 describe("route loaders", () => {
   describe("NFR-3.4: the first load's skeleton on the real path (fake timers)", () => {

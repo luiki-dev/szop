@@ -152,7 +152,7 @@ describe("NewListPage", () => {
 
     await user.type(field(), "Weekly shop{Enter}");
 
-    const add = await screen.findByRole("textbox", {
+    const add = await screen.findByRole("combobox", {
       name: "Add an item to Weekly shop",
     });
     await waitFor(() => {
@@ -555,7 +555,7 @@ describe("NewListPage", () => {
     });
     await waitFor(() => {
       expect(
-        screen.getByRole("textbox", { name: "Add an item to Weekly shop" }),
+        screen.getByRole("combobox", { name: "Add an item to Weekly shop" }),
       ).toHaveFocus();
     });
     // The address was replaced: Back skips the New list page.

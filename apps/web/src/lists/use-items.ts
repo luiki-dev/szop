@@ -1,7 +1,8 @@
 // Purpose: the React hooks that change the items of a list.
 // Logic: show the change at once, send it in order with the item's other
-// changes, and on a failure put the old value back and tell the user. The list
-// is loaded again only when the last change has finished.
+// changes, and on a failure put the old value back and tell the user. An add
+// refused by the quota takes the item's waiting changes with it. The list is
+// loaded again only when the last change has finished.
 // Exports:
 // - `useAddItem`, `useUpdateItem`, `useRemoveItem`, `useRestoreItem`: one
 //   change each, for the parts of the list page
@@ -16,6 +17,7 @@ import {
 } from "@tanstack/react-query";
 import {
   itemLimits,
+  type CreateItem,
   type ListItem,
   type ListWithItems,
   type UpdateItem,
@@ -121,6 +123,14 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
         error instanceof ApiRequestError &&
         error.code === "quota_exceeded" &&
         error.message !== "";
+      // The refused item was never made: its queued changes have nothing to
+      // change.
+      if (quota) {
+        const mutations = queryClient.getMutationCache();
+        for (const waiting of mutations.getAll())
+          if (waiting.options.scope?.id === itemId && waiting.state.isPaused)
+            mutations.remove(waiting);
+      }
       if (!(quota && onRefused?.(name, error.message)))
         showNotSaved(name, error);
     },
@@ -128,19 +138,6 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
       refetchIfLast(queryClient, listId);
     },
   });
-}
-
-function newItem(id: string, name: string): ListItem {
-  return {
-    id,
-    name,
-    quantity: null,
-    unitId: null,
-    price: null,
-    categoryId: null,
-    note: null,
-    checkedAt: null,
-  };
 }
 
 // A full list shows no row before the answer: the server would refuse it, and
@@ -153,13 +150,23 @@ export function useAddItem(
   itemId: string,
   onRefused?: (name: string, message: string) => boolean,
 ) {
-  return useItemMutation<string, ListItem>(
+  return useItemMutation<Omit<CreateItem, "id">, ListItem>(
     listId,
     itemId,
     {
-      send: (name) => createItem(listId, { id: itemId, name }),
-      apply: (items, name) => withItem(items, newItem(itemId, name)),
-      name: (name) => name,
+      send: (fields) => createItem(listId, { id: itemId, ...fields }),
+      apply: (items, fields) =>
+        withItem(items, {
+          id: itemId,
+          quantity: null,
+          unitId: null,
+          price: null,
+          categoryId: null,
+          note: null,
+          checkedAt: null,
+          ...fields,
+        }),
+      name: ({ name }) => name,
     },
     onRefused,
   );
