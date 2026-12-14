@@ -19,7 +19,7 @@
 //   - ITM-4.3: a batch answers in the request's order and a repeat keeps it
 //   - NFR-4.10: a batch with a foreign category, another list's ID or another
 //     user's list is one 404 and stores nothing
-//   - NFR-4.13: a batch of 500 longest items fits the body limit
+//   - NFR-4.13: a batch over 16 KiB is 413 and stores nothing
 //   - ITM-4.3: two increases at once add up; null starts at the amount; the
 //     largest holds; a check stays
 //   - ITM-4.3: an increase of another user's or list's item is 404
@@ -434,15 +434,15 @@ describe("the items routes", () => {
     expect(await count()).toBe(1);
   });
 
-  it("NFR-4.13: a batch of 500 items with the longest names fits the body limit", async () => {
+  it("NFR-4.13: a batch over 16 KiB answers 413 and stores nothing", async () => {
     const listId = await makeList(one);
-    const items = Array.from({ length: 500 }, () => ({
+    const items = Array.from({ length: 100 }, () => ({
       id: randomUUID(),
       name: "x".repeat(100),
-      note: "n".repeat(500),
     }));
-    expect((await batch(one, listId, items)).statusCode).toBe(201);
-    expect(await count()).toBe(500);
+    const response = await batch(one, listId, items);
+    expect(response.statusCode).toBe(413);
+    expect(await count()).toBe(0);
   });
 
   it("ITM-4.3: two increases at once add up; a null quantity starts at the amount; the largest holds; a check stays", async () => {

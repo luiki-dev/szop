@@ -1,8 +1,7 @@
 // Purpose: the routes that add, change and delete an item, under
 // /api/lists/:listId/items.
 // Logic: checks access to the list first, then writes; adding also checks the
-// quota in the same transaction. A batch is one transaction, all or nothing,
-// and takes a larger body than the rest of the API.
+// quota in the same transaction. A batch is one transaction, all or nothing.
 // Exports: `itemsRoutes`, the plugin registered by app.ts, and its options
 // `ItemsRoutesOptions`.
 
@@ -97,8 +96,6 @@ export function itemsRoutes(
   typed.post(
     "/lists/:listId/items/batch",
     {
-      // 500 items of 4-byte characters in every field are about 1.3 MB; the app's 16 KiB is too small.
-      bodyLimit: 2 * 1024 * 1024,
       // Stryker disable next-line ObjectLiteral: a path parameter is always a string, so `{}` behaves the same
       schema: {
         params: listParams,
