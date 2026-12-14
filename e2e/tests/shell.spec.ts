@@ -188,12 +188,18 @@ test("NFR-2.4: everything focused with the keyboard shows a focus ring", async (
     const ring = await page.evaluate(() => {
       const element = document.activeElement;
       if (!element || element === document.body) return null;
-      const style = getComputedStyle(element);
+      // The Checkbox draws its ring on its row (the label), not the input.
+      const drawn = (target: Element) => {
+        const style = getComputedStyle(target);
+        return (
+          (style.outlineStyle !== "none" && style.outlineWidth !== "0px") ||
+          style.boxShadow !== "none"
+        );
+      };
+      const label = element.closest("label");
       return {
         name: element.textContent.trim() || element.tagName,
-        visible:
-          (style.outlineStyle !== "none" && style.outlineWidth !== "0px") ||
-          style.boxShadow !== "none",
+        visible: drawn(element) || (label !== null && drawn(label)),
       };
     });
     if (ring) expect(ring.visible, ring.name).toBe(true);
