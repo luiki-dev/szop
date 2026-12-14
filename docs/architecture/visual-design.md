@@ -289,7 +289,7 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 | `FormError` | The red box of a form or a dialog: [Error messages and toasts](#error-messages-and-toasts). |
 | `LoadError` | The load-error card of lists, a list and the catalog. |
 | `CardPicture` | The 208 × 144 picture box: [Pictures](#pictures). |
-| `Sheet` | The one bottom sheet, for the item editor, the category picker, the haul drawer and the menu drawer: [Overlays and layers](#overlays-and-layers). Its scrolling part is 4 px wider than the content at each side, so a field's focus ring is not cut. |
+| `Sheet` | The one bottom sheet, for the item editor, the category picker, the haul drawer and the menu drawer: [Overlays and layers](#overlays-and-layers). The scrolling part of a bottom sheet (not of the side menu) is 4 px wider than the content at each side, so a field's focus ring is not cut. |
 | `FormWindow` | The window of a form: the sheet on a phone, the centered dialog from `lg`. Used by Edit item, Add product and Edit product; no field takes the focus on opening. `picking` says the category picker is open: in the desktop dialog the picker then takes the form's place. |
 | `AlertDialog` | The confirmation dialog, in the standard's look. |
 | Toasts | `shell/toasts.tsx`: [Error messages and toasts](#error-messages-and-toasts). |

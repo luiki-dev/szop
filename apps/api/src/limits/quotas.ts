@@ -27,7 +27,7 @@ export async function checkListQuota(
     `You've reached the limit of ${String(max)} lists. Delete some to make room.`,
 ): Promise<void> {
   await tx
-    .select({ id: workspaces.id })
+    .select()
     .from(workspaces)
     .where(eq(workspaces.id, workspaceId))
     .for("no key update");
@@ -51,11 +51,7 @@ export async function checkItemQuota(
     eq(lists.workspaceId, list.workspaceId),
     eq(lists.id, list.id),
   );
-  await tx
-    .select({ id: lists.id })
-    .from(lists)
-    .where(inList)
-    .for("no key update");
+  await tx.select().from(lists).where(inList).for("no key update");
   const [row] = await tx
     .select({ n: count() })
     .from(listItems)
@@ -76,7 +72,7 @@ export async function checkProductQuota(
   max: number,
 ): Promise<void> {
   await tx
-    .select({ id: workspaces.id })
+    .select()
     .from(workspaces)
     .where(eq(workspaces.id, workspaceId))
     .for("no key update");

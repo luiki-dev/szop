@@ -19,7 +19,11 @@ export function findDuplicate(
     if (best === undefined) best = item;
     else if ((item.checkedAt === null) !== (best.checkedAt === null)) {
       if (item.checkedAt === null) best = item;
-    } else if (item.id > best.id) best = item;
+    } else if (
+      // Stryker disable next-line EqualityOperator: no two items have the same ID
+      item.id > best.id
+    )
+      best = item;
   }
   return best;
 }

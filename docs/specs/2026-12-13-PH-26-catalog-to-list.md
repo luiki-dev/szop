@@ -381,7 +381,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 
 - **Files:** `packages/shared/src/step.ts`; `apps/api/src/{catalog/repository,items/repository,limits/quotas}.ts`; `apps/web/src/lists/items/{suggest,find-duplicate,add-bar}.ts*`; `apps/web/src/lists/browser/use-ticks.ts`. They fall under [ITM](../requirements/ITM-list-items.md), [PRD](../requirements/PRD-catalog.md), [LIM](../requirements/LIM-limits.md) and [ADR 0071](../decisions/0071-list-items-phase-details.md).
 - **Steps:**
-  - [ ] Every survivor is triaged as [`CLAUDE.md`](CLAUDE.md#the-build) says, the result in 4.3.
+  - [x] Every survivor is triaged as [`CLAUDE.md`](CLAUDE.md#the-build) says, the result in 4.3.
 - **Method and model:** native, Opus 5.5: judging survivors needs the decisions.
 
 ## 4. Log
@@ -398,7 +398,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 8. Task 2: expected: the backfill names the units `kg`, `g` and `ml`, without saying whether another case matches. Did: exact names only. Why: until now only the seed writes units, and it writes exactly these names, so nothing else can be a seed unit.
 9. Task 2: expected: a step in the seed is a number in units, and 0 is refused. Did: it must also be a whole number of thousandths within `itemLimits.quantity`. Why: the column's check has the same range, and a bad seed must fail at startup, not when a workspace is created.
 10. Task 3: expected: a foreign category or unit answers 404. Did: the insert and the update catch the foreign-key violation (23503) and give null, as `insertItem` and `updateItem` do, so a category deleted at the same instant is a 404 too. An unexpected 23503 (the workspace reference) is treated the same way, as items treat it. The transaction is aborted then, so a first-time workspace made in it is rolled back.
-11. Task 3: expected: a repeated ID answers the stored product. Did: the lookup by ID comes first, before the category check and the insert, so a repeated ID whose name is now taken by another product, or whose category was deleted since, still answers 200. Two creates with the same ID at once are settled by `ON CONFLICT (workspace_id, id) DO NOTHING`, which waits for the first one to commit; a taken name raises 23505 on the name index, which only then becomes `name_taken`.
+11. Task 3: expected: a repeated ID answers the stored product. Did: the lookup by ID comes first, before the category check and the insert, so a repeated ID whose name is now taken by another product, or whose category was deleted since, still answers 200. Two creates with the same ID at once are settled by `ON CONFLICT (workspace_id, id) DO NOTHING`, which waits for the first one to commit; a taken name raises 23505 on the name index, which only then becomes `name_taken`. Task 22 took the first lookup out: the insert skips a stored ID before it looks at the name or the category, so the same cases still answer 200 with one query less.
 12. Task 4: expected: the brief names no variables for `useSaveProduct`. Did: it takes `{ create }` or `{ id, changes }`; `useRemoveProduct` takes the whole product (it needs the name for the toast and the product to put back). Why: one hook for both writes, and a removal that fails has everything to restore.
 13. Task 4: expected: a failed save is handled like an item's. Did: `useSaveProduct` shows no toast at all, for any refusal; `useRestoreProduct` does show one. Why: the form that saves stays open and says the reason (`name_taken`, `quota_exceeded`, a connection failure); an undo has no form.
 14. Task 4: `useCatalog` is stale after 60 seconds, and logging out removes every `catalog` query (also `["catalog", "search"]`, which the old test kept). Why: part 2.4 item 1; the cache of an account's own products must not reach the next guest.
@@ -582,6 +582,7 @@ From the build:
 47. ✅ 🟠 Task 19: **Problem:** a ticked box showed no check mark, the match was not marked in a search, and the catalog link was last in the DOM and drawn first. **To do:** done, 4.1 points 84, 90 and 92.
 48. ✅ 🟠 Task 19: **Problem:** after a failed or lost batch nothing asked the server, so a stored batch was stored again by the next press and a deleted list said "Try again" forever; the ticks could also be changed while the save ran and the change was lost. **To do:** done, 4.1 points 93 and 94.
 49. ✅ ⚪ Task 21: **Problem:** in every bottom sheet on a phone the focus ring of a field was cut at the sheet's left and right edge, while [`visual-design.md`](../architecture/visual-design.md#forms-and-focus) wants a visible ring on everything focusable. The sheet's scrolling part clipped it; it was so before this branch (Edit item), and Add product made it easier to see. **To do:** done: the scrolling part of the bottom sheet is 4 px wider at each side, and the content stays where it was.
+50. ✅ ⚪ Task 22, the mutation run over the eight files of task 22: **Problem:** 102 mutants survived or were not covered, so the tests would not have noticed those changes of behavior ([ADR 0084](../decisions/0084-mutation-testing.md)); `add-bar.tsx` scored 89 %, `items/repository.ts` 85 %, `suggest.ts` 87 %. **To do (done):** every one is triaged. Most are killed by new or extended tests; redundant code is taken out (the first lookup of `insertProduct`, the repeated stops of the question's timer, a needless Escape guard); 14 that cannot change the behavior are accepted, each with its reason in a comment. None showed a bug, and none needs the owner. The score is now 100 % without the accepted ones: the last full run had 8 survivors, and they are settled and run again.
 
 ### 4.4 Questions waiting for the owner
 
@@ -590,7 +591,7 @@ From the build:
 
 ### 4.5 The state
 
-Part 1 is approved and `main` is merged in (the file summaries of #524). Tasks 1 to 20 are done and reviewed; task 21 is built, its review is next, and its baselines wait for the owner (4.4 point 2). The 256 KiB limit of the batch address (4.4 point 1) is built and reviewed too. Next: task 22. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
+Part 1 is approved and `main` is merged in (the file summaries of #524). Tasks 1 to 21 are done and reviewed, and task 22 is built with its review next; task 21's baselines wait for the owner (4.4 point 2). The 256 KiB limit of the batch address (4.4 point 1) is built and reviewed too. Next: `/finish-phase`. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
 
 ### 4.6 Summary
 

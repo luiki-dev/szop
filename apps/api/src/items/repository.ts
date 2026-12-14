@@ -118,6 +118,8 @@ export async function insertItems(
   listId: string,
   batch: CreateItem[],
 ): Promise<{ items: ListItem[]; created: number }> {
+  // Stryker disable next-line ObjectLiteral: any conflict here is on the composite key, so `{}` does the same
+  const onKeyConflict = { target: [listItems.workspaceId, listItems.id] };
   let inserted;
   try {
     inserted = await tx
@@ -126,7 +128,7 @@ export async function insertItems(
         // Sorted by ID: a multi-row insert takes its key locks in row order,
         // so two batches with the same IDs in opposite orders could deadlock.
         batch
-          .toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+          .toSorted((a, b) => a.id.localeCompare(b.id))
           .map(({ checkedAt, ...body }) => ({
             ...body,
             workspaceId: context.workspaceId,
@@ -134,8 +136,7 @@ export async function insertItems(
             checkedAt: checkedAt ? new Date(checkedAt) : null,
           })),
       )
-      // Stryker disable next-line ObjectLiteral: any conflict here is on the composite key, so `{}` does the same
-      .onConflictDoNothing({ target: [listItems.workspaceId, listItems.id] })
+      .onConflictDoNothing(onKeyConflict)
       .returning({ id: listItems.id });
   } catch (error) {
     if (isForeignKeyViolation(error)) throw new ItemNotFound();
@@ -156,6 +157,7 @@ export async function insertItems(
   if (rows.length !== batch.length) throw new ItemNotFound();
   const byId = new Map(rows.map((row) => [row.id, toItem(row)]));
   return {
+    // Stryker disable next-line ArrayDeclaration: unreachable, the lengths above are equal, so every ID has its row
     items: batch.flatMap((item) => byId.get(item.id) ?? []),
     created: inserted.length,
   };

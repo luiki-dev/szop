@@ -12,6 +12,10 @@
 //     first's product
 //   - PRD-1.2: the same name in different case and different IDs gives one
 //     row, and the second is a taken name
+// - storedNameOf:
+//   - PRD-1.2: the name as stored, and null when no product has it
+// - isNameTaken:
+//   - PRD-1.2: only 23505 on the name index, also as a cause
 
 import type { CreateProduct } from "@szop/shared";
 import { randomUUID } from "node:crypto";
@@ -25,6 +29,7 @@ import {
   insertProduct,
   isNameTaken,
   readCatalog,
+  storedNameOf,
 } from "./repository.ts";
 
 const userId = "00000000-0000-4000-8000-000000000001";
@@ -162,5 +167,37 @@ describe("insertProduct, two transactions at once", () => {
 
     expect(isNameTaken(result)).toBe(true);
     expect(await rows()).toBe(1);
+  });
+});
+
+describe("storedNameOf", () => {
+  it("PRD-1.2: the name as stored, and null when no product has it", async () => {
+    const context = await newWorkspace();
+    await insertProduct(database.db, context, {
+      id: randomUUID(),
+      name: "Milk",
+      categoryId: null,
+      unitId: null,
+      price: null,
+    });
+
+    expect(await storedNameOf(database.db, context, "MILK")).toBe("Milk");
+    expect(await storedNameOf(database.db, context, "Bread")).toBeNull();
+  });
+});
+
+describe("isNameTaken", () => {
+  it("PRD-1.2: only 23505 on the name index, also as a cause", () => {
+    const error = (code: string, constraint: string) =>
+      Object.assign(new Error("x"), { code, constraint });
+    const name = "products_workspace_id_name_key";
+
+    expect(isNameTaken(error("23505", name))).toBe(true);
+    expect(isNameTaken(new Error("y", { cause: error("23505", name) }))).toBe(
+      true,
+    );
+    expect(isNameTaken(error("23505", "products_pkey"))).toBe(false);
+    expect(isNameTaken(error("23503", name))).toBe(false);
+    expect(isNameTaken(undefined)).toBe(false);
   });
 });

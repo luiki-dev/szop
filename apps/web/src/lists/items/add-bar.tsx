@@ -93,6 +93,9 @@ type PickedItem = Pick<ListItem, "id" | "name" | "unitId">;
 type AddBarStep =
   { kind: "name" } | { kind: "quantity"; item: PickedItem; shown: boolean };
 
+// Stryker disable next-line ObjectLiteral,StringLiteral: only "quantity" is ever compared, so any other value is this step
+const nameStep: AddBarStep = { kind: "name" };
+
 // The Enter that ends a composition (an accent, a word in another script) is
 // not an answer.
 function endsComposition(event: KeyboardEvent): boolean {
@@ -200,6 +203,7 @@ function QuantityStep({
         event.preventDefault();
         const quantity = itemFormSchema.shape.quantity.safeParse(text);
         if (!quantity.success) {
+          // Stryker disable next-line OptionalChaining: a failed parse always has an issue
           setError(quantity.error.issues[0]?.message);
           return;
         }
@@ -406,9 +410,8 @@ function OfferForm({
         };
         if (Object.keys(changes).length > 0) update.mutate(changes);
       }}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
+      // It is mounted open, so the only change is its closing.
+      onOpenChange={onClose}
     />
   );
 }
@@ -434,9 +437,13 @@ export function AddBar({
 }) {
   const [nextId, setNextId] = useState(uuidv7);
   const [text, setText] = useState("");
-  const [step, setStep] = useState<AddBarStep>({ kind: "name" });
+  const [step, setStep] = useState<AddBarStep>(nameStep);
   const [question, setQuestion] = useState<Question>();
   const field = useRef<HTMLInputElement>(null);
+  const focusField = () => {
+    // Stryker disable next-line OptionalChaining: the field is there whenever this is called
+    field.current?.focus();
+  };
   const aboveField = useRef<HTMLDivElement>(null);
   const catalogLink = useRef<HTMLAnchorElement>(null);
   // The name's field, the question or the quantity's field has the focus.
@@ -463,7 +470,7 @@ export function AddBar({
   const panelId = useId();
   const askQuantity = useAskQuantity();
   const mounted = useRef(true);
-  // Set from the last press on "Increase" until the question closes.
+  // Set for a moment after the last press on "Increase"; a new question ends it.
   const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stopSettling = () => {
     clearTimeout(settleTimer.current);
@@ -491,7 +498,7 @@ export function AddBar({
       setOffer((current) => (current?.itemId === nextId ? undefined : current));
       setStep((current) =>
         current.kind === "quantity" && current.item.id === nextId
-          ? { kind: "name" }
+          ? nameStep
           : current,
       );
     },
@@ -499,14 +506,14 @@ export function AddBar({
   // Leaving the quantity ends its step.
   const reportFocus = useUnfoldAfterTap((has) => {
     setFocused(has);
-    if (!has) setStep({ kind: "name" });
+    if (!has) setStep(nameStep);
     onFocusChange(has);
   });
 
   if (step.kind === "quantity") {
     const onList = items?.some((item) => item.id === step.item.id) ?? false;
     if (onList && !step.shown) setStep({ ...step, shown: true });
-    if (!onList && step.shown) setStep({ kind: "name" });
+    if (!onList && step.shown) setStep(nameStep);
   }
 
   // The question is about an item with the name being added, so it goes when
@@ -535,11 +542,12 @@ export function AddBar({
   useLayoutEffect(() => {
     if (!focusAbove.current || document.activeElement !== document.body) return;
     focusAbove.current = false;
-    field.current?.focus();
+    focusField();
   });
 
   // The best one lowest, nearest the field.
   const products = useMemo(
+    // Stryker disable next-line ArrayDeclaration: without a catalog the panel does not look at the products
     () => (catalog ? suggest(catalog, text).toReversed() : []),
     [catalog, text],
   );
@@ -567,7 +575,6 @@ export function AddBar({
   }, [rows]);
 
   const changeText = (value: string) => {
-    stopSettling();
     setText(value);
     setClosed(false);
     setRefusal(undefined);
@@ -597,7 +604,7 @@ export function AddBar({
       { name, categoryId, unitId, price },
       askQuantity
         ? { kind: "quantity", item: { id: nextId, name, unitId }, shown: false }
-        : { kind: "name" },
+        : nameStep,
     );
   };
   const addNew = (name: string, product: CatalogProduct | undefined) => {
@@ -605,7 +612,7 @@ export function AddBar({
     else
       addItem(
         { name },
-        { kind: "name" },
+        nameStep,
         catalog && { itemId: nextId, name, shown: false },
       );
   };
@@ -671,7 +678,7 @@ export function AddBar({
                 // On a phone the panel's button keeps the focus under the form's sheet,
                 // and its Esc comes here; the form's own Esc closes only the form.
                 if (formOpen.current) return;
-                field.current?.focus();
+                focusField();
                 setOffer(undefined);
               }}
             />
@@ -680,6 +687,7 @@ export function AddBar({
               key={panel.item.id}
               listId={listId}
               item={panel.item}
+              // Stryker disable next-line ArrayDeclaration: a unit without an ID is nobody's
               units={catalog?.units ?? []}
               textId={panelId}
               // The focus goes to the field first, within the tap.
@@ -687,16 +695,15 @@ export function AddBar({
                 // A second press on "Increase" may land here when the button
                 // gives its place to this one.
                 if (settleTimer.current) return;
-                field.current?.focus();
+                focusField();
+                // Stryker disable next-line ConditionalExpression: this panel shows only with a question
                 if (question) addNew(question.name, question.product);
               }}
               onIncreased={() => {
-                field.current?.focus();
+                focusField();
                 stopSettling();
                 flushSync(() => {
                   setText("");
-                  setClosed(false);
-                  setRefusal(undefined);
                   setOffer(undefined);
                 });
                 settleTimer.current = setTimeout(() => {
@@ -705,8 +712,7 @@ export function AddBar({
                 }, SETTLE_MS);
               }}
               onClose={() => {
-                field.current?.focus();
-                stopSettling();
+                focusField();
                 setQuestion(undefined);
               }}
             />
@@ -730,7 +736,7 @@ export function AddBar({
           onClose={() => {
             formOpen.current = false;
             setSaving(undefined);
-            field.current?.focus();
+            focusField();
           }}
         />
       )}
@@ -740,12 +746,13 @@ export function AddBar({
           listId={listId}
           item={step.item}
           unitName={
+            // Stryker disable next-line OptionalChaining: this step follows a pick from the catalog, which stays
             catalog?.units.find((unit) => unit.id === step.item.unitId)?.name
           }
           onFocusChange={reportFocus}
           onDone={() => {
             flushSync(() => {
-              setStep({ kind: "name" });
+              setStep(nameStep);
             });
           }}
         />
@@ -761,6 +768,7 @@ export function AddBar({
             inline
             open
             mode="none"
+            // Stryker disable next-line ArrayDeclaration: for one commit, before the browser draws; other rows drop the highlight too
             items={rows === settledRows ? suggested : []}
             itemToStringValue={(product: CatalogProduct) => product.name}
             // Enter picks only what the arrows chose, never what the mouse is on.
@@ -835,16 +843,12 @@ export function AddBar({
                     event.preventDefault();
                     event.preventBaseUIHandler();
                   }
-                  // Base UI would empty the field.
                   if (event.key === "Escape") {
-                    event.preventBaseUIHandler();
                     // On a phone the field keeps the focus under the form's
                     // sheet, and the sheet's own Esc closes only the form.
                     if (formOpen.current) return;
-                    if (question) {
-                      stopSettling();
-                      setQuestion(undefined);
-                    } else if (panel.kind === "offer") setOffer(undefined);
+                    if (question) setQuestion(undefined);
+                    else if (panel.kind === "offer") setOffer(undefined);
                     else setClosed(true);
                   }
                 }}

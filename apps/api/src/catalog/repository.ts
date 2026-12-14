@@ -124,8 +124,6 @@ export async function insertProduct(
   context: WorkspaceContext,
   input: CreateProduct,
 ): Promise<{ product: CatalogProduct; created: boolean } | null> {
-  const stored = await findProduct(db, context, input.id);
-  if (stored) return { product: stored, created: false };
   // Stryker disable next-line ObjectLiteral: any conflict that is skipped here is on the key, so `{}` does the same
   const onKeyConflict = { target: [products.workspaceId, products.id] };
   let inserted;
@@ -148,7 +146,7 @@ export async function insertProduct(
   }
   const [row] = inserted;
   if (row) return { product: row, created: true };
-  // The same ID was inserted at the same time and has committed by now.
+  // The ID was stored before, or at the same time and has committed by now.
   const product = await findProduct(db, context, input.id);
   // Stryker disable next-line CallExpression,ConditionalExpression,StringLiteral: unreachable, the row exists after a conflict
   if (product === null) throw new Error("Product vanished after a conflict");

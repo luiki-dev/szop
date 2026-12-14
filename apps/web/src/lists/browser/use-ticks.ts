@@ -44,9 +44,11 @@ export function useTicks(catalog: CatalogResponse, items: ListItem[]) {
   if (ticked.length !== ids.length) setIds(ticked.map((p) => p.id));
   const set = new Set(ticked.map((p) => p.id));
 
+  // The ticks as one value, for what is said about this set of them.
+  const key = ticked.map((p) => p.id).join(",");
+
   return {
-    // The ticks as one value, for what is said about this set of them.
-    key: ticked.map((p) => p.id).join(","),
+    key,
     ticked,
     takenBy,
     isTicked: (product: CatalogProduct) => set.has(product.id),
@@ -58,18 +60,19 @@ export function useTicks(catalog: CatalogResponse, items: ListItem[]) {
       );
     },
     clear: () => {
+      // Stryker disable next-line ArrayDeclaration: an ID the catalog does not hold falls away at once
       setIds([]);
     },
     // The request body's items. Not pure: the first call for a set of ticks
     // makes its start time.
     items: (): CreateItem[] => {
-      const key = ticked.map((p) => p.id).join(",");
       if (batch.current?.key !== key) {
         const start = Date.now();
         batch.current = { key, ids: ticked.map((_, i) => uuidv7(start + i)) };
       }
       const { ids: made } = batch.current;
       return ticked.map((product, i) => ({
+        // Stryker disable next-line StringLiteral: unreachable, the batch has an ID for each tick
         id: made[i] ?? "",
         name: product.name,
         categoryId: product.categoryId,

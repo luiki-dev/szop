@@ -10,13 +10,22 @@ import { findMatch } from "../../catalog/search.ts";
 
 const limit = 5;
 
-// The best first. A name that starts with the text counts only among the
-// products never listed; the others go by how often they were listed.
+interface Found {
+  product: CatalogProduct;
+  at: number;
+  count: number;
+}
+
+// A name that starts with the text counts only among the products never listed;
+// the others go by how often they were listed.
+const startsFirst = (entry: Found) => entry.count === 0 && entry.at === 0;
+
+// The best first.
 export function suggest(
   catalog: CatalogResponse,
   text: string,
 ): CatalogProduct[] {
-  const found: { product: CatalogProduct; at: number; count: number }[] = [];
+  const found: Found[] = [];
   for (const product of catalog.products) {
     const match = findMatch(product.name, text);
     if (match === null) continue;
@@ -29,12 +38,10 @@ export function suggest(
 
   found.sort((a, b) => {
     if (a.count !== b.count) return b.count - a.count;
-    const startsA = a.count === 0 && a.at === 0;
-    const startsB = b.count === 0 && b.at === 0;
-    if (startsA !== startsB) return startsA ? -1 : 1;
+    if (startsFirst(a) !== startsFirst(b)) return startsFirst(a) ? -1 : 1;
     return (
       compareNames(a.product.name, b.product.name) ||
-      (a.product.id < b.product.id ? -1 : a.product.id > b.product.id ? 1 : 0)
+      a.product.id.localeCompare(b.product.id)
     );
   });
   return found.slice(0, limit).map((entry) => entry.product);

@@ -23,6 +23,7 @@
 //   - PRD-1.1: answers 200 [OK] with the stored product for the same ID, and
 //     keeps one row
 //   - PRD-1.1: answers 200 for the same ID whose name is taken by another
+//   - PRD-1.1: answers 200 for the same ID whose category is gone
 //   - PRD-1.1: two creates with the same ID at once give one 201, one 200
 //   - PRD-1.5: two creates with one name and different IDs at once give one
 //     201 and one 409 `name_taken`, and one row
@@ -432,6 +433,16 @@ describe("the products API", () => {
       const refused = responses.find((r) => r.statusCode === 409);
       expect(errorOf(refused ?? responses[0]).code).toBe("name_taken");
       expect((await rows(a, one.id)) + (await rows(a, two.id))).toBe(1);
+    });
+
+    it("PRD-1.1: answers 200 for the same ID whose category is gone", async () => {
+      const body = fresh("Milk");
+      await create(a, body);
+
+      const again = await create(a, { ...body, categoryId: randomUUID() });
+
+      expect(again.statusCode).toBe(200);
+      expect(again.json()).toEqual(body);
     });
 
     it("PRD-1.1: two creates with the same ID at once give one 201, one 200", async () => {

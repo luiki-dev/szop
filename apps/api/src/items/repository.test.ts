@@ -7,6 +7,9 @@
 // - the items repository:
 //   - NFR-4.10: an error that is not a refused reference is thrown, not turned
 //     into null
+//   - NFR-4.10: so is one of a batch, not turned into a missing item
+//   - LIM-1.8: a batch is inserted in the order of its IDs, so that two at once
+//     cannot deadlock
 //   - ITM-7.4: an update without `checked` leaves the check as it is
 
 import { sql } from "drizzle-orm";
@@ -17,7 +20,9 @@ import { useTestDatabase } from "../test/database.ts";
 import { insertList } from "../lists/repository.ts";
 import {
   insertItem,
+  insertItems,
   isForeignKeyViolation,
+  ItemNotFound,
   listItemsOf,
   updateItem,
 } from "./repository.ts";
@@ -66,6 +71,37 @@ describe("the items repository", () => {
     await expect(
       updateItem(database.db, context, listId, itemId, { quantity: tooBig }),
     ).rejects.toThrow();
+  });
+
+  it("NFR-4.10: an error of a batch that is not a refused reference is not turned into a missing item", async () => {
+    const { context, listId } = await setup();
+
+    const error: unknown = await insertItems(database.db, context, listId, [
+      { id: itemId, name: "A", quantity: tooBig },
+    ]).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(ItemNotFound);
+  });
+
+  it("LIM-1.8: a batch is inserted in the order of its IDs, so that two at once cannot deadlock", async () => {
+    const { context, listId } = await setup();
+    const ids = ["b", "c", "a"].map(
+      (end) => `00000000-0000-4000-8000-00000000000${end}`,
+    );
+
+    await insertItems(
+      database.db,
+      context,
+      listId,
+      ids.map((id) => ({ id, name: id })),
+    );
+
+    // The rows' place in the table is the order they were inserted in.
+    const { rows } = await database.db.execute(
+      sql`SELECT id FROM list_items ORDER BY ctid`,
+    );
+    expect(rows.map((row) => row.id)).toEqual(ids.toSorted());
   });
 
   it("ITM-7.4: an update without `checked` leaves the check as it is", async () => {

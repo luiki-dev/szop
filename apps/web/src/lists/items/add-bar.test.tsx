@@ -12,7 +12,9 @@
 //   - ITM-2.3: whitespace adds nothing and shows no message
 //   - LIM-2.2: the add bar takes no character past 100
 //   - #434: the field is named item and carries the password managers' opt-outs
-//   - tells the haul when the field gains and loses the focus
+//   - a submit never loads the page again
+//   - tells the haul when the field gains and loses the focus, and when the
+//     catalog link does
 //   - ORD-1.8: a blur caused by a tap tells the haul only after the click
 // - AddBar, the tap that blurs the field:
 //   - ORD-1.8: a blur 500 ms after a pointer down is still a tap, 501 ms is not
@@ -44,6 +46,7 @@
 //     that does not keeps it
 //   - ITM-2.3: after Esc or a blur with a highlight, Enter adds the typed text
 //   - ITM-2.1: a catalog that arrives after the text opens the box
+//   - APP-6.1: one match is announced as "1 suggestion"
 // - AddBar, a pick:
 //   - ITM-2.2 and ITM-2.3: each way to pick (a tap, the arrow up with Enter, a
 //     product's full name) adds the product with its category, unit and price,
@@ -51,7 +54,7 @@
 //   - ITM-2.3: Enter without a highlight adds the text alone, with no quantity
 //     step
 //   - ITM-2.3: Enter that ends a composition, told by either sign, adds
-//     nothing, highlighted or not
+//     nothing, highlighted or not; another key in a composition is left alone
 // - AddBar, the quantity step:
 //   - ITM-2.5: the field is empty, named after the item, with its unit and a
 //     numeric keyboard
@@ -63,6 +66,10 @@
 //   - ITM-2.5: leaving the step with a number, an empty field or what is not a
 //     number: only the number is saved, and the focus is not taken back
 //   - ORD-1.8: a tap elsewhere keeps the step in its place until the click
+//   - ITM-2.5: coming back during the tap keeps the step, and the same number
+//     or what is not one is not sent again
+//   - ITM-2.5: without a unit the field has no description, and a press on
+//     Done leaves the focus in it
 //   - APP-6.1: Tab reaches Done without ending the step, and Done saves once
 //   - ITM-2.8: with Ask for quantity off, a pick leaves the focus in the add
 //     field
@@ -88,37 +95,45 @@
 //   - ITM-4.1: Enter that ends a composition does not ask
 //   - ITM-4.2: what the main button says, by the item's quantity and unit, and
 //     no such button at the largest quantity
-//   - ITM-4.2: the question follows the item while it is open
+//   - ITM-4.2: the question follows the item while it is open, and the focus
+//     stays on its button
 //   - ITM-4.2: an item that goes closes the question, keeps the text, and gives
-//     the focus back from a button
+//     the focus back from a button, once; the item coming back does not ask
+//     again, and neither does a list that is gone
 //   - ITM-4.2: Increase sends the step, shows the new quantity, empties the
 //     field, and leaves an item of the haul in the haul; the question closes
 //     a moment later
 //   - ITM-4.3: a second press within the moment counts too; typing closes the
 //     question at once; an earlier moment does not close a new question; Add
 //     separately within the moment adds nothing, also near the largest
-//     quantity
+//     quantity; the moment starts again at each press
 //   - ITM-4.2: an increase that fails restores the quantity, with the toast
 //   - ITM-4.2: Add separately adds typed text, and a pick with its quantity
-//     step when that is on, without asking again
+//     step when that is on, without asking again, and brings the focus to the
+//     field when the button did not take it
 //   - APP-6.1: a screen reader hears the question, the field points at it, and
 //     the buttons follow the order on the screen
 //   - ORD-1.8: opening, tabbing through and closing never says the focus is gone
 //   - a press on the question leaves the focus in the field, and leaving both
 //     is told
+//   - ORD-1.8: leaving the question from one of its buttons is told, and the
+//     focus is not taken back
 //   - the question takes the place of a refusal, when the refused name is added
 //     again
 //   - ITM-4.1: an item renamed to another name closes the question and keeps
 //     the text; in other letters it keeps the question
-//   - ITM-4.2: while the item's unit is not known yet only Add separately
-//     shows, and Increase comes with the catalog
+//   - ITM-4.2: while the item's unit is not known yet, without a catalog or
+//     with one that lacks it, only Add separately shows, and Increase comes
+//     with the catalog
 //   - LIM-3.1: a refusal that arrives while the question is open shows alone,
 //     and Enter brings the question back
 // - AddBar, Save to catalog (ITM-3):
 //   - ITM-3.1: a name the catalog lacks is offered, named as added, with the
-//     focus kept; Add separately offers it too
+//     focus kept, as a sentence and its action; Add separately offers it too
 //   - ITM-3.1: a product, Increase and an unknown catalog offer nothing
-//   - ITM-3.1: ✕, Esc and the next letter close the offer
+//   - ITM-3.1: ✕, Esc and the next letter close the offer; ✕ brings the focus
+//     to the field when the button did not take it
+//   - ITM-3.1: an increase takes away an offer that waits under a refusal
 //   - ITM-3.1: the next add replaces it; a refused or failed add, an item
 //     removed or renamed, and a name that became a product take it away
 //   - ITM-3.2: the form opens with the name and sends nothing until Save;
@@ -129,7 +144,12 @@
 //     name; an item that went is left alone, one in the haul is not; what the
 //     item was given meanwhile stays where the form's field is empty
 //   - APP-6.1: the form opens from the keyboard, and Esc returns the focus to
-//     the field
+//     the field; Esc then closes the offer
+//   - APP-6.1: the field shows the focus ring after the form only when the
+//     keyboard opened it
+//   - ITM-3.1: an offer made while the form of another is open stays after its
+//     Save
+//   - ITM-3.1: an offer goes with a list that is gone, and Save changes no item
 //   - ORD-1.8: a press on the offer keeps the focus in the field, and leaving
 //     the bar is told
 //   - APP-6.1: Esc in the field while the form is open closes the form and
@@ -336,6 +356,30 @@ describe("AddBar", () => {
     expect(field()).toHaveAttribute("data-bwignore");
     expect(field()).toHaveAttribute("data-form-type", "other");
     expect(field()).toHaveAttribute("autocomplete", "off");
+  });
+
+  it("a submit never loads the page again", async () => {
+    const { field } = setup();
+    expect(fireEvent.submit(field())).toBe(false);
+    cleanup();
+
+    const step = smartSetup();
+    await userEvent.type(step.field(), "milk{Enter}");
+    expect(fireEvent.submit(quantity())).toBe(false);
+  });
+
+  it("tells the haul when the catalog link gains and loses the focus", () => {
+    const { onFocusChange } = setup();
+    const link = screen.getByRole("link", { name: "Add from the catalog" });
+
+    act(() => {
+      link.focus();
+    });
+    expect(onFocusChange.mock.calls).toEqual([[true]]);
+    act(() => {
+      link.blur();
+    });
+    expect(onFocusChange.mock.calls).toEqual([[true], [false]]);
   });
 
   it("tells the haul when the field gains and loses the focus", async () => {
@@ -916,6 +960,13 @@ describe("AddBar, the suggestions", () => {
     },
   );
 
+  it("APP-6.1: one match is announced as 1 suggestion", async () => {
+    const { field } = smartSetup();
+    await userEvent.type(field(), "croissant");
+    expect(options()).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent(/^1 suggestion$/);
+  });
+
   it("ITM-2.1: a catalog that arrives after the text opens the box", async () => {
     const { field, loadCatalog } = smartSetup(null);
     await userEvent.type(field(), "m");
@@ -1023,6 +1074,7 @@ describe("AddBar, a pick", () => {
 
       expect(rows()).toEqual([]);
       expect(field()).toHaveValue("m");
+      expect(fireEvent.keyDown(field(), { key: "a", ...composing })).toBe(true);
     },
   );
 });
@@ -1032,8 +1084,8 @@ describe("AddBar, the quantity step", () => {
     storeAskQuantity(true);
   });
 
-  async function picked() {
-    const view = smartSetup();
+  async function picked(...items: ListItem[]) {
+    const view = smartSetup(priced, ...items);
     await userEvent.type(view.field(), "milk{Enter}");
     await waitFor(() => {
       expect(view.posts).toHaveLength(1);
@@ -1141,6 +1193,44 @@ describe("AddBar, the quantity step", () => {
     await waitFor(noQuantity);
   });
 
+  it("ITM-2.5: coming back during the tap keeps the step, and the same number or what is not one is not sent again", async () => {
+    const { patches } = await picked();
+    const press = () =>
+      userEvent.pointer({ keys: "[MouseLeft>]", target: document.body });
+    const back = () => {
+      act(() => {
+        quantity().focus();
+      });
+    };
+    await userEvent.keyboard("2");
+    await press();
+    back();
+    fireEvent.click(document.body);
+    await settle();
+    expect(quantity()).toHaveFocus();
+
+    await press();
+    back();
+    await userEvent.keyboard("x");
+    await press();
+
+    await settle();
+    expect(patches.map((patch) => patch.body)).toEqual([{ quantity: 2000 }]);
+  });
+
+  it("ITM-2.5: without a unit the field has no description, and a press on Done leaves the focus in it", async () => {
+    const { field } = smartSetup();
+    await userEvent.type(field(), "bread{Enter}");
+    expect(quantity()).not.toHaveAttribute("aria-describedby");
+
+    await userEvent.pointer({
+      keys: "[MouseLeft>]",
+      target: screen.getByRole("button", { name: "Done" }),
+    });
+
+    expect(quantity()).toHaveFocus();
+  });
+
   it("APP-6.1: Tab reaches Done without ending the step, and Done saves once", async () => {
     const { field, patches } = await picked();
 
@@ -1223,10 +1313,10 @@ describe("AddBar, the quantity step", () => {
   });
 
   it.each([
-    ["the item is removed", () => listWith()],
+    ["the item is removed", () => listWith(bananas)],
     ["the list is gone", () => undefined],
   ])("the step ends when %s", async (_what, data) => {
-    const { client, patches } = await picked();
+    const { client, patches } = await picked(bananas);
     await userEvent.keyboard("2");
 
     act(() => {
@@ -1511,8 +1601,63 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
       expect(field()).toHaveValue("milk");
       expect(field()).toHaveFocus();
       expect(onFocusChange).not.toHaveBeenCalledWith(false);
+
+      // Undo brings the item back, and the focus may leave now.
+      show(bananas, litres);
+      await settle();
+      expect(question()).toBeUndefined();
+      act(() => {
+        field().blur();
+      });
+      show(bananas);
+      await settle();
+      expect(field()).not.toHaveFocus();
     },
   );
+
+  // Safari gives a pressed button no focus.
+  it("ITM-4.2: Add separately brings the focus to the field when the button did not take it", async () => {
+    const { field } = await asked(litres);
+    storeAskQuantity(false);
+    act(() => {
+      field().blur();
+    });
+
+    fireEvent.click(button("Add separately"));
+
+    expect(field()).toHaveFocus();
+    await settle();
+  });
+
+  it("ITM-4.2: a list that is gone closes the question", async () => {
+    const { client } = await asked(litres);
+
+    act(() => {
+      client.setQueryData(["lists", listId], {
+        ...listWith(),
+        items: undefined,
+      });
+    });
+
+    await waitFor(() => {
+      expect(question()).toBeUndefined();
+    });
+  });
+
+  it("ITM-4.2: a change of the item leaves the focus on the question's button", async () => {
+    const { show } = await asked(litres);
+    await userEvent.tab({ shift: true }); // the catalog link
+    await userEvent.tab({ shift: true });
+    const focused = document.activeElement;
+    expect(focused?.tagName).toBe("BUTTON");
+
+    show({ ...litres, quantity: 5000 });
+
+    await waitFor(() => {
+      expect(question()).toMatch(/5 l/);
+    });
+    expect(focused).toHaveFocus();
+  });
 
   it.each([
     ["on the list", litres],
@@ -1572,6 +1717,18 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
 
     await act(() => new Promise((done) => setTimeout(done, 600)));
     expect(question()).toBeUndefined();
+  });
+
+  it("ITM-4.3: the moment starts again at each press", async () => {
+    await asked(litres);
+    const wait = () => act(() => new Promise((done) => setTimeout(done, 300)));
+
+    await userEvent.click(button("Increase to 3 l"));
+    await wait();
+    await userEvent.click(button("Increase to 4 l"));
+    await wait();
+
+    expect(question()).toBeDefined();
   });
 
   it("ITM-4.3: the next letter closes the question at once", async () => {
@@ -1749,6 +1906,21 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
     expect(field()).toHaveFocus();
   });
 
+  it("ORD-1.8: leaving the question from one of its buttons is told, and the focus is not taken back", async () => {
+    const { onFocusChange } = await asked(litres);
+    await userEvent.tab({ shift: true }); // the catalog link
+    await userEvent.tab({ shift: true });
+    expect(onFocusChange).not.toHaveBeenCalledWith(false);
+
+    await userEvent.click(document.body);
+
+    await waitFor(() => {
+      expect(onFocusChange).toHaveBeenLastCalledWith(false);
+    });
+    expect(document.body).toHaveFocus();
+    expect(question()).toBeDefined();
+  });
+
   it("the question takes the place of a refusal, when the refused name is added again", async () => {
     const { field } = await asked(litres);
     holdAdds(refusal).release(1);
@@ -1794,6 +1966,9 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
 
     expect(question()).toBe("Milk is already on the list (200).");
     expect(button("Add separately")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Increase/ })).toBeNull();
+
+    view.loadCatalog(priced);
     expect(screen.queryByRole("button", { name: /^Increase/ })).toBeNull();
 
     view.loadCatalog(withGrams);
@@ -1890,6 +2065,13 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     expect(onFocusChange).not.toHaveBeenCalledWith(false);
   });
 
+  it("ITM-3.1: the offer reads as a sentence and its action", async () => {
+    await offered();
+    expect(screen.getByRole("alert").parentElement).toHaveTextContent(
+      "candles isn't in your catalog. Save to catalog",
+    );
+  });
+
   it("ITM-3.1: Add separately of a name the catalog lacks offers it too", async () => {
     const view = served(candles);
     await userEvent.type(view.field(), "candles{Enter}");
@@ -1958,7 +2140,8 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
         await userEvent.keyboard("{Escape}");
       },
     ],
-    ["the next letter", () => userEvent.keyboard("c")],
+    ["a letter with suggestions", () => userEvent.keyboard("c")],
+    ["a letter without any", () => userEvent.keyboard("q")],
   ])(
     "ITM-3.1: %s closes the offer, with the focus in the field",
     async (_how, close) => {
@@ -1972,6 +2155,18 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
       expect(products).toEqual([]);
     },
   );
+
+  // Safari gives a pressed button no focus.
+  it("ITM-3.1: ✕ brings the focus to the field when the button did not take it", async () => {
+    const { field } = await offered();
+    act(() => {
+      field().blur();
+    });
+
+    fireEvent.click(button("Close"));
+
+    expect(field()).toHaveFocus();
+  });
 
   it("ITM-3.1: the next add replaces the offer, or removes it for a product", async () => {
     const { field } = await offered();
@@ -2130,7 +2325,7 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     const item = rows()?.[0] as ListItem;
     await userEvent.click(button("Save to catalog"));
     await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
-    show();
+    show(bananas);
 
     await userEvent.click(button("Save"));
 
@@ -2139,14 +2334,14 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     });
     await settle();
     expect(patches).toEqual([]);
-    expect(rows()).toEqual([]);
+    expect(rows()).toEqual([bananas]);
     cleanup();
 
     const haul = await offered();
     const inHaul = haul.rows()?.[0] as ListItem;
     await userEvent.click(button("Save to catalog"));
     await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
-    haul.show({ ...inHaul, checkedAt: "2026-12-14T10:00:00.000Z" });
+    haul.show(bananas, { ...inHaul, checkedAt: "2026-12-14T10:00:00.000Z" });
     await userEvent.click(button("Save"));
 
     await waitFor(() => {
@@ -2190,6 +2385,108 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     expect(offer()).toBeDefined();
     expect(products).toEqual([]);
     expect(onFocusChange).not.toHaveBeenCalledWith(false);
+
+    await userEvent.keyboard("{Escape}");
+    expect(offer()).toBeUndefined();
+  });
+
+  it.each([
+    ["a press", false, () => userEvent.click(button("Save to catalog"))],
+    [
+      "the keyboard",
+      true,
+      async () => {
+        button("Save to catalog").focus();
+        await userEvent.keyboard("{Enter}");
+      },
+    ],
+  ])(
+    "APP-6.1: opened by %s, the form gives the focus back with the ring: %s",
+    async (_how, ring, open) => {
+      await offered();
+      await open();
+      const focus = vi.spyOn(HTMLElement.prototype, "focus");
+
+      await userEvent.keyboard("{Escape}");
+
+      await waitFor(() => {
+        expect(focus).toHaveBeenCalledWith({ focusVisible: ring });
+      });
+      focus.mockRestore();
+    },
+  );
+
+  it("ITM-3.1: an offer made while the form of another is open stays after its Save (the phone's case)", async () => {
+    const { products } = await offered();
+    await userEvent.click(button("Save to catalog"));
+    act(() => {
+      screen
+        .getByRole("combobox", { name: "Add an item to L", hidden: true })
+        .focus();
+    });
+    await userEvent.keyboard("matches{Enter}");
+
+    await userEvent.click(button("Save"));
+
+    await waitFor(() => {
+      expect(products).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: "Add product" })).toBeNull();
+    });
+    expect(offer()).toBe("matches isn't in your catalog.");
+  });
+
+  it("ITM-3.1: an offer goes with a list that is gone, and Save changes no item", async () => {
+    const { client, products, patches } = await offered();
+    await userEvent.click(button("Save to catalog"));
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
+
+    act(() => {
+      client.setQueryData(["lists", listId], {
+        ...listWith(),
+        items: undefined,
+      });
+    });
+    await waitFor(() => {
+      expect(offer()).toBeUndefined();
+    });
+    await userEvent.click(button("Save"));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: "Add product" })).toBeNull();
+    });
+    await settle();
+    expect(products).toHaveLength(1);
+    expect(patches).toEqual([]);
+  });
+
+  it("ITM-3.1: an increase takes away an offer that waits under a refusal", async () => {
+    const litres = { ...milk, unitId: uuid("u2"), quantity: 2000 };
+    const { field } = served(litres);
+    server.use(
+      http.post(`/api/lists/${listId}/items/:id/increase`, () =>
+        HttpResponse.json({ ...litres, quantity: 3000 }),
+      ),
+    );
+    const held = holdAdds((body, n) => (n === 1 ? refusal() : created(body)));
+    await userEvent.type(field(), "milk{Enter}");
+    storeAskQuantity(false);
+    await userEvent.click(button("Add separately"));
+    await held.arrived(1);
+    await userEvent.type(field(), "candles{Enter}");
+    expect(offer()).toBeDefined();
+    held.release(1);
+    await waitFor(() => {
+      expect(field()).toHaveValue("Milk");
+    });
+    await userEvent.type(field(), "{Enter}");
+
+    await userEvent.click(button("Increase to 3 l"));
+
+    await act(() => new Promise((done) => setTimeout(done, 600)));
+    expect(screen.queryByText(/is already/)).toBeNull();
+    expect(offer()).toBeUndefined();
   });
 
   it("ORD-1.8: a press on the offer leaves the focus in the field, and leaving the bar is told", async () => {
