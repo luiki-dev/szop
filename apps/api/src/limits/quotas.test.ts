@@ -11,14 +11,17 @@
 //     one is refused
 //   - a list insert and the workspace's deletion at once do not deadlock
 //   - an item insert and the list's deletion at once do not deadlock
+//   - a product over the limit rolls back with its message
+//   - two product creates at once at the limit leave exactly the limit
 
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
 import type { Executor } from "../access/workspace.ts";
-import { lists, users } from "../db/schema.ts";
+import { lists, products, users } from "../db/schema.ts";
+import { insertProduct } from "../catalog/repository.ts";
 import { insertItem } from "../items/repository.ts";
 import { insertList } from "../lists/repository.ts";
 import { testCatalog } from "../test/catalog.ts";
@@ -26,7 +29,12 @@ import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { testRedis } from "../test/redis.ts";
 import { twoWorkspaces, type Guest } from "../test/workspaces.ts";
-import { checkItemQuota, checkListQuota, QuotaExceeded } from "./quotas.ts";
+import {
+  checkItemQuota,
+  checkListQuota,
+  checkProductQuota,
+  QuotaExceeded,
+} from "./quotas.ts";
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -186,5 +194,55 @@ describe("the quota checks", () => {
       (tx) => checkItemQuota(tx, { workspaceId: workspaceId(), id: listId }, 5),
       () => database.db.delete(lists).where(eq(lists.id, listId)),
     );
+  });
+
+  // The workspace starts with the test catalog's two products.
+  const newProduct = (tx: Executor) =>
+    insertProduct(tx, guest.context, {
+      id: randomUUID(),
+      name: randomUUID(),
+      categoryId: null,
+      unitId: null,
+      price: null,
+    });
+  const productCount = async () =>
+    (
+      await database.db
+        .select({ n: count() })
+        .from(products)
+        .where(eq(products.workspaceId, workspaceId()))
+    )[0]?.n;
+
+  it("a product over the limit rolls back with its message", async () => {
+    const outcome = await database.db
+      .transaction(async (tx) => {
+        await newProduct(tx);
+        await checkProductQuota(tx, workspaceId(), 1);
+      })
+      .catch((error: unknown) => error);
+
+    expect(outcome).toBeInstanceOf(QuotaExceeded);
+    expect((outcome as QuotaExceeded).message).toBe(
+      "You've reached the limit of 1 products. Remove some to make room.",
+    );
+    expect(await productCount()).toBe(2);
+  });
+
+  it("two product creates at once at the limit leave exactly the limit", async () => {
+    const create = () =>
+      database.db
+        .transaction(async (tx) => {
+          await newProduct(tx);
+          await checkProductQuota(tx, workspaceId(), 3);
+        })
+        .then(
+          () => "passed",
+          (error: unknown) => error,
+        );
+    const outcomes = await Promise.all([create(), create()]);
+
+    expect(outcomes.filter((o) => o === "passed")).toHaveLength(1);
+    expect(outcomes.filter((o) => o instanceof QuotaExceeded)).toHaveLength(1);
+    expect(await productCount()).toBe(3);
   });
 });

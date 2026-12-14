@@ -21,5 +21,6 @@ it("has the spec's defaults", () => {
     emails: { max: 150, seconds: 86400 },
     lists: 200,
     itemsPerList: 500,
+    products: 2000,
   });
 });

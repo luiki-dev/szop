@@ -172,7 +172,13 @@ export function buildApp({
     secret: config.betterAuthSecret,
   });
 
-  app.register(catalogRoutes, { prefix: "/api", db, auth, catalog });
+  app.register(catalogRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
+    limits: config.limits,
+  });
 
   app.register(listsRoutes, {
     prefix: "/api",

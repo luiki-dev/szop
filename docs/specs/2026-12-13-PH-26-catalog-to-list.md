@@ -204,11 +204,11 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Modify `apps/api/src/catalog/{routes,repository}.ts`, `limits/{limits,quotas}.ts`, `app.ts`, `e2e/start-server.ts`, `apps/api/.env.example`. Test `catalog/routes.test.ts` (its "read-only" test on `/api/catalog` itself stays), `limits/quotas.test.ts`.
 - **Interfaces:** consumes tasks 1 and 2; produces the catalog addresses of 2.3, `checkProductQuota`, `Limits.products`.
 - **Steps:**
-  - [ ] `quotas.test.ts`: the product over the limit rolls back with the message of 2.3; two creates at once at the limit leave exactly the limit.
-  - [ ] `routes.test.ts`, create: 201 with the product; the same ID again 200 and one row; "MILK" beside "Milk" 409 `name_taken` with "Milk is already in the catalog." (the stored name); a foreign category 404; an ID of another user's product 404; no session 401; a user without a workspace gets one, with the product.
-  - [ ] Change and delete: only the given fields change (a price alone keeps the category and the unit); a user without a workspace changes a seed product; renaming to a taken name 409, to its own name in other case 200; another user's product 404; a deleted one 404 the second time, and it can be created again with the same ID.
-  - [ ] `PRD-3.1` and `PRD-1.2`: an item made from a product is unchanged after the product is changed and deleted.
-  - [ ] `timesListed`: two items "milk" and "Milk" on two lists, one checked, give 2; another user's items do not count; the seed answers `{}`.
+  - [x] `quotas.test.ts`: the product over the limit rolls back with the message of 2.3; two creates at once at the limit leave exactly the limit.
+  - [x] `routes.test.ts`, create: 201 with the product; the same ID again 200 and one row; "MILK" beside "Milk" 409 `name_taken` with "Milk is already in the catalog." (the stored name); a foreign category 404; an ID of another user's product 404; no session 401; a user without a workspace gets one, with the product.
+  - [x] Change and delete: only the given fields change (a price alone keeps the category and the unit); a user without a workspace changes a seed product; renaming to a taken name 409, to its own name in other case 200; another user's product 404; a deleted one 404 the second time, and it can be created again with the same ID.
+  - [x] `PRD-3.1` and `PRD-1.2`: an item made from a product is unchanged after the product is changed and deleted.
+  - [x] `timesListed`: two items "milk" and "Milk" on two lists, one checked, give 2; another user's items do not count; the seed answers `{}`.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 4: products in the browser's cache
@@ -397,11 +397,15 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 7. Decided by the owner on 2026-12-14, outside this spec's scope: the build stops for the 5-hour window at about 95%, not at 85 to 90%. `CLAUDE.md`, `docs/specs/CLAUDE.md` and `working-with-claude.md` say so now. **To do** in `/finish-phase`: the phase's ADR refines [ADR 0087](../decisions/0087-autonomous-phases.md), decision 10, with it.
 8. Task 2: expected: the backfill names the units `kg`, `g` and `ml`, without saying whether another case matches. Did: exact names only. Why: until now only the seed writes units, and it writes exactly these names, so nothing else can be a seed unit.
 9. Task 2: expected: a step in the seed is a number in units, and 0 is refused. Did: it must also be a whole number of thousandths within `itemLimits.quantity`. Why: the column's check has the same range, and a bad seed must fail at startup, not when a workspace is created.
+10. Task 3: expected: a foreign category or unit fails by itself. Did: the repository checks both inside the caller's workspace before the insert (and before a change) and the route answers 404. Why: the composite foreign key would raise an error, which is a 500. A category deleted between the check and the insert still ends as a 500; left as it is, it needs two requests at the same instant.
+11. Task 3: expected: a repeated ID answers the stored product. Did: the lookup by ID comes first, before the category check and the insert, so a repeated ID whose name is now taken by another product, or whose category was deleted since, still answers 200. Two creates with the same ID at once are settled by `ON CONFLICT (workspace_id, id) DO NOTHING`, which waits for the first one to commit; a taken name raises 23505 on the name index, which only then becomes `name_taken`.
 
 ### 4.2 Deviations
 
 1. Task 1: the test of `step.ts` was written together with its code, so there is no failing run of it on record.
 2. Task 2: expected: only the test files the task names change. Did: `catalog/routes.test.ts` renames one product instead of all. Why: the unique name now refuses two products called "Renamed" in one workspace.
+3. Task 3: expected: "an ID of another user's product 404" on create. Did: it answers 201 and creates the product in the caller's own workspace. Why: products are keyed by (workspace, ID) and every workspace holds a copy of the seed with the same IDs, so a visitor who deleted a seed product must be able to create it again; the lookup never reads or shows the other workspace. PATCH and DELETE of such an ID answer 404.
+4. Task 3: the tests were written after the code, so there is no failing run on record.
 
 ### 4.3 Findings
 
