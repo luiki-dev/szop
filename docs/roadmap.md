@@ -360,10 +360,10 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 | [PH-20 Quotas and rate limits](#ph-20-quotas-and-rate-limits) | 🚧 In progress | [Spec](specs/2026-12-12-PH-39-redis-and-limits.md) | — | [#518](https://github.com/luiki-dev/szop/pull/518) | [#49](https://github.com/luiki-dev/szop/issues/49) |
 | [PH-21 Shop in a store](#ph-21-shop-in-a-store) | ⬜ Not started | — | — | — | [#50](https://github.com/luiki-dev/szop/issues/50) |
 | [PH-22 Offline state](#ph-22-offline-state) | ⬜ Not started | — | — | — | [#51](https://github.com/luiki-dev/szop/issues/51) |
-| [PH-23 Smart input](#ph-23-smart-input) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | — | [#52](https://github.com/luiki-dev/szop/issues/52) |
-| [PH-24 Catalog browser](#ph-24-catalog-browser) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | — | [#53](https://github.com/luiki-dev/szop/issues/53) |
+| [PH-23 Smart input](#ph-23-smart-input) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | [#529](https://github.com/luiki-dev/szop/pull/529) | [#52](https://github.com/luiki-dev/szop/issues/52) |
+| [PH-24 Catalog browser](#ph-24-catalog-browser) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | [#529](https://github.com/luiki-dev/szop/pull/529) | [#53](https://github.com/luiki-dev/szop/issues/53) |
 | [PH-25 Archive and duplicate](#ph-25-archive-and-duplicate) | ⬜ Not started | — | — | — | [#54](https://github.com/luiki-dev/szop/issues/54) |
-| [PH-26 Catalog and units](#ph-26-catalog-and-units) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | — | [#55](https://github.com/luiki-dev/szop/issues/55) |
+| [PH-26 Catalog and units](#ph-26-catalog-and-units) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | [#529](https://github.com/luiki-dev/szop/pull/529) | [#55](https://github.com/luiki-dev/szop/issues/55) |
 | [PH-51 Units](#ph-51-units) | ⬜ Not started | — | — | — | [#521](https://github.com/luiki-dev/szop/issues/521) |
 | [PH-27 Categories](#ph-27-categories) | ⬜ Not started | — | — | — | [#56](https://github.com/luiki-dev/szop/issues/56) |
 | [PH-28 Templates](#ph-28-templates) | ⬜ Not started | — | — | — | [#57](https://github.com/luiki-dev/szop/issues/57) |
