@@ -52,13 +52,13 @@ The development environment and tooling are decided in [ADR 0005](../decisions/0
                       └─────────────────────┘
 ```
 
-| Component                               | Responsibility                                                                                                                                                                                                                                                                                                                                                    |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **React single-page application (SPA)** | Built by Vite into static files, styled with Tailwind CSS and built from shadcn/ui components. Renders everything in the browser. Talks to the API only over REST (and, later, a WebSocket).                                                                                                                                                                      |
-| **Fastify API**                         | One Node.js process. Business logic, access control, persistence. Mounts Better Auth. Later hosts the WebSocket endpoint for live updates.                                                                                                                                                                                                                        |
-| **PostgreSQL**                          | The single source of truth for all data, including anonymous guests' workspaces.                                                                                                                                                                                                                                                                                  |
-| **Email service**                       | Sends verification and password-reset emails as `Szop <noreply@szop.dzwoniec.com>`, hidden behind an `EmailSender` interface. Locally and in CI, Mailpit, which catches every email over the Simple Mail Transfer Protocol (SMTP); in AWS, Amazon Simple Email Service (SES) through its HTTP API ([ADR 0078](../decisions/0078-sending-email-phase-details.md)). |
-| **`packages/shared`**                   | Code used by both sides: Zod schemas (the API contract), TypeScript types inferred from them, and pure domain rules such as item ordering ([ORD](../requirements/ORD-list-display-and-ordering.md)) and totals ([ITM-8](../requirements/ITM-list-items.md#itm-8)).                                                                                                |
+| Component | Responsibility |
+|---|---|
+| **React single-page application (SPA)** | Built by Vite into static files, styled with Tailwind CSS and built from shadcn/ui components. Renders everything in the browser. Talks to the API only over REST (and, later, a WebSocket). |
+| **Fastify API** | One Node.js process. Business logic, access control, persistence. Mounts Better Auth. Later hosts the WebSocket endpoint for live updates. |
+| **PostgreSQL** | The single source of truth for all data, including anonymous guests' workspaces. |
+| **Email service** | Sends verification and password-reset emails as `Szop <noreply@szop.dzwoniec.com>`, hidden behind an `EmailSender` interface. Locally and in CI, Mailpit, which catches every email over the Simple Mail Transfer Protocol (SMTP); in AWS, Amazon Simple Email Service (SES) through its HTTP API ([ADR 0078](../decisions/0078-sending-email-phase-details.md)). |
+| **`packages/shared`** | Code used by both sides: Zod schemas (the API contract), TypeScript types inferred from them, and pure domain rules such as item ordering ([ORD](../requirements/ORD-list-display-and-ordering.md)) and totals ([ITM-8](../requirements/ITM-list-items.md#itm-8)). |
 
 **Same origin.** The SPA and the API are served under one domain (for example `example.com` and `example.com/api`). Session cookies are therefore first-party and no Cross-Origin Resource Sharing (CORS) setup is needed. The API achieves this by serving the built SPA's static files itself (see [Deployment](#5-deployment)). In development, the Vite dev server proxies `/api/*` to the API, so the same rules hold locally.
 
@@ -83,11 +83,11 @@ The packages and `e2e/` are pnpm workspaces. The packages are named `@szop/api`,
 
 Feature modules — `lists`, `items`, `categories`, `catalog`, `units`, `templates`, `account` (and `sharing` later) — each with three layers:
 
-| File            | Layer          | Knows about                        | Does not know about |
-| --------------- | -------------- | ---------------------------------- | ------------------- |
-| `routes.ts`     | HTTP           | Fastify, shared Zod schemas        | SQL, business rules |
-| `service.ts`    | Business logic | rules, access checks, transactions | HTTP                |
-| `repository.ts` | Persistence    | Drizzle queries                    | business rules      |
+| File | Layer | Knows about | Does not know about |
+|---|---|---|---|
+| `routes.ts` | HTTP | Fastify, shared Zod schemas | SQL, business rules |
+| `service.ts` | Business logic | rules, access checks, transactions | HTTP |
+| `repository.ts` | Persistence | Drizzle queries | business rules |
 
 Dependencies (database client, email sender, clock) are passed in explicitly when the app is assembled. There is no dependency-injection container. Tests pass fakes the same way.
 
@@ -169,7 +169,6 @@ As built in [PH-18c](../roadmap.md#ph-18c-login-and-logout) ([ADR 0081](../decis
   - imports the guest's lists and templates into the existing account's workspace, or discards them, according to the user's choice ([ACC-4](../requirements/ACC-accounts-and-guest-mode.md#acc-4)).
 
   As built in [PH-19](../roadmap.md#ph-19-guest-data-on-login), the guest is not linked at sign-in: the sign-in only remembers the browser's guest on the session (`sessions.guest_user_id`), and the choice is made afterwards on the import page ([Importing a guest's lists](#importing-a-guests-lists)).
-
 - **Activity tracking.** Each workspace has a `last_active_at` timestamp, updated by the auth hook at most once an hour to avoid a database write on every request.
 - **Cleanup.** A scheduled task inside the API process deletes ([ACC-7](../requirements/ACC-accounts-and-guest-mode.md#acc-7), [ACC-8](../requirements/ACC-accounts-and-guest-mode.md#acc-8)). Each run starts with a PostgreSQL try-lock (`pg_try_advisory_lock`), so with several tasks only one cleans up per round and the others skip it ([ADR 0036](../decisions/0036-scalability-and-isolation.md), decision 9):
   - anonymous users whose workspace's `last_active_at` is within 1 hour of creation, 3 days after creation;
@@ -215,25 +214,25 @@ The application's baseline, production grade even on the demo ([ADR 0012](../dec
 
 One JSON error shape: `{ "error": { "code": "...", "message": "..." } }`. Since [PH-15a](../roadmap.md#ph-15a-seed-catalog-read-only) every error ends in one place ([ADR 0050](../decisions/0050-seed-catalog-phase-details.md), decision 7): `setErrorHandler` for what a route, a hook or Fastify raises, and a not-found handler for paths under `/api/` (`setNotFoundHandler` in `src/web/routes.ts`, answering through `sendError` from `src/errors.ts`); the cross-site check and the JSON-only check answer in the same shape. The shared `apiErrorSchema` describes the body.
 
-| Code                          | Status    | When                                                                                                                                                                                                                                       |
-| ----------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `invalid_input`               | 400       | Zod validation of the path, query or body fails                                                                                                                                                                                            |
-| `forbidden_cross_site`        | 403       | An unsafe request that does not come from the app                                                                                                                                                                                          |
-| `not_found`                   | 404       | No route, or no access                                                                                                                                                                                                                     |
-| `unsupported_media_type`      | 415       | A body that is not JSON                                                                                                                                                                                                                    |
-| the status text in snake case | other 4xx | Any other client error Fastify raises                                                                                                                                                                                                      |
-| `internal_error`              | 500       | Anything unexpected: logged at level 50 with the error, answered with "Internal server error" and never the error's own text ([NFR-4](../requirements/NFR-non-functional-requirements.md#nfr-4).11); also a response that fails its schema |
+| Code | Status | When |
+|---|---|---|
+| `invalid_input` | 400 | Zod validation of the path, query or body fails |
+| `forbidden_cross_site` | 403 | An unsafe request that does not come from the app |
+| `not_found` | 404 | No route, or no access |
+| `unsupported_media_type` | 415 | A body that is not JSON |
+| the status text in snake case | other 4xx | Any other client error Fastify raises |
+| `internal_error` | 500 | Anything unexpected: logged at level 50 with the error, answered with "Internal server error" and never the error's own text ([NFR-4](../requirements/NFR-non-functional-requirements.md#nfr-4).11); also a response that fails its schema |
 
 The target for the whole API:
 
-| Situation                                                                       | Status                                       |
-| ------------------------------------------------------------------------------- | -------------------------------------------- |
-| Invalid input (Zod validation)                                                  | 400                                          |
-| No session, on a request that changes data                                      | 401                                          |
-| Not found, or no access                                                         | 404                                          |
-| Conflict (e.g. editing an archived list), or a quota reached (`quota_exceeded`) | 409                                          |
-| Rate limit hit                                                                  | 429                                          |
-| Anything unexpected                                                             | 500 — logged, no details sent to the browser |
+| Situation | Status |
+|---|---|
+| Invalid input (Zod validation) | 400 |
+| No session, on a request that changes data | 401 |
+| Not found, or no access | 404 |
+| Conflict (e.g. editing an archived list), or a quota reached (`quota_exceeded`) | 409 |
+| Rate limit hit | 429 |
+| Anything unexpected | 500 — logged, no details sent to the browser |
 
 ## 3. Frontend (`apps/web`)
 
@@ -261,21 +260,21 @@ Decided in [ADR 0013](../decisions/0013-visual-design.md) and [ADR 0022](../deci
 
 ### Routes (React Router)
 
-| Path                                                | Page                                                           |
-| --------------------------------------------------- | -------------------------------------------------------------- |
-| `/`                                                 | Active lists (`src/lists/lists-page.tsx`)                      |
-| `/lists/new`                                        | A new list (`src/lists/new-list-page.tsx`)                     |
-| `/lists/:id`                                        | A list (`src/lists/list-page.tsx`)                             |
-| `/archive`                                          | Archived lists                                                 |
-| `/templates`, `/templates/:id`                      | Templates, a template                                          |
-| `/import`                                           | The guest's lists after a login (`src/import/import-page.tsx`) |
-| `/catalog`                                          | Catalog                                                        |
-| `/categories`                                       | Category tree                                                  |
-| `/units`                                            | Units                                                          |
-| `/settings`                                         | Profile and account settings                                   |
-| `/login`, `/register`, `/verify`, `/reset-password` | Account flows                                                  |
-| `/shared` _(Later)_                                 | Shared with me                                                 |
-| `/s/:token` _(Later)_                               | Opening a share link                                           |
+| Path | Page |
+|---|---|
+| `/` | Active lists (`src/lists/lists-page.tsx`) |
+| `/lists/new` | A new list (`src/lists/new-list-page.tsx`) |
+| `/lists/:id` | A list (`src/lists/list-page.tsx`) |
+| `/archive` | Archived lists |
+| `/templates`, `/templates/:id` | Templates, a template |
+| `/import` | The guest's lists after a login (`src/import/import-page.tsx`) |
+| `/catalog` | Catalog |
+| `/categories` | Category tree |
+| `/units` | Units |
+| `/settings` | Profile and account settings |
+| `/login`, `/register`, `/verify`, `/reset-password` | Account flows |
+| `/shared` *(Later)* | Shared with me |
+| `/s/:token` *(Later)* | Opening a share link |
 
 Only `/` (the lists), `/lists/new`, `/lists/:id`, `/import`, `/catalog` and `/design` exist so far; the table above is the target. Any other path matches a catch-all route (`*`) last among the shell's children, which shows `NotFound` (`src/not-found/`): the trash can, "Nothing here", "This page doesn't exist." and a link to `/`, with the route title "Not found" ([ADR 0066](../decisions/0066-managing-lists-phase-details.md), decision 6). `/lists/:id` shows the same component with "This list doesn't exist or was deleted." when the ID is not a UUID (checked with `listSchema.shape.id`, and the query is then disabled so no request leaves) and when the API answers `404`. The API client also applies `encodeURIComponent` to every list ID it puts into a path.
 
@@ -289,12 +288,12 @@ The rate-limit (429) and quota (`quota_exceeded`) errors are shown as clear mess
 
 ### State
 
-| Kind                  | Examples                                                                                                   | Owner                                          |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| **Server state**      | lists, items, catalog, categories                                                                          | TanStack Query (fetching, caching, refreshing) |
-| **URL state**         | which list is open; whether the lists page is selecting (the history entry's state, `{ selecting: true }`) | React Router                                   |
-| **Local UI state**    | an open dialog, text typed in an input                                                                     | the component (`useState`)                     |
-| **Device preference** | the color scheme and the checkboxes' side                                                                  | `localStorage`                                 |
+| Kind | Examples | Owner |
+|---|---|---|
+| **Server state** | lists, items, catalog, categories | TanStack Query (fetching, caching, refreshing) |
+| **URL state** | which list is open; whether the lists page is selecting (the history entry's state, `{ selecting: true }`) | React Router |
+| **Local UI state** | an open dialog, text typed in an input | the component (`useState`) |
+| **Device preference** | the color scheme and the checkboxes' side | `localStorage` |
 
 **The selection mode** of the lists page ([LST-1](../requirements/LST-shopping-lists.md#lst-1).6) lives in the history entry's state: starting it pushes an entry, so Back stops it without leaving `/`, and every other way out (Cancel selection, Esc, a successful delete, the last deselect after a long-press start) runs `navigate(-1)` to remove that entry. The shell reads the same state to draw no header while the page shows its selection bar. The selected IDs live in the page's `useState` and are cleared when the mode ends; only the lists still returned by the query are counted.
 
@@ -307,7 +306,7 @@ There is no global client-state library (Redux, Zustand). One is added only when
 Checking, adding, editing and removing items, and the sort setting, update the TanStack Query cache at once (`onMutate` in `src/lists/use-items.ts`, on the key `["lists", listId]`, which holds the list with its items). The request then goes to the server.
 
 - **One scope per item.** Each item mutation has `scope: { id: itemId }`, so TanStack Query runs an item's changes one after the other, in the order made; the sort setting has the scope `list-<id>`. An answer writes the server's item into the cache only when no later change of that scope waits, so an earlier answer never puts an older state back over a later change.
-- **A refusal puts back only that item.** `onError` restores the item's previous version (or takes an added item out), shows a toast, "_name_ wasn't saved. Check your connection and try again." The list is refetched once its last change settles, success or failure, so a refetch never overwrites a change still in flight. Another item's change in flight keeps its optimistic state.
+- **A refusal puts back only that item.** `onError` restores the item's previous version (or takes an added item out), shows a toast, "*name* wasn't saved. Check your connection and try again." The list is refetched once its last change settles, success or failure, so a refetch never overwrites a change still in flight. Another item's change in flight keeps its optimistic state.
 - **The toast region.** `Toasts` in `src/shell/toasts.tsx` is Base UI's Toast provider (one toast at a time, a new one replaces the shown one) and a polite live region above the add bar, centered on the shell's content column by default (the variables' fallbacks, CSS only), and on the haul where the list page sets the CSS variables from the bottom block (`--toast-offset`, `--haul-center`, `--haul-width`). A failure toast is `type: "error"` with `priority: "high"`, which Base UI also reads out in a hidden `role="alert"` copy. Hooks add toasts through `toastManager`, since they are not components.
 
 ### Offline (NET-1)

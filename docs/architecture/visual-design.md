@@ -78,29 +78,29 @@ The accent is **sage**; neutrals come from Tailwind's **`gray`**, and the light 
 - **`fur`**: `#CBD0D6`.
 - **`sage`**, only the steps used: `sage-100 #E3EEE7`, `sage-300 #86C29C`, `sage-500 #5F9273` (the logo's tile), `sage-700 #3F7357`, `sage-800 #2F5A43` (sage text on the page, [ADR 0048](../decisions/0048-design-system-phase-details.md)), `sage-950 #10261A`. A phase that needs another step adds it here and checks its contrast.
 
-| Role                                       | Used for                                                                             | Light                     | Dark                                                                     |
-| ------------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------ |
-| `background` / `foreground`                | The page and its text                                                                | `fur` / `gray-800`        | `gray-900` / `gray-200`                                                  |
-| `card` / `card-foreground`                 | Category cards, inputs on the page, the sidebar, and their text                      | `white` / `gray-800`      | `gray-800` / `gray-200`                                                  |
-| `muted`                                    | The tinted band of category rows below the top level ([The tree](#the-tree))         | `gray-50`                 | `gray-800` and `gray-700` mixed half and half (`color-mix(in oklab, …)`) |
-| `muted-foreground`                         | Secondary text: notes, counts, prices                                                | `gray-600`                | `gray-400`                                                               |
-| `border`                                   | Dividers between rows                                                                | `gray-200`                | `gray-700`                                                               |
-| `input`                                    | Borders of checkboxes and inputs                                                     | `gray-500`                | `gray-400`                                                               |
-| `primary` / `primary-foreground`           | The main button, the active menu entry's text                                        | `sage-700` / `white`      | `sage-300` / `sage-950`                                                  |
-| `accent` / `accent-foreground`             | The active menu entry's background and text                                          | `sage-100` / `sage-700`   | `sage-950` / `sage-300`                                                  |
-| `link`                                     | Sage text on the page itself: links, text actions, ghost buttons                     | `sage-800`                | `sage-300`                                                               |
-| `primary-hover`                            | The main button's hover and pressed color                                            | `sage-800`                | `primary` and 15 % of `foreground` mixed                                 |
-| `hover`                                    | A highlighted row, a ticked row, the hover of a quiet control                        | `sage-100`                | `sage-950`                                                               |
-| `destructive-hover`                        | The destructive button's hover and pressed color                                     | `red-700`                 | `red-300`                                                                |
-| `destructive-text` / `destructive-surface` | The red box's text and fill, the load error's ⚠ and heading                          | `red-700` / `red-50`      | `red-300` / `red-950`                                                    |
-| `backdrop`                                 | The one backdrop of every overlay ([Overlays and layers](#overlays-and-layers))      | 40 % black                | 40 % black                                                               |
-| `ring`                                     | The focus ring                                                                       | `sage-700`                | `sage-300`                                                               |
-| `haul` / `haul-foreground`                 | The haul tray and drawer, and their text                                             | `gray-800` / `white`      | `gray-950` / `white`                                                     |
-| `haul-muted`                               | Secondary text in the haul: prices, the caption                                      | `fur`                     | `gray-400`                                                               |
-| `haul-chip`                                | Chips, the ↶ buttons, the progress bar's track, the handle                           | `gray-700`                | `gray-800`                                                               |
-| `haul-accent`                              | The progress fill, the focus ring inside the haul                                    | `sage-300`                | `sage-300`                                                               |
-| `destructive` / `destructive-foreground`   | Deleting, and the text on it                                                         | `red-600` / `white`       | `red-400` / `gray-950`                                                   |
-| `warning` / `warning-foreground`           | The offline banner ([NET-1](../requirements/NET-connectivity.md#net-1)) and its text | `amber-100` / `amber-900` | `amber-950` / `amber-200`                                                |
+| Role | Used for | Light | Dark |
+|---|---|---|---|
+| `background` / `foreground` | The page and its text | `fur` / `gray-800` | `gray-900` / `gray-200` |
+| `card` / `card-foreground` | Category cards, inputs on the page, the sidebar, and their text | `white` / `gray-800` | `gray-800` / `gray-200` |
+| `muted` | The tinted band of category rows below the top level ([The tree](#the-tree)) | `gray-50` | `gray-800` and `gray-700` mixed half and half (`color-mix(in oklab, …)`) |
+| `muted-foreground` | Secondary text: notes, counts, prices | `gray-600` | `gray-400` |
+| `border` | Dividers between rows | `gray-200` | `gray-700` |
+| `input` | Borders of checkboxes and inputs | `gray-500` | `gray-400` |
+| `primary` / `primary-foreground` | The main button, the active menu entry's text | `sage-700` / `white` | `sage-300` / `sage-950` |
+| `accent` / `accent-foreground` | The active menu entry's background and text | `sage-100` / `sage-700` | `sage-950` / `sage-300` |
+| `link` | Sage text on the page itself: links, text actions, ghost buttons | `sage-800` | `sage-300` |
+| `primary-hover` | The main button's hover and pressed color | `sage-800` | `primary` and 15 % of `foreground` mixed |
+| `hover` | A highlighted row, a ticked row, the hover of a quiet control | `sage-100` | `sage-950` |
+| `destructive-hover` | The destructive button's hover and pressed color | `red-700` | `red-300` |
+| `destructive-text` / `destructive-surface` | The red box's text and fill, the load error's ⚠ and heading | `red-700` / `red-50` | `red-300` / `red-950` |
+| `backdrop` | The one backdrop of every overlay ([Overlays and layers](#overlays-and-layers)) | 40 % black | 40 % black |
+| `ring` | The focus ring | `sage-700` | `sage-300` |
+| `haul` / `haul-foreground` | The haul tray and drawer, and their text | `gray-800` / `white` | `gray-950` / `white` |
+| `haul-muted` | Secondary text in the haul: prices, the caption | `fur` | `gray-400` |
+| `haul-chip` | Chips, the ↶ buttons, the progress bar's track, the handle | `gray-700` | `gray-800` |
+| `haul-accent` | The progress fill, the focus ring inside the haul | `sage-300` | `sage-300` |
+| `destructive` / `destructive-foreground` | Deleting, and the text on it | `red-600` / `white` | `red-400` / `gray-950` |
+| `warning` / `warning-foreground` | The offline banner ([NET-1](../requirements/NET-connectivity.md#net-1)) and its text | `amber-100` / `amber-900` | `amber-950` / `amber-200` |
 
 **The hover and pressed colors are tokens** (`primary-hover`, `hover`, `destructive-hover`), so no component mixes or fades a color of its own. The main button's hover darkens in light and lightens in dark: 6.4:1 and 8.4:1 against `primary-foreground`, where the earlier `primary/90` over the fur page was 4.46:1 in light ([#459](https://github.com/luiki-dev/szop/issues/459)). Every text pair and ring of these states is checked by the E2E contrast test ([NFR-2](../requirements/NFR-non-functional-requirements.md#nfr-2).9).
 
@@ -118,22 +118,22 @@ The accent is **sage**; neutrals come from Tailwind's **`gray`**, and the light 
 
 ### Spacing, size, shape and motion
 
-| Token                                  | Value                                                                                                                |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Spacing                                | Tailwind's 4 px grid                                                                                                 |
-| Tap targets                            | At least 48 px for anything tappable; list rows 56 px                                                                |
-| `--radius-inner` (`rounded-inner`)     | 8 px for small parts inside a control: the form checkbox, the segmented controls, the dialog's media box             |
-| `--radius-control` (`rounded-control`) | 12 px for buttons and inputs; the list's round checkboxes, chips and pills fully round (`rounded-full`)              |
-| `--radius-surface` (`rounded-surface`) | 18 px for category cards and the page card                                                                           |
-| `--radius-sheet` (`rounded-sheet`)     | 24 px for the top corners of every sheet and the haul                                                                |
-| Layers                                 | The z scale `z-page` < `z-raised` < `z-overlay` < `z-toast`: a toast never shares a layer with a dialog              |
-| Elevation                              | Flat; one shadow level, only for floating elements (dialogs, menus, toasts)                                          |
-| Motion                                 | 150–200 ms for checking items off and opening dialogs; none when the system asks for reduced motion (`motion-safe:`) |
+| Token | Value |
+|---|---|
+| Spacing | Tailwind's 4 px grid |
+| Tap targets | At least 48 px for anything tappable; list rows 56 px |
+| `--radius-inner` (`rounded-inner`) | 8 px for small parts inside a control: the form checkbox, the segmented controls, the dialog's media box |
+| `--radius-control` (`rounded-control`) | 12 px for buttons and inputs; the list's round checkboxes, chips and pills fully round (`rounded-full`) |
+| `--radius-surface` (`rounded-surface`) | 18 px for category cards and the page card |
+| `--radius-sheet` (`rounded-sheet`) | 24 px for the top corners of every sheet and the haul |
+| Layers | The z scale `z-page` < `z-raised` < `z-overlay` < `z-toast`: a toast never shares a layer with a dialog |
+| Elevation | Flat; one shadow level, only for floating elements (dialogs, menus, toasts) |
+| Motion | 150–200 ms for checking items off and opening dialogs; none when the system asks for reduced motion (`motion-safe:`) |
 
 ## 4. Icons and brand
 
 - **Icons:** Lucide's line icons, imported one by one as React components, so only the icons used reach the bundle.
-- **The brand mark** is the owner's **flat raccoon head** on a sage rounded square (`sage-500`): _szop_ is Polish for raccoon. A dark mask with the eyes in its upper part, white brows and muzzle, a black nose, ears with white rims and white cheek ruffs, in five flat tones. The master is the owner's artwork in [`brand-source/`](visual-design/brand-source/README.md), which the app never uses directly; the app's files are made from it: `apps/web/src/brand/logo.svg` (the menu's logo) and the icons in `apps/web/public/` (`favicon.svg`, `favicon.ico` with 16 and 32 px, `apple-touch-icon.png` at 180 px, square, since iOS rounds the corners itself).
+- **The brand mark** is the owner's **flat raccoon head** on a sage rounded square (`sage-500`): *szop* is Polish for raccoon. A dark mask with the eyes in its upper part, white brows and muzzle, a black nose, ears with white rims and white cheek ruffs, in five flat tones. The master is the owner's artwork in [`brand-source/`](visual-design/brand-source/README.md), which the app never uses directly; the app's files are made from it: `apps/web/src/brand/logo.svg` (the menu's logo) and the icons in `apps/web/public/` (`favicon.svg`, `favicon.ico` with 16 and 32 px, `apple-touch-icon.png` at 180 px, square, since iOS rounds the corners itself).
 - **The wordmark** is "szop" in lowercase Gabarito Bold, in the `link` role (`sage-800`, `sage-300` in dark mode), next to the mark: `sage-700` is under 4.5:1 on `fur` ([ADR 0048](../decisions/0048-design-system-phase-details.md), decision 8). On the list screen the mark alone sits at the right of the header.
 
 ![The raccoon at 128, 32 and 16 px, in a browser tab, and next to the wordmark on light and dark headers](visual-design/brand.png)
@@ -212,19 +212,19 @@ Items without a price are left out of all three. When no item has a price, the m
 
 **States:**
 
-| State               | List area                                                      | Haul                                                                           |
-| ------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Loading             | Skeleton cards                                                 | A skeleton header                                                              |
-| Empty list          | "Nothing on this list yet", pointing at the add bar            | Hidden                                                                         |
-| Nothing checked yet | The cards                                                      | Header with an empty bar; "Check items off to drop them here" instead of chips |
-| Everything checked  | "Everything's in the haul"                                     | Unchanged                                                                      |
-| Long names          | Rows wrap to two lines                                         | Chips cut with "…" at about 12 characters; drawer rows wrap                    |
-| Offline             | The amber banner at the top; checkboxes disabled with a reason | Chips, ↶ and "Put all back" disabled                                           |
-| Dark mode           | `gray-900` page, `gray-800` cards                              | `gray-950`, the darkest surface                                                |
+| State | List area | Haul |
+|---|---|---|
+| Loading | Skeleton cards | A skeleton header |
+| Empty list | "Nothing on this list yet", pointing at the add bar | Hidden |
+| Nothing checked yet | The cards | Header with an empty bar; "Check items off to drop them here" instead of chips |
+| Everything checked | "Everything's in the haul" | Unchanged |
+| Long names | Rows wrap to two lines | Chips cut with "…" at about 12 characters; drawer rows wrap |
+| Offline | The amber banner at the top; checkboxes disabled with a reason | Chips, ↶ and "Put all back" disabled |
+| Dark mode | `gray-900` page, `gray-800` cards | `gray-950`, the darkest surface |
 
 **Accessibility.**
 
-- Chips and ↶ buttons are buttons named "Put _item_ back". "+N more" is named "Show all N items in the haul".
+- Chips and ↶ buttons are buttons named "Put *item* back". "+N more" is named "Show all N items in the haul".
 - The drawer is a modal dialog named "The haul": focus moves into it, is trapped, and returns to what opened it. Dragging is never the only way: the header and "+N more" open it, Esc and the dimmed list close it.
 - The progress bar is a `progressbar` with its value and maximum, labelled by the caption.
 - The handle is decoration: it shows the haul can be pulled up, but the header is the control, so it needs no 3:1 contrast.
@@ -241,7 +241,7 @@ Decided in [ADR 0071](../decisions/0071-list-items-phase-details.md) for [PH-17]
 
   ![The edit sheet on a phone](visual-design/standard-list-item-editor-phone.png) ![The category picker over the edit sheet on a phone](visual-design/standard-list-category-picker-phone.png)
 
-- **The toast and the sort setting.** Removing an item shows "Removed _name_" with Undo above the add bar for 10 seconds ([Error messages and toasts](#error-messages-and-toasts)). Every toast is centered on the haul, at 75 % of its width on a phone and 60 % from `lg` ([ADR 0073](../decisions/0073-list-items-polish-phase-details.md), decision 5). A list's screen sets the haul; every other screen has none, so its toast is centered on the content column, the window less the 16 rem sidebar from `lg`, up to 720 px ([ADR 0081](../decisions/0081-login-and-logout-phase-details.md), decision 11 and settled entry 5). A failure ("_name_ wasn't saved. …") takes the destructive color (`destructive` with `destructive-foreground`) and a warning icon first, so it is not told by color alone, and is announced at once ([APP-3](../requirements/APP-app-wide-behavior.md#app-3).4); the Undo toast keeps the `foreground` look. "Sort by category" is a checkable item of the list's ⋮ menu; a separator and the "Checkboxes" group (Left or Right, the chosen one with a ✓, each with the small row picture, a tap picks it and closes the menu) follow, then a separator, Rename and Delete; with it off, the list is one card without category headings.
+- **The toast and the sort setting.** Removing an item shows "Removed *name*" with Undo above the add bar for 10 seconds ([Error messages and toasts](#error-messages-and-toasts)). Every toast is centered on the haul, at 75 % of its width on a phone and 60 % from `lg` ([ADR 0073](../decisions/0073-list-items-polish-phase-details.md), decision 5). A list's screen sets the haul; every other screen has none, so its toast is centered on the content column, the window less the 16 rem sidebar from `lg`, up to 720 px ([ADR 0081](../decisions/0081-login-and-logout-phase-details.md), decision 11 and settled entry 5). A failure ("*name* wasn't saved. …") takes the destructive color (`destructive` with `destructive-foreground`) and a warning icon first, so it is not told by color alone, and is announced at once ([APP-3](../requirements/APP-app-wide-behavior.md#app-3).4); the Undo toast keeps the `foreground` look. "Sort by category" is a checkable item of the list's ⋮ menu; a separator and the "Checkboxes" group (Left or Right, the chosen one with a ✓, each with the small row picture, a tap picks it and closes the menu) follow, then a separator, Rename and Delete; with it off, the list is one card without category headings.
 
   ![The toast after Remove on a phone, with Undo and ✕](visual-design/standard-list-toast-phone.png) ![The list's ⋮ menu with the sort setting and the checkboxes' side on a phone](visual-design/standard-list-menu-phone.png)
 
@@ -269,35 +269,35 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 
 **A lint rule guards it** (decision 20): ESLint's `no-restricted-syntax` in `apps/web/src`, outside `components/ui/` and the tests, fails a class string with a Tailwind arbitrary value (the `data-[…]` and `aria-[…]` variants allowed), a numeric z-index, a radius other than the four named ones (`rounded-full` allowed), `backdrop-blur` or `color-mix`, and a `style` prop with anything but a value computed at run time. An exception is an `eslint-disable-next-line` with its reason ([ESLint](../development/tools/eslint.md)).
 
-| Element                        | What it is, and when it is used                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Button`                       | Every button. Its busy state (P3): full color, label kept, a spinner, clicks ignored, `aria-busy`, width unchanged. On a full-width button the spinner stands before the label; on a button of its own width it replaces the label, which stays in the layout but invisible. Only for an action that waits on the network: opening a sheet or a menu needs none. |
-| `TextAction`                   | A link or a button that reads as a link: [Text actions](#text-actions).                                                                                                                                                                                                                                                                                          |
-| `ActionRow`                    | The buttons of a form or an overlay: [Action rows](#action-rows).                                                                                                                                                                                                                                                                                                |
-| `Card`                         | The page card of login, register, sent, resend, verify, `/import` and the load-error card: [Cards, forms and checkboxes](#cards-forms-and-checkboxes).                                                                                                                                                                                                           |
-| `Field`                        | A label, a control and its error as one block.                                                                                                                                                                                                                                                                                                                   |
-| `FormField`                    | A label and an error around a form's own control (a select, a stepper, a textarea, a price box), with `fieldControl`, the class of a plain control. `Field` is for the text inputs of the pages (login, register, resend): it brings the hint and the Show button and builds its own input.                                                                      |
-| `Checkbox`                     | The 24 px square in a 48 px row, for picking several things and for a form's yes/no.                                                                                                                                                                                                                                                                             |
-| `FormError`                    | The red box of a form or a dialog: [Error messages and toasts](#error-messages-and-toasts).                                                                                                                                                                                                                                                                      |
-| `LoadError`                    | The load-error card of lists, a list and the catalog.                                                                                                                                                                                                                                                                                                            |
-| `CardPicture`                  | The 208 × 144 picture box: [Pictures](#pictures).                                                                                                                                                                                                                                                                                                                |
-| `Sheet`                        | The one bottom sheet, for the item editor, the category picker, the haul drawer and the menu drawer: [Overlays and layers](#overlays-and-layers).                                                                                                                                                                                                                |
-| `FormWindow`                   | The window of a form: the sheet on a phone, the centered dialog from `lg`. Used by Edit item; no field takes the focus on opening.                                                                                                                                                                                                                               |
-| `AlertDialog`                  | The confirmation dialog, in the standard's look.                                                                                                                                                                                                                                                                                                                 |
-| Toasts                         | `shell/toasts.tsx`: [Error messages and toasts](#error-messages-and-toasts).                                                                                                                                                                                                                                                                                     |
-| The navigation bar, `Skeleton` | The loading rule's two signs: [Loading and transitions](#loading-and-transitions).                                                                                                                                                                                                                                                                               |
+| Element | What it is, and when it is used |
+|---|---|
+| `Button` | Every button. Its busy state (P3): full color, label kept, a spinner, clicks ignored, `aria-busy`, width unchanged. On a full-width button the spinner stands before the label; on a button of its own width it replaces the label, which stays in the layout but invisible. Only for an action that waits on the network: opening a sheet or a menu needs none. |
+| `TextAction` | A link or a button that reads as a link: [Text actions](#text-actions). |
+| `ActionRow` | The buttons of a form or an overlay: [Action rows](#action-rows). |
+| `Card` | The page card of login, register, sent, resend, verify, `/import` and the load-error card: [Cards, forms and checkboxes](#cards-forms-and-checkboxes). |
+| `Field` | A label, a control and its error as one block. |
+| `FormField` | A label and an error around a form's own control (a select, a stepper, a textarea, a price box), with `fieldControl`, the class of a plain control. `Field` is for the text inputs of the pages (login, register, resend): it brings the hint and the Show button and builds its own input. |
+| `Checkbox` | The 24 px square in a 48 px row, for picking several things and for a form's yes/no. |
+| `FormError` | The red box of a form or a dialog: [Error messages and toasts](#error-messages-and-toasts). |
+| `LoadError` | The load-error card of lists, a list and the catalog. |
+| `CardPicture` | The 208 × 144 picture box: [Pictures](#pictures). |
+| `Sheet` | The one bottom sheet, for the item editor, the category picker, the haul drawer and the menu drawer: [Overlays and layers](#overlays-and-layers). |
+| `FormWindow` | The window of a form: the sheet on a phone, the centered dialog from `lg`. Used by Edit item; no field takes the focus on opening. |
+| `AlertDialog` | The confirmation dialog, in the standard's look. |
+| Toasts | `shell/toasts.tsx`: [Error messages and toasts](#error-messages-and-toasts). |
+| The navigation bar, `Skeleton` | The loading rule's two signs: [Loading and transitions](#loading-and-transitions). |
 
 **Tokens added by PH-50** in `index.css`:
 
-| Token                                                                      | Value                                                                                                       |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `--radius-inner`, `--radius-control`, `--radius-surface`, `--radius-sheet` | 8, 12, 18, 24 px: [Colors, type and shapes](#colors-type-and-shapes)                                        |
-| `--primary-hover`, `--hover`, `--destructive-hover`                        | The hover and pressed colors, light and dark ([Color](#color))                                              |
-| `--destructive-text`, `--destructive-surface`                              | The text and fill of the red box, with the load error's ⚠ and heading                                       |
-| `--backdrop`                                                               | 40 % black, the one backdrop of every overlay                                                               |
-| `--column-center`, `--column-width`                                        | The content column's center and width, set by the shell; toasts, dialogs and the haul take theirs from them |
-| The z scale `z-page`, `z-raised`, `z-overlay`, `z-toast`                   | The layers in order (`z-behind` is the decorative raccoon's)                                                |
-| `--breakpoint-xs`                                                          | 360 px, where the selection row can say "1 of 3 selected" instead of "1/3"                                  |
+| Token | Value |
+|---|---|
+| `--radius-inner`, `--radius-control`, `--radius-surface`, `--radius-sheet` | 8, 12, 18, 24 px: [Colors, type and shapes](#colors-type-and-shapes) |
+| `--primary-hover`, `--hover`, `--destructive-hover` | The hover and pressed colors, light and dark ([Color](#color)) |
+| `--destructive-text`, `--destructive-surface` | The text and fill of the red box, with the load error's ⚠ and heading |
+| `--backdrop` | 40 % black, the one backdrop of every overlay |
+| `--column-center`, `--column-width` | The content column's center and width, set by the shell; toasts, dialogs and the haul take theirs from them |
+| The z scale `z-page`, `z-raised`, `z-overlay`, `z-toast` | The layers in order (`z-behind` is the decorative raccoon's) |
+| `--breakpoint-xs` | 360 px, where the selection row can say "1 of 3 selected" instead of "1/3" |
 
 **The gap scale:** field to field 12 px, the last field to the action row 24 px, button to button 8 px, card padding 16 px, the content 16 px under the title row. A page never writes a gap of its own between these parts.
 
@@ -471,7 +471,7 @@ On the lists page, "Select" (in the panel's first row, shown only when there are
 
 ### The title field
 
-The name of a list is one field, on the new list's screen and on the list's. **At rest** it reads as the title (Gabarito 800, 20 px, cut with "…") with a dotted 2 px underline in `input`, the only hint that it can be edited. **Focused**, it becomes a `card` field with `rounded-control` corners and the 3 px `ring`. Enter saves, Esc puts the old name back, an empty name is never saved, and a too-long one is a short message under the field, in `destructive`. On the list's screen Enter and leaving the field both save, and Enter also leaves it; the rename is optimistic: the new name shows at once, with no "Saving…", and a failure puts the old name back and shows the error toast "_name_ wasn't saved. …". On the new list's screen the field is read-only while the list is made, Create is busy while the list is made, and a failure shows "Not saved. Check your connection and create again." under the field (a refusal shows its own message). While a change is in flight, ← is greyed out (`aria-disabled`, half opacity) and does nothing.
+The name of a list is one field, on the new list's screen and on the list's. **At rest** it reads as the title (Gabarito 800, 20 px, cut with "…") with a dotted 2 px underline in `input`, the only hint that it can be edited. **Focused**, it becomes a `card` field with `rounded-control` corners and the 3 px `ring`. Enter saves, Esc puts the old name back, an empty name is never saved, and a too-long one is a short message under the field, in `destructive`. On the list's screen Enter and leaving the field both save, and Enter also leaves it; the rename is optimistic: the new name shows at once, with no "Saving…", and a failure puts the old name back and shows the error toast "*name* wasn't saved. …". On the new list's screen the field is read-only while the list is made, Create is busy while the list is made, and a failure shows "Not saved. Check your connection and create again." under the field (a refusal shows its own message). While a change is in flight, ← is greyed out (`aria-disabled`, half opacity) and does nothing.
 
 **On the new list's screen** the list does not exist yet, so the field never turns into the title: it stays a `card` field with a 2 px `input` border, focused or not. **Create** (the primary button, 48 px) makes the list, as Enter does, and is disabled while the name is empty or too long, and busy while the create is in flight. On a phone it is pinned at the bottom in the same bar as "New list" on the lists page; from `lg` it stands right after the field, in its row.
 

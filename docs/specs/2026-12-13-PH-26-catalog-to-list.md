@@ -28,18 +28,18 @@ Typing whole names of things you buy often ends: the add field suggests them. Ma
 
 The numbers in brackets are the decisions of the brainstorm, in `.sessions/brainstorm/2026-12-13-ph-26-catalog-to-list/`. The pictures are in [the mockup](2026-12-13-PH-26-catalog-to-list/mockups/catalog-to-list.html) ([artifact](https://claude.ai/artifact/1P36xQqjmzmGVUYDp19vgK)).
 
-| #   | Decision                                                                                                                                                                   | Why                                                                                                                                   | Rejected                                            |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| 1   | Up to five suggestions from the first letter: products already on your lists first, by how many items have the name now, the best one nearest the field (5, 27, 28)        | What you buy often is one tap or one ↑ away                                                                                           | The best one on top; a new table of purchases       |
-| 2   | A pick adds the product at once (unless the question of decision 4 comes first), then asks for an optional quantity; "Ask for quantity" turns the question off (6, 18, 19) | The item is safe even if you leave the question                                                                                       | A starting quantity of 1                            |
-| 3   | Enter adds the typed text; a name equal to a product's acts as picking it (7, 32)                                                                                          | What you typed is never replaced by a guess                                                                                           | Enter takes the best suggestion                     |
-| 4   | A name already on the list or in the haul always asks: increase or add separately (8, 17, 34)                                                                              | You decide, whatever the units; adding happens while shopping too. The browser marks such products instead, and they cannot be ticked | Asking only when the units match; ignoring the haul |
-| 5   | Every unit has a step: kg 0.5, g 100, l 1, ml 100, others 1 (16)                                                                                                           | − and + make sense for grams                                                                                                          | A step per product; a starting value                |
-| 6   | Product names are unique, ignoring case; only the name is required (12, 20)                                                                                                | A name finds its product, so items need no link to one                                                                                | A product reference on each item                    |
-| 7   | "Update catalog price" in the item's edit, off until ticked (22, 23)                                                                                                       | A one-off price does not change the catalog by accident                                                                               | Always updating; hiding the checkbox                |
-| 8   | The browser stays open while you tick; one button adds all or nothing (3, 10)                                                                                              | Inspiration and fast adding, from several categories                                                                                  | Closing after each product                          |
-| 9   | Leaving the browser or "Deselect all" asks first when more than 3 products are ticked; reloading or closing the tab does not ask (24, 29)                                  | A slip costs a few taps at most                                                                                                       | No question; always asking                          |
-| 10  | A tap on an item in the open haul edits it; only ↶ puts it back (30)                                                                                                       | The real price is known at the shelf, after the item is checked                                                                       | Put back, edit, check again                         |
+| # | Decision | Why | Rejected |
+|---|---|---|---|
+| 1 | Up to five suggestions from the first letter: products already on your lists first, by how many items have the name now, the best one nearest the field (5, 27, 28) | What you buy often is one tap or one ↑ away | The best one on top; a new table of purchases |
+| 2 | A pick adds the product at once (unless the question of decision 4 comes first), then asks for an optional quantity; "Ask for quantity" turns the question off (6, 18, 19) | The item is safe even if you leave the question | A starting quantity of 1 |
+| 3 | Enter adds the typed text; a name equal to a product's acts as picking it (7, 32) | What you typed is never replaced by a guess | Enter takes the best suggestion |
+| 4 | A name already on the list or in the haul always asks: increase or add separately (8, 17, 34) | You decide, whatever the units; adding happens while shopping too. The browser marks such products instead, and they cannot be ticked | Asking only when the units match; ignoring the haul |
+| 5 | Every unit has a step: kg 0.5, g 100, l 1, ml 100, others 1 (16) | − and + make sense for grams | A step per product; a starting value |
+| 6 | Product names are unique, ignoring case; only the name is required (12, 20) | A name finds its product, so items need no link to one | A product reference on each item |
+| 7 | "Update catalog price" in the item's edit, off until ticked (22, 23) | A one-off price does not change the catalog by accident | Always updating; hiding the checkbox |
+| 8 | The browser stays open while you tick; one button adds all or nothing (3, 10) | Inspiration and fast adding, from several categories | Closing after each product |
+| 9 | Leaving the browser or "Deselect all" asks first when more than 3 products are ticked; reloading or closing the tab does not ask (24, 29) | A slip costs a few taps at most | No question; always asking |
+| 10 | A tap on an item in the open haul edits it; only ↶ puts it back (30) | The real price is known at the shelf, after the item is checked | Put back, edit, check again |
 
 ### 1.4 Refinements against the conversation
 
@@ -107,14 +107,14 @@ Migration `0007`, safe for the old version running beside it ([Drizzle](../devel
 
 Every address but `GET /api/catalog` needs a session and answers 401 [Unauthorized] without one; the browser then signs a guest in and retries, as for lists. Every lookup, also of a repeated ID, stays within the caller's workspace: an ID that exists only in another workspace is free here: a create makes the product in the caller's own workspace and shows nothing of the other, and a change or delete answers 404. The general request limit covers the new addresses.
 
-| Address                                      | Does                                                                                                                                          | Answers                                                                                                                  |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/catalog`                           | as today, with `timesListed`; a visitor without a workspace gets the seed and `{}`                                                            | 200 [OK]                                                                                                                 |
-| `POST /api/catalog/products`                 | creates; the workspace is made on first use (`ownWorkspace`), so a guest without a list can add one; a repeated ID answers the stored product | 201 [Created], 200 [OK], 404 [Not Found] for a foreign category or unit, 409 [Conflict] `name_taken` or `quota_exceeded` |
-| `PATCH /api/catalog/products/:id`            | changes the given fields; `ownWorkspace` first, so a guest can change a seed product                                                          | 200 [OK], 404, 409 `name_taken`                                                                                          |
-| `DELETE /api/catalog/products/:id`           | deletes; `ownWorkspace` first; a missing product is 404                                                                                       | 204 [No Content], 404                                                                                                    |
-| `POST /api/lists/:listId/items/batch`        | inserts all or nothing, in one transaction; repeated IDs are kept as stored                                                                   | 201 with `{ items }`, 404, 409 `quota_exceeded`                                                                          |
-| `POST /api/lists/:listId/items/:id/increase` | `quantity = least(coalesce(quantity, by) + by, max)` in one `UPDATE`                                                                          | 200 with the item, 404                                                                                                   |
+| Address | Does | Answers |
+|---|---|---|
+| `GET /api/catalog` | as today, with `timesListed`; a visitor without a workspace gets the seed and `{}` | 200 [OK] |
+| `POST /api/catalog/products` | creates; the workspace is made on first use (`ownWorkspace`), so a guest without a list can add one; a repeated ID answers the stored product | 201 [Created], 200 [OK], 404 [Not Found] for a foreign category or unit, 409 [Conflict] `name_taken` or `quota_exceeded` |
+| `PATCH /api/catalog/products/:id` | changes the given fields; `ownWorkspace` first, so a guest can change a seed product | 200 [OK], 404, 409 `name_taken` |
+| `DELETE /api/catalog/products/:id` | deletes; `ownWorkspace` first; a missing product is 404 | 204 [No Content], 404 |
+| `POST /api/lists/:listId/items/batch` | inserts all or nothing, in one transaction; repeated IDs are kept as stored | 201 with `{ items }`, 404, 409 `quota_exceeded` |
+| `POST /api/lists/:listId/items/:id/increase` | `quantity = least(coalesce(quantity, by) + by, max)` in one `UPDATE` | 200 with the item, 404 |
 
 - **Messages:** "Milk is already in the catalog."; "You've reached the limit of 2,000 products. Remove some to make room."; for the batch "Nothing was added. This list has 498 items and the limit is 500. Untick some products here.", where 498 is the count before the insert: the count after it minus the rows really inserted, so a repeated batch is never refused for its own rows.
 - **Quota:** `checkProductQuota(tx, workspaceId, max)` beside the other two, locking the workspace's row; `Limits` gains `products: 2000`, which `CounterName` excludes, as it does `lists`. `checkItemQuota`'s `message` becomes a function of the count, as in `checkListQuota`.
@@ -431,6 +431,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 38. Task 9: a batch that inserts no row (a repeat) skips the quota check, so a list above a lowered limit never refuses its own repeated batch. The refusal's count is the count after the insert minus the rows inserted.
 39. Task 9: an ID of the batch that exists in another list of the caller's workspace answers 404 (the insert skips it, the read of the batch's IDs in this list finds one row too few); an ID that exists only in another workspace is free here, as in 2.3.
 
+
 ### 4.2 Deviations
 
 1. Task 1: the test of `step.ts` was written together with its code, so there is no failing run of it on record.
@@ -473,6 +474,7 @@ From the build:
 20. ✅ 🟠 Task 8: **Problem:** the count missed a product made by the guest's first write: workspace and product were made in one transaction, so the new product had the workspace's time and looked like a seed copy, and the import gave no warning ([ACC-4.10](../requirements/ACC-accounts-and-guest-mode.md#acc-4)). **To do:** done, 4.1 point 35.
 21. ✅ 🟠 Task 9: **Problem:** `architecture.md` and the Items row of `threat-model.md` did not list `items/batch` and `items/:id/increase`, nor the 404 for a batch ID of another list. **To do:** done, both added.
 22. ✅ 🟠 Task 9: **Problem:** two batches with the same IDs in opposite orders could deadlock (40P01 [Deadlock detected], a 500), since a multi-row `INSERT ... ON CONFLICT DO NOTHING` takes its key locks in row order. **To do:** done, the values are inserted sorted by ID and the answer keeps the request's order; the test with opposite orders (20 rounds of 200 items) passed also without the sort, so it does not prove the fix.
+
 
 ### 4.4 Questions waiting for the owner
 
