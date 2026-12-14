@@ -1,22 +1,26 @@
 // Purpose: draws the catalog's categories and products as nested lists.
 // Logic: the indent of each level, the buttons that open and close a category,
-// a product's unit, and the highlight of what the search matched. Which
+// a product's price and unit (or the caller's own row), and the highlight of what the search matched. Which
 // categories are open is the page's state.
 // Exports:
-// - `CatalogTree`: the tree, for the catalog page.
+// - `CatalogTree`: the tree, for the catalog view.
+// - `indentOf`: the indent class of a level, for a caller's own product row.
 // - `Highlighted`: a name with the matched part marked, here and in the
 //   category picker.
 
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { Fragment, type ReactNode } from "react";
+import type { CatalogProduct } from "@szop/shared";
 import { cn } from "@/lib/utils.ts";
 import { findMatch } from "./search.ts";
-import { pluralize, type CatalogNode } from "./tree.ts";
+import { pluralize, priceLabel, type CatalogNode } from "./tree.ts";
 
 // 20 px per level, as classes: the CSP blocks a style attribute, so a
 // computed padding cannot be set inline. The spec allows five levels of
 // categories, so products reach one more; a deeper one stays at the last.
 const indent = ["pl-4", "pl-9", "pl-14", "pl-19", "pl-24", "pl-29"] as const;
-const indentOf = (level: number) => indent[Math.min(level, indent.length - 1)];
+export const indentOf = (level: number) =>
+  indent[Math.min(level, indent.length - 1)];
 
 interface TreeProps {
   nodes: readonly CatalogNode[];
@@ -27,6 +31,9 @@ interface TreeProps {
   unitNames: ReadonlyMap<string, string>;
   // The search query, whose match in each name is highlighted.
   highlight?: string;
+  // How a product's row is drawn, with the level of its list; it brings its
+  // own <li>, indented by indentOf. The tree's own row when missing.
+  renderProduct?: (product: CatalogProduct, level: number) => ReactNode;
 }
 
 export function Highlighted({ text, query }: { text: string; query?: string }) {
@@ -49,6 +56,7 @@ function CategoryItem({
   onToggle,
   unitNames,
   highlight,
+  renderProduct,
 }: Omit<TreeProps, "nodes"> & { node: CatalogNode }) {
   const { category, depth } = node;
   const isOpen = open.has(category.id);
@@ -87,7 +95,12 @@ function CategoryItem({
             className="size-5 shrink-0 text-link"
           />
         )}
-        <span className="min-w-0 flex-1 py-2 font-semibold wrap-break-word">
+        <span
+          className={cn(
+            "min-w-0 flex-1 py-2 font-semibold wrap-break-word",
+            category.id === "none" && "italic",
+          )}
+        >
           <Highlighted text={category.name} query={highlight} />
         </span>
         <span
@@ -100,8 +113,14 @@ function CategoryItem({
       {isOpen && hasRows && (
         <ul id={panelId}>
           {node.products.map((product) => {
-            // Stryker disable next-line StringLiteral: no unit has an empty ID, so any other fallback finds no unit either
-            const unit = unitNames.get(product.unitId ?? "");
+            if (renderProduct) {
+              return (
+                <Fragment key={product.id}>
+                  {renderProduct(product, depth + 1)}
+                </Fragment>
+              );
+            }
+            const label = priceLabel(product, unitNames);
             return (
               <li
                 key={product.id}
@@ -118,9 +137,9 @@ function CategoryItem({
                 <span className="min-w-0 flex-1 wrap-break-word">
                   <Highlighted text={product.name} query={highlight} />
                 </span>
-                {unit !== undefined && (
+                {label !== "" && (
                   <span className="shrink-0 text-sm text-muted-foreground">
-                    {unit}
+                    {label}
                   </span>
                 )}
               </li>
@@ -134,6 +153,7 @@ function CategoryItem({
               onToggle={onToggle}
               unitNames={unitNames}
               highlight={highlight}
+              renderProduct={renderProduct}
             />
           ))}
         </ul>
@@ -152,6 +172,7 @@ export function CatalogTree({
   onToggle,
   unitNames,
   highlight,
+  renderProduct,
 }: TreeProps) {
   return (
     <ul className="flex flex-col gap-3">
@@ -163,6 +184,7 @@ export function CatalogTree({
           onToggle={onToggle}
           unitNames={unitNames}
           highlight={highlight}
+          renderProduct={renderProduct}
         />
       ))}
     </ul>

@@ -2,7 +2,7 @@
 // Logic: each page's path, title, skeleton and loader. A loader fills the query
 // cache before the page opens and never throws; on the first load it also holds
 // the page until the skeleton has been up for its minimum time. A list's screen
-// and the registration pages are loaded as separate chunks.
+// and the registration pages and the catalog are loaded as separate chunks.
 // Exports:
 // - `createRoutes`: makes the table, for app.tsx and for the tests' renderApp.
 // - `RouteHandle`: what a route tells the shell about its page (title, own
@@ -19,7 +19,7 @@ import {
   getList,
   getLists,
 } from "./api/client.ts";
-import { CatalogPage, CatalogSkeleton } from "./catalog/catalog-page.tsx";
+import { CatalogSkeleton } from "./catalog/catalog-skeleton.tsx";
 import { DesignPage } from "./design/design-page.tsx";
 import { ImportPage } from "./import/import-page.tsx";
 import { ListsPage, ListsSkeleton, NewListLink } from "./lists/lists-page.tsx";
@@ -217,7 +217,9 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
         },
         {
           path: "catalog",
-          element: <CatalogPage />,
+          lazy: async () => ({
+            Component: (await import("./catalog/catalog-page.tsx")).CatalogPage,
+          }),
           shouldRevalidate: samePage,
           loader: prefetch(catalog),
           handle: {

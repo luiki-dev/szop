@@ -19,6 +19,9 @@
 //   - PRD-2.9: wraps a long product name
 //   - shows no unit text for a product without a unit
 //   - opens a category with nothing in it without an error
+//   - PRD-1.6: shows the "No category" group last, with the price of a product
+//   - APP-1.10: Back restores the search and the open categories, also after
+//     a refetch of the catalog, and a new entry starts empty
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -65,6 +68,7 @@ async function renderApp(path = "/catalog", held = false) {
   await waitFor(() => {
     expect(screen.getByRole("main")).toBeInTheDocument();
   });
+  return { router, client };
 }
 
 function serveCatalog(body: JsonBodyType = smallCatalog) {
@@ -320,5 +324,63 @@ describe("CatalogPage", () => {
       screen.queryByRole("button", { name: "Try again" }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("3 categories · 10 products")).toBeInTheDocument();
+  });
+
+  it("PRD-1.6: shows the No category group last, with the price of a product", async () => {
+    serveCatalog({
+      ...smallCatalog,
+      products: [
+        ...smallCatalog.products,
+        {
+          id: "q1",
+          name: "Candles",
+          categoryId: null,
+          unitId: "u2",
+          price: 129,
+        },
+      ],
+    });
+    await renderApp();
+
+    const groups = (
+      await screen.findAllByRole("button", { name: /products?$/ })
+    )
+      .filter((button) => button.getAttribute("aria-expanded") !== null)
+      .map((button) => button.getAttribute("aria-label"));
+    expect(groups.at(-1)).toBe("No category, 1 product");
+
+    fireEvent.click(category("No category"));
+    expect(screen.getByText("Candles")).toBeVisible();
+    expect(screen.getByText("€1.29 / l")).toBeVisible();
+  });
+
+  it("APP-1.10: Back restores the search and the open categories, a new entry starts empty", async () => {
+    serveCatalog();
+    const { router, client } = await renderApp();
+    const search = await screen.findByRole("searchbox", {
+      name: "Search the catalog",
+    });
+    expect(search).toHaveAttribute("name", "search");
+
+    fireEvent.click(category("Bakery"));
+    fireEvent.change(search, { target: { value: "croiss" } });
+    fireEvent.click(category("Bakery"));
+    fireEvent.change(search, { target: { value: "" } });
+    fireEvent.change(search, { target: { value: "milk" } });
+    // A refetch swaps the data while the page is open.
+    await act(() => client.invalidateQueries({ queryKey: ["catalog"] }));
+    expect(screen.getByRole("searchbox")).toHaveValue("milk");
+
+    await act(() => router.navigate("/design"));
+    await act(() => router.navigate(-1));
+    expect(await screen.findByRole("searchbox")).toHaveValue("milk");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    // The browsing set came back too: Bakery was opened first.
+    expect(category("Bakery")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Bread")).toBeVisible();
+
+    await act(() => router.navigate("/catalog"));
+    expect(await screen.findByRole("searchbox")).toHaveValue("");
+    expect(category("Bakery")).toHaveAttribute("aria-expanded", "false");
   });
 });

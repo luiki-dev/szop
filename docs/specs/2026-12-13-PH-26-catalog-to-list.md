@@ -226,10 +226,10 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Create `apps/web/src/catalog/{catalog-view,catalog-skeleton}.tsx`, `shell/use-entry-state.ts`. Modify `catalog/{catalog-page.tsx,catalog-tree.tsx,tree.ts}`, `routes.tsx`. Test beside each.
 - **Interfaces:** produces `CatalogView`, `useEntryState` (2.4); `buildCatalogTree` ends with a node `{ category: { id: "none", name: "No category" } }` when a product has no category or an unknown one; `priceLabel(product, unitNames)` → "€1.29 / l", "€1.29", "l" or "".
 - **Steps:**
-  - [ ] `tree.test.ts`, PRD-1.6: the group is last, is found by the search, and is missing when empty.
-  - [ ] `use-entry-state.test.tsx`: Back restores the value, a new entry starts empty, a throwing storage still works.
-  - [ ] `catalog-page.test.tsx`, APP-1.10: expand, search, leave, Back: the same search and categories; the search field has a `name`.
-  - [ ] The build passes the NFR-3.1 budget with `/catalog` in its own chunk.
+  - [x] `tree.test.ts`, PRD-1.6: the group is last, is found by the search, and is missing when empty.
+  - [x] `use-entry-state.test.tsx`: Back restores the value, a new entry starts empty, a throwing storage still works.
+  - [x] `catalog-page.test.tsx`, APP-1.10: expand, search, leave, Back: the same search and categories; the search field has a `name`.
+  - [x] The build passes the NFR-3.1 budget with `/catalog` in its own chunk.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 6: the window and fields shared by the forms
@@ -403,6 +403,12 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 13. Task 4: expected: a failed save is handled like an item's. Did: `useSaveProduct` shows no toast at all, for any refusal; `useRestoreProduct` does show one. Why: the form that saves stays open and says the reason (`name_taken`, `quota_exceeded`, a connection failure); an undo has no form.
 14. Task 4: `useCatalog` is stale after 60 seconds, and logging out removes every `catalog` query (also `["catalog", "search"]`, which the old test kept). Why: part 2.4 item 1; the cache of an account's own products must not reach the next guest.
 
+15. Task 5: expected: `CatalogView` takes `renderProduct(product, level)`. Did: it is optional and brings its own `<li>` (indent from the exported `indentOf`); without it the tree draws its own row, now with the price and unit. Why: the existing tree tests and the page need no custom row.
+16. Task 5: expected: the "No category" group has no stated place in the counts. Did: the line "N categories" does not count it, the products count does. Why: it is not a category the user can pick.
+17. Task 5: expected: `useEntryState` keys by the entry only. Did: it also re-reads when the entry's key changes under a mounted page (a link to the same path), and `test/setup.ts` clears `sessionStorage` after each test. Why: a link to `/catalog` from `/catalog` must start empty; memory routers share the key "default".
+18. Task 5: the search field is named `search`, and the sets of open categories are kept as arrays (the storage holds JSON).
+19. Task 5: `shell.test.tsx` loads the catalog chunk before its timer test. Why: the lazy chunk's first load took longer than the test's fake 50 ms.
+
 ### 4.2 Deviations
 
 1. Task 1: the test of `step.ts` was written together with its code, so there is no failing run of it on record.
@@ -410,6 +416,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 3. Task 3: expected: "an ID of another user's product 404" on create. Did: it answers 201 and creates the product in the caller's own workspace. Why: products are keyed by (workspace, ID) and every workspace holds a copy of the seed with the same IDs, so a visitor who deleted a seed product must be able to create it again; the lookup never reads or shows the other workspace. PATCH and DELETE of such an ID answer 404.
 4. Task 3: the tests were written after the code, so there is no failing run on record.
 5. Task 4: the changes of one product are not run one after the other (no mutation scope), unlike an item's. Why: the brief asks for none, and 4.3 point 8 accepts that the last answer wins; a save waits for its answer, so a form cannot send two at once.
+6. Task 5: `use-entry-state.test.tsx` was written together with the hook, so there is no failing run on record for it; the tree and page tests were run red first.
 
 ### 4.3 Findings
 

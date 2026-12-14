@@ -346,6 +346,9 @@ describe("NavigationBar", () => {
     );
     stubMatchMedia({ [desktopQuery]: true });
     await renderApp();
+    // The catalog is a lazy chunk: load it now, so the move waits only for the
+    // request held above.
+    await import("../catalog/catalog-page.tsx");
     vi.useFakeTimers({ shouldAdvanceTime: false });
     try {
       fireEvent.click(
