@@ -23,6 +23,8 @@
 //   - NFR-4.13: a batch over 256 KiB is 413 and stores nothing
 //   - NFR-4.13: a body over 16 KiB to the single add is still 413
 //   - NFR-4.13: a batch without a session is 401 before its body is read
+//   - ACC-1.7: a session near its renewal passes the fresh cookie on from an
+//     items route
 //   - ACC-2.11: a converted guest's session is 401 guest_converted on the
 //     batch, also with an invalid body
 //   - ITM-4.3: a batch with an ID in capitals answers 201 with that item
@@ -494,7 +496,13 @@ describe("the items routes", () => {
     const items = Array.from({ length: 500 }, () => ({
       id: randomUUID(),
       name: "x".repeat(100),
+      categoryId: dairy?.id,
+      unitId: litre?.id,
+      quantity: 1000,
+      price: 199,
     }));
+    // The brief's size, about 143 KB; it must not shrink unseen.
+    expect(JSON.stringify({ items }).length).toBeGreaterThan(140_000);
     const response = await batch(one, listId, items);
     expect(response.statusCode).toBe(201);
     expect(await count()).toBe(500);
@@ -537,6 +545,21 @@ describe("the items routes", () => {
         error: { code: "unauthorized" },
       });
     }
+  });
+
+  it("ACC-1.7: a session near its renewal passes the fresh cookie on from an items route", async () => {
+    const listId = await makeList(one);
+    await database.db.execute(
+      sql`UPDATE sessions SET expires_at = now() + interval '2 days'`,
+    );
+    const response = await create(one, listId, {
+      id: randomUUID(),
+      name: "Milk",
+    });
+    expect(response.statusCode).toBe(201);
+    expect([response.headers["set-cookie"]].flat().join("\n")).toMatch(
+      /Max-Age=\d+/i,
+    );
   });
 
   it("ACC-2.11: a converted guest's session answers 401 guest_converted on the batch, also with an invalid body", async () => {
