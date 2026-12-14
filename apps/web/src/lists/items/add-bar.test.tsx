@@ -103,10 +103,10 @@
 //   - ITM-4.2: Increase sends the step, shows the new quantity, empties the
 //     field, and leaves an item of the haul in the haul; the question closes
 //     a moment later
-//   - ITM-4.3: a second press within the moment counts too; typing closes the
-//     question at once; an earlier moment does not close a new question; Add
-//     separately within the moment adds nothing, also near the largest
-//     quantity; the moment starts again at each press
+//   - a second press on Increase within the moment does nothing, also near
+//     the largest quantity, and does not start the moment again; typing closes
+//     the question at once; an earlier moment does not close a new question;
+//     Add separately within the moment adds nothing
 //   - ITM-4.2: an increase that fails restores the quantity, with the toast
 //   - ITM-4.2: Add separately adds typed text, and a pick with its quantity
 //     step when that is on, without asking again, and brings the focus to the
@@ -356,6 +356,7 @@ describe("AddBar", () => {
     expect(field()).toHaveAttribute("data-lpignore", "true");
     expect(field()).toHaveAttribute("data-bwignore");
     expect(field()).toHaveAttribute("data-form-type", "other");
+    expect(field()).toHaveAttribute("data-protonpass-ignore", "true");
     expect(field()).toHaveAttribute("autocomplete", "off");
   });
 
@@ -1689,50 +1690,27 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
     },
   );
 
-  it("ITM-4.3: a second press on Increase within the moment counts too", async () => {
-    const { field, increases, rows } = await asked(litres);
+  it("a second press on Increase within the moment does nothing, and the question closes", async () => {
+    const { field, posts, increases, rows } = await asked(litres);
+    const wait = (ms: number) =>
+      act(() => new Promise((done) => setTimeout(done, ms)));
 
     await userEvent.click(button("Increase to 3 l"));
-    await userEvent.click(button("Increase to 4 l"));
-
-    await waitFor(() => {
-      expect(increases).toEqual([
-        { id: milk.id, body: { by: 1000 } },
-        { id: milk.id, body: { by: 1000 } },
-      ]);
-    });
+    await wait(300);
+    // The button keeps its words: the step is taken, no other is offered.
+    await userEvent.click(button("Increase to 3 l"));
+    expect(question()).toBeDefined();
     expect(field()).toHaveFocus();
-    await waitFor(() => {
-      expect(question()).toBeUndefined();
-    });
-    await settle();
-    expect(rows()).toEqual([{ ...litres, quantity: 4000 }]);
-  });
+    // The second press does not start the moment again.
+    await wait(300);
 
-  it("ITM-4.3: the question stays up for the moment and then closes", async () => {
-    await asked(litres);
-
-    await userEvent.click(button("Increase to 3 l"));
-    await settle();
-    expect(question()).toBeDefined();
-
-    await act(() => new Promise((done) => setTimeout(done, 600)));
     expect(question()).toBeUndefined();
+    expect(increases).toEqual([{ id: milk.id, body: { by: 1000 } }]);
+    expect(posts).toEqual([]);
+    expect(rows()).toEqual([{ ...litres, quantity: 3000 }]);
   });
 
-  it("ITM-4.3: the moment starts again at each press", async () => {
-    await asked(litres);
-    const wait = () => act(() => new Promise((done) => setTimeout(done, 300)));
-
-    await userEvent.click(button("Increase to 3 l"));
-    await wait();
-    await userEvent.click(button("Increase to 4 l"));
-    await wait();
-
-    expect(question()).toBeDefined();
-  });
-
-  it("ITM-4.3: the next letter closes the question at once", async () => {
+  it("the next letter after Increase closes the question at once", async () => {
     const { field } = await asked(litres);
 
     await userEvent.click(button("Increase to 3 l"));
@@ -1742,7 +1720,7 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
     expect(field()).toHaveValue("x");
   });
 
-  it("ITM-4.3: the moment of an earlier question does not close a new one", async () => {
+  it("the moment of an earlier question does not close a new one", async () => {
     const { field } = await asked(litres);
     await userEvent.click(button("Increase to 3 l"));
     await userEvent.type(field(), "x{Backspace}milk{Enter}");
@@ -1751,9 +1729,10 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
     await act(() => new Promise((done) => setTimeout(done, 700)));
 
     expect(question()).toBeDefined();
+    expect(button("Increase to 4 l")).toBeVisible();
   });
 
-  it("ITM-4.3: Add separately within the moment adds nothing", async () => {
+  it("Add separately within the moment after Increase adds nothing", async () => {
     const { posts } = await asked(litres);
 
     await userEvent.click(button("Increase to 3 l"));
@@ -1764,20 +1743,17 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
     expect(question()).toBeDefined();
   });
 
-  it("ITM-4.3: near the largest quantity the second press on the place of Increase adds nothing", async () => {
-    const { posts, increases } = await asked({
+  it("near the largest quantity Increase keeps its place for the moment", async () => {
+    const { increases } = await asked({
       ...litres,
       quantity: itemLimits.quantity.max - 1000,
     });
 
     await userEvent.click(button(/^Increase to/));
-    expect(screen.queryByRole("button", { name: /^Increase/ })).toBeNull();
-    await userEvent.click(button("Add separately"));
+    await userEvent.click(button(/^Increase to/));
     await settle();
 
-    expect(posts).toEqual([]);
     expect(increases).toHaveLength(1);
-    expect(question()).toBeDefined();
   });
 
   it("ITM-4.2: an increase that fails restores the quantity, with the toast", async () => {

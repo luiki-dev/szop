@@ -5,7 +5,7 @@
 // added with its category, unit and price, and then the field asks for its
 // quantity. When the thing is already on the list or in the haul, it first asks
 // whether to increase that item or add another; it stays up for a moment
-// after an increase, so a second press counts too. After a name the catalog
+// after an increase, so a second press does nothing. After a name the catalog
 // lacks is added, it offers to save it to the catalog, and a saved product's
 // category, unit and price go to the item. A button beside the field opens the
 // catalog browser; text typed in the field is dropped then, since nothing is
@@ -44,7 +44,7 @@ import { ListTree } from "lucide-react";
 import { Link } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
-import { FormField } from "@/components/ui/form-field.tsx";
+import { FormField, noPasswordManager } from "@/components/ui/form-field.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { ProductForm } from "../../catalog/product-form.tsx";
 import { pluralize } from "../../catalog/tree.ts";
@@ -269,9 +269,9 @@ function QuantityStep({
   );
 }
 
-// How long the question stays up after the last press on "Increase": a double
-// click or tap is a second step, and its press must land on this panel, not on
-// the page behind it (ITM-4.3).
+// How long the question stays up after the press on "Increase": the second press
+// of a double click or tap must land on this panel, where it does nothing, and
+// not on the page behind it.
 const SETTLE_MS = 500;
 
 // The duplicate question (ITM-4). It is drawn from the item as it is now, so
@@ -295,11 +295,15 @@ function DuplicateQuestion({
   onClose: () => void;
 }) {
   const increase = useIncreaseItem(listId, item.id);
+  // What the button said when it was pressed. Only that press counts, and the
+  // button keeps its words until the question closes.
+  const [pressed, setPressed] = useState<string>();
   const unitName = units.find((unit) => unit.id === item.unitId)?.name;
   const amount = (quantity: number) =>
     [formatQuantity(quantity), unitName].filter(Boolean).join(" ");
   const step = stepOf(item.unitId, units);
   const next = increased(item.quantity, step);
+  const label = `Increase to ${amount(next)}`;
   // Until the catalog brings its unit, the step is a guess.
   const unitKnown =
     item.unitId === null || units.some((unit) => unit.id === item.unitId);
@@ -312,18 +316,20 @@ function DuplicateQuestion({
     <BarPanel
       onClose={onClose}
       actions={
-        next > itemLimits.quantity.max || !unitKnown ? (
+        !pressed && (next > itemLimits.quantity.max || !unitKnown) ? (
           <ActionRow primary={separately} />
         ) : (
           <ActionRow
             primary={
               <Button
                 onClick={() => {
+                  if (pressed) return;
+                  setPressed(label);
                   increase.mutate(step);
                   onIncreased();
                 }}
               >
-                {`Increase to ${amount(next)}`}
+                {pressed ?? label}
               </Button>
             }
             cancel={separately}
@@ -470,7 +476,7 @@ export function AddBar({
   const panelId = useId();
   const askQuantity = useAskQuantity();
   const mounted = useRef(true);
-  // Set for a moment after the last press on "Increase"; a new question ends it.
+  // Set for a moment after the press on "Increase"; a new question ends it.
   const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stopSettling = () => {
     clearTimeout(settleTimer.current);
@@ -692,8 +698,7 @@ export function AddBar({
               textId={panelId}
               // The focus goes to the field first, within the tap.
               onAddSeparately={() => {
-                // A second press on "Increase" may land here when the button
-                // gives its place to this one.
+                // The step is taken: a press within the moment is a slip.
                 if (settleTimer.current) return;
                 focusField();
                 // Stryker disable next-line ConditionalExpression: this panel shows only with a question
@@ -701,7 +706,6 @@ export function AddBar({
               }}
               onIncreased={() => {
                 focusField();
-                stopSettling();
                 flushSync(() => {
                   setText("");
                   setOffer(undefined);
@@ -854,11 +858,7 @@ export function AddBar({
                 }}
                 maxLength={itemLimits.name}
                 data-add-bar
-                // The password managers skip the field (#434).
-                data-1p-ignore
-                data-lpignore="true"
-                data-bwignore
-                data-form-type="other"
+                {...noPasswordManager}
                 placeholder="+ Add item"
                 aria-label={`Add an item to ${listName}`}
                 autoComplete="off"

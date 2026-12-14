@@ -22,7 +22,7 @@
 //     update with it, with one message
 //   - ITM-4.2: an increase sends the step and shows the new quantity at once,
 //     two steps from none, never past the largest
-//   - ITM-4.3: two increases at once are both sent and both count
+//   - ITM-4.2: two increases at once are both sent and both count
 //   - an increase waits for the item's add, starts from what the list holds
 //     then, and goes when the add fails
 //   - APP-7.2: a failed increase restores the quantity, with the toast, and is
@@ -557,7 +557,7 @@ describe("the item hooks, edge by edge", () => {
     },
   );
 
-  it("ITM-4.3: two increases at once are both sent and both count", async () => {
+  it("ITM-4.2: two increases at once are both sent and both count", async () => {
     let stored = 2000;
     const first = gate();
     let sent = 0;

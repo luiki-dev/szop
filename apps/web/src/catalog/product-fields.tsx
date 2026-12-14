@@ -14,7 +14,11 @@ import {
   type CatalogCategory,
   type CatalogUnit,
 } from "@szop/shared";
-import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
+import {
+  FormField,
+  fieldControl,
+  noPasswordManager,
+} from "@/components/ui/form-field.tsx";
 import { cn } from "@/lib/utils.ts";
 
 export function NameField({
@@ -31,6 +35,7 @@ export function NameField({
       <input
         id={id}
         {...registration}
+        {...noPasswordManager}
         maxLength={itemLimits.name}
         autoComplete="off"
         aria-invalid={!!error}
@@ -64,7 +69,8 @@ export function UnitField({
   );
 }
 
-// `children` stands under the field: the item's line total.
+// `children` stands under the field: the item's line total, until an error
+// takes its place.
 export function PriceField({
   id,
   registration,

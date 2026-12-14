@@ -44,15 +44,15 @@ After an ad-hoc item is added, the app offers to save it to the catalog. Saving 
 
 ## ITM-4
 
-🎯 [MVP] · ✅ Done (3 of 3) · ✅ Criteria finalized ([PH-23](../roadmap.md#ph-23-smart-input))
+🎯 [MVP] · ✅ Done (2 of 2) · ✅ Criteria finalized ([PH-23](../roadmap.md#ph-23-smart-input))
 
 If an item with the same name (case-insensitive) is already on the list or in the haul, the app asks whether to increase its quantity or add a separate item.
 
 | ID | Criterion | Status |
 |---|---|---|
 | ITM-4.1 | Adding a name that an item on the list or in the haul already has, ignoring case, asks whether to increase that item or add separately; with one in each, it is about the one on the list. | ✅ [PH-23](../roadmap.md#ph-23-smart-input) · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
-| ITM-4.2 | The question is asked whatever the units. The increase is one step of the existing item's unit ([UNT-1](UNT-units.md#unt-1)), and two steps when it has no quantity. | ✅ [PH-23](../roadmap.md#ph-23-smart-input) · [OP-047](https://github.com/luiki-dev/szop/issues/111) |
-| ITM-4.3 | Every press of "Increase" counts: two at the same moment, from two tabs or a double tap, add two steps. | ✅ [PH-23](../roadmap.md#ph-23-smart-input) · [OP-045](https://github.com/luiki-dev/szop/issues/112) |
+| ITM-4.2 | The question is asked whatever the units. The increase is one step of the existing item's unit ([UNT-1](UNT-units.md#unt-1)), and two steps when it has no quantity. | ✅ [PH-23](../roadmap.md#ph-23-smart-input) · [OP-047](https://github.com/luiki-dev/szop/issues/111), [OP-045](https://github.com/luiki-dev/szop/issues/112) |
+| ITM-4.3 | Every press of "Increase" counts: two at the same moment, from two tabs or a double tap, add two steps. | ✖️ Dropped by [ADR 0089](../decisions/0089-catalog-to-list.md), decision 5: a user who presses too many times cannot take a step back there, so only the first press counts |
 
 ## ITM-5
 

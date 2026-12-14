@@ -215,17 +215,15 @@ function EditForm({
     const text = cents === null ? "no price" : formatPrice(cents);
     return name === undefined ? text : `${text} / ${name}`;
   };
-  const line =
-    quantity.ok && price.ok && price.value !== null
-      ? {
-          quantity: quantity.value,
-          price: price.value,
+  // Empty (a no-break space) without both numbers: "€1.00 = €1.00" says nothing.
+  const total =
+    quantity.ok && quantity.value !== null && price.ok && price.value !== null
+      ? `${formatQuantity(quantity.value)} × ${formatPrice(price.value)} = ${formatPrice(
           // A price that is there always has a total; the fallback only satisfies the type.
-          total:
-            lineTotal({ price: price.value, quantity: quantity.value }) ??
+          lineTotal({ price: price.value, quantity: quantity.value }) ??
             price.value,
-        }
-      : null;
+        )}`
+      : "\u00a0";
 
   return (
     <>
@@ -323,13 +321,10 @@ function EditForm({
           registration={register("price")}
           error={errors.price?.message}
         >
-          {line !== null && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              {line.quantity === null
-                ? ""
-                : `${formatQuantity(line.quantity)} × `}
-              {formatPrice(line.price)} = {formatPrice(line.total)}
-            </p>
+          {/* The line is always there, empty or with the price's error in its
+              place, so the form keeps its height. */}
+          {!errors.price && (
+            <p className="mt-1 text-sm text-muted-foreground">{total}</p>
           )}
         </PriceField>
         {product && (

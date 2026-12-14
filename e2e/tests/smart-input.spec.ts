@@ -8,9 +8,9 @@
 //   not take the focus
 // - ITM-2.1, ITM-2.2, ITM-2.5, ITM-4.1, ITM-4.2, ITM-3.1, ITM-3.2: the add
 //   field journey on a phone and on a desktop
-// - ITM-4.3: two tabs press Increase at the same moment and both count
-// - ITM-4.3: a double click (a double tap on a phone) on Increase counts
-//   twice, opens no item's window and keeps the focus in the field
+// - ITM-4.2: two tabs press Increase at the same moment and both count
+// - ITM-4.2: a double click (a double tap on a phone) on Increase counts
+//   once, opens no item's window and keeps the focus in the field
 // - ITM-6.2, ITM-6.4, ITM-6.6: an item of the haul is edited from the drawer
 //   and its catalog price is updated
 
@@ -185,7 +185,7 @@ async function twoTabsAskingAboutMilk(context: BrowserContext, page: Page) {
   return other;
 }
 
-test("ITM-4.3: two tabs press Increase at the same moment and both count", async ({
+test("ITM-4.2: two tabs press Increase at the same moment and both count", async ({
   context,
   page,
 }) => {
@@ -285,7 +285,7 @@ for (const size of [
   { name: "phone", width: 390, height: 700 },
   { name: "desktop", width: 1280, height: 800 },
 ]) {
-  test(`ITM-4.3: a double click on Increase counts twice and opens nothing behind it on a ${size.name}`, async ({
+  test(`ITM-4.2: a double click on Increase counts once and opens nothing behind it on a ${size.name}`, async ({
     hasTouch,
     page,
   }) => {
@@ -306,7 +306,7 @@ for (const size of [
     const increase = page.getByRole("button", { name: "Increase to 3 l" });
     await expect(increase).toBeVisible();
 
-    const increased = written(page, "POST", increaseRequest, 2);
+    const increased = written(page, "POST", increaseRequest);
     if (hasTouch) {
       const box = (await increase.boundingBox()) ?? {
         x: 0,
@@ -330,7 +330,7 @@ for (const size of [
     await expect(add).toBeFocused();
     await page.reload();
     await expect(page.getByRole("button", { name: /^Milk/ })).toContainText(
-      "4 l",
+      "3 l",
     );
   });
 }

@@ -16,7 +16,7 @@
 //     list's item, are one 404
 //   - LIM-2.1: the API refuses a name over 100 and a note over 500
 //   - ACC-1.5: a guest's item with a default category and unit is saved
-//   - ITM-4.3: a batch answers in the request's order and a repeat keeps it
+//   - ITM-5.3: a batch answers in the request's order and a repeat keeps it
 //   - NFR-4.10: a batch with a foreign category, another list's ID or another
 //     user's list is one 404 and stores nothing
 //   - NFR-4.13: 500 items with names of 100 characters are stored with 201
@@ -27,13 +27,13 @@
 //     items route
 //   - ACC-2.11: a converted guest's session is 401 guest_converted on the
 //     batch, also with an invalid body
-//   - ITM-4.3: a batch with an ID in capitals answers 201 with that item
+//   - a batch with an ID in capitals answers 201 with that item
 //   - NFR-4.10: an ID held only by another workspace is free in a batch
 //   - LIM-1.8: two batches with the same IDs in opposite orders at once both
 //     answer 201 and store each row once
-//   - ITM-4.3: two increases at once add up (several rounds); null starts at
+//   - ITM-4.2: two increases at once add up (several rounds); null starts at
 //     the amount; the largest holds; a check stays
-//   - ITM-4.3: an increase of another user's or list's item is 404
+//   - ITM-4.2: an increase of another user's or list's item is 404
 //   - GET returns the list's items in the order added; deleting an item removes
 //     it
 //   - every item write, the batch and the increase included, is 401 without
@@ -399,7 +399,7 @@ describe("the items routes", () => {
       sql`UPDATE list_items SET quantity = ${quantity} WHERE id = ${id}`,
     );
 
-  it("ITM-4.3: a batch answers its items in the order of the request and a repeat keeps them", async () => {
+  it("ITM-5.3: a batch answers its items in the order of the request and a repeat keeps them", async () => {
     const listId = await makeList(one);
     const ids = [randomUUID(), randomUUID(), randomUUID()];
     const items = ids.map((id, i) => ({ id, name: `Item ${String(i)}` }));
@@ -448,7 +448,7 @@ describe("the items routes", () => {
     expect(await count()).toBe(1);
   });
 
-  it("ITM-4.3: a batch with an ID in capitals answers 201 with that item", async () => {
+  it("a batch with an ID in capitals answers 201 with that item", async () => {
     const listId = await makeList(one);
     const id = randomUUID().toUpperCase();
 
@@ -577,7 +577,7 @@ describe("the items routes", () => {
     });
   });
 
-  it("ITM-4.3: two increases at once add up; a null quantity starts at the amount; the largest holds; a check stays", async () => {
+  it("ITM-4.2: two increases at once add up; a null quantity starts at the amount; the largest holds; a check stays", async () => {
     const listId = await makeList(one);
     const id = randomUUID();
     await create(one, listId, { id, name: "Milk", quantity: 2000 });
@@ -610,7 +610,7 @@ describe("the items routes", () => {
     ).not.toBeNull();
   });
 
-  it("ITM-4.3: increasing another user's item, another list's item or a bad amount is refused", async () => {
+  it("ITM-4.2: increasing another user's item, another list's item or a bad amount is refused", async () => {
     const mine = await makeList(one);
     const theirs = await makeList(two);
     const id = randomUUID();

@@ -128,7 +128,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 | [ITM-1](ITM-list-items.md#itm-1) | 🎯 MVP | 🚧 In progress | 2 of 3 | ✅ Finalized |
 | [ITM-2](ITM-list-items.md#itm-2) | 🎯 MVP | ✅ Done | 8 of 8 | ✅ Finalized |
 | [ITM-3](ITM-list-items.md#itm-3) | 🎯 MVP | ✅ Done | 2 of 2 | ✅ Finalized |
-| [ITM-4](ITM-list-items.md#itm-4) | 🎯 MVP | ✅ Done | 3 of 3 | ✅ Finalized |
+| [ITM-4](ITM-list-items.md#itm-4) | 🎯 MVP | ✅ Done | 2 of 2 | ✅ Finalized |
 | [ITM-5](ITM-list-items.md#itm-5) | 🎯 MVP | ✅ Done | 6 of 6 | ✅ Finalized |
 | [ITM-6](ITM-list-items.md#itm-6) | 🎯 MVP | ✅ Done | 6 of 6 | ✅ Finalized |
 | [ITM-7](ITM-list-items.md#itm-7) | 🎯 MVP | ✅ Done | 4 of 4 | ✅ Finalized |

@@ -29,9 +29,10 @@
 //     unit together
 //   - ITM-6.2: a failed product save shows its toast with the form closed, and
 //     the item's change stays
-//   - ITM-5.1: the line total shows under the price
-//   - ITM-5.1: with no quantity the line is the price alone, and with no price
-//     or a bad number there is none
+//   - the line total shows under the price
+//   - with no quantity, no price or a bad number the line is empty
+//     and keeps its place, and the price's error takes that place
+//   - the password managers skip the name
 //   - APP-6.2: the quantity and price errors are tied to their fields, and a
 //     valid field is not marked
 //   - ITM-6.1: a quantity of exactly 1 cannot be lowered, and only the arrow
@@ -472,24 +473,43 @@ describe("EditItem", () => {
     expect(patches).toHaveLength(1);
   });
 
-  it("ITM-5.1: the line total shows under the price", () => {
+  it("the line total shows under the price", () => {
     setup(six);
     expect(screen.getByText("6 × €0.33 = €1.98")).toBeInTheDocument();
   });
 
-  it("ITM-5.1: with no quantity the line is the price alone, and with no price or a bad number there is none", async () => {
-    setup({ ...six, quantity: null });
-    expect(screen.getByText("€0.33 = €0.33")).toBeInTheDocument();
+  it("with no quantity, no price or a bad number the line is empty and keeps its place, and the price's error takes that place", async () => {
+    setup(six);
+    const quantity = screen.getByLabelText("Quantity");
+    const price = screen.getByLabelText("Price per unit");
+    const line = screen.getByText("6 × €0.33 = €1.98");
+    const expectEmpty = () => {
+      expect(line).toBeInTheDocument();
+      expect(line.textContent).toBe("\u00a0");
+    };
 
-    await userEvent.type(screen.getByLabelText("Quantity"), "x");
-    expect(screen.queryByText(/=/)).toBeNull();
-    await userEvent.clear(screen.getByLabelText("Quantity"));
-    expect(screen.getByText("€0.33 = €0.33")).toBeInTheDocument();
+    await userEvent.clear(quantity);
+    expectEmpty();
+    await userEvent.type(quantity, "x");
+    expectEmpty();
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "2");
+    expect(line).toHaveTextContent("2 × €0.33 = €0.66");
+    await userEvent.clear(price);
+    expectEmpty();
+    await userEvent.type(price, "x");
+    expectEmpty();
 
-    await userEvent.clear(screen.getByLabelText("Price per unit"));
-    expect(screen.queryByText(/=/)).toBeNull();
-    await userEvent.type(screen.getByLabelText("Price per unit"), "x");
-    expect(screen.queryByText(/=/)).toBeNull();
+    await userEvent.tab();
+    expect(price).toHaveAttribute("aria-invalid", "true");
+    expect(line).not.toBeInTheDocument();
+  });
+
+  it("the password managers skip the name", () => {
+    setup();
+    const name = screen.getByLabelText("Name");
+    expect(name).toHaveAttribute("data-1p-ignore");
+    expect(name).toHaveAttribute("data-protonpass-ignore", "true");
   });
 
   it("APP-6.2: the quantity and price errors are tied to their fields, and a valid field is not marked", async () => {
