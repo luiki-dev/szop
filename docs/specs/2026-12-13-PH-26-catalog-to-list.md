@@ -454,7 +454,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 60. Task 15: expected: nothing says what happens to the question when the focus leaves the bar. Did: it stays until it is answered or closed, while the haul unfolds and the page is no longer dimmed. Why: it also opens from "Add" reached by Tab, where the field has no focus, and the refusal stays in the same way.
 61. Task 15: expected: the question follows the item. Did: when the item goes while the focus is on one of the question's buttons, the focus returns to the add field. Why: the browser would drop it to the page's body, and the page would stay dimmed.
 62. Task 15: expected: a name refused by the quota comes back with the refusal above the field. Did: adding that name again shows the question in the place of the refusal, when the name is already on the list. Why: the refusal comes first in 2.5, so the question would otherwise wait unseen behind it.
-63. Task 15: expected: section 6 of `visual-design.md` gets `BarPanel` if it becomes a house element. Did: no row. Why: only the add bar uses it, and it is made of house elements (`Button`, `ActionRow`).
+63. Task 15: expected: section 6 of `visual-design.md` gets `BarPanel` if it becomes a house element. Did: no row. Why: only the add bar uses it, and it is made of house elements (`Button`, `ActionRow`). Task 21 still describes the panel above the add field there, as 2.7 says.
 
 ### 4.2 Deviations
 
@@ -518,6 +518,10 @@ From the build:
 32. ✅ ⚪ Task 14, fix round 1: **Problem:** on a list with 500 items, where a new row is not drawn, the quantity step stayed open after a failed add, and a quantity sent then gave the message " wasn't saved" without a name. **To do:** done: any failure of the add ends its step.
 33. ✅ ⚪ Task 14, fix round 1: **Problem:** the highlight kept its place, not its product, so a catalog that came in again and reordered the rows moved it from Milk to Oat milk, and Enter would have added the wrong product. **To do:** done: the highlight is cleared when the products shown change. Base UI has no call for it, so `add-bar.tsx` gives it no products for one commit, before the browser draws, and mounts the rows again.
 34. ⬜ ⚪ Task 14, fix round 1, found by reading, not tried: **Problem:** when an item is added and removed while the connection is lost, both requests fail, and the failed remove puts the item back with a second message, though the server may not hold it; [APP-7.2](../requirements/APP-app-wide-behavior.md#app-7) wants what the server holds. It lasts until the list is loaded again. **To do:** decide whether a remove that follows a failed add may leave the item off the screen.
+35. ⬜ ⚪ Task 15 review: **Problem:** when two increases of one item both fail and the list cannot be loaded again, the list shows 3 l while the server holds 2 l; [APP-7.2](../requirements/APP-app-wide-behavior.md#app-7) wants what the server holds. The second failure puts back the value that already held the first step; two failed edits do the same. **To do:** decide it with point 34, in the shared rollback of `use-items.ts`.
+36. ⬜ ⚪ Task 15 review: **Problem:** when the item is renamed on another device while the question is open, the question goes on about another thing ("Bread is already on the list" for a typed "milk"); [ITM-4.1](../requirements/ITM-list-items.md#itm-4) asks only about an item with the name being added, and a press would increase Bread. **To do:** with task 16: the question closes when the names no longer match.
+37. ⬜ ⚪ Task 15 review: **Problem:** until the catalog has loaded, the unit is unknown, so an item of 200 g offers "Increase to 201" and a press would add 1 g; [ITM-4.2](../requirements/ITM-list-items.md#itm-4) wants one step of the item's unit. **To do:** with task 16: only "Add separately" while the item's unit is unknown.
+38. ⬜ ⚪ Task 15 review: **Problem:** the question closes on the first press, so the second click of a double click lands on what is behind it (by reading: on a desktop perhaps an item's row), while [ITM-4.3](../requirements/ITM-list-items.md#itm-4) says that both presses of a double tap count. **To do:** try a double click in task 17; task 21 words the criterion as built.
 
 
 ### 4.4 Questions waiting for the owner
@@ -526,7 +530,7 @@ From the build:
 
 ### 4.5 The state
 
-Part 1 is approved and `main` is merged in (the file summaries of #524). Tasks 1 to 14 are done and reviewed. The 256 KiB limit of the batch address (4.4 point 1) is built and reviewed too. Next: task 15. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
+Part 1 is approved and `main` is merged in (the file summaries of #524). Tasks 1 to 15 are done and reviewed. The 256 KiB limit of the batch address (4.4 point 1) is built and reviewed too. Next: task 16, which also takes 4.3 points 36 and 37. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
 
 ### 4.6 Summary
 
