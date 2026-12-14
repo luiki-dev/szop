@@ -57,10 +57,10 @@ flowchart LR
     class demo demo
 ```
 
-| Box | Terraform resources |
-|---|---|
+| Box                             | Terraform resources                                                                                                                                                                                                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | S3 bucket `szop-tfstate-ntrtcr` | `aws_s3_bucket.state`, `aws_s3_bucket_versioning.state`, `aws_s3_bucket_server_side_encryption_configuration.state`, `aws_s3_bucket_public_access_block.state`, `aws_s3_bucket_ownership_controls.state`, `aws_s3_bucket_policy.state`, `aws_s3_bucket_lifecycle_configuration.state` |
-| Cost budget `szop-monthly` | `aws_budgets_budget.monthly` |
+| Cost budget `szop-monthly`      | `aws_budgets_budget.monthly`                                                                                                                                                                                                                                                          |
 
 ## Base
 
@@ -156,38 +156,38 @@ flowchart LR
 
 The managed policies attached to `szop-ci-deploy` reach demo's resources by their tags and ARN patterns, not by reference, so the diagram draws no arrows from them into demo. The overview shows that link. The same goes for the task execution role's grant on the master password secret RDS creates in demo. The task role's `SendEmail` statement names the `dzwoniec.com` identity by reference (the arrow) and every other identity of the account by an ARN pattern, which SES's sandbox needs for the verified recipients ([ADR 0078](../decisions/0078-sending-email-phase-details.md), settled while building).
 
-| Box | Terraform resources |
-|---|---|
-| OIDC provider | `aws_iam_openid_connect_provider.github` |
-| Role `szop-ci-plan` | `aws_iam_role.ci_plan`, `aws_iam_role_policy_attachment.ci_plan_read_only` (the AWS managed `ReadOnlyAccess`), `aws_iam_role_policy.ci_plan_denies` |
-| Role `szop-ci-deploy` | `aws_iam_role.ci_deploy`, `aws_iam_role_policy.ci_deploy_state` |
-| Managed policy `szop-ci-deploy-demo-network` | `aws_iam_policy.ci_deploy_demo_network`, `aws_iam_role_policy_attachment.ci_deploy_demo_network` (the arrow) |
-| Managed policy `szop-ci-deploy-demo-load-balancer` | `aws_iam_policy.ci_deploy_demo_load_balancer`, `aws_iam_role_policy_attachment.ci_deploy_demo_load_balancer` (the arrow) |
-| Managed policy `szop-ci-deploy-demo-dns` | `aws_iam_policy.ci_deploy_demo_dns`, `aws_iam_role_policy_attachment.ci_deploy_demo_dns` (the arrow) |
-| Managed policy `szop-ci-deploy-demo-database` | `aws_iam_policy.ci_deploy_demo_database`, `aws_iam_role_policy_attachment.ci_deploy_demo_database` (the arrow) |
-| Managed policy `szop-ci-deploy-demo-redis` | `aws_iam_policy.ci_deploy_demo_redis`, `aws_iam_role_policy_attachment.ci_deploy_demo_redis` (the arrow) |
-| Managed policy `szop-ci-deploy-demo-service` | `aws_iam_policy.ci_deploy_demo_service`, `aws_iam_role_policy_attachment.ci_deploy_demo_service` (the arrow) |
-| Managed policy `szop-ci-deploy-image` | `aws_iam_policy.ci_deploy_image`, `aws_iam_role_policy_attachment.ci_deploy_image` (the arrow) |
-| Role `szop-ci-release` | `aws_iam_role.ci_release`, `aws_iam_role_policy.ci_release_image` |
-| Role `szop-app-task-execution` | `aws_iam_role.app_task_execution`, `aws_iam_role_policy.app_task_execution` |
-| Role `szop-app-task` | `aws_iam_role.app_task`, `aws_iam_role_policy.app_task` |
-| Service-linked role of ElastiCache | `aws_iam_service_linked_role.elasticache` |
-| Hosted zone `dzwoniec.com` | `aws_route53_zone.main` |
-| CAA record (`dzwoniec.com`) | `aws_route53_record.caa` |
-| CAA record (`szop.dzwoniec.com`) | `aws_route53_record.caa_app` |
-| A and AAAA records (GitHub Pages) | `aws_route53_record.pages_a`, `aws_route53_record.pages_aaaa` |
-| CNAME record (`www`) | `aws_route53_record.pages_www` |
-| TXT record (domain verification) | `aws_route53_record.pages_challenge` |
-| MX record | `aws_route53_record.null_mx` |
-| TXT record (SPF) | `aws_route53_record.apex_txt` |
-| TXT record (DMARC) | `aws_route53_record.dmarc` |
-| CNAME records ×3 (DKIM) | `aws_route53_record.dkim[0]`, `[1]`, `[2]` |
-| Email identity | `aws_sesv2_email_identity.domain` |
-| Repository `szop` | `aws_ecr_repository.app`, `aws_ecr_lifecycle_policy.app` |
-| Log group `/szop/app` | `aws_cloudwatch_log_group.app` |
-| SecureString `/szop/better-auth-secret` | `aws_ssm_parameter.better_auth_secret` |
-| SecureString `/szop/db-app-password` | `aws_ssm_parameter.db_app_password` |
-| SecureString `/szop/redis-auth-token` | `aws_ssm_parameter.redis_auth_token` |
+| Box                                                | Terraform resources                                                                                                                                 |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OIDC provider                                      | `aws_iam_openid_connect_provider.github`                                                                                                            |
+| Role `szop-ci-plan`                                | `aws_iam_role.ci_plan`, `aws_iam_role_policy_attachment.ci_plan_read_only` (the AWS managed `ReadOnlyAccess`), `aws_iam_role_policy.ci_plan_denies` |
+| Role `szop-ci-deploy`                              | `aws_iam_role.ci_deploy`, `aws_iam_role_policy.ci_deploy_state`                                                                                     |
+| Managed policy `szop-ci-deploy-demo-network`       | `aws_iam_policy.ci_deploy_demo_network`, `aws_iam_role_policy_attachment.ci_deploy_demo_network` (the arrow)                                        |
+| Managed policy `szop-ci-deploy-demo-load-balancer` | `aws_iam_policy.ci_deploy_demo_load_balancer`, `aws_iam_role_policy_attachment.ci_deploy_demo_load_balancer` (the arrow)                            |
+| Managed policy `szop-ci-deploy-demo-dns`           | `aws_iam_policy.ci_deploy_demo_dns`, `aws_iam_role_policy_attachment.ci_deploy_demo_dns` (the arrow)                                                |
+| Managed policy `szop-ci-deploy-demo-database`      | `aws_iam_policy.ci_deploy_demo_database`, `aws_iam_role_policy_attachment.ci_deploy_demo_database` (the arrow)                                      |
+| Managed policy `szop-ci-deploy-demo-redis`         | `aws_iam_policy.ci_deploy_demo_redis`, `aws_iam_role_policy_attachment.ci_deploy_demo_redis` (the arrow)                                            |
+| Managed policy `szop-ci-deploy-demo-service`       | `aws_iam_policy.ci_deploy_demo_service`, `aws_iam_role_policy_attachment.ci_deploy_demo_service` (the arrow)                                        |
+| Managed policy `szop-ci-deploy-image`              | `aws_iam_policy.ci_deploy_image`, `aws_iam_role_policy_attachment.ci_deploy_image` (the arrow)                                                      |
+| Role `szop-ci-release`                             | `aws_iam_role.ci_release`, `aws_iam_role_policy.ci_release_image`                                                                                   |
+| Role `szop-app-task-execution`                     | `aws_iam_role.app_task_execution`, `aws_iam_role_policy.app_task_execution`                                                                         |
+| Role `szop-app-task`                               | `aws_iam_role.app_task`, `aws_iam_role_policy.app_task`                                                                                             |
+| Service-linked role of ElastiCache                 | `aws_iam_service_linked_role.elasticache`                                                                                                           |
+| Hosted zone `dzwoniec.com`                         | `aws_route53_zone.main`                                                                                                                             |
+| CAA record (`dzwoniec.com`)                        | `aws_route53_record.caa`                                                                                                                            |
+| CAA record (`szop.dzwoniec.com`)                   | `aws_route53_record.caa_app`                                                                                                                        |
+| A and AAAA records (GitHub Pages)                  | `aws_route53_record.pages_a`, `aws_route53_record.pages_aaaa`                                                                                       |
+| CNAME record (`www`)                               | `aws_route53_record.pages_www`                                                                                                                      |
+| TXT record (domain verification)                   | `aws_route53_record.pages_challenge`                                                                                                                |
+| MX record                                          | `aws_route53_record.null_mx`                                                                                                                        |
+| TXT record (SPF)                                   | `aws_route53_record.apex_txt`                                                                                                                       |
+| TXT record (DMARC)                                 | `aws_route53_record.dmarc`                                                                                                                          |
+| CNAME records ×3 (DKIM)                            | `aws_route53_record.dkim[0]`, `[1]`, `[2]`                                                                                                          |
+| Email identity                                     | `aws_sesv2_email_identity.domain`                                                                                                                   |
+| Repository `szop`                                  | `aws_ecr_repository.app`, `aws_ecr_lifecycle_policy.app`                                                                                            |
+| Log group `/szop/app`                              | `aws_cloudwatch_log_group.app`                                                                                                                      |
+| SecureString `/szop/better-auth-secret`            | `aws_ssm_parameter.better_auth_secret`                                                                                                              |
+| SecureString `/szop/db-app-password`               | `aws_ssm_parameter.db_app_password`                                                                                                                 |
+| SecureString `/szop/redis-auth-token`              | `aws_ssm_parameter.redis_auth_token`                                                                                                                |
 
 ## Demo
 
@@ -372,37 +372,37 @@ flowchart LR
 
 Demo-up runs the db-setup task definition with `aws ecs run-task` before it scales the service up, so the diagram draws no arrow from the service to it. The task definitions find the log group and the parameters through names and an ARN written in `infra/demo/locals.tf`. They find the roles and the repository through data sources that look them up by name.
 
-| Box | Terraform resources |
-|---|---|
-| VPC `szop-demo` | `aws_vpc.main` |
-| Internet gateway | `aws_internet_gateway.main` |
-| Route table `szop-demo-public` | `aws_route_table.public` |
-| Public subnets ×2 | `aws_subnet.public_a`, `aws_subnet.public_b`, `aws_route_table_association.public_a`, `aws_route_table_association.public_b` (the "use" arrow) |
-| Private subnets ×2 | `aws_subnet.private_a`, `aws_subnet.private_b` |
-| Security group `szop-demo-alb` | `aws_security_group.alb`, `aws_vpc_security_group_ingress_rule.alb_https`, `aws_vpc_security_group_ingress_rule.alb_http`, `aws_vpc_security_group_egress_rule.alb_to_task` (the thick arrows) |
-| Security group `szop-demo-task` | `aws_security_group.task`, `aws_vpc_security_group_ingress_rule.task_from_alb`, `aws_vpc_security_group_egress_rule.task_https`, `aws_vpc_security_group_egress_rule.task_to_db`, `aws_vpc_security_group_egress_rule.task_to_redis` (the thick arrows) |
-| Security group `szop-demo-db` | `aws_security_group.db`, `aws_vpc_security_group_ingress_rule.db_from_task` (the thick arrow) |
-| Security group `szop-demo-redis` | `aws_security_group.redis`, `aws_vpc_security_group_ingress_rule.redis_from_task` (the thick arrow) |
-| Application Load Balancer | `aws_lb.main` |
-| Listener HTTP 80 | `aws_lb_listener.http` |
-| Listener HTTPS 443 | `aws_lb_listener.https` |
-| Target group `szop-demo-app` | `aws_lb_target_group.app` |
-| Certificate `szop.dzwoniec.com` | `aws_acm_certificate.main`, `aws_acm_certificate_validation.main` |
-| Hosted zone `dzwoniec.com` | base's `aws_route53_zone.main`, found by `data.aws_route53_zone.main` |
-| A alias record `szop.dzwoniec.com` | `aws_route53_record.app` |
-| CNAME record for certificate validation | `aws_route53_record.certificate_validation` (one per validation option; ACM gives one for the single name) |
-| Cluster `szop-demo` | `aws_ecs_cluster.main` |
-| Service `szop-demo-app` | `aws_ecs_service.app` |
-| Task definition `szop-demo-app` | `aws_ecs_task_definition.app` |
-| Task definition `szop-demo-db-setup` | `aws_ecs_task_definition.db_setup` |
-| PostgreSQL instance `szop-demo` | `aws_db_instance.main` |
-| DB subnet group `szop-demo` | `aws_db_subnet_group.main` |
-| Redis `szop-demo` | `aws_elasticache_replication_group.main` |
-| Cache subnet group `szop-demo` | `aws_elasticache_subnet_group.main` |
-| Master password secret | not in Terraform: RDS creates it because `manage_master_user_password = true` |
-| Roles | base's `aws_iam_role.app_task_execution` and `aws_iam_role.app_task`, found by `data.aws_iam_role.task_execution` and `data.aws_iam_role.task` |
-| Repository `szop` | base's `aws_ecr_repository.app`, found by `data.aws_ecr_repository.app` |
-| Log group `/szop/app` | base's `aws_cloudwatch_log_group.app`, named in `locals.tf` |
-| SecureString `/szop/db-app-password` | base's `aws_ssm_parameter.db_app_password`, its ARN built in `locals.tf` |
-| SecureString `/szop/better-auth-secret` | base's `aws_ssm_parameter.better_auth_secret`, its ARN built in `locals.tf` |
-| SecureString `/szop/redis-auth-token` | base's `aws_ssm_parameter.redis_auth_token`, its ARN built in `locals.tf` for the task; its value read by `ephemeral.aws_ssm_parameter.redis_auth_token` for Redis |
+| Box                                     | Terraform resources                                                                                                                                                                                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VPC `szop-demo`                         | `aws_vpc.main`                                                                                                                                                                                                                                          |
+| Internet gateway                        | `aws_internet_gateway.main`                                                                                                                                                                                                                             |
+| Route table `szop-demo-public`          | `aws_route_table.public`                                                                                                                                                                                                                                |
+| Public subnets ×2                       | `aws_subnet.public_a`, `aws_subnet.public_b`, `aws_route_table_association.public_a`, `aws_route_table_association.public_b` (the "use" arrow)                                                                                                          |
+| Private subnets ×2                      | `aws_subnet.private_a`, `aws_subnet.private_b`                                                                                                                                                                                                          |
+| Security group `szop-demo-alb`          | `aws_security_group.alb`, `aws_vpc_security_group_ingress_rule.alb_https`, `aws_vpc_security_group_ingress_rule.alb_http`, `aws_vpc_security_group_egress_rule.alb_to_task` (the thick arrows)                                                          |
+| Security group `szop-demo-task`         | `aws_security_group.task`, `aws_vpc_security_group_ingress_rule.task_from_alb`, `aws_vpc_security_group_egress_rule.task_https`, `aws_vpc_security_group_egress_rule.task_to_db`, `aws_vpc_security_group_egress_rule.task_to_redis` (the thick arrows) |
+| Security group `szop-demo-db`           | `aws_security_group.db`, `aws_vpc_security_group_ingress_rule.db_from_task` (the thick arrow)                                                                                                                                                           |
+| Security group `szop-demo-redis`        | `aws_security_group.redis`, `aws_vpc_security_group_ingress_rule.redis_from_task` (the thick arrow)                                                                                                                                                     |
+| Application Load Balancer               | `aws_lb.main`                                                                                                                                                                                                                                           |
+| Listener HTTP 80                        | `aws_lb_listener.http`                                                                                                                                                                                                                                  |
+| Listener HTTPS 443                      | `aws_lb_listener.https`                                                                                                                                                                                                                                 |
+| Target group `szop-demo-app`            | `aws_lb_target_group.app`                                                                                                                                                                                                                               |
+| Certificate `szop.dzwoniec.com`         | `aws_acm_certificate.main`, `aws_acm_certificate_validation.main`                                                                                                                                                                                       |
+| Hosted zone `dzwoniec.com`              | base's `aws_route53_zone.main`, found by `data.aws_route53_zone.main`                                                                                                                                                                                   |
+| A alias record `szop.dzwoniec.com`      | `aws_route53_record.app`                                                                                                                                                                                                                                |
+| CNAME record for certificate validation | `aws_route53_record.certificate_validation` (one per validation option; ACM gives one for the single name)                                                                                                                                              |
+| Cluster `szop-demo`                     | `aws_ecs_cluster.main`                                                                                                                                                                                                                                  |
+| Service `szop-demo-app`                 | `aws_ecs_service.app`                                                                                                                                                                                                                                   |
+| Task definition `szop-demo-app`         | `aws_ecs_task_definition.app`                                                                                                                                                                                                                           |
+| Task definition `szop-demo-db-setup`    | `aws_ecs_task_definition.db_setup`                                                                                                                                                                                                                      |
+| PostgreSQL instance `szop-demo`         | `aws_db_instance.main`                                                                                                                                                                                                                                  |
+| DB subnet group `szop-demo`             | `aws_db_subnet_group.main`                                                                                                                                                                                                                              |
+| Redis `szop-demo`                       | `aws_elasticache_replication_group.main`                                                                                                                                                                                                                |
+| Cache subnet group `szop-demo`          | `aws_elasticache_subnet_group.main`                                                                                                                                                                                                                     |
+| Master password secret                  | not in Terraform: RDS creates it because `manage_master_user_password = true`                                                                                                                                                                           |
+| Roles                                   | base's `aws_iam_role.app_task_execution` and `aws_iam_role.app_task`, found by `data.aws_iam_role.task_execution` and `data.aws_iam_role.task`                                                                                                          |
+| Repository `szop`                       | base's `aws_ecr_repository.app`, found by `data.aws_ecr_repository.app`                                                                                                                                                                                 |
+| Log group `/szop/app`                   | base's `aws_cloudwatch_log_group.app`, named in `locals.tf`                                                                                                                                                                                             |
+| SecureString `/szop/db-app-password`    | base's `aws_ssm_parameter.db_app_password`, its ARN built in `locals.tf`                                                                                                                                                                                |
+| SecureString `/szop/better-auth-secret` | base's `aws_ssm_parameter.better_auth_secret`, its ARN built in `locals.tf`                                                                                                                                                                             |
+| SecureString `/szop/redis-auth-token`   | base's `aws_ssm_parameter.redis_auth_token`, its ARN built in `locals.tf` for the task; its value read by `ephemeral.aws_ssm_parameter.redis_auth_token` for Redis                                                                                      |

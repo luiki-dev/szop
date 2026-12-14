@@ -123,12 +123,16 @@ export async function insertItems(
     inserted = await tx
       .insert(listItems)
       .values(
-        batch.map(({ checkedAt, ...body }) => ({
-          ...body,
-          workspaceId: context.workspaceId,
-          listId,
-          checkedAt: checkedAt ? new Date(checkedAt) : null,
-        })),
+        // Sorted by ID: a multi-row insert takes its key locks in row order,
+        // so two batches with the same IDs in opposite orders could deadlock.
+        batch
+          .toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+          .map(({ checkedAt, ...body }) => ({
+            ...body,
+            workspaceId: context.workspaceId,
+            listId,
+            checkedAt: checkedAt ? new Date(checkedAt) : null,
+          })),
       )
       // Stryker disable next-line ObjectLiteral: any conflict here is on the composite key, so `{}` does the same
       .onConflictDoNothing({ target: [listItems.workspaceId, listItems.id] })

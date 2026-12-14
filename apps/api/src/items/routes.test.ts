@@ -20,12 +20,16 @@
 //   - NFR-4.10: a batch with a foreign category, another list's ID or another
 //     user's list is one 404 and stores nothing
 //   - NFR-4.13: a batch over 16 KiB is 413 and stores nothing
-//   - ITM-4.3: two increases at once add up; null starts at the amount; the
+//   - NFR-4.10: an ID held only by another workspace is free in a batch
+//   - LIM-1.8: two batches with the same IDs in opposite orders at once both
+//     answer 201 and store each row once
+//   - ITM-4.3: two increases at once add up (several rounds); null starts at the amount; the
 //     largest holds; a check stays
 //   - ITM-4.3: an increase of another user's or list's item is 404
 //   - GET returns the list's items in the order added; deleting an item removes
 //     it
-//   - every item write is 401 without a session
+//   - every item write, the batch and the increase included, is 401 without
+//     a session
 // - the items quota:
 //   - LIM-1.2: refuses the item over the limit with 409 and no row; a retry
 //     passes; a deletion makes room; another list is not affected
@@ -38,6 +42,8 @@
 //   - LIM-3.2: with the defaults the message says 500
 //   - LIM-1.8: a batch over the limit stores nothing and the message counts
 //     what was there
+//   - LIM-1.8: a partly repeated batch over the limit counts the items before
+//     the insert
 //   - LIM-1.8: the same batch twice leaves one copy, also on a full list
 //   - LIM-1.8: two batches, or a batch and an addition, at one below the
 //     limit give one success and one 409
@@ -434,6 +440,37 @@ describe("the items routes", () => {
     expect(await count()).toBe(1);
   });
 
+  it("NFR-4.10: an ID held only by another workspace is free in a batch", async () => {
+    const mine = await makeList(one);
+    const theirs = await makeList(two);
+    const id = randomUUID();
+    await create(two, theirs, { id, name: "Theirs" });
+
+    const response = await batch(one, mine, [{ id, name: "Mine" }]);
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({ items: [{ id, name: "Mine" }] });
+    expect((await read(two, theirs)).items).toMatchObject([{ name: "Theirs" }]);
+  });
+
+  it("LIM-1.8: two batches with the same IDs in opposite orders at once both answer 201 and store each row once", async () => {
+    for (let round = 0; round < 20; round++) {
+      const listId = await makeList(one);
+      const items = Array.from({ length: 200 }, (_, i) => ({
+        id: randomUUID(),
+        name: `Item ${String(i)}`,
+      }));
+      const codes = (
+        await Promise.all([
+          batch(one, listId, items),
+          batch(one, listId, items.toReversed()),
+        ])
+      ).map((r) => r.statusCode);
+      expect(codes).toEqual([201, 201]);
+      expect((await read(one, listId)).items).toHaveLength(200);
+    }
+  });
+
   it("NFR-4.13: a batch over 16 KiB answers 413 and stores nothing", async () => {
     const listId = await makeList(one);
     const items = Array.from({ length: 150 }, () => ({
@@ -449,12 +486,17 @@ describe("the items routes", () => {
     const listId = await makeList(one);
     const id = randomUUID();
     await create(one, listId, { id, name: "Milk", quantity: 2000 });
-    const both = await Promise.all([
-      increase(one, listId, id, 1000),
-      increase(one, listId, id, 1000),
-    ]);
-    expect(both.map((r) => r.statusCode)).toEqual([200, 200]);
-    expect((await read(one, listId)).items).toMatchObject([{ quantity: 4000 }]);
+    for (let round = 0; round < 10; round++) {
+      await setQuantity(id, 2000);
+      const both = await Promise.all([
+        increase(one, listId, id, 1000),
+        increase(one, listId, id, 1000),
+      ]);
+      expect(both.map((r) => r.statusCode)).toEqual([200, 200]);
+      expect((await read(one, listId)).items).toMatchObject([
+        { quantity: 4000 },
+      ]);
+    }
 
     await setQuantity(id, null);
     expect((await increase(one, listId, id, 100000)).json()).toMatchObject({
@@ -514,19 +556,24 @@ describe("the items routes", () => {
   it("every item write is 401 without a session", async () => {
     const listId = randomUUID();
     const id = randomUUID();
-    const send = (method: "POST" | "PATCH" | "DELETE", url: string) =>
+    const send = (
+      method: "POST" | "PATCH" | "DELETE",
+      url: string,
+      payload: object = { id, name: "X" },
+    ) =>
       method === "DELETE"
         ? app.inject({ method, url, headers: noBody })
-        : app.inject({
-            method,
-            url,
-            headers: sameOrigin,
-            payload: { id, name: "X" },
-          });
+        : app.inject({ method, url, headers: sameOrigin, payload });
     const responses = [
       await send("POST", `/api/lists/${listId}/items`),
       await send("PATCH", `/api/lists/${listId}/items/${id}`),
       await send("DELETE", `/api/lists/${listId}/items/${id}`),
+      await send("POST", `/api/lists/${listId}/items/batch`, {
+        items: [{ id, name: "X" }],
+      }),
+      await send("POST", `/api/lists/${listId}/items/${id}/increase`, {
+        by: 1000,
+      }),
     ];
     for (const response of responses) {
       expect(response.statusCode).toBe(401);
@@ -640,6 +687,34 @@ describe("the items quota", () => {
     expect(over.json()).toEqual({
       error: {
         code: "quota_exceeded",
+        message:
+          "Nothing was added. This list has 2 items and the limit is 3. Untick some products here.",
+      },
+    });
+    expect(await rows()).toBe(2);
+  });
+
+  it("LIM-1.8: a partly repeated batch over the limit counts the items before the insert", async () => {
+    const listId = await makeList(one);
+    const kept = randomUUID();
+    await add(one, listId, kept);
+    await add(one, listId);
+
+    const over = await one.inject({
+      method: "POST",
+      url: `/api/lists/${listId}/items/batch`,
+      payload: {
+        items: [
+          { id: kept, name: "Milk" },
+          { id: randomUUID(), name: "New" },
+          { id: randomUUID(), name: "New" },
+        ],
+      },
+    });
+
+    expect(over.statusCode).toBe(409);
+    expect(over.json()).toMatchObject({
+      error: {
         message:
           "Nothing was added. This list has 2 items and the limit is 3. Untick some products here.",
       },
