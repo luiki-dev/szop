@@ -9,18 +9,44 @@
 // - ITM-2.1, ITM-2.2, ITM-2.5, ITM-4.1, ITM-4.2, ITM-3.1, ITM-3.2: the add
 //   field journey on a phone and on a desktop
 // - ITM-4.3: two tabs press Increase at the same moment and both count
+// - ITM-4.3: a double click (a double tap on a phone) on Increase counts
+//   twice, opens no item's window and keeps the focus in the field
 // - ITM-6.2, ITM-6.4, ITM-6.6: an item of the haul is edited from the drawer
 //   and its catalog price is updated
 
 import { expectAccessible } from "../support/accessibility.ts";
-import { guestList } from "../support/list.ts";
+import { addItem, guestList, listWith } from "../support/list.ts";
 import { expect, test } from "../support/test.ts";
 
 type BrowserContext = import("@playwright/test").BrowserContext;
 type Page = import("@playwright/test").Page;
+type Response = import("@playwright/test").Response;
 
 const addField = (page: Page) =>
   page.getByRole("combobox", { name: "Add an item to Weekend groceries" });
+
+const increaseRequest = /\/increase$/;
+const itemRequest = /\/items\/[^/]+$/;
+
+// Resolves when `count` writes of this kind have succeeded. Start it before the
+// action that sends them: a reload or a second tab must not outrun a write.
+function written(page: Page, method: string, path: RegExp, count = 1) {
+  return new Promise<void>((resolve) => {
+    let seen = 0;
+    const onResponse = (response: Response) => {
+      if (
+        response.request().method() === method &&
+        path.test(new URL(response.url()).pathname) &&
+        response.ok() &&
+        ++seen === count
+      ) {
+        page.off("response", onResponse);
+        resolve();
+      }
+    };
+    page.on("response", onResponse);
+  });
+}
 
 test("LST-1.10: a new list takes the typing at once, and Back and a reload do not take the focus", async ({
   page,
@@ -81,7 +107,9 @@ for (const size of [
     });
     await expect(quantity).toBeFocused();
     await quantity.fill("2");
+    const quantitySaved = written(page, "PATCH", itemRequest);
     await quantity.press("Enter");
+    await quantitySaved;
     await expect(add).toBeFocused();
     await expect(add).toHaveValue("");
     await expect(page.getByRole("button", { name: /^Milk/ })).toContainText(
@@ -95,7 +123,9 @@ for (const size of [
     await expect(question).toHaveText("Milk is already on the list (2 l).");
     await expect(rows).toHaveCount(1);
     await expectAccessible(page);
+    const increased = written(page, "POST", increaseRequest);
     await page.getByRole("button", { name: "Increase to 3 l" }).click();
+    await increased;
     await expect(question).toHaveCount(0);
     await expect(add).toBeFocused();
     await expect(add).toHaveValue("");
@@ -116,9 +146,11 @@ for (const size of [
     const form = page.getByRole("dialog", { name: "Add product" });
     await expect(form.getByLabel("Name")).toHaveValue("Birthday candles");
     await expectAccessible(page);
+    const productSaved = written(page, "POST", /\/catalog\/products$/);
     await form.getByRole("button", { name: "Save" }).click();
     await expect(form).toBeHidden();
     await expect(offer).toHaveCount(0);
+    await productSaved;
 
     // The saved product is suggested at once, and after a reload.
     await add.fill("birthday");
@@ -138,7 +170,6 @@ for (const size of [
         .getByRole("listbox", { name: "Suggestions" })
         .getByRole("option", { name: /^Birthday candles/ }),
     ).toBeVisible();
-    await expect(page.getByText("wasn't saved")).toHaveCount(0);
   });
 }
 
@@ -153,7 +184,9 @@ async function twoTabsAskingAboutMilk(context: BrowserContext, page: Page) {
     name: "Quantity of Milk (optional)",
   });
   await quantity.fill("2");
+  const quantitySaved = written(page, "PATCH", itemRequest);
   await quantity.press("Enter");
+  await quantitySaved;
   await expect(page.getByRole("button", { name: /^Milk/ })).toContainText(
     "2 l",
   );
@@ -179,9 +212,11 @@ test("ITM-4.3: two tabs press Increase at the same moment and both count", async
   const other = await twoTabsAskingAboutMilk(context, page);
 
   await Promise.all(
-    [page, other].map((tab) =>
-      tab.getByRole("button", { name: "Increase to 3 l" }).click(),
-    ),
+    [page, other].map(async (tab) => {
+      const increased = written(tab, "POST", increaseRequest);
+      await tab.getByRole("button", { name: "Increase to 3 l" }).click();
+      await increased;
+    }),
   );
 
   // Each press is one step on the server's value, so the two make 4 l.
@@ -204,10 +239,7 @@ for (const size of [
     await page.setViewportSize(size);
     await guestList(page);
     const add = addField(page);
-    await add.fill("milk");
-    await add.press("Enter");
-    await page.keyboard.press("Enter");
-    await expect(add).toBeFocused();
+    await addItem(add, "milk");
     await page.getByRole("checkbox", { name: "Milk" }).click();
     await expect(page.getByText("1 of 1 items")).toBeVisible();
 
@@ -230,6 +262,12 @@ for (const size of [
     await update.click();
     await expect(update).toBeChecked();
     await expectAccessible(page);
+    const itemUpdated = written(page, "PATCH", itemRequest);
+    const productUpdated = written(
+      page,
+      "PATCH",
+      /\/catalog\/products\/[^/]+$/,
+    );
     await edit.getByRole("button", { name: "Save" }).click();
 
     // Closing returns to the drawer, and the item stays in the haul.
@@ -239,6 +277,7 @@ for (const size of [
       "€1.49",
     );
     await expect(drawer.getByRole("button", { name: /^Milk/ })).toBeFocused();
+    await Promise.all([itemUpdated, productUpdated]);
     await expect(page.getByText("wasn't saved")).toHaveCount(0);
 
     // The server holds both: the item's price and the product's.
@@ -258,5 +297,59 @@ for (const size of [
         exact: true,
       }),
     ).toBeVisible();
+  });
+}
+
+for (const size of [
+  { name: "phone", width: 390, height: 700 },
+  { name: "desktop", width: 1280, height: 800 },
+]) {
+  test(`ITM-4.3: a double click on Increase counts twice and opens nothing behind it on a ${size.name}`, async ({
+    hasTouch,
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    // A list that fills the screen, so a row stands behind the question.
+    const add = await listWith(page, 20);
+    await add.fill("milk");
+    await add.press("Enter");
+    const quantity = page.getByRole("textbox", {
+      name: "Quantity of Milk (optional)",
+    });
+    await quantity.fill("2");
+    const quantitySaved = written(page, "PATCH", itemRequest);
+    await quantity.press("Enter");
+    await quantitySaved;
+    await add.fill("milk");
+    await add.press("Enter");
+    const increase = page.getByRole("button", { name: "Increase to 3 l" });
+    await expect(increase).toBeVisible();
+
+    const increased = written(page, "POST", increaseRequest, 2);
+    if (hasTouch) {
+      const box = (await increase.boundingBox()) ?? {
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+      };
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.touchscreen.tap(x, y);
+      await page.touchscreen.tap(x, y);
+    } else await increase.dblclick();
+    await increased;
+
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Milk" }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Edit item" })).toHaveCount(
+      0,
+    );
+    await expect(add).toBeFocused();
+    await page.reload();
+    await expect(page.getByRole("button", { name: /^Milk/ })).toContainText(
+      "4 l",
+    );
   });
 }

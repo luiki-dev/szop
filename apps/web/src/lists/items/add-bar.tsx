@@ -4,7 +4,8 @@
 // catalog products for the typed text; a picked one, or one named in full, is
 // added with its category, unit and price, and then the field asks for its
 // quantity. When the thing is already on the list or in the haul, it first asks
-// whether to increase that item or add another. After a name the catalog lacks
+// whether to increase that item or add another; it stays up for a moment
+// after an increase, so a second press counts too. After a name the catalog lacks
 // is added, it offers to save it to the catalog, and a saved product's
 // category, unit and price go to the item. It also tells the page when the
 // name's field, the question, the offer or the quantity's field has the focus,
@@ -260,6 +261,11 @@ function QuantityStep({
   );
 }
 
+// How long the question stays up after the last press on "Increase": a double
+// click or tap is a second step, and its press must land on this panel, not on
+// the page behind it (ITM-4.3).
+const SETTLE_MS = 500;
+
 // The duplicate question (ITM-4). It is drawn from the item as it is now, so
 // another device's change shows in it. The focus stays in the field, which the
 // text is tied to with `textId`, and role="alert" announces it.
@@ -452,10 +458,17 @@ export function AddBar({
   const panelId = useId();
   const askQuantity = useAskQuantity();
   const mounted = useRef(true);
+  // Set from the last press on "Increase" until the question closes.
+  const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stopSettling = () => {
+    clearTimeout(settleTimer.current);
+    settleTimer.current = undefined;
+  };
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      stopSettling();
     };
   }, []);
   // The answer may come after the bar is gone (false: the toast speaks) and
@@ -549,6 +562,7 @@ export function AddBar({
   }, [rows]);
 
   const changeText = (value: string) => {
+    stopSettling();
     setText(value);
     setClosed(false);
     setRefusal(undefined);
@@ -597,6 +611,7 @@ export function AddBar({
       return;
     }
     setRefusal(undefined);
+    stopSettling();
     setQuestion({ itemId: found.id, name, product });
   };
   const submit = () => {
@@ -660,17 +675,29 @@ export function AddBar({
               textId={panelId}
               // The focus goes to the field first, within the tap.
               onAddSeparately={() => {
+                // A second press on "Increase" may land here when the button
+                // gives its place to this one.
+                if (settleTimer.current) return;
                 field.current?.focus();
                 if (question) addNew(question.name, question.product);
               }}
               onIncreased={() => {
                 field.current?.focus();
+                stopSettling();
                 flushSync(() => {
-                  changeText("");
+                  setText("");
+                  setClosed(false);
+                  setRefusal(undefined);
+                  setOffer(undefined);
                 });
+                settleTimer.current = setTimeout(() => {
+                  settleTimer.current = undefined;
+                  setQuestion(undefined);
+                }, SETTLE_MS);
               }}
               onClose={() => {
                 field.current?.focus();
+                stopSettling();
                 setQuestion(undefined);
               }}
             />
@@ -782,8 +809,10 @@ export function AddBar({
                     // On a phone the field keeps the focus under the form's
                     // sheet, and the sheet's own Esc closes only the form.
                     if (formOpen.current) return;
-                    if (question) setQuestion(undefined);
-                    else if (panel.kind === "offer") setOffer(undefined);
+                    if (question) {
+                      stopSettling();
+                      setQuestion(undefined);
+                    } else if (panel.kind === "offer") setOffer(undefined);
                     else setClosed(true);
                   }
                 }}
