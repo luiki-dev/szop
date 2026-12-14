@@ -35,7 +35,10 @@ export function NewListPage() {
   // mutation has settled here, so the shell's blocker does not hold this.
   useEffect(() => {
     if (applied)
-      void navigate(`/lists/${create.variables.id}`, { replace: true });
+      void navigate(`/lists/${create.variables.id}`, {
+        replace: true,
+        state: { created: true },
+      });
   }, [applied, create.variables, navigate]);
 
   // Stryker disable next-line ArrayDeclaration: the dependency list of a run-once effect; a constant item behaves the same
@@ -69,7 +72,10 @@ export function NewListPage() {
                 { id: id.current, name },
                 {
                   onSuccess: (list) => {
-                    void navigate(`/lists/${list.id}`, { replace: true });
+                    void navigate(`/lists/${list.id}`, {
+                      replace: true,
+                      state: { created: true },
+                    });
                   },
                 },
               );

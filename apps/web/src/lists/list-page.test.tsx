@@ -96,6 +96,12 @@
 //       bar focused and the keyboard open
 //   - the toast region's place:
 //     - APP-3.4: follows the bottom block's size, and is cleared on leaving
+//   - the add field's focus after Create (LST-1.10):
+//     - a list opened with the created mark focuses the add field and clears
+//       the mark, and the field stays the same one
+//     - a list opened without the mark does not move the focus
+//     - Back to the list and a reload do not move the focus again
+//   - the menu's Ask for quantity (ITM-2.8): ticked at first, a tap unticks it
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -121,6 +127,7 @@ import { createRoutes } from "../routes.tsx";
 import { ListPage } from "./list-page.tsx";
 import { server } from "../test/server.ts";
 import { checkboxSideKey, storeCheckboxSide } from "../shell/checkbox-side.ts";
+import { askQuantityKey, storeAskQuantity } from "../shell/ask-quantity.ts";
 
 const id = "0198a000-0000-7000-8000-0000000000aa";
 const list = {
@@ -133,7 +140,12 @@ const list = {
 
 // `read` answers the list's GET; the route's loader sends it as the router
 // starts, so a test that changes the answer passes it here.
-function setup(items: ListItem[] = [], read?: Parameters<typeof http.get>[1]) {
+// `state` is the history entry's state, as a link or Back leaves it.
+function setup(
+  items: ListItem[] = [],
+  read?: Parameters<typeof http.get>[1],
+  state?: unknown,
+) {
   const patches: { name: string }[] = [];
   // The server keeps a rename, so a refetch after it answers the new name.
   let name = list.name;
@@ -152,7 +164,7 @@ function setup(items: ListItem[] = [], read?: Parameters<typeof http.get>[1]) {
   );
   const queryClient = new QueryClient();
   const router = createMemoryRouter(createRoutes(queryClient), {
-    initialEntries: [`/lists/${id}`],
+    initialEntries: [{ pathname: `/lists/${id}`, state }],
   });
   render(
     <QueryClientProvider client={queryClient}>
@@ -164,6 +176,7 @@ function setup(items: ListItem[] = [], read?: Parameters<typeof http.get>[1]) {
 
 afterEach(() => {
   storeCheckboxSide("right");
+  storeAskQuantity(true);
 });
 
 const field = () => screen.findByRole("textbox", { name: "List name" });
@@ -1241,7 +1254,10 @@ describe("ListPage", () => {
       await open(user);
 
       const items = await screen.findAllByRole("menuitemcheckbox");
-      expect(items).toHaveLength(1);
+      expect(items.map((item) => item.textContent)).toEqual([
+        "Sort by category",
+        "Ask for quantity",
+      ]);
       expect(sortItem()).toBeChecked();
       expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(
         ["Rename", "Delete"],
@@ -1254,7 +1270,11 @@ describe("ListPage", () => {
       await screen.findByRole("heading", { name: "No category" });
       await open(user);
 
-      await user.click(await screen.findByRole("menuitemcheckbox"));
+      await user.click(
+        await screen.findByRole("menuitemcheckbox", {
+          name: "Sort by category",
+        }),
+      );
 
       expect(
         screen.queryByRole("heading", { name: "No category" }),
@@ -1277,7 +1297,11 @@ describe("ListPage", () => {
         }),
       );
       await open(user);
-      await user.click(await screen.findByRole("menuitemcheckbox"));
+      await user.click(
+        await screen.findByRole("menuitemcheckbox", {
+          name: "Sort by category",
+        }),
+      );
 
       await user.click(screen.getByRole("checkbox", { name: "Bananas" }));
 
@@ -1544,5 +1568,62 @@ describe("ListPage", () => {
       expect(disconnect).toHaveBeenCalled();
       expect(style.getPropertyValue("--toast-offset")).toBe("");
     });
+  });
+});
+
+describe("the add field's focus after Create (LST-1.10)", () => {
+  const addField = () =>
+    screen.findByRole("textbox", { name: "Add an item to Weekly shop" });
+
+  it("LST-1.10: a list opened with the created mark focuses the add field and clears the mark", async () => {
+    const { router } = setup([], undefined, { created: true });
+
+    const field = await addField();
+    await waitFor(() => {
+      expect(field).toHaveFocus();
+    });
+    await waitFor(() => {
+      expect(router.state.location.state).toBeNull();
+    });
+    expect(field).toHaveFocus();
+    expect(await addField()).toBe(field);
+  });
+
+  it("LST-1.10: a list opened without the mark does not move the focus", async () => {
+    setup();
+
+    expect(await addField()).not.toHaveFocus();
+  });
+
+  it("LST-1.10: Back to the list and a reload do not move the focus again", async () => {
+    const { router } = setup([], undefined, { created: true });
+    await waitFor(() => {
+      expect(router.state.location.state).toBeNull();
+    });
+    await router.navigate("/");
+    await waitFor(() => {
+      expect(document.querySelector("[data-add-bar]")).toBeNull();
+    });
+    await router.navigate(-1);
+    expect(await addField()).not.toHaveFocus();
+
+    cleanup();
+    setup([], undefined, router.state.location.state);
+    expect(await addField()).not.toHaveFocus();
+  });
+
+  it("ITM-2.8: the menu's Ask for quantity is ticked at first, and a tap unticks it", async () => {
+    const user = userEvent.setup();
+    setup();
+    await addField();
+
+    await user.click(screen.getByRole("button", { name: "List actions" }));
+    const ask = await screen.findByRole("menuitemcheckbox", {
+      name: "Ask for quantity",
+    });
+    expect(ask).toHaveAttribute("aria-checked", "true");
+    await user.click(ask);
+
+    expect(localStorage.getItem(askQuantityKey)).toBe("off");
   });
 });

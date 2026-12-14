@@ -1,9 +1,10 @@
 // Purpose: the page at /lists/:id, the screen of one list.
 // Logic: puts the parts together (the title, the menu, the item cards, the add
 // bar, the haul, the edit sheet, the Undo toast) and holds their shared state.
-// It renames and deletes the list, switches the sorting and the checkboxes'
-// side, shows a missing list or a failed load, and dims the screen while a
-// phone's keyboard is open.
+// It renames and deletes the list, switches the sorting, the checkboxes' side
+// and the quantity question, shows a missing list or a failed load, dims the
+// screen while a phone's keyboard is open, and after a create focuses the add
+// field once, clearing the history mark that asks for it.
 // Exports: `ListPage`, which the routes load as a separate chunk.
 
 import { MoreVertical, Pencil, Trash2 } from "lucide-react";
@@ -11,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ListItem } from "@szop/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { itemCards, listSchema, orderCategories } from "@szop/shared";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import {
   DropdownMenu,
@@ -26,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { storeCheckboxSide, useCheckboxSide } from "../shell/checkbox-side.ts";
+import { storeAskQuantity, useAskQuantity } from "../shell/ask-quantity.ts";
 import { RowPicture } from "../shell/checkbox-side-control.tsx";
 import { useCatalog } from "../catalog/use-catalog.ts";
 import { ApiRequestError } from "../api/client.ts";
@@ -68,6 +70,16 @@ function useToastOffset() {
   );
 }
 
+// The history entry's mark that a create brought the person here (LST-1.10).
+function isCreated(state: unknown): boolean {
+  return (
+    typeof state === "object" &&
+    state !== null &&
+    "created" in state &&
+    state.created === true
+  );
+}
+
 export function ListPage() {
   // Stryker disable next-line StringLiteral: the route always supplies :id; the default only satisfies the type
   const { id = "" } = useParams();
@@ -78,7 +90,10 @@ export function ListPage() {
   const rename = useRenameList(id);
   const sort = useSortByCategory(id);
   const checkboxSide = useCheckboxSide();
+  const askQuantity = useAskQuantity();
   const navigate = useNavigate();
+  const loc = useLocation();
+  const created = isCreated(loc.state);
   const [deleting, setDeleting] = useState(false);
   const queryClient = useQueryClient();
   const deleted = useRef(false);
@@ -120,6 +135,16 @@ export function ListPage() {
   useEffect(() => {
     document.title = name ? `${name} · Szop` : "Szop";
   }, [name]);
+
+  // The add bar is drawn once the name is in, so this runs after every render
+  // and waits for it. The mark is cleared with a replace, so Back and a reload
+  // do not take the focus again (the browser keeps the state of an entry).
+  useEffect(() => {
+    const field = document.querySelector<HTMLInputElement>("[data-add-bar]");
+    if (!created || !field) return;
+    field.focus();
+    void navigate(loc.pathname, { replace: true, state: null });
+  });
 
   const missing =
     !valid ||
@@ -235,6 +260,14 @@ export function ListPage() {
                 }}
               >
                 Sort by category
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                checked={askQuantity}
+                onCheckedChange={(checked) => {
+                  storeAskQuantity(checked);
+                }}
+              >
+                Ask for quantity
               </DropdownMenuCheckboxItem>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>

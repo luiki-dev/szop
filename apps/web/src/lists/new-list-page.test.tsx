@@ -4,6 +4,7 @@
 // - NewListPage:
 //   - LST-1.5: focuses the empty List name field and offers no list actions
 //   - LST-1.1, LST-1.5: Enter creates the list and replaces the address
+//   - LST-1.10: after Create the add field has the focus
 //   - LST-1.5: Esc goes back to the lists page and sends nothing
 //   - LST-1.5: Enter with an empty name or a space sends nothing
 //   - LST-1.5: the back link with an empty name goes to the lists page
@@ -24,7 +25,8 @@
 //   - LIM-3.1: a 429 shows the server's text in the red box and the name stays
 //   - LIM-3.1: a 503 says the screen's own text
 //   - NET-1.5: the network error is in the same red box
-//   - NET-1.5: a create whose answer was lost opens the new list
+//   - NET-1.5: a create whose answer was lost opens the new list, its add
+//     field focused (LST-1.10)
 //   - NET-1.5: a failed create stays on the page when the server does not hold
 //     the list
 //   - NET-1.5: an idle New list page with lists in the cache renders and does
@@ -141,6 +143,21 @@ describe("NewListPage", () => {
     expect(router.state.location.pathname).toBe(`/lists/${posts[0]?.id ?? ""}`);
     await router.navigate(-1);
     expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("LST-1.10: after Create the add field has the focus", async () => {
+    const user = userEvent.setup();
+    const { router, field } = setup();
+
+    await user.type(field(), "Weekly shop{Enter}");
+
+    const add = await screen.findByRole("textbox", {
+      name: "Add an item to Weekly shop",
+    });
+    await waitFor(() => {
+      expect(add).toHaveFocus();
+    });
+    expect(router.state.location.pathname).toMatch(/^\/lists\//);
   });
 
   it("LST-1.5: Esc goes back to the lists page and sends nothing", async () => {
@@ -490,7 +507,7 @@ describe("NewListPage", () => {
     expect(await screen.findByRole("alert")).toHaveClass("border-destructive");
   });
 
-  it("NET-1.5: a create whose answer was lost opens the new list", async () => {
+  it("NET-1.5: a create whose answer was lost opens the new list, its add field focused (LST-1.10)", async () => {
     const user = userEvent.setup();
     const { router, field } = setup();
     let created: { id: string; name: string } | undefined;
@@ -520,6 +537,11 @@ describe("NewListPage", () => {
       expect(router.state.location.pathname).toBe(
         `/lists/${created?.id ?? ""}`,
       );
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByRole("textbox", { name: "Add an item to Weekly shop" }),
+      ).toHaveFocus();
     });
     // The address was replaced: Back skips the New list page.
     await router.navigate(-1);

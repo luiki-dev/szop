@@ -291,9 +291,9 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Create `apps/web/src/shell/ask-quantity.ts`. Modify `lists/{new-list-page,list-page}.tsx`, `lists/items/add-bar.tsx`. Test beside each. Picture 1.5.
 - **Interfaces:** produces `useAskQuantity(): boolean`, `storeAskQuantity(on: boolean)`.
 - **Steps:**
-  - [ ] LST-1.10: after "Create" the add field has the focus; opening, reloading and coming Back to a list do not move it.
-  - [ ] ITM-2.8: the menu's item is ticked at first, the off state survives a remount, a throwing storage keeps it for the visit.
-  - [ ] The field carries the attributes of 2.5, point 1.4.
+  - [x] LST-1.10: after "Create" the add field has the focus; opening, reloading and coming Back to a list do not move it.
+  - [x] ITM-2.8: the menu's item is ticked at first, the off state survives a remount, a throwing storage keeps it for the visit.
+  - [x] The field carries the attributes of 2.5, point 1.4.
 - **Method and model:** subagent, Haiku 5.5: small and fully described.
 
 ### Task 13: which products to suggest
@@ -436,6 +436,11 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 43. Task 11: expected: 2.5 point 4 does not say where the focus goes after a removal in the drawer. Did: `EditItem` gets an optional `fallbackFocus`; the drawer passes its row list (`tabIndex` -1, a ring only on a keyboard focus). Why: the add bar and the page lie behind the drawer, where the focus must not go.
 44. Task 9b: expected: 256 KiB for the batch address only, with the session checked before the body is parsed (4.4 point 1, the owner's choice (a)). Did: `bodyLimit: 256 * 1024` on the batch route alone, which replaces what point 36 said was true until now; `sessionHook` moved from `preHandler` to `onRequest` for the whole items plugin (Fastify runs a plugin's hooks before a route's own hooks of the same kind), and the batch route has its own `onRequest` that answers 401 [Unauthorized] without a session, so no body is parsed. Why: an anonymous caller cannot make the server buffer, parse and validate 256 KiB. This is not "read nothing": a probe with real sockets showed that after the 401 Node drains and discards the whole unsent body (50 MB was taken, the connection stays keep-alive); the request limit (300 a minute) counts the request. Decided: no `connection: close` on that 401, because a user whose session expired could then see a connection error instead of the 401. Answers that change: on every items route with a body, a converted guest's session gets 401 [Unauthorized] `guest_converted` where a bad body gave 400 [Bad Request], 413 [Content Too Large] or 415 [Unsupported Media Type]; on the batch, a request with no session gets 401 in the same three cases; a 400, 413 or 415 can now carry a renewed `Set-Cookie`; when the session read fails, an invalid body gets 500 [Internal Server Error] instead of 400. A renewed cookie is still passed on, since the same hook sets it. The other items routes answer as before for a valid body. The phase's ADR notes the exception to ADR 0062, decision 2.
 
+45. Task 12: expected: the focus after Create comes once the add field is drawn, and the bar waits for the list's name. Did: the list page runs an effect after each render: when the created mark is in the entry's state and `[data-add-bar]` is in the DOM, it focuses the field and replaces the entry with state null. Why: a check at mount would find no field, and the mark must not survive into Back or a reload.
+46. Task 12: expected: the brief names the stored value of the off state only as "only the off state stored". Did: the value is `off`, and choosing on removes the key; any other stored value reads as on. Why: the default is on, so an unknown value falls back to it, as `checkbox-side.ts` does.
+47. Task 12: expected: picture 1.5 places "Ask for quantity". Did: right after "Sort by category", in the same group, before the Checkboxes group. Why: the picture shows it there.
+48. Task 12: expected: the lost-answer path gets its own test. Did: its existing test (NET-1.5) also asserts the focus, and the focus has its own test after Create. Why: the path's behaviour is the same; the assertion is one line, so a copy of the test would only repeat its setup.
+49. Task 12: expected: the Back case navigates straight back. Did: it waits until the list's bar has left the page before going back. Why: the router reports the lists address while the list screen is still drawn, so the check would otherwise read the old screen's focus.
 
 ### 4.2 Deviations
 
@@ -451,6 +456,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 10. Task 9: the tests were written after the code, so there is no failing run on record.
 11. Task 10: expected: `catalog/product-fields.tsx` changes. Did: it does not; the house `Checkbox` of `components/ui` carries the box, its label and its line. The tests were written after the code, so there is no failing run on record. No existing test assumed a step of 1 for a unit whose step differs, so none changed.
 12. Task 11: expected: a check of Esc, the focus and a removal in a real browser. Did: only component tests (jsdom). Why: the dev server and E2E setup were not cheap to start here (the server on port 3000 serves an old build); the nesting, the ring on a keyboard return and the focus after a removal remain for the E2E task and the hand checks.
+13. Task 12: expected: the sort tests of the menu see one check item. Did: they name the two check items, "Sort by category" and "Ask for quantity", and click the sort item by its name. Why: picture 1.5 adds the second check item, so the tests that named the only one had to change.
 
 ### 4.3 Findings
 
@@ -485,6 +491,7 @@ From the build:
 24. ✅ 🟠 Task 10: **Problem:** the tick stayed when the name was replaced at once by another product that also differed, so Save overwrote that product's price. **To do:** the tick holds the ID of the product it was given for; another product starts unticked.
 25. ✅ 🟠 Task 10: **Problem:** the boundaries "− disabled when the result is exactly 0" and "+ may land exactly on the largest quantity" with a step other than 1000 had no test. **To do:** both are tested.
 26. ✅ 🟠 Task 10: **Problem:** a disabled "Update catalog price" looked like an enabled one; picture 2.5a draws it faded. **To do:** the house `Checkbox` draws a disabled one at half opacity (its only other user passing `disabled` is `/import`, while it works; no E2E screenshot shows a disabled one), and `visual-design.md` section 6 says so.
+27. ⏳ ⚪ Task 12: **Problem:** the ⋮ menu's description in [`visual-design.md`](../architecture/visual-design.md) section 6 lists the entries without "Ask for quantity", so the living document is behind the screen. **To do:** in task 21, with the other living docs.
 
 
 ### 4.4 Questions waiting for the owner

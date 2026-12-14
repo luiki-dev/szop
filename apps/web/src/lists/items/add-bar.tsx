@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { useAddItem } from "../use-items.ts";
 
-const formSchema = z.object({ name: itemNameSchema });
+const formSchema = z.object({ item: itemNameSchema });
 
 // A tap on the page blurs the field before its click: on a mouse at
 // pointerdown, on a touch screen at the compatibility mousedown after
@@ -102,20 +102,20 @@ export function AddBar({
   }, []);
   const { register, handleSubmit, reset, getValues, setValue } = useForm({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: "" },
+    defaultValues: { item: "" },
   });
   // The answer may come after the bar is gone (false: the toast speaks) and
   // after the person typed another name (which stays).
   const add = useAddItem(listId, nextId, (name, message) => {
     if (!mounted.current) return false;
     setRefusal(message);
-    if (getValues("name") === "") setValue("name", name);
+    if (getValues("item") === "") setValue("item", name);
     return true;
   });
   const unfold = useUnfoldAfterTap(onFocusChange);
-  const onSubmit = handleSubmit(({ name }) => {
+  const onSubmit = handleSubmit(({ item }) => {
     setRefusal(undefined);
-    add.mutate(name);
+    add.mutate(item);
     // Detach the pending add: the observer copies new options onto a mutation
     // it still observes, which would send this add with the next add's ID.
     add.reset();
@@ -136,7 +136,7 @@ export function AddBar({
       )}
       <div className="flex gap-2">
         <input
-          {...register("name", {
+          {...register("item", {
             onBlur: () => {
               unfold();
             },
@@ -150,6 +150,11 @@ export function AddBar({
           }}
           maxLength={itemLimits.name}
           data-add-bar
+          // The password managers skip the field (#434).
+          data-1p-ignore
+          data-lpignore="true"
+          data-bwignore
+          data-form-type="other"
           placeholder="+ Add item"
           aria-label={`Add an item to ${listName}`}
           autoComplete="off"

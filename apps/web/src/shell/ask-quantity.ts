@@ -1,0 +1,55 @@
+// Purpose: the setting that asks for a quantity after a pick in the add field.
+// Logic: kept in localStorage, or in memory when the browser refuses storage;
+// only the off state is stored, and every component that shows it updates at
+// once.
+// Exports: `useAskQuantity` and `storeAskQuantity` (used by the list page),
+// `readAskQuantity` and the storage key `askQuantityKey` (for the tests).
+
+import { useSyncExternalStore } from "react";
+
+// On by default (ITM-2.8). Choosing on forgets the choice, as the checkbox
+// side does for its default.
+
+export const askQuantityKey = "szop-ask-quantity";
+
+// This visit's choice, for when the storage throws; undefined while it works.
+let sessionChoice: boolean | undefined;
+const listeners = new Set<() => void>();
+
+export function readAskQuantity(): boolean {
+  try {
+    return localStorage.getItem(askQuantityKey) !== "off";
+  } catch {
+    return sessionChoice ?? true;
+  }
+}
+
+// On is the default, so choosing it forgets the choice.
+export function storeAskQuantity(on: boolean): void {
+  try {
+    if (on) {
+      localStorage.removeItem(askQuantityKey);
+    } else {
+      localStorage.setItem(askQuantityKey, "off");
+    }
+    sessionChoice = undefined;
+  } catch {
+    sessionChoice = on;
+  }
+  listeners.forEach((listener) => {
+    listener();
+  });
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  // Stryker disable next-line BlockStatement: a missing cleanup leaks a listener, and only a test coupled to the implementation could see it
+  return () => {
+    // Stryker disable next-line CallExpression: same, the leak is invisible without looking at the listener set
+    listeners.delete(listener);
+  };
+}
+
+export function useAskQuantity(): boolean {
+  return useSyncExternalStore(subscribe, readAskQuantity);
+}

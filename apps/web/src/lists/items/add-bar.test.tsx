@@ -10,6 +10,7 @@
 //   - APP-6.1: the Add button adds too, and keeps the focus in the field
 //   - ITM-2.3: whitespace adds nothing and shows no message
 //   - LIM-2.2: the add bar takes no character past 100
+//   - #434: the field is named item and carries the password managers' opt-outs
 //   - tells the haul when the field gains and loses the focus
 //   - ORD-1.8: a blur caused by a tap tells the haul only after the click
 // - AddBar, the tap that blurs the field:
@@ -188,6 +189,17 @@ describe("AddBar", () => {
     expect(field()).toHaveAttribute("maxlength", "100");
     expect(field()).toHaveValue("a".repeat(100));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("#434: the field is named item and carries the password managers' opt-outs", () => {
+    const { field } = setup();
+
+    expect(field()).toHaveAttribute("name", "item");
+    expect(field()).toHaveAttribute("data-1p-ignore");
+    expect(field()).toHaveAttribute("data-lpignore", "true");
+    expect(field()).toHaveAttribute("data-bwignore");
+    expect(field()).toHaveAttribute("data-form-type", "other");
+    expect(field()).toHaveAttribute("autocomplete", "off");
   });
 
   it("tells the haul when the field gains and loses the focus", async () => {
