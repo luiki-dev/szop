@@ -2,7 +2,8 @@
 // Logic: a save waits for the server's answer and writes it into the cached
 // catalog, so the page shows it before the refetch. A removal shows at once
 // and, when the server refuses it, puts the product back in its place and
-// tells the user. The last write to settle asks the server for the catalog.
+// tells the user; a restore refused for a taken name shows the server's
+// message. The last write to settle asks the server for the catalog.
 // Exports: `useSaveProduct`, `useRemoveProduct`, `useRestoreProduct` (the
 // catalog page's and the product form's changes) and `findProduct` (the
 // product with a name, for the duplicate checks).
@@ -20,8 +21,13 @@ import {
   type CreateProduct,
   type UpdateProduct,
 } from "@szop/shared";
-import { createProduct, deleteProduct, updateProduct } from "../api/client.ts";
-import { showNotSaved } from "../shell/toasts.tsx";
+import {
+  ApiRequestError,
+  createProduct,
+  deleteProduct,
+  updateProduct,
+} from "../api/client.ts";
+import { showError, showNotSaved } from "../shell/toasts.tsx";
 
 const key = ["catalog"];
 
@@ -104,8 +110,12 @@ export function useRestoreProduct() {
     onSettled: () => {
       refetchIfLast(queryClient);
     },
+    // A name taken meanwhile says so with the server's message; showNotSaved
+    // would blame the connection.
     onError: (error, product) => {
-      showNotSaved(product.name, error);
+      if (error instanceof ApiRequestError && error.code === "name_taken")
+        showError(error.message);
+      else showNotSaved(product.name, error);
     },
   });
 }

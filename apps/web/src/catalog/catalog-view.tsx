@@ -1,11 +1,12 @@
 // Purpose: the catalog as a browsable tree: search, counts, expand and collapse.
 // Logic: builds the tree, keeps which categories are open (separately while
 // searching) and the search text in the history entry's memory, so Back finds
-// them again, and handles the search's Escape and clear button.
+// them again, handles the search's Escape and clear button, opens the
+// categories of a product just saved and shades it for a moment.
 // Exports: `CatalogView`, for the catalog page and the add-items browser.
 
-import { ChevronsDownUp, ChevronsUpDown, Search, X } from "lucide-react";
-import { useMemo, useRef, type ReactNode } from "react";
+import { ChevronsDownUp, ChevronsUpDown, Plus, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { CatalogProduct, CatalogResponse } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
 import { useEntryState } from "../shell/use-entry-state.ts";
@@ -40,11 +41,25 @@ interface ViewProps {
   renderProduct?: (product: CatalogProduct, level: number) => ReactNode;
   // Shown at the right of the counts, before Expand all.
   aside?: ReactNode;
+  // Opens a product from its row (the tree's own row).
+  onOpenProduct?: (product: CatalogProduct) => void;
+  // Offers "Add <search text>" when nothing matches the search.
+  onAddNamed?: (name: string) => void;
+  // A product just saved: its categories open, the page scrolls to it and it
+  // is shaded for about two seconds.
+  revealed?: CatalogProduct | undefined;
 }
 
 // Which categories are open lives in the history entry's memory
 // (useEntryState), as plain arrays, since it keeps JSON.
-export function CatalogView({ catalog, renderProduct, aside }: ViewProps) {
+export function CatalogView({
+  catalog,
+  renderProduct,
+  aside,
+  onOpenProduct,
+  onAddNamed,
+  revealed,
+}: ViewProps) {
   const nodes = useMemo(() => buildCatalogTree(catalog), [catalog]);
   const unitNames = useMemo(
     () => new Map(catalog.units.map((unit) => [unit.id, unit.name])),
@@ -71,6 +86,42 @@ export function CatalogView({ catalog, renderProduct, aside }: ViewProps) {
     [result, toggledIds],
   );
   const shown = useMemo(() => result?.nodes.map(displayNode), [result]);
+
+  // A product just saved opens its categories and is shaded for two seconds;
+  // set while drawing, as useEntryState does, since it answers a new prop.
+  const [flashId, setFlashId] = useState<string>();
+  const [seen, setSeen] = useState(revealed);
+  if (revealed !== seen) {
+    setSeen(revealed);
+    if (revealed) {
+      const parents = new Map(
+        catalog.categories.map((one) => [one.id, one.parentId]),
+      );
+      const ids: string[] = [];
+      for (
+        let at: string | null = revealed.categoryId ?? "none";
+        at !== null;
+        at = parents.get(at) ?? null
+      )
+        ids.push(at);
+      setOpenIds((previous) => [...new Set([...previous, ...ids])]);
+      setFlashId(revealed.id);
+    }
+  }
+  useEffect(() => {
+    if (!flashId) return;
+    // The row exists once the categories are open.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- jsdom has no scrollIntoView
+    document.querySelector(`[data-product-id="${flashId}"]`)?.scrollIntoView?.({
+      block: "center",
+    });
+    const timer = setTimeout(() => {
+      setFlashId(undefined);
+    }, 2000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [flashId]);
 
   function changeText(value: string) {
     setText(value);
@@ -172,7 +223,20 @@ export function CatalogView({ catalog, renderProduct, aside }: ViewProps) {
       </div>
       {shown?.length === 0 ? (
         <section className="rounded-surface bg-card p-4 text-card-foreground">
-          {`No products match "${trimmed}"`}
+          <div className="flex flex-col items-start gap-3">
+            <p>{`No products match "${trimmed}"`}</p>
+            {onAddNamed && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  onAddNamed(trimmed);
+                }}
+              >
+                <Plus aria-hidden="true" />
+                {`Add "${trimmed}"`}
+              </Button>
+            )}
+          </div>
         </section>
       ) : (
         <CatalogTree
@@ -182,6 +246,8 @@ export function CatalogView({ catalog, renderProduct, aside }: ViewProps) {
           unitNames={unitNames}
           highlight={result ? trimmed : undefined}
           renderProduct={renderProduct}
+          onOpenProduct={onOpenProduct}
+          flashId={flashId}
         />
       )}
     </div>

@@ -19,6 +19,7 @@ import {
   getList,
   getLists,
 } from "./api/client.ts";
+import { AddProductAction } from "./catalog/add-product-action.tsx";
 import { CatalogSkeleton } from "./catalog/catalog-skeleton.tsx";
 import { DesignPage } from "./design/design-page.tsx";
 import { ImportPage } from "./import/import-page.tsx";
@@ -224,6 +225,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           loader: prefetch(catalog),
           handle: {
             title: "Catalog",
+            action: <AddProductAction />,
             skeleton: <CatalogSkeleton />,
           } satisfies RouteHandle,
         },

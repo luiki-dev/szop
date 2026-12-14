@@ -10,9 +10,9 @@ import {
   itemLimits,
   itemNameSchema,
   itemNoteSchema,
-  parseAmount,
   type ListItem,
 } from "@szop/shared";
+import { amount } from "@/lib/amount-schema.ts";
 
 // The edit form's values are the fields' text, so a decimal comma or point
 // reaches parseAmount as typed. unitId is "" for "No unit".
@@ -35,22 +35,6 @@ export function toFormValues(item: ListItem): ItemFormValues {
     note: item.note ?? "",
   };
 }
-
-// One message for every bad number (ADR 0071): a text parseAmount refuses, or
-// a value outside the limits.
-const badNumber = "Enter a number, such as 1.5.";
-
-const amount = (decimals: 2 | 3, min: number, max: number) =>
-  z.string().transform((text, ctx) => {
-    const parsed = parseAmount(text, decimals);
-    if (
-      parsed.ok &&
-      (parsed.value === null || (parsed.value >= min && parsed.value <= max))
-    )
-      return parsed.value;
-    ctx.addIssue({ code: "custom", message: badNumber });
-    return z.NEVER;
-  });
 
 export const itemFormSchema = z.object({
   name: itemNameSchema,

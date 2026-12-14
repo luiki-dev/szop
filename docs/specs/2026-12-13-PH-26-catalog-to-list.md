@@ -245,8 +245,8 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Create `apps/web/src/catalog/product-form.tsx`. Modify `catalog/catalog-page.tsx`, `routes.tsx` (the header's action). Test beside each. Pictures 4.1 to 4.9.
 - **Interfaces:** consumes tasks 4 to 6; produces `ProductForm { product?, initialName?, initialCategoryId?, onSaved(product), onOpenChange }`.
 - **Steps:**
-  - [ ] `product-form.test.tsx`: PRD-1.1 with the name alone and with every field; an empty and a 101-character name are refused before sending (LIM-2.2); `name_taken` shows under the name and the window stays; the quota's message shows above Save; offline shows the message of 2.5 and keeps what was typed.
-  - [ ] `catalog-page.test.tsx`: PRD-1.2, PRD-1.3 with Undo putting back the same ID, and the server's message when the name was taken meanwhile; PRD-1.7, and Cancel not changing it; `Add "birthday"` after an empty search fills the name; the saved product's categories are open.
+  - [x] `product-form.test.tsx`: PRD-1.1 with the name alone and with every field; an empty and a 101-character name are refused before sending (LIM-2.2); `name_taken` shows under the name and the window stays; the quota's message shows above Save; offline shows the message of 2.5 and keeps what was typed.
+  - [x] `catalog-page.test.tsx`: PRD-1.2, PRD-1.3 with Undo putting back the same ID, and the server's message when the name was taken meanwhile; PRD-1.7, and Cancel not changing it; `Add "birthday"` after an empty search fills the name; the saved product's categories are open.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 8: the import's warning and the products' E2E
@@ -410,6 +410,14 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 19. Task 5: `shell.test.tsx` loads the catalog chunk before its timer test. Why: the lazy chunk's first load took longer than the test's fake 50 ms.
 20. Task 6: expected: the shared fields are one block with the quantity (2.4, point 4). Did: four separate fields (name, unit, price, category) that know no form type, with the quantity, its stepping and the line's total left in `EditItem`, and the label-and-error block as `FormField` in `components/ui/`. Why: a product has no quantity (2.2), and the product form lays the fields out in its own order. Each field takes its `id` from the form: `edit-item.test.tsx`, which stays unchanged, pins `edit-quantity-error` and `edit-price-error`, so the product form passes an ID from `useId`. `edit-*` IDs are used only by `edit-item.tsx` and that test; no E2E test or CSS uses them.
 
+21. Task 7: expected: "decide the smallest way" for the rows of /catalog to open a product. Did: `CatalogView` and `CatalogTree` take an optional `onOpenProduct`; the tree's own row then becomes a button (still with the highlight, price and unit), named "Milk, €1.29 / l" so a screen reader does not read "Milkl". Why: `renderProduct` gets neither highlight nor unit names. `CatalogView` also takes `onAddNamed` (the button `Add "birthday"`) and `revealed` (open the saved product's categories, scroll to it, shade it for 2 seconds).
+22. Task 7: expected: the header's "Add product" action is a static element of the route table. Did: `AddProductAction` (entry chunk, a button) sends a window event that the page listens for; on a phone the page draws its own pinned button. Why: the form's state lives in the page, in a lazy chunk, and the header is drawn by the shell from the route's handle.
+23. Task 7: expected: `ProductForm { product?, initialName?, initialCategoryId?, onSaved, onOpenChange }`. Did: also `onRemoved(product)`. Why: the page owns the Undo toast, the form owns the Remove product action.
+24. Task 7: `amount` (the price's text rule) moved from `lists/items/item-form.ts` to `lib/amount-schema.ts`, so `catalog/` does not import `lists/`. The product form still imports `CategoryPicker` from `lists/items/`, as the brief names it.
+25. Task 7: expected: Undo's failure toast says "not saved" with the connection text. Did: `useRestoreProduct` shows the server's message for `name_taken`. Why: PRD-1.3 and 2.5 point 6 ask for it; `showNotSaved` would blame the connection.
+26. Task 7: the first product of a visitor without a session needed no code: `createProduct` already runs through `withSession`, which signs a guest in on a 401 and repeats the write, as for lists.
+27. Task 7: the form's ID is made once per form (`useRef`), so a second Save after a lost answer sends the same ID.
+
 ### 4.2 Deviations
 
 1. Task 1: the test of `step.ts` was written together with its code, so there is no failing run of it on record.
@@ -419,6 +427,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 5. Task 4: the changes of one product are not run one after the other (no mutation scope), unlike an item's. Why: the brief asks for none, and 4.3 point 8 accepts that the last answer wins; a save waits for its answer, so a form cannot send two at once.
 6. Task 5: `use-entry-state.test.tsx` was written together with the hook, so there is no failing run on record for it; the tree and page tests were run red first.
 7. Task 6: expected: the category picker moves into `FormWindow` (2.4, point 4). Did: `FormWindow` takes `picking` (the title for screen readers only, no ✕, a fixed height on a desktop) and the form draws the picker in its content. Why: `components/ui/` imports nothing from `lists/` or `catalog/` (only `shell/` hooks), and the picker needs the catalog tree; 2.4 point 4 is corrected.
+8. Task 7: the tests were written after the code, so there is no failing run on record.
 
 ### 4.3 Findings
 

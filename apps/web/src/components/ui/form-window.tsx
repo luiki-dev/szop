@@ -2,8 +2,8 @@
 // from `lg`.
 // Logic: picks the sheet or the dialog by the screen. While a picker fills the
 // dialog (`picking`) the title is for screen readers only, ✕ is left out and
-// the height stays fixed. No field takes the focus on opening, so the phone's keyboard stays
-// down.
+// the height stays fixed. No field takes the focus on opening, so the phone's
+// keyboard stays down.
 // Exports: `FormWindow`, for the Edit item and product forms.
 
 import { Dialog } from "@base-ui/react/dialog";

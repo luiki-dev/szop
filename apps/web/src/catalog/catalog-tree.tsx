@@ -1,6 +1,7 @@
 // Purpose: draws the catalog's categories and products as nested lists.
 // Logic: the indent of each level, the buttons that open and close a category,
-// a product's price and unit (or the caller's own row), and the highlight of
+// a product's price and unit (a button when it opens the product, or the
+// caller's own row), and the highlight of
 // what the search matched. Which categories are open is the view's state.
 // Exports:
 // - `CatalogTree`: the tree, for the catalog view.
@@ -34,6 +35,10 @@ interface TreeProps {
   // How a product's row is drawn, with the level of its list; it brings its
   // own <li>, indented by indentOf. The tree's own row when missing.
   renderProduct?: (product: CatalogProduct, level: number) => ReactNode;
+  // Makes the tree's own row a button that opens the product.
+  onOpenProduct?: (product: CatalogProduct) => void;
+  // The product shaded for a moment after it was saved.
+  flashId?: string | undefined;
 }
 
 export function Highlighted({ text, query }: { text: string; query?: string }) {
@@ -57,6 +62,8 @@ function CategoryItem({
   unitNames,
   highlight,
   renderProduct,
+  onOpenProduct,
+  flashId,
 }: Omit<TreeProps, "nodes"> & { node: CatalogNode }) {
   const { category, depth } = node;
   const isOpen = open.has(category.id);
@@ -121,15 +128,13 @@ function CategoryItem({
               );
             }
             const label = priceLabel(product, unitNames);
-            return (
-              <li
-                key={product.id}
-                className={cn(
-                  // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-                  "flex min-h-12 items-center gap-3 border-t border-border py-2 pr-4",
-                  indentOf(depth + 1),
-                )}
-              >
+            const row = cn(
+              // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
+              "flex min-h-12 w-full items-center gap-3 py-2 pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
+              indentOf(depth + 1),
+            );
+            const content = (
+              <>
                 <span
                   aria-hidden="true"
                   className="size-1.5 shrink-0 rounded-full bg-muted-foreground"
@@ -141,6 +146,36 @@ function CategoryItem({
                   <span className="shrink-0 text-sm text-muted-foreground">
                     {label}
                   </span>
+                )}
+              </>
+            );
+            return (
+              <li
+                key={product.id}
+                data-product-id={product.id}
+                // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS
+                className={cn(
+                  "border-t border-border",
+                  !onOpenProduct && row,
+                  flashId === product.id && "bg-accent",
+                )}
+              >
+                {onOpenProduct ? (
+                  <button
+                    type="button"
+                    // The spans would read as one word: "Milkl".
+                    aria-label={
+                      label === "" ? product.name : `${product.name}, ${label}`
+                    }
+                    className={row}
+                    onClick={() => {
+                      onOpenProduct(product);
+                    }}
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  content
                 )}
               </li>
             );
@@ -154,6 +189,8 @@ function CategoryItem({
               unitNames={unitNames}
               highlight={highlight}
               renderProduct={renderProduct}
+              onOpenProduct={onOpenProduct}
+              flashId={flashId}
             />
           ))}
         </ul>
@@ -173,6 +210,8 @@ export function CatalogTree({
   unitNames,
   highlight,
   renderProduct,
+  onOpenProduct,
+  flashId,
 }: TreeProps) {
   return (
     <ul className="flex flex-col gap-3">
@@ -185,6 +224,8 @@ export function CatalogTree({
           unitNames={unitNames}
           highlight={highlight}
           renderProduct={renderProduct}
+          onOpenProduct={onOpenProduct}
+          flashId={flashId}
         />
       ))}
     </ul>

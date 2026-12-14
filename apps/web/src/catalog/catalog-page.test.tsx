@@ -23,6 +23,15 @@
 //   - PRD-1.6: counts the "No category" group's products, not as a category,
 //     and Expand all opens it
 //   - keeps the catalog on screen when a refetch fails
+//   - PRD-1.2: a tap on a product opens Edit product, and saving shows the
+//     change in its row
+//   - PRD-1.1: Add product saves, opens the product's categories and shades it
+//   - PRD-1.7: Add product starts with the category last saved, and Cancel
+//     does not change it
+//   - PRD-1.7: the category is forgotten when the page is left
+//   - PRD-1.1: Add "birthday" after an empty search fills the name
+//   - PRD-1.3: removing shows a toast, and Undo puts back the same ID
+//   - PRD-1.3: Undo shows the server's message when the name was taken meanwhile
 //   - APP-1.10: Back restores the search and the open categories, also after
 //     a refetch of the catalog, and a new entry starts empty
 
@@ -38,6 +47,7 @@ import {
 import { http, HttpResponse, type JsonBodyType } from "msw";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createRoutes } from "../routes.tsx";
 import { stubMatchMedia } from "../test/match-media.ts";
@@ -76,6 +86,54 @@ async function renderApp(path = "/catalog", held = false) {
 
 function serveCatalog(body: JsonBodyType = smallCatalog) {
   server.use(http.get("/api/catalog", () => HttpResponse.json(body)));
+}
+
+// A catalog that keeps what the writes do, as the real API would, so the
+// refetch after a write answers with it.
+function serveWritable() {
+  const products: Record<string, unknown>[] = [...smallCatalog.products];
+  const at = (id: string) => products.findIndex((one) => one.id === id);
+  const created: unknown[] = [];
+  server.use(
+    http.get("/api/catalog", () =>
+      HttpResponse.json({ ...smallCatalog, products }),
+    ),
+    http.post("/api/catalog/products", async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      created.push(body);
+      products.push(body);
+      return HttpResponse.json(body, { status: 201 });
+    }),
+    http.patch("/api/catalog/products/:id", async ({ request, params }) => {
+      const i = at(String(params.id));
+      products[i] = {
+        ...products[i],
+        ...((await request.json()) as object),
+      };
+      return HttpResponse.json(products[i]);
+    }),
+    http.delete("/api/catalog/products/:id", ({ params }) => {
+      products.splice(at(String(params.id)), 1);
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  return { created };
+}
+
+// The "Milk" product's row, once its categories are open.
+function openMilk() {
+  fireEvent.click(category("Dairy & eggs"));
+  fireEvent.click(category("Milk"));
+}
+
+// The Category field's button, and picking Cheese in its picker.
+const categoryField = () => screen.getByRole("button", { name: /^Category/ });
+async function pickCheese() {
+  await userEvent.click(categoryField());
+  await userEvent.click(
+    screen.getByRole("button", { name: "Dairy & eggs, subcategories" }),
+  );
+  await userEvent.click(screen.getByRole("radio", { name: "Cheese" }));
 }
 
 const category = (name: string) =>
@@ -432,5 +490,143 @@ describe("CatalogPage", () => {
     expect(screen.queryByText("The catalog could not be loaded.")).toBeNull();
     expect(category("Bakery")).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Bread")).toBeVisible();
+  });
+
+  it("PRD-1.2: a tap on a product opens Edit product, and saving shows the change in its row", async () => {
+    serveWritable();
+    await renderApp();
+    openMilk();
+
+    fireEvent.click(screen.getByRole("button", { name: "Milk, l" }));
+    expect(
+      await screen.findByRole("heading", { name: "Edit product" }),
+    ).toBeVisible();
+    await userEvent.type(screen.getByLabelText("Price per unit"), "1.29");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Milk, €1.29 / l" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Edit product" })).toBeNull();
+  });
+
+  it("PRD-1.1, PRD-1.7: Add product opens the saved product's categories and the next one starts with that category, also after Cancel", async () => {
+    serveWritable();
+    await renderApp();
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    expect(
+      await screen.findByRole("heading", { name: "Add product" }),
+    ).toBeVisible();
+    expect(categoryField()).toHaveTextContent("No category");
+
+    await userEvent.type(screen.getByLabelText("Name"), "Oat drink");
+    await pickCheese();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const row = await screen.findByRole("button", { name: "Oat drink" });
+    expect(row).toBeVisible();
+    expect(row.closest("li")).toHaveClass("bg-accent");
+    expect(category("Cheese")).toHaveAttribute("aria-expanded", "true");
+    expect(category("Dairy & eggs")).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await screen.findByRole("heading", { name: "Add product" });
+    expect(categoryField()).toHaveTextContent("Cheese");
+    await userEvent.click(categoryField());
+    await userEvent.click(screen.getByRole("radio", { name: "Dairy & eggs" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await screen.findByRole("heading", { name: "Add product" });
+    expect(categoryField()).toHaveTextContent("Cheese");
+  });
+
+  it("PRD-1.7: the category is forgotten when the page is left", async () => {
+    serveWritable();
+    const { router } = await renderApp();
+    fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+    await userEvent.type(await screen.findByLabelText("Name"), "Oat drink");
+    await pickCheese();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("button", { name: "Oat drink" });
+
+    await act(async () => {
+      await router.navigate("/");
+    });
+    await act(async () => {
+      await router.navigate("/catalog");
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Add product" }));
+
+    await screen.findByRole("heading", { name: "Add product" });
+    expect(categoryField()).toHaveTextContent("No category");
+  });
+
+  it('PRD-1.1: Add "birthday" after an empty search fills the name', async () => {
+    serveCatalog();
+    await renderApp();
+
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search the catalog" }),
+      "birthday",
+    );
+    fireEvent.click(screen.getByRole("button", { name: 'Add "birthday"' }));
+
+    expect(await screen.findByLabelText("Name")).toHaveValue("birthday");
+  });
+
+  it("PRD-1.3: removing shows a toast, and Undo puts back the same ID", async () => {
+    const { created } = serveWritable();
+    await renderApp();
+    openMilk();
+    fireEvent.click(screen.getByRole("button", { name: "Milk, l" }));
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove product" }),
+    );
+
+    // The toast is also read out in a live copy.
+    expect(
+      (await screen.findAllByText("Milk was removed from the catalog."))[0],
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Milk, l" })).toBeNull();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+
+    await waitFor(() => {
+      expect(created).toHaveLength(1);
+    });
+    expect(created[0]).toEqual(smallCatalog.products[2]);
+    expect(
+      await screen.findByRole("button", { name: "Milk, l" }),
+    ).toBeVisible();
+  });
+
+  it("PRD-1.3: Undo shows the server's message when the name was taken meanwhile", async () => {
+    serveWritable();
+    server.use(
+      http.post("/api/catalog/products", () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: "name_taken",
+              message: "Milk is already in the catalog.",
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    await renderApp();
+    openMilk();
+    fireEvent.click(screen.getByRole("button", { name: "Milk, l" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove product" }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+
+    expect(
+      (await screen.findAllByText("Milk is already in the catalog."))[0],
+    ).toBeVisible();
   });
 });

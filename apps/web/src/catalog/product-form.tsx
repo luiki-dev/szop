@@ -1,0 +1,223 @@
+// Purpose: the Add product and Edit product form, in the form window.
+// Logic: checks the fields, saves a new product or only what changed, removes
+// a product, shows the category picker, and says why a save was refused: a
+// taken name under the name, any other refusal above Save, with what was typed
+// kept.
+// Exports: `ProductForm`, for the catalog page.
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
+import {
+  createProductSchema,
+  formatAmountInput,
+  productLimits,
+  uuidv7,
+  type CatalogProduct,
+  type CatalogResponse,
+  type UpdateProduct,
+} from "@szop/shared";
+import { ActionRow } from "@/components/ui/action-row.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { FormError } from "@/components/ui/form-error.tsx";
+import { FormWindow } from "@/components/ui/form-window.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
+import { amount } from "@/lib/amount-schema.ts";
+import { cn } from "@/lib/utils.ts";
+import { ApiRequestError, notSaved, refusalText } from "../api/client.ts";
+import { CategoryPicker } from "../lists/items/category-picker.tsx";
+import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
+import {
+  CategoryField,
+  NameField,
+  PriceField,
+  UnitField,
+} from "./product-fields.tsx";
+import { useCatalog } from "./use-catalog.ts";
+import { useRemoveProduct, useSaveProduct } from "./use-products.ts";
+
+// The fields' text, as in the item form: unitId is "" for "No unit".
+const productFormSchema = z.object({
+  name: createProductSchema.shape.name,
+  unitId: z.string().transform((id) => (id === "" ? null : id)),
+  price: amount(2, productLimits.price.min, productLimits.price.max),
+  categoryId: z.string().nullable(),
+});
+type FormValues = z.input<typeof productFormSchema>;
+type Values = z.output<typeof productFormSchema>;
+
+function refusal(error: unknown): string {
+  return (
+    refusalText(error, "Not saved. Try again in a few minutes.") ??
+    (error instanceof Error && notSaved(error)
+      ? "Not saved. Check your connection and try again."
+      : String(error instanceof Error ? error.message : error))
+  );
+}
+
+export function ProductForm({
+  product,
+  initialName = "",
+  initialCategoryId = null,
+  onSaved,
+  onRemoved,
+  onOpenChange,
+}: {
+  // The product to edit; missing for Add product.
+  product?: CatalogProduct;
+  initialName?: string;
+  initialCategoryId?: string | null;
+  onSaved: (product: CatalogProduct) => void;
+  onRemoved?: (product: CatalogProduct) => void;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const desktop = useMediaQuery(desktopQuery);
+  const catalog = useCatalog().data as CatalogResponse;
+  const save = useSaveProduct();
+  const remove = useRemoveProduct();
+  const [picking, setPicking] = useState(false);
+  const [refused, setRefused] = useState<string>();
+  // A second try after a lost answer sends the same ID, so it makes one product.
+  const id = useRef(uuidv7());
+  const form = useForm<FormValues, unknown, Values>({
+    resolver: zodResolver(productFormSchema),
+    defaultValues: {
+      name: product?.name ?? initialName,
+      unitId: product?.unitId ?? "",
+      price: product?.price == null ? "" : formatAmountInput(product.price, 2),
+      categoryId: product ? product.categoryId : initialCategoryId,
+    },
+    mode: "onBlur",
+  });
+  const { register, handleSubmit, setValue, setError, control, formState } =
+    form;
+  const { errors } = formState;
+  const categoryId = useWatch({ control, name: "categoryId" });
+  const category = catalog.categories.find((c) => c.id === categoryId);
+
+  const send = async (values: Values) => {
+    setRefused(undefined);
+    try {
+      if (product) {
+        const changes: UpdateProduct = {};
+        if (values.name !== product.name) changes.name = values.name;
+        if (values.categoryId !== product.categoryId)
+          changes.categoryId = values.categoryId;
+        if (values.unitId !== product.unitId) changes.unitId = values.unitId;
+        if (values.price !== product.price) changes.price = values.price;
+        if (Object.keys(changes).length === 0) {
+          onOpenChange(false);
+          return;
+        }
+        onSaved(await save.mutateAsync({ id: product.id, changes }));
+      } else {
+        onSaved(
+          await save.mutateAsync({ create: { id: id.current, ...values } }),
+        );
+      }
+      onOpenChange(false);
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.code === "name_taken")
+        setError("name", { type: "server", message: error.message });
+      else setRefused(refusal(error));
+    }
+  };
+
+  return (
+    <FormWindow
+      open
+      onOpenChange={onOpenChange}
+      title={product ? "Edit product" : "Add product"}
+      finalFocus={() => true}
+      picking={picking}
+    >
+      <form
+        noValidate
+        className={cn(
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+          "mt-3 flex flex-col gap-3",
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+          desktop && picking && "hidden",
+        )}
+        onSubmit={(event) => {
+          void handleSubmit(send)(event);
+        }}
+      >
+        <NameField
+          id="product-name"
+          registration={register("name")}
+          error={errors.name?.message}
+        />
+        <CategoryField
+          id="product-category"
+          category={category}
+          picking={picking}
+          onOpen={() => {
+            setPicking(true);
+          }}
+        />
+        <div className="flex gap-3">
+          <UnitField
+            id="product-unit"
+            registration={register("unitId")}
+            units={catalog.units}
+          />
+          <PriceField
+            id="product-price"
+            registration={register("price")}
+            error={errors.price?.message}
+          />
+        </div>
+        <div className="mt-3 flex flex-col gap-3">
+          {refused && <FormError>{refused}</FormError>}
+          <ActionRow
+            primary={
+              <Button type="submit" busy={save.isPending}>
+                Save
+              </Button>
+            }
+            cancel={
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  onOpenChange(false);
+                }}
+              >
+                Cancel
+              </Button>
+            }
+            side={
+              product && (
+                <TextAction
+                  tone="destructive"
+                  onClick={() => {
+                    remove.mutate(product);
+                    onRemoved?.(product);
+                    onOpenChange(false);
+                  }}
+                >
+                  Remove product
+                </TextAction>
+              )
+            }
+          />
+        </div>
+      </form>
+      {picking && (
+        <CategoryPicker
+          catalog={catalog}
+          value={categoryId}
+          onPick={(picked) => {
+            setValue("categoryId", picked);
+            setPicking(false);
+          }}
+          onBack={() => {
+            setPicking(false);
+          }}
+        />
+      )}
+    </FormWindow>
+  );
+}
