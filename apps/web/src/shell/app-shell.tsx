@@ -2,14 +2,15 @@
 // Logic: the header with a menu drawer on a phone and the sidebar on a desktop,
 // the page's title from its route, a place in the desktop header for the
 // page's own button, the redirect to /import, no leaving the page
-// while a change is being saved, the scroll position and the toasts.
+// while a change is being saved, the page's question before it is left, the
+// scroll position and the toasts.
 // Exports:
 // - `AppShell`: the frame, for the routes.
 // - `AppShellFallback`: the frame with the page's skeleton, shown on the first
 //   load until the data is there, for the routes.
 
 import { Menu as MenuIcon } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Outlet,
   ScrollRestoration,
@@ -25,6 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ListHeader } from "../lists/list-screen.tsx";
 import { useImportRedirect } from "../import/use-import-redirect.ts";
 import type { RouteHandle } from "../routes.tsx";
+import { LeaveQuestionContext } from "./leave-question.tsx";
 import { Menu } from "./menu.tsx";
 import { Toasts } from "./toasts.tsx";
 import { useRememberOrigin } from "../registration/use-cancel.ts";
@@ -194,10 +196,30 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
     // Stryker disable next-line ArrayDeclaration: the one caller's function is made once and never changes
     [onMounted],
   );
-  const blocker = useBlocker(() => queryClient.isMutating() > 0);
+  // A page may also ask before it is left (useLeaveQuestion); the save wins.
+  // Only a change of the path counts as leaving.
+  const wanted = useRef(false);
+  const saving = useRef(false);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    saving.current = queryClient.isMutating() > 0;
+    return (
+      saving.current ||
+      (wanted.current && currentLocation.pathname !== nextLocation.pathname)
+    );
+  });
   useEffect(() => {
-    if (blocker.state === "blocked") blocker.reset();
+    if (blocker.state === "blocked" && saving.current) blocker.reset();
   }, [blocker]);
+  const question = useMemo(
+    () => ({
+      want: (on: boolean) => {
+        wanted.current = on;
+      },
+      saving: () => saving.current,
+      blocker,
+    }),
+    [blocker],
+  );
 
   return (
     <Frame
@@ -210,7 +232,9 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
         </>
       }
     >
-      <Outlet />
+      <LeaveQuestionContext value={question}>
+        <Outlet />
+      </LeaveQuestionContext>
     </Frame>
   );
 }
