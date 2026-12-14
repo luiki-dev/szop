@@ -476,7 +476,7 @@ From the build:
 
 ### 4.4 Questions waiting for the owner
 
-None.
+1. ⬜ Task 9, the size of a batch. **Problem:** 2.2 allows 500 items in one batch, but a request over 16 KiB gets 413 [Content Too Large] on every route ([NFR-4.13](../requirements/NFR-non-functional-requirements.md#nfr-4), [ADR 0062](../decisions/0062-urgent-security-fixes.md), decision 2), and 16 KiB holds 79 items with names of 20 characters, 57 with names of 100. A larger choice in the catalog browser cannot be saved. 500 items take 103 KB and 143 KB. **To decide:** (a) recommended: 256 KiB for this address only, with the session checked before the body is read, and the exception written into NFR-4.13; (b) 16 KiB stays and the browser lets the user tick about 50 products at once. Until the answer 16 KiB stays.
 
 ### 4.5 The state
 
