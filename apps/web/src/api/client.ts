@@ -26,6 +26,7 @@ import {
   type CatalogProduct,
   type CatalogResponse,
   type CreateItem,
+  type CreateItems,
   type CreateList,
   type CreateProduct,
   type Health,
@@ -322,6 +323,27 @@ export async function createItem(
     path,
     await withSession((signal) => send("POST", path, body, signal)),
   );
+}
+
+const itemsAnswerSchema = z.object({ items: z.array(listItemSchema) });
+
+// Adds a batch in one request; the answer holds the items in request order.
+export async function createItems(
+  listId: string,
+  body: CreateItems,
+): Promise<ListItem[]> {
+  const path = `${itemsPath(listId)}/batch`;
+  const response = await withSession((signal) =>
+    send("POST", path, body, signal),
+  );
+  if (!response.ok) throw await failure("POST", path, response);
+  const answer = itemsAnswerSchema.safeParse(
+    await response.json().catch(unreadable),
+  );
+  if (!answer.success) {
+    throw new Error("The items came in a shape this page does not know");
+  }
+  return answer.data.items;
 }
 
 export async function updateItem(

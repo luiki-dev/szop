@@ -4,7 +4,9 @@
 // searching) and the search text in the history entry's memory, so Back finds
 // them again, handles the search's Escape and clear button, opens the
 // categories of a product just saved (and clears a search that would hide
-// it) and shades it for a moment, each time it is saved.
+// it) and shades it for a moment, each time it is saved. A caller that
+// selects products passes the count in each category and in all, which the
+// tree and the counts line show.
 // Exports: `CatalogView`, for the catalog page and the add-items browser.
 
 import { ChevronsDownUp, ChevronsUpDown, Plus, Search, X } from "lucide-react";
@@ -62,6 +64,10 @@ interface ViewProps {
   // A product just saved: its categories open, the page scrolls to it and it
   // is shaded for about two seconds.
   revealed?: CatalogProduct | undefined;
+  // The browser's ticks: how many of a category's products are picked, and
+  // the total, which the counts line adds ("· 5 selected").
+  selectedIn?: (node: CatalogNode) => number;
+  selectedCount?: number;
 }
 
 // Which categories are open lives in the history entry's memory
@@ -73,6 +79,8 @@ export function CatalogView({
   onOpenProduct,
   onAddNamed,
   revealed,
+  selectedIn,
+  selectedCount = 0,
 }: ViewProps) {
   const nodes = useMemo(() => buildCatalogTree(catalog), [catalog]);
   const unitNames = useMemo(
@@ -214,6 +222,7 @@ export function CatalogView({
                 "category",
                 "categories",
               )} · ${pluralize(catalog.products.length, "product", "products")}`}
+          {selectedCount > 0 && ` · ${String(selectedCount)} selected`}
         </p>
         <div className="flex items-center gap-2">
           {aside}
@@ -272,6 +281,7 @@ export function CatalogView({
           renderProduct={renderProduct}
           onOpenProduct={onOpenProduct}
           flashId={flashId}
+          selectedIn={selectedIn}
         />
       )}
     </div>

@@ -2,7 +2,8 @@
 // Logic: each page's path, title, skeleton and loader. A loader fills the query
 // cache before the page opens and never throws; on the first load it also holds
 // the page until the skeleton has been up for its minimum time. A list's screen
-// and the registration pages and the catalog are loaded as separate chunks.
+// and the registration pages, the catalog and the add-from-catalog page are
+// loaded as separate chunks.
 // Exports:
 // - `createRoutes`: makes the table, for app.tsx and for the tests' renderApp.
 // - `RouteHandle`: what a route tells the shell about its page (title, own
@@ -149,6 +150,25 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           handle: {
             header: "list",
             skeleton: <ItemCardsSkeleton />,
+          } satisfies RouteHandle,
+        },
+        {
+          path: "lists/:id/add",
+          lazy: async () => ({
+            Component: (await import("./lists/browser/browser-page.tsx"))
+              .BrowserPage,
+          }),
+          shouldRevalidate: samePage,
+          loader: prefetch(({ params }) => {
+            // Stryker disable next-line StringLiteral: the route always has an id; the fallback only satisfies the type
+            const id = params.id ?? "";
+            return listSchema.shape.id.safeParse(id).success
+              ? [["lists", id], () => getList(id)]
+              : null;
+          }, catalog),
+          handle: {
+            header: "list",
+            skeleton: <CatalogSkeleton />,
           } satisfies RouteHandle,
         },
         {

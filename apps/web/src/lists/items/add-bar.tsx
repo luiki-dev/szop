@@ -5,11 +5,13 @@
 // added with its category, unit and price, and then the field asks for its
 // quantity. When the thing is already on the list or in the haul, it first asks
 // whether to increase that item or add another; it stays up for a moment
-// after an increase, so a second press counts too. After a name the catalog lacks
-// is added, it offers to save it to the catalog, and a saved product's
-// category, unit and price go to the item. It also tells the page when the
-// name's field, the question, the offer or the quantity's field has the focus,
-// and waits for the end of a tap before it says the focus is gone.
+// after an increase, so a second press counts too. After a name the catalog
+// lacks is added, it offers to save it to the catalog, and a saved product's
+// category, unit and price go to the item. A button beside the field opens the
+// catalog browser; text typed in the field is dropped then, since nothing is
+// saved before Add. It also tells the page when the name's field, the
+// question, the offer or the quantity's field has the focus, and waits for the
+// end of a tap before it says the focus is gone.
 // Exports: `AddBar`, for the list page.
 
 import { Autocomplete } from "@base-ui/react/autocomplete";
@@ -38,7 +40,10 @@ import {
   type UpdateItem,
 } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
-import { Button } from "@/components/ui/button.tsx";
+import { ListTree } from "lucide-react";
+import { cn } from "@/lib/utils.ts";
+import { Link } from "react-router";
+import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { FormField } from "@/components/ui/form-field.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
@@ -843,6 +848,19 @@ export function AddBar({
               >
                 Add
               </Button>
+              {/* Last in the tab order so the question's buttons stay next to the field; shown first. */}
+              <Link
+                to={`/lists/${listId}/add`}
+                state={{ fromList: true }}
+                aria-label="Add from the catalog"
+                title="Add from the catalog"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "icon" }),
+                  "order-first",
+                )}
+              >
+                <ListTree aria-hidden="true" />
+              </Link>
             </div>
           </Autocomplete.Root>
         </form>

@@ -1,7 +1,8 @@
 // Purpose: draws the catalog's categories and products as nested lists.
 // Logic: the indent of each level, the buttons that open and close a category,
 // a product's price and unit (a button when it opens the product, or the
-// caller's own row), and the highlight of what the search matched. Which
+// caller's own row), the highlight of what the search matched and, when the
+// caller counts selected products, a pill of them on each category. Which
 // categories are open is the view's state.
 // Exports:
 // - `CatalogTree`: the tree, for the catalog view.
@@ -43,6 +44,9 @@ interface TreeProps {
   ) => void;
   // The product shaded for a moment after it was saved.
   flashId?: string | undefined;
+  // How many of a category's products are picked (the browser's ticks): a
+  // pill beside the count, and the count in the button's name.
+  selectedIn?: (node: CatalogNode) => number;
 }
 
 export function Highlighted({ text, query }: { text: string; query?: string }) {
@@ -68,12 +72,14 @@ function CategoryItem({
   renderProduct,
   onOpenProduct,
   flashId,
+  selectedIn,
 }: Omit<TreeProps, "nodes"> & { node: CatalogNode }) {
   const { category, depth } = node;
   const isOpen = open.has(category.id);
   const hasRows = node.products.length > 0 || node.children.length > 0;
   const panelId = `category-${category.id}`;
   const count = pluralize(node.productCount, "product", "products");
+  const selected = selectedIn?.(node) ?? 0;
 
   return (
     <li
@@ -83,7 +89,7 @@ function CategoryItem({
         type="button"
         aria-expanded={isOpen}
         aria-controls={isOpen && hasRows ? panelId : undefined}
-        aria-label={`${category.name}, ${count}`}
+        aria-label={`${category.name}, ${count}${selected > 0 ? `, ${String(selected)} selected` : ""}`}
         onClick={() => {
           onToggle(category.id);
         }}
@@ -114,6 +120,14 @@ function CategoryItem({
         >
           <Highlighted text={category.name} query={highlight} />
         </span>
+        {selected > 0 && (
+          <span
+            aria-hidden="true"
+            className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground tabular-nums"
+          >
+            {`${String(selected)} selected`}
+          </span>
+        )}
         <span
           aria-hidden="true"
           className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold text-accent-foreground tabular-nums"
@@ -199,6 +213,7 @@ function CategoryItem({
               renderProduct={renderProduct}
               onOpenProduct={onOpenProduct}
               flashId={flashId}
+              selectedIn={selectedIn}
             />
           ))}
         </ul>
@@ -220,6 +235,7 @@ export function CatalogTree({
   renderProduct,
   onOpenProduct,
   flashId,
+  selectedIn,
 }: TreeProps) {
   return (
     <ul className="flex flex-col gap-3">
@@ -234,6 +250,7 @@ export function CatalogTree({
           renderProduct={renderProduct}
           onOpenProduct={onOpenProduct}
           flashId={flashId}
+          selectedIn={selectedIn}
         />
       ))}
     </ul>

@@ -355,12 +355,12 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Create `apps/web/src/lists/browser/{browser-page,use-ticks}.tsx`. Modify `routes.tsx`, `lists/items/add-bar.tsx` (the button), `lists/use-items.ts`, `api/client.ts`. Test beside each. Pictures 3.x.
 - **Interfaces:** consumes tasks 5, 9, 13, 18; produces `useAddItems(listId)`.
 - **Steps:**
-  - [ ] ITM-5.1, 5.2: ticks from two categories survive a search and a collapse; the closed category and the search line count them; the request holds each with its category, unit and price.
-  - [ ] ITM-5.3: the IDs are made at the press with `uuidv7(start + i)`, so they grow in the order of ticking, unticked and ticked again goes last; a second press after a lost answer sends the same IDs; a changed tick makes new ones.
-  - [ ] ITM-5.4: a name on the list and one in the haul are marked and cannot be ticked.
-  - [ ] ITM-5.5, 5.6: 3 ticks leave and clear at once, 4 ask, with the dialogs of the mockup; adding never asks.
-  - [ ] LIM-1.8: the refusal shows, the ticks stay, a tick removes the message; offline as in 2.5, point 7.
-  - [ ] Adding goes back to the list, also when the address was opened directly; a missing list shows the list page's "not found".
+  - [x] ITM-5.1, 5.2: ticks from two categories survive a search and a collapse; the closed category and the search line count them; the request holds each with its category, unit and price.
+  - [x] ITM-5.3: the IDs are made at the press with `uuidv7(start + i)`, so they grow in the order of ticking, unticked and ticked again goes last; a second press after a lost answer sends the same IDs; a changed tick makes new ones.
+  - [x] ITM-5.4: a name on the list and one in the haul are marked and cannot be ticked.
+  - [x] ITM-5.5, 5.6: 3 ticks leave and clear at once, 4 ask, with the dialogs of the mockup; adding never asks.
+  - [x] LIM-1.8: the refusal shows, the ticks stay, a tick removes the message; offline as in 2.5, point 7.
+  - [x] Adding goes back to the list, also when the address was opened directly; a missing list shows the list page's "not found".
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 20: the browser's E2E
@@ -379,7 +379,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 
 ### Task 22: the mutation run
 
-- **Files:** `packages/shared/src/step.ts`; `apps/api/src/{catalog/repository,items/repository,limits/quotas}.ts`; `apps/web/src/lists/items/{suggest,find-duplicate,add-bar}.ts*`; `apps/web/src/lists/browser/use-ticks.tsx`. They fall under [ITM](../requirements/ITM-list-items.md), [PRD](../requirements/PRD-catalog.md), [LIM](../requirements/LIM-limits.md) and [ADR 0071](../decisions/0071-list-items-phase-details.md).
+- **Files:** `packages/shared/src/step.ts`; `apps/api/src/{catalog/repository,items/repository,limits/quotas}.ts`; `apps/web/src/lists/items/{suggest,find-duplicate,add-bar}.ts*`; `apps/web/src/lists/browser/use-ticks.ts`. They fall under [ITM](../requirements/ITM-list-items.md), [PRD](../requirements/PRD-catalog.md), [LIM](../requirements/LIM-limits.md) and [ADR 0071](../decisions/0071-list-items-phase-details.md).
 - **Steps:**
   - [ ] Every survivor is triaged as [`CLAUDE.md`](CLAUDE.md#the-build) says, the result in 4.3.
 - **Method and model:** native, Opus 5.5: judging survivors needs the decisions.
@@ -474,6 +474,14 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 80. Task 18: expected: `leave` goes once. Did: a second call while the move is under way does nothing: React Router throws "Invalid blocker state transition: unblocked -> proceeding" on a second `proceed()` of the same held move, so a ref guards it until the blocker is not blocked again. `release()` clears `wanted` at once, so a `navigate` in the same tick does not ask. No `beforeunload`: the decisions table (9) says reloading and closing the tab do not ask.
 81. Task 18, accepted: a save that starts while the question is already open does not stop "Leave". The question is modal, so no page can start a save under it, and the save finishes anyway.
 82. Task 18, accepted: the import redirect can open the question, once per start (see point 78).
+83. Task 19: expected: the 500-item cap has a rule. Did: more than 500 ticks (`itemLimits.perList`) shows "A list holds at most 500 items. Untick some products here." on the page and sends nothing, so the server's 400 [Bad Request] is never met. Not handled: a batch over the route's 256 KiB body limit (500 names of 100 characters would exceed it; at 20 characters it is about 103 KB) would come back as 413 [Content Too Large] and show the generic "The products weren't added" text. Why: such a batch needs 500 ticks of very long names; a message for it is not worth the code.
+84. Task 19: expected: what the catalog button does with typed text. Did: it is dropped, as nothing is saved before Add; the button is a link that opens `/lists/<id>/add` with location state `{fromList: true}`. In the DOM it comes after the Add button (last in the tab order, shown first with `order-first`) so that the question's buttons stay one Shift+Tab from the field; the first build put it before the field and seven add-bar tests that count Shift+Tab steps failed. Why: the state tells the page whether to go back in history (opened from the list) or replace the address with the list's (opened directly).
+85. Task 19: expected: where the page navigates after a successful add. Did: in an effect after `isSuccess`, calling `release()` first, not inside the mutation's `onSuccess`: the shell's blocker blocks every move while a mutation runs (`isMutating() > 0`), and `onSuccess` runs inside it. The answered items go into the cached list without doubles after the late refetch is cancelled, so the list shows them at once.
+86. Task 19: expected: one batch of IDs per set of ticks. Did: `useTicks().items()` keeps `{key, ids}` in a ref; the key is the ticked IDs joined, new IDs are `uuidv7(Date.now() + i)` and are reused while the key is the same. Why: `uuidv7` has random low bits, so computing them again from `start` for a second press gives other IDs and a lost answer would add twice.
+87. Task 19: expected: a name on the list and in the haul at once. Did: "On the list" wins over "In the haul" (an unchecked item is on the list); the map is by `sameNameKey`. A ticked product whose name is taken meanwhile, or that leaves the catalog, loses its tick during the render.
+88. Task 19: expected: the counts. Did: the "N selected" pill of a category and the counts line count the ticks inside the tree as shown, so during a search they count the matches only; the "Add N items" button and "Deselect all" count all ticks. Ticks live in page state, so a reload loses them silently, and leaving clears them. Search text and open categories follow `useEntryState`: Back to the page restores them, a new visit starts fresh.
+89. Task 19: expected: the refusal and offline messages. Did: a `FormError` keyed by a counter, with no focus move, in the bottom bar above the button on a phone and above the tree on a desktop; the next tick change or press clears it. The text is the server's for `quota_exceeded` and `too_many_requests`, "Not saved. Check your connection and try again." for `notSaved`, and "The products weren't added. Try again." otherwise.
+90. Task 19: expected: the picture and the text may disagree. Did: the picture wins for looks and the text for behavior. The page has no highlight of the matched text in the rows (the pictures show none), and a row's right side shows `priceLabel`, so a product with no unit and no price shows nothing there.
 
 ### 4.2 Deviations
 
@@ -498,6 +506,9 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 19. Task 16: expected: every test is seen failing first. Did: the tests of "an item renamed in other letters keeps the question", of a refusal arriving while the question is open, of no offer after a product, "Increase" or an unknown catalog, and of a failed or refused add taking the offer away passed at once (20 of 118 failed first). Why: they hold behavior that was true before the offer existed, or that the offer's absence satisfies.
 20. Task 16: the test page took the catalog as a prop. It reads it from the query cache, as `ProductForm` does, with the same tests; a cache write reaches a prop one render late, which broke the tests of a catalog that arrives later.
 21. Task 17, fix round 1: expected: no existing test changes. Did: three tests changed to the new rule that the question stays 500 ms after "Increase": "ITM-4.2: Increase on an item on the list / in the haul sends the step, shows the new quantity, empties the field" (now also expects the question to stay with the new quantity and to close a moment later; its title says so) and "ORD-1.8: opening, tabbing through and closing never says the focus is gone" (waits for the question to close after Enter). Why: they expected the question gone at once.
+22. Task 19: expected: `use-ticks.tsx` (part 3 and task 22). Did: the file is `use-ticks.ts`, as it holds no JSX. Task 22's mutation run names `use-ticks.ts`.
+23. Task 19: expected: the catalog view and tree stay as they are. Did: `CatalogTree` and `CatalogView` got optional props `selectedIn` and `selectedCount` for the pills and the counts line; the catalog page does not pass them.
+24. Task 19: expected: every test is seen failing first. Did: the 12 tests of the page failed first (the page, route and button did not exist). The two `createItems` tests in `client.test.ts` and the `MemoryRouter` wrapper of `add-bar.test.tsx` came with the code; the tree and view props are covered through the page's tests, not alone.
 
 ### 4.3 Findings
 
@@ -548,7 +559,9 @@ From the build:
 40. ✅ 🟠 Task 17, point 38 tried: **Problem:** the second press of a double click or double tap on "Increase to 3 l" did not count: the question closed on the first press and the second landed on what stood behind it, while [ITM-4.3](../requirements/ITM-list-items.md#itm-4) says both presses of a double tap count (Milk stayed at 3 l after a reload, not 4 l). On a short list the second press hit the empty page and the field lost its focus, so a phone's keyboard closed; on a list that fills the screen (20 items) it hit an item's row and opened that item's "Edit item" window, which the person did not ask for (no data changed). **To do (done):** the question stays up for 500 ms (`SETTLE_MS` in `add-bar.tsx`) after the last press on "Increase", and a press within that time is one more step; "Add separately" does nothing in that time. See 4.1 point 75.
 41. ⬜ ⚪ Task 17: **Problem:** the pictures of the list screens may differ from their baselines until task 21 retakes them; the screenshot tests run only in CI. **To do:** task 21 retakes them.
 42. ⬜ ⚪ Task 18: **Problem:** `ACC-3.11: an unverified account shows "Confirm your address first" and sends the link again` in `login-page.test.tsx` failed in the full web run of tasks 17 and 18 (about 350 ms) and passes alone, so the full run is sometimes red for no change of ours; the failing assertion was not captured, and the likely cause is the test waiting on the banner and the focus while the machine is loaded. **To do:** run it under load with the output kept, then give it a wait that fits.
-
+43. ✅ ⚪ Task 17 carry-over: **Problem:** the haul test of `smart-input.spec.ts` did not wait for the check-off's PATCH, which could satisfy the later wait for the edit's PATCH early; and the "wasn't saved" checks at the end of two tests could never fail. **To do (done):** the check-off's PATCH is awaited; the two checks are dropped.
+44. ✅ ⚪ Task 19: **Problem:** `add-bar.tsx` line 8 of the summary was over 80 characters (task 17's review). **To do (done):** the summary is wrapped again and now names the catalog button.
+45. ⬜ ⚪ Task 19: **Problem:** the real-browser look at the page (phone and desktop, light, search, ticks, the leave question) found nothing wrong in the light scheme, but the dark scheme was not seen: a Playwright `emulateMedia` of dark did not reach the app's own scheme setting, and the pictures stayed light. Axe found nothing on the page. **To do:** task 20 and 21 look at the dark pictures.
 
 ### 4.4 Questions waiting for the owner
 

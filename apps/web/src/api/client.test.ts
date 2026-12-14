@@ -41,6 +41,8 @@
 //   - rejects a failed delete with ApiRequestError
 //   - names the method and path of a failed delete
 //   - names a failed request's error ApiRequestError
+//   - ITM-5.3: createItems posts the batch and returns the answered items
+//   - ITM-5.3: createItems fails on a refusal and on an answer of another shape
 // - notSaved:
 //   - NET-1.7: is false only for a refusal with its own message
 // - LIM-4.8: refusalText:
@@ -84,6 +86,7 @@ import { threeLists } from "../test/lists.ts";
 import {
   ApiRequestError,
   createItem,
+  createItems,
   createProduct,
   createList,
   deleteItem,
@@ -759,6 +762,48 @@ describe("the item requests", () => {
       `DELETE /api/lists/${listId}/items/${bananas.id} `,
       'PATCH list {"sortByCategory":false}',
     ]);
+  });
+
+  it("ITM-5.3: createItems posts the batch and returns the answered items", async () => {
+    const sent: unknown[] = [];
+    server.use(
+      withSession,
+      http.post(`/api/lists/${listId}/items/batch`, async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({ items: [bananas] }, { status: 201 });
+      }),
+    );
+
+    const made = await createItems(listId, {
+      items: [{ id: bananas.id, name: "Bananas" }],
+    });
+
+    expect(sent).toEqual([{ items: [{ id: bananas.id, name: "Bananas" }] }]);
+    expect(made.map((item) => item.name)).toEqual(["Bananas"]);
+  });
+
+  it("ITM-5.3: createItems fails on a refusal and on an answer of another shape", async () => {
+    server.use(
+      withSession,
+      http.post(`/api/lists/${listId}/items/batch`, () =>
+        HttpResponse.json({ items: "no" }, { status: 201 }),
+      ),
+    );
+    await expect(
+      createItems(listId, { items: [{ id: bananas.id, name: "Bananas" }] }),
+    ).rejects.toThrow("The items came in a shape this page does not know");
+
+    server.use(
+      http.post(`/api/lists/${listId}/items/batch`, () =>
+        HttpResponse.json(
+          { error: { code: "quota_exceeded", message: "Full" } },
+          { status: 409 },
+        ),
+      ),
+    );
+    await expect(
+      createItems(listId, { items: [{ id: bananas.id, name: "Bananas" }] }),
+    ).rejects.toMatchObject({ status: 409 });
   });
 
   it("an item already gone (404) is a removed item", async () => {

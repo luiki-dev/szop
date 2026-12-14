@@ -4,9 +4,12 @@
 // that fails takes the item's waiting updates with it, and one refused by the
 // quota all its waiting changes. The list is loaded again only when the last
 // change has finished.
+// `useAddItems` is the exception: the catalog browser's batch waits for the
+// answer and then writes the answered items into the list.
 // Exports:
 // - `useAddItem`, `useUpdateItem`, `useIncreaseItem`, `useRemoveItem`,
 //   `useRestoreItem`: one change each, for the parts of the list page
+// - `useAddItems`: the catalog browser's batch
 // - `useSortByCategory`: the list's sort setting
 // - `othersWait`, `refetchIfLast`: the rule about the last change, also used by
 //   use-lists.ts
@@ -20,6 +23,7 @@ import {
   increased,
   itemLimits,
   type CreateItem,
+  type CreateItems,
   type ListItem,
   type ListWithItems,
   type UpdateItem,
@@ -27,6 +31,7 @@ import {
 import {
   ApiRequestError,
   createItem,
+  createItems,
   deleteItem,
   increaseItem,
   updateItem,
@@ -185,6 +190,27 @@ export function useAddItem(
     onRefused,
     onFailed,
   );
+}
+
+// The catalog browser's batch: not optimistic, since the page waits for the
+// answer. On success the answered items go into the cached list (once each),
+// after a refetch in flight is cancelled so its older answer cannot take them
+// out again.
+export function useAddItems(listId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateItems) => createItems(listId, body),
+    // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
+    networkMode: "always",
+    mutationKey: listKey(listId),
+    onSuccess: async (added) => {
+      await queryClient.cancelQueries({ queryKey: listKey(listId) });
+      writeItems(queryClient, listId, (items) => [
+        ...items,
+        ...added.filter((one) => !items.some((item) => item.id === one.id)),
+      ]);
+    },
+  });
 }
 
 export function useUpdateItem(listId: string, itemId: string) {

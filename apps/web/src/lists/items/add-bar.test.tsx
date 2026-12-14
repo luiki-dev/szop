@@ -156,6 +156,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -197,13 +198,15 @@ function setup() {
   const onFocusChange = vi.fn();
   const { unmount } = render(
     <QueryClientProvider client={new QueryClient()}>
-      <AddBar
-        listId={listId}
-        listName="Weekend groceries"
-        catalog={undefined}
-        items={undefined}
-        onFocusChange={onFocusChange}
-      />
+      <MemoryRouter>
+        <AddBar
+          listId={listId}
+          listName="Weekend groceries"
+          catalog={undefined}
+          items={undefined}
+          onFocusChange={onFocusChange}
+        />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   return {
@@ -239,13 +242,15 @@ describe("AddBar", () => {
     client.setQueryData(["lists", listId], listWith());
     render(
       <QueryClientProvider client={client}>
-        <AddBar
-          listId={listId}
-          listName="L"
-          catalog={undefined}
-          items={undefined}
-          onFocusChange={() => undefined}
-        />
+        <MemoryRouter>
+          <AddBar
+            listId={listId}
+            listName="L"
+            catalog={undefined}
+            items={undefined}
+            onFocusChange={() => undefined}
+          />
+        </MemoryRouter>
       </QueryClientProvider>,
     );
     await userEvent.type(
@@ -543,13 +548,15 @@ describe("AddBar, a refused add (LIM-3.1)", () => {
     client.setQueryData(["lists", listId], listWith());
     const view = render(
       <QueryClientProvider client={client}>
-        <AddBar
-          listId={listId}
-          listName="L"
-          catalog={undefined}
-          items={undefined}
-          onFocusChange={() => undefined}
-        />
+        <MemoryRouter>
+          <AddBar
+            listId={listId}
+            listName="L"
+            catalog={undefined}
+            items={undefined}
+            onFocusChange={() => undefined}
+          />
+        </MemoryRouter>
       </QueryClientProvider>,
     );
     return {
@@ -765,8 +772,10 @@ function smartSetup(
   if (catalog) client.setQueryData(["catalog"], catalog);
   const page = () => (
     <QueryClientProvider client={client}>
-      <Page onFocusChange={onFocusChange} />
-      <button type="button">Elsewhere</button>
+      <MemoryRouter>
+        <Page onFocusChange={onFocusChange} />
+        <button type="button">Elsewhere</button>
+      </MemoryRouter>
     </QueryClientProvider>
   );
   const { rerender } = render(page());
