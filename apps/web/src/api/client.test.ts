@@ -804,8 +804,14 @@ describe("the item requests", () => {
 });
 
 describe("the product requests", () => {
-  const product = smallCatalog.products[0] ?? { id: "" };
-  const sentBody = { ...product, id: "00000000-0000-4000-8000-000000000001" };
+  const product = {
+    id: "00000000-0000-4000-8000-000000000002",
+    name: "Eggs",
+    categoryId: null,
+    unitId: null,
+    price: null,
+  };
+  const sentBody = product;
   const withSession = http.get("/api/auth/get-session", () =>
     HttpResponse.json({ ok: true }),
   );
