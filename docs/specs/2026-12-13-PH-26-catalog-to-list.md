@@ -466,7 +466,7 @@ None.
 
 ### 4.5 The state
 
-Part 1 is approved and `main` is merged in (the file summaries of #524). Tasks 1 to 6 are done and reviewed. Next: task 7. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
+Part 1 is approved and `main` is merged in (the file summaries of #524). Tasks 1 to 7 are done and reviewed. Next: task 8. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
 
 ### 4.6 Summary
 
