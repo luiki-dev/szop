@@ -281,6 +281,7 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 | `LoadError` | The load-error card of lists, a list and the catalog. |
 | `CardPicture` | The 208 × 144 picture box: [Pictures](#pictures). |
 | `Sheet` | The one bottom sheet, for the item editor, the category picker, the haul drawer and the menu drawer: [Overlays and layers](#overlays-and-layers). |
+| `FormWindow` | The window of a form: the sheet on a phone, the centered dialog from `lg`. Used by Edit item; no field takes the focus on opening. |
 | `AlertDialog` | The confirmation dialog, in the standard's look. |
 | Toasts | `shell/toasts.tsx`: [Error messages and toasts](#error-messages-and-toasts). |
 | The navigation bar, `Skeleton` | The loading rule's two signs: [Loading and transitions](#loading-and-transitions). |

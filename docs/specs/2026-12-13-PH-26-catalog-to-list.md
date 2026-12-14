@@ -237,7 +237,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Create `apps/web/src/components/ui/form-window.tsx`, `catalog/product-fields.tsx`. Modify `lists/items/edit-item.tsx`. Test: the existing `edit-item.test.tsx`, unchanged.
 - **Interfaces:** produces `FormWindow` and the fields of 2.4, point 4.
 - **Steps:**
-  - [ ] The existing tests, the focus ones included, pass before the move and, without a change to them, after it.
+  - [x] The existing tests, the focus ones included, pass before the move and, without a change to them, after it.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 7: adding, editing and removing on `/catalog`
@@ -408,6 +408,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 17. Task 5: expected: `useEntryState` keys by the entry only. Did: it also re-reads when the entry's key changes under a mounted page (a link to the same path), and `test/setup.ts` clears `sessionStorage` after each test. Why: a link to `/catalog` from `/catalog` must start empty; memory routers share the key "default".
 18. Task 5: the search field is named `search`, and the sets of open categories are kept as arrays (the storage holds JSON).
 19. Task 5: `shell.test.tsx` loads the catalog chunk before its timer test. Why: the lazy chunk's first load took longer than the test's fake 50 ms.
+20. Task 6: `ProductFields` takes the form (`UseFormReturn`) and the picking state, and brings the focus back to the Category field when the picker closes; `Field` and `fieldControl` are exported from it for the Note, which stays in `EditItem`. No test file was added: `edit-item.test.tsx` runs through all moved code.
 
 ### 4.2 Deviations
 
@@ -417,6 +418,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 4. Task 3: the tests were written after the code, so there is no failing run on record.
 5. Task 4: the changes of one product are not run one after the other (no mutation scope), unlike an item's. Why: the brief asks for none, and 4.3 point 8 accepts that the last answer wins; a save waits for its answer, so a form cannot send two at once.
 6. Task 5: `use-entry-state.test.tsx` was written together with the hook, so there is no failing run on record for it; the tree and page tests were run red first.
+7. Task 6: expected: the category picker moves into `FormWindow` (2.4, point 4). Did: `FormWindow` takes `picking` (hides the title and ✕, fixes the height on a desktop) and the picker is still drawn by the form, inside its children. Why: `components/ui/` imports nothing from `lists/` or `catalog/` (it takes only `shell/` hooks), and the picker needs the catalog tree.
 
 ### 4.3 Findings
 
