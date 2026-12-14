@@ -4,9 +4,11 @@
 // catalog products for the typed text; a picked one, or one named in full, is
 // added with its category, unit and price, and then the field asks for its
 // quantity. When the thing is already on the list or in the haul, it first asks
-// whether to increase that item or add another. It also tells the page when the
-// name's field, the question or the quantity's field has the focus, and waits
-// for the end of a tap before it says the focus is gone.
+// whether to increase that item or add another. After a name the catalog lacks
+// is added, it offers to save it to the catalog, and a saved product's
+// category, unit and price go to the item. It also tells the page when the
+// name's field, the question, the offer or the quantity's field has the focus,
+// and waits for the end of a tap before it says the focus is gone.
 // Exports: `AddBar`, for the list page.
 
 import { Autocomplete } from "@base-ui/react/autocomplete";
@@ -25,17 +27,21 @@ import {
   increased,
   itemLimits,
   itemNameSchema,
+  sameNameKey,
   stepOf,
   uuidv7,
   type CatalogProduct,
   type CatalogResponse,
   type CreateItem,
   type ListItem,
+  type UpdateItem,
 } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { FormField } from "@/components/ui/form-field.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
+import { ProductForm } from "../../catalog/product-form.tsx";
 import { pluralize } from "../../catalog/tree.ts";
 import { findProduct } from "../../catalog/use-products.ts";
 import { useAskQuantity } from "../../shell/ask-quantity.ts";
@@ -51,6 +57,7 @@ type AddBarPanel =
   | { kind: "none" }
   | { kind: "refusal"; message: string }
   | { kind: "question"; item: ListItem }
+  | { kind: "offer"; offer: Offer }
   | {
       kind: "suggestions";
       products: CatalogProduct[];
@@ -63,6 +70,15 @@ interface Question {
   itemId: string;
   name: string;
   product: CatalogProduct | undefined;
+}
+
+// The "Save to catalog" offer: the item added, and its name as added. `shown`:
+// the item has been on the list, so its absence means it was removed, not that
+// it is still on its way.
+interface Offer {
+  itemId: string;
+  name: string;
+  shown: boolean;
 }
 
 type PickedItem = Pick<ListItem, "id" | "name" | "unitId">;
@@ -270,6 +286,9 @@ function DuplicateQuestion({
     [formatQuantity(quantity), unitName].filter(Boolean).join(" ");
   const step = stepOf(item.unitId, units);
   const next = increased(item.quantity, step);
+  // Until the catalog brings its unit, the step is a guess.
+  const unitKnown =
+    item.unitId === null || units.some((unit) => unit.id === item.unitId);
   const separately = (
     <Button variant="outline" onClick={onAddSeparately}>
       Add separately
@@ -279,7 +298,7 @@ function DuplicateQuestion({
     <BarPanel
       onClose={onClose}
       actions={
-        next > itemLimits.quantity.max ? (
+        next > itemLimits.quantity.max || !unitKnown ? (
           <ActionRow primary={separately} />
         ) : (
           <ActionRow
@@ -304,6 +323,83 @@ function DuplicateQuestion({
         {item.quantity !== null && ` (${amount(item.quantity)})`}.
       </p>
     </BarPanel>
+  );
+}
+
+// The offer to save the name just added (ITM-3.1). Like the question, the
+// focus stays in the field, which the text is tied to with `textId`, and
+// role="alert" announces it.
+function SaveOffer({
+  name,
+  textId,
+  onSave,
+  onClose,
+}: {
+  name: string;
+  textId: string;
+  onSave: (keyboard: boolean) => void;
+  onClose: () => void;
+}) {
+  return (
+    <BarPanel onClose={onClose}>
+      <p id={textId} role="alert" className="inline">
+        <b>{name}</b>
+        {" isn't in your catalog."}
+      </p>{" "}
+      <TextAction
+        onClick={(event) => {
+          onSave(event.detail === 0);
+        }}
+      >
+        Save to catalog
+      </TextAction>
+    </BarPanel>
+  );
+}
+
+// The product form over the page, for the offer. A saved product's category,
+// unit and price, those filled in, go to the item as one change, if it is still
+// on the list or in the haul; what is empty leaves the item's own value alone.
+// The item's name stays as typed.
+function OfferForm({
+  listId,
+  itemId,
+  name,
+  field,
+  keyboard,
+  findItem,
+  onSaved,
+  onClose,
+}: {
+  listId: string;
+  itemId: string;
+  name: string;
+  field: HTMLElement | null;
+  keyboard: boolean;
+  findItem: (id: string) => ListItem | undefined;
+  onSaved: () => void;
+  onClose: () => void;
+}) {
+  const update = useUpdateItem(listId, itemId);
+  return (
+    <ProductForm
+      initialName={name}
+      opener={field}
+      ringOnClose={keyboard}
+      onSaved={({ categoryId, unitId, price }) => {
+        onSaved();
+        if (!findItem(itemId)) return;
+        const changes: UpdateItem = {
+          ...(categoryId !== null && { categoryId }),
+          ...(unitId !== null && { unitId }),
+          ...(price !== null && { price }),
+        };
+        if (Object.keys(changes).length > 0) update.mutate(changes);
+      }}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    />
   );
 }
 
@@ -336,9 +432,23 @@ export function AddBar({
   const [focused, setFocused] = useState(false);
   // Esc closed the suggestions; the next change of the text opens them.
   const [closed, setClosed] = useState(false);
-  // The quota's refusal of an add: stays until the name changes or an item is
-  // added, so it explains the name put back in the field.
+  // The quota's refusal of an add: stays until the name changes, an item is
+  // added or the question opens, so it explains the name put back in the field.
   const [refusal, setRefusal] = useState<string>();
+  const [offer, setOffer] = useState<Offer>();
+  // The product form of the offer is open; its item and what opened it.
+  const [saving, setSaving] = useState<{
+    itemId: string;
+    name: string;
+    field: HTMLElement | null;
+    keyboard: boolean;
+  }>();
+  // The form takes the focus from the bar, which stays as it is.
+  const formOpen = useRef(false);
+  const latestItems = useRef(items);
+  useEffect(() => {
+    latestItems.current = items;
+  });
   const panelId = useId();
   const askQuantity = useAskQuantity();
   const mounted = useRef(true);
@@ -360,6 +470,7 @@ export function AddBar({
       return true;
     },
     () => {
+      setOffer((current) => (current?.itemId === nextId ? undefined : current));
       setStep((current) =>
         current.kind === "quantity" && current.item.id === nextId
           ? { kind: "name" }
@@ -380,9 +491,25 @@ export function AddBar({
     if (!onList && step.shown) setStep({ kind: "name" });
   }
 
+  // The question is about an item with the name being added, so it goes when
+  // the item goes or is renamed.
+  const found = question && items?.find((item) => item.id === question.itemId);
   const duplicate =
-    question && items?.find((item) => item.id === question.itemId);
+    question && found && sameNameKey(found.name) === sameNameKey(question.name)
+      ? found
+      : undefined;
   if (question && !duplicate) setQuestion(undefined);
+
+  if (offer) {
+    const added = items?.find((item) => item.id === offer.itemId);
+    if (added && !offer.shown) setOffer({ ...offer, shown: true });
+    else if (
+      (!added && offer.shown) ||
+      (added && added.name !== offer.name) ||
+      (catalog && findProduct(catalog, offer.name))
+    )
+      setOffer(undefined);
+  }
 
   // The question can go, or lose a button, while the focus is on it (another
   // device removed the item): the browser then drops the focus with no blur.
@@ -404,7 +531,9 @@ export function AddBar({
       ? { kind: "question", item: duplicate }
       : catalog && focused && !closed && products.length > 0
         ? { kind: "suggestions", products, catalog }
-        : { kind: "none" };
+        : offer
+          ? { kind: "offer", offer }
+          : { kind: "none" };
   const suggested = panel.kind === "suggestions" ? panel.products : [];
 
   // Base UI keeps the highlight by its place, so rows that moved under it (the
@@ -424,8 +553,13 @@ export function AddBar({
     setClosed(false);
     setRefusal(undefined);
     setQuestion(undefined);
+    setOffer(undefined);
   };
-  const addItem = (fields: Omit<CreateItem, "id">, next: AddBarStep) => {
+  const addItem = (
+    fields: Omit<CreateItem, "id">,
+    next: AddBarStep,
+    offered?: Offer,
+  ) => {
     add.mutate(fields);
     // Detach the pending add: the observer copies new options onto a mutation
     // it still observes, which would send this add with the next add's ID.
@@ -436,6 +570,7 @@ export function AddBar({
       setNextId(uuidv7());
       changeText("");
       setStep(next);
+      setOffer(offered);
     });
   };
   const addProduct = ({ name, categoryId, unitId, price }: CatalogProduct) => {
@@ -448,7 +583,12 @@ export function AddBar({
   };
   const addNew = (name: string, product: CatalogProduct | undefined) => {
     if (product) addProduct(product);
-    else addItem({ name }, { kind: "name" });
+    else
+      addItem(
+        { name },
+        { kind: "name" },
+        catalog && { itemId: nextId, name, shown: false },
+      );
   };
   const addOrAsk = (name: string, product: CatalogProduct | undefined) => {
     const found = items && findDuplicate(items, name);
@@ -474,7 +614,7 @@ export function AddBar({
           {panel.message}
         </FormError>
       )}
-      {panel.kind === "question" && (
+      {(panel.kind === "question" || panel.kind === "offer") && (
         <div
           ref={aboveField}
           onFocus={() => {
@@ -485,32 +625,77 @@ export function AddBar({
             // From button to button, or back to the field, is not leaving.
             if (currentTarget.contains(relatedTarget)) return;
             focusAbove.current = false;
-            if (relatedTarget !== field.current) reportFocus(false);
+            if (relatedTarget !== field.current && !formOpen.current)
+              reportFocus(false);
           }}
         >
-          <DuplicateQuestion
-            key={panel.item.id}
-            listId={listId}
-            item={panel.item}
-            units={catalog?.units ?? []}
-            textId={panelId}
-            // The focus goes to the field first, within the tap.
-            onAddSeparately={() => {
-              field.current?.focus();
-              if (question) addNew(question.name, question.product);
-            }}
-            onIncreased={() => {
-              field.current?.focus();
-              flushSync(() => {
-                changeText("");
-              });
-            }}
-            onClose={() => {
-              field.current?.focus();
-              setQuestion(undefined);
-            }}
-          />
+          {panel.kind === "offer" ? (
+            <SaveOffer
+              name={panel.offer.name}
+              textId={panelId}
+              // The form is a window: the focus leaving for it is not leaving.
+              onSave={(keyboard) => {
+                formOpen.current = true;
+                setSaving({
+                  itemId: panel.offer.itemId,
+                  name: panel.offer.name,
+                  field: field.current,
+                  keyboard,
+                });
+              }}
+              onClose={() => {
+                // Esc in the form's sheet reaches this panel too.
+                if (formOpen.current) return;
+                field.current?.focus();
+                setOffer(undefined);
+              }}
+            />
+          ) : (
+            <DuplicateQuestion
+              key={panel.item.id}
+              listId={listId}
+              item={panel.item}
+              units={catalog?.units ?? []}
+              textId={panelId}
+              // The focus goes to the field first, within the tap.
+              onAddSeparately={() => {
+                field.current?.focus();
+                if (question) addNew(question.name, question.product);
+              }}
+              onIncreased={() => {
+                field.current?.focus();
+                flushSync(() => {
+                  changeText("");
+                });
+              }}
+              onClose={() => {
+                field.current?.focus();
+                setQuestion(undefined);
+              }}
+            />
+          )}
         </div>
+      )}
+      {saving && (
+        <OfferForm
+          key={saving.itemId}
+          listId={listId}
+          itemId={saving.itemId}
+          name={saving.name}
+          field={saving.field}
+          keyboard={saving.keyboard}
+          findItem={(id) => latestItems.current?.find((item) => item.id === id)}
+          onSaved={() => {
+            setOffer((current) =>
+              current?.itemId === saving.itemId ? undefined : current,
+            );
+          }}
+          onClose={() => {
+            formOpen.current = false;
+            setSaving(undefined);
+            field.current?.focus();
+          }}
+        />
       )}
       {step.kind === "quantity" ? (
         <QuantityStep
@@ -567,7 +752,9 @@ export function AddBar({
                 name="item"
                 aria-expanded={suggested.length > 0}
                 aria-describedby={
-                  panel.kind === "refusal" || panel.kind === "question"
+                  panel.kind === "refusal" ||
+                  panel.kind === "question" ||
+                  panel.kind === "offer"
                     ? panelId
                     : undefined
                 }
@@ -577,7 +764,10 @@ export function AddBar({
                   reportFocus(true);
                 }}
                 onBlur={(event) => {
-                  if (!aboveField.current?.contains(event.relatedTarget))
+                  if (
+                    !aboveField.current?.contains(event.relatedTarget) &&
+                    !formOpen.current
+                  )
                     reportFocus(false);
                 }}
                 onKeyDown={(event) => {
@@ -588,7 +778,11 @@ export function AddBar({
                   // Base UI would empty the field.
                   if (event.key === "Escape") {
                     event.preventBaseUIHandler();
+                    // On a phone the field keeps the focus under the form's
+                    // sheet, and the sheet's own Esc closes only the form.
+                    if (formOpen.current) return;
                     if (question) setQuestion(undefined);
+                    else if (panel.kind === "offer") setOffer(undefined);
                     else setClosed(true);
                   }
                 }}

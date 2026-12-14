@@ -1,6 +1,6 @@
 // What is tested: the field that adds items: the adds, the focus it reports,
-// the suggestions, a pick, the quantity step, the duplicate question, and a
-// refused add.
+// the suggestions, a pick, the quantity step, the duplicate question, the
+// offer to save a name to the catalog, and a refused add.
 //
 // Cases:
 // - AddBar:
@@ -103,11 +103,38 @@
 //     is told
 //   - the question takes the place of a refusal, when the refused name is added
 //     again
+//   - ITM-4.1: an item renamed to another name closes the question and keeps
+//     the text; in other letters it keeps the question
+//   - ITM-4.2: while the item's unit is not known yet only Add separately
+//     shows, and Increase comes with the catalog
+//   - LIM-3.1: a refusal that arrives while the question is open shows alone,
+//     and Enter brings the question back
+// - AddBar, Save to catalog (ITM-3):
+//   - ITM-3.1: a name the catalog lacks is offered, named as added, with the
+//     focus kept; Add separately offers it too
+//   - ITM-3.1: a product, Increase and an unknown catalog offer nothing
+//   - ITM-3.1: ✕, Esc and the next letter close the offer
+//   - ITM-3.1: the next add replaces it; a refused or failed add, an item
+//     removed or renamed, and a name that became a product take it away
+//   - ITM-3.2: the form opens with the name and sends nothing until Save;
+//     Cancel leaves the offer
+//   - ITM-3.2: Save creates the product, gives the item its category, unit and
+//     price, and the product is suggested next
+//   - ITM-3.2: a name-only form changes nothing on the item, which keeps its
+//     name; an item that went is left alone, one in the haul is not; what the
+//     item was given meanwhile stays where the form's field is empty
+//   - APP-6.1: the form opens from the keyboard, and Esc returns the focus to
+//     the field
+//   - ORD-1.8: a press on the offer keeps the focus in the field, and leaving
+//     the bar is told
 
 import {
   MutationCache,
   QueryClient,
   QueryClientProvider,
+  skipToken,
+  useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 import {
   act,
@@ -672,14 +699,18 @@ const priced: CatalogResponse = {
 };
 
 // The bar as the list page draws it: the items come from the cached list.
+// The catalog comes from the cache, as on the page, so a saved product reaches
+// the bar.
 function Page({
-  catalog,
   onFocusChange,
 }: {
-  catalog: CatalogResponse | undefined;
   onFocusChange: (focused: boolean) => void;
 }) {
   const list = useList(listId, false);
+  // The query only wakes the page; the value is read at once, so a catalog set
+  // before a render is in it.
+  useQuery({ queryKey: ["catalog"], queryFn: skipToken });
+  const catalog = useQueryClient().getQueryData<CatalogResponse>(["catalog"]);
   return (
     <AddBar
       listId={listId}
@@ -720,16 +751,18 @@ function smartSetup(
   const rows = () =>
     client.getQueryData<ListWithItems>(["lists", listId])?.items;
   const onFocusChange = vi.fn();
-  const page = (current: CatalogResponse | null) => (
+  if (catalog) client.setQueryData(["catalog"], catalog);
+  const page = () => (
     <QueryClientProvider client={client}>
-      <Page catalog={current ?? undefined} onFocusChange={onFocusChange} />
+      <Page onFocusChange={onFocusChange} />
       <button type="button">Elsewhere</button>
     </QueryClientProvider>
   );
-  const { rerender } = render(page(catalog));
+  const { rerender } = render(page());
   return {
     loadCatalog: (next: CatalogResponse) => {
-      rerender(page(next));
+      client.setQueryData(["catalog"], next);
+      rerender(page());
     },
     posts,
     patches,
@@ -1614,5 +1647,446 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent(/is already/);
     expect(button("Increase to 3 l")).toBeVisible();
+  });
+
+  it("ITM-4.1: an item renamed to another name closes the question and keeps the text", async () => {
+    const { field, show, increases } = await asked(litres);
+
+    show({ ...litres, name: "Bread" });
+
+    await waitFor(() => {
+      expect(question()).toBeUndefined();
+    });
+    expect(field()).toHaveValue("milk");
+    expect(field()).toHaveFocus();
+    expect(increases).toEqual([]);
+  });
+
+  it("ITM-4.1: an item renamed in other letters keeps the question", async () => {
+    const { show } = await asked(litres);
+
+    show({ ...litres, name: "MILK" });
+
+    await waitFor(() => {
+      expect(question()).toBe("MILK is already on the list (2 l).");
+    });
+  });
+
+  it("ITM-4.2: while the item's unit is not known yet only Add separately shows, and Increase comes with the catalog", async () => {
+    const grams = { ...milk, quantity: 200_000, unitId: uuid("u4") };
+    const view = smartSetup(null, grams);
+    await userEvent.type(view.field(), "milk{Enter}");
+
+    expect(question()).toBe("Milk is already on the list (200).");
+    expect(button("Add separately")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Increase/ })).toBeNull();
+
+    view.loadCatalog(withGrams);
+
+    await waitFor(() => {
+      expect(question()).toBe("Milk is already on the list (200 g).");
+    });
+    expect(button("Increase to 300 g")).toBeVisible();
+  });
+
+  it("LIM-3.1: a refusal that arrives while the question is open shows alone, and Enter brings the question back", async () => {
+    const { field } = listed(litres);
+    const held = holdAdds(refusal);
+    await userEvent.type(field(), "candles{Enter}");
+    await held.arrived(1);
+    await userEvent.type(field(), "milk{Enter}");
+    expect(question()).toBeDefined();
+
+    held.release(1);
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/limit of 500/);
+    });
+    expect(question()).toBeUndefined();
+    expect(field()).toHaveValue("milk");
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("alert")).toHaveTextContent(/is already/);
+    expect(button("Increase to 3 l")).toBeVisible();
+  });
+});
+
+describe("AddBar, Save to catalog (ITM-3)", () => {
+  afterEach(() => {
+    storeAskQuantity(true);
+  });
+
+  const settle = () => act(() => new Promise((done) => setTimeout(done, 50)));
+  const button = (name: string | RegExp) =>
+    screen.getByRole("button", { name });
+  const offer = () =>
+    screen.queryByText(/isn't in your catalog/)?.textContent ?? undefined;
+  const candles = { ...bananas, name: "candles" };
+
+  // The list page's bar, with the products endpoint answering with what it got.
+  function served(...items: ListItem[]) {
+    const view = smartSetup(priced, ...items);
+    const products: Record<string, unknown>[] = [];
+    server.use(
+      http.post("/api/catalog/products", async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        products.push(body);
+        return HttpResponse.json(body, { status: 201 });
+      }),
+      // What the server holds, for the load after the save.
+      http.get("/api/catalog", () =>
+        HttpResponse.json({
+          ...priced,
+          products: [...priced.products, ...products],
+        }),
+      ),
+    );
+    const show = (...next: ListItem[]) => {
+      act(() => {
+        view.client.setQueryData(["lists", listId], listWith(...next));
+      });
+    };
+    return { ...view, products, show };
+  }
+  // The name added, with the offer showing.
+  async function offered(name = "candles") {
+    const view = served();
+    await userEvent.type(view.field(), `${name}{Enter}`);
+    await waitFor(() => {
+      expect(view.posts).toHaveLength(1);
+    });
+    expect(offer()).toBeDefined();
+    return view;
+  }
+
+  it("ITM-3.1: a name the catalog lacks is offered for the catalog, named as added, and the focus stays", async () => {
+    const { field, onFocusChange } = await offered("Birthday candles");
+
+    expect(offer()).toBe("Birthday candles isn't in your catalog.");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /^Birthday candles isn't in your catalog\.$/,
+    );
+    expect(field()).toHaveAccessibleDescription(
+      "Birthday candles isn't in your catalog.",
+    );
+    expect(button("Save to catalog")).toBeVisible();
+    expect(button("Close")).toBeVisible();
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveValue("");
+    expect(onFocusChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it("ITM-3.1: Add separately of a name the catalog lacks offers it too", async () => {
+    const view = served(candles);
+    await userEvent.type(view.field(), "candles{Enter}");
+    expect(offer()).toBeUndefined();
+
+    await userEvent.click(button("Add separately"));
+
+    await waitFor(() => {
+      expect(view.posts).toHaveLength(1);
+    });
+    expect(offer()).toBe("candles isn't in your catalog.");
+  });
+
+  it.each([
+    ["Enter on a product", "milk{Enter}"],
+    ["a pick", "mil{ArrowUp}{Enter}"],
+  ])("ITM-3.1: %s offers nothing", async (_how, keys) => {
+    const view = served();
+
+    await userEvent.type(view.field(), keys);
+
+    await waitFor(() => {
+      expect(view.posts).toHaveLength(1);
+    });
+    expect(offer()).toBeUndefined();
+    expect(
+      screen.queryByRole("button", { name: "Save to catalog" }),
+    ).toBeNull();
+  });
+
+  it("ITM-3.1: Increase offers nothing", async () => {
+    const view = served({ ...candles, quantity: 1000 });
+    server.use(
+      http.post(`/api/lists/${listId}/items/:id/increase`, () =>
+        HttpResponse.json(candles),
+      ),
+    );
+    await userEvent.type(view.field(), "candles{Enter}");
+
+    await userEvent.click(button(/^Increase/));
+
+    expect(offer()).toBeUndefined();
+  });
+
+  it("ITM-3.1: no offer while the catalog is not known", async () => {
+    const view = smartSetup(null);
+
+    await userEvent.type(view.field(), "candles{Enter}");
+
+    await waitFor(() => {
+      expect(view.posts).toHaveLength(1);
+    });
+    expect(offer()).toBeUndefined();
+  });
+
+  it.each([
+    ["✕", () => userEvent.click(button("Close"))],
+    ["Esc in the field", () => userEvent.keyboard("{Escape}")],
+    [
+      "Esc on a button",
+      async () => {
+        await userEvent.tab({ shift: true });
+        await userEvent.tab({ shift: true });
+        expect(button("Save to catalog")).toHaveFocus();
+        await userEvent.keyboard("{Escape}");
+      },
+    ],
+    ["the next letter", () => userEvent.keyboard("c")],
+  ])(
+    "ITM-3.1: %s closes the offer, with the focus in the field",
+    async (_how, close) => {
+      const { field, products } = await offered();
+
+      await close();
+
+      expect(offer()).toBeUndefined();
+      expect(field()).toHaveFocus();
+      await settle();
+      expect(products).toEqual([]);
+    },
+  );
+
+  it("ITM-3.1: the next add replaces the offer, or removes it for a product", async () => {
+    const { field } = await offered();
+
+    await userEvent.type(field(), "streamers{Enter}");
+    expect(offer()).toBe("streamers isn't in your catalog.");
+
+    await userEvent.type(field(), "milk{Enter}");
+    expect(offer()).toBeUndefined();
+  });
+
+  it("ITM-3.1: an add that is refused takes its offer away, and the refusal shows", async () => {
+    const view = served();
+    const held = holdAdds(refusal);
+    await userEvent.type(view.field(), "candles{Enter}");
+    expect(offer()).toBeDefined();
+
+    held.release(1);
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/limit of 500/);
+    });
+    expect(offer()).toBeUndefined();
+  });
+
+  it("ITM-3.1: an add that fails takes its offer away", async () => {
+    const toast = vi.spyOn(toasts.toastManager, "add");
+    const view = served();
+    server.use(
+      http.post(`/api/lists/${listId}/items`, () => HttpResponse.error()),
+    );
+    await userEvent.type(view.field(), "candles{Enter}");
+
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledTimes(1);
+    });
+    expect(offer()).toBeUndefined();
+    toast.mockRestore();
+  });
+
+  it.each([
+    ["removed", () => [] as ListItem[]],
+    ["renamed", (id: string) => [{ ...candles, id, name: "Streamers" }]],
+  ])("ITM-3.1: the item %s closes the offer", async (_what, next) => {
+    const { show, rows, field } = await offered();
+    const id = rows()?.[0]?.id ?? "";
+
+    show(...next(id));
+
+    await waitFor(() => {
+      expect(offer()).toBeUndefined();
+    });
+    expect(field()).toHaveFocus();
+  });
+
+  it("ITM-3.1: a name that has become a product closes the offer", async () => {
+    const { loadCatalog } = await offered();
+
+    loadCatalog({
+      ...priced,
+      products: [
+        ...priced.products,
+        {
+          id: uuid("p11"),
+          name: "Candles",
+          categoryId: uuid("c5"),
+          unitId: null,
+          price: null,
+        },
+      ],
+    });
+
+    expect(offer()).toBeUndefined();
+  });
+
+  it("ITM-3.2: the form opens with the name, sends nothing until Save, and Cancel leaves the offer", async () => {
+    const { field, products, patches, onFocusChange } =
+      await offered("Birthday candles");
+
+    await userEvent.click(button("Save to catalog"));
+
+    expect(screen.getByRole("heading", { name: "Add product" })).toBeVisible();
+    expect(screen.getByLabelText("Name")).toHaveValue("Birthday candles");
+    await userEvent.click(button("Cancel"));
+    await waitFor(() => {
+      expect(field()).toHaveFocus();
+    });
+    expect(offer()).toBe("Birthday candles isn't in your catalog.");
+    await settle();
+    expect(products).toEqual([]);
+    expect(patches).toEqual([]);
+    expect(onFocusChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it("ITM-3.2: Save creates the product, gives the item its category, unit and price, and the new product is suggested next", async () => {
+    const { field, products, patches, rows, onFocusChange } = await offered();
+    const id = rows()?.[0]?.id;
+    await userEvent.click(button("Save to catalog"));
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "l");
+    await userEvent.type(screen.getByLabelText("Price per unit"), "1,99");
+    await userEvent.click(button(/Category/));
+    await userEvent.click(button("Dairy & eggs, subcategories"));
+    await userEvent.click(screen.getByRole("radio", { name: "Cheese" }));
+
+    await userEvent.click(button("Save"));
+
+    await waitFor(() => {
+      expect(patches).toEqual([
+        {
+          id,
+          body: { categoryId: uuid("c4"), unitId: uuid("u2"), price: 199 },
+        },
+      ]);
+    });
+    expect(products).toEqual([
+      {
+        id: expect.any(String) as string,
+        name: "candles",
+        categoryId: uuid("c4"),
+        unitId: uuid("u2"),
+        price: 199,
+      },
+    ]);
+    expect(offer()).toBeUndefined();
+    await waitFor(() => {
+      expect(field()).toHaveFocus();
+    });
+    expect(onFocusChange).not.toHaveBeenCalledWith(false);
+    await userEvent.type(field(), "cand");
+    expect(options().map((row) => row.textContent)).toContain(
+      "candlesDairy & eggs › Cheese€1.99 / l",
+    );
+  });
+
+  it("ITM-3.2: a form with only the name sends no change of the item, and the item keeps its name when the form's differs", async () => {
+    const { field, products, patches, rows } = await offered();
+    await userEvent.click(button("Save to catalog"));
+    await userEvent.type(screen.getByLabelText("Name"), " and more");
+
+    await userEvent.click(button("Save"));
+
+    await waitFor(() => {
+      expect(products).toHaveLength(1);
+    });
+    expect(products[0]).toMatchObject({ name: "candles and more" });
+    await waitFor(() => {
+      expect(field()).toHaveFocus();
+    });
+    expect(offer()).toBeUndefined();
+    await settle();
+    expect(patches).toEqual([]);
+    expect(rows()?.[0]?.name).toBe("candles");
+  });
+
+  it("ITM-3.2: an item that went meanwhile is left alone, and one in the haul is not", async () => {
+    const { products, patches, show, rows } = await offered();
+    const item = rows()?.[0] as ListItem;
+    await userEvent.click(button("Save to catalog"));
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
+    show();
+
+    await userEvent.click(button("Save"));
+
+    await waitFor(() => {
+      expect(products).toHaveLength(1);
+    });
+    await settle();
+    expect(patches).toEqual([]);
+    expect(rows()).toEqual([]);
+    cleanup();
+
+    const haul = await offered();
+    const inHaul = haul.rows()?.[0] as ListItem;
+    await userEvent.click(button("Save to catalog"));
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
+    haul.show({ ...inHaul, checkedAt: "2026-12-14T10:00:00.000Z" });
+    await userEvent.click(button("Save"));
+
+    await waitFor(() => {
+      expect(haul.patches).toEqual([
+        { id: inHaul.id, body: { unitId: uuid("u3") } },
+      ]);
+    });
+    expect(item.name).toBe("candles");
+  });
+
+  it("ITM-3.2: what the item was given meanwhile is kept where the form's field is empty", async () => {
+    const { patches, show, rows } = await offered();
+    const item = rows()?.[0] as ListItem;
+    await userEvent.click(button("Save to catalog"));
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
+    show({ ...item, price: 250, categoryId: uuid("c5") });
+
+    await userEvent.click(button("Save"));
+
+    await waitFor(() => {
+      expect(patches).toEqual([{ id: item.id, body: { unitId: uuid("u3") } }]);
+    });
+    expect(rows()?.[0]).toMatchObject({ price: 250, categoryId: uuid("c5") });
+  });
+
+  it("APP-6.1: the form opens from the keyboard and Esc closes it with the focus in the field", async () => {
+    const { field, products, onFocusChange } = await offered();
+    await userEvent.tab({ shift: true });
+    await userEvent.tab({ shift: true });
+    expect(button("Save to catalog")).toHaveFocus();
+
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("heading", { name: "Add product" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(field()).toHaveFocus();
+    });
+    expect(screen.queryByRole("heading", { name: "Add product" })).toBeNull();
+    expect(offer()).toBeDefined();
+    expect(products).toEqual([]);
+    expect(onFocusChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it("ORD-1.8: a press on the offer leaves the focus in the field, and leaving the bar is told", async () => {
+    const { field, onFocusChange } = await offered();
+
+    await userEvent.click(screen.getByRole("alert"));
+    expect(field()).toHaveFocus();
+    expect(onFocusChange).not.toHaveBeenCalledWith(false);
+
+    await userEvent.tab({ shift: true });
+    await userEvent.click(button("Elsewhere"));
+    await waitFor(() => {
+      expect(onFocusChange).toHaveBeenLastCalledWith(false);
+    });
+    expect(offer()).toBeDefined();
   });
 });

@@ -331,8 +331,8 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Modify `apps/web/src/lists/items/add-bar.tsx`. Test `add-bar.test.tsx`. Pictures 2.3, 2.4.
 - **Interfaces:** consumes `ProductForm`, `BarPanel`.
 - **Steps:**
-  - [ ] ITM-3.1: the offer after an unknown name, none after a product, gone with the next letter and with ✕.
-  - [ ] ITM-3.2: nothing is sent until Save; then the product is created and the item gets the filled fields only; an item removed meanwhile is left alone; PRD-1.4, the new product is suggested next.
+  - [x] ITM-3.1: the offer after an unknown name, none after a product, gone with the next letter and with ✕.
+  - [x] ITM-3.2: nothing is sent until Save; then the product is created and the item gets the filled fields only; an item removed meanwhile is left alone; PRD-1.4, the new product is suggested next.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 17: the add field's E2E
@@ -455,6 +455,11 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 61. Task 15: expected: the question follows the item. Did: when the item goes while the focus is on one of the question's buttons, the focus returns to the add field. Why: the browser would drop it to the page's body, and the page would stay dimmed.
 62. Task 15: expected: a name refused by the quota comes back with the refusal above the field. Did: adding that name again shows the question in the place of the refusal, when the name is already on the list. Why: the refusal comes first in 2.5, so the question would otherwise wait unseen behind it.
 63. Task 15: expected: section 6 of `visual-design.md` gets `BarPanel` if it becomes a house element. Did: no row. Why: only the add bar uses it, and it is made of house elements (`Button`, `ActionRow`). Task 21 still describes the panel above the add field there, as 2.7 says.
+64. Task 16: expected: 2.5 says the offer follows an add of an unknown name. Did: it shows after an add of a name with no product, "Add separately" included, and not after "Increase" nor while the catalog is unknown; it names the item as added. Why: with no catalog the add cannot tell a product from a new name.
+65. Task 16: expected: nothing says when the offer goes. Did: it goes with the next letter, ✕, Esc in the field, the next add, a failed or refused add of its item, the item being removed or renamed, and the name having become a product. Why: each leaves it offering to save something that is no longer what is on the list.
+66. Task 16: expected: after Save only the filled fields reach the item. Did: one `useUpdateItem` change with the product's category, unit and price that are not empty, sent only when the item is still in the cached list (on the list or in the haul), and nothing when no field is filled; the item's name stays as typed. Why: an empty field of the form must not overwrite what the person gave the item meanwhile.
+67. Task 16: expected: the form opens as `catalog-page.tsx` does. Did: `ProductForm` is rendered beside the focus wrapper, not inside it, with the field as opener and the ring after the keyboard. Why: a synthetic event crosses a portal, so inside the wrapper or `BarPanel` the panel's mousedown `preventDefault` would reach the form's fields. While the form is open the field's blur and the wrapper's blur do not tell the page the bar was left, so the dimming and the haul's fold hold still.
+68. Task 16: expected: Esc closes the form only. Did: on a phone the field keeps the focus under the sheet and the panel's button too, so Esc is ignored by the field and by the offer's panel while the form is open, and a close gives the focus to the field. Why: found in the browser, where Esc closed the form and took the offer with it.
 
 ### 4.2 Deviations
 
@@ -476,6 +481,8 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 16. Task 14, fix round 1: expected: every test is seen failing first. Did: the tests for the empty field after a pick, for Esc or a blur before Enter, and for a catalog that arrives later passed at once. Why: they hold behavior that already worked, so that a Base UI update cannot break it unseen.
 17. Task 15: expected: every test is seen failing first. Did: the test for an Enter that ends a composition passed at once. Why: task 14 already stops that Enter before anything is added; the test holds it for the question.
 18. Task 15: the test of a failed add on a full list (task 14) filled the list with "Milk" and then added "milk", which now asks. It fills the list with "Bananas"; what it checks is the same.
+19. Task 16: expected: every test is seen failing first. Did: the tests of "an item renamed in other letters keeps the question", of a refusal arriving while the question is open, of no offer after a product, "Increase" or an unknown catalog, and of a failed or refused add taking the offer away passed at once (20 of 118 failed first). Why: they hold behavior that was true before the offer existed, or that the offer's absence satisfies.
+20. Task 16: the test page took the catalog as a prop. It reads it from the query cache, as `ProductForm` does, with the same tests; a cache write reaches a prop one render late, which broke the tests of a catalog that arrives later.
 
 ### 4.3 Findings
 
@@ -519,9 +526,10 @@ From the build:
 33. ✅ ⚪ Task 14, fix round 1: **Problem:** the highlight kept its place, not its product, so a catalog that came in again and reordered the rows moved it from Milk to Oat milk, and Enter would have added the wrong product. **To do:** done: the highlight is cleared when the products shown change. Base UI has no call for it, so `add-bar.tsx` gives it no products for one commit, before the browser draws, and mounts the rows again.
 34. ⬜ ⚪ Task 14, fix round 1, found by reading, not tried: **Problem:** when an item is added and removed while the connection is lost, both requests fail, and the failed remove puts the item back with a second message, though the server may not hold it; [APP-7.2](../requirements/APP-app-wide-behavior.md#app-7) wants what the server holds. It lasts until the list is loaded again. **To do:** decide whether a remove that follows a failed add may leave the item off the screen.
 35. ⬜ ⚪ Task 15 review: **Problem:** when two increases of one item both fail and the list cannot be loaded again, the list shows 3 l while the server holds 2 l; [APP-7.2](../requirements/APP-app-wide-behavior.md#app-7) wants what the server holds. The second failure puts back the value that already held the first step; two failed edits do the same. **To do:** decide it with point 34, in the shared rollback of `use-items.ts`.
-36. ⬜ ⚪ Task 15 review: **Problem:** when the item is renamed on another device while the question is open, the question goes on about another thing ("Bread is already on the list" for a typed "milk"); [ITM-4.1](../requirements/ITM-list-items.md#itm-4) asks only about an item with the name being added, and a press would increase Bread. **To do:** with task 16: the question closes when the names no longer match.
-37. ⬜ ⚪ Task 15 review: **Problem:** until the catalog has loaded, the unit is unknown, so an item of 200 g offers "Increase to 201" and a press would add 1 g; [ITM-4.2](../requirements/ITM-list-items.md#itm-4) wants one step of the item's unit. **To do:** with task 16: only "Add separately" while the item's unit is unknown.
+36. ✅ ⚪ Task 15 review: **Problem:** when the item is renamed on another device while the question is open, the question goes on about another thing ("Bread is already on the list" for a typed "milk"); [ITM-4.1](../requirements/ITM-list-items.md#itm-4) asks only about an item with the name being added, and a press would increase Bread. **To do:** done in task 16, the question closes and the text stays when the names no longer match.
+37. ✅ ⚪ Task 15 review: **Problem:** until the catalog has loaded, the unit is unknown, so an item of 200 g offers "Increase to 201" and a press would add 1 g; [ITM-4.2](../requirements/ITM-list-items.md#itm-4) wants one step of the item's unit. **To do:** done in task 16, only "Add separately" while the item's unit is unknown.
 38. ⬜ ⚪ Task 15 review: **Problem:** the question closes on the first press, so the second click of a double click lands on what is behind it (by reading: on a desktop perhaps an item's row), while [ITM-4.3](../requirements/ITM-list-items.md#itm-4) says that both presses of a double tap count. **To do:** try a double click in task 17; task 21 words the criterion as built.
+39. ⬜ ⚪ Task 16: **Problem:** on a phone the text and "Save to catalog" stack in two lines, with ✕ beside them, because the button wraps below the text; picture 2.3 shows them in the order text, action, ✕ and the stacking is by reading the same as the question's panel. **To do:** the owner looks at it on the running result.
 
 
 ### 4.4 Questions waiting for the owner
