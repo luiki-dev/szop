@@ -2,7 +2,7 @@
 // Logic: turns an item into the form's text fields and back, reading quantities
 // and prices as the user types them and checking their limits.
 // Exports: `toFormValues`, `itemFormSchema` and the type `ItemFormValues`, used
-// by edit-item.tsx.
+// by edit-item.tsx and add-bar.tsx.
 
 import { z } from "zod";
 import {

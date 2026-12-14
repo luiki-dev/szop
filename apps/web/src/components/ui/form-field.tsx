@@ -2,7 +2,7 @@
 // Logic: none; the error's ID is the control's ID with "-error", for the
 // control's `aria-describedby`.
 // Exports: `FormField` and `fieldControl` (the class of a plain control), for
-// the Edit item and product forms.
+// the Edit item and product forms, the add bar and the design page.
 
 import { CircleAlert } from "lucide-react";
 

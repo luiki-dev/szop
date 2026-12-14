@@ -4,7 +4,7 @@
 // Exports: `buildCatalogTree`, the type `CatalogNode`, `allCategoryIds` (to
 // open everything), `pluralize` (a count with its word) and `priceLabel` (a
 // product's price and unit), used by the catalog's page, tree and search and
-// by the category picker.
+// by the category picker, the add bar's suggestions and the catalog browser.
 
 import {
   compareNames,

@@ -3,32 +3,38 @@
 // to the list in one request.
 //
 // Cases:
-// - ITM-5.1, ITM-5.2: ticks from two categories survive a search and a
-//   collapse, the closed category and the search line count them, and the
-//   request holds each product's name, category, unit and price
-// - ITM-5.3: IDs grow in the order of ticking, a retick goes last, a second
-//   press with the same ticks sends the same IDs and a changed tick new ones
-// - ITM-5.4: a name on the list or in the haul is marked and cannot be ticked
-// - ITM-5.5: Deselect all clears 3 at once and asks for 4, ticks in closed
-//   categories too
-// - ITM-5.6: 3 ticks leave at once and 4 ask, by the arrow, by Back and by
-//   a link; Cancel stays and Leave leaves
-// - LIM-1.8: a refusal shows with the ticks kept and goes with the next tick;
-//   offline says it was not saved
-// - more ticks than a list holds are refused on the screen, sending nothing
-// - adding goes back in history, or to the list when the page was opened
-//   directly, with the products in the list and no question
-// - a refusal's text for 404, 429 and 5xx; the next press clears it while it
-//   runs, and Deselect all clears it
-// - after a lost answer the list is asked: stored names come back as "On the
-//   list" with no tick, and a deleted list shows not found
-// - while the save runs ticks, "Deselect all", a second press and the arrow
-//   do nothing, and the controls say so
-// - the price goes in the request, and a search marks the match
-// - on a desktop the button is at the bottom of the column, with the box
-//   above it
-// - a missing list shows the list page's not found
-// - the add bar's catalog button opens the page
+// - the catalog browser:
+//   - ITM-5.1, ITM-5.2: keeps ticks through a search and a collapse and sends
+//     them with their details
+//   - ITM-5.3: IDs grow in the order of ticking, a retick goes last, a repeat
+//     sends the same IDs and a changed tick new ones
+//   - ITM-5.4: marks a name on the list or in the haul and does not let it be
+//     ticked
+//   - ITM-5.6: 3 ticks leave at once, 4 ask by the arrow and by Back
+//   - ITM-5.6: with 4 ticks the arrow asks; Cancel stays and Leave leaves
+//   - ITM-5.5: Deselect all clears 3 at once and asks for 4
+//   - LIM-1.8: a refusal shows, the ticks stay and the next tick removes it
+//   - refuses more ticks than a list holds on the screen and sends nothing
+//   - goes back in history after adding, with the products in the list and no
+//     question
+//   - replaces the address with the list's after adding when the page was
+//     opened directly
+//   - shows the list page's not found for a missing list
+//   - the add bar's catalog button opens the page
+//   - after the batch:
+//     - LIM-1.8: the next press clears the box while it runs
+//     - LIM-1.8: Deselect all clears the box, which is not tied to a press
+//     - ITM-5.3: a stored batch whose answer is lost comes back as On the
+//       list, and a press sends nothing twice
+//     - a list deleted while the page was open shows not found after a failed
+//       press
+//     - ITM-5.3: while the save runs ticks, Deselect all, a second press and
+//       the arrow do nothing
+//   - ITM-5.1: a product's price goes in the request
+//   - a search marks the match in the rows
+//   - ITM-5.6: leaving by a link asks with 4 ticks
+//   - on a desktop the button is at the bottom of the column, with the box
+//     above it
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {

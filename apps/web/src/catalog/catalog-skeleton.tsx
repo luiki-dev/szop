@@ -1,7 +1,8 @@
 // Purpose: the placeholder of the catalog while it loads.
 // Logic: none.
 // Exports: `CatalogSkeleton`, for the routes (in the entry chunk, so the
-// catalog's own chunk can load behind it) and for the catalog page.
+// catalog's own chunk can load behind it), the catalog page and the catalog
+// browser.
 
 export function CatalogSkeleton() {
   return (

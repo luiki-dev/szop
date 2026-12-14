@@ -50,7 +50,7 @@
 // - AddBar, a pick:
 //   - ITM-2.2 and ITM-2.3: each way to pick (a tap, the arrow up with Enter, a
 //     product's full name) adds the product with its category, unit and price,
-//     and no quantity
+//     and no quantity; Enter after the pick leaves the field empty
 //   - ITM-2.3: Enter without a highlight adds the text alone, with no quantity
 //     step
 //   - ITM-2.3: Enter that ends a composition, told by either sign, adds
@@ -113,7 +113,8 @@
 //     field when the button did not take it
 //   - APP-6.1: a screen reader hears the question, the field points at it, and
 //     the buttons follow the order on the screen
-//   - ORD-1.8: opening, tabbing through and closing never says the focus is gone
+//   - ORD-1.8: opening, tabbing through and closing never says the focus is
+//     gone
 //   - a press on the question leaves the focus in the field, and leaving both
 //     is told
 //   - ORD-1.8: leaving the question from one of its buttons is told, and the

@@ -1,13 +1,14 @@
 // Purpose: the Add product and Edit product form, in the form window.
-// Logic: checks the fields, saves a new product or only what changed (all
-// fields after a failed save, and a create whose answer differs from the
-// form is followed by a change), removes
-// a product, shows the category picker, and says why a save was refused: a
-// taken name under the name, any other refusal above Save, with what was typed
-// kept. While a save is on its way nothing closes the window, so a refusal
-// is always seen, and when it closes the focus goes back to a row or the
-// page, with the ring only when the form was opened from the keyboard.
-// Exports: `ProductForm`, for the catalog page.
+// Logic: checks the fields, saves a new product or only what changed (every
+// field after a failed save; a create whose answer differs from the form is
+// followed by a change), removes a product, shows the category picker, and
+// says why a save was refused: a taken name under the name, any other refusal
+// above Save, with what was typed kept. While a save is on its way nothing
+// closes the window, so a refusal is always seen, and when it closes the focus
+// goes back to a row or the page, with the ring only when the form was opened
+// from the keyboard.
+// Exports: `ProductForm`, for the catalog page and the add bar's Save to
+// catalog.
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRef, useState } from "react";

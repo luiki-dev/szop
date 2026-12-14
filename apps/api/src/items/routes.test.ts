@@ -31,8 +31,8 @@
 //   - NFR-4.10: an ID held only by another workspace is free in a batch
 //   - LIM-1.8: two batches with the same IDs in opposite orders at once both
 //     answer 201 and store each row once
-//   - ITM-4.3: two increases at once add up (several rounds); null starts at the amount; the
-//     largest holds; a check stays
+//   - ITM-4.3: two increases at once add up (several rounds); null starts at
+//     the amount; the largest holds; a check stays
 //   - ITM-4.3: an increase of another user's or list's item is 404
 //   - GET returns the list's items in the order added; deleting an item removes
 //     it

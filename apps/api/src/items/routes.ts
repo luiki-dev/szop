@@ -1,9 +1,9 @@
 // Purpose: the routes that add, change and delete an item, under
 // /api/lists/:listId/items.
 // Logic: reads the session before the body is parsed (the batch takes up to
-// 256 KiB, the other routes 16 KiB); checks access to the list first, then writes; adding
-// also checks the quota in the same transaction. A batch is one transaction,
-// all or nothing.
+// 256 KiB, the other routes 16 KiB); checks access to the list first, then
+// writes; adding also checks the quota in the same transaction. A batch is
+// one transaction, all or nothing.
 // Exports: `itemsRoutes`, the plugin registered by app.ts, and its options
 // `ItemsRoutesOptions`.
 

@@ -89,7 +89,8 @@ for (const size of [
     await expect(add).toBeVisible();
     await expect(add).toBeInViewport();
 
-    // ITM-5.2: every row's tap target (its label) is at least 48 px tall; axe finds nothing.
+    // ITM-5.2: every row's tap target (its label) is at least 48 px tall;
+    // axe finds nothing.
     for (const row of await page.locator("li[data-product-id] > *").all()) {
       const box = await row.boundingBox();
       expect(box?.height).toBeGreaterThanOrEqual(48);
@@ -268,7 +269,8 @@ test("ITM-5.3: a lost answer leaves the batch stored once; the page shows it as 
   });
   await page.getByRole("button", { name: "Add 2 items" }).click();
 
-  // The list is asked again, and the message goes with the ticks: both names are taken, the ticks are gone.
+  // The list is asked again, and the message goes with the ticks: both names
+  // are taken, the ticks are gone.
   const rows = page.locator("li[data-product-id]");
   await expect(rows.filter({ hasText: "Apples" })).toContainText("On the list");
   await expect(rows.filter({ hasText: "Rye bread" })).toContainText(

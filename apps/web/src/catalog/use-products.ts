@@ -6,8 +6,9 @@
 // message; a removal and its restore of one product run one after the other.
 // The last write to settle asks the server for the catalog.
 // Exports: `useSaveProduct`, `useRemoveProduct`, `useRestoreProduct` (the
-// catalog page's and the product form's changes) and `findProduct` (the
-// product with a name, for the duplicate checks).
+// catalog page's, the product form's and the add bar's changes; the item
+// editor uses `useSaveProduct` too) and `findProduct` (the product with a
+// name, for the duplicate checks).
 
 import {
   useMutation,
@@ -101,6 +102,7 @@ export function useSaveProduct() {
 // A removal and its Undo share the product's scope, so TanStack Query sends
 // the create only after the delete is answered; sent beside it, the server
 // would answer with the product still there and the delete would then remove it.
+
 // Undo of a removal: a create with every field. A failure is the undo's own
 // toast, since no form is open to say it.
 export function useRestoreProduct(productId: string) {

@@ -746,7 +746,7 @@ export function AddBar({
           listId={listId}
           item={step.item}
           unitName={
-            // Stryker disable next-line OptionalChaining: this step follows a pick from the catalog, which stays
+            // Stryker disable next-line OptionalChaining: this step follows a pick from the catalog, which stays (`catalog?.`); `?.name` is for an item without a unit, whose mutant this disable also hides
             catalog?.units.find((unit) => unit.id === step.item.unitId)?.name
           }
           onFocusChange={reportFocus}

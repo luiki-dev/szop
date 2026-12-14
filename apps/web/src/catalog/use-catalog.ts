@@ -1,7 +1,8 @@
 // Purpose: the React hook that loads the catalog.
 // Logic: fetches it, and fetches it again on a mount when the answer is more
 // than a minute old; the old answer shows meanwhile.
-// Exports: `useCatalog`, used by the catalog page and the list page.
+// Exports: `useCatalog`, used by the catalog page, the list page, the
+// catalog browser and the product form.
 
 import { useQuery } from "@tanstack/react-query";
 import { getCatalog } from "../api/client.ts";

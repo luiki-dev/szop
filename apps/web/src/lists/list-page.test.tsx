@@ -96,13 +96,13 @@
 //       bar focused and the keyboard open
 //   - the toast region's place:
 //     - APP-3.4: follows the bottom block's size, and is cleared on leaving
-//   - the add field's focus after Create:
-//     - LST-1.10: a list opened after its create focuses the add field once it
-//       is drawn, and forgets the mark
-//     - LST-1.10: a list opened without the mark does not move the focus
-//     - LST-1.10: Back to the list and a reload do not move the focus again
-//     - LST-1.10: a list left before its add field was drawn does not take the
-//       focus on a later visit
+// - the add field's focus after Create (LST-1.10):
+//   - LST-1.10: a list opened after its create focuses the add field once it
+//     is drawn, and forgets the mark
+//   - LST-1.10: a list opened without the mark does not move the focus
+//   - LST-1.10: Back to the list and a reload do not move the focus again
+//   - LST-1.10: a list left before its add field was drawn does not take the
+//     focus on a later visit
 //   - ITM-2.8: the menu's Ask for quantity is ticked at first, and a tap
 //     unticks it, also after reopening the menu
 

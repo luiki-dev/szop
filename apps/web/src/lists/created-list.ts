@@ -2,7 +2,8 @@
 // created, so that its add field takes the focus once (LST-1.10).
 // Logic: holds one list ID. The memory is not in the history entry, so a
 // reload finds it empty and Back does not navigate for it. The list page
-// forgets the ID when it has focused the field or goes away.
+// forgets the ID when it has focused the field or goes away; if that page never
+// mounts, the mark stays.
 // Exports: `markCreated`, `isCreated` and `forgetCreated`, for the New list
 // page and the list page.
 
