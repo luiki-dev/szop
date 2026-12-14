@@ -44,7 +44,8 @@ export async function checkItemQuota(
   tx: Executor,
   list: { workspaceId: string; id: string },
   max: number,
-  message = `You've reached the limit of ${String(max)} items on this list. Delete some to make room.`,
+  message: (count: number) => string = () =>
+    `You've reached the limit of ${String(max)} items on this list. Delete some to make room.`,
 ): Promise<void> {
   const inList = and(
     eq(lists.workspaceId, list.workspaceId),
@@ -66,7 +67,7 @@ export async function checkItemQuota(
     );
   // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
   const n = row?.n ?? 0;
-  if (n > max) throw new QuotaExceeded(message);
+  if (n > max) throw new QuotaExceeded(message(n));
 }
 
 export async function checkProductQuota(

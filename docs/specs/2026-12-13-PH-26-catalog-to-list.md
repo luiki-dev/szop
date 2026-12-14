@@ -264,8 +264,8 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Modify `apps/api/src/items/{routes,repository}.ts`, `limits/quotas.ts`. Test `items/routes.test.ts`.
 - **Interfaces:** produces the two item addresses of 2.3.
 - **Steps:**
-  - [ ] Batch: three items come back in the order of their IDs; the same batch twice leaves three, also on a list that is full by then; LIM-1.8, over the limit nothing is stored and the message counts what was there; one foreign category, or one ID from another list, 404 and nothing stored; another user's list 404.
-  - [ ] ITM-4.3: two increases at once by 1000 of 2000 give 4000; from null by 100000 gives 200000; near the largest it stays at the largest; a checked item stays checked; another user's item 404.
+  - [x] Batch: three items come back in the order of their IDs; the same batch twice leaves three, also on a list that is full by then; LIM-1.8, over the limit nothing is stored and the message counts what was there; one foreign category, or one ID from another list, 404 and nothing stored; another user's list 404.
+  - [x] ITM-4.3: two increases at once by 1000 of 2000 give 4000; from null by 100000 gives 200000; near the largest it stays at the largest; a checked item stays checked; another user's item 404.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 10: steps and "Update catalog price" in the item's edit
@@ -426,6 +426,10 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 34. Task 8: the E2E test of the focus ring is in `products.spec.ts` as its own case, after `items.spec.ts`; the whole suite ran once on the fresh build (277 passed, 44 skipped, no old test changed, no screenshot differs).
 
 35. Task 8, fix round 1: `insertProduct` writes `created_at` with `clock_timestamp()`; the seed copy keeps `now()`. Nothing else reads a product's `created_at` or `updated_at` (checked by search), so no other code depended on them being equal.
+36. Task 9: expected: the batch fits the app's body limit. Did: the batch route has its own `bodyLimit` of 2 MiB, and `architecture.md` says so. Why: the app's limit is 16 KiB ([NFR-4.13](docs/requirements/NFR-non-functional-requirements.md#nfr-4)); 500 items with a 100-character name and a 500-character note are about 350 KB, and with 4-byte characters in every field about 1.3 MB, so 16 KiB answered 413 [Content Too Large].
+37. Task 9: expected: the answer's items in "a deterministic order of the stored positions or times". Did: the answer follows the request's order, and the list sorts by ID as before. Why: the list's order is the ID's order (`listItemsOf`), so a client that makes its IDs in the order it sends them sees the same order after a reload; the API does not reorder them.
+38. Task 9: a batch that inserts no row (a repeat) skips the quota check, so a list above a lowered limit never refuses its own repeated batch. The refusal's count is the count after the insert minus the rows inserted.
+39. Task 9: an ID of the batch that exists in another list of the caller's workspace answers 404 (the insert skips it, the read of the batch's IDs in this list finds one row too few); an ID that exists only in another workspace is free here, as in 2.3.
 
 
 ### 4.2 Deviations
@@ -439,6 +443,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 7. Task 6: expected: the category picker moves into `FormWindow` (2.4, point 4). Did: `FormWindow` takes `picking` (the title for screen readers only, no ✕, a fixed height on a desktop) and the form draws the picker in its content. Why: `components/ui/` imports nothing from `lists/` or `catalog/` (only `shell/` hooks), and the picker needs the catalog tree; 2.4 point 4 is corrected.
 8. Task 7: the tests were written after the code, so there is no failing run on record. Fix round 1: each new test was run red on the code of `f69aeb7` first (9 failed).
 9. Task 8: the tests of the count and the warning line were written together with the code, so there is no failing run on record for them.
+10. Task 9: the tests were written after the code, so there is no failing run on record.
 
 ### 4.3 Findings
 
