@@ -5,7 +5,8 @@
 // Exports:
 // - `listItemsOf`: the items of a list, for the lists routes
 // - `insertItem`, `updateItem`, `deleteItem`: for the items routes
-// - `isForeignKeyViolation`: recognizes the database's refusal, for the tests
+// - `isForeignKeyViolation`: recognizes the database's refusal, for the items
+//   and catalog repositories and the tests
 
 import type { CreateItem, ListItem, UpdateItem } from "@szop/shared";
 import { and, asc, eq, sql } from "drizzle-orm";

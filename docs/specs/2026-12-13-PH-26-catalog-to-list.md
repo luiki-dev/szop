@@ -105,7 +105,7 @@ Migration `0007`, safe for the old version running beside it ([Drizzle](../devel
 
 ### 2.3 API
 
-Every address but `GET /api/catalog` needs a session and answers 401 [Unauthorized] without one; the browser then signs a guest in and retries, as for lists. Every lookup, also of a repeated ID, stays within the caller's workspace: an ID that exists elsewhere answers 404 and shows nothing of it. The general request limit covers the new addresses.
+Every address but `GET /api/catalog` needs a session and answers 401 [Unauthorized] without one; the browser then signs a guest in and retries, as for lists. Every lookup, also of a repeated ID, stays within the caller's workspace: an ID that exists only in another workspace is free here: a create makes the product in the caller's own workspace and shows nothing of the other, and a change or delete answers 404. The general request limit covers the new addresses.
 
 | Address | Does | Answers |
 |---|---|---|
@@ -397,7 +397,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 7. Decided by the owner on 2026-12-14, outside this spec's scope: the build stops for the 5-hour window at about 95%, not at 85 to 90%. `CLAUDE.md`, `docs/specs/CLAUDE.md` and `working-with-claude.md` say so now. **To do** in `/finish-phase`: the phase's ADR refines [ADR 0087](../decisions/0087-autonomous-phases.md), decision 10, with it.
 8. Task 2: expected: the backfill names the units `kg`, `g` and `ml`, without saying whether another case matches. Did: exact names only. Why: until now only the seed writes units, and it writes exactly these names, so nothing else can be a seed unit.
 9. Task 2: expected: a step in the seed is a number in units, and 0 is refused. Did: it must also be a whole number of thousandths within `itemLimits.quantity`. Why: the column's check has the same range, and a bad seed must fail at startup, not when a workspace is created.
-10. Task 3: expected: a foreign category or unit fails by itself. Did: the repository checks both inside the caller's workspace before the insert (and before a change) and the route answers 404. Why: the composite foreign key would raise an error, which is a 500. A category deleted between the check and the insert still ends as a 500; left as it is, it needs two requests at the same instant.
+10. Task 3: expected: a foreign category or unit answers 404. Did: the insert and the update catch the foreign-key violation (23503) and give null, as `insertItem` and `updateItem` do, so a category deleted at the same instant is a 404 too. An unexpected 23503 (the workspace reference) is treated the same way, as items treat it. The transaction is aborted then, so a first-time workspace made in it is rolled back.
 11. Task 3: expected: a repeated ID answers the stored product. Did: the lookup by ID comes first, before the category check and the insert, so a repeated ID whose name is now taken by another product, or whose category was deleted since, still answers 200. Two creates with the same ID at once are settled by `ON CONFLICT (workspace_id, id) DO NOTHING`, which waits for the first one to commit; a taken name raises 23505 on the name index, which only then becomes `name_taken`.
 
 ### 4.2 Deviations

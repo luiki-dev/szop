@@ -7,13 +7,25 @@
 //   - writes nothing for an empty catalog
 // - readCatalog:
 //   - reads a copied catalog back with its steps and prices
+// - insertProduct, two transactions at once:
+//   - PRD-1.1: the same ID in both gives one row, and the second sees the
+//     first's product
+//   - PRD-1.2: the same name in different case and different IDs gives one
+//     row, and the second is a taken name
 
+import type { CreateProduct } from "@szop/shared";
+import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { workspaces } from "../db/schema.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { useTestDatabase } from "../test/database.ts";
-import { insertCatalog, readCatalog } from "./repository.ts";
+import {
+  insertCatalog,
+  insertProduct,
+  isNameTaken,
+  readCatalog,
+} from "./repository.ts";
 
 const userId = "00000000-0000-4000-8000-000000000001";
 
@@ -84,5 +96,71 @@ describe("readCatalog", () => {
     expect(read.categories).toEqual(expect.arrayContaining(catalog.categories));
     expect(read.products).toHaveLength(catalog.products.length);
     expect(read.products).toEqual(expect.arrayContaining(catalog.products));
+  });
+});
+
+describe("insertProduct, two transactions at once", () => {
+  const product = (name: string, id = randomUUID()) => ({
+    id,
+    name,
+    categoryId: null,
+    unitId: null,
+    price: null,
+  });
+  const rows = async () =>
+    (await database.db.execute(sql`SELECT 1 FROM products`)).rows.length;
+
+  // A inserts and stays open; B inserts while A is open, so B has to wait for
+  // A's row; then A commits. Returns what B ended with.
+  async function secondWhileFirstIsOpen(
+    first: CreateProduct,
+    second: CreateProduct,
+  ) {
+    const context = await newWorkspace();
+    let finish!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let ready!: () => void;
+    const inserted = new Promise<void>((resolve) => {
+      ready = resolve;
+    });
+    const a = database.db.transaction(async (tx) => {
+      await insertProduct(tx, context, first);
+      ready();
+      await gate;
+    });
+    await inserted;
+    const b = database.db
+      .transaction((tx) => insertProduct(tx, context, second))
+      .then(
+        (result) => result,
+        (error: unknown) => error,
+      );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    finish();
+    await a;
+    return b;
+  }
+
+  it("PRD-1.1: the same ID in both gives one row, and the second sees the first's product", async () => {
+    const one = product("Milk");
+    const result = await secondWhileFirstIsOpen(one, {
+      ...one,
+      name: "Other",
+    });
+
+    expect(result).toEqual({ product: one, created: false });
+    expect(await rows()).toBe(1);
+  });
+
+  it("PRD-1.2: the same name in different case and different IDs gives one row, and the second is a taken name", async () => {
+    const result = await secondWhileFirstIsOpen(
+      product("Milk"),
+      product("MILK"),
+    );
+
+    expect(isNameTaken(result)).toBe(true);
+    expect(await rows()).toBe(1);
   });
 });

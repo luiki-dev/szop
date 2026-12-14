@@ -24,10 +24,13 @@
 //     keeps one row
 //   - PRD-1.1: answers 200 for the same ID whose name is taken by another
 //   - PRD-1.1: two creates with the same ID at once give one 201, one 200
+//   - PRD-1.2: two creates with one name and different IDs at once give one
+//     201 and one 409 `name_taken`, and one row
 //   - PRD-1.2: refuses a name that differs in case with 409 [Conflict]
 //     `name_taken`, naming the stored one
-//   - answers 404 [Not found] for a foreign category or unit
-//   - keeps IDs apart per workspace: an ID of another user's product is free here and shows nothing of theirs
+//   - answers 404 [Not found] for a foreign or missing category or unit
+//   - keeps IDs apart per workspace: an ID of another user's product is free
+//     here and shows nothing of theirs
 //   - answers 401 [Unauthorized] without a session
 //   - gives a user without a workspace one, with the product
 //   - refuses a product over the quota with 409 `quota_exceeded`
@@ -36,7 +39,8 @@
 //   - PRD-1.2: lets a user without a workspace change a seed product
 //   - PRD-1.2: refuses a taken name with 409 `name_taken`, but takes its own
 //     name in another case
-//   - answers 404 for another user's product, a foreign category, a bad ID
+//   - answers 404 for another user's product, a foreign or missing category
+//     and a bad ID
 //   - answers 401 without a session
 // - DELETE /api/catalog/products/:id:
 //   - PRD-1.2: answers 204 [No Content], then 404, and the ID can be created
@@ -318,6 +322,14 @@ describe("the products API", () => {
     price: null,
     ...extra,
   });
+  // A category that exists, but only in the other user's workspace.
+  async function foreignCategory() {
+    const id = randomUUID();
+    await database.db.execute(sql`
+      INSERT INTO categories (workspace_id, id, name, position)
+      VALUES (${b.context.workspaceId}, ${id}, 'Theirs', 0)`);
+    return id;
+  }
   const errorOf = (response: { json: () => unknown }) =>
     apiErrorSchema.parse(response.json()).error;
 
@@ -410,7 +422,20 @@ describe("the products API", () => {
       expect(again.json<CatalogProduct>().name).toBe("Cream");
     });
 
+    it("PRD-1.2: two creates with one name and different IDs at once give one 201 and one 409 name_taken, and one row", async () => {
+      // The overlap is not forced here; repository.test.ts forces it.
+      const one = fresh("Milk");
+      const two = fresh("MILK");
+      const responses = await Promise.all([create(a, one), create(a, two)]);
+
+      expect(responses.map((r) => r.statusCode).sort()).toEqual([201, 409]);
+      const refused = responses.find((r) => r.statusCode === 409);
+      expect(errorOf(refused ?? responses[0]).code).toBe("name_taken");
+      expect((await rows(a, one.id)) + (await rows(a, two.id))).toBe(1);
+    });
+
     it("PRD-1.1: two creates with the same ID at once give one 201, one 200", async () => {
+      // The overlap is not forced here; repository.test.ts forces it.
       const body = fresh("Milk");
       const [one, two] = await Promise.all([create(a, body), create(a, body)]);
 
@@ -429,20 +454,11 @@ describe("the products API", () => {
       });
     });
 
-    it("answers 404 for a foreign category or unit", async () => {
-      const mine = await create(a, fresh("Mine"));
-      expect(mine.statusCode).toBe(201);
-      await database.db.execute(sql`
-        INSERT INTO categories (workspace_id, id, name, position)
-        VALUES (${b.context.workspaceId}, ${randomUUID()}, 'Theirs', 0)`);
-      const [theirs] = (
-        await database.db.execute<{ id: string }>(
-          sql`SELECT id FROM categories WHERE name = 'Theirs'`,
-        )
-      ).rows;
+    it("answers 404 for a foreign or missing category or unit", async () => {
+      const theirs = await foreignCategory();
 
       for (const extra of [
-        { categoryId: theirs?.id },
+        { categoryId: theirs },
         { categoryId: randomUUID() },
         { unitId: randomUUID() },
       ]) {
@@ -572,14 +588,16 @@ describe("the products API", () => {
       expect(own.json<CatalogProduct>().name).toBe("MILK");
     });
 
-    it("answers 404 for another user's product, a foreign category and a bad ID", async () => {
+    it("answers 404 for another user's product, a foreign or missing category and a bad ID", async () => {
       const theirs = fresh("Theirs");
       await create(b, theirs);
 
       expect((await change(a, theirs.id, { price: 1 })).statusCode).toBe(404);
-      expect(
-        (await change(a, oatMilkId, { categoryId: randomUUID() })).statusCode,
-      ).toBe(404);
+      for (const categoryId of [await foreignCategory(), randomUUID()]) {
+        expect((await change(a, oatMilkId, { categoryId })).statusCode).toBe(
+          404,
+        );
+      }
       expect((await change(a, "nope", { price: 1 })).statusCode).toBe(404);
       expect(
         (await catalogOf(b)).products.find((p) => p.id === theirs.id)?.price,

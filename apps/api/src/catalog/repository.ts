@@ -6,7 +6,7 @@
 // Exports: `insertCatalog` (used by the access layer when it creates a
 // workspace), `readCatalog` (used by the catalog route and the import) and,
 // for the catalog routes, `readTimesListed`, `insertProduct`, `updateProduct`,
-// `deleteProduct`, `refsExist`, `storedNameOf` and `isNameTaken`.
+// `deleteProduct`, `storedNameOf` and `isNameTaken`.
 
 import type {
   Catalog,
@@ -17,6 +17,7 @@ import type {
 import { and, count, eq, sql } from "drizzle-orm";
 import type { Executor, WorkspaceContext } from "../access/workspace.ts";
 import { categories, listItems, products, units } from "../db/schema.ts";
+import { isForeignKeyViolation } from "../items/repository.ts";
 
 const productColumns = {
   id: products.id,
@@ -113,41 +114,11 @@ async function findProduct(
   return row ?? null;
 }
 
-// False when a given category or unit is not the workspace's own: the
-// composite foreign keys would refuse it, but with an error, not a 404.
-export async function refsExist(
-  db: Executor,
-  { workspaceId }: WorkspaceContext,
-  {
-    categoryId,
-    unitId,
-  }: { categoryId?: string | null; unitId?: string | null },
-): Promise<boolean> {
-  if (categoryId) {
-    const [row] = await db
-      .select({ id: categories.id })
-      .from(categories)
-      .where(
-        and(
-          eq(categories.workspaceId, workspaceId),
-          eq(categories.id, categoryId),
-        ),
-      );
-    if (!row) return false;
-  }
-  if (unitId) {
-    const [row] = await db
-      .select({ id: units.id })
-      .from(units)
-      .where(and(eq(units.workspaceId, workspaceId), eq(units.id, unitId)));
-    if (!row) return false;
-  }
-  return true;
-}
-
-// Null when the category or unit is not the workspace's. A repeated ID, also after a lost answer or at the same time, gives the
+// A repeated ID, also after a lost answer or at the same time, gives the
 // stored product with created false, whatever the new name is. Only the key
 // conflict is skipped: a taken name still throws 23505 (see `isNameTaken`).
+// Null when the database refuses the category or unit, which are not the
+// workspace's or are gone; the transaction is then aborted.
 export async function insertProduct(
   db: Executor,
   context: WorkspaceContext,
@@ -155,14 +126,20 @@ export async function insertProduct(
 ): Promise<{ product: CatalogProduct; created: boolean } | null> {
   const stored = await findProduct(db, context, input.id);
   if (stored) return { product: stored, created: false };
-  if (!(await refsExist(db, context, input))) return null;
   // Stryker disable next-line ObjectLiteral: any conflict that is skipped here is on the key, so `{}` does the same
   const onKeyConflict = { target: [products.workspaceId, products.id] };
-  const [row] = await db
-    .insert(products)
-    .values({ workspaceId: context.workspaceId, ...input })
-    .onConflictDoNothing(onKeyConflict)
-    .returning(productColumns);
+  let inserted;
+  try {
+    inserted = await db
+      .insert(products)
+      .values({ workspaceId: context.workspaceId, ...input })
+      .onConflictDoNothing(onKeyConflict)
+      .returning(productColumns);
+  } catch (error) {
+    if (isForeignKeyViolation(error)) return null;
+    throw error;
+  }
+  const [row] = inserted;
   if (row) return { product: row, created: true };
   // The same ID was inserted at the same time and has committed by now.
   const product = await findProduct(db, context, input.id);
@@ -177,12 +154,17 @@ export async function updateProduct(
   id: string,
   fields: UpdateProduct,
 ): Promise<CatalogProduct | null> {
-  const [row] = await db
-    .update(products)
-    .set(fields)
-    .where(and(eq(products.workspaceId, workspaceId), eq(products.id, id)))
-    .returning(productColumns);
-  return row ?? null;
+  try {
+    const [row] = await db
+      .update(products)
+      .set(fields)
+      .where(and(eq(products.workspaceId, workspaceId), eq(products.id, id)))
+      .returning(productColumns);
+    return row ?? null;
+  } catch (error) {
+    if (isForeignKeyViolation(error)) return null;
+    throw error;
+  }
 }
 
 export async function deleteProduct(

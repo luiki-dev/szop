@@ -31,7 +31,6 @@ import {
   isNameTaken,
   readCatalog,
   readTimesListed,
-  refsExist,
   storedNameOf,
   updateProduct,
 } from "./repository.ts";
@@ -120,7 +119,6 @@ export function catalogRoutes(
       try {
         product = await db.transaction(async (tx) => {
           const context = await ownWorkspace(tx, request.user, catalog);
-          if (!(await refsExist(tx, context, fields))) return null;
           return updateProduct(tx, context, id.data, fields);
         });
       } catch (error) {

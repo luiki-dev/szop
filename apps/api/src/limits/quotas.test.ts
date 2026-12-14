@@ -229,20 +229,10 @@ describe("the quota checks", () => {
   });
 
   it("two product creates at once at the limit leave exactly the limit", async () => {
-    const create = () =>
-      database.db
-        .transaction(async (tx) => {
-          await newProduct(tx);
-          await checkProductQuota(tx, workspaceId(), 3);
-        })
-        .then(
-          () => "passed",
-          (error: unknown) => error,
-        );
-    const outcomes = await Promise.all([create(), create()]);
-
-    expect(outcomes.filter((o) => o === "passed")).toHaveLength(1);
-    expect(outcomes.filter((o) => o instanceof QuotaExceeded)).toHaveLength(1);
+    await secondIsRefused(async (tx) => {
+      await newProduct(tx);
+      await checkProductQuota(tx, workspaceId(), 3);
+    });
     expect(await productCount()).toBe(3);
   });
 });
