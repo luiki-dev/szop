@@ -436,7 +436,7 @@ describe("the items routes", () => {
 
   it("NFR-4.13: a batch over 16 KiB answers 413 and stores nothing", async () => {
     const listId = await makeList(one);
-    const items = Array.from({ length: 100 }, () => ({
+    const items = Array.from({ length: 150 }, () => ({
       id: randomUUID(),
       name: "x".repeat(100),
     }));
