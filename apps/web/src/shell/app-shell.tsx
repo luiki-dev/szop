@@ -10,7 +10,14 @@
 //   load until the data is there, for the routes.
 
 import { Menu as MenuIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Outlet,
   ScrollRestoration,
@@ -210,15 +217,15 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
   useEffect(() => {
     if (blocker.state === "blocked" && saving.current) blocker.reset();
   }, [blocker]);
+  // Stable, so a new blocker object never re-runs the page's effect and
+  // turns a released question on again.
+  const want = useCallback((on: boolean) => {
+    wanted.current = on;
+  }, []);
+  const isSaving = useCallback(() => saving.current, []);
   const question = useMemo(
-    () => ({
-      want: (on: boolean) => {
-        wanted.current = on;
-      },
-      saving: () => saving.current,
-      blocker,
-    }),
-    [blocker],
+    () => ({ want, saving: isSaving, blocker }),
+    [want, isSaving, blocker],
   );
 
   return (

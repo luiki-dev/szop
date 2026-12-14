@@ -12,6 +12,11 @@
 // - while a save runs nothing leaves and nothing asks, even when active
 // - the question going inactive while asked drops the held move
 // - once the page is gone, nothing asks any more
+// - release holds through a move a running save blocked: after the save a
+//   link leaves without a question
+// - release, then active off and on, asks again
+// - release, then a plain re-render, does not ask
+// - leave while nothing is held does not kill the next question's leave
 // - works under StrictMode's double effects
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -26,6 +31,7 @@ import { useLeaveQuestion } from "./leave-question.tsx";
 
 function Asker() {
   const [active, setActive] = useState(true);
+  const [ticks, setTicks] = useState(0);
   const question = useLeaveQuestion(active);
   const navigate = useNavigate();
   return (
@@ -50,12 +56,27 @@ function Asker() {
       >
         Release and go
       </button>
+      <button onClick={question.release}>Release</button>
       <button
         onClick={() => {
           setActive(false);
         }}
       >
         Turn off
+      </button>
+      <button
+        onClick={() => {
+          setActive(true);
+        }}
+      >
+        Turn on
+      </button>
+      <button
+        onClick={() => {
+          setTicks((n) => n + 1);
+        }}
+      >
+        Rerender {ticks}
       </button>
       <button
         onClick={() => {
@@ -254,6 +275,75 @@ describe("useLeaveQuestion", () => {
     await u.click(screen.getByRole("link", { name: "To c" }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/c");
+    });
+  });
+
+  it("release holds through a move a running save blocked", async () => {
+    const u = user();
+    const { client, router } = setup("/a");
+    await screen.findByRole("heading", { name: "Asker" });
+    await u.click(screen.getByRole("button", { name: "Release" }));
+    const save = client.getMutationCache().build(client, {
+      mutationFn: () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    });
+    let finish: () => void = () => undefined;
+    void save.execute(undefined);
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(1);
+    });
+    await u.click(screen.getByRole("link", { name: "To b" }));
+    await waitFor(() => {
+      expect([...router.state.blockers.values()].map((b) => b.state)).toEqual([
+        "unblocked",
+      ]);
+    });
+    expect(router.state.location.pathname).toBe("/a");
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    await u.click(screen.getByRole("link", { name: "To b" }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/b");
+    });
+  });
+
+  it("release, then active off and on, asks again", async () => {
+    const u = user();
+    setup("/a");
+    await u.click(await screen.findByRole("button", { name: "Release" }));
+    await u.click(screen.getByRole("button", { name: "Turn off" }));
+    await u.click(screen.getByRole("button", { name: "Turn on" }));
+    await u.click(screen.getByRole("link", { name: "To b" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("release, then a plain re-render, does not ask", async () => {
+    const u = user();
+    const { router } = setup("/a");
+    await u.click(await screen.findByRole("button", { name: "Release" }));
+    await u.click(screen.getByRole("button", { name: /Rerender/ }));
+    await u.click(screen.getByRole("link", { name: "To b" }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/b");
+    });
+  });
+
+  it("leave while nothing is held does not kill the next question's leave", async () => {
+    const u = user();
+    const { router } = setup("/a");
+    await u.click(await screen.findByRole("button", { name: "Leave" }));
+    await u.click(screen.getByRole("link", { name: "To b" }));
+    await screen.findByRole("dialog");
+    await u.click(screen.getByRole("button", { name: "Leave" }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/b");
     });
   });
 

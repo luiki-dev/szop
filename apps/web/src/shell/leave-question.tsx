@@ -17,7 +17,7 @@ import {
 } from "react";
 import type { Blocker } from "react-router";
 
-export type LeaveQuestionShell = {
+type LeaveQuestionShell = {
   // Tells the shell whether the page wants to ask; the shell reads it at the
   // moment of a navigation.
   want: (on: boolean) => void;
@@ -39,6 +39,9 @@ export const LeaveQuestionContext = createContext<LeaveQuestionShell>({
   blocker: idle,
 });
 
+// `release()` holds until the page unmounts or `active` goes off and on
+// again; nothing else turns the question back on. A page calls it only after
+// what it asked about is done (a successful add), right before it navigates.
 export function useLeaveQuestion(active: boolean) {
   const { want, saving, blocker } = useContext(LeaveQuestionContext);
   const blocked = blocker.state === "blocked";
@@ -68,9 +71,9 @@ export function useLeaveQuestion(active: boolean) {
       blocker.reset?.();
     },
     leave: () => {
-      if (left.current) return;
+      if (left.current || !blocker.proceed) return;
       left.current = true;
-      blocker.proceed?.();
+      blocker.proceed();
     },
     release: () => {
       want(false);
