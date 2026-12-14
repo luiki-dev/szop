@@ -3,6 +3,9 @@
 //
 // Cases:
 // - APP-1.8: Tab never leaves the focused row under the add bar and the haul
+// - APP-1.8: Tab never leaves the focused row under the pinned bar of the
+//   catalog page and of the catalog browser, on a phone, and of the browser on
+//   a desktop
 // - ITM-2.3, ITM-2.4, APP-1.8: a guest adds items one after another with Enter,
 //   and the add bar stays pinned
 // - ITM-6.1, APP-3.1: a guest edits an item in the sheet, picks its category,
@@ -46,12 +49,15 @@
 import { expectAccessible } from "../support/accessibility.ts";
 import {
   addItem,
+  guestList,
   listWith,
   openKeyboard,
   tap,
   touchTap,
 } from "../support/list.ts";
 import { expect, test } from "../support/test.ts";
+
+type Page = import("@playwright/test").Page;
 
 test.use({ viewport: { width: 390, height: 700 } });
 
@@ -85,6 +91,63 @@ test("APP-1.8: Tab never leaves the focused row under the add bar and the haul",
     expect(covered, `Tab ${String(i + 1)}`).toBe(false);
   }
 });
+
+// Tabs through the page and checks that no focused element ends under the
+// pinned bar. Chromium only: Firefox ignores scroll-padding when it scrolls a
+// focused element into view.
+async function tabClearOfPinnedBar(page: Page) {
+  await expect(page.locator("[data-pinned-bar]")).toBeVisible();
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    window.scrollTo(0, 0);
+  });
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    const covered = await page.evaluate(() => {
+      const focused = document.activeElement;
+      const bar = document.querySelector("[data-pinned-bar]");
+      // After the last element Tab leaves the page: the focus is on body.
+      if (!focused || !bar || bar.contains(focused)) return false;
+      if (focused === document.body) return false;
+      const f = focused.getBoundingClientRect();
+      const b = bar.getBoundingClientRect();
+      // The desktop's bar is only as wide as its column: the sidebar's
+      // links beside it are not under it.
+      return f.bottom > b.top + 1 && f.left < b.right && f.right > b.left;
+    });
+    expect(covered, `Tab ${String(i + 1)}`).toBe(false);
+  }
+}
+
+test("APP-1.8: Tab never leaves the focused row under the catalog page's bar", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "APP-1.8 is a phone's criterion");
+  await page.goto("/catalog");
+  await page.getByRole("button", { name: "Expand all" }).click();
+  await tabClearOfPinnedBar(page);
+});
+
+for (const size of [
+  { name: "phone", width: 390, height: 700 },
+  { name: "desktop", width: 1280, height: 600 },
+]) {
+  test(`APP-1.8: Tab never leaves the focused row under the browser's bar on a ${size.name}`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "Firefox ignores scroll-padding");
+    await page.setViewportSize(size);
+    await guestList(page);
+    await page.getByRole("link", { name: "Add from the catalog" }).click();
+    await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}\/add$/);
+    const collapsed = page.locator("button[aria-expanded='false']");
+    for (let i = 0; i < 12 && (await collapsed.count()) > 0; i++)
+      await collapsed.first().click();
+    await tabClearOfPinnedBar(page);
+  });
+}
 
 test("ITM-2.3, ITM-2.4, APP-1.8: a guest adds items one after another with Enter, and the add bar stays pinned", async ({
   page,

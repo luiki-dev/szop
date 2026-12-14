@@ -47,7 +47,7 @@ import { useCatalog } from "../../catalog/use-catalog.ts";
 import { NotFound } from "../../not-found/not-found.tsx";
 import { useLeaveQuestion } from "../../shell/leave-question.tsx";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
-import { BottomBar, ListHeader } from "../list-screen.tsx";
+import { BottomBar, ListHeader, useBarOffset } from "../list-screen.tsx";
 import { useAddItems } from "../use-items.ts";
 import { useList } from "../use-lists.ts";
 import { useTicks } from "./use-ticks.ts";
@@ -132,6 +132,7 @@ function Browser({
   const navigate = useNavigate();
   const location = useLocation();
   const desktop = useMediaQuery(desktopQuery);
+  const barRef = useBarOffset();
   const ticks = useTicks(catalog, list.items);
   const add = useAddItems(list.id);
   const count = ticks.ticked.length;
@@ -226,7 +227,11 @@ function Browser({
   // The button stays at the bottom of the column: pinned on a phone, stuck
   // under the tree from lg up (pictures 3.1 and 3.6), the box above it.
   const action: ReactNode = desktop ? (
-    <div className="sticky bottom-0 mt-3 flex flex-col items-end gap-2 bg-background py-3">
+    <div
+      ref={barRef}
+      data-pinned-bar
+      className="sticky bottom-0 mt-3 flex flex-col items-end gap-2 bg-background py-3"
+    >
       {error}
       {button}
     </div>
