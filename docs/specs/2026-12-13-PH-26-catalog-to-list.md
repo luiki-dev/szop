@@ -493,8 +493,7 @@ From the build:
 25. ✅ 🟠 Task 10: **Problem:** the boundaries "− disabled when the result is exactly 0" and "+ may land exactly on the largest quantity" with a step other than 1000 had no test. **To do:** both are tested.
 26. ✅ 🟠 Task 10: **Problem:** a disabled "Update catalog price" looked like an enabled one; picture 2.5a draws it faded. **To do:** the house `Checkbox` draws a disabled one at half opacity (its only other user passing `disabled` is `/import`, while it works; no E2E screenshot shows a disabled one), and `visual-design.md` section 6 says so.
 27. ⏳ ⚪ Task 12: **Problem:** the ⋮ menu's description in [`visual-design.md`](../architecture/visual-design.md) section 6 lists the entries without "Ask for quantity", so the living document is behind the screen. **To do:** in task 21, with the other living docs.
-28. ⏳ ⚪ Task 13: **Problem:** `new-list-page.test.tsx` ("LST-1.1, LST-1.5: Enter creates the list and replaces the address") failed once in two full web runs and passed alone and in the next full run, so it is flaky under load. **To do:** look at its wait for the address change; outside this task.
-29. ✅ ⚪ Task 12: **Problem:** the test "LST-1.1, LST-1.5: Enter creates the list and replaces the address" failed in 2 of 3 full web runs. Its Back ran right after the create, while the list page's clearing replace (a navigation, point 45) was still on its way; that replace overwrote the Back, and the location stayed on the list. Reproduced with a Back issued while the clearing replace was in flight. A person pressing Back in the same few milliseconds could have the same loss. **To do:** done: the clearing navigation is gone; the test of Back right after Create covers it. Severity: minor, since the window is the first draw of the list.
+28. ✅ ⚪ Task 12: **Problem:** the test "LST-1.1, LST-1.5: Enter creates the list and replaces the address" failed in 2 of 3 full web runs. Its Back ran right after the create, while the list page's clearing replace (a navigation, point 45) was still on its way; that replace overwrote the Back, and the location stayed on the list. Reproduced with a Back issued while the clearing replace was in flight. A person pressing Back in the same few milliseconds could have the same loss. **To do:** done: the clearing navigation is gone; the test of Back right after Create covers it. Severity: minor, since the window is the first draw of the list.
 
 
 ### 4.4 Questions waiting for the owner
@@ -503,7 +502,7 @@ From the build:
 
 ### 4.5 The state
 
-Part 1 is approved and `main` is merged in (the file summaries of #524). Tasks 1 to 12 are done and reviewed. The 256 KiB limit of the batch address (4.4 point 1) is built and reviewed too. Next: task 13. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
+Part 1 is approved and `main` is merged in (the file summaries of #524). Tasks 1 to 13 are done and reviewed. The 256 KiB limit of the batch address (4.4 point 1) is built and reviewed too. Next: task 14. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
 
 ### 4.6 Summary
 
