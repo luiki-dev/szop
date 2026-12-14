@@ -1,7 +1,7 @@
 // Purpose: draws the catalog's categories and products as nested lists.
 // Logic: the indent of each level, the buttons that open and close a category,
-// a product's price and unit (or the caller's own row), and the highlight of what the search matched. Which
-// categories are open is the page's state.
+// a product's price and unit (or the caller's own row), and the highlight of
+// what the search matched. Which categories are open is the view's state.
 // Exports:
 // - `CatalogTree`: the tree, for the catalog view.
 // - `indentOf`: the indent class of a level, for a caller's own product row.

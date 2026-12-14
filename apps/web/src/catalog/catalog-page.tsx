@@ -14,7 +14,8 @@ import { useCatalog } from "./use-catalog.ts";
 export function CatalogPage() {
   const query = useCatalog();
 
-  if (query.isError) {
+  // A failed refetch keeps the catalog on screen: the card is for one never loaded.
+  if (query.isError && !query.data) {
     return (
       <LoadError
         title="The catalog could not be loaded."

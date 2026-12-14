@@ -20,6 +20,9 @@
 //   - shows no unit text for a product without a unit
 //   - opens a category with nothing in it without an error
 //   - PRD-1.6: shows the "No category" group last, with the price of a product
+//   - PRD-1.6: counts the "No category" group's products, not as a category,
+//     and Expand all opens it
+//   - keeps the catalog on screen when a refetch fails
 //   - APP-1.10: Back restores the search and the open categories, also after
 //     a refetch of the catalog, and a new entry starts empty
 
@@ -382,5 +385,52 @@ describe("CatalogPage", () => {
     await act(() => router.navigate("/catalog"));
     expect(await screen.findByRole("searchbox")).toHaveValue("");
     expect(category("Bakery")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("PRD-1.6: counts the No category products but not the group, and Expand all opens it", async () => {
+    serveCatalog({
+      ...smallCatalog,
+      products: [
+        ...smallCatalog.products,
+        {
+          id: "q1",
+          name: "Candles",
+          categoryId: null,
+          unitId: null,
+          price: null,
+        },
+      ],
+    });
+    await renderApp();
+
+    expect(await screen.findByText("3 categories · 11 products")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+    expect(category("No category")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Candles")).toBeVisible();
+  });
+
+  it("keeps the catalog and its open category when a refetch fails", async () => {
+    serveCatalog();
+    const { client } = await renderApp();
+    fireEvent.click(await screen.findByRole("button", { name: /^Bakery/ }));
+    server.use(
+      http.get("/api/catalog", () =>
+        HttpResponse.json(
+          { error: { code: "internal_error", message: "Down" } },
+          { status: 500 },
+        ),
+      ),
+    );
+
+    await act(() => client.invalidateQueries({ queryKey: ["catalog"] }));
+    expect(client.getQueryState(["catalog"])?.status).toBe("error");
+
+    // The observers are told of the failure one tick later.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryByText("The catalog could not be loaded.")).toBeNull();
+    expect(category("Bakery")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Bread")).toBeVisible();
   });
 });

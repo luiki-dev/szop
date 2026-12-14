@@ -1,7 +1,8 @@
 // Purpose: state that a history entry remembers, so Back finds a page as it was.
 // Logic: keeps the value in sessionStorage under the entry's key, as the
-// router's scroll restoration does with the scroll position. A new entry
-// (a link to the same page) starts from the initial value. Storage that
+// router's scroll restoration does with the scroll position, and the path,
+// since a tab's first entry always has the key "default". A new entry (a link
+// to the same page) starts from the initial value. Storage that
 // cannot be read or written leaves plain state.
 // Exports: `useEntryState`, for pages whose search or open parts must survive
 // a visit elsewhere.
@@ -27,11 +28,12 @@ export function useEntryState<T>(
   name: string,
   initial: T,
 ): [T, (value: SetStateAction<T>) => void] {
-  const entry = useLocation().key;
-  const [state, setState] = useState({
+  const location = useLocation();
+  const entry = `${location.key}:${location.pathname}`;
+  const [state, setState] = useState(() => ({
     entry,
     value: read(entry, name, initial),
-  });
+  }));
   let current = state;
   if (state.entry !== entry) {
     current = { entry, value: read(entry, name, initial) };

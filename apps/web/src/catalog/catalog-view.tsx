@@ -43,7 +43,7 @@ interface ViewProps {
 }
 
 // Which categories are open lives in the history entry's memory
-// (useEntryState), as sorted-by-use arrays, since it keeps JSON.
+// (useEntryState), as plain arrays, since it keeps JSON.
 export function CatalogView({ catalog, renderProduct, aside }: ViewProps) {
   const nodes = useMemo(() => buildCatalogTree(catalog), [catalog]);
   const unitNames = useMemo(

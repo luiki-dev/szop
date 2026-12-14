@@ -6,9 +6,17 @@
 //   - starts with the initial value
 //   - restores the value when Back returns to the entry
 //   - starts empty on a new entry of the same page
+//   - starts empty on another path with the same entry key
+//   - takes a function update
 //   - still works as plain state when the storage throws
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { createMemoryRouter, Link } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { describe, expect, it, vi } from "vitest";
@@ -25,6 +33,13 @@ function Page() {
           setText(event.target.value);
         }}
       />
+      <button
+        onClick={() => {
+          setText((previous) => previous + "!");
+        }}
+      >
+        bang
+      </button>
       <Link to="/other">other</Link>
       <Link to="/page">again</Link>
     </>
@@ -71,6 +86,29 @@ describe("useEntryState", () => {
     await act(() => router.navigate("/page"));
 
     expect(field().value).toBe("");
+  });
+
+  it("starts empty on another path with the same entry key", () => {
+    setup();
+    type("milk");
+    cleanup();
+    // A tab's first entry is always "default": a typed address keeps the key.
+    const router = createMemoryRouter([{ path: "/other", element: <Page /> }], {
+      initialEntries: ["/other"],
+    });
+    render(<RouterProvider router={router} />);
+
+    expect(field().value).toBe("");
+  });
+
+  it("takes a function update", () => {
+    setup();
+    type("milk");
+
+    fireEvent.click(screen.getByRole("button", { name: "bang" }));
+    fireEvent.click(screen.getByRole("button", { name: "bang" }));
+
+    expect(field().value).toBe("milk!!");
   });
 
   it("still works as plain state when the storage throws", () => {
