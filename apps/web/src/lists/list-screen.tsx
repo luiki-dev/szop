@@ -23,11 +23,18 @@ import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
 
 // A bar pinned to the bottom of a phone's screen, within the thumb's reach,
 // with a spacer that keeps the page's last item clear of it.
-export function BottomBar({ children }: { children: ReactNode }) {
+export function BottomBar({
+  children,
+  tall = false,
+}: {
+  children: ReactNode;
+  // A box stands above the button, up to three lines: the spacer grows.
+  tall?: boolean;
+}) {
   return (
     <>
       {/* The button's 48 px and the bar's py-3. */}
-      <div className="h-18" />
+      <div className={tall ? "h-44" : "h-18"} />
       <div className="fixed inset-x-0 bottom-0 mx-auto flex max-w-column bg-background px-4 py-3 md:px-6">
         {children}
       </div>

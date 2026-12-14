@@ -203,6 +203,11 @@ export function useAddItems(listId: string) {
     // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
     networkMode: "always",
     mutationKey: listKey(listId),
+    // A lost answer may have been stored, and a deleted list answers 404:
+    // only the server's word says which, and the page shows it.
+    onError: () => {
+      refetchIfLast(queryClient, listId);
+    },
     onSuccess: async (added) => {
       await queryClient.cancelQueries({ queryKey: listKey(listId) });
       writeItems(queryClient, listId, (items) => [

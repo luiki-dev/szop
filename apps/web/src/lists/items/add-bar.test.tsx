@@ -1388,6 +1388,7 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
       "Esc on a button",
       "milk",
       async () => {
+        await userEvent.tab({ shift: true }); // the catalog link
         await userEvent.tab({ shift: true });
         expect(button("Add separately")).toHaveFocus();
         await userEvent.keyboard("{Escape}");
@@ -1489,7 +1490,13 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
 
   it.each([
     ["the field", async () => {}],
-    ["a button", () => userEvent.tab({ shift: true })],
+    [
+      "a button",
+      async () => {
+        await userEvent.tab({ shift: true }); // the catalog link
+        await userEvent.tab({ shift: true });
+      },
+    ],
   ])(
     "ITM-4.2: an item that goes closes the question and keeps the text, with the focus in %s",
     async (_where, move) => {
@@ -1689,6 +1696,7 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
       );
       expect(screen.getByRole("status")).toBeEmptyDOMElement();
       const names: (string | null | undefined)[] = [];
+      await userEvent.tab({ shift: true }); // the catalog link, before the field
       while (names.length < order.length) {
         await userEvent.tab({ shift: true });
         names.unshift(
@@ -1703,12 +1711,15 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
   it("ORD-1.8: opening, tabbing through and closing never says the focus is gone", async () => {
     const { field, onFocusChange, increases } = await asked(litres);
 
+    await userEvent.tab({ shift: true }); // the catalog link
     await userEvent.tab({ shift: true });
     await userEvent.tab({ shift: true });
     expect(button("Increase to 3 l")).toHaveFocus();
     await userEvent.tab();
     await userEvent.tab();
+    await userEvent.tab();
     expect(field()).toHaveFocus();
+    await userEvent.tab({ shift: true });
     await userEvent.tab({ shift: true });
     await userEvent.tab({ shift: true });
     await userEvent.keyboard("{Enter}");
@@ -1940,6 +1951,7 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     [
       "Esc on a button",
       async () => {
+        await userEvent.tab({ shift: true }); // the catalog link
         await userEvent.tab({ shift: true });
         await userEvent.tab({ shift: true });
         expect(button("Save to catalog")).toHaveFocus();
@@ -2162,6 +2174,7 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
 
   it("APP-6.1: the form opens from the keyboard and Esc closes it with the focus in the field", async () => {
     const { field, products, onFocusChange } = await offered();
+    await userEvent.tab({ shift: true }); // the catalog link
     await userEvent.tab({ shift: true });
     await userEvent.tab({ shift: true });
     expect(button("Save to catalog")).toHaveFocus();

@@ -13,7 +13,6 @@
 
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useParams } from "react-router";
 import {
   itemLimits,
@@ -33,6 +32,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
@@ -41,12 +41,11 @@ import { cn } from "@/lib/utils.ts";
 import { ApiRequestError, notSaved, refusalText } from "../../api/client.ts";
 import { CatalogSkeleton } from "../../catalog/catalog-skeleton.tsx";
 import { CatalogView } from "../../catalog/catalog-view.tsx";
-import { indentOf } from "../../catalog/catalog-tree.tsx";
+import { Highlighted, indentOf } from "../../catalog/catalog-tree.tsx";
 import { pluralize, priceLabel, type CatalogNode } from "../../catalog/tree.ts";
 import { useCatalog } from "../../catalog/use-catalog.ts";
 import { NotFound } from "../../not-found/not-found.tsx";
 import { useLeaveQuestion } from "../../shell/leave-question.tsx";
-import { useHeaderSlot } from "../../shell/header-slot.ts";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
 import { BottomBar, ListHeader } from "../list-screen.tsx";
 import { useAddItems } from "../use-items.ts";
@@ -60,57 +59,64 @@ const askFrom = 4;
 const tooMany = `A list holds at most ${String(itemLimits.perList)} items. Untick some products here.`;
 
 // A product's row; the square is the Checkbox's, at the right as in the
-// pictures.
+// pictures, and a ticked name is semibold.
 function ProductRow({
   product,
   level,
   unit,
+  highlight,
   ticked,
   takenBy,
+  busy,
   onToggle,
 }: {
   product: CatalogProduct;
   level: number;
   unit: string;
+  highlight: string | undefined;
   ticked: boolean;
   takenBy: string | undefined;
+  busy: boolean;
   onToggle: () => void;
 }) {
-  const row = cn(
-    "flex min-h-12 w-full items-center gap-3 py-2 pr-4",
-    indentOf(level),
-  );
+  const name = <Highlighted text={product.name} query={highlight} />;
+  const row = cn("w-full py-2 pr-4 text-base", indentOf(level));
   return (
     <li
       data-product-id={product.id}
       className={cn("border-t border-border", ticked && "bg-hover")}
     >
       {takenBy ? (
-        <div className={cn(row, "text-muted-foreground")}>
-          <span className="min-w-0 flex-1 wrap-break-word">{product.name}</span>
+        <div
+          className={cn(
+            row,
+            "flex min-h-12 items-center gap-3 text-muted-foreground",
+          )}
+        >
+          <span className="min-w-0 flex-1 wrap-break-word">{name}</span>
           <span className="shrink-0 text-sm font-semibold">{takenBy}</span>
         </div>
       ) : (
-        <label
-          className={cn(
-            row,
-            "cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-ring has-focus-visible:ring-inset",
-          )}
-        >
-          <span className="min-w-0 flex-1 wrap-break-word">{product.name}</span>
-          {unit !== "" && (
-            <span className="shrink-0 text-sm text-muted-foreground">
-              {unit}
+        <Checkbox
+          checked={ticked}
+          onCheckedChange={onToggle}
+          boxLast
+          busy={busy}
+          label={
+            <span
+              className={cn(
+                "wrap-break-word",
+                ticked ? "font-semibold" : "font-normal",
+              )}
+            >
+              {name}
             </span>
-          )}
-          <input
-            type="checkbox"
-            checked={ticked}
-            aria-label={product.name}
-            onChange={onToggle}
-            className="peer size-6 shrink-0 cursor-pointer appearance-none rounded-inner border-2 border-foreground outline-none checked:border-primary checked:bg-primary"
-          />
-        </label>
+          }
+          end={
+            unit !== "" ? <span className="text-sm">{unit}</span> : undefined
+          }
+          className={row}
+        />
       )}
     </li>
   );
@@ -126,14 +132,20 @@ function Browser({
   const navigate = useNavigate();
   const location = useLocation();
   const desktop = useMediaQuery(desktopQuery);
-  const slot = useHeaderSlot();
   const ticks = useTicks(catalog, list.items);
   const add = useAddItems(list.id);
   const count = ticks.ticked.length;
   const question = useLeaveQuestion(count >= askFrom);
   const [clearing, setClearing] = useState(false);
-  // `n` makes the same refusal twice a new announcement.
-  const [message, setMessage] = useState<{ text: string; n: number }>();
+  // `n` makes the same refusal twice a new announcement; `key` is the ticks
+  // it was said for, and it goes when they are not the same any more.
+  const [said, setMessage] = useState<{
+    text: string;
+    n: number;
+    key: string;
+  }>();
+  const message = said?.key === ticks.key ? said : undefined;
+  const busy = add.isPending;
   const unitNames = new Map(catalog.units.map((u) => [u.id, u.name]));
 
   useEffect(() => {
@@ -145,6 +157,7 @@ function Browser({
   const fromList =
     (location.state as { fromList?: boolean } | null)?.fromList === true;
   const back = () => {
+    if (busy) return;
     if (fromList) void navigate(-1);
     else void navigate(`/lists/${list.id}`, { replace: true });
   };
@@ -158,14 +171,20 @@ function Browser({
     back();
   });
 
+  // The ticks stay as they are while the save runs: a change then would not
+  // be in what is stored, and the page leaves when it is done.
   const change = (action: () => void) => {
-    setMessage(undefined);
-    action();
+    if (!busy) action();
+  };
+
+  const say = (text: string) => {
+    setMessage((m) => ({ text, n: (m?.n ?? 0) + 1, key: ticks.key }));
   };
 
   const press = () => {
+    if (busy) return;
     if (count > itemLimits.perList) {
-      setMessage((m) => ({ text: tooMany, n: (m?.n ?? 0) + 1 }));
+      say(tooMany);
       return;
     }
     setMessage(undefined);
@@ -173,12 +192,12 @@ function Browser({
       { items: ticks.items() },
       {
         onError: (error) => {
-          const text =
+          say(
             refusalText(error, "Not saved. Try again in a few minutes.") ??
-            (notSaved(error)
-              ? "Not saved. Check your connection and try again."
-              : "The products weren't added. Try again.");
-          setMessage((m) => ({ text, n: (m?.n ?? 0) + 1 }));
+              (notSaved(error)
+                ? "Not saved. Check your connection and try again."
+                : "The products weren't added. Try again."),
+          );
         },
       },
     );
@@ -196,7 +215,7 @@ function Browser({
   );
   const button = (
     <Button
-      busy={add.isPending}
+      busy={busy}
       disabled={count === 0}
       onClick={press}
       className={desktop ? undefined : "w-full"}
@@ -204,10 +223,15 @@ function Browser({
       {count === 0 ? "Add items" : `Add ${pluralize(count, "item", "items")}`}
     </Button>
   );
+  // The button stays at the bottom of the column: pinned on a phone, stuck
+  // under the tree from lg up (pictures 3.1 and 3.6), the box above it.
   const action: ReactNode = desktop ? (
-    slot && createPortal(button, slot)
+    <div className="sticky bottom-0 mt-3 flex flex-col items-end gap-2 bg-background py-3">
+      {error}
+      {button}
+    </div>
   ) : (
-    <BottomBar>
+    <BottomBar tall={message !== undefined}>
       <div className="flex w-full flex-col gap-2">
         {error}
         {button}
@@ -218,7 +242,14 @@ function Browser({
   return (
     <>
       <header className="-ml-2 flex items-center gap-3 pt-2 md:-ml-4 lg:ml-0 lg:pt-0">
-        <Button variant="ghost" size="icon" aria-label="Back" onClick={back}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Back"
+          aria-disabled={busy || undefined}
+          className="aria-disabled:opacity-50"
+          onClick={back}
+        >
           <ArrowLeft aria-hidden="true" />
         </Button>
         <h1 className="min-w-0 flex-1 truncate text-xl font-extrabold">
@@ -231,7 +262,6 @@ function Browser({
         />
       </header>
       <div className="mt-4 flex flex-col gap-3">
-        {desktop && error}
         <CatalogView
           catalog={catalog}
           selectedIn={selectedIn}
@@ -239,7 +269,9 @@ function Browser({
           aside={
             count > 0 && (
               <TextAction
+                aria-disabled={busy || undefined}
                 onClick={() => {
+                  if (busy) return;
                   if (count >= askFrom) setClearing(true);
                   else change(ticks.clear);
                 }}
@@ -248,11 +280,13 @@ function Browser({
               </TextAction>
             )
           }
-          renderProduct={(product, level) => (
+          renderProduct={(product, level, highlight) => (
             <ProductRow
               key={product.id}
               product={product}
               level={level}
+              highlight={highlight}
+              busy={busy}
               unit={priceLabel(product, unitNames)}
               ticked={ticks.isTicked(product)}
               takenBy={ticks.takenBy(product)}
@@ -337,6 +371,7 @@ export function BrowserPage() {
   if (query.isLoadingError || (catalog.isError && !catalog.data)) {
     return (
       <>
+        <h1 className="sr-only">Add to list</h1>
         <ListHeader field={null} />
         <div className="mt-4">
           <LoadError
@@ -356,6 +391,7 @@ export function BrowserPage() {
   if (!query.data || !catalog.data) {
     return (
       <>
+        <h1 className="sr-only">Add to list</h1>
         <ListHeader field={null} />
         <div className="mt-4">
           <Skeleton loading>

@@ -9,14 +9,27 @@
 // - ITM-5.3: IDs grow in the order of ticking, a retick goes last, a second
 //   press with the same ticks sends the same IDs and a changed tick new ones
 // - ITM-5.4: a name on the list or in the haul is marked and cannot be ticked
-// - ITM-5.5: 3 ticks leave at once and 4 ask, by the arrow and by Back;
-//   Cancel stays and Leave leaves
-// - ITM-5.6: Deselect all clears 3 at once and asks for 4
+// - ITM-5.5: Deselect all clears 3 at once and asks for 4, ticks in closed
+//   categories too
+// - ITM-5.6: 3 ticks leave at once and 4 ask, by the arrow, by Back and by
+//   a link; Cancel stays and Leave leaves
 // - LIM-1.8: a refusal shows with the ticks kept and goes with the next tick;
 //   offline says it was not saved
 // - more ticks than a list holds are refused on the screen, sending nothing
 // - adding goes back in history, or to the list when the page was opened
 //   directly, with the products in the list and no question
+// - a refusal's text for 404, 429 and 5xx; the next press and any change of
+//   the ticks clear it
+// - after a lost answer the list is asked: stored names come back as "On the
+//   list" with no tick, a deleted list shows not found, and coming back
+//   online asks too
+// - while the save runs ticks, "Deselect all", a second press and the arrow
+//   do nothing, and the controls say so
+// - the price goes in the request; a ticked row shows its check mark and a
+//   search marks the match
+// - on a desktop the button is at the bottom of the column, with the box
+//   above it
+// - a late refetch is cancelled and the cache has no doubles after the add
 // - a missing list shows the list page's not found
 // - the add bar's catalog button opens the page
 
@@ -33,11 +46,13 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CreateItem, ListItem } from "@szop/shared";
 import { createRoutes } from "../../routes.tsx";
 import { smallCatalog } from "../../test/catalog.ts";
 import { bananas, listId, listWith, milk } from "../../test/items.ts";
+import { stubMatchMedia } from "../../test/match-media.ts";
+import { desktopQuery } from "../../shell/use-media-query.ts";
 import { server } from "../../test/server.ts";
 
 const addPath = `/lists/${listId}/add`;
@@ -49,25 +64,35 @@ function setup(
     entries?: (string | { pathname: string; state: unknown })[];
     answer?: () => Response | undefined;
     missing?: boolean;
+    // The batch is stored, and its answer is lost.
+    lose?: boolean;
+    // The batch waits for this before it answers.
+    hold?: Promise<void>;
+    catalog?: unknown;
   } = {},
 ) {
+  const state = { missing: options.missing ?? false, lists: 0 };
   const posted: CreateItem[][] = [];
   // What the server holds after an accepted batch, as a refetch finds it.
   const stored: ListItem[] = [];
   server.use(
     http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
-    http.get(`/api/lists/${listId}`, () =>
-      options.missing
+    http.get(`/api/lists/${listId}`, () => {
+      state.lists += 1;
+      return state.missing
         ? HttpResponse.json(
             { error: { code: "not_found", message: "Not found" } },
             { status: 404 },
           )
-        : HttpResponse.json(listWith(...(options.items ?? []), ...stored)),
+        : HttpResponse.json(listWith(...(options.items ?? []), ...stored));
+    }),
+    http.get("/api/catalog", () =>
+      HttpResponse.json(options.catalog ?? smallCatalog),
     ),
-    http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
     http.post(`/api/lists/${listId}/items/batch`, async ({ request }) => {
       const { items } = (await request.json()) as { items: CreateItem[] };
       posted.push(items);
+      await options.hold;
       const refused = options.answer?.();
       if (refused) return refused;
       const made = items.map((item) => ({
@@ -81,6 +106,7 @@ function setup(
         checkedAt: null,
       }));
       stored.push(...made);
+      if (options.lose) return HttpResponse.error();
       return HttpResponse.json({ items: made }, { status: 201 });
     }),
   );
@@ -98,13 +124,16 @@ function setup(
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { router, posted, queryClient, view };
+  return { router, posted, queryClient, view, state };
 }
 
 const open = (user: ReturnType<typeof userEvent.setup>, name: RegExp) =>
   user.click(screen.getByRole("button", { name }));
+// A row's name is the product's, then its unit and price when it has them.
+const box = (name: string) =>
+  screen.getByRole("checkbox", { name: new RegExp(`^${name}( |$)`) });
 const tick = (user: ReturnType<typeof userEvent.setup>, name: string) =>
-  user.click(screen.getByRole("checkbox", { name }));
+  user.click(box(name));
 const add = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) =>
   user.click(await screen.findByRole("button", { name }));
 
@@ -125,9 +154,7 @@ describe("the catalog browser", () => {
         name: "Dairy & eggs, 7 products, 1 selected",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "3 categories · 10 products · 2 selected",
-    );
+    expect(screen.getByRole("status")).toHaveTextContent(/^2 selected$/);
 
     await user.type(screen.getByRole("searchbox"), "ched");
     expect(screen.getByRole("status")).toHaveTextContent(
@@ -212,7 +239,7 @@ describe("the catalog browser", () => {
     expect(screen.queryByRole("checkbox", { name: "Bread" })).toBeNull();
   });
 
-  it("ITM-5.5: 3 ticks leave at once, 4 ask by the arrow and by Back", async () => {
+  it("ITM-5.6: 3 ticks leave at once, 4 ask by the arrow and by Back", async () => {
     const user = userEvent.setup();
     const { router } = setup();
     await screen.findByRole("heading", { name: "Add to Party" });
@@ -226,7 +253,7 @@ describe("the catalog browser", () => {
     });
   });
 
-  it("ITM-5.5: with 4 ticks the arrow asks; Cancel stays and Leave leaves", async () => {
+  it("ITM-5.6: with 4 ticks the arrow asks; Cancel stays and Leave leaves", async () => {
     const user = userEvent.setup();
     const { router } = setup();
     await screen.findByRole("heading", { name: "Add to Party" });
@@ -255,7 +282,7 @@ describe("the catalog browser", () => {
     });
   });
 
-  it("ITM-5.6: Deselect all clears 3 at once and asks for 4", async () => {
+  it("ITM-5.5: Deselect all clears 3 at once and asks for 4", async () => {
     const user = userEvent.setup();
     setup();
     await screen.findByRole("heading", { name: "Add to Party" });
@@ -406,6 +433,256 @@ describe("the catalog browser", () => {
     await user.click(await screen.findByRole("button", { name: "Back" }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/lists/${listId}`);
+    });
+  });
+
+  describe("after the batch", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    const bread = async (user: ReturnType<typeof userEvent.setup>) => {
+      await screen.findByRole("heading", { name: "Add to Party" });
+      await open(user, /^Bakery/);
+      await tick(user, "Bread");
+    };
+
+    it.each([
+      [404, "not_found", /doesn't exist or was deleted/],
+      [429, "too_many_requests", /Too many requests, wait a minute\./],
+      [400, "bad_request", /The products weren't added\. Try again\./],
+      [500, "internal", /Not saved\. Check your connection and try again\./],
+      [503, "service_unavailable", /Not saved\. Try again in a few minutes\./],
+    ])(
+      "LIM-1.8: a %s answer says its own words",
+      async (status, code, text) => {
+        const user = userEvent.setup();
+        const { state } = setup({
+          answer: () => {
+            if (status === 404) state.missing = true;
+            return HttpResponse.json(
+              { error: { code, message: "Too many requests, wait a minute." } },
+              { status },
+            );
+          },
+        });
+        await bread(user);
+        await add(user, /^Add 1 item/);
+        expect(await screen.findByText(text)).toBeInTheDocument();
+      },
+    );
+
+    it("LIM-1.8: the next press and any change of the ticks clear the box", async () => {
+      const user = userEvent.setup();
+      let refuse = true;
+      setup({
+        answer: () =>
+          refuse
+            ? HttpResponse.json(
+                { error: { code: "bad_request", message: "no" } },
+                { status: 400 },
+              )
+            : undefined,
+      });
+      await bread(user);
+      await add(user, /^Add 1 item/);
+      await screen.findByText("The products weren't added. Try again.");
+      refuse = false;
+      await add(user, /^Add 1 item/);
+      await waitFor(() => {
+        expect(
+          screen.queryByText("The products weren't added. Try again."),
+        ).toBeNull();
+      });
+    });
+
+    it("LIM-1.8: Deselect all clears the box, which is not tied to a press", async () => {
+      const user = userEvent.setup();
+      setup({
+        answer: () =>
+          HttpResponse.json(
+            { error: { code: "bad_request", message: "no" } },
+            { status: 400 },
+          ),
+      });
+      await bread(user);
+      await tick(user, "Croissant");
+      await add(user, /^Add 2 items/);
+      await screen.findByText("The products weren't added. Try again.");
+      await user.click(screen.getByRole("button", { name: "Deselect all" }));
+      expect(
+        screen.queryByText("The products weren't added. Try again."),
+      ).toBeNull();
+    });
+
+    it("ITM-5.3: a stored batch whose answer is lost comes back as On the list, and a press sends nothing twice", async () => {
+      const user = userEvent.setup();
+      const { posted, state } = setup({ lose: true });
+      await bread(user);
+      await add(user, /^Add 1 item/);
+      await waitFor(() => {
+        expect(state.lists).toBeGreaterThan(1);
+      });
+      const row = document.querySelector<HTMLElement>('[data-product-id="p8"]');
+      expect(
+        await within(row as HTMLElement).findByText("On the list"),
+      ).toBeVisible();
+      expect(screen.queryByRole("checkbox", { name: /^Bread/ })).toBeNull();
+      expect(screen.getByRole("button", { name: "Add items" })).toBeDisabled();
+      expect(posted).toHaveLength(1);
+    });
+
+    it("a list deleted while the page was open shows not found after a failed press", async () => {
+      const user = userEvent.setup();
+      const { state } = setup({
+        answer: () => {
+          state.missing = true;
+          return HttpResponse.json(
+            { error: { code: "not_found", message: "Not found" } },
+            { status: 404 },
+          );
+        },
+      });
+      await bread(user);
+      await add(user, /^Add 1 item/);
+      expect(
+        await screen.findByText("This list doesn't exist or was deleted."),
+      ).toBeInTheDocument();
+    });
+
+    it("the list is asked again when the person was offline and is back", async () => {
+      const user = userEvent.setup();
+      const { state, queryClient } = setup({ lose: true });
+      await bread(user);
+      const { onlineManager } = await import("@tanstack/react-query");
+      onlineManager.setOnline(false);
+      await add(user, /^Add 1 item/);
+      await screen.findByText(
+        "Not saved. Check your connection and try again.",
+      );
+      const before = state.lists;
+      onlineManager.setOnline(true);
+      await waitFor(() => {
+        expect(state.lists).toBeGreaterThan(before);
+      });
+      expect(queryClient.isFetching()).toBeGreaterThanOrEqual(0);
+    });
+
+    it("ITM-5.3: while the save runs ticks, Deselect all, a second press and the arrow do nothing", async () => {
+      const user = userEvent.setup();
+      let release = () => {};
+      const hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const { posted, router } = setup({ hold });
+      await bread(user);
+      await tick(user, "Croissant");
+      await add(user, /^Add 2 items/);
+      await waitFor(() => {
+        expect(posted).toHaveLength(1);
+      });
+
+      const croissant = screen.getByRole("checkbox", { name: /^Croissant/ });
+      expect(croissant).toHaveAttribute("aria-disabled", "true");
+      expect(croissant).toBeEnabled();
+      croissant.focus();
+      await user.click(croissant);
+      expect(croissant).toBeChecked();
+      expect(croissant).toHaveFocus();
+      await user.click(screen.getByRole("button", { name: "Deselect all" }));
+      expect(screen.getByRole("checkbox", { name: /^Bread/ })).toBeChecked();
+      const back = screen.getByRole("button", { name: "Back" });
+      expect(back).toHaveAttribute("aria-disabled", "true");
+      await user.click(back);
+      fireEvent.click(screen.getByRole("button", { name: /^Add 2 items/ }));
+      expect(posted).toHaveLength(1);
+      expect(router.state.location.pathname).toBe(addPath);
+
+      release();
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe(`/lists/${listId}`);
+      });
+    });
+
+    it("ITM-5.1: a product's price goes in the request", async () => {
+      const user = userEvent.setup();
+      const priced = {
+        ...smallCatalog,
+        products: smallCatalog.products.map((p) =>
+          p.id === "p8" ? { ...p, price: 129 } : p,
+        ),
+      };
+      const { posted } = setup({ catalog: priced });
+      await bread(user);
+      expect(box("Bread")).toHaveAccessibleName(/^Bread .*1\.29/);
+      await add(user, /^Add 1 item/);
+      await waitFor(() => {
+        expect(posted[0]?.[0]?.price).toBe(129);
+      });
+    });
+
+    it("a ticked row shows its check mark and a search marks the match", async () => {
+      const user = userEvent.setup();
+      setup();
+      await bread(user);
+      const row = document.querySelector<HTMLElement>('[data-product-id="p8"]');
+      expect(row?.querySelector("svg.lucide-check")).not.toBeNull();
+      expect(box("Bread")).toBeChecked();
+      await user.type(screen.getByRole("searchbox"), "ched");
+      expect(document.querySelector("mark")).toHaveTextContent(/ched/i);
+    });
+
+    it("ITM-5.6: leaving by a link asks with 4 ticks", async () => {
+      const user = userEvent.setup();
+      const { router } = setup();
+      await screen.findByRole("heading", { name: "Add to Party" });
+      await open(user, /^Bakery/);
+      await open(user, /^Dairy & eggs/);
+      for (const name of ["Bread", "Croissant", "Eggs", "Crème fraîche"])
+        await tick(user, name);
+      void router.navigate("/lists");
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(addPath);
+    });
+
+    it("on a desktop the button is at the bottom of the column, with the box above it", async () => {
+      stubMatchMedia({ [desktopQuery]: true });
+      const user = userEvent.setup();
+      setup({
+        answer: () =>
+          HttpResponse.json(
+            { error: { code: "bad_request", message: "no" } },
+            { status: 400 },
+          ),
+      });
+      await bread(user);
+      const button = screen.getByRole("button", { name: /^Add 1 item/ });
+      expect(button.parentElement).toHaveClass("sticky", "bottom-0");
+      await user.click(button);
+      const alert = await screen.findByText(
+        "The products weren't added. Try again.",
+      );
+      expect(button.parentElement).toContainElement(alert);
+      expect(
+        alert.compareDocumentPosition(button) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("a late refetch is cancelled, and the cache has each product once", async () => {
+      const user = userEvent.setup();
+      const { queryClient } = setup();
+      await bread(user);
+      // A refetch is on its way when the answer comes: its older word must not
+      // take the products out again, and the batch's must not double them.
+      void queryClient.invalidateQueries({ queryKey: ["lists", listId] });
+      await add(user, /^Add 1 item/);
+      await screen.findByRole("combobox", { name: "Add an item to Party" });
+      const cached = queryClient.getQueryData<{ items: ListItem[] }>([
+        "lists",
+        listId,
+      ]);
+      expect(cached?.items.filter((i) => i.name === "Bread")).toHaveLength(1);
     });
   });
 });

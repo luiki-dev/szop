@@ -50,7 +50,11 @@ interface ViewProps {
   catalog: CatalogResponse;
   // How a product's row is drawn, with the level of its list; the tree's own
   // row when missing.
-  renderProduct?: (product: CatalogProduct, level: number) => ReactNode;
+  renderProduct?: (
+    product: CatalogProduct,
+    level: number,
+    highlight: string | undefined,
+  ) => ReactNode;
   // Shown at the right of the counts, before Expand all.
   aside?: ReactNode;
   // Opens a product from its row (the tree's own row).
@@ -217,12 +221,15 @@ export function CatalogView({
         <p role="status" className="tabular-nums">
           {result
             ? pluralize(result.productCount, "product", "products")
-            : `${pluralize(
-                nodes.filter((node) => node.category.id !== "none").length,
-                "category",
-                "categories",
-              )} · ${pluralize(catalog.products.length, "product", "products")}`}
-          {selectedCount > 0 && ` · ${String(selectedCount)} selected`}
+            : selectedCount > 0
+              ? null
+              : `${pluralize(
+                  nodes.filter((node) => node.category.id !== "none").length,
+                  "category",
+                  "categories",
+                )} · ${pluralize(catalog.products.length, "product", "products")}`}
+          {selectedCount > 0 &&
+            `${result ? " · " : ""}${String(selectedCount)} selected`}
         </p>
         <div className="flex items-center gap-2">
           {aside}

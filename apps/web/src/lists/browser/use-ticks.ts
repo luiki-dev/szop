@@ -45,6 +45,8 @@ export function useTicks(catalog: CatalogResponse, items: ListItem[]) {
   const set = new Set(ticked.map((p) => p.id));
 
   return {
+    // The ticks as one value, for what is said about this set of them.
+    key: ticked.map((p) => p.id).join(","),
     ticked,
     takenBy,
     isTicked: (product: CatalogProduct) => set.has(product.id),

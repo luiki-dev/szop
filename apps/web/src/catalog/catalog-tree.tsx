@@ -35,7 +35,11 @@ interface TreeProps {
   highlight?: string;
   // How a product's row is drawn, with the level of its list; it brings its
   // own <li>, indented by indentOf. The tree's own row when missing.
-  renderProduct?: (product: CatalogProduct, level: number) => ReactNode;
+  renderProduct?: (
+    product: CatalogProduct,
+    level: number,
+    highlight: string | undefined,
+  ) => ReactNode;
   // Makes the tree's own row a button that opens the product.
   onOpenProduct?: (
     product: CatalogProduct,
@@ -45,7 +49,8 @@ interface TreeProps {
   // The product shaded for a moment after it was saved.
   flashId?: string | undefined;
   // How many of a category's products are picked (the browser's ticks): a
-  // pill beside the count, and the count in the button's name.
+  // pill beside the count of a closed category, and the count in the button's
+  // name; an open one shows its ticks.
   selectedIn?: (node: CatalogNode) => number;
 }
 
@@ -89,7 +94,7 @@ function CategoryItem({
         type="button"
         aria-expanded={isOpen}
         aria-controls={isOpen && hasRows ? panelId : undefined}
-        aria-label={`${category.name}, ${count}${selected > 0 ? `, ${String(selected)} selected` : ""}`}
+        aria-label={`${category.name}, ${count}${!isOpen && selected > 0 ? `, ${String(selected)} selected` : ""}`}
         onClick={() => {
           onToggle(category.id);
         }}
@@ -120,7 +125,7 @@ function CategoryItem({
         >
           <Highlighted text={category.name} query={highlight} />
         </span>
-        {selected > 0 && (
+        {!isOpen && selected > 0 && (
           <span
             aria-hidden="true"
             className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground tabular-nums"
@@ -141,7 +146,7 @@ function CategoryItem({
             if (renderProduct) {
               return (
                 <Fragment key={product.id}>
-                  {renderProduct(product, depth + 1)}
+                  {renderProduct(product, depth + 1, highlight)}
                 </Fragment>
               );
             }

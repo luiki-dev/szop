@@ -41,7 +41,6 @@ import {
 } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { ListTree } from "lucide-react";
-import { cn } from "@/lib/utils.ts";
 import { Link } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
@@ -439,6 +438,7 @@ export function AddBar({
   const [question, setQuestion] = useState<Question>();
   const field = useRef<HTMLInputElement>(null);
   const aboveField = useRef<HTMLDivElement>(null);
+  const catalogLink = useRef<HTMLAnchorElement>(null);
   // The name's field, the question or the quantity's field has the focus.
   const [focused, setFocused] = useState(false);
   // Esc closed the suggestions; the next change of the text opens them.
@@ -645,7 +645,11 @@ export function AddBar({
             // From button to button, or back to the field, is not leaving.
             if (currentTarget.contains(relatedTarget)) return;
             focusAbove.current = false;
-            if (relatedTarget !== field.current && !formOpen.current)
+            if (
+              relatedTarget !== field.current &&
+              relatedTarget !== catalogLink.current &&
+              !formOpen.current
+            )
               reportFocus(false);
           }}
         >
@@ -780,6 +784,28 @@ export function AddBar({
               />
             )}
             <div className="flex gap-2">
+              <Link
+                ref={catalogLink}
+                // The link is part of the bar: passing it is not leaving.
+                onFocus={() => {
+                  reportFocus(true);
+                }}
+                onBlur={(event) => {
+                  if (
+                    event.relatedTarget !== field.current &&
+                    !aboveField.current?.contains(event.relatedTarget) &&
+                    !formOpen.current
+                  )
+                    reportFocus(false);
+                }}
+                to={`/lists/${listId}/add`}
+                state={{ fromList: true }}
+                aria-label="Add from the catalog"
+                title="Add from the catalog"
+                className={buttonVariants({ variant: "outline", size: "icon" })}
+              >
+                <ListTree aria-hidden="true" />
+              </Link>
               <Autocomplete.Input
                 ref={field}
                 name="item"
@@ -799,6 +825,7 @@ export function AddBar({
                 onBlur={(event) => {
                   if (
                     !aboveField.current?.contains(event.relatedTarget) &&
+                    event.relatedTarget !== catalogLink.current &&
                     !formOpen.current
                   )
                     reportFocus(false);
@@ -848,19 +875,6 @@ export function AddBar({
               >
                 Add
               </Button>
-              {/* Last in the tab order so the question's buttons stay next to the field; shown first. */}
-              <Link
-                to={`/lists/${listId}/add`}
-                state={{ fromList: true }}
-                aria-label="Add from the catalog"
-                title="Add from the catalog"
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "icon" }),
-                  "order-first",
-                )}
-              >
-                <ListTree aria-hidden="true" />
-              </Link>
             </div>
           </Autocomplete.Root>
         </form>
