@@ -433,7 +433,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 40. Task 10: expected: the toast of a failed product save shows although the form is closed. Did: the form calls `mutateAsync(...).catch(showNotSaved)`; the callbacks of `mutate(…, { onError })` are not called once the component is unmounted, and the promise is. `useSaveProduct` is unchanged, so its other callers get no toast.
 41. Task 10: expected: a line for an empty price. Did: "no price" takes the unit after it as a price does ("no price / kg → no price / g"), and an unreadable price disables the box with no line. Why: 2.5 point 4 gave only "no price" and one example; a unit-only change must say what changes, and "Same as in the catalog" is untrue while the price cannot be read.
 42. Task 11: expected: `Haul` keeps its `units` prop. Did: it takes `catalog` instead (its units come from it) and `onRemoved`; the list page shares one `onRemoved` between the list's edit and the haul's. Why: `EditItem` needs the whole catalog, and a second prop for the units would repeat it.
-43. Task 11: expected: where the focus goes after a removal in the drawer is open. Did: `EditItem` gets an optional `fallbackFocus`; the drawer passes its row list (`tabIndex` -1, a ring only on a keyboard focus). Why: the add bar and the page lie behind the drawer, where the focus must not go.
+43. Task 11: expected: 2.5 point 4 does not say where the focus goes after a removal in the drawer. Did: `EditItem` gets an optional `fallbackFocus`; the drawer passes its row list (`tabIndex` -1, a ring only on a keyboard focus). Why: the add bar and the page lie behind the drawer, where the focus must not go.
 
 
 ### 4.2 Deviations

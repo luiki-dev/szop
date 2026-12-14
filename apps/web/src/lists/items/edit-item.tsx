@@ -4,7 +4,7 @@
 // (it writes the price and unit to the product of the same name, and its tick
 // belongs to the one product it was given for), saves or removes the item,
 // and decides where the focus goes after closing.
-// Exports: `EditItem`, for the list page.
+// Exports: `EditItem`, for the list page and the haul's drawer.
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Minus, Plus } from "lucide-react";

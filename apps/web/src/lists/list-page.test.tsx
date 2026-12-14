@@ -86,6 +86,11 @@
 //   - ITM-7.3: removing an item from its edit sheet offers Undo, a second
 //     removal replaces the toast, and the same item removed again offers it
 //     again
+//   - ITM-6.6, ITM-7.3: removing an item from the haul's drawer:
+//     - the drawer stays open, Undo shows, and a press on it brings the item
+//       back checked
+//     - removing the list's only item keeps the drawer open, with the focus
+//       inside it, and Undo still works
 //   - while the phone's keyboard is open for the add bar:
 //     - ITM-2.6: the screen is dimmed and the haul folds only with both the add
 //       bar focused and the keyboard open
@@ -99,6 +104,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
@@ -1360,6 +1366,80 @@ describe("ListPage", () => {
     release();
     await waitFor(() => {
       expect(bananaDeletes).toBe(2);
+    });
+  });
+
+  describe("ITM-6.6, ITM-7.3: removing an item from the haul's drawer", () => {
+    const checked = { ...bananas, checkedAt: "2026-10-30T12:00:00.000Z" };
+    // Removes Bananas from the open drawer; the server keeps the removal.
+    async function removeFromDrawer(others: ListItem[]) {
+      const user = userEvent.setup();
+      let kept: ListItem[] = [checked, ...others];
+      setup(kept);
+      server.use(
+        http.get(`/api/lists/${id}`, () =>
+          HttpResponse.json({ ...list, items: kept }),
+        ),
+        http.delete(`/api/lists/${id}/items/:itemId`, ({ params }) => {
+          kept = kept.filter((item) => item.id !== params["itemId"]);
+          return new HttpResponse(null, { status: 204 });
+        }),
+        http.post(`/api/lists/${id}/items`, async ({ request }) => {
+          const body = (await request.json()) as ListItem;
+          kept = [...kept, body];
+          return HttpResponse.json(body, { status: 201 });
+        }),
+      );
+      await user.click(
+        await screen.findByRole("button", { name: /^The haul/ }),
+      );
+      const drawer = await screen.findByRole("dialog", { name: "The haul" });
+      await user.click(
+        within(drawer).getByRole("button", { name: /^Bananas/ }),
+      );
+      await user.click(
+        await screen.findByRole("button", { name: "Remove item" }),
+      );
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("dialog", { name: "Edit item" }),
+        ).not.toBeInTheDocument();
+      });
+      return { user, drawer };
+    }
+
+    it("the drawer stays open, Undo shows, and a press on it brings the item back checked", async () => {
+      const { user, drawer } = await removeFromDrawer([milk]);
+
+      expect(await screen.findByText("Removed Bananas")).toBeVisible();
+      expect(drawer).toBeVisible();
+      expect(
+        within(drawer).queryByRole("button", { name: /^Bananas/ }),
+      ).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Undo" }));
+
+      expect(
+        await within(drawer).findByRole("button", { name: /^Bananas/ }),
+      ).toBeVisible();
+      expect(drawer).toBeVisible();
+      expect(screen.queryByText("Removed Bananas")).not.toBeInTheDocument();
+    });
+
+    it("removing the list's only item keeps the drawer open, with the focus inside it, and Undo still works", async () => {
+      const { user, drawer } = await removeFromDrawer([]);
+
+      expect(await screen.findByText("Removed Bananas")).toBeVisible();
+      expect(drawer).toBeVisible();
+      await waitFor(() => {
+        expect(drawer.contains(document.activeElement)).toBe(true);
+      });
+
+      await user.click(screen.getByRole("button", { name: "Undo" }));
+
+      expect(
+        await within(drawer).findByRole("button", { name: /^Bananas/ }),
+      ).toBeVisible();
     });
   });
 

@@ -18,6 +18,8 @@
 //       checked, the drawer open and the focus on the row
 //     - ↶ puts the item back and opens no edit
 //     - Esc closes only the edit
+//     - the focus returns to the row after Esc and Cancel, with the ring only
+//       after a keyboard opening
 //     - removing returns to the drawer, tells the page for Undo and keeps the
 //       focus inside the drawer
 //   - ORD-1.6: ✕ closes the haul drawer
@@ -355,6 +357,37 @@ describe("Haul", () => {
       expect(screen.getByRole("dialog", { name: "The haul" })).toBeVisible();
     });
 
+    it("the focus returns to the row after Esc and Cancel, with the ring only after a keyboard opening", async () => {
+      mount(checked);
+      const focus = vi.spyOn(HTMLElement.prototype, "focus");
+      const drawer = await openDrawer();
+      const row = () => within(drawer).getByRole("button", { name: /^Milk/ });
+      const closeBy = async (close: () => Promise<unknown>) => {
+        await screen.findByRole("dialog", { name: "Edit item" });
+        focus.mockClear();
+        await close();
+        await waitFor(() => {
+          expect(
+            screen.queryByRole("dialog", { name: "Edit item" }),
+          ).toBeNull();
+        });
+        await waitFor(() => {
+          expect(row()).toHaveFocus();
+        });
+      };
+
+      await userEvent.click(row());
+      await closeBy(() => userEvent.keyboard("{Escape}"));
+      expect(focus).toHaveBeenLastCalledWith({ focusVisible: false });
+
+      row().focus();
+      await userEvent.keyboard("{Enter}");
+      await closeBy(() =>
+        userEvent.click(screen.getByRole("button", { name: "Cancel" })),
+      );
+      expect(focus).toHaveBeenLastCalledWith({ focusVisible: true });
+    });
+
     it("removing returns to the drawer, tells the page for Undo and keeps the focus inside the drawer", async () => {
       const { onRemoved, deletes } = mount([checked[0] ?? bananas, milk]);
       const drawer = await openDrawer();
@@ -374,7 +407,7 @@ describe("Haul", () => {
       });
       expect(screen.getByRole("dialog", { name: "The haul" })).toBeVisible();
       await waitFor(() => {
-        expect(drawer.contains(document.activeElement)).toBe(true);
+        expect(within(drawer).getByRole("list")).toHaveFocus();
       });
     });
   });

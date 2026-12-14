@@ -148,8 +148,8 @@ function Progress({ k, n }: { k: number; n: number }) {
 }
 
 // The haul (ORD-1): the checked items, newest first, as a tray under the add
-// bar. Hidden while the list has no items. The drawer opens by a tap on the
-// header or "+N more", or by dragging the handle up.
+// bar. Hidden while the list has no items and the drawer is closed. The drawer
+// opens by a tap on the header or "+N more", or by dragging the handle up.
 export function Haul({
   listId,
   items,
@@ -210,7 +210,9 @@ export function Haul({
     };
   }, [names, folded]);
 
-  if (n === 0) return null;
+  // An open drawer stays while its last item is removed, with the edit that
+  // is closing inside it (it gives the focus back).
+  if (n === 0 && !open) return null;
 
   const unitNames = new Map(catalog.units.map((unit) => [unit.id, unit.name]));
   const shown = fit === null ? k : fit;
@@ -219,7 +221,13 @@ export function Haul({
   const tray = "rounded-t-surface bg-haul px-4 text-haul-foreground md:px-6";
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setEditing(null);
+      }}
+    >
       {folded ? (
         <button
           type="button"
