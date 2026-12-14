@@ -492,7 +492,7 @@ From the build:
 
 ### 4.5 The state
 
-Part 1 is approved and `main` is merged in (the file summaries of #524). Tasks 1 to 10 are done and reviewed. Task 11 is built (`974daa0`) and reviewed, with one 🟠 Important finding open: whether Undo can be used while the haul's drawer is open is not checked in a browser. Stopped at 94% of the 5-hour limit. Next: task 11, fix round 1 (findings in the ledger's `task-11-review.md`), then the 256 KiB limit of the batch address (4.4 point 1), then task 12. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
+Part 1 is approved and `main` is merged in (the file summaries of #524). Tasks 1 to 11 are done and reviewed. Next: the 256 KiB limit of the batch address (4.4 point 1), then task 12. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
 
 ### 4.6 Summary
 
