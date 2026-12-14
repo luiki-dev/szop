@@ -1,12 +1,13 @@
 // Purpose: the Add product and Edit product form, in the form window.
-// Logic: checks the fields, saves a new product or only what changed (every
-// field after a failed save; a create whose answer differs from the form is
-// followed by a change), removes a product, shows the category picker, and
-// says why a save was refused: a taken name under the name, any other refusal
-// above Save, with what was typed kept. While a save is on its way nothing
-// closes the window, so a refusal is always seen, and when it closes the focus
-// goes back to a row or the page, with the ring only when the form was opened
-// from the keyboard.
+// Logic: Add product opens with the focus in Name, and a Name left as it opened
+// is not checked before Save. Checks the fields, saves a new product or only
+// what changed (every field after a failed save; a create whose answer differs
+// from the form is followed by a change), removes a product, shows the category
+// picker, and says why a save was refused: a taken name under the name, any
+// other refusal above Save, with what was typed kept. While a save is on its
+// way nothing closes the window, so a refusal is always seen, and when it
+// closes the focus goes back to a row or the page, with the ring only when the
+// form was opened from the keyboard.
 // Exports: `ProductForm`, for the catalog page and the add bar's Save to
 // catalog.
 
@@ -108,7 +109,8 @@ export function ProductForm({
   });
   const { register, handleSubmit, setValue, setError, control, formState } =
     form;
-  const { errors } = formState;
+  const { errors, dirtyFields } = formState;
+  const nameField = register("name");
   const categoryId = useWatch({ control, name: "categoryId" });
   const category = catalog.categories.find((c) => c.id === categoryId);
 
@@ -187,6 +189,9 @@ export function ProductForm({
         if (next || !save.isPending) onOpenChange(next);
       }}
       title={product ? "Edit product" : "Add product"}
+      initialFocus={
+        product ? undefined : () => document.getElementById("product-name")
+      }
       finalFocus={finalFocus}
       picking={picking}
     >
@@ -204,7 +209,13 @@ export function ProductForm({
       >
         <NameField
           id="product-name"
-          registration={register("name")}
+          registration={{
+            ...nameField,
+            // Name has the focus from the start: an error on leaving it
+            // untouched would move Cancel away from under the press.
+            onBlur: (event) =>
+              dirtyFields.name ? nameField.onBlur(event) : Promise.resolve(),
+          }}
           error={errors.name?.message}
         />
         <CategoryField

@@ -180,7 +180,10 @@ function CategoryItem({
                 className={cn(
                   "border-t border-border",
                   !onOpenProduct && row,
-                  flashId === product.id && "bg-accent",
+                  // The shade comes at once and fades out.
+                  flashId === product.id
+                    ? "bg-accent"
+                    : "motion-safe:transition-shade motion-safe:duration-200",
                 )}
               >
                 {onOpenProduct ? (

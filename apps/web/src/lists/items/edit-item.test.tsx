@@ -22,7 +22,7 @@
 //     old values disable and untick it, a rename compares with the other
 //     product
 //   - ITM-6.4: no price shows with its unit, and an unreadable price disables
-//     the box with no line
+//     the box with an empty line, which keeps the box's height
 //   - ITM-6.2: a tick does not follow a rename to another product that
 //     differs too
 //   - ITM-6.2: unticked sends no product request; ticked sends the price and
@@ -369,7 +369,7 @@ describe("EditItem", () => {
     );
   });
 
-  it("ITM-6.4: no price shows with its unit, and an unreadable price disables the box with no line", async () => {
+  it("ITM-6.4: no price shows with its unit, and an unreadable price disables the box with an empty line, which keeps the box's height", async () => {
     setup({ ...milk, name: "Eggs", unitId: "u3" }, false, priced);
     await userEvent.selectOptions(screen.getByLabelText("Unit"), "g");
     expect(toggle()).toHaveAccessibleDescription(
@@ -379,6 +379,11 @@ describe("EditItem", () => {
     await userEvent.type(screen.getByLabelText("Price per unit"), "x");
     expect(toggle()).toBeDisabled();
     expect(toggle()).not.toHaveAccessibleDescription();
+    const hint = document.getElementById(
+      toggle().getAttribute("aria-describedby") ?? "",
+    );
+    // A no-break space: a plain one would give the line no height.
+    expect(hint?.textContent).toBe("\u00a0");
   });
 
   it("ITM-6.2: a tick does not follow a rename to another product that differs too", async () => {

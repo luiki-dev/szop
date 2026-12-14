@@ -341,8 +341,9 @@ function EditForm({
             disabled={!differs}
             label="Update catalog price"
             hint={
+              // A no-break space keeps the box two lines tall.
               !price.ok
-                ? undefined
+                ? "\u00a0"
                 : differs
                   ? `${priceLine(product.price, product.unitId)} → ${priceLine(price.value, newUnitId)}`
                   : "Same as in the catalog"

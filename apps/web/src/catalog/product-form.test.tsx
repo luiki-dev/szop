@@ -3,6 +3,9 @@
 //
 // Cases:
 // - ProductForm:
+//   - PRD-1.1: Add product opens with the focus in Name, Edit product does not
+//   - PRD-1.1: leaving an empty Name shows no error before Save, and clearing
+//     the name the form opened with does
 //   - PRD-1.1: adds a product with the name alone
 //   - PRD-1.1: adds a product with every field
 //   - LIM-2.2: refuses an empty name and a 101-character name before sending
@@ -21,7 +24,14 @@
 //     product are off, and a refusal after that is still shown
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
@@ -63,6 +73,35 @@ const refuse = (code: string, message: string) =>
   );
 
 describe("ProductForm", () => {
+  it("PRD-1.1: Add product opens with the focus in Name, Edit product does not", async () => {
+    setup();
+    await waitFor(() => {
+      expect(screen.getByLabelText("Name")).toHaveFocus();
+    });
+    cleanup();
+
+    setup({ product: milk });
+    // The window moves the focus a moment after it opens.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.getByLabelText("Name")).not.toHaveFocus();
+  });
+
+  it("PRD-1.1: leaving an empty Name shows no error before Save, and clearing the name the form opened with does", async () => {
+    setup();
+    await userEvent.click(screen.getByLabelText("Name"));
+    await userEvent.click(screen.getByLabelText("Price per unit"));
+    // The check of a left field is not instant: give it time to show.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByText("Enter a name.")).not.toBeInTheDocument();
+
+    cleanup();
+
+    setup({ initialName: "Rice drink" });
+    await userEvent.clear(screen.getByLabelText("Name"));
+    await userEvent.tab();
+    expect(await screen.findByText("Enter a name.")).toBeVisible();
+  });
+
   it("PRD-1.1: adds a product with the name alone", async () => {
     const sent = serveCreate();
     const { onSaved, onOpenChange } = setup();

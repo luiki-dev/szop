@@ -3,7 +3,7 @@
 // Logic: picks the sheet or the dialog by the screen. While a picker fills the
 // dialog (`picking`) the title is for screen readers only, ✕ is left out and
 // the height stays fixed. No field takes the focus on opening, so the phone's
-// keyboard stays down.
+// keyboard stays down, unless the form names one (`initialFocus`).
 // Exports: `FormWindow`, for the Edit item and product forms.
 
 import { Dialog } from "@base-ui/react/dialog";
@@ -18,6 +18,7 @@ export function FormWindow({
   open,
   onOpenChange,
   title,
+  initialFocus,
   finalFocus,
   picking,
   children,
@@ -25,6 +26,8 @@ export function FormWindow({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  // The field that takes the focus on opening; without it none does.
+  initialFocus?: (() => HTMLElement | null) | undefined;
   finalFocus: () => boolean;
   // A picker replaces the dialog's content on a desktop; the picker itself
   // is part of `children`, as it knows the catalog (components/ui/ holds no
@@ -58,9 +61,9 @@ export function FormWindow({
         <Dialog.Portal>
           <Dialog.Backdrop className={backdrop} />
           <Dialog.Popup
-            // The dialog itself, not a field: the focus must leave the list
+            // Without a named field the dialog itself, not its first field: the focus must leave the list
             // behind, or Tab walks through it first (#405).
-            initialFocus={popup}
+            initialFocus={initialFocus ?? popup}
             finalFocus={finalFocus}
             ref={popup}
             className={cn(
@@ -87,7 +90,7 @@ export function FormWindow({
       <SheetContent
         title={title}
         side="bottom"
-        initialFocus={false}
+        initialFocus={initialFocus ?? false}
         finalFocus={finalFocus}
       >
         {children}
