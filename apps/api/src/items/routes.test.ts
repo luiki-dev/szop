@@ -22,7 +22,7 @@
 //   - NFR-4.13: 500 items with names of 100 characters are stored with 201
 //   - NFR-4.13: a batch over 256 KiB is 413 and stores nothing
 //   - NFR-4.13: a body over 16 KiB to the single add is still 413
-//   - NFR-4.13: a batch without a session is 401 before its body is read
+//   - NFR-4.13: a batch without a session is 401 before its body is parsed
 //   - ACC-1.7: a session near its renewal passes the fresh cookie on from an
 //     items route
 //   - ACC-2.11: a converted guest's session is 401 guest_converted on the
@@ -529,7 +529,7 @@ describe("the items routes", () => {
     expect(await count()).toBe(0);
   });
 
-  it("NFR-4.13: a batch without a session is 401 before its body is read, though it is over the limit or not JSON", async () => {
+  it("NFR-4.13: a batch without a session is 401 before its body is parsed, though it is over the limit or not JSON", async () => {
     const listId = randomUUID();
     const send = (payload: string) =>
       app.inject({

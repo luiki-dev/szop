@@ -104,7 +104,7 @@ export function itemsRoutes(
       // 500 items take 143 KB with names of 100 one-byte characters and no notes
       // (spec 2.2); the only route above 16 KiB.
       bodyLimit: 256 * 1024,
-      // Runs after the plugin's session hook and before the body is read.
+      // Runs after the plugin's session hook and before the body is parsed.
       onRequest: (request, reply) => {
         if (request.user === null) return Promise.resolve(unauthorized(reply));
         return Promise.resolve();
