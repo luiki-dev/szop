@@ -2,7 +2,7 @@
 // Logic: none.
 // Exports: `smallCatalog`, and `longName`, the long category name in it.
 
-import type { Catalog } from "@szop/shared";
+import type { CatalogResponse } from "@szop/shared";
 
 // A small catalog for the page's tests: three levels under "Dairy & eggs",
 // a product with no unit (Bread), one whose name needs two lines on a phone
@@ -60,4 +60,5 @@ export const smallCatalog = {
     },
     { id: "p10", name: longName, categoryId: "c5", unitId: "u1", price: null },
   ],
-} satisfies Catalog;
+  timesListed: {},
+} satisfies CatalogResponse;

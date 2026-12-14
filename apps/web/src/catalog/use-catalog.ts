@@ -1,17 +1,18 @@
 // Purpose: the React hook that loads the catalog.
-// Logic: fetches it once and keeps it for the session.
+// Logic: fetches it, and fetches it again on a mount when the answer is more
+// than a minute old; the old answer shows meanwhile.
 // Exports: `useCatalog`, used by the catalog page and the list page.
 
 import { useQuery } from "@tanstack/react-query";
 import { getCatalog } from "../api/client.ts";
 
-// The catalog changes only with a deploy, so it is kept for the session. No
-// retries: the error card's "Try again" is the retry.
+// Another device, or a product's change, may have changed it: fresh for a
+// minute. Product changes write the cache at once. No retries: the error card's "Try again" is the retry.
 export function useCatalog() {
   return useQuery({
     queryKey: ["catalog"],
     queryFn: getCatalog,
-    staleTime: Infinity,
+    staleTime: 60_000,
     retry: false,
   });
 }

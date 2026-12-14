@@ -1,9 +1,10 @@
-// Purpose: all the other calls to the API: health, catalog, lists, items and
-// the import.
+// Purpose: all the other calls to the API: health, catalog, products, lists,
+// items and the import.
 // Logic: gives up after 10 seconds and turns a failed answer into one kind of
-// error. When a write to lists or items gets a 401 [Unauthorized], it signs in
-// as a guest, once for all tabs, and repeats the call; a guest that has become
-// an account is sent to the login page. Reads and the import do not sign in.
+// error. When a write to lists, items or products gets a 401 [Unauthorized],
+// it signs in as a guest, once for all tabs, and repeats the call; a guest
+// that has become an account is sent to the login page. Reads and the import
+// do not sign in.
 // Exports: one function per call, used by the query hooks and the router, and
 // helpers: for sending (`send`, `deadline`, `failure`, `guestSignIn`, used by
 // auth.ts) and for telling the user about an error (`ApiRequestError`,
@@ -12,7 +13,8 @@
 import { z } from "zod";
 import {
   apiErrorSchema,
-  catalogSchema,
+  catalogProductSchema,
+  catalogResponseSchema,
   discardedSchema,
   healthSchema,
   importedSchema,
@@ -21,9 +23,11 @@ import {
   listSchema,
   listsResponseSchema,
   listWithItemsSchema,
-  type Catalog,
+  type CatalogProduct,
+  type CatalogResponse,
   type CreateItem,
   type CreateList,
+  type CreateProduct,
   type Health,
   type ImportSummary,
   type List,
@@ -31,6 +35,7 @@ import {
   type ListWithItems,
   type UpdateItem,
   type UpdateList,
+  type UpdateProduct,
 } from "@szop/shared";
 
 // What an unreadable JSON body becomes.
@@ -69,13 +74,13 @@ export async function getHealth(): Promise<Health> {
 // An error body carries a message worth showing; anything else only the
 // status. A 200 whose body is not a catalog (the SPA and the API from
 // different deploys) is an error too, not a crash further on.
-export async function getCatalog(): Promise<Catalog> {
+export async function getCatalog(): Promise<CatalogResponse> {
   const response = await fetch("/api/catalog", { signal: deadline() });
   if (response.status !== 200) {
     throw await failure("GET", "/api/catalog", response);
   }
   const body: unknown = await response.json().catch(unreadable);
-  const catalog = catalogSchema.safeParse(body);
+  const catalog = catalogResponseSchema.safeParse(body);
   if (!catalog.success) {
     throw new Error("The catalog came in a shape this page does not know");
   }
@@ -357,6 +362,55 @@ export async function deleteLists(ids: string[]): Promise<void> {
     path,
     await withSession((signal) => send("POST", path, { ids }, signal)),
   );
+}
+
+async function readProduct(
+  method: string,
+  path: string,
+  response: Response,
+): Promise<CatalogProduct> {
+  if (!response.ok) throw await failure(method, path, response);
+  const product = catalogProductSchema.safeParse(
+    await response.json().catch(unreadable),
+  );
+  if (!product.success) {
+    throw new Error("The product came in a shape this page does not know");
+  }
+  return product.data;
+}
+
+const productsPath = "/api/catalog/products";
+
+export async function createProduct(
+  body: CreateProduct,
+): Promise<CatalogProduct> {
+  return readProduct(
+    "POST",
+    productsPath,
+    await withSession((signal) => send("POST", productsPath, body, signal)),
+  );
+}
+
+export async function updateProduct(
+  id: string,
+  changes: UpdateProduct,
+): Promise<CatalogProduct> {
+  const path = `${productsPath}/${encodeURIComponent(id)}`;
+  return readProduct(
+    "PATCH",
+    path,
+    await withSession((signal) => send("PATCH", path, changes, signal)),
+  );
+}
+
+// A product that is already gone (404) is what the user asked for.
+export async function deleteProduct(id: string): Promise<void> {
+  const path = `${productsPath}/${encodeURIComponent(id)}`;
+  const response = await withSession((signal) =>
+    send("DELETE", path, undefined, signal),
+  );
+  if (response.status === 404) return;
+  await expectNoContent("DELETE", path, response);
 }
 
 // An item that is already gone (404) is what the user asked for.

@@ -216,9 +216,9 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Modify `apps/web/src/api/client.ts`, `catalog/use-catalog.ts`, `routes.tsx`, `shell/account-box.tsx`. Create `catalog/use-products.ts`. Test beside each.
 - **Interfaces:** consumes task 3; produces `useSaveProduct()` (create or update; waits for the answer, writes the cache, throws `ApiRequestError`), `useRemoveProduct()` (removes at once, puts back on a failure), `useRestoreProduct()` (a create with every field), `findProduct(catalog, name): CatalogProduct | undefined` by `sameNameKey`.
 - **Steps:**
-  - [ ] `use-products.test.tsx`: a created product is in the cache after the answer, before the refetch; a failed remove puts it back and shows the "not saved" toast; `name_taken` reaches the caller and shows no toast.
-  - [ ] `use-catalog.test.ts`: a mount within a minute does not fetch, after it does, and the old answer stays on screen meanwhile.
-  - [ ] `account-box.test.tsx`: after logging out the catalog is not in the cache, and the next login reads its own.
+  - [x] `use-products.test.tsx`: a created product is in the cache after the answer, before the refetch; a failed remove puts it back and shows the "not saved" toast; `name_taken` reaches the caller and shows no toast.
+  - [x] `use-catalog.test.ts`: a mount within a minute does not fetch, after it does, and the old answer stays on screen meanwhile.
+  - [x] `account-box.test.tsx`: after logging out the catalog is not in the cache, and the next login reads its own.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 5: the catalog view, its group and its memory
@@ -399,6 +399,9 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 9. Task 2: expected: a step in the seed is a number in units, and 0 is refused. Did: it must also be a whole number of thousandths within `itemLimits.quantity`. Why: the column's check has the same range, and a bad seed must fail at startup, not when a workspace is created.
 10. Task 3: expected: a foreign category or unit answers 404. Did: the insert and the update catch the foreign-key violation (23503) and give null, as `insertItem` and `updateItem` do, so a category deleted at the same instant is a 404 too. An unexpected 23503 (the workspace reference) is treated the same way, as items treat it. The transaction is aborted then, so a first-time workspace made in it is rolled back.
 11. Task 3: expected: a repeated ID answers the stored product. Did: the lookup by ID comes first, before the category check and the insert, so a repeated ID whose name is now taken by another product, or whose category was deleted since, still answers 200. Two creates with the same ID at once are settled by `ON CONFLICT (workspace_id, id) DO NOTHING`, which waits for the first one to commit; a taken name raises 23505 on the name index, which only then becomes `name_taken`.
+12. Task 4: expected: the brief names no variables for `useSaveProduct`. Did: it takes `{ create }` or `{ id, changes }`; `useRemoveProduct` takes the whole product (it needs the name for the toast and the product to put back). Why: one hook for both writes, and a removal that fails has everything to restore.
+13. Task 4: expected: a failed save is handled like an item's. Did: `useSaveProduct` shows no toast at all, for any refusal; `useRestoreProduct` does show one. Why: the form that saves stays open and says the reason (`name_taken`, `quota_exceeded`, a connection failure); an undo has no form.
+14. Task 4: `useCatalog` is stale after 60 seconds, and logging out removes every `catalog` query (also `["catalog", "search"]`, which the old test kept). Why: part 2.4 item 1; the cache of an account's own products must not reach the next guest.
 
 ### 4.2 Deviations
 
@@ -406,6 +409,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 2. Task 2: expected: only the test files the task names change. Did: `catalog/routes.test.ts` renames one product instead of all. Why: the unique name now refuses two products called "Renamed" in one workspace.
 3. Task 3: expected: "an ID of another user's product 404" on create. Did: it answers 201 and creates the product in the caller's own workspace. Why: products are keyed by (workspace, ID) and every workspace holds a copy of the seed with the same IDs, so a visitor who deleted a seed product must be able to create it again; the lookup never reads or shows the other workspace. PATCH and DELETE of such an ID answer 404.
 4. Task 3: the tests were written after the code, so there is no failing run on record.
+5. Task 4: the changes of one product are not run one after the other (no mutation scope), unlike an item's. Why: the brief asks for none, and 4.3 point 8 accepts that the last answer wins; a save waits for its answer, so a form cannot send two at once.
 
 ### 4.3 Findings
 
