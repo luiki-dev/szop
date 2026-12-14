@@ -24,20 +24,20 @@
 //     keeps one row
 //   - PRD-1.1: answers 200 for the same ID whose name is taken by another
 //   - PRD-1.1: two creates with the same ID at once give one 201, one 200
-//   - PRD-1.2: two creates with one name and different IDs at once give one
+//   - PRD-1.5: two creates with one name and different IDs at once give one
 //     201 and one 409 `name_taken`, and one row
-//   - PRD-1.2: refuses a name that differs in case with 409 [Conflict]
+//   - PRD-1.5: refuses a name that differs in case with 409 [Conflict]
 //     `name_taken`, naming the stored one
 //   - answers 404 [Not found] for a foreign or missing category or unit
 //   - keeps IDs apart per workspace: an ID of another user's product is free
 //     here and shows nothing of theirs
 //   - answers 401 [Unauthorized] without a session
 //   - gives a user without a workspace one, with the product
-//   - refuses a product over the quota with 409 `quota_exceeded`
+//   - LIM-1.4: refuses a product over the quota with 409 `quota_exceeded`
 // - PATCH /api/catalog/products/:id:
 //   - PRD-1.2: changes only the given fields
 //   - PRD-1.2: lets a user without a workspace change a seed product
-//   - PRD-1.2: refuses a taken name with 409 `name_taken`, but takes its own
+//   - PRD-1.5: refuses a taken name with 409 `name_taken`, but takes its own
 //     name in another case
 //   - answers 404 for another user's product, a foreign or missing category
 //     and a bad ID
@@ -422,7 +422,7 @@ describe("the products API", () => {
       expect(again.json<CatalogProduct>().name).toBe("Cream");
     });
 
-    it("PRD-1.2: two creates with one name and different IDs at once give one 201 and one 409 name_taken, and one row", async () => {
+    it("PRD-1.5: two creates with one name and different IDs at once give one 201 and one 409 name_taken, and one row", async () => {
       // The overlap is not forced here; repository.test.ts forces it.
       const one = fresh("Milk");
       const two = fresh("MILK");
@@ -443,7 +443,7 @@ describe("the products API", () => {
       expect(await rows(a, body.id)).toBe(1);
     });
 
-    it("PRD-1.2: refuses a name that differs in case with 409 name_taken, naming the stored one", async () => {
+    it("PRD-1.5: refuses a name that differs in case with 409 name_taken, naming the stored one", async () => {
       await create(a, fresh("Milk"));
       const response = await create(a, fresh("MILK"));
 
@@ -515,7 +515,7 @@ describe("the products API", () => {
       expect(catalog.products.map((p) => p.name)).toContain("Milk");
     });
 
-    it("refuses a product over the quota with 409 quota_exceeded", async () => {
+    it("LIM-1.4: refuses a product over the quota with 409 quota_exceeded", async () => {
       // The workspace holds 2 seed products and the limit is 4.
       expect((await create(a, fresh("One"))).statusCode).toBe(201);
       expect((await create(a, fresh("Two"))).statusCode).toBe(201);
@@ -573,7 +573,7 @@ describe("the products API", () => {
       expect(catalog.products.find((p) => p.id === saltId)?.price).toBe(99);
     });
 
-    it("PRD-1.2: refuses a taken name with 409 name_taken, but takes its own name in another case", async () => {
+    it("PRD-1.5: refuses a taken name with 409 name_taken, but takes its own name in another case", async () => {
       const milk = fresh("Milk");
       await create(a, milk);
 

@@ -1,7 +1,8 @@
 // Purpose: the page at /design, which shows the design tokens and the house
 // elements, so that the styles can be checked by eye.
-// Logic: none; it lists the colors, the type sizes, the buttons, the icons and
-// the shapes.
+// Logic: none but the ticks of its checkboxes and its open window; it lists the
+// colors, the type sizes, the buttons, the form elements, the icons and the
+// shapes.
 // Exports: `DesignPage`, for the routes.
 
 // Stryker disable all: the colour-role page: class names and labels; design-page.test.tsx checks every entry shows
@@ -14,8 +15,11 @@ import {
   Undo2,
   type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button.tsx";
+import { Checkbox } from "@/components/ui/checkbox.tsx";
+import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
+import { FormWindow } from "@/components/ui/form-window.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { colorRoles } from "./roles.ts";
@@ -47,6 +51,55 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="mb-2 text-lg font-bold">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function Forms() {
+  const [ticked, setTicked] = useState(true);
+  const [open, setOpen] = useState(false);
+  const row = { checked: ticked, onCheckedChange: setTicked };
+  return (
+    <div className="rounded-surface bg-card p-4 text-card-foreground">
+      <div className="flex flex-col gap-3">
+        <FormField label="A field" htmlFor="design-field">
+          <input id="design-field" className={fieldControl} />
+        </FormField>
+        <FormField
+          label="A field with an error"
+          htmlFor="design-error"
+          error="Enter a name."
+        >
+          <input
+            id="design-error"
+            className={fieldControl}
+            aria-invalid
+            aria-describedby="design-error-error"
+          />
+        </FormField>
+      </div>
+      <Checkbox {...row} label="Checkbox" hint="With a hint" />
+      <Checkbox {...row} label="Box last" end="€1.29 / l" boxLast />
+      <Checkbox {...row} label="Busy" busy />
+      <Checkbox {...row} label="Disabled" disabled />
+      <Button
+        variant="outline"
+        className="mt-3"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        Open a form window
+      </Button>
+      <FormWindow
+        open={open}
+        onOpenChange={setOpen}
+        title="Form window"
+        finalFocus={() => true}
+        picking={false}
+      >
+        <p className="mt-3">A sheet on a phone, a dialog on a desktop.</p>
+      </FormWindow>
+    </div>
   );
 }
 
@@ -123,6 +176,10 @@ export function DesignPage() {
           <Button variant="destructive">Delete</Button>
           <Button data-focused="">Focused</Button>
         </div>
+      </Section>
+
+      <Section title="Forms">
+        <Forms />
       </Section>
 
       <Section title="Icons">

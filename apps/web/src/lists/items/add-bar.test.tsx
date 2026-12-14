@@ -123,8 +123,8 @@
 //     removed or renamed, and a name that became a product take it away
 //   - ITM-3.2: the form opens with the name and sends nothing until Save;
 //     Cancel leaves the offer
-//   - ITM-3.2: Save creates the product, gives the item its category, unit and
-//     price, and the product is suggested next
+//   - ITM-3.2, PRD-1.4: Save creates the product, gives the item its category,
+//     unit and price, and the new product is suggested next
 //   - ITM-3.2: a name-only form changes nothing on the item, which keeps its
 //     name; an item that went is left alone, one in the haul is not; what the
 //     item was given meanwhile stays where the form's field is empty
@@ -2065,7 +2065,7 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     expect(onFocusChange).not.toHaveBeenCalledWith(false);
   });
 
-  it("ITM-3.2: Save creates the product, gives the item its category, unit and price, and the new product is suggested next", async () => {
+  it("ITM-3.2, PRD-1.4: Save creates the product, gives the item its category, unit and price, and the new product is suggested next", async () => {
     const { field, products, patches, rows, onFocusChange } = await offered();
     const id = rows()?.[0]?.id;
     await userEvent.click(button("Save to catalog"));
