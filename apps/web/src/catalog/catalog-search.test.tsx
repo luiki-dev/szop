@@ -214,8 +214,20 @@ describe("Catalog search", () => {
           { id: "c2", parentId: "c1", position: 0, name: "Milk powder" },
         ],
         products: [
-          { id: "p1", name: "Milk drink", categoryId: "c1", unitId: null },
-          { id: "p2", name: "Eggs", categoryId: "c1", unitId: null },
+          {
+            id: "p1",
+            name: "Milk drink",
+            categoryId: "c1",
+            unitId: null,
+            price: null,
+          },
+          {
+            id: "p2",
+            name: "Eggs",
+            categoryId: "c1",
+            unitId: null,
+            price: null,
+          },
         ],
       },
       "Milk",
@@ -252,7 +264,15 @@ describe("Catalog search", () => {
       {
         ...smallCatalog,
         categories: [{ id: "c1", parentId: null, position: 0, name: "Only" }],
-        products: [{ id: "p1", name: "One", categoryId: "c1", unitId: null }],
+        products: [
+          {
+            id: "p1",
+            name: "One",
+            categoryId: "c1",
+            unitId: null,
+            price: null,
+          },
+        ],
       },
       "Only",
     );

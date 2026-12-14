@@ -1,27 +1,116 @@
 // Purpose: the field that adds items to a list.
 // Logic: checks the name, gives each item its own ID, and puts the name back
-// with the reason when the server refuses it because of a limit. It also tells
-// the page when the field has the focus, and waits for the end of a tap before
-// it says the focus is gone.
+// with the reason when the server refuses it because of a limit. It suggests
+// catalog products for the typed text; a picked one, or one named in full, is
+// added with its category, unit and price, and then the field asks for its
+// quantity. When the thing is already on the list or in the haul, it first asks
+// whether to increase that item or add another; it stays up for a moment
+// after an increase, so a second press does nothing. After a name the catalog
+// lacks is added, it offers to save it to the catalog, and a saved product's
+// category, unit and price go to the item. A button beside the field opens the
+// catalog browser; text typed in the field is dropped then, since nothing is
+// saved before Add. It also tells the page when the name's field, the
+// question, the offer or the quantity's field has the focus, and waits for the
+// end of a tap before it says the focus is gone.
 // Exports: `AddBar`, for the list page.
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useId, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { itemLimits, itemNameSchema, uuidv7 } from "@szop/shared";
-import { Button } from "@/components/ui/button.tsx";
+import { Autocomplete } from "@base-ui/react/autocomplete";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
+import { flushSync } from "react-dom";
+import {
+  formatQuantity,
+  increased,
+  itemLimits,
+  itemNameSchema,
+  sameNameKey,
+  stepOf,
+  uuidv7,
+  type CatalogProduct,
+  type CatalogResponse,
+  type CreateItem,
+  type ListItem,
+  type UpdateItem,
+} from "@szop/shared";
+import { ActionRow } from "@/components/ui/action-row.tsx";
+import { ListTree } from "lucide-react";
+import { Link } from "react-router";
+import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
-import { useAddItem } from "../use-items.ts";
+import { FormField, noPasswordManager } from "@/components/ui/form-field.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
+import { ProductForm } from "../../catalog/product-form.tsx";
+import { pluralize } from "../../catalog/tree.ts";
+import { findProduct } from "../../catalog/use-products.ts";
+import { useAskQuantity } from "../../shell/ask-quantity.ts";
+import { useAddItem, useIncreaseItem, useUpdateItem } from "../use-items.ts";
+import { BarPanel } from "./bar-panel.tsx";
+import { findDuplicate } from "./find-duplicate.ts";
+import { itemFormSchema } from "./item-form.ts";
+import { suggest } from "./suggest.ts";
+import { Suggestions } from "./suggestions.tsx";
 
-const formSchema = z.object({ name: itemNameSchema });
+// The one thing that stands above the field.
+type AddBarPanel =
+  | { kind: "none" }
+  | { kind: "refusal"; message: string }
+  | { kind: "question"; item: ListItem }
+  | { kind: "offer"; offer: Offer }
+  | {
+      kind: "suggestions";
+      products: CatalogProduct[];
+      catalog: CatalogResponse;
+    };
+
+// What the duplicate question is about: the item already there, and what "Add
+// separately" adds (a product, or the typed name alone).
+interface Question {
+  itemId: string;
+  name: string;
+  product: CatalogProduct | undefined;
+}
+
+// The "Save to catalog" offer: the item added, and its name as added. `shown`:
+// the item has been on the list, so its absence means it was removed, not that
+// it is still on its way.
+interface Offer {
+  itemId: string;
+  name: string;
+  shown: boolean;
+}
+
+type PickedItem = Pick<ListItem, "id" | "name" | "unitId">;
+
+// What the bar asks for. `shown`: the picked item has been on the list, so
+// its absence means it was removed, not that it is still on its way.
+type AddBarStep =
+  { kind: "name" } | { kind: "quantity"; item: PickedItem; shown: boolean };
+
+// Stryker disable next-line ObjectLiteral,StringLiteral: only "quantity" is ever compared, so any other value is this step
+const nameStep: AddBarStep = { kind: "name" };
+
+// The Enter that ends a composition (an accent, a word in another script) is
+// not an answer.
+function endsComposition(event: KeyboardEvent): boolean {
+  if (event.key !== "Enter") return false;
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- Safari gives no other sign
+  return event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229;
+}
 
 // A tap on the page blurs the field before its click: on a mouse at
 // pointerdown, on a touch screen at the compatibility mousedown after
 // pointerup. The haul must not unfold under the finger before the click, or
 // the click lands elsewhere. So a blur right after a pointerdown unfolds after
-// the click instead. shortcut: a press held over 1 s unfolds mid-tap; the
-// fallback timer also covers a pointer that never clicks.
+// the click instead, unless the focus comes back first. shortcut: a press held
+// over 1 s unfolds mid-tap; the fallback timer also covers a pointer that never
+// clicks.
 const TAP_MS = 500;
 const GIVE_UP_MS = 1000;
 
@@ -44,8 +133,12 @@ function useUnfoldAfterTap(onFocusChange: (focused: boolean) => void) {
       cancel.current?.();
     };
   }, []);
-  return () => {
+  return (focused: boolean) => {
     cancel.current?.();
+    if (focused) {
+      onFocusChange(true);
+      return;
+    }
     if (performance.now() - lastDown.current > TAP_MS) {
       onFocusChange(false);
       return;
@@ -74,6 +167,261 @@ function useUnfoldAfterTap(onFocusChange: (focused: boolean) => void) {
   };
 }
 
+// The second step after a pick: the item is already on the list, and its
+// quantity is a later change of it, sent after the add (one mutation scope).
+function QuantityStep({
+  listId,
+  item,
+  unitName,
+  onFocusChange,
+  onDone,
+}: {
+  listId: string;
+  item: PickedItem;
+  unitName: string | undefined;
+  onFocusChange: (focused: boolean) => void;
+  onDone: () => void;
+}) {
+  const id = useId();
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string>();
+  const update = useUpdateItem(listId, item.id);
+  // Leaving saves at once, but the step stays until the tap ends: an answer
+  // given again in between is not sent again.
+  const sent = useRef<number>(undefined);
+  const save = (quantity: number | null) => {
+    if (quantity === null || quantity === sent.current) return;
+    sent.current = quantity;
+    update.mutate({ quantity });
+  };
+  const described = [unitName && `${id}-unit`, error && `${id}-error`]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const quantity = itemFormSchema.shape.quantity.safeParse(text);
+        if (!quantity.success) {
+          // Stryker disable next-line OptionalChaining: a failed parse always has an issue
+          setError(quantity.error.issues[0]?.message);
+          return;
+        }
+        save(quantity.data);
+        onDone();
+      }}
+      onFocus={() => {
+        onFocusChange(true);
+      }}
+      onBlur={(event) => {
+        // From the field to Done and back is not leaving.
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        const quantity = itemFormSchema.shape.quantity.safeParse(text);
+        if (quantity.success) save(quantity.data);
+        onFocusChange(false);
+      }}
+    >
+      <FormField
+        label={`Quantity of ${item.name} (optional)`}
+        htmlFor={id}
+        error={error}
+      >
+        <div className="flex gap-2">
+          <div className="flex h-12 min-w-0 flex-1 items-center rounded-control border-2 border-input bg-card focus-within:ring-3 focus-within:ring-ring has-aria-invalid:border-destructive">
+            <input
+              id={id}
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+                setError(undefined);
+              }}
+              onKeyDown={(event) => {
+                if (endsComposition(event)) event.preventDefault();
+              }}
+              autoFocus
+              inputMode="decimal"
+              autoComplete="off"
+              aria-invalid={!!error}
+              aria-describedby={described || undefined}
+              className="h-full min-w-0 flex-1 bg-transparent px-3 outline-none"
+            />
+            {unitName && (
+              <span
+                id={`${id}-unit`}
+                className="max-w-1/2 truncate pr-3 text-muted-foreground"
+              >
+                {unitName}
+              </span>
+            )}
+          </div>
+          <Button
+            type="submit"
+            className="h-12 px-5"
+            onMouseDown={(event) => {
+              event.preventDefault();
+            }}
+          >
+            Done
+          </Button>
+        </div>
+      </FormField>
+    </form>
+  );
+}
+
+// How long the question stays up after the press on "Increase": the second press
+// of a double click or tap must land on this panel, where it does nothing, and
+// not on the page behind it.
+const SETTLE_MS = 500;
+
+// The duplicate question (ITM-4). It is drawn from the item as it is now, so
+// another device's change shows in it. The focus stays in the field, which the
+// text is tied to with `textId`, and role="alert" announces it.
+function DuplicateQuestion({
+  listId,
+  item,
+  units,
+  textId,
+  onAddSeparately,
+  onIncreased,
+  onClose,
+}: {
+  listId: string;
+  item: ListItem;
+  units: CatalogResponse["units"];
+  textId: string;
+  onAddSeparately: () => void;
+  onIncreased: () => void;
+  onClose: () => void;
+}) {
+  const increase = useIncreaseItem(listId, item.id);
+  // What the button said when it was pressed. Only that press counts, and the
+  // button keeps its words until the question closes.
+  const [pressed, setPressed] = useState<string>();
+  const unitName = units.find((unit) => unit.id === item.unitId)?.name;
+  const amount = (quantity: number) =>
+    [formatQuantity(quantity), unitName].filter(Boolean).join(" ");
+  const step = stepOf(item.unitId, units);
+  const next = increased(item.quantity, step);
+  const label = `Increase to ${amount(next)}`;
+  // Until the catalog brings its unit, the step is a guess.
+  const unitKnown =
+    item.unitId === null || units.some((unit) => unit.id === item.unitId);
+  const separately = (
+    <Button variant="outline" onClick={onAddSeparately}>
+      Add separately
+    </Button>
+  );
+  return (
+    <BarPanel
+      onClose={onClose}
+      actions={
+        !pressed && (next > itemLimits.quantity.max || !unitKnown) ? (
+          <ActionRow primary={separately} />
+        ) : (
+          <ActionRow
+            primary={
+              <Button
+                onClick={() => {
+                  if (pressed) return;
+                  setPressed(label);
+                  increase.mutate(step);
+                  onIncreased();
+                }}
+              >
+                {pressed ?? label}
+              </Button>
+            }
+            cancel={separately}
+          />
+        )
+      }
+    >
+      <p id={textId} role="alert">
+        <b>{item.name}</b>
+        {` is already ${item.checkedAt ? "in the haul" : "on the list"}`}
+        {item.quantity !== null && ` (${amount(item.quantity)})`}.
+      </p>
+    </BarPanel>
+  );
+}
+
+// The offer to save the name just added (ITM-3.1). Like the question, the
+// focus stays in the field, which the text is tied to with `textId`, and
+// role="alert" announces it.
+function SaveOffer({
+  name,
+  textId,
+  onSave,
+  onClose,
+}: {
+  name: string;
+  textId: string;
+  onSave: (keyboard: boolean) => void;
+  onClose: () => void;
+}) {
+  return (
+    <BarPanel onClose={onClose}>
+      <p id={textId} role="alert" className="inline">
+        <b>{name}</b>
+        {" isn't in your catalog."}
+      </p>{" "}
+      <TextAction
+        onClick={(event) => {
+          onSave(event.detail === 0);
+        }}
+      >
+        Save to catalog
+      </TextAction>
+    </BarPanel>
+  );
+}
+
+// The product form over the page, for the offer. A saved product's category,
+// unit and price, those filled in, go to the item as one change, if it is still
+// on the list or in the haul; what is empty leaves the item's own value alone.
+// The item's name stays as typed.
+function OfferForm({
+  listId,
+  itemId,
+  name,
+  field,
+  keyboard,
+  findItem,
+  onSaved,
+  onClose,
+}: {
+  listId: string;
+  itemId: string;
+  name: string;
+  field: HTMLElement | null;
+  keyboard: boolean;
+  findItem: (id: string) => ListItem | undefined;
+  onSaved: () => void;
+  onClose: () => void;
+}) {
+  const update = useUpdateItem(listId, itemId);
+  return (
+    <ProductForm
+      initialName={name}
+      opener={field}
+      ringOnClose={keyboard}
+      onSaved={({ categoryId, unitId, price }) => {
+        onSaved();
+        if (!findItem(itemId)) return;
+        const changes: UpdateItem = {
+          ...(categoryId !== null && { categoryId }),
+          ...(unitId !== null && { unitId }),
+          ...(price !== null && { price }),
+        };
+        if (Object.keys(changes).length > 0) update.mutate(changes);
+      }}
+      // It is mounted open, so the only change is its closing.
+      onOpenChange={onClose}
+    />
+  );
+}
+
 // The add bar: a band in the page color; the list page pins it, with the haul
 // under it, to the bottom of the column (ITM-2). The next item's ID is made up
 // front and renewed after each add, so every add is its own mutation scope.
@@ -82,91 +430,459 @@ function useUnfoldAfterTap(onFocusChange: (focused: boolean) => void) {
 export function AddBar({
   listId,
   listName,
+  catalog,
+  items,
   onFocusChange,
 }: {
   listId: string;
   listName: string;
+  // Without a catalog the field only adds what is typed.
+  catalog: CatalogResponse | undefined;
+  items: ListItem[] | undefined;
   onFocusChange: (focused: boolean) => void;
 }) {
   const [nextId, setNextId] = useState(uuidv7);
-  // The quota's refusal of an add: stays until the name changes or an item is
-  // added, so it explains the name put back in the field.
+  const [text, setText] = useState("");
+  const [step, setStep] = useState<AddBarStep>(nameStep);
+  const [question, setQuestion] = useState<Question>();
+  const field = useRef<HTMLInputElement>(null);
+  const focusField = () => {
+    // Stryker disable next-line OptionalChaining: the field is there whenever this is called
+    field.current?.focus();
+  };
+  const aboveField = useRef<HTMLDivElement>(null);
+  const catalogLink = useRef<HTMLAnchorElement>(null);
+  // The name's field, the question or the quantity's field has the focus.
+  const [focused, setFocused] = useState(false);
+  // Esc closed the suggestions; the next change of the text opens them.
+  const [closed, setClosed] = useState(false);
+  // The quota's refusal of an add: stays until the name changes, an item is
+  // added or the question opens, so it explains the name put back in the field.
   const [refusal, setRefusal] = useState<string>();
-  const refusalId = useId();
+  const [offer, setOffer] = useState<Offer>();
+  // The product form of the offer is open; its item and what opened it.
+  const [saving, setSaving] = useState<{
+    itemId: string;
+    name: string;
+    field: HTMLElement | null;
+    keyboard: boolean;
+  }>();
+  // The form takes the focus from the bar, which stays as it is.
+  const formOpen = useRef(false);
+  const latestItems = useRef(items);
+  useEffect(() => {
+    latestItems.current = items;
+  });
+  const panelId = useId();
+  const askQuantity = useAskQuantity();
   const mounted = useRef(true);
+  // Set for a moment after the press on "Increase"; a new question ends it.
+  const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stopSettling = () => {
+    clearTimeout(settleTimer.current);
+    settleTimer.current = undefined;
+  };
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      stopSettling();
     };
   }, []);
-  const { register, handleSubmit, reset, getValues, setValue } = useForm({
-    resolver: zodResolver(formSchema),
-    defaultValues: { name: "" },
-  });
   // The answer may come after the bar is gone (false: the toast speaks) and
   // after the person typed another name (which stays).
-  const add = useAddItem(listId, nextId, (name, message) => {
-    if (!mounted.current) return false;
-    setRefusal(message);
-    if (getValues("name") === "") setValue("name", name);
-    return true;
+  const add = useAddItem(
+    listId,
+    nextId,
+    (name, message) => {
+      if (!mounted.current) return false;
+      setRefusal(message);
+      setText((current) => (current === "" ? name : current));
+      return true;
+    },
+    () => {
+      setOffer((current) => (current?.itemId === nextId ? undefined : current));
+      setStep((current) =>
+        current.kind === "quantity" && current.item.id === nextId
+          ? nameStep
+          : current,
+      );
+    },
+  );
+  // Leaving the quantity ends its step.
+  const reportFocus = useUnfoldAfterTap((has) => {
+    setFocused(has);
+    if (!has) setStep(nameStep);
+    onFocusChange(has);
   });
-  const unfold = useUnfoldAfterTap(onFocusChange);
-  const onSubmit = handleSubmit(({ name }) => {
+
+  if (step.kind === "quantity") {
+    const onList = items?.some((item) => item.id === step.item.id) ?? false;
+    if (onList && !step.shown) setStep({ ...step, shown: true });
+    if (!onList && step.shown) setStep(nameStep);
+  }
+
+  // The question is about an item with the name being added, so it goes when
+  // the item goes or is renamed.
+  const found = question && items?.find((item) => item.id === question.itemId);
+  const duplicate =
+    question && found && sameNameKey(found.name) === sameNameKey(question.name)
+      ? found
+      : undefined;
+  if (question && !duplicate) setQuestion(undefined);
+
+  if (offer) {
+    const added = items?.find((item) => item.id === offer.itemId);
+    if (added && !offer.shown) setOffer({ ...offer, shown: true });
+    else if (
+      (!added && offer.shown) ||
+      (added && added.name !== offer.name) ||
+      (catalog && findProduct(catalog, offer.name))
+    )
+      setOffer(undefined);
+  }
+
+  // The question can go, or lose a button, while the focus is on it (another
+  // device removed the item): the browser then drops the focus with no blur.
+  const focusAbove = useRef(false);
+  useLayoutEffect(() => {
+    if (!focusAbove.current || document.activeElement !== document.body) return;
+    focusAbove.current = false;
+    focusField();
+  });
+
+  // The best one lowest, nearest the field.
+  const products = useMemo(
+    // Stryker disable next-line ArrayDeclaration: without a catalog the panel does not look at the products
+    () => (catalog ? suggest(catalog, text).toReversed() : []),
+    [catalog, text],
+  );
+  const panel: AddBarPanel = refusal
+    ? { kind: "refusal", message: refusal }
+    : duplicate
+      ? { kind: "question", item: duplicate }
+      : catalog && focused && !closed && products.length > 0
+        ? { kind: "suggestions", products, catalog }
+        : offer
+          ? { kind: "offer", offer }
+          : { kind: "none" };
+  const suggested = panel.kind === "suggestions" ? panel.products : [];
+
+  // Base UI keeps the highlight by its place, so rows that moved under it (the
+  // catalog came in again) would make Enter add another product. It has no call
+  // to clear it, but drops it, and its hold on the rows, when its items are
+  // gone: hold them back for the one commit that changes the rows, then mount
+  // the rows again, all before the browser draws.
+  const rows = suggested.map((product) => product.id).join();
+  const [settledRows, setSettledRows] = useState(rows);
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the commit without items is the point
+    setSettledRows(rows);
+  }, [rows]);
+
+  const changeText = (value: string) => {
+    setText(value);
+    setClosed(false);
     setRefusal(undefined);
-    add.mutate(name);
+    setQuestion(undefined);
+    setOffer(undefined);
+  };
+  const addItem = (
+    fields: Omit<CreateItem, "id">,
+    next: AddBarStep,
+    offered?: Offer,
+  ) => {
+    add.mutate(fields);
     // Detach the pending add: the observer copies new options onto a mutation
     // it still observes, which would send this add with the next add's ID.
     add.reset();
-    setNextId(uuidv7());
-    reset();
-  });
+    // At once: a phone keeps its keyboard only when the focus moves within
+    // the tap or the key press.
+    flushSync(() => {
+      setNextId(uuidv7());
+      changeText("");
+      setStep(next);
+      setOffer(offered);
+    });
+  };
+  const addProduct = ({ name, categoryId, unitId, price }: CatalogProduct) => {
+    addItem(
+      { name, categoryId, unitId, price },
+      askQuantity
+        ? { kind: "quantity", item: { id: nextId, name, unitId }, shown: false }
+        : nameStep,
+    );
+  };
+  const addNew = (name: string, product: CatalogProduct | undefined) => {
+    if (product) addProduct(product);
+    else
+      addItem(
+        { name },
+        nameStep,
+        catalog && { itemId: nextId, name, shown: false },
+      );
+  };
+  const addOrAsk = (name: string, product: CatalogProduct | undefined) => {
+    const found = items && findDuplicate(items, name);
+    if (!found) {
+      addNew(name, product);
+      return;
+    }
+    setRefusal(undefined);
+    stopSettling();
+    setQuestion({ itemId: found.id, name, product });
+  };
+  const submit = () => {
+    // The question waits for one of its buttons.
+    if (panel.kind === "question") return;
+    const name = itemNameSchema.safeParse(text);
+    if (!name.success) return;
+    const product = catalog && findProduct(catalog, name.data);
+    addOrAsk(product?.name ?? name.data, product);
+  };
   return (
-    <form
-      onSubmit={(event) => {
-        void onSubmit(event);
-      }}
-      className="flex flex-col gap-2 rounded-t-surface border-t border-border bg-background px-4 py-3 shadow-bar md:px-6"
-    >
-      {refusal && (
-        <FormError id={refusalId} focus={false}>
-          {refusal}
+    <div className="flex flex-col gap-2 rounded-t-surface border-t border-border bg-background px-4 py-3 shadow-bar md:px-6">
+      {panel.kind === "refusal" && (
+        <FormError id={panelId} focus={false}>
+          {panel.message}
         </FormError>
       )}
-      <div className="flex gap-2">
-        <input
-          {...register("name", {
-            onBlur: () => {
-              unfold();
-            },
-            onChange: () => {
-              setRefusal(undefined);
-            },
-          })}
-          aria-describedby={refusal ? refusalId : undefined}
+      {(panel.kind === "question" || panel.kind === "offer") && (
+        <div
+          ref={aboveField}
           onFocus={() => {
-            onFocusChange(true);
+            focusAbove.current = true;
+            reportFocus(true);
           }}
-          maxLength={itemLimits.name}
-          data-add-bar
-          placeholder="+ Add item"
-          aria-label={`Add an item to ${listName}`}
-          autoComplete="off"
-          className="h-12 min-w-0 flex-1 rounded-control border-2 border-input bg-card px-3 outline-none focus:ring-3 focus:ring-ring"
-        />
-        {/* Pressing Add must not take the focus from the field: on a phone the
-          keyboard stays open. */}
-        <Button
-          type="submit"
-          className="h-12 px-5"
-          onMouseDown={(event) => {
-            event.preventDefault();
+          onBlur={({ currentTarget, relatedTarget }) => {
+            // From button to button, or back to the field, is not leaving.
+            if (currentTarget.contains(relatedTarget)) return;
+            focusAbove.current = false;
+            if (
+              relatedTarget !== field.current &&
+              relatedTarget !== catalogLink.current &&
+              !formOpen.current
+            )
+              reportFocus(false);
           }}
         >
-          Add
-        </Button>
-      </div>
-    </form>
+          {panel.kind === "offer" ? (
+            <SaveOffer
+              name={panel.offer.name}
+              textId={panelId}
+              // The form is a window: the focus leaving for it is not leaving.
+              onSave={(keyboard) => {
+                formOpen.current = true;
+                setSaving({
+                  itemId: panel.offer.itemId,
+                  name: panel.offer.name,
+                  field: field.current,
+                  keyboard,
+                });
+              }}
+              onClose={() => {
+                // On a phone the panel's button keeps the focus under the form's sheet,
+                // and its Esc comes here; the form's own Esc closes only the form.
+                if (formOpen.current) return;
+                focusField();
+                setOffer(undefined);
+              }}
+            />
+          ) : (
+            <DuplicateQuestion
+              key={panel.item.id}
+              listId={listId}
+              item={panel.item}
+              // Stryker disable next-line ArrayDeclaration: a unit without an ID is nobody's
+              units={catalog?.units ?? []}
+              textId={panelId}
+              // The focus goes to the field first, within the tap.
+              onAddSeparately={() => {
+                // The step is taken: a press within the moment is a slip.
+                if (settleTimer.current) return;
+                focusField();
+                // Stryker disable next-line ConditionalExpression: this panel shows only with a question
+                if (question) addNew(question.name, question.product);
+              }}
+              onIncreased={() => {
+                focusField();
+                flushSync(() => {
+                  setText("");
+                  setOffer(undefined);
+                });
+                settleTimer.current = setTimeout(() => {
+                  settleTimer.current = undefined;
+                  setQuestion(undefined);
+                }, SETTLE_MS);
+              }}
+              onClose={() => {
+                focusField();
+                setQuestion(undefined);
+              }}
+            />
+          )}
+        </div>
+      )}
+      {saving && (
+        <OfferForm
+          key={saving.itemId}
+          listId={listId}
+          itemId={saving.itemId}
+          name={saving.name}
+          field={saving.field}
+          keyboard={saving.keyboard}
+          findItem={(id) => latestItems.current?.find((item) => item.id === id)}
+          onSaved={() => {
+            setOffer((current) =>
+              current?.itemId === saving.itemId ? undefined : current,
+            );
+          }}
+          onClose={() => {
+            formOpen.current = false;
+            setSaving(undefined);
+            focusField();
+          }}
+        />
+      )}
+      {step.kind === "quantity" ? (
+        <QuantityStep
+          key={step.item.id}
+          listId={listId}
+          item={step.item}
+          unitName={
+            // Stryker disable next-line OptionalChaining: this step follows a pick from the catalog, which stays (`catalog?.`); `?.name` is for an item without a unit, whose mutant this disable also hides
+            catalog?.units.find((unit) => unit.id === step.item.unitId)?.name
+          }
+          onFocusChange={reportFocus}
+          onDone={() => {
+            flushSync(() => {
+              setStep(nameStep);
+            });
+          }}
+        />
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+          className="flex flex-col gap-2"
+        >
+          <Autocomplete.Root
+            inline
+            open
+            mode="none"
+            // Stryker disable next-line ArrayDeclaration: for one commit, before the browser draws; other rows drop the highlight too
+            items={rows === settledRows ? suggested : []}
+            itemToStringValue={(product: CatalogProduct) => product.name}
+            // Enter picks only what the arrows chose, never what the mouse is on.
+            highlightItemOnHover={false}
+            value={text}
+            onValueChange={changeText}
+          >
+            <Autocomplete.Status className="sr-only">
+              {suggested.length > 0 &&
+                pluralize(suggested.length, "suggestion", "suggestions")}
+            </Autocomplete.Status>
+            {panel.kind === "suggestions" && (
+              <Suggestions
+                key={settledRows}
+                products={panel.products}
+                query={text}
+                catalog={panel.catalog}
+                onPick={(product) => {
+                  addOrAsk(product.name, product);
+                }}
+              />
+            )}
+            <div className="flex gap-2">
+              <Link
+                ref={catalogLink}
+                // The link is part of the bar: passing it is not leaving.
+                onFocus={() => {
+                  reportFocus(true);
+                }}
+                onBlur={(event) => {
+                  if (
+                    event.relatedTarget !== field.current &&
+                    !aboveField.current?.contains(event.relatedTarget) &&
+                    !formOpen.current
+                  )
+                    reportFocus(false);
+                }}
+                to={`/lists/${listId}/add`}
+                state={{ fromList: true }}
+                aria-label="Add from the catalog"
+                title="Add from the catalog"
+                className={buttonVariants({ variant: "outline", size: "icon" })}
+              >
+                <ListTree aria-hidden="true" />
+              </Link>
+              <Autocomplete.Input
+                ref={field}
+                name="item"
+                aria-expanded={suggested.length > 0}
+                aria-describedby={
+                  panel.kind === "refusal" ||
+                  panel.kind === "question" ||
+                  panel.kind === "offer"
+                    ? panelId
+                    : undefined
+                }
+                // Back from the quantity by Enter or Done, not by leaving it.
+                autoFocus={focused}
+                onFocus={() => {
+                  reportFocus(true);
+                }}
+                onBlur={(event) => {
+                  if (
+                    !aboveField.current?.contains(event.relatedTarget) &&
+                    event.relatedTarget !== catalogLink.current &&
+                    !formOpen.current
+                  )
+                    reportFocus(false);
+                }}
+                onKeyDown={(event) => {
+                  if (endsComposition(event)) {
+                    event.preventDefault();
+                    event.preventBaseUIHandler();
+                  }
+                  if (event.key === "Escape") {
+                    // On a phone the field keeps the focus under the form's
+                    // sheet, and the sheet's own Esc closes only the form.
+                    if (formOpen.current) return;
+                    if (question) setQuestion(undefined);
+                    else if (panel.kind === "offer") setOffer(undefined);
+                    else setClosed(true);
+                  }
+                }}
+                maxLength={itemLimits.name}
+                data-add-bar
+                {...noPasswordManager}
+                placeholder="+ Add item"
+                aria-label={`Add an item to ${listName}`}
+                autoComplete="off"
+                // Base UI turns these off; a list's items are plain words.
+                autoCapitalize="sentences"
+                autoCorrect="on"
+                spellCheck
+                className="h-12 min-w-0 flex-1 rounded-control border-2 border-input bg-card px-3 outline-none focus:ring-3 focus:ring-ring"
+              />
+              {/* Pressing Add must not take the focus from the field: on a phone the
+          keyboard stays open. */}
+              <Button
+                type="submit"
+                className="h-12 px-5"
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                }}
+              >
+                Add
+              </Button>
+            </div>
+          </Autocomplete.Root>
+        </form>
+      )}
+    </div>
   );
 }

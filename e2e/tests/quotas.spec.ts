@@ -3,26 +3,27 @@
 // Cases:
 // - LIM-3.1: adding an item to a full list shows the quota's box above the
 //   field, and room made lets the add pass
+// - LIM-1.8: a batch from the catalog browser over the quota adds nothing on
+//   a phone and on a desktop; the server's refusal shows, the ticks stay
 
 import { expectAccessible } from "../support/accessibility.ts";
 import { guestList } from "../support/list.ts";
 import { expect, test } from "../support/test.ts";
 
+type Page = import("@playwright/test").Page;
+
 // The E2E server sets 50 items a list (start-server.ts).
 const limit = 50;
 const message = `You've reached the limit of ${String(limit)} items on this list. Delete some to make room.`;
 
-test("LIM-3.1: adding an item to a full list shows the quota's box above the field, and room made lets the add pass", async ({
-  page,
-}, testInfo) => {
-  await guestList(page);
+// Fills the open list with `count` items through the API, by the page's own
+// fetch: the same guest session, and the same-origin header a write demands.
+async function fillList(page: Page, count: number) {
   const id = /\/lists\/([0-9a-f-]{36})$/.exec(page.url())?.[1] ?? "";
-  // Filled through the API, by the page's own fetch: the same guest session,
-  // and the same-origin header the API demands of a write.
   const statuses = await page.evaluate(
-    async ([listId, count]) => {
+    async ([listId, total]) => {
       const out: number[] = [];
-      for (let i = 1; i <= Number(count); i++) {
+      for (let i = 1; i <= Number(total); i++) {
         const answer = await fetch(`/api/lists/${String(listId)}/items`, {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -35,13 +36,20 @@ test("LIM-3.1: adding an item to a full list shows the quota's box above the fie
       }
       return out;
     },
-    [id, limit],
+    [id, count],
   );
   expect(statuses.every((status) => status === 201)).toBe(true);
   await page.reload();
-  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(limit);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(count);
+}
 
-  const add = page.getByRole("textbox", {
+test("LIM-3.1: adding an item to a full list shows the quota's box above the field, and room made lets the add pass", async ({
+  page,
+}, testInfo) => {
+  await guestList(page);
+  await fillList(page, limit);
+
+  const add = page.getByRole("combobox", {
     name: "Add an item to Weekend groceries",
   });
   await add.fill("Bananas");
@@ -88,3 +96,51 @@ test("LIM-3.1: adding an item to a full list shows the quota's box above the fie
   await expect(page.getByRole("button", { name: /Bananas/ })).toBeVisible();
   await expect(box).toHaveCount(0);
 });
+
+// What the server says of a batch that would pass the limit.
+const batchMessage = `Nothing was added. This list has ${String(limit - 2)} items and the limit is ${String(limit)}. Untick some products here.`;
+
+for (const size of [
+  { name: "phone", width: 390, height: 700 },
+  { name: "desktop", width: 1280, height: 800 },
+]) {
+  test(`LIM-1.8: a batch from the catalog browser over the quota adds nothing on a ${size.name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await guestList(page);
+    await fillList(page, limit - 2);
+
+    await page.getByRole("link", { name: "Add from the catalog" }).click();
+    await page.getByRole("button", { name: /^Fruit & vegetables/ }).click();
+    await page.getByRole("button", { name: /^Fresh fruit/ }).click();
+    for (const name of ["Apples", "Bananas", "Pears"]) {
+      await page
+        .getByRole("checkbox", { name: new RegExp(`^${name}`) })
+        .click();
+    }
+    const refused = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/items/batch") && response.status() === 409,
+    );
+    const press = page.getByRole("button", { name: "Add 3 items" });
+    await press.click();
+    await refused;
+
+    // The server's words, the ticks and the page stay.
+    await expect(
+      page.getByRole("alert").filter({ hasText: batchMessage }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/add$/);
+    await expect(press).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /^Apples/ })).toBeChecked();
+    await expectAccessible(page);
+
+    // Nothing was stored: after a fresh load the list holds what it held.
+    await page.goto(page.url().replace(/\/add$/, ""));
+    await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(
+      limit - 2,
+    );
+    await expect(page.getByRole("button", { name: /^Apples/ })).toHaveCount(0);
+  });
+}

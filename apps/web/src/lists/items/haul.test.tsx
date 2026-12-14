@@ -13,7 +13,18 @@
 //   - ORD-1.8: with the add bar focused the haul folds to one line
 //   - ORD-1.6, ORD-1.7, ORD-2.5: the header opens the drawer, newest first, and
 //     Esc closes it
+//   - ITM-6.6, ORD-1.7: editing from the drawer:
+//     - a tap on a row opens the edit over the drawer; saving keeps the item
+//       checked, the drawer open and the focus on the row
+//     - ↶ puts the item back and opens no edit
+//     - Esc closes only the edit
+//     - the focus returns to the row after Esc and Cancel, with the ring only
+//       after a keyboard opening
+//     - removing returns to the drawer, tells the page for Undo and keeps the
+//       focus inside the drawer
 //   - ORD-1.6: ✕ closes the haul drawer
+//   - ORD-1.6: closing the drawer after its only item was removed puts the
+//     focus on the add field
 //   - APR-2.2: the drawer's ↶ is after the name by default and before it with
 //     Left
 //   - ORD-1.3, ORD-1.6, ORD-1.10: chips that do not fit become +N more, which
@@ -77,7 +88,13 @@ const caviar: ListItem = {
 const at = (minute: number) => `2026-11-06T10:0${String(minute)}:00.000Z`;
 
 // The list and the haul over one cache, as the list page wires them.
-function Screen({ focused = false }: { focused?: boolean }) {
+function Screen({
+  focused = false,
+  onRemoved,
+}: {
+  focused?: boolean;
+  onRemoved: (item: ListItem) => void;
+}) {
   const { data } = useQuery<ListWithItems>({
     queryKey: ["lists", listId],
     queryFn: () => Promise.reject(new Error("seeded")),
@@ -99,8 +116,9 @@ function Screen({ focused = false }: { focused?: boolean }) {
       <Haul
         listId={listId}
         items={data.items}
-        units={smallCatalog.units}
+        catalog={smallCatalog}
         folded={focused}
+        onRemoved={onRemoved}
       />
     </>
   );
@@ -112,19 +130,34 @@ function setup(items: ListItem[], focused = false) {
 
 function mount(items: ListItem[], focused = false) {
   const patches: unknown[] = [];
+  const onRemoved = vi.fn();
+  const deletes: string[] = [];
   server.use(
     http.patch(
       `/api/lists/${listId}/items/:id`,
       async ({ request, params }) => {
-        const body = (await request.json()) as { checked: boolean };
+        const body = (await request.json()) as {
+          checked?: boolean;
+          name?: string;
+        };
         patches.push(body);
         const item = items.find((i) => i.id === params["id"]);
         return HttpResponse.json({
           ...item,
-          checkedAt: body.checked ? at(9) : null,
+          ...(body.name && { name: body.name }),
+          checkedAt:
+            body.checked === undefined
+              ? item?.checkedAt
+              : body.checked
+                ? at(9)
+                : null,
         });
       },
     ),
+    http.delete(`/api/lists/${listId}/items/:id`, ({ params }) => {
+      deletes.push(String(params["id"]));
+      return new HttpResponse(null, { status: 204 });
+    }),
     http.get(`/api/lists/${listId}`, () =>
       HttpResponse.json(listWith(...items)),
     ),
@@ -133,10 +166,10 @@ function mount(items: ListItem[], focused = false) {
   client.setQueryData(["lists", listId], listWith(...items));
   render(
     <QueryClientProvider client={client}>
-      <Screen focused={focused} />
+      <Screen focused={focused} onRemoved={onRemoved} />
     </QueryClientProvider>,
   );
-  return { patches, client };
+  return { patches, client, onRemoved, deletes };
 }
 
 afterEach(() => {
@@ -261,6 +294,126 @@ describe("Haul", () => {
     });
   });
 
+  describe("ITM-6.6, ORD-1.7: editing from the drawer", () => {
+    const checked = [
+      { ...bananas, checkedAt: at(1) },
+      { ...milk, checkedAt: at(2) },
+    ];
+    const openDrawer = async () => {
+      await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
+      return screen.findByRole("dialog", { name: "The haul" });
+    };
+
+    it("a tap on a row opens the edit over the drawer; saving keeps the item checked, the drawer open and the focus on the row", async () => {
+      const { patches } = mount(checked);
+      const drawer = await openDrawer();
+      const row = within(drawer).getByRole("button", { name: /^Milk/ });
+      await userEvent.click(row);
+      const edit = await screen.findByRole("dialog", { name: "Edit item" });
+      await userEvent.clear(within(edit).getByLabelText("Name"));
+      await userEvent.type(within(edit).getByLabelText("Name"), "Oat milk");
+      await userEvent.click(within(edit).getByRole("button", { name: "Save" }));
+
+      await waitFor(() => {
+        expect(patches).toEqual([
+          expect.objectContaining({ name: "Oat milk" }),
+        ]);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog", { name: "Edit item" })).toBeNull();
+      });
+      expect(screen.getByRole("dialog", { name: "The haul" })).toBeVisible();
+      expect(
+        await within(drawer).findByRole("button", { name: /^Oat milk/ }),
+      ).toBeVisible();
+      await waitFor(() => {
+        expect(
+          within(drawer).getByRole("button", { name: /^Oat milk/ }),
+        ).toHaveFocus();
+      });
+    });
+
+    it("↶ puts the item back and opens no edit", async () => {
+      const { patches } = mount(checked);
+      const drawer = await openDrawer();
+      await userEvent.click(
+        within(drawer).getByRole("button", { name: "Put Milk back" }),
+      );
+      await waitFor(() => {
+        expect(patches).toEqual([{ checked: false }]);
+      });
+      expect(screen.queryByRole("dialog", { name: "Edit item" })).toBeNull();
+    });
+
+    it("Esc closes only the edit", async () => {
+      mount(checked);
+      const drawer = await openDrawer();
+      await userEvent.click(
+        within(drawer).getByRole("button", { name: /^Milk/ }),
+      );
+      await screen.findByRole("dialog", { name: "Edit item" });
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog", { name: "Edit item" })).toBeNull();
+      });
+      expect(screen.getByRole("dialog", { name: "The haul" })).toBeVisible();
+    });
+
+    it("the focus returns to the row after Esc and Cancel, with the ring only after a keyboard opening", async () => {
+      mount(checked);
+      const focus = vi.spyOn(HTMLElement.prototype, "focus");
+      const drawer = await openDrawer();
+      const row = () => within(drawer).getByRole("button", { name: /^Milk/ });
+      const closeBy = async (close: () => Promise<unknown>) => {
+        await screen.findByRole("dialog", { name: "Edit item" });
+        focus.mockClear();
+        await close();
+        await waitFor(() => {
+          expect(
+            screen.queryByRole("dialog", { name: "Edit item" }),
+          ).toBeNull();
+        });
+        await waitFor(() => {
+          expect(row()).toHaveFocus();
+        });
+      };
+
+      await userEvent.click(row());
+      await closeBy(() => userEvent.keyboard("{Escape}"));
+      expect(focus).toHaveBeenLastCalledWith({ focusVisible: false });
+
+      row().focus();
+      await userEvent.keyboard("{Enter}");
+      await closeBy(() =>
+        userEvent.click(screen.getByRole("button", { name: "Cancel" })),
+      );
+      expect(focus).toHaveBeenLastCalledWith({ focusVisible: true });
+    });
+
+    it("removing returns to the drawer, tells the page for Undo and keeps the focus inside the drawer", async () => {
+      const { onRemoved, deletes } = mount([checked[0] ?? bananas, milk]);
+      const drawer = await openDrawer();
+      await userEvent.click(
+        within(drawer).getByRole("button", { name: /^Bananas/ }),
+      );
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Remove item" }),
+      );
+
+      expect(onRemoved).toHaveBeenCalledWith(checked[0]);
+      await waitFor(() => {
+        expect(deletes).toEqual([bananas.id]);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog", { name: "Edit item" })).toBeNull();
+      });
+      expect(screen.getByRole("dialog", { name: "The haul" })).toBeVisible();
+      await waitFor(() => {
+        expect(within(drawer).getByRole("list")).toHaveFocus();
+      });
+    });
+  });
+
   it("ORD-1.6: ✕ closes the haul drawer", async () => {
     setup([{ ...bananas, checkedAt: at(1) }]);
     await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
@@ -272,6 +425,30 @@ describe("Haul", () => {
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  it("ORD-1.6: closing the drawer after its only item was removed puts the focus on the add field", async () => {
+    render(<input data-add-bar aria-label="Add an item" />);
+    mount([{ ...bananas, checkedAt: at(1) }]);
+    await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
+    const dialog = await screen.findByRole("dialog", { name: "The haul" });
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: /^Bananas/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove item" }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Edit item" })).toBeNull();
+    });
+
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Close" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Add an item")).toHaveFocus();
     });
   });
 

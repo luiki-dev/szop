@@ -4,16 +4,19 @@ The catalog of products: maintaining it, browsing it and searching it. Part of t
 
 ## PRD-1
 
-🎯 [MVP] · ❔ Draft (0 of 4) · ❔ Criteria not finalized
+🎯 [MVP] · ✅ Done (7 of 7) · ✅ Criteria finalized ([PH-26](../roadmap.md#ph-26-catalog-and-units))
 
-Create, edit and delete catalog products (name, default category, default unit, default price).
+Create, edit and delete catalog products (name, category, unit, price). What an item gets from its product is a copy.
 
 | ID | Criterion | Status |
 |---|---|---|
-| PRD-1.1 | A user adds a product to the catalog, with a name and, if they want, a default category, unit and price. | ❔ Draft |
-| PRD-1.2 | A user edits a product's name and defaults. | ❔ Draft |
-| PRD-1.3 | A user deletes a product. | ❔ Draft |
-| PRD-1.4 | A new product is suggested by the list's add bar from then on. | ❔ Draft |
+| PRD-1.1 | A user adds a product with a name and, if they want, a category, unit and price. | ✅ [PH-26](../roadmap.md#ph-26-catalog-and-units) |
+| PRD-1.2 | A user edits a product's name, category, unit and price; list items stay as they are. | ✅ [PH-26](../roadmap.md#ph-26-catalog-and-units) |
+| PRD-1.3 | A user deletes a product and can undo it. | ✅ [PH-26](../roadmap.md#ph-26-catalog-and-units) |
+| PRD-1.4 | A new product is suggested by the add bar from then on. | ✅ [PH-26](../roadmap.md#ph-26-catalog-and-units) |
+| PRD-1.5 | Product names are unique in a catalog, ignoring case. | ✅ [PH-26](../roadmap.md#ph-26-catalog-and-units) |
+| PRD-1.6 | Products without a category show in a "No category" group at the end of the catalog. | ✅ [PH-26](../roadmap.md#ph-26-catalog-and-units) |
+| PRD-1.7 | "Add product" starts with the category last saved, until the user leaves the catalog. | ✅ [PH-26](../roadmap.md#ph-26-catalog-and-units) |
 
 ## PRD-2
 
@@ -38,10 +41,10 @@ Browse the catalog by category, and search it by product or category name.
 
 ## PRD-3
 
-🎯 [MVP] · ❔ Draft (0 of 1) · ❔ Criteria not finalized
+🎯 [MVP] · ✅ Done (1 of 1) · ✅ Criteria finalized ([PH-26](../roadmap.md#ph-26-catalog-and-units))
 
 Deleting a product does not affect list items created from it.
 
 | ID | Criterion | Status |
 |---|---|---|
-| PRD-3.1 | Deleting a product leaves the list items created from it as they are. | ❔ Draft |
+| PRD-3.1 | Deleting a product leaves the list items created from it as they are. | ✅ [PH-26](../roadmap.md#ph-26-catalog-and-units) |

@@ -3,6 +3,8 @@
 // Cases:
 // - a migration applied to existing data:
 //   - OP-052: lists made before 0003 keep their rows and sort by category
+//   - UNT-1: units made before 0007 get their steps and products their price
+//     and unique name
 
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -40,6 +42,74 @@ describe("a migration applied to existing data", () => {
         { name: "Groceries", s: true },
         { name: "Hardware", s: true },
       ]);
+    } finally {
+      await db.$client.end();
+    }
+  });
+
+  it("UNT-1: units made before 0007 get their steps and products their price and unique name", async () => {
+    const db = await migratedDatabase(
+      testDatabaseName(`m${String(process.env.VITEST_POOL_ID)}`),
+      "0006_aspiring_reptil",
+    );
+    const id = (n: number) =>
+      `01900000-0000-7000-8000-${String(n).padStart(12, "0")}`;
+    const [user1, user2, ws1, ws2] = [id(1), id(2), id(3), id(4)];
+    const addProduct = (workspace: string, n: number, name: string) =>
+      db.execute(sql`
+        INSERT INTO products (workspace_id, id, name)
+        VALUES (${workspace}, ${id(n)}, ${name})`);
+    try {
+      await db.execute(sql`
+        INSERT INTO users (id, name, email) VALUES
+          (${user1}, 'Guest', 'g1@example.com'),
+          (${user2}, 'Guest', 'g2@example.com')`);
+      await db.execute(sql`
+        INSERT INTO workspaces (id, user_id)
+        VALUES (${ws1}, ${user1}), (${ws2}, ${user2})`);
+      const names = ["kg", "g", "l", "ml", "pcs", "pack", "box"];
+      for (const [i, name] of names.entries()) {
+        await db.execute(sql`
+          INSERT INTO units (workspace_id, id, name)
+          VALUES (${ws1}, ${id(10 + i)}, ${name})`);
+      }
+      await addProduct(ws1, 20, "Milk");
+      await addProduct(ws1, 21, "Żurek");
+
+      await runMigrations(db);
+
+      const steps = await db.execute(
+        sql`SELECT name, step FROM units ORDER BY id`,
+      );
+      expect(steps.rows).toEqual([
+        { name: "kg", step: 500 },
+        { name: "g", step: 100000 },
+        { name: "l", step: 1000 },
+        { name: "ml", step: 100000 },
+        { name: "pcs", step: 1000 },
+        { name: "pack", step: 1000 },
+        { name: "box", step: 1000 },
+      ]);
+      const kept = await db.execute(
+        sql`SELECT id, name, price FROM products ORDER BY id`,
+      );
+      expect(kept.rows).toEqual([
+        { id: id(20), name: "Milk", price: null },
+        { id: id(21), name: "Żurek", price: null },
+      ]);
+
+      const taken = {
+        cause: { code: "23505", constraint: "products_workspace_id_name_key" },
+      };
+      await expect(addProduct(ws1, 22, "MILK")).rejects.toMatchObject(taken);
+      await expect(addProduct(ws1, 23, "ŻUREK")).rejects.toMatchObject(taken);
+      await addProduct(ws2, 24, "MILK");
+
+      // The old version, running beside the new one, names no step.
+      const old = await db.execute(sql`
+        INSERT INTO units (workspace_id, id, name)
+        VALUES (${ws2}, ${id(30)}, 'kg') RETURNING step`);
+      expect(old.rows).toEqual([{ step: 1000 }]);
     } finally {
       await db.$client.end();
     }

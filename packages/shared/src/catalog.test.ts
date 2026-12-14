@@ -7,6 +7,13 @@
 //   - rejects a category name of 101 characters
 //   - rejects an empty name
 //   - rejects a negative position
+// - createProductSchema:
+//   - parses an ID and a name, with three nulls
+//   - rejects a price of -1 and of 10,000,000
+//   - rejects a name of 101 characters
+// - updateProductSchema:
+//   - rejects an empty update
+//   - leaves a missing field missing
 // - ORD-2.1, ORD-3.1: orderCategories:
 //   - returns an empty list for an empty list
 //   - orders one level by position
@@ -27,7 +34,9 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   catalogSchema,
+  createProductSchema,
   orderCategories,
+  updateProductSchema,
   type CatalogCategory,
 } from "./catalog.ts";
 import { compareNames } from "./names.ts";
@@ -46,10 +55,16 @@ describe("catalogSchema", () => {
       { id: "c2", parentId: "c1", position: 0, name: "Milk" },
     ],
     products: [
-      { id: "p1", name: "Oat milk", categoryId: "c2", unitId: "u1" },
-      { id: "p2", name: "Bread", categoryId: null, unitId: null },
+      {
+        id: "p1",
+        name: "Oat milk",
+        categoryId: "c2",
+        unitId: "u1",
+        price: 129,
+      },
+      { id: "p2", name: "Bread", categoryId: null, unitId: null, price: null },
     ],
-    units: [{ id: "u1", name: "l" }],
+    units: [{ id: "u1", name: "l", step: 100000 }],
   };
 
   it("accepts categories, products with and without a unit, and units", () => {
@@ -72,6 +87,43 @@ describe("catalogSchema", () => {
   it("rejects a negative position", () => {
     const body = { ...valid, categories: [cat("c1", null, -1)] };
     expect(catalogSchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe("createProductSchema", () => {
+  const id = "0198a000-0000-7000-8000-000000000001";
+  const parse = (extra: object = {}) =>
+    createProductSchema.safeParse({ id, name: "Milk", ...extra });
+
+  it("parses an ID and a name, with three nulls", () => {
+    expect(parse().data).toEqual({
+      id,
+      name: "Milk",
+      categoryId: null,
+      unitId: null,
+      price: null,
+    });
+  });
+
+  it("rejects a price of -1 and of 10,000,000", () => {
+    expect(parse({ price: -1 }).success).toBe(false);
+    expect(parse({ price: 10_000_000 }).success).toBe(false);
+  });
+
+  it("rejects a name of 101 characters", () => {
+    expect(parse({ name: "x".repeat(101) }).success).toBe(false);
+  });
+});
+
+describe("updateProductSchema", () => {
+  it("rejects an empty update", () => {
+    expect(updateProductSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("leaves a missing field missing", () => {
+    expect(updateProductSchema.parse({ name: "Milk" })).toEqual({
+      name: "Milk",
+    });
   });
 });
 

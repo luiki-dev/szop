@@ -9,6 +9,9 @@
 //   - refuses a product name used twice in another case
 //   - refuses an unknown unit, naming the product and the unit
 //   - refuses a unit listed twice
+//   - UNT-1: reads a unit's step into thousandths
+//   - UNT-1: refuses as a step: nothing, 0, a fraction of a
+//     thousandth and more than the largest quantity
 //   - refuses nesting deeper than 5 levels
 //   - refuses as a category name: an empty or blank one, 101 characters, a
 //     number, null and nothing
@@ -35,6 +38,7 @@
 //   - stays within the quotas and logs how much of them it uses
 //   - has 18 to 22 top-level categories and 300 to 500 products
 //   - keeps known IDs
+//   - UNT-1: holds each unit with its step, under the ID it always had
 //   - holds Dairy & eggs > Milk > Plant-based > Oat milk
 
 import { catalogSchema } from "@szop/shared";
@@ -43,7 +47,7 @@ import { readFileSync } from "node:fs";
 import { loadSeed, parseSeed, seedLimits, uuidv5 } from "./seed.ts";
 
 const valid = `
-units: [pcs, kg, g, l, ml, pack]
+units: [{ name: pcs, step: 1 }, { name: kg, step: 1 }, { name: g, step: 1 }, { name: l, step: 1 }, { name: ml, step: 1 }, { name: pack, step: 1 }]
 
 categories:
   - name: Dairy & eggs
@@ -70,7 +74,7 @@ function must<T>(value: T | undefined): T {
 
 // A file with one category holding the given YAML lines.
 function withCategory(lines: string): string {
-  return `units: [pcs, l]\ncategories:\n  - name: Dairy & eggs\n${lines}`;
+  return `units: [{ name: pcs, step: 1 }, { name: l, step: 1 }]\ncategories:\n  - name: Dairy & eggs\n${lines}`;
 }
 
 describe("parseSeed", () => {
@@ -101,7 +105,7 @@ describe("parseSeed", () => {
 
   it("reads no and off as strings", () => {
     const catalog = parseSeed(
-      "units: [no]\ncategories:\n  - name: off\n    products:\n      - { name: Tea, unit: no }\n",
+      "units: [{ name: no, step: 1 }]\ncategories:\n  - name: off\n    products:\n      - { name: Tea, unit: no }\n",
     );
     expect(must(catalog.units[0]).name).toBe("no");
     expect(must(catalog.categories[0]).name).toBe("off");
@@ -137,8 +141,31 @@ describe("parseSeed", () => {
 
   it("refuses a unit listed twice", () => {
     expect(() =>
-      parseSeed("units: [pcs, PCS]\ncategories:\n  - name: A\n"),
+      parseSeed(
+        "units: [{ name: pcs, step: 1 }, { name: PCS, step: 1 }]\ncategories:\n  - name: A\n",
+      ),
     ).toThrow(/units: the name "PCS" is used twice/);
+  });
+
+  it("UNT-1: reads a unit's step into thousandths", () => {
+    const { units } = parseSeed(
+      "units: [{ name: kg, step: 0.5 }, { name: g, step: 100 }]\ncategories: []\n",
+    );
+    expect(units.map(({ name, step }) => [name, step])).toEqual([
+      ["kg", 500],
+      ["g", 100000],
+    ]);
+  });
+
+  it.each([
+    ["nothing", "{ name: kg }"],
+    ["0", "{ name: kg, step: 0 }"],
+    ["a fraction of a thousandth", "{ name: kg, step: 0.0015 }"],
+    ["more than the largest quantity", "{ name: kg, step: 10000 }"],
+  ])("UNT-1: refuses %s as a unit's step", (_label, unit) => {
+    expect(() => parseSeed(`units: [${unit}]\ncategories: []\n`)).toThrow(
+      /^units › kg › step: /,
+    );
   });
 
   it("refuses nesting deeper than 5 levels", () => {
@@ -180,13 +207,17 @@ describe("parseSeed", () => {
 
   it("refuses a duplicate YAML key", () => {
     expect(() =>
-      parseSeed("units: [pcs]\nunits: [kg]\ncategories: []\n"),
+      parseSeed(
+        "units: [{ name: pcs, step: 1 }]\nunits: [{ name: kg, step: 1 }]\ncategories: []\n",
+      ),
     ).toThrow(/line 2/i);
   });
 
   it("reports the line of a YAML syntax error", () => {
     expect(() =>
-      parseSeed("units: [pcs]\ncategories:\n  - name: [unclosed\n"),
+      parseSeed(
+        "units: [{ name: pcs, step: 1 }]\ncategories:\n  - name: [unclosed\n",
+      ),
     ).toThrow(/line \d+/i);
   });
 
@@ -205,7 +236,7 @@ describe("parseSeed", () => {
     ).toThrow(/more than 2000 products/);
     expect(() =>
       parseSeed(
-        `units: [${many(seedLimits.units + 1, (i) => `u${String(i)}`)}]\ncategories: []`,
+        `units: [${many(seedLimits.units + 1, (i) => `{ name: u${String(i)}, step: 1 }`)}]\ncategories: []`,
       ),
     ).toThrow(/more than 50 units/);
   });
@@ -234,7 +265,7 @@ describe("parseSeed messages and ids", () => {
     ],
     [
       "an entry that is null",
-      "units: [pcs]\ncategories: [null]\n",
+      "units: [{ name: pcs, step: 1 }]\ncategories: [null]\n",
       "categories › #1: Invalid input: expected object, received null",
     ],
     [
@@ -262,15 +293,17 @@ describe("parseSeed messages and ids", () => {
   });
 
   it("starts the path of a limit error at the list or the categories", () => {
-    expect(messageFor("units: [a, a]\ncategories: []\n")).toBe(
-      'units: the name "a" is used twice',
-    );
+    expect(
+      messageFor(
+        "units: [{ name: a, step: 1 }, { name: a, step: 1 }]\ncategories: []\n",
+      ),
+    ).toBe('units: the name "a" is used twice');
     expect(
       messageFor("units: []\ncategories: [{ name: A }, { name: a }]\n"),
     ).toBe('categories › a: the name "a" is used twice');
     expect(
       messageFor(
-        `units: [${Array.from({ length: seedLimits.units + 1 }, (_, i) => `u${String(i)}`).join(", ")}]\ncategories: []`,
+        `units: [${Array.from({ length: seedLimits.units + 1 }, (_, i) => `{ name: u${String(i)}, step: 1 }`).join(", ")}]\ncategories: []`,
       ),
     ).toBe("units: more than 50 units");
   });
@@ -278,7 +311,7 @@ describe("parseSeed messages and ids", () => {
   it("accepts exactly the limit of units", () => {
     const units = Array.from(
       { length: seedLimits.units },
-      (_, i) => `u${String(i)}`,
+      (_, i) => `{ name: u${String(i)}, step: 1 }`,
     );
     expect(
       parseSeed(`units: [${units.join(", ")}]\ncategories: []`).units,
@@ -317,9 +350,11 @@ describe("parseSeed messages and ids", () => {
   });
 
   it("leaves an entry's ID unchanged when another is added before it", () => {
-    const before = parseSeed("units: [kg]\ncategories:\n  - name: B\n");
+    const before = parseSeed(
+      "units: [{ name: kg, step: 1 }]\ncategories:\n  - name: B\n",
+    );
     const after = parseSeed(
-      "units: [pcs, kg]\ncategories:\n  - name: A\n  - name: B\n",
+      "units: [{ name: pcs, step: 1 }, { name: kg, step: 1 }]\ncategories:\n  - name: A\n  - name: B\n",
     );
     expect(after.units.find((u) => u.name === "kg")).toEqual(before.units[0]);
     expect(after.categories.find((c) => c.name === "B")?.id).toBe(
@@ -341,7 +376,11 @@ describe("parseSeed messages and ids", () => {
 
   it("compares names in lower case, so names that differ only in upper case are different", () => {
     // "ß" and "SS" are the same in upper case and different in lower case.
-    expect(() => parseSeed("units: [ß, SS]\ncategories: []\n")).not.toThrow();
+    expect(() =>
+      parseSeed(
+        "units: [{ name: ß, step: 1 }, { name: SS, step: 1 }]\ncategories: []\n",
+      ),
+    ).not.toThrow();
   });
 });
 
@@ -382,15 +421,23 @@ describe("the real seed file", () => {
   it("keeps known IDs", () => {
     const idOf = (list: { id: string; name: string }[], name: string) =>
       must(list.find((x) => x.name === name)).id;
-    expect(idOf(catalog.units, "pcs")).toBe(
-      "6069ea93-202a-5281-9ec1-53cc06373993",
-    );
     expect(idOf(catalog.categories, "Dairy & eggs")).toBe(
       "2c580789-cfd6-57e9-ac71-c82def957521",
     );
     expect(idOf(catalog.products, "Oat milk")).toBe(
       "8ad28561-c512-5dee-9696-290b912a3c56",
     );
+  });
+
+  it("UNT-1: holds each unit with its step, under the ID it always had", () => {
+    expect(catalog.units).toEqual([
+      { id: "6069ea93-202a-5281-9ec1-53cc06373993", name: "pcs", step: 1000 },
+      { id: "f2087e91-0082-5bb6-bff7-acab6eb89e8c", name: "kg", step: 500 },
+      { id: "2a659a57-37ea-5961-bed6-5171c2af66e6", name: "g", step: 100000 },
+      { id: "e9e234da-3f6a-58ce-9abc-7aba05b173ee", name: "l", step: 1000 },
+      { id: "99390f8e-3c07-56b0-8d8e-db84403d0448", name: "ml", step: 100000 },
+      { id: "a4c8fb61-fb09-56d8-9f2a-76748e89fade", name: "pack", step: 1000 },
+    ]);
   });
 
   it("holds Dairy & eggs > Milk > Plant-based > Oat milk", () => {

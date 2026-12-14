@@ -85,7 +85,8 @@ export function buildApp({
   const app = Fastify({
     // By address, never a hop count or true (ADR 0025, decision 7).
     trustProxy: config.trustedProxies,
-    // No route takes a large body (NFR-4.13); a bigger one answers 413.
+    // Only the items batch takes a larger body, by its own route limit
+    // (NFR-4.13); a bigger one answers 413.
     bodyLimit: 16 * 1024,
     // Unique across tasks, so two tasks never log the same ID for different
     // requests. Never taken from the request: the load balancer keeps a
@@ -172,7 +173,13 @@ export function buildApp({
     secret: config.betterAuthSecret,
   });
 
-  app.register(catalogRoutes, { prefix: "/api", db, auth, catalog });
+  app.register(catalogRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
+    limits: config.limits,
+  });
 
   app.register(listsRoutes, {
     prefix: "/api",

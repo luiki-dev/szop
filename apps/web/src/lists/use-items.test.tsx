@@ -18,6 +18,17 @@
 //     words, when refused
 // - the item hooks, edge by edge:
 //   - APP-7.2: a refused add leaves the list as it was and names the item
+//   - APP-7.2: an add lost to the connection or to a 500 takes its waiting
+//     update with it, with one message
+//   - ITM-4.2: an increase sends the step and shows the new quantity at once,
+//     two steps from none, never past the largest
+//   - ITM-4.2: two increases at once are both sent and both count
+//   - an increase waits for the item's add, starts from what the list holds
+//     then, and goes when the add fails
+//   - APP-7.2: a failed increase restores the quantity, with the toast, and is
+//     not sent again
+//   - APP-7.2: after a lost add, a waiting remove is still sent, and so is what
+//     follows it
 //   - APP-7.2: a refused remove of the last item puts it back in its place, and
 //     names it
 //   - APP-7.2: a refused update of one item restores that item, whether or not
@@ -40,6 +51,10 @@
 //   - LIM-3.1: when onRefused says it was not shown, the toast speaks
 //   - LIM-3.1: a 429 on an add is a toast with the reason, never the box
 //   - LIM-3.1: a refused undo says the quota's text in a toast
+// - the batch add:
+//   - a refetch still open when the batch answers is cancelled, so its older
+//     answer does not take the added items out
+//   - an answered item the cache already holds is not put in twice
 
 import {
   QueryClient,
@@ -58,6 +73,8 @@ import { server } from "../test/server.ts";
 import * as toasts from "../shell/toasts.tsx";
 import {
   useAddItem,
+  useAddItems,
+  useIncreaseItem,
   useRemoveItem,
   useRestoreItem,
   useSortByCategory,
@@ -103,7 +120,7 @@ describe("the item hooks", () => {
     });
 
     act(() => {
-      result.current.mutate("Bananas");
+      result.current.mutate({ name: "Bananas" });
     });
 
     await waitFor(() => {
@@ -126,7 +143,7 @@ describe("the item hooks", () => {
     });
 
     act(() => {
-      result.current.mutate("Bananas");
+      result.current.mutate({ name: "Bananas" });
     });
 
     await waitFor(() => {
@@ -441,7 +458,7 @@ describe("the item hooks, edge by edge", () => {
     });
 
     act(() => {
-      result.current.mutate("Bananas");
+      result.current.mutate({ name: "Bananas" });
     });
 
     await waitFor(() => {
@@ -449,6 +466,280 @@ describe("the item hooks, edge by edge", () => {
     });
     expect(items()).toEqual([milk]);
     shown.mockRestore();
+  });
+
+  it.each([
+    ["the connection", () => HttpResponse.error()],
+    ["a 500", refuse],
+  ])(
+    "APP-7.2: an add lost to %s takes its waiting update with it, with one message",
+    async (_, fail) => {
+      const shown = vi.spyOn(toasts.toastManager, "add");
+      const answer = gate();
+      const patched = vi.fn(refuse);
+      server.use(
+        withSession,
+        http.post(`${listPath}/items`, async () => {
+          await answer.opened;
+          return fail();
+        }),
+        http.patch(itemPath(bananas.id), patched),
+        http.get(listPath, () => delay("infinite")),
+      );
+      const { client, wrapper, items } = setup(listWith(milk));
+      const { result } = renderHook(
+        () => ({
+          add: useAddItem(listId, bananas.id),
+          update: useUpdateItem(listId, bananas.id),
+        }),
+        { wrapper },
+      );
+
+      act(() => {
+        result.current.add.mutate({ name: "Bananas" });
+      });
+      await waitFor(() => {
+        expect(items()).toHaveLength(2);
+      });
+      act(() => {
+        result.current.update.mutate({ quantity: 2000 });
+      });
+      await waitFor(() => {
+        expect(items()?.[1]?.quantity).toBe(2000);
+      });
+      answer.open();
+
+      await waitFor(() => {
+        expect(client.isMutating()).toBe(0);
+      });
+      expect(patched).not.toHaveBeenCalled();
+      expect(items()).toEqual([milk]);
+      expect(shown.mock.calls).toEqual([[description("Bananas")]]);
+      shown.mockRestore();
+    },
+  );
+
+  it.each([
+    ["2 and a step of 0.5", 2000, 500, 2500],
+    ["none", null, 1000, 2000],
+    [
+      "just under the largest",
+      itemLimits.quantity.max - 1,
+      1000,
+      itemLimits.quantity.max,
+    ],
+  ])(
+    "ITM-4.2: an increase from %s sends the step and shows the new quantity at once",
+    async (_from, quantity, by, shown) => {
+      const sent: unknown[] = [];
+      server.use(
+        withSession,
+        http.post(`${itemPath(milk.id)}/increase`, async ({ request }) => {
+          sent.push(await request.json());
+          return delay("infinite");
+        }),
+      );
+      const { wrapper, items } = setup(
+        listWith(bananas, { ...milk, quantity }),
+      );
+      const { result } = renderHook(() => useIncreaseItem(listId, milk.id), {
+        wrapper,
+      });
+
+      act(() => {
+        result.current.mutate(by);
+      });
+
+      await waitFor(() => {
+        expect(sent).toEqual([{ by }]);
+      });
+      expect(items()).toEqual([bananas, { ...milk, quantity: shown }]);
+    },
+  );
+
+  it("ITM-4.2: two increases at once are both sent and both count", async () => {
+    let stored = 2000;
+    const first = gate();
+    let sent = 0;
+    server.use(
+      withSession,
+      http.post(`${itemPath(milk.id)}/increase`, async () => {
+        sent += 1;
+        if (sent === 1) await first.opened;
+        stored += 1000;
+        return HttpResponse.json({ ...milk, quantity: stored });
+      }),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { client, wrapper, items } = setup(
+      listWith({ ...milk, quantity: 2000 }),
+    );
+    const { result } = renderHook(() => useIncreaseItem(listId, milk.id), {
+      wrapper,
+    });
+
+    act(() => {
+      result.current.mutate(1000);
+      result.current.mutate(1000);
+    });
+    await waitFor(() => {
+      expect(items()?.[0]?.quantity).toBe(4000);
+    });
+    expect(sent).toBe(1);
+    first.open();
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(sent).toBe(2);
+    expect(items()?.[0]?.quantity).toBe(4000);
+  });
+
+  it.each([
+    ["is answered", true],
+    ["fails", false],
+  ])(
+    "an increase behind the item's add and its quantity starts from that quantity, when the add %s",
+    async (_how, answered) => {
+      const shown = vi.spyOn(toasts.toastManager, "add");
+      const answer = gate();
+      const sent: unknown[] = [];
+      server.use(
+        withSession,
+        http.post(`${listPath}/items`, async () => {
+          sent.push("add");
+          await answer.opened;
+          return answered
+            ? HttpResponse.json(milk, { status: 201 })
+            : HttpResponse.error();
+        }),
+        http.patch(itemPath(milk.id), async ({ request }) => {
+          sent.push(await request.json());
+          return HttpResponse.json({ ...milk, quantity: 5000 });
+        }),
+        http.post(`${itemPath(milk.id)}/increase`, async ({ request }) => {
+          sent.push(await request.json());
+          return HttpResponse.json({ ...milk, quantity: 6000 });
+        }),
+        http.get(listPath, () => delay("infinite")),
+      );
+      const { client, wrapper, items } = setup(listWith());
+      const { result } = renderHook(
+        () => ({
+          add: useAddItem(listId, milk.id),
+          update: useUpdateItem(listId, milk.id),
+          increase: useIncreaseItem(listId, milk.id),
+        }),
+        { wrapper },
+      );
+
+      act(() => {
+        result.current.add.mutate({ name: "Milk" });
+        result.current.update.mutate({ quantity: 5000 });
+        result.current.increase.mutate(1000);
+      });
+      await waitFor(() => {
+        expect(items()?.[0]?.quantity).toBe(6000);
+      });
+      expect(sent).toEqual(["add"]);
+      answer.open();
+
+      await waitFor(() => {
+        expect(client.isMutating()).toBe(0);
+      });
+      expect(sent).toEqual(
+        answered ? ["add", { quantity: 5000 }, { by: 1000 }] : ["add"],
+      );
+      expect(items()?.map((item) => item.quantity)).toEqual(
+        answered ? [6000] : [],
+      );
+      expect(shown).toHaveBeenCalledTimes(answered ? 0 : 1);
+      shown.mockRestore();
+    },
+  );
+
+  it.each([
+    ["the connection", () => HttpResponse.error()],
+    ["a 500", refuse],
+  ])(
+    "APP-7.2: an increase lost to %s restores the quantity, with the toast, and is not sent again",
+    async (_, fail) => {
+      const shown = vi.spyOn(toasts.toastManager, "add");
+      const increased = vi.fn(fail);
+      server.use(
+        withSession,
+        http.post(`${itemPath(milk.id)}/increase`, increased),
+        http.get(listPath, () => delay("infinite")),
+      );
+      const { client, wrapper, items } = setup(
+        listWith({ ...milk, quantity: 2000 }),
+      );
+      const { result } = renderHook(() => useIncreaseItem(listId, milk.id), {
+        wrapper,
+      });
+
+      act(() => {
+        result.current.mutate(1000);
+      });
+
+      await waitFor(() => {
+        expect(shown.mock.calls).toEqual([[description("Milk")]]);
+      });
+      expect(items()).toEqual([{ ...milk, quantity: 2000 }]);
+      expect(client.isMutating()).toBe(0);
+      expect(increased).toHaveBeenCalledTimes(1);
+      shown.mockRestore();
+    },
+  );
+
+  it("APP-7.2: after a lost add, a waiting remove is still sent, and so is what follows it", async () => {
+    const answer = gate();
+    const sent: unknown[] = [];
+    server.use(
+      withSession,
+      http.post(`${listPath}/items`, async () => {
+        sent.push("POST");
+        if (sent.length > 1) return HttpResponse.json(bananas, { status: 201 });
+        await answer.opened;
+        return HttpResponse.error();
+      }),
+      http.delete(itemPath(bananas.id), () => {
+        sent.push("DELETE");
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.patch(itemPath(bananas.id), async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json(bananas);
+      }),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { client, wrapper } = setup(listWith(milk));
+    const { result } = renderHook(
+      () => ({
+        add: useAddItem(listId, bananas.id),
+        update: useUpdateItem(listId, bananas.id),
+        remove: useRemoveItem(listId, bananas.id),
+        restore: useRestoreItem(listId, bananas.id),
+      }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.add.mutate({ name: "Bananas" });
+      result.current.update.mutate({ quantity: 2000 });
+      result.current.remove.mutate();
+      result.current.restore.mutate(bananas);
+      result.current.update.mutate({ checked: true });
+    });
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    answer.open();
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(sent).toEqual(["POST", "DELETE", "POST", { checked: true }]);
   });
 
   it("APP-7.2: a refused remove of the last item puts it back in its place, and names it", async () => {
@@ -771,7 +1062,7 @@ describe("the item hooks, quota and rate refusals", () => {
     );
 
     act(() => {
-      result.current.mutate("Bananas");
+      result.current.mutate({ name: "Bananas" });
     });
 
     await waitFor(() => {
@@ -803,7 +1094,7 @@ describe("the item hooks, quota and rate refusals", () => {
       });
 
       act(() => {
-        result.current.mutate("Bananas");
+        result.current.mutate({ name: "Bananas" });
       });
 
       await waitFor(() => {
@@ -829,7 +1120,7 @@ describe("the item hooks, quota and rate refusals", () => {
     );
 
     act(() => {
-      result.current.mutate("Bananas");
+      result.current.mutate({ name: "Bananas" });
     });
 
     await waitFor(() => {
@@ -863,7 +1154,7 @@ describe("the item hooks, quota and rate refusals", () => {
     );
 
     act(() => {
-      result.current.mutate("Bananas");
+      result.current.mutate({ name: "Bananas" });
     });
 
     await waitFor(() => {
@@ -905,5 +1196,59 @@ describe("the item hooks, quota and rate refusals", () => {
     });
     expect(items()).toEqual([bananas]);
     shown.mockRestore();
+  });
+});
+
+describe("the batch add", () => {
+  const answered = (...ids: ListItem[]) =>
+    http.post(`${listPath}/items/batch`, () =>
+      HttpResponse.json({ items: ids }, { status: 201 }),
+    );
+
+  it("a refetch still open when the batch answers is cancelled, so its older answer does not take the added items out", async () => {
+    const answerLate = gate();
+    server.use(
+      withSession,
+      http.get(listPath, async () => {
+        await answerLate.opened;
+        return HttpResponse.json(listWith());
+      }),
+      answered(bananas),
+    );
+    const { client, wrapper, items } = setup(listWith());
+    const refetch = client
+      .query({
+        queryKey: key,
+        queryFn: () => getList(listId),
+        staleTime: 0,
+      })
+      .catch(() => undefined);
+    const { result } = renderHook(() => useAddItems(listId), { wrapper });
+
+    act(() => {
+      result.current.mutate({ items: [bananas] });
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    answerLate.open();
+    await refetch;
+
+    expect(items()?.map((item) => item.id)).toEqual([bananas.id]);
+  });
+
+  it("an answered item the cache already holds is not put in twice", async () => {
+    server.use(withSession, answered(bananas, milk));
+    const { wrapper, items } = setup(listWith(bananas));
+    const { result } = renderHook(() => useAddItems(listId), { wrapper });
+
+    act(() => {
+      result.current.mutate({ items: [bananas, milk] });
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    expect(items()?.map((item) => item.id)).toEqual([bananas.id, milk.id]);
   });
 });

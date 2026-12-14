@@ -4,7 +4,14 @@
 # The E2E test relies on "Dairy & eggs", its subcategory "Milk",
 # "Buttermilk" and "Oat milk": rename them together with
 # e2e/tests/catalog.spec.ts.
-units: [pcs, kg, g, l, ml, pack]
+# A unit's step is how much - and + change a quantity, in that unit.
+units:
+  - { name: pcs, step: 1 }
+  - { name: kg, step: 0.5 }
+  - { name: g, step: 100 }
+  - { name: l, step: 1 }
+  - { name: ml, step: 100 }
+  - { name: pack, step: 1 }
 
 categories:
   - name: Fruit & vegetables

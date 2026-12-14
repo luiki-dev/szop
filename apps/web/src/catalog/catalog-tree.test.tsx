@@ -6,6 +6,7 @@
 //   - keeps a level deeper than the classes reach at the last one
 //   - links a button to its list only when it is open and has rows
 //   - shows no unit element for a product without a unit
+//   - shows the selected count only on a closed category
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -78,5 +79,41 @@ describe("CatalogTree", () => {
     expect(screen.getByText("Croissant").closest("li")?.children).toHaveLength(
       3,
     );
+  });
+
+  it("shows the selected count only on a closed category", () => {
+    const selectedIn = (node: CatalogNode) =>
+      node.category.id === "c1" || node.category.id === "c5" ? 2 : 0;
+    const { rerender } = render(
+      <CatalogTree
+        nodes={nodes}
+        open={new Set(["c1"])}
+        onToggle={() => {}}
+        unitNames={unitNames}
+        selectedIn={selectedIn}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: /^Dairy & eggs, 7 products$/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: /^Bakery, \d+ products?, 2 selected$/,
+      }),
+    ).toBeInTheDocument();
+    rerender(
+      <CatalogTree
+        nodes={nodes}
+        open={new Set()}
+        onToggle={() => {}}
+        unitNames={unitNames}
+        selectedIn={selectedIn}
+      />,
+    );
+    expect(
+      screen.getByRole("button", {
+        name: /^Dairy & eggs, 7 products, 2 selected$/,
+      }),
+    ).toBeInTheDocument();
   });
 });
