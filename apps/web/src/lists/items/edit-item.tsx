@@ -1,8 +1,11 @@
 // Purpose: the Edit item form, in the form window.
 // Logic: checks the fields, steps the quantity, counts the line's total, shows
-// the category picker, saves or removes the item, and decides where the focus
+// the category picker, offers the catalog update, saves or removes the item, and decides where the focus
 // goes after closing.
 // Exports: `EditItem`, for the list page.
+//
+// The quantity steps by the chosen unit's step; "Update catalog price" writes
+// the item's price and unit to the catalog product of the same name.
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Minus, Plus } from "lucide-react";
@@ -15,6 +18,7 @@ import {
   itemLimits,
   lineTotal,
   parseAmount,
+  stepOf,
   type Catalog,
   type CatalogUnit,
   type ListItem,
@@ -22,6 +26,7 @@ import {
 } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
 import { FormWindow } from "@/components/ui/form-window.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
@@ -32,7 +37,9 @@ import {
   PriceField,
   UnitField,
 } from "../../catalog/product-fields.tsx";
+import { findProduct, useSaveProduct } from "../../catalog/use-products.ts";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
+import { showNotSaved } from "../../shell/toasts.tsx";
 import { useRemoveItem, useUpdateItem } from "../use-items.ts";
 import { CategoryPicker } from "./category-picker.tsx";
 import {
@@ -157,6 +164,7 @@ function EditForm({
   setPicking: (picking: boolean) => void;
 }) {
   const update = useUpdateItem(listId, item.id);
+  const saveProduct = useSaveProduct();
   const remove = useRemoveItem(listId, item.id);
   const form = useForm<ItemFormValues, unknown, UpdateItem>({
     resolver: zodResolver(itemFormSchema),
@@ -165,21 +173,43 @@ function EditForm({
   });
   const { register, handleSubmit, setValue, control, formState } = form;
   const { errors } = formState;
-  const [quantityText, priceText, categoryId] = useWatch({
+  const [nameText, quantityText, unitId, priceText, categoryId] = useWatch({
     control,
-    name: ["quantity", "price", "categoryId"],
+    name: ["name", "quantity", "unitId", "price", "categoryId"],
   });
+  const [ticked, setTicked] = useState(false);
   const category = catalog.categories.find((c) => c.id === categoryId);
 
   const quantity = parseAmount(quantityText, 3);
   const price = parseAmount(priceText, 2);
   const current = quantity.ok ? quantity.value : undefined;
+  const unitStep = stepOf(unitId === "" ? null : unitId, units);
   const canIncrease =
-    current !== undefined && (current ?? 0) + 1000 <= itemLimits.quantity.max;
+    current !== undefined &&
+    (current ?? 0) + unitStep <= itemLimits.quantity.max;
   // An empty (null) or unreadable (undefined) quantity has nothing to lower.
-  const canDecrease = (current ?? 0) > 1000;
+  const canDecrease = current !== undefined && (current ?? 0) - unitStep > 0;
   const step = (by: number) => {
     setValue("quantity", formatAmountInput((current ?? 0) + by, 3));
+  };
+  // The catalog product the name in the form stands for, and what Save would
+  // write to it. Compared as numbers: 1.5 and 1.50 are the same; an unreadable
+  // price counts as no change.
+  const product = findProduct(catalog, nameText);
+  const newUnitId = unitId === "" ? null : unitId;
+  const differs =
+    product !== undefined &&
+    price.ok &&
+    (price.value !== product.price || newUnitId !== product.unitId);
+  // Back to the catalog's values: the box unticks.
+  if (ticked && !differs) setTicked(false);
+  const unitName = (id: string | null) => units.find((u) => u.id === id)?.name;
+  const priceLine = (cents: number | null, id: string | null) => {
+    const name = unitName(id);
+    if (cents === null) return "no price";
+    return name === undefined
+      ? formatPrice(cents)
+      : `${formatPrice(cents)} / ${name}`;
   };
   const line =
     quantity.ok && price.ok && price.value !== null
@@ -206,6 +236,18 @@ function EditForm({
         onSubmit={(event) => {
           void handleSubmit((values) => {
             update.mutate(values);
+            if (ticked && differs) {
+              // mutateAsync, not mutate's onError: the form is closed by then
+              // and TanStack Query would not call it.
+              saveProduct
+                .mutateAsync({
+                  id: product.id,
+                  changes: { price: values.price, unitId: values.unitId },
+                })
+                .catch((error: unknown) => {
+                  showNotSaved(product.name, error);
+                });
+            }
             onOpenChange(false);
           })(event);
         }}
@@ -228,7 +270,7 @@ function EditForm({
                 className={stepper}
                 disabled={!canDecrease}
                 onClick={() => {
-                  step(-1000);
+                  step(-unitStep);
                 }}
               >
                 <Minus aria-hidden="true" />
@@ -243,10 +285,12 @@ function EditForm({
                   errors.quantity ? "edit-quantity-error" : undefined
                 }
                 onKeyDown={(event) => {
-                  const by = { ArrowUp: 1000, ArrowDown: -1000 }[event.key];
+                  const by = { ArrowUp: unitStep, ArrowDown: -unitStep }[
+                    event.key
+                  ];
                   if (by === undefined) return;
                   event.preventDefault();
-                  // Stryker disable next-line EqualityOperator: `by` is 1000 or -1000, never 0
+                  // Stryker disable next-line EqualityOperator: `by` is the step or its negative, never 0
                   if (by > 0 ? canIncrease : canDecrease) step(by);
                 }}
                 className="min-h-11 min-w-0 flex-1 border-x-2 border-input bg-transparent px-1 text-center outline-none aria-invalid:border-destructive"
@@ -257,7 +301,7 @@ function EditForm({
                 className={stepper}
                 disabled={!canIncrease}
                 onClick={() => {
-                  step(1000);
+                  step(unitStep);
                 }}
               >
                 <Plus aria-hidden="true" />
@@ -284,6 +328,19 @@ function EditForm({
             </p>
           )}
         </PriceField>
+        {product && (
+          <Checkbox
+            checked={ticked}
+            onCheckedChange={setTicked}
+            disabled={!differs}
+            label="Update catalog price"
+            hint={
+              differs
+                ? `${priceLine(product.price, product.unitId)} → ${priceLine(price.value, newUnitId)}`
+                : "Same as in the catalog"
+            }
+          />
+        )}
         <CategoryField
           id="edit-category"
           category={category}

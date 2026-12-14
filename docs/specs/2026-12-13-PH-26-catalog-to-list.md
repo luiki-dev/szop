@@ -273,9 +273,9 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Modify `apps/web/src/lists/items/edit-item.tsx`, `catalog/product-fields.tsx`. Test `edit-item.test.tsx`. Picture 2.5.
 - **Interfaces:** consumes `stepOf`, `findProduct`, `useSaveProduct`.
 - **Steps:**
-  - [ ] ITM-6.5: kg 0.3, + gives 0.8; kg 0.5 has − disabled; g empty, + gives 100; after changing the unit to g, + adds 100; ↑ and ↓ do the same.
-  - [ ] ITM-6.4: no checkbox for an unknown name; disabled and "Same as in the catalog" at first; enabled by a price and by a unit; the old price back disables and unticks; after renaming to another product it compares with that one.
-  - [ ] ITM-6.2: unticked, no product request; ticked, the price and unit are sent; a failed product save shows its toast and keeps the item's change.
+  - [x] ITM-6.5: kg 0.3, + gives 0.8; kg 0.5 has − disabled; g empty, + gives 100; after changing the unit to g, + adds 100; ↑ and ↓ do the same.
+  - [x] ITM-6.4: no checkbox for an unknown name; disabled and "Same as in the catalog" at first; enabled by a price and by a unit; the old price back disables and unticks; after renaming to another product it compares with that one.
+  - [x] ITM-6.2: unticked, no product request; ticked, the price and unit are sent; a failed product save shows its toast and keeps the item's change.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 11: editing from the haul
@@ -430,6 +430,8 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 37. Task 9: expected: the answer's items in "a deterministic order of the stored positions or times". Did: the answer follows the request's order, and the list sorts by ID as before. Why: the list's order is the ID's order (`listItemsOf`), so a client that makes its IDs in the order it sends them sees the same order after a reload; the API does not reorder them.
 38. Task 9: a batch that inserts no row (a repeat) skips the quota check, so a list above a lowered limit never refuses its own repeated batch. The refusal's count is the count after the insert minus the rows inserted.
 39. Task 9: an ID of the batch that exists in another list of the caller's workspace answers 404 (the insert skips it, the read of the batch's IDs in this list finds one row too few); an ID that exists only in another workspace is free here, as in 2.3.
+40. Task 10: expected: the toast of a failed product save shows although the form is closed. Did: the form calls `mutateAsync(...).catch(showNotSaved)`; the callbacks of `mutate(…, { onError })` are not called once the component is unmounted, and the promise is. `useSaveProduct` is unchanged, so its other callers get no toast.
+41. Task 10: expected: a line for an empty price. Did: "no price" with no unit after it, "€1.29 / l" for a price with a unit and "€1.29" for one without; with the price unreadable the box is disabled and says "Same as in the catalog". Why: 2.5 point 4 gives only "no price" and the one example.
 
 
 ### 4.2 Deviations
@@ -444,6 +446,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 8. Task 7: the tests were written after the code, so there is no failing run on record. Fix round 1: each new test was run red on the code of `f69aeb7` first (9 failed).
 9. Task 8: the tests of the count and the warning line were written together with the code, so there is no failing run on record for them.
 10. Task 9: the tests were written after the code, so there is no failing run on record.
+11. Task 10: expected: `catalog/product-fields.tsx` changes. Did: it does not; the house `Checkbox` of `components/ui` carries the box, its label and its line. The tests were written after the code, so there is no failing run on record. No existing test assumed a step of 1 for a unit whose step differs, so none changed.
 
 ### 4.3 Findings
 
@@ -483,7 +486,7 @@ From the build:
 
 ### 4.5 The state
 
-Part 1 is approved and `main` is merged in (the file summaries of #524). Tasks 1 to 9 are done and reviewed. Next: task 10. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
+Part 1 is approved and `main` is merged in (the file summaries of #524). Tasks 1 to 9 are done and reviewed; task 10 is done. Next: task 11. The ledger is `.sessions/sdd/2026-12-13-PH-26-catalog-to-list/progress.md`; every implementer gets its `contract.md`, every reviewer its `review-contract.md`.
 
 ### 4.6 Summary
 
