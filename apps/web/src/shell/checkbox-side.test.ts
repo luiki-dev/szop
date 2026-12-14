@@ -5,6 +5,8 @@
 //   - APR-2.1: is right when nothing is stored or the value is unknown
 //   - APR-2.3: stores left and forgets it for right
 //   - APR-2.3: holds for the visit when the storage throws
+//   - APR-2.3: holds for the visit when only the write throws
+//   - APR-2.3: holds for the visit when removing throws over a stored left
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -47,5 +49,28 @@ describe("checkbox side", () => {
     storeCheckboxSide("left");
 
     expect(readCheckboxSide()).toBe("left");
+  });
+
+  it("APR-2.3: holds for the visit when only the write throws", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+
+    storeCheckboxSide("left");
+
+    expect(readCheckboxSide()).toBe("left");
+    expect(localStorage.getItem(checkboxSideKey)).toBeNull();
+  });
+
+  it("APR-2.3: holds for the visit when removing throws over a stored left", () => {
+    localStorage.setItem(checkboxSideKey, "left");
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+
+    storeCheckboxSide("right");
+
+    expect(readCheckboxSide()).toBe("right");
+    expect(localStorage.getItem(checkboxSideKey)).toBe("left");
   });
 });

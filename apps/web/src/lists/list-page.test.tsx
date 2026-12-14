@@ -96,12 +96,15 @@
 //       bar focused and the keyboard open
 //   - the toast region's place:
 //     - APP-3.4: follows the bottom block's size, and is cleared on leaving
-//   - the add field's focus after Create (LST-1.10):
-//     - a list opened with the created mark focuses the add field and clears
-//       the mark, and the field stays the same one
-//     - a list opened without the mark does not move the focus
-//     - Back to the list and a reload do not move the focus again
-//   - the menu's Ask for quantity (ITM-2.8): ticked at first, a tap unticks it
+//   - the add field's focus after Create:
+//     - LST-1.10: a list opened after its create focuses the add field once it
+//       is drawn, and forgets the mark
+//     - LST-1.10: a list opened without the mark does not move the focus
+//     - LST-1.10: Back to the list and a reload do not move the focus again
+//     - LST-1.10: a list left before its add field was drawn does not take the
+//       focus on a later visit
+//   - ITM-2.8: the menu's Ask for quantity is ticked at first, and a tap
+//     unticks it, also after reopening the menu
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -128,6 +131,7 @@ import { ListPage } from "./list-page.tsx";
 import { server } from "../test/server.ts";
 import { checkboxSideKey, storeCheckboxSide } from "../shell/checkbox-side.ts";
 import { askQuantityKey, storeAskQuantity } from "../shell/ask-quantity.ts";
+import { forgetCreated, isCreated, markCreated } from "./created-list.ts";
 
 const id = "0198a000-0000-7000-8000-0000000000aa";
 const list = {
@@ -140,12 +144,7 @@ const list = {
 
 // `read` answers the list's GET; the route's loader sends it as the router
 // starts, so a test that changes the answer passes it here.
-// `state` is the history entry's state, as a link or Back leaves it.
-function setup(
-  items: ListItem[] = [],
-  read?: Parameters<typeof http.get>[1],
-  state?: unknown,
-) {
+function setup(items: ListItem[] = [], read?: Parameters<typeof http.get>[1]) {
   const patches: { name: string }[] = [];
   // The server keeps a rename, so a refetch after it answers the new name.
   let name = list.name;
@@ -164,7 +163,7 @@ function setup(
   );
   const queryClient = new QueryClient();
   const router = createMemoryRouter(createRoutes(queryClient), {
-    initialEntries: [{ pathname: `/lists/${id}`, state }],
+    initialEntries: [`/lists/${id}`],
   });
   render(
     <QueryClientProvider client={queryClient}>
@@ -1572,20 +1571,22 @@ describe("ListPage", () => {
 });
 
 describe("the add field's focus after Create (LST-1.10)", () => {
+  // The mark is in memory: a test that leaves it set must not reach the next.
+  afterEach(() => {
+    forgetCreated(id);
+  });
   const addField = () =>
     screen.findByRole("textbox", { name: "Add an item to Weekly shop" });
 
-  it("LST-1.10: a list opened with the created mark focuses the add field and clears the mark", async () => {
-    const { router } = setup([], undefined, { created: true });
+  it("LST-1.10: a list opened after its create focuses the add field once it is drawn, and forgets the mark", async () => {
+    markCreated(id);
+    setup();
 
     const field = await addField();
     await waitFor(() => {
       expect(field).toHaveFocus();
     });
-    await waitFor(() => {
-      expect(router.state.location.state).toBeNull();
-    });
-    expect(field).toHaveFocus();
+    expect(isCreated(id)).toBe(false);
     expect(await addField()).toBe(field);
   });
 
@@ -1596,9 +1597,12 @@ describe("the add field's focus after Create (LST-1.10)", () => {
   });
 
   it("LST-1.10: Back to the list and a reload do not move the focus again", async () => {
-    const { router } = setup([], undefined, { created: true });
+    markCreated(id);
+    const { router } = setup();
     await waitFor(() => {
-      expect(router.state.location.state).toBeNull();
+      expect(
+        screen.getByRole("textbox", { name: "Add an item to Weekly shop" }),
+      ).toHaveFocus();
     });
     await router.navigate("/");
     await waitFor(() => {
@@ -1608,8 +1612,43 @@ describe("the add field's focus after Create (LST-1.10)", () => {
     expect(await addField()).not.toHaveFocus();
 
     cleanup();
-    setup([], undefined, router.state.location.state);
+    setup();
     expect(await addField()).not.toHaveFocus();
+  });
+
+  it("LST-1.10: a list left before its add field was drawn does not take the focus on a later visit", async () => {
+    markCreated(id);
+    // No route loader here: a loader would hold the page until the list came.
+    // The list answers only after the person has left the page.
+    const router = createMemoryRouter(
+      [
+        { path: "/", element: <p>Lists</p> },
+        { path: "/lists/:id", element: <ListPage /> },
+      ],
+      { initialEntries: [`/lists/${id}`] },
+    );
+    server.use(
+      http.get(`/api/lists/${id}`, async () => {
+        await delay(100);
+        return HttpResponse.json({ ...list, items: [] });
+      }),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(document.querySelector("[data-add-bar]")).toBeNull();
+
+    await router.navigate("/");
+    // The router settles before React draws the lists screen, which is when
+    // the list page is gone.
+    await screen.findByText("Lists");
+    await router.navigate(`/lists/${id}`);
+
+    expect(await addField()).not.toHaveFocus();
+    expect(isCreated(id)).toBe(false);
   });
 
   it("ITM-2.8: the menu's Ask for quantity is ticked at first, and a tap unticks it", async () => {
@@ -1623,7 +1662,11 @@ describe("the add field's focus after Create (LST-1.10)", () => {
     });
     expect(ask).toHaveAttribute("aria-checked", "true");
     await user.click(ask);
-
     expect(localStorage.getItem(askQuantityKey)).toBe("off");
+
+    await user.click(screen.getByRole("button", { name: "List actions" }));
+    expect(
+      await screen.findByRole("menuitemcheckbox", { name: "Ask for quantity" }),
+    ).toHaveAttribute("aria-checked", "false");
   });
 });

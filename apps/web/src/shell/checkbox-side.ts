@@ -21,10 +21,13 @@ let sessionChoice: CheckboxSide | undefined;
 const listeners = new Set<() => void>();
 
 export function readCheckboxSide(): CheckboxSide {
+  // A choice this visit wins: the storage may still hold an older value,
+  // which a failed write did not change.
+  if (sessionChoice !== undefined) return sessionChoice;
   try {
     return localStorage.getItem(checkboxSideKey) === "left" ? "left" : "right";
   } catch {
-    return sessionChoice ?? "right";
+    return "right";
   }
 }
 

@@ -5,6 +5,7 @@
 //   - LST-1.5: focuses the empty List name field and offers no list actions
 //   - LST-1.1, LST-1.5: Enter creates the list and replaces the address
 //   - LST-1.10: after Create the add field has the focus
+//   - LST-1.10: Back right after Create leads to the lists and stays there
 //   - LST-1.5: Esc goes back to the lists page and sends nothing
 //   - LST-1.5: Enter with an empty name or a space sends nothing
 //   - LST-1.5: the back link with an empty name goes to the lists page
@@ -158,6 +159,20 @@ describe("NewListPage", () => {
       expect(add).toHaveFocus();
     });
     expect(router.state.location.pathname).toMatch(/^\/lists\//);
+  });
+
+  it("LST-1.10: Back right after Create leads to the lists and stays there", async () => {
+    const user = userEvent.setup();
+    const { router, field } = setup();
+
+    await user.type(field(), "Weekly shop{Enter}");
+    await waitFor(() => {
+      expect(router.state.location.pathname).toMatch(/^\/lists\//);
+    });
+    await router.navigate(-1);
+
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(router.state.location.pathname).toBe("/");
   });
 
   it("LST-1.5: Esc goes back to the lists page and sends nothing", async () => {

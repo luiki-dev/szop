@@ -17,10 +17,13 @@ let sessionChoice: boolean | undefined;
 const listeners = new Set<() => void>();
 
 export function readAskQuantity(): boolean {
+  // A choice this visit wins: the storage may still hold an older value,
+  // which a failed write did not change.
+  if (sessionChoice !== undefined) return sessionChoice;
   try {
     return localStorage.getItem(askQuantityKey) !== "off";
   } catch {
-    return sessionChoice ?? true;
+    return true;
   }
 }
 

@@ -7,6 +7,8 @@
 //   - ITM-2.8: stores off, forgets it for on, and the off state survives a
 //     remount
 //   - ITM-2.8: holds for the visit when the storage throws
+//   - ITM-2.8: holds for the visit when only the write throws
+//   - ITM-2.8: holds for the visit when removing throws over a stored off
 
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -66,5 +68,28 @@ describe("ask for quantity", () => {
     expect(result.current).toBe(false);
     unmount();
     expect(readAskQuantity()).toBe(false);
+  });
+
+  it("ITM-2.8: holds for the visit when only the write throws", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+
+    storeAskQuantity(false);
+
+    expect(readAskQuantity()).toBe(false);
+    expect(localStorage.getItem(askQuantityKey)).toBeNull();
+  });
+
+  it("ITM-2.8: holds for the visit when removing throws over a stored off", () => {
+    localStorage.setItem(askQuantityKey, "off");
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+
+    storeAskQuantity(true);
+
+    expect(readAskQuantity()).toBe(true);
+    expect(localStorage.getItem(askQuantityKey)).toBe("off");
   });
 });

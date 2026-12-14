@@ -4,15 +4,21 @@
 // It renames and deletes the list, switches the sorting, the checkboxes' side
 // and the quantity question, shows a missing list or a failed load, dims the
 // screen while a phone's keyboard is open, and after a create focuses the add
-// field once, clearing the history mark that asks for it.
+// field once and forgets the mark for it (created-list.ts).
 // Exports: `ListPage`, which the routes load as a separate chunk.
 
 import { MoreVertical, Pencil, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ListItem } from "@szop/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { itemCards, listSchema, orderCategories } from "@szop/shared";
-import { useLocation, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import {
   DropdownMenu,
@@ -28,6 +34,7 @@ import {
 } from "@/components/ui/dropdown-menu.tsx";
 import { storeCheckboxSide, useCheckboxSide } from "../shell/checkbox-side.ts";
 import { storeAskQuantity, useAskQuantity } from "../shell/ask-quantity.ts";
+import { forgetCreated, isCreated } from "./created-list.ts";
 import { RowPicture } from "../shell/checkbox-side-control.tsx";
 import { useCatalog } from "../catalog/use-catalog.ts";
 import { ApiRequestError } from "../api/client.ts";
@@ -70,16 +77,6 @@ function useToastOffset() {
   );
 }
 
-// The history entry's mark that a create brought the person here (LST-1.10).
-function isCreated(state: unknown): boolean {
-  return (
-    typeof state === "object" &&
-    state !== null &&
-    "created" in state &&
-    state.created === true
-  );
-}
-
 export function ListPage() {
   // Stryker disable next-line StringLiteral: the route always supplies :id; the default only satisfies the type
   const { id = "" } = useParams();
@@ -92,8 +89,9 @@ export function ListPage() {
   const checkboxSide = useCheckboxSide();
   const askQuantity = useAskQuantity();
   const navigate = useNavigate();
-  const loc = useLocation();
-  const created = isCreated(loc.state);
+  // Set by the mount effect below: a read during render could run before the
+  // page this one replaces has forgotten its mark.
+  const focusDue = useRef(false);
   const [deleting, setDeleting] = useState(false);
   const queryClient = useQueryClient();
   const deleted = useRef(false);
@@ -136,15 +134,30 @@ export function ListPage() {
     document.title = name ? `${name} · Szop` : "Szop";
   }, [name]);
 
+  // Layout effects, not passive ones: a leave's cleanup then runs in the same
+  // commit, before a later visit reads the mark. Only ever sets the flag:
+  // StrictMode runs the cleanup below and then this effect again, and the
+  // second run must not lose the mark.
+  useLayoutEffect(() => {
+    if (isCreated(id)) focusDue.current = true;
+  }, [id]);
   // The add bar is drawn once the name is in, so this runs after every render
-  // and waits for it. The mark is cleared with a replace, so Back and a reload
-  // do not take the focus again (the browser keeps the state of an entry).
+  // and waits for it (LST-1.10).
   useEffect(() => {
     const field = document.querySelector<HTMLInputElement>("[data-add-bar]");
-    if (!created || !field) return;
+    if (!focusDue.current || !field) return;
+    focusDue.current = false;
     field.focus();
-    void navigate(loc.pathname, { replace: true, state: null });
+    forgetCreated(id);
   });
+  // A list left before its field took the focus is not focused on a later
+  // visit.
+  useLayoutEffect(
+    () => () => {
+      forgetCreated(id);
+    },
+    [id],
+  );
 
   const missing =
     !valid ||
