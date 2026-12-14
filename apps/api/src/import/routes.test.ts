@@ -5,8 +5,13 @@
 // - the import routes:
 //   - ACC-4.1: GET /api/import answers the guest's lists with item counts and
 //     the account's count
-//   - ACC-4.10: counts the products the guest added or changed, not a fresh
-//     copy of the seed, and not a removed one
+//   - ACC-4.10: ownProductCount, through the real routes:
+//     - a fresh copy of the seed counts 0
+//     - a first write that is a POST of a product counts 1
+//     - a first write that is a PATCH of a seed product counts 1
+//     - an added and a changed product count 2, and a removed one is not
+//       counted
+//     - a seed product removed and brought back with Undo counts 1
 //   - ACC-4.1: GET /api/import answers 204 for a guest without lists, a guest
 //     that never wrote, and a sign-in without a guest
 //   - ACC-4.1: GET /api/import answers 204 for a guest whose lists were all
@@ -24,12 +29,16 @@ import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
-import { signIn } from "../test/auth.ts";
+import { sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { guestThenAccount } from "../test/guest-then-account.ts";
-import { fakeEmail, signInRequest } from "../test/registration.ts";
+import {
+  fakeEmail,
+  signInRequest,
+  verifiedAccount,
+} from "../test/registration.ts";
 import { testRedis } from "../test/redis.ts";
 
 // Any message with a word in it: the body's message is for people to read.
@@ -100,33 +109,94 @@ describe("the import routes", () => {
     });
   });
 
-  it("ACC-4.10: counts the products the guest added or changed, not a fresh copy of the seed, and not a removed one", async () => {
-    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
-    const own = async () =>
-      importSummarySchema.parse((await get(cookie)).json()).ownProductCount;
-    expect(await own()).toBe(0);
+  describe("ACC-4.10: ownProductCount, through the real routes", () => {
+    const seedId = testCatalog.products[0]?.id ?? "";
+    const otherSeedId = testCatalog.products[1]?.id ?? "";
 
-    const [a, b] = (
-      await database.db.execute<{ id: string }>(
-        sql`SELECT id FROM products WHERE workspace_id IN
-          (SELECT id FROM workspaces WHERE user_id = ${guest.userId})`,
-      )
-    ).rows.map((r) => r.id);
-    await database.db.execute(
-      sql`UPDATE products SET price = 100, updated_at = now() + interval '1 second'
-        WHERE id = ${a} AND workspace_id IN (SELECT id FROM workspaces WHERE user_id = ${guest.userId})`,
-    );
-    await database.db.execute(
-      sql`INSERT INTO products (workspace_id, id, name, created_at, updated_at)
-        SELECT id, ${randomUUID()}, 'Own thing', now() + interval '1 second', now() + interval '1 second'
-        FROM workspaces WHERE user_id = ${guest.userId}`,
-    );
-    expect(await own()).toBe(2);
+    // A guest that writes with `first` before any list, then makes a list,
+    // and an account that signs in with the guest's cookie.
+    async function guestWho(first: (write: Write) => Promise<void>) {
+      const guestCookie = await signIn(app);
+      const write: Write = (method, url, payload) =>
+        app.inject({
+          method,
+          url,
+          // No body, so no JSON content type (Fastify refuses an empty one).
+          headers: {
+            ...sameOrigin,
+            cookie: guestCookie,
+            ...(payload ? {} : { "content-type": undefined }),
+          },
+          ...(payload ? { payload } : {}),
+        });
+      await first(write);
+      await write("POST", "/api/lists", { id: randomUUID(), name: "Mine" });
+      const account = await verifiedAccount(app, fake);
+      const signedIn = await signInRequest(app, account, {
+        cookie: guestCookie,
+      });
+      const cookie = signedIn.cookies
+        .map((c) => `${c.name}=${c.value}`)
+        .join("; ");
+      return {
+        write,
+        count: async () =>
+          importSummarySchema.parse((await get(cookie)).json()).ownProductCount,
+      };
+    }
+    type Write = (
+      method: "POST" | "PATCH" | "DELETE",
+      url: string,
+      payload?: object,
+    ) => ReturnType<FastifyInstance["inject"]>;
+    const create = (name: string, id = randomUUID()) => ({ id, name });
 
-    await database.db.execute(
-      sql`DELETE FROM products WHERE id = ${b} AND workspace_id IN (SELECT id FROM workspaces WHERE user_id = ${guest.userId})`,
-    );
-    expect(await own()).toBe(2);
+    it("a fresh copy of the seed counts 0", async () => {
+      const { count } = await guestWho(async () => {});
+      expect(await count()).toBe(0);
+    });
+
+    it("a first write that is a POST of a product counts 1", async () => {
+      const { count } = await guestWho(async (write) => {
+        await write("POST", "/api/catalog/products", create("Oat drink"));
+      });
+      expect(await count()).toBe(1);
+    });
+
+    it("a first write that is a PATCH of a seed product counts 1", async () => {
+      const { count } = await guestWho(async (write) => {
+        await write("PATCH", `/api/catalog/products/${seedId}`, { price: 100 });
+      });
+      expect(await count()).toBe(1);
+    });
+
+    it("an added and a changed product count 2, and a removed one is not counted", async () => {
+      const { write, count } = await guestWho(async () => {});
+      await write("POST", "/api/catalog/products", create("Oat drink"));
+      await write("PATCH", `/api/catalog/products/${seedId}`, { price: 100 });
+      expect(await count()).toBe(2);
+
+      const removed = await write(
+        "DELETE",
+        `/api/catalog/products/${otherSeedId}`,
+      );
+      expect(removed.statusCode).toBe(204);
+      expect(await count()).toBe(2);
+    });
+
+    it("a seed product removed and brought back with Undo counts 1", async () => {
+      const { write, count } = await guestWho(async () => {});
+      const seed = testCatalog.products[0];
+      await write("DELETE", `/api/catalog/products/${seedId}`);
+      expect(await count()).toBe(0);
+
+      await write(
+        "POST",
+        "/api/catalog/products",
+        create(seed?.name ?? "", seedId),
+      );
+      expect(await count()).toBe(1);
+    });
   });
 
   it("ACC-4.1: GET /api/import answers 204 for a guest without lists, a guest that never wrote, and a sign-in without a guest", async () => {

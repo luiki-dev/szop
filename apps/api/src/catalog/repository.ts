@@ -132,7 +132,14 @@ export async function insertProduct(
   try {
     inserted = await db
       .insert(products)
-      .values({ workspaceId: context.workspaceId, ...input })
+      // The real time, not the transaction's: a first write makes the workspace
+      // in the same transaction, and the import must not take this row for a
+      // seed copy.
+      .values({
+        workspaceId: context.workspaceId,
+        ...input,
+        createdAt: sql`clock_timestamp()`,
+      })
       .onConflictDoNothing(onKeyConflict)
       .returning(productColumns);
   } catch (error) {

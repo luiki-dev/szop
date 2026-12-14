@@ -121,7 +121,7 @@ Every address but `GET /api/catalog` needs a session and answers 401 [Unauthoriz
 - **The batch** has its own insert: `insertItem` answers null for a foreign ID or category without failing, and the batch must throw to roll back.
 - **An increase** is never sent again by itself after a lost answer; the list is read again instead.
 - **A unique violation** (23505 on the name index) ends the transaction and is turned into `name_taken` outside it.
-- **Import summary:** `ImportSummary` gains `ownProductCount`: the guest's products whose `created_at` differs from their workspace's (the copy is made in the same transaction, so a copied row has the same time) or whose `updated_at` differs from their `created_at`.
+- **Import summary:** `ImportSummary` gains `ownProductCount`: the guest's products whose `created_at` differs from their workspace's (the seed copy is made in the workspace's transaction and keeps its `now()`, so a copied row has the same time; `insertProduct` writes `created_at` with `clock_timestamp()`, so a product made by the first write, in the transaction that makes the workspace, differs too) or whose `updated_at` differs from their `created_at`.
 
 ### 2.4 Web: shared pieces
 
@@ -425,6 +425,8 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 33. Task 8: the warning line says "1 product you added or changed in this browser will be lost." for one (1.4 point 5 gives only the plural), under the sentences about the lists, in the same muted text. It shows nothing for 0.
 34. Task 8: the E2E test of the focus ring is in `products.spec.ts` as its own case, after `items.spec.ts`; the whole suite ran once on the fresh build (277 passed, 44 skipped, no old test changed, no screenshot differs).
 
+35. Task 8, fix round 1: `insertProduct` writes `created_at` with `clock_timestamp()`; the seed copy keeps `now()`. Nothing else reads a product's `created_at` or `updated_at` (checked by search), so no other code depended on them being equal.
+
 
 ### 4.2 Deviations
 
@@ -464,6 +466,8 @@ From the build:
 17. ✅ 🟠 Task 7: **Problem:** Undo pressed while the delete was on its way could send the create beside it, and the delete then removed the product again. **To do:** done, 4.1 point 32.
 18. ✅ ⚪ Task 7: **Problem:** a second save of one product neither scrolled nor shaded again, and a save under a search that hid the product said nothing. **To do:** done, 4.1 points 30 and 31.
 19. ✅ ⚪ Task 8: **Problem:** the top summaries of `product-form.tsx`, `catalog-page.test.tsx`, `catalog-view.tsx`, `shell.test.tsx` and `use-entry-state.ts` had lines over 80 characters. **To do:** done, reflowed.
+20. ✅ 🟠 Task 8: **Problem:** the count missed a product made by the guest's first write: workspace and product were made in one transaction, so the new product had the workspace's time and looked like a seed copy, and the import gave no warning ([ACC-4.10](../requirements/ACC-accounts-and-guest-mode.md#acc-4)). **To do:** done, 4.1 point 35.
+
 
 ### 4.4 Questions waiting for the owner
 
