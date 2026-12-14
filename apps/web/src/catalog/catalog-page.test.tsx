@@ -40,6 +40,9 @@
 //     Remove product
 //   - PRD-1.1: Add "birthday" gives the focus back to its button after Cancel
 //     and to the saved product's row after Save
+//   - ITM-6.1 (#415): the focus goes back with the ring only when the form was
+//     opened from the keyboard, from a row or from Add product, after Cancel
+//     and after Save
 //   - PRD-1.3: Undo pressed while the delete is on its way sends the create
 //     after the delete is answered
 //   - PRD-1.1: a product saved while a search hides it clears the search
@@ -61,7 +64,7 @@ import { http, HttpResponse, type JsonBodyType } from "msw";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createRoutes } from "../routes.tsx";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { smallCatalog, longName } from "../test/catalog.ts";
@@ -822,5 +825,80 @@ describe("CatalogPage", () => {
       await screen.findByRole("button", { name: "Milk jam" }),
     ).toBeVisible();
     expect(search).toHaveValue("milk");
+  });
+
+  it("ITM-6.1 (#415): the focus goes back with the ring only when the form was opened from the keyboard, from a row or from Add product, after Cancel and after Save", async () => {
+    serveWritable();
+    await renderApp();
+    openMilk();
+    const focused: { el: HTMLElement; ring: unknown }[] = [];
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with its element below
+    const real = HTMLElement.prototype.focus;
+    vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (
+      this: HTMLElement,
+      options?: FocusOptions & { focusVisible?: boolean },
+    ) {
+      focused.push({ el: this, ring: options?.focusVisible });
+      real.call(this, options);
+    });
+    // What the last focus() on the element was asked to show.
+    const ringOf = (el: HTMLElement) =>
+      focused.findLast((call) => call.el === el)?.ring;
+    try {
+      const milk = () => screen.getByRole("button", { name: /^Milk, (l|€)/ });
+
+      await userEvent.click(milk());
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => {
+        expect(ringOf(milk())).toBe(false);
+      });
+
+      milk().focus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => {
+        expect(ringOf(milk())).toBe(true);
+      });
+
+      await userEvent.click(milk());
+      await userEvent.type(await screen.findByLabelText("Price per unit"), "2");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => {
+        expect(ringOf(milk())).toBe(false);
+      });
+
+      milk().focus();
+      await userEvent.keyboard("{Enter}");
+      const price = await screen.findByLabelText("Price per unit");
+      await userEvent.clear(price);
+      await userEvent.type(price, "3");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => {
+        expect(ringOf(milk())).toBe(true);
+      });
+
+      const add = screen.getByRole("button", { name: "Add product" });
+      await userEvent.click(add);
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => {
+        expect(ringOf(add)).toBe(false);
+      });
+      add.focus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => {
+        expect(ringOf(add)).toBe(true);
+      });
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });

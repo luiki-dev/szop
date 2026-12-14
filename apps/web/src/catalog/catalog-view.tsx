@@ -51,9 +51,13 @@ interface ViewProps {
   // Shown at the right of the counts, before Expand all.
   aside?: ReactNode;
   // Opens a product from its row (the tree's own row).
-  onOpenProduct?: (product: CatalogProduct, opener: HTMLElement) => void;
+  onOpenProduct?: (
+    product: CatalogProduct,
+    opener: HTMLElement,
+    keyboard: boolean,
+  ) => void;
   // Offers "Add <search text>" when nothing matches the search.
-  onAddNamed?: (name: string, opener: HTMLElement) => void;
+  onAddNamed?: (name: string, opener: HTMLElement, keyboard: boolean) => void;
   // A product just saved: its categories open, the page scrolls to it and it
   // is shaded for about two seconds.
   revealed?: CatalogProduct | undefined;
@@ -248,7 +252,7 @@ export function CatalogView({
               <Button
                 variant="outline"
                 onClick={(event) => {
-                  onAddNamed(trimmed, event.currentTarget);
+                  onAddNamed(trimmed, event.currentTarget, event.detail === 0);
                 }}
               >
                 <Plus aria-hidden="true" />

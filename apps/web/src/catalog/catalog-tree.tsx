@@ -36,7 +36,11 @@ interface TreeProps {
   // own <li>, indented by indentOf. The tree's own row when missing.
   renderProduct?: (product: CatalogProduct, level: number) => ReactNode;
   // Makes the tree's own row a button that opens the product.
-  onOpenProduct?: (product: CatalogProduct, opener: HTMLElement) => void;
+  onOpenProduct?: (
+    product: CatalogProduct,
+    opener: HTMLElement,
+    keyboard: boolean,
+  ) => void;
   // The product shaded for a moment after it was saved.
   flashId?: string | undefined;
 }
@@ -169,7 +173,11 @@ function CategoryItem({
                     }
                     className={row}
                     onClick={(event) => {
-                      onOpenProduct(product, event.currentTarget);
+                      onOpenProduct(
+                        product,
+                        event.currentTarget,
+                        event.detail === 0,
+                      );
                     }}
                   >
                     {content}

@@ -165,10 +165,9 @@ function Frame({
             >
               {title}
             </h1>
-            <div className="flex items-center gap-3">
-              {action}
-              <div ref={setSlot} className="contents" />
-            </div>
+            {action}
+            {/* No box of its own: a page's button is a flex item of the row. */}
+            <div ref={setSlot} className="contents" />
           </div>
         )}
         <HeaderSlot value={slot}>{children}</HeaderSlot>

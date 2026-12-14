@@ -3,7 +3,8 @@
 // a product, shows the category picker, and says why a save was refused: a
 // taken name under the name, any other refusal above Save, with what was typed
 // kept. While a save is on its way nothing closes the window, so a refusal
-// is always seen, and when it closes the focus goes back to a row or the page.
+// is always seen, and when it closes the focus goes back to a row or the page, with the ring only
+// when the form was opened from the keyboard.
 // Exports: `ProductForm`, for the catalog page.
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -65,6 +66,7 @@ export function ProductForm({
   onRemoved,
   onOpenChange,
   opener = null,
+  ringOnClose = false,
 }: {
   // The product to edit; missing for Add product.
   product?: CatalogProduct;
@@ -75,6 +77,9 @@ export function ProductForm({
   onOpenChange: (open: boolean) => void;
   // What the user pressed to open the form, where the focus goes back to.
   opener?: HTMLElement | null;
+  // The ring shows on the target only when the form was opened from the
+  // keyboard (#415); browsers show it after a field had focus.
+  ringOnClose?: boolean;
 }) {
   const desktop = useMediaQuery(desktopQuery);
   const catalog = useCatalog().data as CatalogResponse;
@@ -150,7 +155,10 @@ export function ProductForm({
       : (rowOf(savedId.current) ??
         (opener?.isConnected ? opener : null) ??
         rowOf(product?.id));
-    (target ?? document.querySelector<HTMLElement>("main"))?.focus();
+    const focused = target ?? document.querySelector<HTMLElement>("main");
+    // It may hold the focus already, and focusing it again would keep its ring.
+    focused?.blur();
+    focused?.focus({ focusVisible: ringOnClose });
   };
   const finalFocus = () => {
     refocus();

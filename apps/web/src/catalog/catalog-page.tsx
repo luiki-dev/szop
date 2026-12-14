@@ -55,14 +55,14 @@ function AddProductButton({
   onOpen,
   className,
 }: {
-  onOpen: (opener: HTMLElement) => void;
+  onOpen: (opener: HTMLElement, keyboard: boolean) => void;
   className?: string;
 }) {
   return (
     <Button
       {...(className ? { className } : {})}
       onClick={(event) => {
-        onOpen(event.currentTarget);
+        onOpen(event.currentTarget, event.detail === 0);
       }}
     >
       <Plus aria-hidden="true" />
@@ -78,6 +78,8 @@ type Open = {
   product?: CatalogProduct;
   name?: string;
   opener: HTMLElement | null;
+  // Opened from the keyboard (a click with no pointer, detail 0).
+  keyboard: boolean;
 } | null;
 
 // The Catalog page at /catalog. The shell gives it its title.
@@ -119,11 +121,11 @@ export function CatalogPage() {
     <>
       <CatalogView
         catalog={query.data}
-        onOpenProduct={(product, opener) => {
-          setOpen({ product, opener });
+        onOpenProduct={(product, opener, keyboard) => {
+          setOpen({ product, opener, keyboard });
         }}
-        onAddNamed={(name, opener) => {
-          setOpen({ name, opener });
+        onAddNamed={(name, opener, keyboard) => {
+          setOpen({ name, opener, keyboard });
         }}
         revealed={saved}
       />
@@ -131,8 +133,8 @@ export function CatalogPage() {
         slot &&
         createPortal(
           <AddProductButton
-            onOpen={(opener) => {
-              setOpen({ opener });
+            onOpen={(opener, keyboard) => {
+              setOpen({ opener, keyboard });
             }}
           />,
           slot,
@@ -141,8 +143,8 @@ export function CatalogPage() {
         <BottomBar>
           <AddProductButton
             className="w-full"
-            onOpen={(opener) => {
-              setOpen({ opener });
+            onOpen={(opener, keyboard) => {
+              setOpen({ opener, keyboard });
             }}
           />
         </BottomBar>
@@ -151,6 +153,7 @@ export function CatalogPage() {
         <ProductForm
           {...(open.product ? { product: open.product } : {})}
           opener={open.opener}
+          ringOnClose={open.keyboard}
           initialName={open.name ?? ""}
           initialCategoryId={lastCategory}
           onSaved={(product) => {
