@@ -1,13 +1,20 @@
 // Purpose: the Edit item form, in the form window.
-// Logic: checks the fields, shows the category picker, saves or removes the
-// item, and decides where the focus goes after closing.
+// Logic: checks the fields, steps the quantity, counts the line's total, shows
+// the category picker, saves or removes the item, and decides where the focus
+// goes after closing.
 // Exports: `EditItem`, for the list page.
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Minus, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
+  formatAmountInput,
+  formatPrice,
+  formatQuantity,
   itemLimits,
+  lineTotal,
+  parseAmount,
   type Catalog,
   type CatalogUnit,
   type ListItem,
@@ -15,13 +22,15 @@ import {
 } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
 import { FormWindow } from "@/components/ui/form-window.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import {
-  ProductFields,
-  Field,
-  fieldControl,
+  CategoryField,
+  NameField,
+  PriceField,
+  UnitField,
 } from "../../catalog/product-fields.tsx";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
 import { useRemoveItem, useUpdateItem } from "../use-items.ts";
@@ -32,8 +41,13 @@ import {
   type ItemFormValues,
 } from "./item-form.ts";
 
-// "Edit item" (ITM-6): a bottom sheet on a phone, a centered dialog from `lg`.
-// No field takes the focus on opening, so the phone's keyboard stays down.
+// 48 px tall (NFR-2.3) inside the 48 px box: the negative margin lets the
+// button cover the box's 2 px border.
+const stepper =
+  // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS; the 48 px height is checked in E2E "ITM-6.1: Quantity is as tall as the other fields (#413)"
+  "-my-0.5 h-12 w-12 shrink-0 outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-40 inline-flex items-center justify-center";
+
+// "Edit item" (ITM-6).
 export function EditItem({
   listId,
   item,
@@ -149,8 +163,35 @@ function EditForm({
     defaultValues: toFormValues(item),
     mode: "onBlur",
   });
-  const { register, handleSubmit, setValue, control } = form;
-  const categoryId = useWatch({ control, name: "categoryId" });
+  const { register, handleSubmit, setValue, control, formState } = form;
+  const { errors } = formState;
+  const [quantityText, priceText, categoryId] = useWatch({
+    control,
+    name: ["quantity", "price", "categoryId"],
+  });
+  const category = catalog.categories.find((c) => c.id === categoryId);
+
+  const quantity = parseAmount(quantityText, 3);
+  const price = parseAmount(priceText, 2);
+  const current = quantity.ok ? quantity.value : undefined;
+  const canIncrease =
+    current !== undefined && (current ?? 0) + 1000 <= itemLimits.quantity.max;
+  // An empty (null) or unreadable (undefined) quantity has nothing to lower.
+  const canDecrease = (current ?? 0) > 1000;
+  const step = (by: number) => {
+    setValue("quantity", formatAmountInput((current ?? 0) + by, 3));
+  };
+  const line =
+    quantity.ok && price.ok && price.value !== null
+      ? {
+          quantity: quantity.value,
+          price: price.value,
+          // A price that is there always has a total; the fallback only satisfies the type.
+          total:
+            lineTotal({ price: price.value, quantity: quantity.value }) ??
+            price.value,
+        }
+      : null;
 
   return (
     <>
@@ -169,14 +210,89 @@ function EditForm({
           })(event);
         }}
       >
-        <ProductFields
-          form={form}
-          units={units}
-          catalog={catalog}
-          picking={picking}
-          setPicking={setPicking}
+        <NameField
+          id="edit-name"
+          registration={register("name")}
+          error={errors.name?.message}
         />
-        <Field label="Note" htmlFor="edit-note">
+        <div className="flex gap-3">
+          <FormField
+            label="Quantity"
+            htmlFor="edit-quantity"
+            error={errors.quantity?.message}
+          >
+            <div className="flex rounded-control border-2 border-input bg-card focus-within:ring-3 focus-within:ring-ring">
+              <button
+                type="button"
+                aria-label="Decrease quantity"
+                className={stepper}
+                disabled={!canDecrease}
+                onClick={() => {
+                  step(-1000);
+                }}
+              >
+                <Minus aria-hidden="true" />
+              </button>
+              <input
+                id="edit-quantity"
+                {...register("quantity")}
+                inputMode="decimal"
+                autoComplete="off"
+                aria-invalid={!!errors.quantity}
+                aria-describedby={
+                  errors.quantity ? "edit-quantity-error" : undefined
+                }
+                onKeyDown={(event) => {
+                  const by = { ArrowUp: 1000, ArrowDown: -1000 }[event.key];
+                  if (by === undefined) return;
+                  event.preventDefault();
+                  // Stryker disable next-line EqualityOperator: `by` is 1000 or -1000, never 0
+                  if (by > 0 ? canIncrease : canDecrease) step(by);
+                }}
+                className="min-h-11 min-w-0 flex-1 border-x-2 border-input bg-transparent px-1 text-center outline-none aria-invalid:border-destructive"
+              />
+              <button
+                type="button"
+                aria-label="Increase quantity"
+                className={stepper}
+                disabled={!canIncrease}
+                onClick={() => {
+                  step(1000);
+                }}
+              >
+                <Plus aria-hidden="true" />
+              </button>
+            </div>
+          </FormField>
+          <UnitField
+            id="edit-unit"
+            registration={register("unitId")}
+            units={units}
+          />
+        </div>
+        <PriceField
+          id="edit-price"
+          registration={register("price")}
+          error={errors.price?.message}
+        >
+          {line !== null && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {line.quantity === null
+                ? ""
+                : `${formatQuantity(line.quantity)} × `}
+              {formatPrice(line.price)} = {formatPrice(line.total)}
+            </p>
+          )}
+        </PriceField>
+        <CategoryField
+          id="edit-category"
+          category={category}
+          picking={picking}
+          onOpen={() => {
+            setPicking(true);
+          }}
+        />
+        <FormField label="Note" htmlFor="edit-note">
           <textarea
             id="edit-note"
             {...register("note")}
@@ -185,7 +301,7 @@ function EditForm({
             // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
             className={cn(fieldControl, "field-sizing-content py-2")}
           />
-        </Field>
+        </FormField>
         <div className="mt-3">
           <ActionRow
             primary={<Button type="submit">Save</Button>}

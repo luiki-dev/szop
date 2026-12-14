@@ -276,6 +276,7 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 | `ActionRow` | The buttons of a form or an overlay: [Action rows](#action-rows). |
 | `Card` | The page card of login, register, sent, resend, verify, `/import` and the load-error card: [Cards, forms and checkboxes](#cards-forms-and-checkboxes). |
 | `Field` | A label, a control and its error as one block. |
+| `FormField` | A label and an error around a form's own control (a select, a stepper, a textarea, a price box), with `fieldControl`, the class of a plain control. `Field` is for the text inputs of the pages (login, register, resend): it brings the hint and the Show button and builds its own input. |
 | `Checkbox` | The 24 px square in a 48 px row, for picking several things and for a form's yes/no. |
 | `FormError` | The red box of a form or a dialog: [Error messages and toasts](#error-messages-and-toasts). |
 | `LoadError` | The load-error card of lists, a list and the catalog. |
