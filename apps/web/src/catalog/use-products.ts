@@ -2,12 +2,16 @@
 // Logic: a save waits for the server's answer and writes it into the cached
 // catalog, so the page shows it before the refetch. A removal shows at once
 // and, when the server refuses it, puts the product back in its place and
-// tells the user. Every change asks the server for the catalog afterwards.
+// tells the user. The last write to settle asks the server for the catalog.
 // Exports: `useSaveProduct`, `useRemoveProduct`, `useRestoreProduct` (the
 // catalog page's and the product form's changes) and `findProduct` (the
 // product with a name, for the duplicate checks).
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import {
   sameNameKey,
   type Catalog,
@@ -29,6 +33,14 @@ export function findProduct(
   return catalog.products.find((one) => sameNameKey(one.name) === wanted);
 }
 
+// The last product write to settle, success or failure, asks the server what
+// it holds: a refetch earlier would answer without the writes still on their
+// way and put a removed product back or drop a saved one, as for items.
+function refetchIfLast(queryClient: QueryClient) {
+  if (queryClient.isMutating({ mutationKey: key }) === 1)
+    void queryClient.invalidateQueries({ queryKey: key, exact: true });
+}
+
 // networkMode "always": the write is tried even when the browser thinks it is
 // offline, so the failure comes back as an error to show, not a silent pause.
 // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
@@ -41,10 +53,12 @@ export type SaveProduct =
   { create: CreateProduct } | { id: string; changes: UpdateProduct };
 
 // The server's product is kept in the cache, in place when it is there and
-// last when it is new, and the catalog is asked for in the background.
+// last when it is new. A catalog fetch in flight is cancelled first: it would
+// land over the write, and one with no observer is not restarted.
 function useKeep() {
   const queryClient = useQueryClient();
-  return (product: CatalogProduct) => {
+  return async (product: CatalogProduct) => {
+    await queryClient.cancelQueries({ queryKey: key });
     queryClient.setQueryData<CatalogResponse>(
       key,
       (catalog) =>
@@ -57,11 +71,11 @@ function useKeep() {
             : [...catalog.products, product],
         },
     );
-    void queryClient.invalidateQueries({ queryKey: key, exact: true });
   };
 }
 
 export function useSaveProduct() {
+  const queryClient = useQueryClient();
   const keep = useKeep();
   return useMutation({
     mutationFn: (save: SaveProduct) =>
@@ -69,18 +83,27 @@ export function useSaveProduct() {
         ? createProduct(save.create)
         : updateProduct(save.id, save.changes),
     networkMode,
+    mutationKey: key,
     onSuccess: keep,
+    onSettled: () => {
+      refetchIfLast(queryClient);
+    },
   });
 }
 
 // Undo of a removal: a create with every field. A failure is the undo's own
 // toast, since no form is open to say it.
 export function useRestoreProduct() {
+  const queryClient = useQueryClient();
   const keep = useKeep();
   return useMutation({
     mutationFn: (product: CreateProduct) => createProduct(product),
     networkMode,
+    mutationKey: key,
     onSuccess: keep,
+    onSettled: () => {
+      refetchIfLast(queryClient);
+    },
     onError: (error, product) => {
       showNotSaved(product.name, error);
     },
@@ -92,6 +115,7 @@ export function useRemoveProduct() {
   return useMutation({
     mutationFn: (product: CatalogProduct) => deleteProduct(product.id),
     networkMode,
+    mutationKey: key,
     onMutate: async (product) => {
       await queryClient.cancelQueries({ queryKey: key });
       const at =
@@ -131,7 +155,7 @@ export function useRemoveProduct() {
     // The answer may have been lost on its way: the refetch asks what the
     // server holds.
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: key, exact: true });
+      refetchIfLast(queryClient);
     },
   });
 }

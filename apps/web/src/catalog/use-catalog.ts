@@ -7,7 +7,8 @@ import { useQuery } from "@tanstack/react-query";
 import { getCatalog } from "../api/client.ts";
 
 // Another device, or a product's change, may have changed it: fresh for a
-// minute. Product changes write the cache at once. No retries: the error card's "Try again" is the retry.
+// minute. Product changes write the cache at once. No retries: the error
+// card's "Try again" is the retry.
 export function useCatalog() {
   return useQuery({
     queryKey: ["catalog"],

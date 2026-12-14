@@ -12,6 +12,13 @@
 //     saved" toast
 //   - a product that is already gone (404 [Not Found]) stays removed
 //   - a restored product comes back with every field
+//   - a save with no catalog in the cache writes nothing and does not fail
+//   - two removals in a row: the first one's refetch does not bring the
+//     second product back
+//   - a refetch skipped for a write still running is made up for when that
+//     write fails
+//   - a save cancels a catalog fetch in flight, so it cannot land over the
+//     write
 // - findProduct:
 //   - finds a product by its name, whatever the case
 
@@ -21,10 +28,11 @@ import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { CatalogProduct, CatalogResponse } from "@szop/shared";
-import { ApiRequestError } from "../api/client.ts";
+import { ApiRequestError, getCatalog } from "../api/client.ts";
 import * as toasts from "../shell/toasts.tsx";
 import { smallCatalog } from "../test/catalog.ts";
 import { server } from "../test/server.ts";
+import { useCatalog } from "./use-catalog.ts";
 import {
   findProduct,
   useRemoveProduct,
@@ -217,6 +225,139 @@ describe("the product hooks", () => {
     await act(() => result.current.mutateAsync(fresh));
 
     expect(sent).toHaveBeenCalledWith(fresh);
+    expect(products()).toContainEqual(fresh);
+  });
+});
+
+describe("the product hooks, writes in flight together", () => {
+  it("a save with no catalog in the cache writes nothing and does not fail", async () => {
+    server.use(
+      http.post("/api/catalog/products", () =>
+        HttpResponse.json(fresh, { status: 201 }),
+      ),
+      http.get("/api/catalog", async () => {
+        await delay("infinite");
+      }),
+    );
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useSaveProduct(), { wrapper });
+
+    await act(() => result.current.mutateAsync({ create: fresh }));
+
+    expect(client.getQueryData(key)).toBeUndefined();
+  });
+
+  it("two removals in a row: the first one's refetch does not bring the second product back", async () => {
+    // The server answers the refetch with a catalog that still holds B.
+    server.use(
+      http.delete(`/api/catalog/products/${first.id}`, () => {
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.delete(`/api/catalog/products/${second.id}`, async () => {
+        await delay(150);
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.get("/api/catalog", () =>
+        HttpResponse.json({
+          ...smallCatalog,
+          products: smallCatalog.products.filter((one) => one.id !== first.id),
+        }),
+      ),
+    );
+    const { wrapper, products } = setup();
+    // An observer, so that a refetch really runs.
+    const { result } = renderHook(
+      () => ({
+        a: useRemoveProduct(),
+        b: useRemoveProduct(),
+        catalog: useCatalog(),
+      }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.a.mutate(first);
+      result.current.b.mutate(second);
+    });
+    await waitFor(() => {
+      expect(result.current.a.isSuccess).toBe(true);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(products().some((one) => one.id === second.id)).toBe(false);
+    await waitFor(() => {
+      expect(result.current.b.isSuccess).toBe(true);
+    });
+  });
+
+  it("a refetch skipped for a write still running is made up for when that write fails", async () => {
+    const fetched = vi.fn();
+    server.use(
+      http.delete(
+        `/api/catalog/products/${first.id}`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.post("/api/catalog/products", async () => {
+        await delay(100);
+        return HttpResponse.json({}, { status: 500 });
+      }),
+      http.get("/api/catalog", () => {
+        fetched();
+        return HttpResponse.json(smallCatalog);
+      }),
+    );
+    const { wrapper } = setup();
+    const { result } = renderHook(
+      () => ({
+        remove: useRemoveProduct(),
+        save: useSaveProduct(),
+        catalog: useCatalog(),
+      }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.save.mutate({ create: fresh });
+      result.current.remove.mutate(first);
+    });
+    await waitFor(() => {
+      expect(result.current.remove.isSuccess).toBe(true);
+    });
+    expect(fetched).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(result.current.save.isError).toBe(true);
+    });
+
+    await waitFor(() => {
+      expect(fetched).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("a save cancels a catalog fetch in flight, so it cannot land over the write", async () => {
+    server.use(
+      http.post("/api/catalog/products", () =>
+        HttpResponse.json(fresh, { status: 201 }),
+      ),
+      http.get("/api/catalog", async () => {
+        await delay(100);
+        return HttpResponse.json(smallCatalog);
+      }),
+    );
+    const { client, wrapper, products } = setup();
+    const { result } = renderHook(() => useSaveProduct(), { wrapper });
+    // A fetch with no observer, as the route loader's.
+    const loading = client.query({
+      queryKey: key,
+      queryFn: () => getCatalog(),
+      staleTime: 0,
+    });
+    loading.catch(() => undefined);
+
+    await act(() => result.current.mutateAsync({ create: fresh }));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
     expect(products()).toContainEqual(fresh);
   });
 });
