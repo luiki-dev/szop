@@ -354,7 +354,7 @@ describe("the catalog browser", () => {
       ...smallCatalog,
       products: Array.from({ length: 501 }, (_, i) => ({
         id: `q${String(i)}`,
-        name: `Thing ${String(i)}`,
+        name: `Shelf${String(Math.floor(i / 25) + 10)} thing ${String(i)}`,
         categoryId: "c5",
         unitId: null,
         price: null,
@@ -363,14 +363,20 @@ describe("the catalog browser", () => {
     const { posted } = setup();
     server.use(http.get("/api/catalog", () => HttpResponse.json(many)));
     await screen.findByRole("heading", { name: "Add to Party" });
-    await user.type(screen.getByRole("searchbox"), "Thing");
-    for (const box of screen.getAllByRole("checkbox")) fireEvent.click(box);
+    // A search per 25 products: every click renders all the rows on the page,
+    // and with 501 of them the test took a minute.
+    for (let shelf = 10; shelf <= 30; shelf += 1) {
+      fireEvent.change(screen.getByRole("searchbox"), {
+        target: { value: `Shelf${String(shelf)}` },
+      });
+      for (const box of screen.getAllByRole("checkbox")) fireEvent.click(box);
+    }
     await add(user, /^Add 501 items/);
     expect(
       await screen.findByText(/A list holds at most 500 items/),
     ).toBeInTheDocument();
     expect(posted).toHaveLength(0);
-  }, 60000);
+  }, 20000);
 
   it("goes back in history after adding, with the products in the list and no question", async () => {
     const user = userEvent.setup();

@@ -596,6 +596,7 @@ From the whole-branch review (Opus 5.5, by reading; 0 Critical, 2 Important, 4 M
 58. ⏳ ⚪ **Problem:** `add-bar.tsx` is long, and a few paths of the three phases have no test. Filed as [OP-175](https://github.com/luiki-dev/szop/issues/528).
 59. ✖️ The smaller remarks of the reviews, dropped: two that correct themselves on the next load; a write inside a state updater that gives the same result twice; "0 of 0 items" (taste); the focus on the whole list after Remove from the keyboard; the focus after Undo with the mouse (older than this branch); the moved focus after Esc on the catalog link.
 60. ✖️ ⚪ The re-review of these fixes approved them, with one remark: after a refused edit the next save sends all four fields, so it can overwrite a field changed on another device in between. Dropped: the last one wins, as in point 8.
+61. ✅ The PR's first CI run failed in `browser-page.test.tsx`, "refuses more ticks than a list holds". **Problem:** the test clicked 501 boxes on a page that showed all 501 rows, and every click renders every row, so it took 30 s here and passed its limit of 60 s in CI. Fixed: it ticks them through searches of 25 rows, in 3 s.
 
 ### 4.4 Questions waiting for the owner
 
@@ -640,7 +641,7 @@ All 22 tasks are built and reviewed, the whole-branch review is done and its fin
 
 **Findings:** all in 4.3; none is open except 39, which waits for your eye. The whole-branch review found nothing critical, two important problems (both fixed) and four minor ones.
 
-**Checks on the final code:** `pnpm check` passes; E2E 345 passed, 54 skipped, 0 failed (on `c04cd83`; after it only pictures and documents changed). Mutation testing of the eight files with logic: 99.12%, and nothing survived when the parts changed after it were run again.
+**Checks on the final code:** `pnpm check` passes; E2E 345 passed, 54 skipped, 0 failed (on `c04cd83`; after it only pictures, documents and one slow test changed). Mutation testing of the eight files with logic: 99.12%, and nothing survived when the parts changed after it were run again.
 
 **Not checked:** a real phone's keyboard, a real screen reader, the speed of the catalog read at a full quota, and pictures 2.3 and 2.4 side by side with the mockup. The old API next to the new web app during a deploy was not judged.
 
