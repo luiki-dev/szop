@@ -127,6 +127,12 @@
 //     the field
 //   - ORD-1.8: a press on the offer keeps the focus in the field, and leaving
 //     the bar is told
+//   - APP-6.1: Esc in the field while the form is open closes the form and
+//     leaves the offer
+//   - ITM-3.1: two adds of unknown names, the first fails: the second's offer
+//     stays
+//   - ITM-3.2: Save while the item's add waits sends the update after the add;
+//     an add that fails before or after Save sends no update
 
 import {
   MutationCache,
@@ -2089,4 +2095,104 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     });
     expect(offer()).toBeDefined();
   });
+
+  it("APP-6.1: Esc in the field while the form is open closes the form and leaves the offer (the phone's case)", async () => {
+    const { field, products } = await offered();
+    await userEvent.click(button("Save to catalog"));
+    expect(screen.getByRole("heading", { name: "Add product" })).toBeVisible();
+
+    // On a phone the field keeps the focus under the form's sheet.
+    act(() => {
+      screen
+        .getByRole("combobox", { name: "Add an item to L", hidden: true })
+        .focus();
+    });
+    await userEvent.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: "Add product" })).toBeNull();
+    });
+    expect(offer()).toBeDefined();
+    expect(field()).toHaveFocus();
+    expect(products).toEqual([]);
+  });
+
+  it("ITM-3.1: two adds of unknown names, the first fails: the second's offer stays", async () => {
+    const toast = vi.spyOn(toasts.toastManager, "add");
+    const view = served();
+    const held = holdAdds((body, n) =>
+      n === 1 ? HttpResponse.error() : created(body),
+    );
+    await userEvent.type(view.field(), "candles{Enter}");
+    await held.arrived(1);
+    await userEvent.type(view.field(), "streamers{Enter}");
+    await held.arrived(2);
+    held.release(2);
+    expect(offer()).toBe("streamers isn't in your catalog.");
+
+    held.release(1);
+
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledTimes(1);
+    });
+    expect(offer()).toBe("streamers isn't in your catalog.");
+    toast.mockRestore();
+  });
+
+  it("ITM-3.2: Save while the item's add still waits sends the update after the add", async () => {
+    const view = served();
+    const held = holdAdds(created);
+    await userEvent.type(view.field(), "candles{Enter}");
+    await held.arrived(1);
+    await userEvent.click(button("Save to catalog"));
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
+    await userEvent.click(button("Save"));
+    await waitFor(() => {
+      expect(view.products).toHaveLength(1);
+    });
+    await settle();
+    expect(view.patches).toEqual([]);
+
+    held.release(1);
+
+    await waitFor(() => {
+      expect(view.patches).toEqual([
+        { id: view.rows()?.[0]?.id, body: { unitId: uuid("u3") } },
+      ]);
+    });
+  });
+
+  it.each([
+    ["before Save", true],
+    ["after Save", false],
+  ])(
+    "ITM-3.2: the add failing %s sends no update of the item",
+    async (_when, beforeSave) => {
+      const toast = vi.spyOn(toasts.toastManager, "add");
+      const view = served();
+      const held = holdAdds(() => HttpResponse.error());
+      await userEvent.type(view.field(), "candles{Enter}");
+      await held.arrived(1);
+      await userEvent.click(button("Save to catalog"));
+      await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
+      if (!beforeSave) {
+        await userEvent.click(button("Save"));
+        await waitFor(() => {
+          expect(view.products).toHaveLength(1);
+        });
+      }
+      held.release(1);
+      await waitFor(() => {
+        expect(toast).toHaveBeenCalledTimes(1);
+      });
+      if (beforeSave) await userEvent.click(button("Save"));
+
+      await waitFor(() => {
+        expect(view.products).toHaveLength(1);
+      });
+      await settle();
+      expect(view.patches).toEqual([]);
+      toast.mockRestore();
+    },
+  );
 });

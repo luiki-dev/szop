@@ -644,7 +644,8 @@ export function AddBar({
                 });
               }}
               onClose={() => {
-                // Esc in the form's sheet reaches this panel too.
+                // On a phone the panel's button keeps the focus under the form's sheet,
+                // and its Esc comes here; the form's own Esc closes only the form.
                 if (formOpen.current) return;
                 field.current?.focus();
                 setOffer(undefined);
