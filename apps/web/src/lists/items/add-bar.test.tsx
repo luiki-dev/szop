@@ -1,5 +1,6 @@
 // What is tested: the field that adds items: the adds, the focus it reports,
-// the suggestions, a pick, the quantity step, and a refused add.
+// the suggestions, a pick, the quantity step, the duplicate question, and a
+// refused add.
 //
 // Cases:
 // - AddBar:
@@ -77,6 +78,31 @@
 //     message, and drops the quantity
 //   - after the step, sends no quantity for the item that was never made
 //   - during another item's step, leaves that step
+// - AddBar, the duplicate question (ITM-4):
+//   - ITM-4.1: each way to add (Enter, Add, a pick) asks about an item on the
+//     list and about one in the haul, and sends nothing
+//   - ITM-4.1: ✕, Esc in the field or on a button, and a new letter close it
+//     and keep the text
+//   - ITM-4.1: the one on the list is asked about before the haul's, then the
+//     newest
+//   - ITM-4.1: Enter that ends a composition does not ask
+//   - ITM-4.2: what the main button says, by the item's quantity and unit, and
+//     no such button at the largest quantity
+//   - ITM-4.2: the question follows the item while it is open
+//   - ITM-4.2: an item that goes closes the question, keeps the text, and gives
+//     the focus back from a button
+//   - ITM-4.2: Increase sends the step, shows the new quantity, empties the
+//     field, and leaves an item of the haul in the haul
+//   - ITM-4.2: an increase that fails restores the quantity, with the toast
+//   - ITM-4.2: Add separately adds typed text, and a pick with its quantity
+//     step when that is on, without asking again
+//   - APP-6.1: a screen reader hears the question, the field points at it, and
+//     the buttons follow the order on the screen
+//   - ORD-1.8: opening, tabbing through and closing never says the focus is gone
+//   - a press on the question leaves the focus in the field, and leaving both
+//     is told
+//   - the question takes the place of a refusal, when the refused name is added
+//     again
 
 import {
   MutationCache,
@@ -97,13 +123,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   itemLimits,
   type CatalogResponse,
+  type ListItem,
   type ListWithItems,
 } from "@szop/shared";
 import { smallCatalog } from "../../test/catalog.ts";
-import { listId, listWith, milk } from "../../test/items.ts";
+import { bananas, listId, listWith, milk } from "../../test/items.ts";
 import { server } from "../../test/server.ts";
 import * as toasts from "../../shell/toasts.tsx";
 import { storeAskQuantity } from "../../shell/ask-quantity.ts";
+import { stubMatchMedia } from "../../test/match-media.ts";
+import { desktopQuery } from "../../shell/use-media-query.ts";
 import { useList } from "../use-lists.ts";
 import { AddBar } from "./add-bar.tsx";
 
@@ -662,7 +691,10 @@ function Page({
   );
 }
 
-function smartSetup(catalog: CatalogResponse | null = priced) {
+function smartSetup(
+  catalog: CatalogResponse | null = priced,
+  ...items: ListItem[]
+) {
   const posts: Record<string, unknown>[] = [];
   const patches: { id: string; body: unknown }[] = [];
   server.use(
@@ -684,7 +716,7 @@ function smartSetup(catalog: CatalogResponse | null = priced) {
     ),
   );
   const client = new QueryClient();
-  client.setQueryData(["lists", listId], listWith());
+  client.setQueryData(["lists", listId], listWith(...items));
   const rows = () =>
     client.getQueryData<ListWithItems>(["lists", listId])?.items;
   const onFocusChange = vi.fn();
@@ -1123,7 +1155,7 @@ describe("AddBar, the quantity step", () => {
     const { client, field, patches } = smartSetup();
     client.setQueryData(
       ["lists", listId],
-      listWith(...Array.from({ length: itemLimits.perList }, () => milk)),
+      listWith(...Array.from({ length: itemLimits.perList }, () => bananas)),
     );
     const adds = holdAdds(() => HttpResponse.json({}, { status: 500 }));
     await userEvent.type(field(), "milk{Enter}2");
@@ -1212,5 +1244,375 @@ describe("AddBar, a pick refused by the quota (LIM-3.1)", () => {
       "You've reached the limit of 500 items",
     );
     expect(field()).toHaveValue("bread rolls");
+  });
+});
+
+describe("AddBar, the duplicate question (ITM-4)", () => {
+  afterEach(() => {
+    storeAskQuantity(true);
+  });
+
+  const withGrams: CatalogResponse = {
+    ...priced,
+    units: [...priced.units, { id: uuid("u4"), name: "g", step: 100_000 }],
+  };
+  const litres = { ...milk, quantity: 2000, unitId: uuid("u2") };
+  const inHaul = { ...litres, checkedAt: "2026-12-14T10:00:00.000Z" };
+  const settle = () => act(() => new Promise((done) => setTimeout(done, 50)));
+  const button = (name: string | RegExp) =>
+    screen.getByRole("button", { name });
+  const question = () => screen.queryByText(/is already/)?.textContent;
+
+  // The list with these items, and what reaches the increase endpoint.
+  function listed(...items: ListItem[]) {
+    const view = smartSetup(withGrams, ...items);
+    const increases: { id: string; body: unknown }[] = [];
+    server.use(
+      http.post(
+        `/api/lists/${listId}/items/:id/increase`,
+        async ({ request, params }) => {
+          increases.push({ id: String(params.id), body: await request.json() });
+          return HttpResponse.json(
+            view.rows()?.find((row) => row.id === params.id),
+          );
+        },
+      ),
+    );
+    const show = (...next: ListItem[]) => {
+      act(() => {
+        view.client.setQueryData(["lists", listId], listWith(...next));
+      });
+    };
+    return { ...view, increases, show };
+  }
+  async function asked(...items: ListItem[]) {
+    const view = listed(...items);
+    await userEvent.type(view.field(), "milk{Enter}");
+    expect(question()).toBeDefined();
+    return view;
+  }
+
+  const ways: [string, string, () => Promise<unknown>][] = [
+    ["Enter", "milk", () => userEvent.keyboard("{Enter}")],
+    ["Add", "milk", () => userEvent.click(button("Add"))],
+    [
+      "a pick",
+      "mil",
+      () => userEvent.click(screen.getByRole("option", { name: /^Milk/ })),
+    ],
+  ];
+  it.each(
+    ways.flatMap(([way, typed, act]) => [
+      { way, typed, act, where: "on the list", item: litres },
+      { way, typed, act, where: "in the haul", item: inHaul },
+    ]),
+  )(
+    "ITM-4.1: $way asks about an item $where, and sends nothing",
+    async ({ typed, act: go, where, item }) => {
+      const { field, posts, increases, onFocusChange } = listed(item);
+      await userEvent.type(field(), typed);
+
+      await go();
+
+      expect(question()).toBe(`Milk is already ${where} (2 l).`);
+      expect(options()).toHaveLength(0);
+      expect(field()).toHaveValue(typed);
+      expect(field()).toHaveFocus();
+      expect(button("Increase to 3 l")).toBeVisible();
+      expect(button("Add separately")).toBeVisible();
+      await userEvent.keyboard("{Enter}");
+      await settle();
+      expect(posts).toEqual([]);
+      expect(increases).toEqual([]);
+      expect(onFocusChange).not.toHaveBeenCalledWith(false);
+    },
+  );
+
+  it.each([
+    ["✕", "milk", () => userEvent.click(button("Close"))],
+    ["Esc in the field", "milk", () => userEvent.keyboard("{Escape}")],
+    [
+      "Esc on a button",
+      "milk",
+      async () => {
+        await userEvent.tab({ shift: true });
+        expect(button("Add separately")).toHaveFocus();
+        await userEvent.keyboard("{Escape}");
+      },
+    ],
+    ["a new letter", "milks", () => userEvent.keyboard("s")],
+  ])(
+    "ITM-4.1: %s closes the question and keeps the text",
+    async (_how, text, close) => {
+      const { field, posts, increases } = await asked(litres);
+
+      await close();
+
+      expect(question()).toBeUndefined();
+      expect(field()).toHaveValue(text);
+      expect(field()).toHaveFocus();
+      // Only the question: the suggestions are back.
+      if (text === "milk") expect(options()).not.toHaveLength(0);
+      await settle();
+      expect(posts).toEqual([]);
+      expect(increases).toEqual([]);
+    },
+  );
+
+  it("ITM-4.1: the one on the list is asked about before the haul's, then the newest", async () => {
+    const id = (n: number) => `0198b000-0000-7000-8000-00000000001${String(n)}`;
+    const { increases } = await asked(
+      { ...litres, id: id(1), quantity: 4000 },
+      { ...litres, id: id(2), quantity: 5000 },
+      { ...inHaul, id: id(3), quantity: 6000 },
+    );
+
+    expect(question()).toBe("Milk is already on the list (5 l).");
+    await userEvent.click(button("Increase to 6 l"));
+    await waitFor(() => {
+      expect(increases).toEqual([{ id: id(2), body: { by: 1000 } }]);
+    });
+  });
+
+  it("ITM-4.1: Enter that ends a composition does not ask", async () => {
+    const { field } = listed(litres);
+    await userEvent.type(field(), "milk");
+
+    expect(
+      fireEvent.keyDown(field(), { key: "Enter", isComposing: true }),
+    ).toBe(false);
+    expect(question()).toBeUndefined();
+  });
+
+  it.each([
+    ["2 l", 2000, "u2", " (2 l)", "Increase to 3 l"],
+    ["1.5 kg", 1500, "u3", " (1.5 kg)", "Increase to 2 kg"],
+    ["2 and no unit", 2000, null, " (2)", "Increase to 3"],
+    ["no quantity in g", null, "u4", "", "Increase to 200 g"],
+    ["no quantity in kg", null, "u3", "", "Increase to 1 kg"],
+    ["no quantity and no unit", null, null, "", "Increase to 2"],
+    [
+      "one step under the largest",
+      itemLimits.quantity.max - 1000,
+      null,
+      " (9998)",
+      "Increase to 9999",
+    ],
+    ["the largest", itemLimits.quantity.max, null, " (9999)", null],
+    [
+      "less than a step under the largest",
+      itemLimits.quantity.max - 500,
+      null,
+      " (9998.5)",
+      null,
+    ],
+  ])(
+    "ITM-4.2: what the question offers for %s",
+    async (_what, amount, unit, brackets, label) => {
+      await asked({ ...milk, quantity: amount, unitId: unit && uuid(unit) });
+
+      expect(question()).toBe(`Milk is already on the list${brackets}.`);
+      expect(
+        screen.queryByRole("button", { name: /^Increase/ })?.textContent,
+      ).toBe(label ?? undefined);
+      expect(button("Add separately")).toBeVisible();
+    },
+  );
+
+  it("ITM-4.2: the question follows the item while it is open", async () => {
+    const { show, increases, rows } = await asked(litres);
+
+    show({ ...inHaul, quantity: 5000 });
+    await waitFor(() => {
+      expect(question()).toBe("Milk is already in the haul (5 l).");
+    });
+    await userEvent.click(button("Increase to 6 l"));
+
+    await waitFor(() => {
+      expect(increases).toEqual([{ id: milk.id, body: { by: 1000 } }]);
+    });
+    expect(rows()?.[0]?.quantity).toBe(6000);
+  });
+
+  it.each([
+    ["the field", async () => {}],
+    ["a button", () => userEvent.tab({ shift: true })],
+  ])(
+    "ITM-4.2: an item that goes closes the question and keeps the text, with the focus in %s",
+    async (_where, move) => {
+      const { field, show, onFocusChange } = await asked(litres);
+      await move();
+
+      show(bananas);
+
+      await waitFor(() => {
+        expect(question()).toBeUndefined();
+      });
+      expect(field()).toHaveValue("milk");
+      expect(field()).toHaveFocus();
+      expect(onFocusChange).not.toHaveBeenCalledWith(false);
+    },
+  );
+
+  it.each([
+    ["on the list", litres],
+    ["in the haul", inHaul],
+  ])(
+    "ITM-4.2: Increase on an item %s sends the step, shows the new quantity and empties the field",
+    async (_where, item) => {
+      const { field, posts, increases, rows, onFocusChange } =
+        await asked(item);
+
+      await userEvent.click(button("Increase to 3 l"));
+
+      expect(question()).toBeUndefined();
+      expect(field()).toHaveValue("");
+      expect(field()).toHaveFocus();
+      await waitFor(() => {
+        expect(increases).toEqual([{ id: milk.id, body: { by: 1000 } }]);
+      });
+      await settle();
+      expect(rows()).toEqual([{ ...item, quantity: 3000 }]);
+      expect(posts).toEqual([]);
+      expect(onFocusChange).not.toHaveBeenCalledWith(false);
+    },
+  );
+
+  it("ITM-4.2: an increase that fails restores the quantity, with the toast", async () => {
+    const toast = vi.spyOn(toasts.toastManager, "add");
+    const { field, rows } = await asked(litres);
+    server.use(
+      http.post(`/api/lists/${listId}/items/:id/increase`, () =>
+        HttpResponse.error(),
+      ),
+    );
+
+    await userEvent.click(button("Increase to 3 l"));
+
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledTimes(1);
+    });
+    expect(rows()).toEqual([litres]);
+    expect(field()).toHaveValue("");
+    toast.mockRestore();
+  });
+
+  it.each([
+    ["typed text", "candles", true, false],
+    ["a pick", "milk", true, true],
+    ["a pick with Ask for quantity off", "milk", false, false],
+  ])(
+    "ITM-4.2: Add separately after %s adds it without asking again",
+    async (_what, typed, ask, step) => {
+      storeAskQuantity(ask);
+      const candles = { ...bananas, name: "Candles" };
+      const { field, posts, increases, rows, onFocusChange } = listed(
+        candles,
+        litres,
+      );
+      await userEvent.type(field(), `${typed}{Enter}`);
+
+      await userEvent.click(button("Add separately"));
+
+      await waitFor(() => {
+        expect(posts).toEqual([
+          typed === "milk"
+            ? { id: posts[0]?.id, ...milkFields }
+            : { id: posts[0]?.id, name: "candles" },
+        ]);
+      });
+      expect(question()).toBeUndefined();
+      if (step) expect(quantity()).toHaveFocus();
+      else {
+        noQuantity();
+        expect(field()).toHaveFocus();
+        expect(field()).toHaveValue("");
+      }
+      expect(rows()).toHaveLength(3);
+      expect(increases).toEqual([]);
+      expect(onFocusChange).not.toHaveBeenCalledWith(false);
+    },
+  );
+
+  it.each([
+    ["phone", false, ["Close", "Increase to 3 l", "Add separately"]],
+    ["desktop", true, ["Add separately", "Increase to 3 l", "Close"]],
+  ])(
+    "APP-6.1: a screen reader hears the question, and the buttons follow the order on a %s's screen",
+    async (_screen, desktop, order) => {
+      stubMatchMedia({ [desktopQuery]: desktop });
+      const { field } = await asked(litres);
+
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent(
+        /^Milk is already on the list \(2 l\)\.$/,
+      );
+      expect(field()).toHaveAccessibleDescription(
+        "Milk is already on the list (2 l).",
+      );
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+      const names: (string | null | undefined)[] = [];
+      while (names.length < order.length) {
+        await userEvent.tab({ shift: true });
+        names.unshift(
+          document.activeElement?.getAttribute("aria-label") ??
+            document.activeElement?.textContent,
+        );
+      }
+      expect(names).toEqual(order);
+    },
+  );
+
+  it("ORD-1.8: opening, tabbing through and closing never says the focus is gone", async () => {
+    const { field, onFocusChange, increases } = await asked(litres);
+
+    await userEvent.tab({ shift: true });
+    await userEvent.tab({ shift: true });
+    expect(button("Increase to 3 l")).toHaveFocus();
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(field()).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    await userEvent.tab({ shift: true });
+    await userEvent.keyboard("{Enter}");
+
+    expect(field()).toHaveFocus();
+    expect(question()).toBeUndefined();
+    await waitFor(() => {
+      expect(increases).toHaveLength(1);
+    });
+    expect(onFocusChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it("a press on the question leaves the focus in the field, and leaving both is told", async () => {
+    const { field, onFocusChange } = await asked(litres);
+
+    await userEvent.click(screen.getByRole("alert"));
+    expect(field()).toHaveFocus();
+    expect(onFocusChange).not.toHaveBeenCalledWith(false);
+
+    await userEvent.tab({ shift: true });
+    await userEvent.click(button("Elsewhere"));
+    await waitFor(() => {
+      expect(onFocusChange).toHaveBeenLastCalledWith(false);
+    });
+    expect(question()).toBeDefined();
+    await userEvent.click(button("Close"));
+    expect(field()).toHaveFocus();
+  });
+
+  it("the question takes the place of a refusal, when the refused name is added again", async () => {
+    const { field } = await asked(litres);
+    holdAdds(refusal).release(1);
+    await userEvent.click(button("Add separately"));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/limit of 500/);
+    });
+    expect(field()).toHaveValue("Milk");
+
+    await userEvent.keyboard("{Enter}");
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/is already/);
+    expect(button("Increase to 3 l")).toBeVisible();
   });
 });

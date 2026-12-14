@@ -337,6 +337,19 @@ export async function updateItem(
   );
 }
 
+export async function increaseItem(
+  listId: string,
+  id: string,
+  by: number,
+): Promise<ListItem> {
+  const path = `${itemsPath(listId)}/${encodeURIComponent(id)}/increase`;
+  return readItem(
+    "POST",
+    path,
+    await withSession((signal) => send("POST", path, { by }, signal)),
+  );
+}
+
 // A 204 has no body to read.
 async function expectNoContent(
   method: string,

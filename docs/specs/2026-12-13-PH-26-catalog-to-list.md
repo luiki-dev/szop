@@ -321,9 +321,9 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Create `apps/web/src/lists/items/bar-panel.tsx`. Modify `add-bar.tsx`, `lists/use-items.ts`, `api/client.ts`. Test `add-bar.test.tsx`. Pictures 2.1, 2.1a, 2.2, 2.6.
 - **Interfaces:** consumes tasks 9, 13, 14; produces `useIncreaseItem(listId, itemId)`, `BarPanel { children, actions, onClose }`.
 - **Steps:**
-  - [ ] ITM-4.1: the question for Enter, "Add" and a pick, for an item on the list and in the haul, each with its text; nothing is sent before a button; ✕, Esc and a new letter close it and keep the text.
-  - [ ] ITM-4.2: "Increase to 3 l" from 2 l; 200 g, 1 kg and 2 without a quantity; at the largest only "Add separately".
-  - [ ] "Increase" sends the step, shows the new quantity at once and empties the field; the question closes on the first press, and a second press that still reaches the button counts too (ITM-4.3); a failure restores the quantity with the toast. "Add separately" after a pick goes on to the quantity.
+  - [x] ITM-4.1: the question for Enter, "Add" and a pick, for an item on the list and in the haul, each with its text; nothing is sent before a button; ✕, Esc and a new letter close it and keep the text.
+  - [x] ITM-4.2: "Increase to 3 l" from 2 l; 200 g, 1 kg and 2 without a quantity; at the largest only "Add separately".
+  - [x] "Increase" sends the step, shows the new quantity at once and empties the field; the question closes on the first press, and a second press that still reaches the button counts too (ITM-4.3); a failure restores the quantity with the toast. "Add separately" after a pick goes on to the quantity.
 - **Method and model:** subagent, Opus 5.5: it shares the add field's state with task 14.
 
 ### Task 16: "Save to catalog"
@@ -448,6 +448,13 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 54. Task 14: expected: nothing says what the mouse over a row does to Enter. Did: the row is shaded, but only the arrows choose it for Enter. Why: a pointer resting above the field would otherwise make Enter add a product the person did not choose.
 55. Task 14: expected: picture 1.3 draws the list undimmed during the quantity step on a phone. Did: it stays dimmed. Why: the step counts as the field having the focus ([ITM-2.6](../requirements/ITM-list-items.md#itm-2)), and undimming for one step would flash.
 56. Task 14, corrected in fix round 1: expected: no quantity is sent after a failed add. Did: when an add fails for any reason, `use-items.ts` drops the item's waiting updates, with one message, and `add-bar.tsx` ends the quantity step of that add. The quota's refusal drops all the item's waiting changes; after any other failure a waiting remove, and what follows it, is still sent. Why: the quantity may be given before the failure arrives, and it would then fail too, put the item back on the screen and show a second message; a remove still goes because the server may hold the item when only the answer was lost. Accepted cost: in that case the next load shows the item without its quantity. An Undo is an add too, so the same holds for it. A failed update works as before.
+57. Task 15: expected: nothing says what Enter or "Add" does while the question is open. Did: nothing. Why: after a pick the field still holds "mil", so a second Enter would add "mil" behind the open question.
+58. Task 15: expected: ✕ and Esc close the question and keep the text. Did: the suggestions for that text come back, and a second Esc closes them. Why: one Esc closes one thing, and after a wrong pick the other products are one tap away.
+59. Task 15: expected: the question names the thing. Did: it shows the name of the item that is there, so "milk" when the item was typed so, even after picking the product Milk. Why: the question is about that item.
+60. Task 15: expected: nothing says what happens to the question when the focus leaves the bar. Did: it stays until it is answered or closed, while the haul unfolds and the page is no longer dimmed. Why: it also opens from "Add" reached by Tab, where the field has no focus, and the refusal stays in the same way.
+61. Task 15: expected: the question follows the item. Did: when the item goes while the focus is on one of the question's buttons, the focus returns to the add field. Why: the browser would drop it to the page's body, and the page would stay dimmed.
+62. Task 15: expected: a name refused by the quota comes back with the refusal above the field. Did: adding that name again shows the question in the place of the refusal, when the name is already on the list. Why: the refusal comes first in 2.5, so the question would otherwise wait unseen behind it.
+63. Task 15: expected: section 6 of `visual-design.md` gets `BarPanel` if it becomes a house element. Did: no row. Why: only the add bar uses it, and it is made of house elements (`Button`, `ActionRow`).
 
 ### 4.2 Deviations
 
@@ -467,6 +474,8 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 14. Task 14: expected: the E2E files stay as they are. Did: `e2e/support/list.ts` gets `addItem`, which adds a name and passes the quantity step; tests about items without a category use names the catalog lacks (Balloons, Streamers, Confetti); the field is found by the role combobox, and the bottom block by `data-bottom-block`. Why: a name equal to a product's now brings its category and asks for a quantity. No check was removed; the refusal in `quotas.spec.ts` now happens during the quantity step.
 15. Task 14: the screenshot test's items now have categories, so its pictures of the list differ from the baselines until task 21 retakes them.
 16. Task 14, fix round 1: expected: every test is seen failing first. Did: the tests for the empty field after a pick, for Esc or a blur before Enter, and for a catalog that arrives later passed at once. Why: they hold behavior that already worked, so that a Base UI update cannot break it unseen.
+17. Task 15: expected: every test is seen failing first. Did: the test for an Enter that ends a composition passed at once. Why: task 14 already stops that Enter before anything is added; the test holds it for the question.
+18. Task 15: the test of a failed add on a full list (task 14) filled the list with "Milk" and then added "milk", which now asks. It fills the list with "Bananas"; what it checks is the same.
 
 ### 4.3 Findings
 

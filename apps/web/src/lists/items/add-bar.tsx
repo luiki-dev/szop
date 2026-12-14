@@ -3,8 +3,10 @@
 // with the reason when the server refuses it because of a limit. It suggests
 // catalog products for the typed text; a picked one, or one named in full, is
 // added with its category, unit and price, and then the field asks for its
-// quantity. It also tells the page when the name's or the quantity's field has
-// the focus, and waits for the end of a tap before it says the focus is gone.
+// quantity. When the thing is already on the list or in the haul, it first asks
+// whether to increase that item or add another. It also tells the page when the
+// name's field, the question or the quantity's field has the focus, and waits
+// for the end of a tap before it says the focus is gone.
 // Exports: `AddBar`, for the list page.
 
 import { Autocomplete } from "@base-ui/react/autocomplete";
@@ -19,21 +21,27 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import {
+  formatQuantity,
+  increased,
   itemLimits,
   itemNameSchema,
+  stepOf,
   uuidv7,
   type CatalogProduct,
   type CatalogResponse,
   type CreateItem,
   type ListItem,
 } from "@szop/shared";
+import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { FormField } from "@/components/ui/form-field.tsx";
 import { pluralize } from "../../catalog/tree.ts";
 import { findProduct } from "../../catalog/use-products.ts";
 import { useAskQuantity } from "../../shell/ask-quantity.ts";
-import { useAddItem, useUpdateItem } from "../use-items.ts";
+import { useAddItem, useIncreaseItem, useUpdateItem } from "../use-items.ts";
+import { BarPanel } from "./bar-panel.tsx";
+import { findDuplicate } from "./find-duplicate.ts";
 import { itemFormSchema } from "./item-form.ts";
 import { suggest } from "./suggest.ts";
 import { Suggestions } from "./suggestions.tsx";
@@ -42,11 +50,20 @@ import { Suggestions } from "./suggestions.tsx";
 type AddBarPanel =
   | { kind: "none" }
   | { kind: "refusal"; message: string }
+  | { kind: "question"; item: ListItem }
   | {
       kind: "suggestions";
       products: CatalogProduct[];
       catalog: CatalogResponse;
     };
+
+// What the duplicate question is about: the item already there, and what "Add
+// separately" adds (a product, or the typed name alone).
+interface Question {
+  itemId: string;
+  name: string;
+  product: CatalogProduct | undefined;
+}
 
 type PickedItem = Pick<ListItem, "id" | "name" | "unitId">;
 
@@ -227,6 +244,69 @@ function QuantityStep({
   );
 }
 
+// The duplicate question (ITM-4). It is drawn from the item as it is now, so
+// another device's change shows in it. The focus stays in the field, which the
+// text is tied to with `textId`, and role="alert" announces it.
+function DuplicateQuestion({
+  listId,
+  item,
+  units,
+  textId,
+  onAddSeparately,
+  onIncreased,
+  onClose,
+}: {
+  listId: string;
+  item: ListItem;
+  units: CatalogResponse["units"];
+  textId: string;
+  onAddSeparately: () => void;
+  onIncreased: () => void;
+  onClose: () => void;
+}) {
+  const increase = useIncreaseItem(listId, item.id);
+  const unitName = units.find((unit) => unit.id === item.unitId)?.name;
+  const amount = (quantity: number) =>
+    [formatQuantity(quantity), unitName].filter(Boolean).join(" ");
+  const step = stepOf(item.unitId, units);
+  const next = increased(item.quantity, step);
+  const separately = (
+    <Button variant="outline" onClick={onAddSeparately}>
+      Add separately
+    </Button>
+  );
+  return (
+    <BarPanel
+      onClose={onClose}
+      actions={
+        next > itemLimits.quantity.max ? (
+          <ActionRow primary={separately} />
+        ) : (
+          <ActionRow
+            primary={
+              <Button
+                onClick={() => {
+                  increase.mutate(step);
+                  onIncreased();
+                }}
+              >
+                {`Increase to ${amount(next)}`}
+              </Button>
+            }
+            cancel={separately}
+          />
+        )
+      }
+    >
+      <p id={textId} role="alert">
+        <b>{item.name}</b>
+        {` is already ${item.checkedAt ? "in the haul" : "on the list"}`}
+        {item.quantity !== null && ` (${amount(item.quantity)})`}.
+      </p>
+    </BarPanel>
+  );
+}
+
 // The add bar: a band in the page color; the list page pins it, with the haul
 // under it, to the bottom of the column (ITM-2). The next item's ID is made up
 // front and renewed after each add, so every add is its own mutation scope.
@@ -249,14 +329,17 @@ export function AddBar({
   const [nextId, setNextId] = useState(uuidv7);
   const [text, setText] = useState("");
   const [step, setStep] = useState<AddBarStep>({ kind: "name" });
-  // The name's field or the quantity's has the focus.
+  const [question, setQuestion] = useState<Question>();
+  const field = useRef<HTMLInputElement>(null);
+  const aboveField = useRef<HTMLDivElement>(null);
+  // The name's field, the question or the quantity's field has the focus.
   const [focused, setFocused] = useState(false);
   // Esc closed the suggestions; the next change of the text opens them.
   const [closed, setClosed] = useState(false);
   // The quota's refusal of an add: stays until the name changes or an item is
   // added, so it explains the name put back in the field.
   const [refusal, setRefusal] = useState<string>();
-  const refusalId = useId();
+  const panelId = useId();
   const askQuantity = useAskQuantity();
   const mounted = useRef(true);
   useEffect(() => {
@@ -297,6 +380,19 @@ export function AddBar({
     if (!onList && step.shown) setStep({ kind: "name" });
   }
 
+  const duplicate =
+    question && items?.find((item) => item.id === question.itemId);
+  if (question && !duplicate) setQuestion(undefined);
+
+  // The question can go, or lose a button, while the focus is on it (another
+  // device removed the item): the browser then drops the focus with no blur.
+  const focusAbove = useRef(false);
+  useLayoutEffect(() => {
+    if (!focusAbove.current || document.activeElement !== document.body) return;
+    focusAbove.current = false;
+    field.current?.focus();
+  });
+
   // The best one lowest, nearest the field.
   const products = useMemo(
     () => (catalog ? suggest(catalog, text).toReversed() : []),
@@ -304,9 +400,11 @@ export function AddBar({
   );
   const panel: AddBarPanel = refusal
     ? { kind: "refusal", message: refusal }
-    : catalog && focused && !closed && products.length > 0
-      ? { kind: "suggestions", products, catalog }
-      : { kind: "none" };
+    : duplicate
+      ? { kind: "question", item: duplicate }
+      : catalog && focused && !closed && products.length > 0
+        ? { kind: "suggestions", products, catalog }
+        : { kind: "none" };
   const suggested = panel.kind === "suggestions" ? panel.products : [];
 
   // Base UI keeps the highlight by its place, so rows that moved under it (the
@@ -325,6 +423,7 @@ export function AddBar({
     setText(value);
     setClosed(false);
     setRefusal(undefined);
+    setQuestion(undefined);
   };
   const addItem = (fields: Omit<CreateItem, "id">, next: AddBarStep) => {
     add.mutate(fields);
@@ -339,7 +438,7 @@ export function AddBar({
       setStep(next);
     });
   };
-  const pick = ({ name, categoryId, unitId, price }: CatalogProduct) => {
+  const addProduct = ({ name, categoryId, unitId, price }: CatalogProduct) => {
     addItem(
       { name, categoryId, unitId, price },
       askQuantity
@@ -347,19 +446,71 @@ export function AddBar({
         : { kind: "name" },
     );
   };
+  const addNew = (name: string, product: CatalogProduct | undefined) => {
+    if (product) addProduct(product);
+    else addItem({ name }, { kind: "name" });
+  };
+  const addOrAsk = (name: string, product: CatalogProduct | undefined) => {
+    const found = items && findDuplicate(items, name);
+    if (!found) {
+      addNew(name, product);
+      return;
+    }
+    setRefusal(undefined);
+    setQuestion({ itemId: found.id, name, product });
+  };
   const submit = () => {
+    // The question waits for one of its buttons.
+    if (panel.kind === "question") return;
     const name = itemNameSchema.safeParse(text);
     if (!name.success) return;
     const product = catalog && findProduct(catalog, name.data);
-    if (product) pick(product);
-    else addItem({ name: name.data }, { kind: "name" });
+    addOrAsk(product?.name ?? name.data, product);
   };
   return (
     <div className="flex flex-col gap-2 rounded-t-surface border-t border-border bg-background px-4 py-3 shadow-bar md:px-6">
       {panel.kind === "refusal" && (
-        <FormError id={refusalId} focus={false}>
+        <FormError id={panelId} focus={false}>
           {panel.message}
         </FormError>
+      )}
+      {panel.kind === "question" && (
+        <div
+          ref={aboveField}
+          onFocus={() => {
+            focusAbove.current = true;
+            reportFocus(true);
+          }}
+          onBlur={({ currentTarget, relatedTarget }) => {
+            // From button to button, or back to the field, is not leaving.
+            if (currentTarget.contains(relatedTarget)) return;
+            focusAbove.current = false;
+            if (relatedTarget !== field.current) reportFocus(false);
+          }}
+        >
+          <DuplicateQuestion
+            key={panel.item.id}
+            listId={listId}
+            item={panel.item}
+            units={catalog?.units ?? []}
+            textId={panelId}
+            // The focus goes to the field first, within the tap.
+            onAddSeparately={() => {
+              field.current?.focus();
+              if (question) addNew(question.name, question.product);
+            }}
+            onIncreased={() => {
+              field.current?.focus();
+              flushSync(() => {
+                changeText("");
+              });
+            }}
+            onClose={() => {
+              field.current?.focus();
+              setQuestion(undefined);
+            }}
+          />
+        </div>
       )}
       {step.kind === "quantity" ? (
         <QuantityStep
@@ -405,21 +556,29 @@ export function AddBar({
                 products={panel.products}
                 query={text}
                 catalog={panel.catalog}
-                onPick={pick}
+                onPick={(product) => {
+                  addOrAsk(product.name, product);
+                }}
               />
             )}
             <div className="flex gap-2">
               <Autocomplete.Input
+                ref={field}
                 name="item"
                 aria-expanded={suggested.length > 0}
-                aria-describedby={refusal ? refusalId : undefined}
+                aria-describedby={
+                  panel.kind === "refusal" || panel.kind === "question"
+                    ? panelId
+                    : undefined
+                }
                 // Back from the quantity by Enter or Done, not by leaving it.
                 autoFocus={focused}
                 onFocus={() => {
                   reportFocus(true);
                 }}
-                onBlur={() => {
-                  reportFocus(false);
+                onBlur={(event) => {
+                  if (!aboveField.current?.contains(event.relatedTarget))
+                    reportFocus(false);
                 }}
                 onKeyDown={(event) => {
                   if (endsComposition(event)) {
@@ -429,7 +588,8 @@ export function AddBar({
                   // Base UI would empty the field.
                   if (event.key === "Escape") {
                     event.preventBaseUIHandler();
-                    setClosed(true);
+                    if (question) setQuestion(undefined);
+                    else setClosed(true);
                   }
                 }}
                 maxLength={itemLimits.name}

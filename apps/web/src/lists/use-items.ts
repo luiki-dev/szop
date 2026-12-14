@@ -5,8 +5,8 @@
 // quota all its waiting changes. The list is loaded again only when the last
 // change has finished.
 // Exports:
-// - `useAddItem`, `useUpdateItem`, `useRemoveItem`, `useRestoreItem`: one
-//   change each, for the parts of the list page
+// - `useAddItem`, `useUpdateItem`, `useIncreaseItem`, `useRemoveItem`,
+//   `useRestoreItem`: one change each, for the parts of the list page
 // - `useSortByCategory`: the list's sort setting
 // - `othersWait`, `refetchIfLast`: the rule about the last change, also used by
 //   use-lists.ts
@@ -17,6 +17,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import {
+  increased,
   itemLimits,
   type CreateItem,
   type ListItem,
@@ -27,6 +28,7 @@ import {
   ApiRequestError,
   createItem,
   deleteItem,
+  increaseItem,
   updateItem,
   updateList,
 } from "../api/client.ts";
@@ -205,6 +207,30 @@ export function useUpdateItem(listId: string, itemId: string) {
     // Stryker disable next-line StringLiteral: an update starts from an item shown in the list, so `previous` is never missing
     // Stryker disable next-line OptionalChaining: same, `previous` is never missing
     name: (changes, previous) => changes.name ?? previous?.name ?? "",
+  });
+}
+
+// The step is sent, not the new total, so two increases at once both count.
+export function useIncreaseItem(listId: string, itemId: string) {
+  return useItemMutation<number, ListItem>(listId, itemId, {
+    kind: "update",
+    send: (by) => increaseItem(listId, itemId, by),
+    apply: (items, by) =>
+      items.map((item) =>
+        item.id === itemId
+          ? {
+              ...item,
+              // The server stops at the largest quantity too.
+              quantity: Math.min(
+                increased(item.quantity, by),
+                itemLimits.quantity.max,
+              ),
+            }
+          : item,
+      ),
+    // Stryker disable next-line StringLiteral: an increase starts from an item shown in the list, so `previous` is never missing
+    // Stryker disable next-line OptionalChaining: same, `previous` is never missing
+    name: (_, previous) => previous?.name ?? "",
   });
 }
 
