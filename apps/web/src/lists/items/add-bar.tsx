@@ -11,6 +11,7 @@ import { Autocomplete } from "@base-ui/react/autocomplete";
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -266,17 +267,23 @@ export function AddBar({
   }, []);
   // The answer may come after the bar is gone (false: the toast speaks) and
   // after the person typed another name (which stays).
-  const add = useAddItem(listId, nextId, (name, message) => {
-    if (!mounted.current) return false;
-    setRefusal(message);
-    setText((current) => (current === "" ? name : current));
-    setStep((current) =>
-      current.kind === "quantity" && current.item.id === nextId
-        ? { kind: "name" }
-        : current,
-    );
-    return true;
-  });
+  const add = useAddItem(
+    listId,
+    nextId,
+    (name, message) => {
+      if (!mounted.current) return false;
+      setRefusal(message);
+      setText((current) => (current === "" ? name : current));
+      return true;
+    },
+    () => {
+      setStep((current) =>
+        current.kind === "quantity" && current.item.id === nextId
+          ? { kind: "name" }
+          : current,
+      );
+    },
+  );
   // Leaving the quantity ends its step.
   const reportFocus = useUnfoldAfterTap((has) => {
     setFocused(has);
@@ -301,6 +308,18 @@ export function AddBar({
       ? { kind: "suggestions", products, catalog }
       : { kind: "none" };
   const suggested = panel.kind === "suggestions" ? panel.products : [];
+
+  // Base UI keeps the highlight by its place, so rows that moved under it (the
+  // catalog came in again) would make Enter add another product. It has no call
+  // to clear it, but drops it, and its hold on the rows, when its items are
+  // gone: hold them back for the one commit that changes the rows, then mount
+  // the rows again, all before the browser draws.
+  const rows = suggested.map((product) => product.id).join();
+  const [settledRows, setSettledRows] = useState(rows);
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the commit without items is the point
+    setSettledRows(rows);
+  }, [rows]);
 
   const changeText = (value: string) => {
     setText(value);
@@ -369,7 +388,7 @@ export function AddBar({
             inline
             open
             mode="none"
-            items={suggested}
+            items={rows === settledRows ? suggested : []}
             itemToStringValue={(product: CatalogProduct) => product.name}
             // Enter picks only what the arrows chose, never what the mouse is on.
             highlightItemOnHover={false}
@@ -382,6 +401,7 @@ export function AddBar({
             </Autocomplete.Status>
             {panel.kind === "suggestions" && (
               <Suggestions
+                key={settledRows}
                 products={panel.products}
                 query={text}
                 catalog={panel.catalog}

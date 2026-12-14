@@ -18,6 +18,10 @@
 //     words, when refused
 // - the item hooks, edge by edge:
 //   - APP-7.2: a refused add leaves the list as it was and names the item
+//   - APP-7.2: an add lost to the connection or to a 500 takes its waiting
+//     update with it, with one message
+//   - APP-7.2: after a lost add, a waiting remove is still sent, and so is what
+//     follows it
 //   - APP-7.2: a refused remove of the last item puts it back in its place, and
 //     names it
 //   - APP-7.2: a refused update of one item restores that item, whether or not
@@ -449,6 +453,107 @@ describe("the item hooks, edge by edge", () => {
     });
     expect(items()).toEqual([milk]);
     shown.mockRestore();
+  });
+
+  it.each([
+    ["the connection", () => HttpResponse.error()],
+    ["a 500", refuse],
+  ])(
+    "APP-7.2: an add lost to %s takes its waiting update with it, with one message",
+    async (_, fail) => {
+      const shown = vi.spyOn(toasts.toastManager, "add");
+      const answer = gate();
+      const patched = vi.fn(refuse);
+      server.use(
+        withSession,
+        http.post(`${listPath}/items`, async () => {
+          await answer.opened;
+          return fail();
+        }),
+        http.patch(itemPath(bananas.id), patched),
+        http.get(listPath, () => delay("infinite")),
+      );
+      const { client, wrapper, items } = setup(listWith(milk));
+      const { result } = renderHook(
+        () => ({
+          add: useAddItem(listId, bananas.id),
+          update: useUpdateItem(listId, bananas.id),
+        }),
+        { wrapper },
+      );
+
+      act(() => {
+        result.current.add.mutate({ name: "Bananas" });
+      });
+      await waitFor(() => {
+        expect(items()).toHaveLength(2);
+      });
+      act(() => {
+        result.current.update.mutate({ quantity: 2000 });
+      });
+      await waitFor(() => {
+        expect(items()?.[1]?.quantity).toBe(2000);
+      });
+      answer.open();
+
+      await waitFor(() => {
+        expect(client.isMutating()).toBe(0);
+      });
+      expect(patched).not.toHaveBeenCalled();
+      expect(items()).toEqual([milk]);
+      expect(shown.mock.calls).toEqual([[description("Bananas")]]);
+      shown.mockRestore();
+    },
+  );
+
+  it("APP-7.2: after a lost add, a waiting remove is still sent, and so is what follows it", async () => {
+    const answer = gate();
+    const sent: unknown[] = [];
+    server.use(
+      withSession,
+      http.post(`${listPath}/items`, async () => {
+        sent.push("POST");
+        if (sent.length > 1) return HttpResponse.json(bananas, { status: 201 });
+        await answer.opened;
+        return HttpResponse.error();
+      }),
+      http.delete(itemPath(bananas.id), () => {
+        sent.push("DELETE");
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.patch(itemPath(bananas.id), async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json(bananas);
+      }),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { client, wrapper } = setup(listWith(milk));
+    const { result } = renderHook(
+      () => ({
+        add: useAddItem(listId, bananas.id),
+        update: useUpdateItem(listId, bananas.id),
+        remove: useRemoveItem(listId, bananas.id),
+        restore: useRestoreItem(listId, bananas.id),
+      }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.add.mutate({ name: "Bananas" });
+      result.current.update.mutate({ quantity: 2000 });
+      result.current.remove.mutate();
+      result.current.restore.mutate(bananas);
+      result.current.update.mutate({ checked: true });
+    });
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    answer.open();
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(sent).toEqual(["POST", "DELETE", "POST", { checked: true }]);
   });
 
   it("APP-7.2: a refused remove of the last item puts it back in its place, and names it", async () => {

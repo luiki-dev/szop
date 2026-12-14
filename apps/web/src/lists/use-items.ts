@@ -1,8 +1,9 @@
 // Purpose: the React hooks that change the items of a list.
 // Logic: show the change at once, send it in order with the item's other
 // changes, and on a failure put the old value back and tell the user. An add
-// refused by the quota takes the item's waiting changes with it. The list is
-// loaded again only when the last change has finished.
+// that fails takes the item's waiting updates with it, and one refused by the
+// quota all its waiting changes. The list is loaded again only when the last
+// change has finished.
 // Exports:
 // - `useAddItem`, `useUpdateItem`, `useRemoveItem`, `useRestoreItem`: one
 //   change each, for the parts of the list page
@@ -69,6 +70,7 @@ export function othersWait(queryClient: QueryClient, scope: string) {
 // What an item's change is: how the list shows it, and what its name is in
 // the failure toast.
 interface Change<Variables, Answer> {
+  kind: "add" | "update" | "remove";
   send: (variables: Variables) => Promise<Answer>;
   apply: (items: ListItem[], variables: Variables) => ListItem[];
   name: (variables: Variables, previous: ListItem | undefined) => string;
@@ -80,6 +82,7 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
   change: Change<Variables, Answer>,
   // A refused add: true when the screen showed the reason, so no toast.
   onRefused?: (name: string, message: string) => boolean,
+  onFailed?: () => void,
 ) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -87,6 +90,7 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
     // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
     networkMode: "always",
     scope: { id: itemId },
+    meta: { kind: change.kind },
     mutationKey: listKey(listId),
     onMutate: async (variables: Variables) => {
       await queryClient.cancelQueries({ queryKey: listKey(listId) });
@@ -123,14 +127,19 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
         error instanceof ApiRequestError &&
         error.code === "quota_exceeded" &&
         error.message !== "";
-      // The refused item was never made: its queued changes have nothing to
-      // change.
-      if (quota) {
+      // The item is off the screen again: an update sent now would fail too and
+      // bring it back. A remove still goes, since the server may hold the item
+      // when only the answer was lost; after the quota's refusal it does not.
+      if (change.kind === "add") {
         const mutations = queryClient.getMutationCache();
-        for (const waiting of mutations.getAll())
-          if (waiting.options.scope?.id === itemId && waiting.state.isPaused)
-            mutations.remove(waiting);
+        for (const waiting of mutations.getAll()) {
+          if (waiting.options.scope?.id !== itemId || !waiting.state.isPaused)
+            continue;
+          if (!quota && waiting.meta?.kind !== "update") break;
+          mutations.remove(waiting);
+        }
       }
+      onFailed?.();
       if (!(quota && onRefused?.(name, error.message)))
         showNotSaved(name, error);
     },
@@ -149,11 +158,14 @@ export function useAddItem(
   listId: string,
   itemId: string,
   onRefused?: (name: string, message: string) => boolean,
+  // Any failure, the refusals included.
+  onFailed?: () => void,
 ) {
   return useItemMutation<Omit<CreateItem, "id">, ListItem>(
     listId,
     itemId,
     {
+      kind: "add",
       send: (fields) => createItem(listId, { id: itemId, ...fields }),
       apply: (items, fields) =>
         withItem(items, {
@@ -169,11 +181,13 @@ export function useAddItem(
       name: ({ name }) => name,
     },
     onRefused,
+    onFailed,
   );
 }
 
 export function useUpdateItem(listId: string, itemId: string) {
   return useItemMutation<UpdateItem, ListItem>(listId, itemId, {
+    kind: "update",
     send: (changes) => updateItem(listId, itemId, changes),
     apply: (items, { checked, ...fields }) =>
       items.map((item) =>
@@ -197,6 +211,7 @@ export function useUpdateItem(listId: string, itemId: string) {
 export function useRemoveItem(listId: string, itemId: string) {
   // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- `mutate()` takes no argument only when the variables are void
   return useItemMutation<void, undefined>(listId, itemId, {
+    kind: "remove",
     send: async () => {
       await deleteItem(listId, itemId);
       return undefined;
@@ -211,6 +226,7 @@ export function useRemoveItem(listId: string, itemId: string) {
 // Undo: a create with every field.
 export function useRestoreItem(listId: string, itemId: string) {
   return useItemMutation<ListItem, ListItem>(listId, itemId, {
+    kind: "add",
     send: (item) => createItem(listId, item),
     apply: withItem,
     name: (item) => item.name,

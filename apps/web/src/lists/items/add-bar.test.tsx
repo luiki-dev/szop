@@ -39,6 +39,10 @@
 //   - ITM-2.1: Esc closes the box and keeps the text, and the next letter opens
 //     it
 //   - ITM-2.1: no box without a catalog, a match or the focus
+//   - ITM-2.7: a catalog that reorders the rows drops the highlight, and one
+//     that does not keeps it
+//   - ITM-2.3: after Esc or a blur with a highlight, Enter adds the typed text
+//   - ITM-2.1: a catalog that arrives after the text opens the box
 // - AddBar, a pick:
 //   - ITM-2.2 and ITM-2.3: each way to pick (a tap, the arrow up with Enter, a
 //     product's full name) adds the product with its category, unit and price,
@@ -65,6 +69,8 @@
 //     save
 //   - ITM-2.5: the quantity waits for the add, and the next add is an item of
 //     its own
+//   - the step ends when its add fails, also on a full list, where no row was
+//     drawn
 //   - the step ends when the item is removed or the list is gone
 // - AddBar, a pick refused by the quota (LIM-3.1):
 //   - during the quantity step, returns to the name with its text and the
@@ -88,9 +94,13 @@ import {
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { CatalogResponse, ListWithItems } from "@szop/shared";
+import {
+  itemLimits,
+  type CatalogResponse,
+  type ListWithItems,
+} from "@szop/shared";
 import { smallCatalog } from "../../test/catalog.ts";
-import { listId, listWith } from "../../test/items.ts";
+import { listId, listWith, milk } from "../../test/items.ts";
 import { server } from "../../test/server.ts";
 import * as toasts from "../../shell/toasts.tsx";
 import { storeAskQuantity } from "../../shell/ask-quantity.ts";
@@ -678,13 +688,17 @@ function smartSetup(catalog: CatalogResponse | null = priced) {
   const rows = () =>
     client.getQueryData<ListWithItems>(["lists", listId])?.items;
   const onFocusChange = vi.fn();
-  render(
+  const page = (current: CatalogResponse | null) => (
     <QueryClientProvider client={client}>
-      <Page catalog={catalog ?? undefined} onFocusChange={onFocusChange} />
+      <Page catalog={current ?? undefined} onFocusChange={onFocusChange} />
       <button type="button">Elsewhere</button>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender } = render(page(catalog));
   return {
+    loadCatalog: (next: CatalogResponse) => {
+      rerender(page(next));
+    },
     posts,
     patches,
     client,
@@ -770,6 +784,61 @@ describe("AddBar, the suggestions", () => {
     await userEvent.type(none.field(), "m");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
+
+  it("ITM-2.7: a catalog that reorders the rows drops the highlight, and one that does not keeps it", async () => {
+    const { field, posts, loadCatalog } = smartSetup();
+    await userEvent.type(field(), "mil{ArrowUp}");
+
+    loadCatalog({ ...priced });
+    expect(options().at(-1)).toHaveAttribute("data-highlighted");
+    loadCatalog({ ...priced, timesListed: { [uuid("p5")]: 9 } });
+
+    expect(options().at(-1)).not.toHaveTextContent(/^Milk/);
+    expect(document.querySelector("[data-highlighted]")).toBeNull();
+    expect(field()).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(posts.map((post) => post.name)).toEqual(["mil"]);
+    });
+  });
+
+  it.each([
+    ["Esc", () => userEvent.keyboard("{Escape}")],
+    [
+      "a blur",
+      async () => {
+        await userEvent.click(
+          screen.getByRole("button", { name: "Elsewhere" }),
+        );
+        await waitFor(() => {
+          expect(options()).toHaveLength(0);
+        });
+        await userEvent.click(screen.getByRole("combobox"));
+      },
+    ],
+  ])(
+    "ITM-2.3: after %s with a highlight, Enter adds the typed text",
+    async (_how, leave) => {
+      const { field, posts } = smartSetup();
+      await userEvent.type(field(), "mil{ArrowUp}");
+
+      await leave();
+      await userEvent.keyboard("{Enter}");
+
+      await waitFor(() => {
+        expect(posts.map((post) => post.name)).toEqual(["mil"]);
+      });
+    },
+  );
+
+  it("ITM-2.1: a catalog that arrives after the text opens the box", async () => {
+    const { field, loadCatalog } = smartSetup(null);
+    await userEvent.type(field(), "m");
+
+    loadCatalog(priced);
+
+    expect(options()).toHaveLength(5);
+  });
 });
 
 const quantity = () => screen.getByRole("textbox", { name: /^Quantity of/ });
@@ -830,6 +899,8 @@ describe("AddBar, a pick", () => {
       await waitFor(() => {
         expect(posts).toEqual([{ id: rows()?.[0]?.id, ...milkFields }]);
       });
+      await userEvent.keyboard("{Enter}");
+      expect(field()).toHaveValue("");
     },
   );
 
@@ -1046,6 +1117,24 @@ describe("AddBar, the quantity step", () => {
       ]);
     });
     expect(posts).toEqual([]);
+  });
+
+  it("the step ends when its add fails, also on a full list, where no row was drawn", async () => {
+    const { client, field, patches } = smartSetup();
+    client.setQueryData(
+      ["lists", listId],
+      listWith(...Array.from({ length: itemLimits.perList }, () => milk)),
+    );
+    const adds = holdAdds(() => HttpResponse.json({}, { status: 500 }));
+    await userEvent.type(field(), "milk{Enter}2");
+    await adds.arrived(1);
+    adds.release(1);
+
+    await waitFor(noQuantity);
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveValue("");
+    await settle();
+    expect(patches).toEqual([]);
   });
 
   it.each([
