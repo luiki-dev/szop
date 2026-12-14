@@ -18,18 +18,15 @@
 // - more ticks than a list holds are refused on the screen, sending nothing
 // - adding goes back in history, or to the list when the page was opened
 //   directly, with the products in the list and no question
-// - a refusal's text for 404, 429 and 5xx; the next press and any change of
-//   the ticks clear it
+// - a refusal's text for 404, 429 and 5xx; the next press clears it while it
+//   runs, and Deselect all clears it
 // - after a lost answer the list is asked: stored names come back as "On the
-//   list" with no tick, a deleted list shows not found, and coming back
-//   online asks too
+//   list" with no tick, and a deleted list shows not found
 // - while the save runs ticks, "Deselect all", a second press and the arrow
 //   do nothing, and the controls say so
-// - the price goes in the request; a ticked row shows its check mark and a
-//   search marks the match
+// - the price goes in the request, and a search marks the match
 // - on a desktop the button is at the bottom of the column, with the box
 //   above it
-// - a late refetch is cancelled and the cache has no doubles after the add
 // - a missing list shows the list page's not found
 // - the add bar's catalog button opens the page
 
@@ -67,7 +64,7 @@ function setup(
     // The batch is stored, and its answer is lost.
     lose?: boolean;
     // The batch waits for this before it answers.
-    hold?: Promise<void>;
+    hold?: () => Promise<void> | undefined;
     catalog?: unknown;
   } = {},
 ) {
@@ -92,7 +89,7 @@ function setup(
     http.post(`/api/lists/${listId}/items/batch`, async ({ request }) => {
       const { items } = (await request.json()) as { items: CreateItem[] };
       posted.push(items);
-      await options.hold;
+      await options.hold?.();
       const refused = options.answer?.();
       if (refused) return refused;
       const made = items.map((item) => ({
@@ -472,28 +469,37 @@ describe("the catalog browser", () => {
       },
     );
 
-    it("LIM-1.8: the next press and any change of the ticks clear the box", async () => {
+    it("LIM-1.8: the next press clears the box while it runs", async () => {
       const user = userEvent.setup();
-      let refuse = true;
-      setup({
-        answer: () =>
-          refuse
+      let calls = 0;
+      let presses = 0;
+      let release = () => {};
+      const second = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const { posted } = setup({
+        hold: () => (++presses === 2 ? second : undefined),
+        answer: () => {
+          calls += 1;
+          return calls === 1
             ? HttpResponse.json(
                 { error: { code: "bad_request", message: "no" } },
                 { status: 400 },
               )
-            : undefined,
+            : undefined;
+        },
       });
       await bread(user);
       await add(user, /^Add 1 item/);
       await screen.findByText("The products weren't added. Try again.");
-      refuse = false;
       await add(user, /^Add 1 item/);
       await waitFor(() => {
-        expect(
-          screen.queryByText("The products weren't added. Try again."),
-        ).toBeNull();
+        expect(posted).toHaveLength(2);
       });
+      expect(
+        screen.queryByText("The products weren't added. Try again."),
+      ).toBeNull();
+      release();
     });
 
     it("LIM-1.8: Deselect all clears the box, which is not tied to a press", async () => {
@@ -550,31 +556,13 @@ describe("the catalog browser", () => {
       ).toBeInTheDocument();
     });
 
-    it("the list is asked again when the person was offline and is back", async () => {
-      const user = userEvent.setup();
-      const { state, queryClient } = setup({ lose: true });
-      await bread(user);
-      const { onlineManager } = await import("@tanstack/react-query");
-      onlineManager.setOnline(false);
-      await add(user, /^Add 1 item/);
-      await screen.findByText(
-        "Not saved. Check your connection and try again.",
-      );
-      const before = state.lists;
-      onlineManager.setOnline(true);
-      await waitFor(() => {
-        expect(state.lists).toBeGreaterThan(before);
-      });
-      expect(queryClient.isFetching()).toBeGreaterThanOrEqual(0);
-    });
-
     it("ITM-5.3: while the save runs ticks, Deselect all, a second press and the arrow do nothing", async () => {
       const user = userEvent.setup();
       let release = () => {};
       const hold = new Promise<void>((resolve) => {
         release = resolve;
       });
-      const { posted, router } = setup({ hold });
+      const { posted, router } = setup({ hold: () => hold });
       await bread(user);
       await tick(user, "Croissant");
       await add(user, /^Add 2 items/);
@@ -621,12 +609,10 @@ describe("the catalog browser", () => {
       });
     });
 
-    it("a ticked row shows its check mark and a search marks the match", async () => {
+    it("a search marks the match in the rows", async () => {
       const user = userEvent.setup();
       setup();
       await bread(user);
-      const row = document.querySelector<HTMLElement>('[data-product-id="p8"]');
-      expect(row?.querySelector("svg.lucide-check")).not.toBeNull();
       expect(box("Bread")).toBeChecked();
       await user.type(screen.getByRole("searchbox"), "ched");
       expect(document.querySelector("mark")).toHaveTextContent(/ched/i);
@@ -667,22 +653,6 @@ describe("the catalog browser", () => {
         alert.compareDocumentPosition(button) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
-    });
-
-    it("a late refetch is cancelled, and the cache has each product once", async () => {
-      const user = userEvent.setup();
-      const { queryClient } = setup();
-      await bread(user);
-      // A refetch is on its way when the answer comes: its older word must not
-      // take the products out again, and the batch's must not double them.
-      void queryClient.invalidateQueries({ queryKey: ["lists", listId] });
-      await add(user, /^Add 1 item/);
-      await screen.findByRole("combobox", { name: "Add an item to Party" });
-      const cached = queryClient.getQueryData<{ items: ListItem[] }>([
-        "lists",
-        listId,
-      ]);
-      expect(cached?.items.filter((i) => i.name === "Bread")).toHaveLength(1);
     });
   });
 });

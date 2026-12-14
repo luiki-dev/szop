@@ -3,15 +3,14 @@
 // the batch's IDs.
 //
 // Cases:
-// - ticks keep the order of ticking, an untick and a new tick goes last
-// - a product that left the catalog loses its tick
-// - a product whose name is taken (on the list, or in the haul) loses its tick
-//   and shows what took it, "On the list" first
+// - keeps the order of ticking: an untick and a new tick goes last
+// - drops a tick when its product leaves the catalog
+// - drops a tick when its name is taken, and says by what
 // - clear drops every tick
-// - the batch holds each product's name, category, unit and price
-// - the same ticks send the same IDs, a changed tick makes new ones
-// - the IDs grow in the order of ticking
-// - key changes with the set of ticks and with nothing else
+// - the batch holds name, category, unit and price
+// - the same ticks send the same IDs and a changed tick new ones, growing in
+//   the order of ticking
+// - key is the set of ticks in their order
 
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";

@@ -51,6 +51,10 @@
 //   - LIM-3.1: when onRefused says it was not shown, the toast speaks
 //   - LIM-3.1: a 429 on an add is a toast with the reason, never the box
 //   - LIM-3.1: a refused undo says the quota's text in a toast
+// - the batch add:
+//   - a refetch still open when the batch answers is cancelled, so its older
+//     answer does not take the added items out
+//   - an answered item the cache already holds is not put in twice
 
 import {
   QueryClient,
@@ -69,6 +73,7 @@ import { server } from "../test/server.ts";
 import * as toasts from "../shell/toasts.tsx";
 import {
   useAddItem,
+  useAddItems,
   useIncreaseItem,
   useRemoveItem,
   useRestoreItem,
@@ -1191,5 +1196,59 @@ describe("the item hooks, quota and rate refusals", () => {
     });
     expect(items()).toEqual([bananas]);
     shown.mockRestore();
+  });
+});
+
+describe("the batch add", () => {
+  const answered = (...ids: ListItem[]) =>
+    http.post(`${listPath}/items/batch`, () =>
+      HttpResponse.json({ items: ids }, { status: 201 }),
+    );
+
+  it("a refetch still open when the batch answers is cancelled, so its older answer does not take the added items out", async () => {
+    const answerLate = gate();
+    server.use(
+      withSession,
+      http.get(listPath, async () => {
+        await answerLate.opened;
+        return HttpResponse.json(listWith());
+      }),
+      answered(bananas),
+    );
+    const { client, wrapper, items } = setup(listWith());
+    const refetch = client
+      .query({
+        queryKey: key,
+        queryFn: () => getList(listId),
+        staleTime: 0,
+      })
+      .catch(() => undefined);
+    const { result } = renderHook(() => useAddItems(listId), { wrapper });
+
+    act(() => {
+      result.current.mutate({ items: [bananas] });
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+    answerLate.open();
+    await refetch;
+
+    expect(items()?.map((item) => item.id)).toEqual([bananas.id]);
+  });
+
+  it("an answered item the cache already holds is not put in twice", async () => {
+    server.use(withSession, answered(bananas, milk));
+    const { wrapper, items } = setup(listWith(bananas));
+    const { result } = renderHook(() => useAddItems(listId), { wrapper });
+
+    act(() => {
+      result.current.mutate({ items: [bananas, milk] });
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    expect(items()?.map((item) => item.id)).toEqual([bananas.id, milk.id]);
   });
 });

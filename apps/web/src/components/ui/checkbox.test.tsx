@@ -44,7 +44,11 @@ describe("Checkbox", () => {
     expect(box).toHaveAccessibleName("Milk €1.29 / l");
     const label = box.closest("label");
     expect(label?.firstElementChild).not.toContainElement(box);
-    expect(label?.querySelector("svg.lucide-check")).not.toBeNull();
+    // The mark shows through the checked input: it is hidden until then.
+    const mark = label?.querySelector("svg.lucide-check");
+    expect(box).toBeChecked();
+    expect(box).toHaveClass("peer");
+    expect(mark).toHaveClass("opacity-0", "peer-checked:opacity-100");
   });
 
   it("a busy box keeps the focus and ignores its change", () => {
