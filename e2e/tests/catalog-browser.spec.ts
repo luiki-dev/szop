@@ -12,7 +12,10 @@
 //   ticked
 // - ITM-5.6: 3 ticks leave by Back without a question, 4 ask
 // - ITM-5.2: offline the message shows and the ticks stay; online the next
-//   press adds each product once
+//   press adds them
+// - ITM-5.3: a lost answer: the server holds the batch, the page marks the
+//   products as on the list; a repeat press sends the same IDs, so each
+//   product is stored once
 
 import { expectAccessible } from "../support/accessibility.ts";
 import { addItem, guestList } from "../support/list.ts";
@@ -59,6 +62,8 @@ for (const size of [
     page,
   }) => {
     await page.setViewportSize(size);
+    // The page before the list, which Back from the list must reach.
+    await page.goto("/");
     await guestList(page);
     await openBrowser(page);
     await openCategories(page);
@@ -84,8 +89,8 @@ for (const size of [
     await expect(add).toBeVisible();
     await expect(add).toBeInViewport();
 
-    // ITM-5.2: every row is at least 48 px tall; axe finds nothing.
-    for (const row of await page.locator("li[data-product-id]").all()) {
+    // ITM-5.2: every row's tap target (its label) is at least 48 px tall; axe finds nothing.
+    for (const row of await page.locator("li[data-product-id] > *").all()) {
       const box = await row.boundingBox();
       expect(box?.height).toBeGreaterThanOrEqual(48);
     }
@@ -154,7 +159,7 @@ for (const size of [
 
     // Back from the list does not return to the browser.
     await page.goBack();
-    await expect(page).not.toHaveURL(/\/add$/);
+    await expect(page).toHaveURL("/");
   });
 }
 
@@ -212,7 +217,7 @@ test("ITM-5.6: 3 ticks leave by Back without a question, 4 ask", async ({
   await expect(itemNames(page)).toHaveCount(0);
 });
 
-test("ITM-5.2: offline the message shows and the ticks stay; online the next press adds each product once", async ({
+test("ITM-5.2: offline the message shows and the ticks stay; online the next press adds them", async ({
   context,
   page,
 }) => {
@@ -236,6 +241,66 @@ test("ITM-5.2: offline the message shows and the ticks stay; online the next pre
   await page.getByRole("button", { name: "Add 2 items" }).click();
   await stored;
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
+  await page.reload();
+  await expect(itemNames(page)).toHaveText([/^Apples/, /^Rye bread/]);
+});
+
+// Two products ticked in the browser, the batch's address watched.
+async function tickTwo(page: Page) {
+  await guestList(page);
+  await openBrowser(page);
+  await openCategories(page);
+  await product(page, "Apples").click();
+  await product(page, "Rye bread").click();
+}
+
+const listRequest = /\/api\/lists\/[0-9a-f-]{36}$/;
+const lostMessage = "Not saved. Check your connection and try again.";
+
+test("ITM-5.3: a lost answer leaves the batch stored once; the page shows it as on the list", async ({
+  page,
+}) => {
+  await tickTwo(page);
+  // The server stores the batch; the page never hears.
+  await page.route(batchRequest, async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await page.getByRole("button", { name: "Add 2 items" }).click();
+
+  // The list is asked again, and the message goes with the ticks: both names are taken, the ticks are gone.
+  const rows = page.locator("li[data-product-id]");
+  await expect(rows.filter({ hasText: "Apples" })).toContainText("On the list");
+  await expect(rows.filter({ hasText: "Rye bread" })).toContainText(
+    "On the list",
+  );
+  await expect(page.getByRole("button", { name: "Add items" })).toBeDisabled();
+  await page.unroute(batchRequest);
+  await page.goto(page.url().replace(/\/add$/, ""));
+  await expect(itemNames(page)).toHaveText([/^Apples/, /^Rye bread/]);
+});
+
+test("ITM-5.3: a press repeated after a lost answer sends the same IDs, so each product is stored once", async ({
+  page,
+}) => {
+  await tickTwo(page);
+  // The list's refetch after the failure never answers, so the ticks stay.
+  await page.route(listRequest, () => undefined);
+  await page.route(batchRequest, async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await page.getByRole("button", { name: "Add 2 items" }).click();
+  await expect(page.getByRole("alert")).toHaveText(lostMessage);
+  await expect(product(page, "Apples")).toBeChecked();
+  await expect(product(page, "Rye bread")).toBeChecked();
+
+  await page.unroute(batchRequest);
+  const stored = written(page, "POST", batchRequest);
+  await page.getByRole("button", { name: "Add 2 items" }).click();
+  await stored;
+  await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
+  await page.unroute(listRequest);
   await page.reload();
   await expect(itemNames(page)).toHaveText([/^Apples/, /^Rye bread/]);
 });

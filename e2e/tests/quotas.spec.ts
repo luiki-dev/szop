@@ -3,8 +3,8 @@
 // Cases:
 // - LIM-3.1: adding an item to a full list shows the quota's box above the
 //   field, and room made lets the add pass
-// - LIM-1.8: a batch from the catalog browser that would pass the quota adds
-//   nothing, shows the server's refusal and keeps the ticks
+// - LIM-1.8: a batch from the catalog browser over the quota adds nothing on
+//   a phone and on a desktop; the server's refusal shows, the ticks stay
 
 import { expectAccessible } from "../support/accessibility.ts";
 import { guestList } from "../support/list.ts";
