@@ -1,5 +1,7 @@
 // Purpose: the Add product and Edit product form, in the form window.
-// Logic: checks the fields, saves a new product or only what changed, removes
+// Logic: checks the fields, saves a new product or only what changed (all
+// fields after a failed save, and a create whose answer differs from the
+// form is followed by a change), removes
 // a product, shows the category picker, and says why a save was refused: a
 // taken name under the name, any other refusal above Save, with what was typed
 // kept. While a save is on its way nothing closes the window, so a refusal
@@ -89,6 +91,8 @@ export function ProductForm({
   const [refused, setRefused] = useState<string>();
   // A second try after a lost answer sends the same ID, so it makes one product.
   const id = useRef(uuidv7());
+  // Set by a failed save: the next one sends every field.
+  const unsure = useRef(false);
   const savedId = useRef<string | undefined>(undefined);
   const removed = useRef(false);
   const form = useForm<FormValues, unknown, Values>({
@@ -110,29 +114,35 @@ export function ProductForm({
   const send = async (values: Values) => {
     setRefused(undefined);
     try {
-      if (product) {
-        const changes: UpdateProduct = {};
-        if (values.name !== product.name) changes.name = values.name;
-        if (values.categoryId !== product.categoryId)
-          changes.categoryId = values.categoryId;
-        if (values.unitId !== product.unitId) changes.unitId = values.unitId;
-        if (values.price !== product.price) changes.price = values.price;
-        if (Object.keys(changes).length === 0) {
-          onOpenChange(false);
-          return;
-        }
-        const answer = await save.mutateAsync({ id: product.id, changes });
-        savedId.current = answer.id;
-        onSaved(answer);
-      } else {
-        const answer = await save.mutateAsync({
+      // A repeated create answers what is stored, which may be an older try
+      // than the form shows, so a difference is sent as a change.
+      let answer = product;
+      if (!product) {
+        answer = await save.mutateAsync({
           create: { id: id.current, ...values },
         });
-        savedId.current = answer.id;
-        onSaved(answer);
       }
+      const base = answer as CatalogProduct;
+      // On a create the answer is already what the server holds.
+      const all = unsure.current && product !== undefined;
+      const changes: UpdateProduct = {};
+      if (all || values.name !== base.name) changes.name = values.name;
+      if (all || values.categoryId !== base.categoryId)
+        changes.categoryId = values.categoryId;
+      if (all || values.unitId !== base.unitId) changes.unitId = values.unitId;
+      if (all || values.price !== base.price) changes.price = values.price;
+      if (Object.keys(changes).length > 0)
+        answer = await save.mutateAsync({ id: base.id, changes });
+      else if (product) {
+        onOpenChange(false);
+        return;
+      }
+      const saved = answer as CatalogProduct;
+      savedId.current = saved.id;
+      onSaved(saved);
       onOpenChange(false);
     } catch (error) {
+      unsure.current = true;
       if (error instanceof ApiRequestError && error.code === "name_taken")
         setError("name", { type: "server", message: error.message });
       else setRefused(refusal(error));
