@@ -64,6 +64,7 @@ export function EditItem({
   onRemoved,
   units,
   catalog,
+  fallbackFocus,
 }: {
   listId: string;
   item: ListItem;
@@ -74,6 +75,9 @@ export function EditItem({
   onRemoved: (item: ListItem) => void;
   units: CatalogUnit[];
   catalog: Catalog;
+  // Where the focus goes when the item is gone, in place of the add bar or the
+  // page: a window over another (the haul's drawer) keeps it inside.
+  fallbackFocus?: () => HTMLElement | null;
 }) {
   const desktop = useMediaQuery(desktopQuery);
   // The picker replaces the dialog's content on a desktop, so the heading
@@ -110,6 +114,7 @@ export function EditItem({
         : document.querySelector<HTMLElement>(`[data-item-id="${item.id}"]`);
     const target =
       row ??
+      fallbackFocus?.() ??
       document.querySelector<HTMLElement>(
         ringOnClose ? "[data-add-bar]" : "main",
       );

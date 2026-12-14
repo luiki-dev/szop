@@ -1,8 +1,9 @@
 // Purpose: the haul: the tray with the checked items, and the drawer that shows
 // all of them.
 // Logic: puts the newest first, measures how many chips fit, counts k of n,
-// puts an item back, opens the drawer on a tap or a drag, and folds to one line
-// while an item is being typed.
+// puts an item back, opens the drawer on a tap or a drag, opens an item's edit
+// over the drawer on a tap on its row, and folds to one line while an item is
+// being typed.
 // Exports: `Haul`, for the list page.
 
 import { Undo2 } from "lucide-react";
@@ -12,10 +13,11 @@ import {
   formatQuantity,
   haulItems,
   lineTotal,
-  type CatalogUnit,
+  type Catalog,
   type ListItem,
 } from "@szop/shared";
 import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
+import { EditItem } from "./edit-item.tsx";
 import { useUpdateItem } from "../use-items.ts";
 import { useCheckboxSide } from "../../shell/checkbox-side.ts";
 import { fitChips } from "./fit-chips.ts";
@@ -75,10 +77,13 @@ function DrawerRow({
   listId,
   item,
   unitName,
+  onEdit,
 }: {
   listId: string;
   item: ListItem;
   unitName: string | null;
+  // keyboard: opened by Enter or Space, whose click has no pointer (detail 0).
+  onEdit: (item: ListItem, keyboard: boolean, opener: HTMLElement) => void;
 }) {
   const putBack = usePutBack(listId, item);
   const left = useCheckboxSide() === "left";
@@ -100,15 +105,25 @@ function DrawerRow({
   return (
     <li className="flex min-h-14 items-center gap-3 border-t border-haul-chip">
       {left && undo}
-      <span className="min-w-0 flex-1 font-semibold break-words">
-        {item.name}
-      </span>
-      <span className="flex shrink-0 flex-col items-end text-sm">
-        {quantity && <span className="text-haul-muted">{quantity}</span>}
-        {total !== null && (
-          <span className="font-bold">{formatPrice(total)}</span>
-        )}
-      </span>
+      <button
+        type="button"
+        data-item-id={item.id}
+        onClick={(event) => {
+          onEdit(item, event.detail === 0, event.currentTarget);
+        }}
+        // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-control py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-haul-accent"
+      >
+        <span className="min-w-0 flex-1 font-semibold break-words">
+          {item.name}
+        </span>
+        <span className="flex shrink-0 flex-col items-end text-sm">
+          {quantity && <span className="text-haul-muted">{quantity}</span>}
+          {total !== null && (
+            <span className="font-bold">{formatPrice(total)}</span>
+          )}
+        </span>
+      </button>
       {!left && undo}
     </li>
   );
@@ -138,15 +153,23 @@ function Progress({ k, n }: { k: number; n: number }) {
 export function Haul({
   listId,
   items,
-  units,
+  catalog,
   folded,
+  onRemoved,
 }: {
   listId: string;
   items: ListItem[];
-  units: readonly CatalogUnit[];
+  catalog: Catalog;
   folded: boolean;
+  onRemoved: (item: ListItem) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<{
+    item: ListItem;
+    keyboard: boolean;
+    opener: HTMLElement;
+  } | null>(null);
+  const rows = useRef<HTMLUListElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const measure = useRef<HTMLDivElement>(null);
   // How many chips fit; null until measured (then all are shown).
@@ -189,7 +212,7 @@ export function Haul({
 
   if (n === 0) return null;
 
-  const unitNames = new Map(units.map((unit) => [unit.id, unit.name]));
+  const unitNames = new Map(catalog.units.map((unit) => [unit.id, unit.name]));
   const shown = fit === null ? k : fit;
   const count = `${String(k)} of ${String(n)} items`;
   // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
@@ -293,12 +316,19 @@ export function Haul({
         <p className="mt-2 pb-2 text-xs text-haul-muted">
           Newest first · ↶ puts an item back
         </p>
-        <ul className="min-h-0 flex-1 overflow-y-auto">
+        <ul
+          ref={rows}
+          tabIndex={-1}
+          className="min-h-0 flex-1 overflow-y-auto outline-none focus-visible:ring-3 focus-visible:ring-haul-accent"
+        >
           {haul.map((item) => (
             <DrawerRow
               key={item.id}
               listId={listId}
               item={item}
+              onEdit={(item, keyboard, opener) => {
+                setEditing({ item, keyboard, opener });
+              }}
               unitName={
                 // Stryker disable next-line ConditionalExpression: no unit has a null ID, so the lookup alone gives null
                 item.unitId === null
@@ -308,6 +338,25 @@ export function Haul({
             />
           ))}
         </ul>
+        {/* Inside the drawer, so the windows nest: Esc and the backdrop
+            close only the edit. */}
+        {editing && (
+          <EditItem
+            key={editing.item.id}
+            listId={listId}
+            item={editing.item}
+            opener={editing.opener}
+            ringOnClose={editing.keyboard}
+            open
+            onOpenChange={(next) => {
+              if (!next) setEditing(null);
+            }}
+            onRemoved={onRemoved}
+            units={catalog.units}
+            catalog={catalog}
+            fallbackFocus={() => rows.current}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );

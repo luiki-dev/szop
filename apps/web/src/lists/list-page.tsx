@@ -96,6 +96,11 @@ export function ListPage() {
     null,
   );
 
+  const onRemoved = (item: ListItem) => {
+    // Stryker disable next-line ArithmeticOperator: the count only has to differ from the last, and counting down does
+    setRemoved((last) => ({ item, n: (last?.n ?? 0) + 1 }));
+  };
+
   // A deleted list leaves the cache once this screen no longer observes it:
   // removed earlier, it would be refetched (a 404) before the navigation lands.
   useEffect(
@@ -326,8 +331,9 @@ export function ListPage() {
           <Haul
             listId={id}
             items={query.data.items}
-            units={catalog.data.units}
+            catalog={catalog.data}
             folded={barFocused && keyboardOpen}
+            onRemoved={onRemoved}
           />
         )}
       </div>
@@ -343,10 +349,7 @@ export function ListPage() {
             // Stryker disable next-line ConditionalExpression: the sheet only ever asks to close, so `true` behaves as `!open`
             if (!open) setEditing(null);
           }}
-          onRemoved={(item) => {
-            // Stryker disable next-line ArithmeticOperator: the count only has to differ from the last, and counting down does
-            setRemoved((last) => ({ item, n: (last?.n ?? 0) + 1 }));
-          }}
+          onRemoved={onRemoved}
           units={catalog.data.units}
           catalog={catalog.data}
         />
