@@ -31,7 +31,8 @@
 //   - PRD-1.7: the category is forgotten when the page is left
 //   - PRD-1.1: Add "birthday" after an empty search fills the name
 //   - PRD-1.3: removing shows a toast, and Undo puts back the same ID
-//   - PRD-1.3: Undo shows the server's message when the name was taken meanwhile
+//   - PRD-1.3: Undo shows the server's message when the name was taken
+//     meanwhile
 //   - PRD-1.1: on a desktop the header's Add product opens the form, and is
 //     missing while the catalog loads
 //   - PRD-1.1: the header's Add product is missing after a failed load

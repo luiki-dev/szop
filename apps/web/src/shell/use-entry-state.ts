@@ -1,4 +1,5 @@
-// Purpose: state that a history entry remembers, so Back finds a page as it was.
+// Purpose: state that a history entry remembers, so Back finds a page as it
+// was.
 // Logic: keeps the value in sessionStorage under the entry's key, as the
 // router's scroll restoration does with the scroll position, and the path,
 // since a tab's first entry always has the key "default". A new entry (a link

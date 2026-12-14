@@ -3,8 +3,8 @@
 // a product, shows the category picker, and says why a save was refused: a
 // taken name under the name, any other refusal above Save, with what was typed
 // kept. While a save is on its way nothing closes the window, so a refusal
-// is always seen, and when it closes the focus goes back to a row or the page, with the ring only
-// when the form was opened from the keyboard.
+// is always seen, and when it closes the focus goes back to a row or the
+// page, with the ring only when the form was opened from the keyboard.
 // Exports: `ProductForm`, for the catalog page.
 
 import { zodResolver } from "@hookform/resolvers/zod";

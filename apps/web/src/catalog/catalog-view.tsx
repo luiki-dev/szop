@@ -1,4 +1,5 @@
-// Purpose: the catalog as a browsable tree: search, counts, expand and collapse.
+// Purpose: the catalog as a browsable tree: search, counts, expand and
+// collapse.
 // Logic: builds the tree, keeps which categories are open (separately while
 // searching) and the search text in the history entry's memory, so Back finds
 // them again, handles the search's Escape and clear button, opens the

@@ -6,7 +6,8 @@
 //   - APP-1.2, APP-1.3, APP-2.1: shows Lists at / with its title and the menu
 //     in a sidebar on a desktop
 //   - APP-1.3, APP-2.1: follows a link to the design system
-//   - APP-1.1, NFR-2.5: opens the menu from ☰ on a phone and closes it with Esc
+//   - APP-1.1, NFR-2.5: opens the menu from ☰ on a phone and closes it with
+//     Esc
 //   - APP-1.1: closes the drawer after following the Szop logo, Lists or Design
 //     system
 //   - APP-1.2: swaps the drawer for the sidebar when the screen grows past lg

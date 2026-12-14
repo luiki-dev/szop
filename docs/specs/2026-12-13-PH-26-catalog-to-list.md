@@ -254,9 +254,9 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 - **Files:** Modify `packages/shared/src/import.ts`, `apps/api/src/import/repository.ts`, `apps/web/src/import/import-page.tsx`. Create `e2e/tests/products.spec.ts`. Test beside each.
 - **Interfaces:** produces `ImportSummary.ownProductCount`.
 - **Steps:**
-  - [ ] `import/routes.test.ts`: a fresh copy gives 0; one added and one changed give 2; a removed one is not counted.
-  - [ ] `import-page.test.tsx`, ACC-4.10: the line of 1.4 for 1 and for 2, none for 0.
-  - [ ] `products.spec.ts`: a guest without a list adds a product with a price, edits it, removes it, undoes; axe finds nothing on the form.
+  - [x] `import/routes.test.ts`: a fresh copy gives 0; one added and one changed give 2; a removed one is not counted.
+  - [x] `import-page.test.tsx`, ACC-4.10: the line of 1.4 for 1 and for 2, none for 0.
+  - [x] `products.spec.ts`: a guest without a list adds a product with a price, edits it, removes it, undoes; axe finds nothing on the form.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 9: adding many and increasing, in the API
@@ -422,6 +422,9 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 30. Task 7, fix round 1, ruling: a product saved while a search is active clears the search when the search does not show it; when it shows it, the search stays and the product's categories are opened in the search's own open set, also the "No category" group.
 31. Task 7, fix round 1: saving the same product again scrolls to it and shades it for two full seconds again (the shade is a new object each time, not an ID).
 32. Task 7, fix round 1: `useRemoveProduct` and `useRestoreProduct` take the product's ID and use it as the mutation scope, as `useRestoreItem` does, so an Undo pressed while the delete is on its way sends its create after the delete is answered. `lastCategory` stays as it is, since categories cannot be removed in Szop; the "removed" toast stays after a failed delete, as for items.
+33. Task 8: the warning line says "1 product you added or changed in this browser will be lost." for one (1.4 point 5 gives only the plural), under the sentences about the lists, in the same muted text. It shows nothing for 0.
+34. Task 8: the E2E test of the focus ring is in `products.spec.ts` as its own case, after `items.spec.ts`; the whole suite ran once on the fresh build (277 passed, 44 skipped, no old test changed, no screenshot differs).
+
 
 ### 4.2 Deviations
 
@@ -433,6 +436,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 6. Task 5: `use-entry-state.test.tsx` was written together with the hook, so there is no failing run on record for it; the tree and page tests were run red first.
 7. Task 6: expected: the category picker moves into `FormWindow` (2.4, point 4). Did: `FormWindow` takes `picking` (the title for screen readers only, no ✕, a fixed height on a desktop) and the form draws the picker in its content. Why: `components/ui/` imports nothing from `lists/` or `catalog/` (only `shell/` hooks), and the picker needs the catalog tree; 2.4 point 4 is corrected.
 8. Task 7: the tests were written after the code, so there is no failing run on record. Fix round 1: each new test was run red on the code of `f69aeb7` first (9 failed).
+9. Task 8: the tests of the count and the warning line were written together with the code, so there is no failing run on record for them.
 
 ### 4.3 Findings
 
@@ -459,6 +463,7 @@ From the build:
 16. ✅ 🟠 Task 7: **Problem:** the focus fell to the page's body after Remove product and after `Add "birthday"`. **To do:** done, 4.1 point 29.
 17. ✅ 🟠 Task 7: **Problem:** Undo pressed while the delete was on its way could send the create beside it, and the delete then removed the product again. **To do:** done, 4.1 point 32.
 18. ✅ ⚪ Task 7: **Problem:** a second save of one product neither scrolled nor shaded again, and a save under a search that hid the product said nothing. **To do:** done, 4.1 points 30 and 31.
+19. ✅ ⚪ Task 8: **Problem:** the top summaries of `product-form.tsx`, `catalog-page.test.tsx`, `catalog-view.tsx`, `shell.test.tsx` and `use-entry-state.ts` had lines over 80 characters. **To do:** done, reflowed.
 
 ### 4.4 Questions waiting for the owner
 

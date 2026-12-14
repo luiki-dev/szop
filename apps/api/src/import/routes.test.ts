@@ -5,6 +5,8 @@
 // - the import routes:
 //   - ACC-4.1: GET /api/import answers the guest's lists with item counts and
 //     the account's count
+//   - ACC-4.10: counts the products the guest added or changed, not a fresh
+//     copy of the seed, and not a removed one
 //   - ACC-4.1: GET /api/import answers 204 for a guest without lists, a guest
 //     that never wrote, and a sign-in without a guest
 //   - ACC-4.1: GET /api/import answers 204 for a guest whose lists were all
@@ -16,6 +18,7 @@
 //     session
 //   - two browsers with their own guests each see their own guest's lists
 
+import { randomUUID } from "node:crypto";
 import { importSummarySchema } from "@szop/shared";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
@@ -93,7 +96,37 @@ describe("the import routes", () => {
         { id: guest.listIds[0], name: "Guest list 0", itemCount: 2 },
       ],
       accountListCount: 1,
+      ownProductCount: 0,
     });
+  });
+
+  it("ACC-4.10: counts the products the guest added or changed, not a fresh copy of the seed, and not a removed one", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake);
+    const own = async () =>
+      importSummarySchema.parse((await get(cookie)).json()).ownProductCount;
+    expect(await own()).toBe(0);
+
+    const [a, b] = (
+      await database.db.execute<{ id: string }>(
+        sql`SELECT id FROM products WHERE workspace_id IN
+          (SELECT id FROM workspaces WHERE user_id = ${guest.userId})`,
+      )
+    ).rows.map((r) => r.id);
+    await database.db.execute(
+      sql`UPDATE products SET price = 100, updated_at = now() + interval '1 second'
+        WHERE id = ${a} AND workspace_id IN (SELECT id FROM workspaces WHERE user_id = ${guest.userId})`,
+    );
+    await database.db.execute(
+      sql`INSERT INTO products (workspace_id, id, name, created_at, updated_at)
+        SELECT id, ${randomUUID()}, 'Own thing', now() + interval '1 second', now() + interval '1 second'
+        FROM workspaces WHERE user_id = ${guest.userId}`,
+    );
+    expect(await own()).toBe(2);
+
+    await database.db.execute(
+      sql`DELETE FROM products WHERE id = ${b} AND workspace_id IN (SELECT id FROM workspaces WHERE user_id = ${guest.userId})`,
+    );
+    expect(await own()).toBe(2);
   });
 
   it("ACC-4.1: GET /api/import answers 204 for a guest without lists, a guest that never wrote, and a sign-in without a guest", async () => {

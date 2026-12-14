@@ -387,6 +387,7 @@ describe("route loaders", () => {
         return HttpResponse.json({
           lists: [{ id: first.id, name: "Guest list", itemCount: 1 }],
           accountListCount: 0,
+          ownProductCount: 0,
         });
       }),
     );
