@@ -2396,6 +2396,11 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
   it("ITM-3.1: an offer made while the form of another is open stays after its Save (the phone's case)", async () => {
     const { products } = await offered();
     await userEvent.click(button("Save to catalog"));
+    // The form takes the focus to Name a moment after it opens; a field
+    // focused before that loses it, and the typing goes into Name.
+    await waitFor(() => {
+      expect(document.getElementById("product-name")).toHaveFocus();
+    });
     act(() => {
       screen
         .getByRole("combobox", { name: "Add an item to L", hidden: true })
