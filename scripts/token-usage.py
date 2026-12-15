@@ -13,8 +13,8 @@ docs/superpowers/specs/2026-10-26-working-with-claude-design.md. Standard librar
 ~/.claude/projects/ plus the repository's root with every non-alphanumeric character
 replaced by "-".
 
-Cost units are Opus input-token equivalents (input 1, cache write 1.25, cache read 0.1,
-output 5; Sonnet 0.6x, Haiku 0.2x).
+Cost units are Opus input-token equivalents: every token at its model's list price (PRICES),
+divided by the price of an Opus input token.
 """
 import argparse
 import collections
@@ -28,38 +28,61 @@ import subprocess
 import sys
 from datetime import datetime
 
-# The audit's numbers (docs/audits/2026-10-26-token-usage.md#baseline). They are constants on
-# purpose: a later change to this script must not move the baseline. Shares are fractions,
-# contexts are tokens, phase_cost is in cost units.
+# The audit's numbers (docs/audits/2026-10-26-token-usage.md#baseline), computed again from its
+# transcripts on 2026-12-15 with the weights below. They are constants on purpose: a later change
+# to how this script counts must not move the baseline; only a change of PRICES does. Shares are
+# fractions, contexts are tokens, phase_cost is in cost units.
 BASELINE = {
-    'phase_cost': 9864966,
+    'phase_cost': 6705474,
     'median_ctx': 201577,
-    'share_above_200k': 0.6595,
+    'share_above_200k': 0.5956,
     'peak_ctx': 396105,
     'sessions_per_phase': 2.0,
-    'idle_rebuild_share': 0.0485,
-    'opus_implementer_share': 0.4553,
+    'idle_rebuild_share': 0.1078,
+    'opus_implementer_share': 0.4706,
 }
 
-MODEL_W = {'opus': 1.0, 'sonnet': 0.6, 'haiku': 0.2}
+# List prices in dollars per million tokens, as of 2026-12-15: input, cache read, output. A cache
+# write costs 1.25x the input for five minutes and 2x for an hour. Every version of a family counts
+# at the price of its current model, so that a price cut does not look like a saving. A change here
+# needs BASELINE and the rows of evaluations.csv computed again.
+PRICES = {
+    'fable': (8, 0.20, 40),
+    'opus': (4, 0.20, 20),
+    'sonnet': (2, 0.10, 10),
+    'haiku': (0.10, 0.01, 0.50),
+}
+HAIKU_LONG = (0.50, 0.05, 2.50)  # a prompt above 100k tokens
+UNIT = PRICES['opus'][0]
 IDLE_SECONDS = 3600
 IDLE_MIN_WRITE = 30000
-
-
-def model_weight(model):
-    for k, v in MODEL_W.items():
-        if k in (model or ''):
-            return v
-    return 0.0
 
 
 USAGE_KEYS = ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens')
 
 
+def context(u):
+    return u['input_tokens'] + u['cache_creation_input_tokens'] + u['cache_read_input_tokens']
+
+
+def prices(u, model):
+    """The call's prices in units: input, cache read, output; None for an unknown model."""
+    family = next((f for f in PRICES if f in model), None)
+    if not family:
+        return None
+    row = HAIKU_LONG if family == 'haiku' and context(u) > 100e3 else PRICES[family]
+    return [p / UNIT for p in row]
+
+
+def write_cost(u, model):
+    hour = (u.get('cache_creation') or {}).get('ephemeral_1h_input_tokens', 0)
+    return prices(u, model)[0] * (1.25 * (u['cache_creation_input_tokens'] - hour) + 2 * hour)
+
+
 def call_cost(u, model):
-    return model_weight(model) * (
-        u.get('input_tokens', 0) + 1.25 * u.get('cache_creation_input_tokens', 0)
-        + 0.1 * u.get('cache_read_input_tokens', 0) + 5 * u.get('output_tokens', 0))
+    inp, read, out = prices(u, model)
+    return (inp * u['input_tokens'] + write_cost(u, model)
+            + read * u['cache_read_input_tokens'] + out * u['output_tokens'])
 
 
 def phase_of(branch):
@@ -91,7 +114,9 @@ def load_calls(root):
             meta = path[:-len('.jsonl')] + '.meta.json'
             if os.path.exists(meta):
                 with open(meta) as fh:
-                    desc = json.load(fh).get('description', '')
+                    text = fh.read()
+                # The backup can hold an empty copy.
+                desc = json.loads(text).get('description', '') if text.strip() else ''
         session = path.split('/')[-3] if is_sub else os.path.basename(path)[:-len('.jsonl')]
         try:
             fh = open(path)
@@ -117,6 +142,8 @@ def load_calls(root):
                 for k in USAGE_KEYS:
                     if k not in msg['usage']:
                         fail(f'{path}:{n}: missing message.usage.{k}', 2)
+                if not prices(msg['usage'], model):
+                    fail(f'{path}:{n}: no price for the model {model}; add it to PRICES', 2)
                 key = d.get('requestId') or msg.get('id')
                 if key in seen:
                     continue
@@ -126,8 +153,7 @@ def load_calls(root):
                     session=session, sub=is_sub, file=path, desc=desc, model=model,
                     branch=d.get('gitBranch') or '', ts=d['timestamp'], u=u,
                     cost=call_cost(u, model),
-                    ctx=sum(u.get(k, 0) for k in (
-                        'input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens'))))
+                    ctx=context(u)))
     return rows
 
 
@@ -174,7 +200,7 @@ def idle_rebuild_cost(sessions):
                    - datetime.fromisoformat(a['ts'].replace('Z', '+00:00'))).total_seconds()
             write = b['u'].get('cache_creation_input_tokens', 0)
             if gap > IDLE_SECONDS and write > IDLE_MIN_WRITE:
-                total += model_weight(b['model']) * 1.25 * write
+                total += write_cost(b['u'], b['model'])
     return total
 
 
@@ -198,7 +224,7 @@ def weekly_limit(path, sessions):
         for i, row in enumerate(csv.reader(fh)):
             if i == 0 and row and row[0] == 'timestamp':
                 continue
-            if len(row) != 7:
+            if len(row) not in (7, 8):  # the eighth, the 5-hour reset time, came later
                 skipped += 1
                 continue
             try:
