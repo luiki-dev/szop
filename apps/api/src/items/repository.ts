@@ -1,14 +1,23 @@
 // Purpose: the database queries of the items on a list.
 // Logic: every query is limited to the caller's workspace. Adding an item twice
 // with one ID keeps the first; a reference to a category or unit that is not
-// there gives null instead of an error.
+// there gives null instead of an error (a batch throws instead, to roll back).
+// An increase is one UPDATE, so two at once add up.
 // Exports:
 // - `listItemsOf`: the items of a list, for the lists routes
-// - `insertItem`, `updateItem`, `deleteItem`: for the items routes
-// - `isForeignKeyViolation`: recognizes the database's refusal, for the tests
+// - `insertItem`, `insertItems`, `updateItem`, `increaseItem`, `deleteItem`:
+//   for the items routes
+// - `ItemNotFound`: thrown by `insertItems` to roll its transaction back
+// - `isForeignKeyViolation`: recognizes the database's refusal, for the items
+//   and catalog repositories and the tests
 
-import type { CreateItem, ListItem, UpdateItem } from "@szop/shared";
-import { and, asc, eq, sql } from "drizzle-orm";
+import {
+  itemLimits,
+  type CreateItem,
+  type ListItem,
+  type UpdateItem,
+} from "@szop/shared";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Executor, WorkspaceContext } from "../access/workspace.ts";
 import { listItems } from "../db/schema.ts";
 
@@ -93,6 +102,83 @@ export async function insertItem(
   if (row) return { item: toItem(row), created: true };
   const item = await findItem(db, context, listId, body.id);
   return item && { item, created: false };
+}
+
+// Thrown inside the batch's transaction when an ID or a reference is not
+// usable here, so that nothing of the batch is stored.
+export class ItemNotFound extends Error {}
+
+// All or nothing: call inside a transaction. A repeated ID keeps the stored
+// item. Throws `ItemNotFound` for a foreign category or unit, or an ID that
+// belongs to another list. `created` is the number of rows really inserted;
+// `items` follow the order of `batch`.
+export async function insertItems(
+  tx: Executor,
+  context: WorkspaceContext,
+  listId: string,
+  batch: CreateItem[],
+): Promise<{ items: ListItem[]; created: number }> {
+  // Stryker disable next-line ObjectLiteral: any conflict here is on the composite key, so `{}` does the same
+  const onKeyConflict = { target: [listItems.workspaceId, listItems.id] };
+  let inserted;
+  try {
+    inserted = await tx
+      .insert(listItems)
+      .values(
+        // Sorted by ID: a multi-row insert takes its key locks in row order,
+        // so two batches with the same IDs in opposite orders could deadlock.
+        batch
+          .toSorted((a, b) => a.id.localeCompare(b.id))
+          .map(({ checkedAt, ...body }) => ({
+            ...body,
+            workspaceId: context.workspaceId,
+            listId,
+            checkedAt: checkedAt ? new Date(checkedAt) : null,
+          })),
+      )
+      .onConflictDoNothing(onKeyConflict)
+      .returning({ id: listItems.id });
+  } catch (error) {
+    if (isForeignKeyViolation(error)) throw new ItemNotFound();
+    throw error;
+  }
+  const rows = await tx
+    .select()
+    .from(listItems)
+    .where(
+      and(
+        inList(context, listId),
+        inArray(
+          listItems.id,
+          batch.map((item) => item.id),
+        ),
+      ),
+    );
+  if (rows.length !== batch.length) throw new ItemNotFound();
+  const byId = new Map(rows.map((row) => [row.id, toItem(row)]));
+  return {
+    // Stryker disable next-line ArrayDeclaration: unreachable, the lengths above are equal, so every ID has its row
+    items: batch.flatMap((item) => byId.get(item.id) ?? []),
+    created: inserted.length,
+  };
+}
+
+// One UPDATE, so that two at once both count; a null quantity starts at `by`.
+export async function increaseItem(
+  db: Executor,
+  context: WorkspaceContext,
+  listId: string,
+  id: string,
+  by: number,
+): Promise<ListItem | null> {
+  const [row] = await db
+    .update(listItems)
+    .set({
+      quantity: sql`least(coalesce(${listItems.quantity}, ${by}::int) + ${by}::int, ${itemLimits.quantity.max}::int)`,
+    })
+    .where(and(inList(context, listId), eq(listItems.id, id)))
+    .returning();
+  return row ? toItem(row) : null;
 }
 
 // Every check stores the time of that call (ITM-7.4). Null when no item

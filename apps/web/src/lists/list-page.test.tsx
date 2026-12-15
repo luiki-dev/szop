@@ -86,11 +86,25 @@
 //   - ITM-7.3: removing an item from its edit sheet offers Undo, a second
 //     removal replaces the toast, and the same item removed again offers it
 //     again
+//   - ITM-6.6, ITM-7.3: removing an item from the haul's drawer:
+//     - the drawer stays open, Undo shows, and a press on it brings the item
+//       back checked
+//     - removing the list's only item keeps the drawer open, with the focus
+//       inside it, and Undo still works
 //   - while the phone's keyboard is open for the add bar:
 //     - ITM-2.6: the screen is dimmed and the haul folds only with both the add
 //       bar focused and the keyboard open
 //   - the toast region's place:
 //     - APP-3.4: follows the bottom block's size, and is cleared on leaving
+// - the add field's focus after Create (LST-1.10):
+//   - LST-1.10: a list opened after its create focuses the add field once it
+//     is drawn, and forgets the mark
+//   - LST-1.10: a list opened without the mark does not move the focus
+//   - LST-1.10: Back to the list and a reload do not move the focus again
+//   - LST-1.10: a list left before its add field was drawn does not take the
+//     focus on a later visit
+//   - ITM-2.8: the menu's Ask for quantity is ticked at first, and a tap
+//     unticks it, also after reopening the menu
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -99,6 +113,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
@@ -115,6 +130,8 @@ import { createRoutes } from "../routes.tsx";
 import { ListPage } from "./list-page.tsx";
 import { server } from "../test/server.ts";
 import { checkboxSideKey, storeCheckboxSide } from "../shell/checkbox-side.ts";
+import { askQuantityKey, storeAskQuantity } from "../shell/ask-quantity.ts";
+import { forgetCreated, isCreated, markCreated } from "./created-list.ts";
 
 const id = "0198a000-0000-7000-8000-0000000000aa";
 const list = {
@@ -158,6 +175,7 @@ function setup(items: ListItem[] = [], read?: Parameters<typeof http.get>[1]) {
 
 afterEach(() => {
   storeCheckboxSide("right");
+  storeAskQuantity(true);
 });
 
 const field = () => screen.findByRole("textbox", { name: "List name" });
@@ -298,7 +316,7 @@ describe("ListPage", () => {
       screen.queryByText("Nothing on this list yet"),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("textbox", { name: "Add an item to Weekly shop" }),
+      screen.getByRole("combobox", { name: "Add an item to Weekly shop" }),
     ).toBeVisible();
   });
 
@@ -312,7 +330,7 @@ describe("ListPage", () => {
       screen.queryByText("Nothing on this list yet"),
     ).not.toBeInTheDocument();
     await user.type(
-      screen.getByRole("textbox", { name: "Add an item to Weekly shop" }),
+      screen.getByRole("combobox", { name: "Add an item to Weekly shop" }),
       "Bread{Enter}",
     );
     expect(await screen.findByText("Bread")).toBeVisible();
@@ -425,7 +443,7 @@ describe("ListPage", () => {
     ).toBeInTheDocument();
     expect(document.title).toBe("Szop");
     expect(
-      screen.queryByRole("textbox", { name: /Add an item/ }),
+      screen.queryByRole("combobox", { name: /Add an item/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -779,7 +797,7 @@ describe("ListPage", () => {
       ),
     );
     await user.type(
-      await screen.findByRole("textbox", {
+      await screen.findByRole("combobox", {
         name: "Add an item to Weekly shop",
       }),
       "Bananas{Enter}",
@@ -790,7 +808,7 @@ describe("ListPage", () => {
 
     await act(() => router.navigate(`/lists/${other}`));
 
-    const bar = await screen.findByRole("textbox", {
+    const bar = await screen.findByRole("combobox", {
       name: "Add an item to Party",
     });
     expect(bar).toHaveValue("");
@@ -1235,7 +1253,10 @@ describe("ListPage", () => {
       await open(user);
 
       const items = await screen.findAllByRole("menuitemcheckbox");
-      expect(items).toHaveLength(1);
+      expect(items.map((item) => item.textContent)).toEqual([
+        "Sort by category",
+        "Ask for quantity",
+      ]);
       expect(sortItem()).toBeChecked();
       expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(
         ["Rename", "Delete"],
@@ -1248,7 +1269,11 @@ describe("ListPage", () => {
       await screen.findByRole("heading", { name: "No category" });
       await open(user);
 
-      await user.click(await screen.findByRole("menuitemcheckbox"));
+      await user.click(
+        await screen.findByRole("menuitemcheckbox", {
+          name: "Sort by category",
+        }),
+      );
 
       expect(
         screen.queryByRole("heading", { name: "No category" }),
@@ -1271,7 +1296,11 @@ describe("ListPage", () => {
         }),
       );
       await open(user);
-      await user.click(await screen.findByRole("menuitemcheckbox"));
+      await user.click(
+        await screen.findByRole("menuitemcheckbox", {
+          name: "Sort by category",
+        }),
+      );
 
       await user.click(screen.getByRole("checkbox", { name: "Bananas" }));
 
@@ -1363,10 +1392,84 @@ describe("ListPage", () => {
     });
   });
 
+  describe("ITM-6.6, ITM-7.3: removing an item from the haul's drawer", () => {
+    const checked = { ...bananas, checkedAt: "2026-10-30T12:00:00.000Z" };
+    // Removes Bananas from the open drawer; the server keeps the removal.
+    async function removeFromDrawer(others: ListItem[]) {
+      const user = userEvent.setup();
+      let kept: ListItem[] = [checked, ...others];
+      setup(kept);
+      server.use(
+        http.get(`/api/lists/${id}`, () =>
+          HttpResponse.json({ ...list, items: kept }),
+        ),
+        http.delete(`/api/lists/${id}/items/:itemId`, ({ params }) => {
+          kept = kept.filter((item) => item.id !== params["itemId"]);
+          return new HttpResponse(null, { status: 204 });
+        }),
+        http.post(`/api/lists/${id}/items`, async ({ request }) => {
+          const body = (await request.json()) as ListItem;
+          kept = [...kept, body];
+          return HttpResponse.json(body, { status: 201 });
+        }),
+      );
+      await user.click(
+        await screen.findByRole("button", { name: /^The haul/ }),
+      );
+      const drawer = await screen.findByRole("dialog", { name: "The haul" });
+      await user.click(
+        within(drawer).getByRole("button", { name: /^Bananas/ }),
+      );
+      await user.click(
+        await screen.findByRole("button", { name: "Remove item" }),
+      );
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("dialog", { name: "Edit item" }),
+        ).not.toBeInTheDocument();
+      });
+      return { user, drawer };
+    }
+
+    it("the drawer stays open, Undo shows, and a press on it brings the item back checked", async () => {
+      const { user, drawer } = await removeFromDrawer([milk]);
+
+      expect(await screen.findByText("Removed Bananas")).toBeVisible();
+      expect(drawer).toBeVisible();
+      expect(
+        within(drawer).queryByRole("button", { name: /^Bananas/ }),
+      ).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Undo" }));
+
+      expect(
+        await within(drawer).findByRole("button", { name: /^Bananas/ }),
+      ).toBeVisible();
+      expect(drawer).toBeVisible();
+      expect(screen.queryByText("Removed Bananas")).not.toBeInTheDocument();
+    });
+
+    it("removing the list's only item keeps the drawer open, with the focus inside it, and Undo still works", async () => {
+      const { user, drawer } = await removeFromDrawer([]);
+
+      expect(await screen.findByText("Removed Bananas")).toBeVisible();
+      expect(drawer).toBeVisible();
+      await waitFor(() => {
+        expect(drawer.contains(document.activeElement)).toBe(true);
+      });
+
+      await user.click(screen.getByRole("button", { name: "Undo" }));
+
+      expect(
+        await within(drawer).findByRole("button", { name: /^Bananas/ }),
+      ).toBeVisible();
+    });
+  });
+
   describe("while the phone's keyboard is open for the add bar", () => {
     const checked = { ...bananas, checkedAt: "2026-10-30T12:00:00.000Z" };
     const addBar = () =>
-      screen.findByRole("textbox", { name: "Add an item to Weekly shop" });
+      screen.findByRole("combobox", { name: "Add an item to Weekly shop" });
     const haul = () => screen.queryByRole("region", { name: "The haul" });
     const dimmer = () =>
       document.querySelector<HTMLElement>("div[aria-hidden='true'].fixed");
@@ -1464,5 +1567,106 @@ describe("ListPage", () => {
       expect(disconnect).toHaveBeenCalled();
       expect(style.getPropertyValue("--toast-offset")).toBe("");
     });
+  });
+});
+
+describe("the add field's focus after Create (LST-1.10)", () => {
+  // The mark is in memory: a test that leaves it set must not reach the next.
+  afterEach(() => {
+    forgetCreated(id);
+  });
+  const addField = () =>
+    screen.findByRole("combobox", { name: "Add an item to Weekly shop" });
+
+  it("LST-1.10: a list opened after its create focuses the add field once it is drawn, and forgets the mark", async () => {
+    markCreated(id);
+    setup();
+
+    const field = await addField();
+    await waitFor(() => {
+      expect(field).toHaveFocus();
+    });
+    expect(isCreated(id)).toBe(false);
+    expect(await addField()).toBe(field);
+  });
+
+  it("LST-1.10: a list opened without the mark does not move the focus", async () => {
+    setup();
+
+    expect(await addField()).not.toHaveFocus();
+  });
+
+  it("LST-1.10: Back to the list and a reload do not move the focus again", async () => {
+    markCreated(id);
+    const { router } = setup();
+    await waitFor(() => {
+      expect(
+        screen.getByRole("combobox", { name: "Add an item to Weekly shop" }),
+      ).toHaveFocus();
+    });
+    await router.navigate("/");
+    await waitFor(() => {
+      expect(document.querySelector("[data-add-bar]")).toBeNull();
+    });
+    await router.navigate(-1);
+    expect(await addField()).not.toHaveFocus();
+
+    cleanup();
+    setup();
+    expect(await addField()).not.toHaveFocus();
+  });
+
+  it("LST-1.10: a list left before its add field was drawn does not take the focus on a later visit", async () => {
+    markCreated(id);
+    // No route loader here: a loader would hold the page until the list came.
+    // The list answers only after the person has left the page.
+    const router = createMemoryRouter(
+      [
+        { path: "/", element: <p>Lists</p> },
+        { path: "/lists/:id", element: <ListPage /> },
+      ],
+      { initialEntries: [`/lists/${id}`] },
+    );
+    server.use(
+      http.get(`/api/lists/${id}`, async () => {
+        await delay(100);
+        return HttpResponse.json({ ...list, items: [] });
+      }),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(document.querySelector("[data-add-bar]")).toBeNull();
+
+    await router.navigate("/");
+    // The router settles before React draws the lists screen, which is when
+    // the list page is gone.
+    await screen.findByText("Lists");
+    await router.navigate(`/lists/${id}`);
+
+    expect(await addField()).not.toHaveFocus();
+    expect(isCreated(id)).toBe(false);
+  });
+
+  it("ITM-2.8: the menu's Ask for quantity is ticked at first, and a tap unticks it", async () => {
+    const user = userEvent.setup();
+    setup();
+    await addField();
+
+    await user.click(screen.getByRole("button", { name: "List actions" }));
+    const ask = await screen.findByRole("menuitemcheckbox", {
+      name: "Ask for quantity",
+    });
+    expect(ask).toHaveAttribute("aria-checked", "true");
+    await user.click(ask);
+    expect(localStorage.getItem(askQuantityKey)).toBe("off");
+
+    await user.click(screen.getByRole("button", { name: "List actions" }));
+    expect(
+      await screen.findByRole("menuitemcheckbox", { name: "Ask for quantity" }),
+    ).toHaveAttribute("aria-checked", "false");
   });
 });

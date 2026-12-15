@@ -1,13 +1,14 @@
-// Purpose: the Edit item form: a sheet on a phone, a dialog on a desktop.
-// Logic: checks the fields, steps the quantity, counts the line's total, opens
-// the category picker, saves or removes the item, and decides where the focus
-// goes after closing.
-// Exports: `EditItem`, for the list page.
+// Purpose: the Edit item form, in the form window.
+// Logic: checks the fields, steps the quantity by the unit's step, counts the
+// line's total, shows the category picker, offers "Update catalog price"
+// (it writes the price and unit to the product of the same name, and its tick
+// belongs to the one product it was given for), saves or removes the item,
+// and decides where the focus goes after closing.
+// Exports: `EditItem`, for the list page and the haul's drawer.
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Dialog } from "@base-ui/react/dialog";
-import { ChevronRight, CircleAlert, Minus, Plus, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Minus, Plus } from "lucide-react";
+import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
   formatAmountInput,
@@ -16,6 +17,7 @@ import {
   itemLimits,
   lineTotal,
   parseAmount,
+  stepOf,
   type Catalog,
   type CatalogUnit,
   type ListItem,
@@ -23,10 +25,20 @@ import {
 } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
+import { Checkbox } from "@/components/ui/checkbox.tsx";
+import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
+import { FormWindow } from "@/components/ui/form-window.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
+import {
+  CategoryField,
+  NameField,
+  PriceField,
+  UnitField,
+} from "../../catalog/product-fields.tsx";
+import { findProduct, useSaveProduct } from "../../catalog/use-products.ts";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
+import { showNotSaved } from "../../shell/toasts.tsx";
 import { useRemoveItem, useUpdateItem } from "../use-items.ts";
 import { CategoryPicker } from "./category-picker.tsx";
 import {
@@ -35,17 +47,13 @@ import {
   type ItemFormValues,
 } from "./item-form.ts";
 
-const control =
-  // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-  "min-h-12 w-full rounded-control border-2 border-input bg-card px-3 outline-none focus:ring-3 focus:ring-ring aria-invalid:border-destructive";
 // 48 px tall (NFR-2.3) inside the 48 px box: the negative margin lets the
 // button cover the box's 2 px border.
 const stepper =
   // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS; the 48 px height is checked in E2E "ITM-6.1: Quantity is as tall as the other fields (#413)"
   "-my-0.5 h-12 w-12 shrink-0 outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-40 inline-flex items-center justify-center";
 
-// "Edit item" (ITM-6): a bottom sheet on a phone, a centered dialog from `lg`.
-// No field takes the focus on opening, so the phone's keyboard stays down.
+// "Edit item" (ITM-6).
 export function EditItem({
   listId,
   item,
@@ -56,6 +64,7 @@ export function EditItem({
   onRemoved,
   units,
   catalog,
+  fallbackFocus,
 }: {
   listId: string;
   item: ListItem;
@@ -66,6 +75,9 @@ export function EditItem({
   onRemoved: (item: ListItem) => void;
   units: CatalogUnit[];
   catalog: Catalog;
+  // Where the focus goes when the item is gone, in place of the add bar or the
+  // page: a window over another (the haul's drawer) keeps it inside.
+  fallbackFocus?: () => HTMLElement | null;
 }) {
   const desktop = useMediaQuery(desktopQuery);
   // The picker replaces the dialog's content on a desktop, so the heading
@@ -88,8 +100,6 @@ export function EditItem({
       setPicking={setPicking}
     />
   );
-  const hideEdit = desktop && picking;
-  const popup = useRef<HTMLDivElement>(null);
   // The focus goes back to the item, with its ring only when the item was
   // opened from the keyboard (#415); browsers show it after a field had focus.
   const refocus = () => {
@@ -104,6 +114,7 @@ export function EditItem({
         : document.querySelector<HTMLElement>(`[data-item-id="${item.id}"]`);
     const target =
       row ??
+      fallbackFocus?.() ??
       document.querySelector<HTMLElement>(
         ringOnClose ? "[data-add-bar]" : "main",
       );
@@ -122,94 +133,16 @@ export function EditItem({
     return false;
   };
 
-  const close = <X aria-hidden="true" />;
-  const closeButton = (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="absolute top-2 right-2"
-      aria-label="Close"
-    />
-  );
-  // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-  const heading = "pr-12 text-lg font-bold";
-  // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-  const titleClass = hideEdit ? "sr-only" : heading;
-  const backdrop =
-    // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-    "fixed inset-0 z-overlay bg-backdrop data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-200";
-  if (desktop) {
-    return (
-      <Dialog.Root open={open} onOpenChange={onOpenChange}>
-        <Dialog.Portal>
-          <Dialog.Backdrop className={backdrop} />
-          <Dialog.Popup
-            // The dialog itself, not a field: the focus must leave the list
-            // behind, or Tab walks through it first (#405).
-            initialFocus={popup}
-            finalFocus={finalFocus}
-            ref={popup}
-            className={cn(
-              // Centered on the column beside the 16rem sidebar (#406).
-              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-              "fixed top-1/2 left-(--column-center) z-overlay max-h-sheet-tall w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none",
-              // The picker keeps one height while its results change (#406).
-              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-              hideEdit && "h-sheet-tall",
-            )}
-          >
-            <Dialog.Title className={titleClass}>Edit item</Dialog.Title>
-            {!hideEdit && (
-              <Dialog.Close render={closeButton}>{close}</Dialog.Close>
-            )}
-            {form}
-          </Dialog.Popup>
-        </Dialog.Portal>
-      </Dialog.Root>
-    );
-  }
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        title="Edit item"
-        side="bottom"
-        initialFocus={false}
-        finalFocus={finalFocus}
-      >
-        {form}
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-function Field({
-  label,
-  htmlFor,
-  error,
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  error?: string | undefined;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="min-w-0 flex-1">
-      <label htmlFor={htmlFor} className="mb-1 block text-sm font-semibold">
-        {label}
-      </label>
-      {children}
-      {error && (
-        <p
-          id={`${htmlFor}-error`}
-          role="alert"
-          className="mt-1 flex items-start gap-1 text-sm font-semibold text-destructive-text"
-        >
-          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {error}
-        </p>
-      )}
-    </div>
+    <FormWindow
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Edit item"
+      finalFocus={finalFocus}
+      picking={picking}
+    >
+      {form}
+    </FormWindow>
   );
 }
 
@@ -235,54 +168,62 @@ function EditForm({
   setPicking: (picking: boolean) => void;
 }) {
   const update = useUpdateItem(listId, item.id);
+  const saveProduct = useSaveProduct();
   const remove = useRemoveItem(listId, item.id);
-  const {
-    register,
-    handleSubmit,
-    control: formControl,
-    setValue,
-    formState,
-  } = useForm<ItemFormValues, unknown, UpdateItem>({
+  const form = useForm<ItemFormValues, unknown, UpdateItem>({
     resolver: zodResolver(itemFormSchema),
     defaultValues: toFormValues(item),
     mode: "onBlur",
   });
+  const { register, handleSubmit, setValue, control, formState } = form;
   const { errors } = formState;
-  const [quantityText, priceText, categoryId] = useWatch({
-    control: formControl,
-    name: ["quantity", "price", "categoryId"],
+  const [nameText, quantityText, unitId, priceText, categoryId] = useWatch({
+    control,
+    name: ["name", "quantity", "unitId", "price", "categoryId"],
   });
+  const [tickedId, setTickedId] = useState<string | null>(null);
   const category = catalog.categories.find((c) => c.id === categoryId);
-  const categoryField = useRef<HTMLButtonElement>(null);
-  // Back from the picker: the focus returns to the Category field.
-  const wasPicking = useRef(false);
-  useEffect(() => {
-    // Stryker disable next-line OptionalChaining: the field is mounted whenever this runs
-    if (wasPicking.current && !picking) categoryField.current?.focus();
-    wasPicking.current = picking;
-  }, [picking]);
 
   const quantity = parseAmount(quantityText, 3);
   const price = parseAmount(priceText, 2);
   const current = quantity.ok ? quantity.value : undefined;
+  const unitStep = stepOf(unitId === "" ? null : unitId, units);
   const canIncrease =
-    current !== undefined && (current ?? 0) + 1000 <= itemLimits.quantity.max;
+    current !== undefined &&
+    (current ?? 0) + unitStep <= itemLimits.quantity.max;
   // An empty (null) or unreadable (undefined) quantity has nothing to lower.
-  const canDecrease = (current ?? 0) > 1000;
+  const canDecrease = current !== undefined && (current ?? 0) - unitStep > 0;
   const step = (by: number) => {
     setValue("quantity", formatAmountInput((current ?? 0) + by, 3));
   };
-  const line =
-    quantity.ok && price.ok && price.value !== null
-      ? {
-          quantity: quantity.value,
-          price: price.value,
+  // The catalog product the name in the form stands for, and what Save would
+  // write to it. Compared as numbers: 1.5 and 1.50 are the same; an unreadable
+  // price counts as no change.
+  const product = findProduct(catalog, nameText);
+  const newUnitId = unitId === "" ? null : unitId;
+  const differs =
+    product !== undefined &&
+    price.ok &&
+    (price.value !== product.price || newUnitId !== product.unitId);
+  // Back to the catalog's values, or another product: the box unticks.
+  if (tickedId !== null && !(differs && product.id === tickedId))
+    setTickedId(null);
+  const ticked = tickedId !== null;
+  const unitName = (id: string | null) => units.find((u) => u.id === id)?.name;
+  const priceLine = (cents: number | null, id: string | null) => {
+    const name = unitName(id);
+    const text = cents === null ? "no price" : formatPrice(cents);
+    return name === undefined ? text : `${text} / ${name}`;
+  };
+  // Empty (a no-break space) without both numbers: "€1.00 = €1.00" says nothing.
+  const total =
+    quantity.ok && quantity.value !== null && price.ok && price.value !== null
+      ? `${formatQuantity(quantity.value)} × ${formatPrice(price.value)} = ${formatPrice(
           // A price that is there always has a total; the fallback only satisfies the type.
-          total:
-            lineTotal({ price: price.value, quantity: quantity.value }) ??
+          lineTotal({ price: price.value, quantity: quantity.value }) ??
             price.value,
-        }
-      : null;
+        )}`
+      : "\u00a0";
 
   return (
     <>
@@ -297,23 +238,29 @@ function EditForm({
         onSubmit={(event) => {
           void handleSubmit((values) => {
             update.mutate(values);
+            if (ticked && differs) {
+              // mutateAsync, not mutate's onError: the form is closed by then
+              // and TanStack Query would not call it.
+              saveProduct
+                .mutateAsync({
+                  id: product.id,
+                  changes: { price: values.price, unitId: values.unitId },
+                })
+                .catch((error: unknown) => {
+                  showNotSaved(`${product.name}'s catalog price`, error);
+                });
+            }
             onOpenChange(false);
           })(event);
         }}
       >
-        <Field label="Name" htmlFor="edit-name" error={errors.name?.message}>
-          <input
-            id="edit-name"
-            {...register("name")}
-            maxLength={itemLimits.name}
-            autoComplete="off"
-            aria-invalid={!!errors.name}
-            aria-describedby={errors.name ? "edit-name-error" : undefined}
-            className={control}
-          />
-        </Field>
+        <NameField
+          id="edit-name"
+          registration={register("name")}
+          error={errors.name?.message}
+        />
         <div className="flex gap-3">
-          <Field
+          <FormField
             label="Quantity"
             htmlFor="edit-quantity"
             error={errors.quantity?.message}
@@ -325,7 +272,7 @@ function EditForm({
                 className={stepper}
                 disabled={!canDecrease}
                 onClick={() => {
-                  step(-1000);
+                  step(-unitStep);
                 }}
               >
                 <Minus aria-hidden="true" />
@@ -340,10 +287,12 @@ function EditForm({
                   errors.quantity ? "edit-quantity-error" : undefined
                 }
                 onKeyDown={(event) => {
-                  const by = { ArrowUp: 1000, ArrowDown: -1000 }[event.key];
+                  const by = { ArrowUp: unitStep, ArrowDown: -unitStep }[
+                    event.key
+                  ];
                   if (by === undefined) return;
                   event.preventDefault();
-                  // Stryker disable next-line EqualityOperator: `by` is 1000 or -1000, never 0
+                  // Stryker disable next-line EqualityOperator: `by` is the step or its negative, never 0
                   if (by > 0 ? canIncrease : canDecrease) step(by);
                 }}
                 className="min-h-11 min-w-0 flex-1 border-x-2 border-input bg-transparent px-1 text-center outline-none aria-invalid:border-destructive"
@@ -354,96 +303,66 @@ function EditForm({
                 className={stepper}
                 disabled={!canIncrease}
                 onClick={() => {
-                  step(1000);
+                  step(unitStep);
                 }}
               >
                 <Plus aria-hidden="true" />
               </button>
             </div>
-          </Field>
-          <Field label="Unit" htmlFor="edit-unit">
-            <select id="edit-unit" {...register("unitId")} className={control}>
-              <option value="">No unit</option>
-              {units.map((unit) => (
-                <option key={unit.id} value={unit.id}>
-                  {unit.name}
-                </option>
-              ))}
-            </select>
-          </Field>
+          </FormField>
+          <UnitField
+            id="edit-unit"
+            registration={register("unitId")}
+            units={units}
+          />
         </div>
-        <Field
-          label="Price per unit"
-          htmlFor="edit-price"
+        <PriceField
+          id="edit-price"
+          registration={register("price")}
           error={errors.price?.message}
         >
-          <div className="relative">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground"
-            >
-              €
-            </span>
-            <input
-              id="edit-price"
-              {...register("price")}
-              inputMode="decimal"
-              autoComplete="off"
-              aria-invalid={!!errors.price}
-              aria-describedby={errors.price ? "edit-price-error" : undefined}
-              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-              className={cn(control, "pl-8")}
-            />
-          </div>
-          {line !== null && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              {line.quantity === null
-                ? ""
-                : `${formatQuantity(line.quantity)} × `}
-              {formatPrice(line.price)} = {formatPrice(line.total)}
-            </p>
+          {/* The line is always there, empty or with the price's error in its
+              place, so the form keeps its height. */}
+          {!errors.price && (
+            <p className="mt-1 text-sm text-muted-foreground">{total}</p>
           )}
-        </Field>
-        <div>
-          <span
-            id="edit-category-label"
-            className="mb-1 block text-sm font-semibold"
-          >
-            Category
-          </span>
-          <button
-            ref={categoryField}
-            type="button"
-            aria-labelledby="edit-category-label edit-category-value"
-            onClick={() => {
-              setPicking(true);
+        </PriceField>
+        {product && (
+          <Checkbox
+            checked={ticked}
+            onCheckedChange={(on) => {
+              setTickedId(on ? product.id : null);
             }}
-            className={cn(
-              control,
-              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-              "flex items-center justify-between text-left",
-            )}
-          >
-            <span
-              id="edit-category-value"
-              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-              className={cn(!category && "italic")}
-            >
-              {category?.name ?? "No category"}
-            </span>
-            <ChevronRight aria-hidden="true" className="size-5" />
-          </button>
-        </div>
-        <Field label="Note" htmlFor="edit-note">
+            disabled={!differs}
+            label="Update catalog price"
+            hint={
+              // A no-break space keeps the box two lines tall.
+              !price.ok
+                ? "\u00a0"
+                : differs
+                  ? `${priceLine(product.price, product.unitId)} → ${priceLine(price.value, newUnitId)}`
+                  : "Same as in the catalog"
+            }
+          />
+        )}
+        <CategoryField
+          id="edit-category"
+          category={category}
+          picking={picking}
+          onOpen={() => {
+            setPicking(true);
+          }}
+        />
+        <FormField label="Note" htmlFor="edit-note">
           <textarea
             id="edit-note"
             {...register("note")}
             maxLength={itemLimits.note}
             rows={2}
             // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-            className={cn(control, "field-sizing-content py-2")}
+            className={cn(fieldControl, "field-sizing-content py-2")}
           />
-        </Field>
+        </FormField>
         <div className="mt-3">
           <ActionRow
             primary={<Button type="submit">Save</Button>}

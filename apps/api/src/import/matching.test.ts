@@ -138,7 +138,11 @@ describe("categoryMatcher", () => {
 });
 
 describe("unitMatcher", () => {
-  const unit = (id: string, name: string): CatalogUnit => ({ id, name });
+  const unit = (id: string, name: string): CatalogUnit => ({
+    id,
+    name,
+    step: 1000,
+  });
   const account = [unit("a-kg", "kg"), unit("a-l", "l")];
 
   it("ACC-4.6: the same name matches, in any case", () => {

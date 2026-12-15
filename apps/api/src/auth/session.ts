@@ -3,7 +3,8 @@
 // passes a renewed cookie on, and answers 401 [Unauthorized] guest_converted
 // when the guest has become an account. It also adds `user` to Fastify's
 // request type.
-// Exports: `sessionHook` (added by the catalog, lists, items and import routes)
+// Exports: `sessionHook` (added by the catalog, lists, items and import routes;
+// the items routes run it on onRequest, the others on preHandler)
 // and the type `SessionUser` (for the access layer and the import).
 
 import type { preHandlerAsyncHookHandler } from "fastify";

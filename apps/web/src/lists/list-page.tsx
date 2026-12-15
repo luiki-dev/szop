@@ -1,13 +1,20 @@
 // Purpose: the page at /lists/:id, the screen of one list.
 // Logic: puts the parts together (the title, the menu, the item cards, the add
 // bar, the haul, the edit sheet, the Undo toast) and holds their shared state.
-// It renames and deletes the list, switches the sorting and the checkboxes'
-// side, shows a missing list or a failed load, and dims the screen while a
-// phone's keyboard is open.
+// It renames and deletes the list, switches the sorting, the checkboxes' side
+// and the quantity question, shows a missing list or a failed load, dims the
+// screen while a phone's keyboard is open, and after a create focuses the add
+// field once and forgets the mark for it (created-list.ts).
 // Exports: `ListPage`, which the routes load as a separate chunk.
 
 import { MoreVertical, Pencil, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ListItem } from "@szop/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { itemCards, listSchema, orderCategories } from "@szop/shared";
@@ -26,6 +33,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { storeCheckboxSide, useCheckboxSide } from "../shell/checkbox-side.ts";
+import { storeAskQuantity, useAskQuantity } from "../shell/ask-quantity.ts";
+import { forgetCreated, isCreated } from "./created-list.ts";
 import { RowPicture } from "../shell/checkbox-side-control.tsx";
 import { useCatalog } from "../catalog/use-catalog.ts";
 import { ApiRequestError } from "../api/client.ts";
@@ -78,7 +87,11 @@ export function ListPage() {
   const rename = useRenameList(id);
   const sort = useSortByCategory(id);
   const checkboxSide = useCheckboxSide();
+  const askQuantity = useAskQuantity();
   const navigate = useNavigate();
+  // Set by the mount effect below: a read during render could run before the
+  // page this one replaces has forgotten its mark.
+  const focusDue = useRef(false);
   const [deleting, setDeleting] = useState(false);
   const queryClient = useQueryClient();
   const deleted = useRef(false);
@@ -95,6 +108,11 @@ export function ListPage() {
   const [removed, setRemoved] = useState<{ item: ListItem; n: number } | null>(
     null,
   );
+
+  const onRemoved = (item: ListItem) => {
+    // Stryker disable next-line ArithmeticOperator: the count only has to differ from the last, and counting down does
+    setRemoved((last) => ({ item, n: (last?.n ?? 0) + 1 }));
+  };
 
   // A deleted list leaves the cache once this screen no longer observes it:
   // removed earlier, it would be refetched (a 404) before the navigation lands.
@@ -115,6 +133,31 @@ export function ListPage() {
   useEffect(() => {
     document.title = name ? `${name} · Szop` : "Szop";
   }, [name]);
+
+  // Layout effects, not passive ones: a leave's cleanup then runs in the same
+  // commit, before a later visit reads the mark. Only ever sets the flag:
+  // StrictMode runs the cleanup below and then this effect again, and the
+  // second run must not lose the mark.
+  useLayoutEffect(() => {
+    if (isCreated(id)) focusDue.current = true;
+  }, [id]);
+  // The add bar is drawn once the name is in, so this runs after every render
+  // and waits for it (LST-1.10).
+  useEffect(() => {
+    const field = document.querySelector<HTMLInputElement>("[data-add-bar]");
+    if (!focusDue.current || !field) return;
+    focusDue.current = false;
+    field.focus();
+    forgetCreated(id);
+  });
+  // A list left before its field took the focus is not focused on a later
+  // visit.
+  useLayoutEffect(
+    () => () => {
+      forgetCreated(id);
+    },
+    [id],
+  );
 
   const missing =
     !valid ||
@@ -231,6 +274,14 @@ export function ListPage() {
               >
                 Sort by category
               </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                checked={askQuantity}
+                onCheckedChange={(checked) => {
+                  storeAskQuantity(checked);
+                }}
+              >
+                Ask for quantity
+              </DropdownMenuCheckboxItem>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuLabel>Checkboxes</DropdownMenuLabel>
@@ -320,14 +371,17 @@ export function ListPage() {
           key={id}
           listId={id}
           listName={name}
+          catalog={catalog.data}
+          items={query.data?.items}
           onFocusChange={setBarFocused}
         />
         {query.data && catalog.data && (
           <Haul
             listId={id}
             items={query.data.items}
-            units={catalog.data.units}
+            catalog={catalog.data}
             folded={barFocused && keyboardOpen}
+            onRemoved={onRemoved}
           />
         )}
       </div>
@@ -343,10 +397,7 @@ export function ListPage() {
             // Stryker disable next-line ConditionalExpression: the sheet only ever asks to close, so `true` behaves as `!open`
             if (!open) setEditing(null);
           }}
-          onRemoved={(item) => {
-            // Stryker disable next-line ArithmeticOperator: the count only has to differ from the last, and counting down does
-            setRemoved((last) => ({ item, n: (last?.n ?? 0) + 1 }));
-          }}
+          onRemoved={onRemoved}
           units={catalog.data.units}
           catalog={catalog.data}
         />

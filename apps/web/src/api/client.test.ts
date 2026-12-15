@@ -41,6 +41,8 @@
 //   - rejects a failed delete with ApiRequestError
 //   - names the method and path of a failed delete
 //   - names a failed request's error ApiRequestError
+//   - ITM-5.3: createItems posts the batch and returns the answered items
+//   - ITM-5.3: createItems fails on a refusal and on an answer of another shape
 // - notSaved:
 //   - NET-1.7: is false only for a refusal with its own message
 // - LIM-4.8: refusalText:
@@ -55,6 +57,11 @@
 //   - an item already gone (404) is a removed item
 //   - any other refusal of a remove is an error
 //   - says so when an item answer is not an item
+// - the product requests:
+//   - a 401 signs in as a guest and sends the write once more
+//   - sends a product and each change as the API reads them
+//   - a product already gone (404) is a removed product
+//   - says so when a product answer is not a product
 // - ApiRequestError.code:
 //   - is read from the app's error shape and from Better Auth's
 // - ACC-2.11: a converted guest:
@@ -79,8 +86,11 @@ import { threeLists } from "../test/lists.ts";
 import {
   ApiRequestError,
   createItem,
+  createItems,
+  createProduct,
   createList,
   deleteItem,
+  deleteProduct,
   deleteList,
   deleteLists,
   discardGuestLists,
@@ -94,6 +104,7 @@ import {
   refusalText,
   renameList,
   updateItem,
+  updateProduct,
   updateList,
   timeLimit,
   timeoutMessage,
@@ -753,6 +764,48 @@ describe("the item requests", () => {
     ]);
   });
 
+  it("ITM-5.3: createItems posts the batch and returns the answered items", async () => {
+    const sent: unknown[] = [];
+    server.use(
+      withSession,
+      http.post(`/api/lists/${listId}/items/batch`, async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({ items: [bananas] }, { status: 201 });
+      }),
+    );
+
+    const made = await createItems(listId, {
+      items: [{ id: bananas.id, name: "Bananas" }],
+    });
+
+    expect(sent).toEqual([{ items: [{ id: bananas.id, name: "Bananas" }] }]);
+    expect(made.map((item) => item.name)).toEqual(["Bananas"]);
+  });
+
+  it("ITM-5.3: createItems fails on a refusal and on an answer of another shape", async () => {
+    server.use(
+      withSession,
+      http.post(`/api/lists/${listId}/items/batch`, () =>
+        HttpResponse.json({ items: "no" }, { status: 201 }),
+      ),
+    );
+    await expect(
+      createItems(listId, { items: [{ id: bananas.id, name: "Bananas" }] }),
+    ).rejects.toThrow("The items came in a shape this page does not know");
+
+    server.use(
+      http.post(`/api/lists/${listId}/items/batch`, () =>
+        HttpResponse.json(
+          { error: { code: "quota_exceeded", message: "Full" } },
+          { status: 409 },
+        ),
+      ),
+    );
+    await expect(
+      createItems(listId, { items: [{ id: bananas.id, name: "Bananas" }] }),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
   it("an item already gone (404) is a removed item", async () => {
     server.use(
       withSession,
@@ -792,6 +845,104 @@ describe("the item requests", () => {
     await expect(
       createItem(listId, { id: bananas.id, name: "Bananas" }),
     ).rejects.toThrow("The item came in a shape this page does not know");
+  });
+});
+
+describe("the product requests", () => {
+  const product = {
+    id: "00000000-0000-4000-8000-000000000002",
+    name: "Eggs",
+    categoryId: null,
+    unitId: null,
+    price: null,
+  };
+  const sentBody = product;
+  const withSession = http.get("/api/auth/get-session", () =>
+    HttpResponse.json({ ok: true }),
+  );
+
+  it("a 401 signs in as a guest and sends the write once more", async () => {
+    const calls: string[] = [];
+    let posts = 0;
+    server.use(
+      http.get("/api/auth/get-session", () => {
+        calls.push("get-session");
+        return HttpResponse.json(null);
+      }),
+      http.post("/api/auth/sign-in/anonymous", () => {
+        calls.push("sign-in");
+        return HttpResponse.json({ ok: true });
+      }),
+      http.post("/api/catalog/products", () => {
+        calls.push("POST");
+        return posts++ === 0
+          ? HttpResponse.json(
+              { error: { code: "unauthorized", message: "Sign in" } },
+              { status: 401 },
+            )
+          : HttpResponse.json(product, { status: 201 });
+      }),
+    );
+
+    await expect(createProduct(sentBody)).resolves.toEqual(product);
+
+    expect(calls).toEqual(["POST", "get-session", "sign-in", "POST"]);
+  });
+
+  it("sends a product and each change as the API reads them", async () => {
+    const sent: string[] = [];
+    server.use(
+      withSession,
+      http.all("/api/catalog/products/*", async ({ request }) => {
+        sent.push(
+          `${request.method} ${new URL(request.url).pathname} ${await request.text()}`,
+        );
+        return request.method === "DELETE"
+          ? new HttpResponse(null, { status: 204 })
+          : HttpResponse.json(product);
+      }),
+      http.post("/api/catalog/products", async ({ request }) => {
+        sent.push(`POST ${await request.text()}`);
+        return HttpResponse.json(product, { status: 201 });
+      }),
+    );
+
+    await createProduct({ ...sentBody, name: "A" });
+    await updateProduct(product.id, { price: 5 });
+    await deleteProduct(product.id);
+
+    expect(sent).toEqual([
+      expect.stringMatching(/^POST \{"id":".*"name":"A"/),
+      `PATCH /api/catalog/products/${product.id} {"price":5}`,
+      `DELETE /api/catalog/products/${product.id} `,
+    ]);
+  });
+
+  it("a product already gone (404) is a removed product", async () => {
+    server.use(
+      withSession,
+      http.delete(`/api/catalog/products/${product.id}`, () =>
+        HttpResponse.json(
+          { error: { code: "not_found", message: "Not found" } },
+          { status: 404 },
+        ),
+      ),
+    );
+
+    await expect(deleteProduct(product.id)).resolves.toBeUndefined();
+  });
+
+  it("says so when a product answer is not a product", async () => {
+    server.use(
+      withSession,
+      http.post("/api/catalog/products", () =>
+        HttpResponse.json({ nope: true }),
+      ),
+    );
+
+    await expect(createProduct(sentBody)).rejects.toThrow(
+      "The product came in a shape this page does not know",
+    );
   });
 });
 
@@ -895,6 +1046,7 @@ describe("the import calls", () => {
       },
     ],
     accountListCount: 1,
+    ownProductCount: 0,
   };
 
   it("getImportSummary answers null on 204 and the summary on 200", async () => {

@@ -93,7 +93,16 @@ function SheetContent({
           <span className="sr-only">{closeLabel}</span>
         </SheetPrimitive.Close>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div
+        className={cn(
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+          "flex min-h-0 flex-1 flex-col overflow-y-auto",
+          // The scroll area clips what is outside it: the 4 px at each side
+          // leave room for a field's focus ring.
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+          bottom && "-mx-1 px-1",
+        )}
+      >
         {children}
       </div>
     </SheetPrimitive.Popup>

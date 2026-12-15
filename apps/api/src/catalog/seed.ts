@@ -1,15 +1,15 @@
 // Purpose: turns seed.yaml, the default catalog written by hand, into the flat
 // catalog that the API works with.
-// Logic: checks the file (names, limits, units, nesting), reports an error with
-// the path to the bad entry, and gives every entry an ID computed from its
-// name, so that the IDs stay the same on every start.
+// Logic: checks the file (names, limits, units, steps, nesting), reports an
+// error with the path to the bad entry, and gives every entry an ID computed
+// from its name, so that the IDs stay the same on every start.
 // Exports: `loadSeed` (reads the real file; used by server.ts), and
 // `parseSeed`, `seedLimits`, `seedNamespaces` and `uuidv5`, its parts, for the
 // tests.
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import type { Catalog } from "@szop/shared";
+import { itemLimits, type Catalog } from "@szop/shared";
 import { parseDocument } from "yaml";
 import { z } from "zod";
 
@@ -48,6 +48,16 @@ export const seedLimits = {
 
 const name = z.string().trim().min(1).max(seedLimits.nameLength);
 
+// Written in units (0.5), kept in thousandths like a quantity (500).
+const unitSchema = z.strictObject({
+  name,
+  step: z
+    .number()
+    .min(itemLimits.quantity.min / 1000)
+    .max(itemLimits.quantity.max / 1000)
+    .multipleOf(0.001)
+    .transform((step) => Math.round(step * 1000)),
+});
 const productSchema = z.strictObject({ name, unit: name.optional() });
 const categorySchema = z.strictObject({
   name,
@@ -57,7 +67,7 @@ const categorySchema = z.strictObject({
   },
 });
 const seedSchema = z.strictObject({
-  units: z.array(name),
+  units: z.array(unitSchema),
   categories: z.array(categorySchema),
 });
 
@@ -130,13 +140,13 @@ export function parseSeed(text: string): Catalog {
     fail(["units"], `more than ${String(seedLimits.units)} units`);
   }
   const unitIds = new Map<string, string>();
-  for (const unit of seed.units) {
+  for (const { name: unit, step } of seed.units) {
     if (unitIds.has(lower(unit))) {
       fail(["units"], `the name "${unit}" is used twice`);
     }
     const id = uuidv5(lower(unit), seedNamespaces.units);
     unitIds.set(lower(unit), id);
-    catalog.units.push({ id, name: unit });
+    catalog.units.push({ id, name: unit, step });
   }
 
   const categoryNames = new Set<string>();
@@ -185,6 +195,7 @@ export function parseSeed(text: string): Catalog {
           name: product.name,
           categoryId: id,
           unitId,
+          price: null,
         });
       }
       walk(category.subcategories ?? [], id, path);

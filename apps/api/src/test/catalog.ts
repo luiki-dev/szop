@@ -29,13 +29,17 @@ export const testCatalog: Catalog = {
       name: "Oat milk",
       categoryId: "00000000-0000-5000-8000-000000000002",
       unitId: "00000000-0000-5000-8000-000000000004",
+      price: null,
     },
     {
       id: "00000000-0000-5000-8000-000000000005",
       name: "Salt",
       categoryId: null,
       unitId: null,
+      price: null,
     },
   ],
-  units: [{ id: "00000000-0000-5000-8000-000000000004", name: "l" }],
+  units: [
+    { id: "00000000-0000-5000-8000-000000000004", name: "l", step: 1000 },
+  ],
 };

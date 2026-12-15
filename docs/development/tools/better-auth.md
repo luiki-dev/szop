@@ -31,7 +31,7 @@ Better Auth is a TypeScript authentication library: it creates users and session
 ## Mounted on Fastify
 
 - **`auth/routes.ts`:** a catch-all `/api/auth/*` for GET and POST. It turns the Fastify request into a Fetch `Request`, calls `auth.handler` and copies the answer back, keeping every `Set-Cookie` header separate. It is registered after the web baseline, so the cross-site and JSON-only checks run before Better Auth.
-- **`auth/session.ts`:** `sessionHook(auth)`, a `preHandler` for the routes that need a user. It sets `request.user` to `{ id }` or `null` and forwards Better Auth's `Set-Cookie`, so a guest who only reads keeps a cookie as long-lived as the row. Routes outside its scope set no cookie ([ACC-1](../../requirements/ACC-accounts-and-guest-mode.md#acc-1).3).
+- **`auth/session.ts`:** `sessionHook(auth)`, a `preHandler` for the routes that need a user (the items routes run it on `onRequest`, before the body is parsed). It sets `request.user` to `{ id }` or `null` and forwards Better Auth's `Set-Cookie`, so a guest who only reads keeps a cookie as long-lived as the row. Routes outside its scope set no cookie ([ACC-1](../../requirements/ACC-accounts-and-guest-mode.md#acc-1).3).
 
 ## Regenerating the tables after an upgrade
 

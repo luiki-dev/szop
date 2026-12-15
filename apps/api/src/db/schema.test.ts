@@ -15,6 +15,7 @@
 //     - refuses a reference to a row of another workspace
 //     - cascades and nulls on delete as intended
 //     - refuses an empty or long name and a negative position
+//     - refuses a step or a price outside its range
 //   - list_items:
 //     - ITM-7: list_items_pkey covers (workspace_id, id)
 //     - deletes a list's items with the list
@@ -278,6 +279,24 @@ describe("the schema", () => {
         await code(sql`INSERT INTO categories (workspace_id, id, position, name)
           VALUES (${ws(1)}, ${row(1)}, -1, 'C')`),
       ).toBe("23514");
+    });
+
+    it("refuses a step or a price outside its range", async () => {
+      await twoWorkspaces();
+      const unit = (step: number) =>
+        code(sql`INSERT INTO units (workspace_id, id, name, step)
+          VALUES (${ws(1)}, gen_random_uuid(), 'box', ${step})`);
+      const product = (name: string, price: number) =>
+        code(sql`INSERT INTO products (workspace_id, id, name, price)
+          VALUES (${ws(1)}, gen_random_uuid(), ${name}, ${price})`);
+      expect(await unit(0)).toBe("23514");
+      expect(await unit(9999001)).toBe("23514");
+      expect(await unit(1)).toBeUndefined();
+      expect(await unit(9999000)).toBeUndefined();
+      expect(await product("Below", -1)).toBe("23514");
+      expect(await product("Above", 10000000)).toBe("23514");
+      expect(await product("Free", 0)).toBeUndefined();
+      expect(await product("Dear", 9999999)).toBeUndefined();
     });
   });
 
