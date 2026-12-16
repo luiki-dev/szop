@@ -30,7 +30,7 @@ How to coordinate Claude Code so that one Pro subscription lasts the week: how a
 
 ## Why this matters
 
-A Claude Code Pro subscription has two limits: a 5-hour window and a weekly limit. Szop's weekly limit ran out before the week ended several weeks in a row. The work runs through one main session, the **coordinator**: the session the owner talks to, which brainstorms, writes the spec and the plan, dispatches the subagents and reviews their work. It runs on Opus and spends most of the limit, 78% in the audit. When the limit runs out, the coordinator stops, and so does everything it would have dispatched.
+A Claude Code Pro subscription has two limits: a 5-hour window and a weekly limit. Szop's weekly limit ran out before the week ended several weeks in a row. The work runs through one main session, the **coordinator**: the session the owner talks to, which brainstorms, writes the spec and the plan, dispatches the subagents and reviews their work. It runs on Opus and spends most of the limit, 79% in the audit. When the limit runs out, the coordinator stops, and so does everything it would have dispatched.
 
 The audit's main finding decides every habit below: **cost tracks how long a session runs, not how big the phase is.** A phase with few tasks run in one long session cost more than a bigger phase split into several sessions. So the habits are about the length of sessions, not about doing less work.
 
@@ -53,17 +53,17 @@ On a subscription the cache entry lives one hour. A call that comes later than t
 
 ### Why a long session costs more than its length
 
-A cache read is cheap per token, but every call reads the whole context again. In a session that adds a similar amount to the context with each call, the context grows in a straight line, and the sum of all the reads grows with the square of the number of calls. Twice as long a session costs roughly four times as much. Cache reads were 67% of all cost in the audit, and the audit's median cost per call shows the effect:
+A cache read is cheap per token, but every call reads the whole context again. In a session that adds a similar amount to the context with each call, the context grows in a straight line, and the sum of all the reads grows with the square of the number of calls. Twice as long a session costs roughly four times as much. Cache reads were 46% of all cost in the audit, at [today's weights](#cost-units), and the audit's median cost per call shows the effect:
 
 | Context of the call | Median cost per call |
 |---|---|
-| below 100k | 13k units |
-| 100–200k | 20k units |
-| 200–300k | 30k units |
-| 300–500k | 42k units |
-| above 500k | 62k units |
+| below 100k | 11k units |
+| 100–200k | 13k units |
+| 200–300k | 18k units |
+| 300–500k | 24k units |
+| above 500k | 34k units |
 
-The same work done at 400k of context costs about three times what it costs at 80k. The median main-session call ran at 202k, and 66% of main-session cost was spent at 200k or more.
+The same work done at 400k of context costs about twice what it costs at 80k. The median main-session call ran at 202k, and 60% of main-session cost was spent at 200k or more.
 
 ### Compaction
 
@@ -73,7 +73,17 @@ A summary is lossy: details of the working state can go, and the session goes on
 
 ### Cost units
 
-The audit and the script measure cost in **cost units**: the price of one Opus input token. They weigh each kind of token by its list price relative to that: input 1, cache write 1.25, cache read 0.1, output 5, with Sonnet at 0.6× and Haiku at 0.2× of Opus. The units only approximate how the subscription meters usage; the limit's own percentage, recorded in [the usage log](#the-usage-log), is the ground truth.
+The audit and the script measure cost in **cost units**: the price of one Opus input token. Each token counts at its model's list price relative to that:
+
+| Model | Input | Cache write, 5 minutes | Cache write, 1 hour | Cache read | Output |
+|---|---|---|---|---|---|
+| Fable | 2 | 2.5 | 4 | 0.05 | 10 |
+| Opus | 1 | 1.25 | 2 | 0.05 | 5 |
+| Sonnet | 0.5 | 0.625 | 1 | 0.025 | 2.5 |
+| Haiku, prompt up to 100k | 0.025 | 0.03125 | 0.05 | 0.0025 | 0.125 |
+| Haiku, longer prompt | 0.125 | 0.15625 | 0.25 | 0.0125 | 0.625 |
+
+Main sessions write the cache for an hour, subagents for five minutes. The prices are `PRICES` in the script, as of 2026-12-15; the audit used [other weights](token-usage-evaluations.md#the-weights), so its own figures differ from the ones on this page. The units only approximate how the subscription meters usage; the limit's own percentage, recorded in [the usage log](#the-usage-log), is the ground truth.
 
 ## A phase in sessions
 
@@ -125,14 +135,14 @@ A restart has a price, and so does a long session; the threshold sits where the 
 - the context grows by about 2k per call;
 - in its first 20 calls a session adds about 43k, part of it reading the spec, the plan and the code again.
 
-A session of *n* calls pays for its growth on every call: call *i* reads about *i·g* more than the first, at 0.1 a token, so the growth costs about `0.05·g·n` per call on average. A restart costs *R* once, `R/n` per call. Their sum is lowest at `n = √(20R/g)`:
+A session of *n* calls pays for its growth on every call: call *i* reads about *i·g* more than the first, at 0.05 a token, so the growth costs about `0.025·g·n` per call on average. A restart costs *R* once, `R/n` per call. Their sum is lowest at `n = √(40R/g)`:
 
 | A restart costs *R* | Cheapest session length | Context at the restart |
 |---|---|---|
-| about 35k units, the cache alone | about 19 calls | about 90k |
-| about 65k units, with the documents read again | about 25 calls | about 110–130k |
+| about 53k units, the cache alone | about 33 calls | about 120k |
+| about 100k units, with the documents read again | about 45 calls | about 145k |
 
-The curve is flat around its lowest point. Against it, a restart at about 100k costs about 15% more per call (restarts too often), at about 175k about 7% more, and at about 300k about 45% more. So 150–200k is close to the cheapest point; the saving came from cutting the sessions of 300k and more, not from the exact threshold. A lower one would save a few percent and add hand-offs, which lose working state and take the owner's attention. The model assumes steady growth and leaves out what a hand-off costs in quality, so its numbers are an order of magnitude, not a measurement. A `/compact` costs more than a restart: it reads the whole context once and writes the summary as output.
+The curve is flat around its lowest point. With the documents read again, and about 10k units a call for everything else, a restart at about 100k costs about 7% more per call (restarts too often), at 200k about 4% more, and at about 300k about 17% more. So 150–200k is at or close to the cheapest point; the saving came from cutting the sessions of 300k and more, not from the exact threshold. A lower one would save nothing and add hand-offs, which lose working state and take the owner's attention. The model assumes steady growth and leaves out what a hand-off costs in quality, so its numbers are an order of magnitude, not a measurement. A `/compact` costs more than a restart: it reads the whole context once and writes the summary as output.
 
 ### Remote Control
 
@@ -177,7 +187,7 @@ The tokens shown are rounded to the nearest thousand, so a context of 149.6k sho
 
 ## Breaks and the cache
 
-The prompt cache lives one hour on a subscription. After a longer pause, the next call finds nothing in the cache and writes the whole context again, at 1.25× the price of input: a session idle at 300k pays about 375k units for its first call back. In the audit, 73 such rebuilds cost 4.9% of the total.
+The prompt cache lives one hour on a subscription. After a longer pause, the next call finds nothing in the cache and writes the whole context again, at 2× the price of input: a session idle at 300k pays about 600k units for its first call back. In the audit, 73 such rebuilds cost 10.8% of the total.
 
 So, before a break longer than an hour ([ADR 0052](../decisions/0052-working-with-claude.md), decision 5):
 
@@ -200,7 +210,7 @@ A short session left idle costs little to rebuild; a long one costs a lot. That 
 - **An exceptional, hard case:** Fable 5.2, only when part 1 names it.
 - **When an implementer on Sonnet fails a task twice:** retry it on Opus, and note it in part 4 and the PR's token usage section.
 
-In the audit, 13 implementers on Opus cost 4.0% of the total, and 79 on Sonnet cost 4.7%. Moving implementers to Sonnet saves only a few percent, but it keeps the Opus share of the limit for the coordinator.
+In the audit, 13 implementers on Opus cost 3.6% of the total, and 80 on Sonnet cost 4.0%. Moving implementers to Sonnet saves only a few percent, but it keeps the Opus share of the limit for the coordinator.
 
 A subagent's model is chosen in this order, first match wins:
 
@@ -245,20 +255,20 @@ Sessions: 1 main, 2 subagent transcripts · calls from 2026-10-21 to 2026-10-21
 
 | Indicator | This selection | Baseline | Target |
 |---|---|---|---|
-| Phase cost in units | 4.9M | 9.9M | ≥25% lower |
+| Phase cost in units | 3.3M | 6.7M | ≥25% lower |
 | Median context per main-session call | 217k | 202k | below 120k |
-| Share of main-session cost above 200k | 68% | 66% | below 20% |
+| Share of main-session cost above 200k | 63% | 60% | below 20% |
 | Peak context | 343k | 396k | below 200k (auto-compact) |
 | Main sessions per phase | 1.0 | 2.0 | 3 or more |
-| Cache rebuilds after idle, share of cost | 0.0% | 4.9% | lower |
-| Opus share of implementer subagents' cost | — | 46% | near 0 |
+| Cache rebuilds after idle, share of cost | 0.0% | 11% | lower |
+| Opus share of implementer subagents' cost | — | 47% | near 0 |
 | Weekly limit used during the phase | 0% | — | from the CSV, informational |
 
 Notes:
 - The usage log covers 0 of 1 main sessions.
 ```
 
-The script stops with an error, naming the file and line, when a transcript lacks a field it needs, and when no session matches the phase or branch: a report of zeros would look like a saving.
+The script stops with an error, naming the file and line, when a transcript lacks a field it needs, when a call's model has no price in `PRICES`, and when no session matches the phase or branch: a report of zeros would look like a saving.
 
 ### Reading the indicators
 
@@ -292,7 +302,7 @@ Every few phases, the reports of the phases since the last evaluation, and of th
 
 The period counts because about a quarter of the cost is spent outside phases (ADRs, audits, tooling), which the per-phase reports do not see. [Token usage evaluations](token-usage-evaluations.md) holds the steps, each evaluation's findings, and the data file that collects the numbers for comparing and charting them. If the targets need to change, that is recorded in a new ADR.
 
-The first evaluation, on 2026-11-02, met three targets: median context 107k, 3.6% of main-session cost above 200k, and the weekly limit at 75% with no reset. The per-phase cost was 13–34% below the baseline median, depending on which phases count, so that target is left to the next evaluation.
+The first evaluation, on 2026-11-02, met three targets: median context 107k, 2.9% of main-session cost above 200k, and the weekly limit at 75% with no reset. The per-phase cost was between the baseline median and 25% below it, depending on which phases count, so that target was left to the next evaluation. The second, on [2026-12-15](token-usage-evaluations.md#evaluation-2026-12-15), met the same three; the per-phase cost was 67% above the baseline median, and 24% above it per plan task.
 
 ## The settings involved
 
