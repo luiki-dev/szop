@@ -2,7 +2,7 @@
 
 Rules for writing a spec in this folder and for building from it ([ADR 0087](../decisions/0087-autonomous-phases.md)). A spec is one file per implementation: a roadmap phase, a bundle of phases, open points and bugs, or a change outside the roadmap. `/start-phase` writes it, the build follows its part 3, `/finish-phase` closes it.
 
-**Dispatching an implementer:** the session that dispatches one tells it, in its prompt, to read this file before its task. An implementer sees only its task's text.
+**Dispatching an implementer:** the session that dispatches one tells it, in its prompt, to read this file before its task. An implementer reads its task's section and what that section's **Read** line names, never the whole spec ([Who reads what](#who-reads-what)).
 
 ## Contents
 
@@ -10,6 +10,7 @@ Rules for writing a spec in this folder and for building from it ([ADR 0087](../
 - [The four parts](#the-four-parts)
 - [Before the approval](#before-the-approval)
 - [The build](#the-build)
+- [Who reads what](#who-reads-what)
 - [Stops](#stops)
 - [Limits](#limits)
 - [Repo-wide rules](#repo-wide-rules)
@@ -17,6 +18,7 @@ Rules for writing a spec in this folder and for building from it ([ADR 0087](../
 ## The file
 
 - **Name:** `docs/specs/<date>-<PH-ID or topic>-<short-title>.md`, the date the brainstorm started (`2026-12-14-PH-21-list-sharing.md`). A bundle uses its first phase's ID.
+- **The log:** `docs/specs/<spec-name>.log.md`, beside the spec, holds sections 4.1 to 4.3, which grow with every task. The numbering goes on across the two files, so "4.1 point 51" always means the log. Specs written before [ADR 0090](../decisions/0090-spec-log-and-task-reads.md) keep their whole part 4 inside.
 - **Mockups:** HTML files in `docs/specs/<spec-name>/mockups/`, each published as a private artifact titled `Szop - <spec-name> - <element>` and linked from the spec beside the file. The publishing tools cannot place an artifact in a library folder: tell the owner to move it to `projects/szop/<spec-name>/` under Artifacts. The approved file is committed; one that changes the design system also goes to [`visual-design/`](../architecture/visual-design/).
 - **Commits:** the scope `spec` for the spec's own commits; a task's commit takes the scope of what it changes.
 - **Contents:** a spec over about 100 lines starts with a `## Contents` section.
@@ -51,14 +53,19 @@ What the builder needs beyond part 1 and cannot decide alone: the data model, th
 - **Interfaces:** what the task consumes from earlier tasks and produces for later ones, as exact names and types.
 - **Steps** as `- [ ]` boxes, one action with a checkable result each, in test-driven order: the failing test (its name and assertions, with the spec's exact values), the run that fails, the code (the signature, the file, the values pinned), the run that passes, the commit. A body only for an algorithm the signature and tests leave open.
 - **The method and model** in one line: subagent or native, and which model; native needs a reason.
+- **Read:** the exact places the task needs and nothing more: the spec's sections and points, the log's points, requirement IDs, mockup pictures, sections of the living docs.
+- **Decided before the start:** what the coordinator settles just before the task: interfaces that came out differently than planned, edge cases, points carried over from earlier reviews. Short, and only what parts 1 and 2 and the log do not say; a point of the log is named under **Read**, not repeated.
+- **Record,** after the task's review: the commits (`base..head`), the model, the fix rounds, the verdict, what was left and why, and what a later task must know, named with that task.
+
+The first five are written with the spec; **Read** is completed and the last two are filled in during the build. A task added during the build gets its own section.
 
 Before the tasks: **Review Focus**, the five input classes or failure modes the spec implies that no task's tests exercise and that would most likely bite a user, each with its test added to the owning task; and, when a mutation run is planned, its task with the files to mutate and the requirement areas and ADRs they fall under.
 
 ### 4. Log
 
-Kept in each task's commit:
+Kept in each task's commit. Sections 4.1 to 4.3 are in [the log file](#the-file), one numbered line per point; 4.4 to 4.6 are in the spec:
 
-1. **Decided alone:** each call Claude took against [Stops](#stops), with its reason.
+1. **Decided alone:** each call Claude took against [Stops](#stops), with its reason and, when it is not plain, what it costs if wrong.
 2. **Deviations** from parts 1 to 3.
 3. **Findings:** every finding of a task review, the whole-branch review or a mutation run, with what was done (✅ fixed with the commit, ⏳ filed as an issue, ✖️ dropped with the reason).
 4. **Questions waiting for the owner.**
@@ -81,10 +88,27 @@ The owner is away. The build runs from part 3 without stops other than [Stops](#
 - **The coordinator** is the main session on Opus 5.5. A task goes to a subagent (superpowers' `subagent-driven-development`, its task review included) when it is risky or separable, and runs natively (`executing-plans`) when it is simple or coupled to others.
 - **Models:** subagents on Sonnet 5.5; Opus 5.5 with a reason in part 3; Haiku 5.5 for small, well-defined tasks; Fable 5.2 only for an exceptional, hard case, named in part 1.
 - **Always:** test-driven development; after each task, a commit and `git push`, with its step boxes ticked and part 4 updated in the same commit.
-- **The ledger** (`.sessions/sdd/<plan>/progress.md`) is the engine's working memory, outside git. The coordinator copies its rulings and findings into part 4 with each task.
+- **The ledger** (`.sessions/sdd/<plan>/progress.md`) is the engine's working memory, outside git, and may be lost at any moment without harm: its rulings and findings go into part 4 and each task's outcome into its **Record**. Without a ledger, the build resumes from the first task without a Record, checked against `git log`.
 - **Mutation testing** only where part 1 says so: one narrow run after the last task with logic, `pnpm exec stryker run --mutate <files>` on the files part 3 names. Each survivor is triaged as [`testing.md`](../development/testing.md#mutation-testing) says; a test's expected value comes from the requirement, the spec or an ADR, never from what the code returns. A survivor no source decides gets Claude's answer from the requirements and goes into part 4; only one where the answer changes what the user sees is asked.
 - **No stop for the context size during a build:** auto-compact at 200k is the net and the spec holds the state.
 - **Finishing:** after the last task, `/finish-phase`, never `superpowers:finishing-a-development-branch`.
+
+## Who reads what
+
+The main session's context is read again on every turn, so what a subagent can read itself never goes through the coordinator. These rules replace what `subagent-driven-development` says about briefs and about the controller's reading.
+
+- **Before a dispatch** the coordinator completes the task's **Read** and **Decided before the start** and commits them together with the **Record** of the task before, as one `docs(spec)` commit. That commit is the task's base.
+- **The dispatch prompt** holds only: the task's number and the spec's path, the order to read this file and then the task's section, the report's path and the form of the short answer. No decision, interface or finding stands only in a prompt; the same goes for a fix round, whose findings are in the review's file.
+- **The reviewer** gets the same section by its number, the report and the review package, so nothing is written for it a second time. It writes its findings to `task-<N>-review.md` beside the report and returns only the verdict and the findings' titles.
+- **The coordinator reads** the spec once at the start of the build, without the log; after a compact or in a new session, parts 1 and 2 only when a decision needs them, otherwise the next task's section, the Records and 4.4 and 4.5. It never reads the log whole, and does not read code or docs to describe them in a prompt: it names the place under **Read**.
+- **A section is read by its heading,** not by printing the file. `task-brief` is not used: for the last task it also takes everything after part 3.
+
+  ```bash
+  # one task's section
+  awk -v t="### Task 5:" 'index($0,t)==1{p=1;print;next} /^###? /{p=0} p' docs/specs/<spec-name>.md
+  # points 51 and 52 of 4.1
+  awk '/^### /{p=/^### 4\.1 /} p' docs/specs/<spec-name>.log.md | grep -E '^(51|52)\. '
+  ```
 
 ## Stops
 

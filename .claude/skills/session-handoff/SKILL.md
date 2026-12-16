@@ -11,7 +11,7 @@ Two modes, after [ADR 0059](../../../docs/decisions/0059-session-skills.md), dec
 
 ## Writing
 
-1. **Put the work away.** If an edit is half done, finish the step or commit it as work in progress on the branch; never leave anything uncommitted. During a build, bring the spec's part 4 up to date (decisions, deviations, findings, the state) in that commit. Push the branch.
+1. **Put the work away.** If an edit is half done, finish the step or commit it as work in progress on the branch; never leave anything uncommitted. During a build, bring the spec's part 4 (decisions, deviations, findings, the state) and the tasks' **Record** lines up to date in that commit. Push the branch.
 2. **Write `.sessions/session-handoff/<branch>.md`** at the repository's root (ignored by git), the branch name with `/` replaced by `-` (`feat/ph-16a-guests-first-list` → `feat-ph-16a-guests-first-list.md`), overwriting an earlier one. The file never names a head that is not pushed. Use this template:
 
    ```markdown
@@ -28,9 +28,9 @@ Two modes, after [ADR 0059](../../../docs/decisions/0059-session-skills.md), dec
 
    ## Read first
 
-   1. <path> (the spec, once it exists; its part 4 holds the state of the build)
+   1. <path> (the spec, once it exists; its Records and 4.5 hold the state of the build; not its `.log.md` file)
    2. <path> (the brainstorm's decisions file, during the brainstorm)
-   3. <path> (the ledger, if a subagent-driven build is running)
+   3. <path> (the ledger, if a subagent-driven build is running and the file exists; the spec is enough without it)
 
    ## Decided in the conversation
 
