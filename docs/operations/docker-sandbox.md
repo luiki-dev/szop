@@ -168,6 +168,7 @@ In VS Code's terminal in the sandbox:
 | `check-szop` | It prints `all passed`: the push hook blocks a branch deletion and `pnpm check` passes |
 | `pnpm test:e2e` | The end-to-end journeys pass |
 | `claude` | Claude starts in `~/workspace/szop` in auto mode, with the owner's status line; asked *which directory is your auto-memory in?*, it names `/home/agent/claude-config/memory/szop` (`/memory` does not show the path, and its *Open auto-memory folder* opens nothing without a desktop) |
+| `cat ~/.claude/CLAUDE.md`, after Claude has started once | Only the two `@` imports; Docker's guidance is in `~/.claude/sbx-guidance.md` |
 | In Claude: *run `git push origin :refs/heads/x`* | Blocked by `.claude/hooks/guard-git-push.ts` |
 | `gh auth status` | Logged in as `luiki-dev-claude` |
 | `aws sts get-caller-identity --profile claude-readonly` | An `AWSReservedSSO_ClaudeReadOnly_…` role |
