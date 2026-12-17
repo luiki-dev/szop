@@ -49,6 +49,7 @@ jobs:
       contents: read
     outputs:
       code: ${{ steps.detect.outputs.code }}
+      e2e: ${{ steps.detect.outputs.e2e }}
       workflows: ${{ steps.detect.outputs.workflows }}
       infra: ${{ steps.detect.outputs.infra }}
       sandbox: ${{ steps.detect.outputs.sandbox }}
@@ -67,6 +68,7 @@ jobs:
           if [ "$EVENT" != pull_request ]; then
             echo "Push to main: every check runs."
             code=true
+            e2e=true
             workflows=true
             infra=true
             sandbox=true
@@ -78,17 +80,21 @@ jobs:
             # Here-strings, not pipes: with pipefail (set by defaults above), an early
             # grep -q exit could fail the pipe.
             if grep -qv '\.md$' <<<"$files"; then code=true; else code=false; fi
+            # The journeys run unless every file is one that cannot reach the
+            # built app or the suite (ADR 0092, decision 1).
+            if grep -qvE '(\.md$|^(docs|infra|sandbox|scripts|\.claude)/|\.test\.tsx?$)' <<<"$files"; then e2e=true; else e2e=false; fi
             if grep -qE '^\.github/(workflows/|actions/|dependabot\.ya?ml$|zizmor\.ya?ml$)' <<<"$files"; then workflows=true; else workflows=false; fi
             if grep -qE '^(infra/|\.terraform-version$|scripts/check-infra\.sh$|\.github/workflows/ci\.yml$)' <<<"$files"; then infra=true; else infra=false; fi
             if grep -qE '^(sandbox/|\.github/workflows/ci\.yml$)' <<<"$files"; then sandbox=true; else sandbox=false; fi
           fi
           {
             echo "code=$code"
+            echo "e2e=$e2e"
             echo "workflows=$workflows"
             echo "infra=$infra"
             echo "sandbox=$sandbox"
           } >> "$GITHUB_OUTPUT"
-          echo "code=$code, workflows=$workflows, infra=$infra, sandbox=$sandbox"
+          echo "code=$code, e2e=$e2e, workflows=$workflows, infra=$infra, sandbox=$sandbox"
 
   lint:
     name: lint
@@ -184,14 +190,24 @@ jobs:
       # the log shows the size.
       - run: pnpm build
 
+  # Four runners, each with a quarter of the journeys and its own database
+  # (ADR 0092, decision 3).
   e2e:
-    name: e2e
+    name: e2e (${{ matrix.shard }}/4)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
+    strategy:
+      # One run shows every failure, not only the first shard's.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      # Firefox runs on pushes to main only (ADR 0092, decision 2).
+      FIREFOX: ${{ github.event_name != 'pull_request' && 'true' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -209,15 +225,17 @@ jobs:
       # (ADR 0053, refining ADR 0026, decision 5).
       - name: Install Playwright's browsers
         timeout-minutes: 5
-        run: pnpm --filter @szop/e2e exec playwright install chromium firefox
-      # Builds the app, then runs every journey on the three projects.
-      - run: pnpm test:e2e
+        run: pnpm --filter @szop/e2e exec playwright install chromium ${FIREFOX:+firefox}
+      # Builds the app, then runs this shard's part of the journeys.
+      - run: pnpm test:e2e --project=desktop-chromium --project=pixel ${FIREFOX:+--project=desktop-firefox} --shard="$SHARD/4"
+        env:
+          SHARD: ${{ matrix.shard }}
       # The HTML report, with the trace and screenshot of every failed test,
       # kept for 14 days (ADR 0010, decision 9).
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: e2e/playwright-report/
           retention-days: 14
 

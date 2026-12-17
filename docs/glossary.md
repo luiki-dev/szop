@@ -356,6 +356,7 @@ Used in the [functional requirements](requirements/functional-requirements.md), 
 | **SES sandbox** | The starting state of an SES account: mail goes only to verified addresses, up to 200 a day. Leaving it takes a request to AWS. |
 | **Session / session cookie** | The server's record of a logged-in (or anonymous) user, and the browser cookie that identifies it on each request. |
 | **shadcn/ui** | A collection of styled React components that a command-line tool copies into the project as source code, built on a headless library and Tailwind CSS. |
+| **Shard** | One part of a test suite split over several machines that run at the same time. Szop's CI runs its E2E journeys in four ([ADR 0092](decisions/0092-narrower-e2e-in-ci.md)). |
 | **Shield Standard** | AWS's free, always-on protection against common network-level floods, covering every load balancer. |
 | **Shrinking** | What a property-based testing library does with a failing input: it tries smaller, simpler inputs that still fail, until it reports the smallest one, the counterexample ([fast-check](development/tools/fast-check.md#reading-a-counterexample)). |
 | **Simple request** | A request a browser sends to another site without asking it first (without a CORS *preflight*): a GET, HEAD or POST whose body has one of the content types an HTML form can send (`application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`). Szop accepts only JSON bodies, which closes it (see ADR 0025). |
