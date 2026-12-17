@@ -341,7 +341,7 @@ A property test states a rule that must hold for **every** input of some kind, a
 
 ## Writing an E2E journey
 
-An E2E journey drives a real browser through the whole stack, the way a person would: it opens the production build, which talks to the real API and PostgreSQL. It proves what the lower layers cannot: that the pieces work together, in Chromium, in Firefox and on a phone. It is the most expensive kind of test, so it checks a use case from start to finish and leaves the edge cases to the lower layers ([ADR 0007](../decisions/0007-testing-strategy.md), decision 16). The shell's journey, `e2e/tests/shell.spec.ts`, is the pattern:
+An E2E journey drives a real browser through the whole stack, the way a person would: it opens the production build, which talks to the real API and PostgreSQL. It proves what the lower layers cannot: that the pieces work together, in Chromium, in Firefox and on a phone. In CI, a PR runs Chromium and the phone; Firefox runs on a push to `main` ([ADR 0092](../decisions/0092-narrower-e2e-in-ci.md), decision 2), so run all three locally when a change may behave differently there. It is the most expensive kind of test, so it checks a use case from start to finish and leaves the edge cases to the lower layers ([ADR 0007](../decisions/0007-testing-strategy.md), decision 16). The shell's journey, `e2e/tests/shell.spec.ts`, is the pattern:
 
 ```ts
 import { expectAccessible } from "../support/accessibility.ts";
@@ -455,7 +455,7 @@ A failed test leaves three pieces of evidence, kept for each attempt:
 2. **The HTML report,** `e2e/playwright-report/`. Open it with `pnpm test:e2e:report`. It lists every test per project, and a failed one shows its error, the steps it took (the `axe (light)` and `axe (dark)` steps are here), a screenshot and the trace.
 3. **The trace,** Playwright's recording of the test. Open it from the report by clicking the trace, or open the file `e2e/test-results/<test>/trace.zip` with `pnpm --filter @szop/e2e exec playwright show-trace <file>`. The command runs in `e2e/`, so give the path relative to `e2e/` (`test-results/<test>/trace.zip`) or absolute. The trace viewer shows a timeline of the test's actions; click one to see the page's DOM (the tree of elements) as it was before and after it, the network requests, the browser's console and the source line. Step to the action before the failure to see what the page looked like.
 
-**From CI,** the `e2e` job uploads the HTML report as the `playwright-report` artifact when it fails; see [CI/CD](ci-cd.md#reading-a-failed-e2e-run) for downloading it. A trace can also be dropped on <https://trace.playwright.dev>, which opens it in the browser without uploading it anywhere.
+**From CI,** each `e2e` job that fails uploads its HTML report as the artifact `playwright-report-<number>`; see [CI/CD](ci-cd.md#reading-a-failed-e2e-run) for downloading it. A trace can also be dropped on <https://trace.playwright.dev>, which opens it in the browser without uploading it anywhere.
 
 **Flaky and failed.** In CI each failed test is retried once ([ADR 0026](../decisions/0026-first-e2e-journey-details.md), decision 4). A test that fails twice is **failed**. A test that fails and then passes on its retry is **flaky**, and with `failOnFlakyTests` the run fails anyway, because a flaky test is a bug ([Rules](#rules)); the report labels it *Flaky* and holds the trace of the failed attempt. Locally there is no retry: a failure is a failure.
 
