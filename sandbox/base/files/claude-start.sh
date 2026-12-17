@@ -12,6 +12,14 @@ if [[ ! -d "$HOME/claude-config/.git" ]]; then
   exit 1
 fi
 
+# The kit's guidance in CLAUDE.md is long and rarely needed, so it moves to a file
+# that sandbox-notes.md points to by heading. With no markers nothing is moved.
+begin='<!-- sbx:guidance start -->' end='<!-- sbx:guidance end -->'
+if grep -qxF "$begin" "$claude/CLAUDE.md" 2>/dev/null && grep -qxF "$end" "$claude/CLAUDE.md"; then
+  sed -n "/^$begin\$/,/^$end\$/p" "$claude/CLAUDE.md" >"$claude/sbx-guidance.md"
+  sed -i "/^$begin\$/,/^$end\$/d" "$claude/CLAUDE.md"
+fi
+
 # The kit may write its CLAUDE.md again, so the imports are put back at every start.
 for import in "@~/.claude/owner-CLAUDE.md" "@/usr/local/share/claude-base/sandbox-notes.md"; do
   grep -qxF "$import" "$claude/CLAUDE.md" 2>/dev/null || printf '\n%s\n' "$import" >>"$claude/CLAUDE.md"
