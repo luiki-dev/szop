@@ -69,7 +69,7 @@ The same work done at 400k of context costs about twice what it costs at 80k. Th
 
 **Compaction** replaces the conversation with a summary written by the model, so the next call starts from a small context again. `/compact` does it on demand, and can take an instruction about what the summary should keep (`/compact Task 3 is committed; the failing test in list.spec.ts is next`). Auto-compact does it by itself when the context reaches a threshold, set to 200k here ([The settings involved](#the-settings-involved)).
 
-A summary is lossy: details of the working state can go, and the session goes on with what the summary kept. A compacted session restarts at about 57–68k of context, a new session at about 48k: the system prompt, CLAUDE.md and the skills' descriptions (the tracking and ADR rules load only with their skills, `/phase-tracking` and `/new-adr`, not in every session). A new session that reads a committed spec or plan starts with less and carries a better hand-off than a summary, which is why a stage boundary is a restart, not a compaction.
+A summary is lossy: details of the working state can go, and the session goes on with what the summary kept. A compacted session restarts at about 57–68k of context, a new session at about 48k: the system prompt, CLAUDE.md and the skills' descriptions (the tracking and ADR rules load only with their skills, `/phase-tracking` and `/new-adr`, and the rules in `.claude/rules/` only when the Read, Edit or Write tool touches a matching file, not through Bash, [ADR 0091](../decisions/0091-leaner-claude-md.md)). A new session that reads a committed spec or plan starts with less and carries a better hand-off than a summary, which is why a stage boundary is a restart, not a compaction.
 
 ### Cost units
 
