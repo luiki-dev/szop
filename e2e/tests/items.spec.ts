@@ -532,9 +532,14 @@ test("ORD-5.1, ORD-5.2, ORD-5.3, APR-2.2, APR-2.3: a guest turns sorting off and
     await page.getByRole("button", { name: "List actions" }).click();
     return page.getByRole("menuitemcheckbox", { name: "Sort by category" });
   };
+  // The screen changes before the server has the setting: reload only after.
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === "PATCH" && r.url().includes("/api/lists/"),
+  );
   await (await sortItem()).click();
   await expect(page.getByRole("menu")).toBeHidden();
   await expect(page.getByRole("heading", { name: "No category" })).toBeHidden();
+  expect((await saved).status()).toBe(200);
   await page.reload();
   await expect(page.getByText("1 left")).toBeVisible();
   await expect(page.getByRole("heading", { name: "No category" })).toBeHidden();
