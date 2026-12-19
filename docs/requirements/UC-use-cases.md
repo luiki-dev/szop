@@ -16,7 +16,7 @@ The user walks the store in category order, checking items off. Checked items dr
 
 ## UC-4 Reuse a weekly list
 
-After shopping, the user taps "Uncheck all" on "Weekly groceries" and reuses it next week.
+After shopping, the user taps "Put all back" in the haul of "Weekly groceries" and reuses it next week.
 
 ## UC-5 Build from a template
 

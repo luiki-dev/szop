@@ -1,0 +1,25 @@
+# Log: categories, units and amounts (PH-27 + PH-51 + PH-21)
+
+Sections 4.1 to 4.3 of [the spec](2026-12-19-PH-27-categories-units-and-amounts.md), one numbered line per point; the numbering goes on across the sections.
+
+## Contents
+
+- [4.1 Decided alone](#41-decided-alone)
+- [4.2 Deviations](#42-deviations)
+- [4.3 Findings](#43-findings)
+
+### 4.1 Decided alone
+
+1. The roadmap heading "PH-27 Categories" stays although the saved orders moved to PH-54: issue #56 and other documents link its anchor.
+2. OP-041's currency part ("a default currency for guests") moves to PH-30 with ITM-1.3 (brainstorm decision 19); the issue stays a sub-issue of PH-21 for the units and category-moves parts.
+3. "Put all back" uses one new address, `PATCH /api/lists/:listId/items`, for both the put-back and its Undo, since Undo must restore each item's own check time; 500 items with times take about 40 KB, so it gets the batch's 256 KiB limit and the same session check before the body, and NFR-4.13 names it (task 7).
+4. The category tree is guarded by locking the workspace's row for every category write, the existing pattern of the quotas, instead of a tree-specific lock or a database trigger: one lock for quotas and tree rules, and writes of one workspace are rare enough that serializing them costs nothing visible.
+5. The same pure rules (`tree.ts` in `packages/shared`) run in the browser (to refuse before sending and grey the picker) and in the server (inside the lock), so the two never disagree; the unique indexes are the net under them.
+
+### 4.2 Deviations
+
+None yet.
+
+### 4.3 Findings
+
+None yet.

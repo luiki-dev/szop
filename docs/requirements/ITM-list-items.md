@@ -12,7 +12,7 @@ An item has a name (required) and an optional category, quantity, unit, note and
 |---|---|---|
 | ITM-1.1 | An item has a name, which is required. | ✅ [PH-17](../roadmap.md#ph-17-list-items) |
 | ITM-1.2 | An item may have a category at any level of the tree, a quantity, a unit, a note and a price per unit. | ✅ [PH-17](../roadmap.md#ph-17-list-items) |
-| ITM-1.3 | Prices are shown in the list owner's currency. | ⬜ [PH-21](../roadmap.md#ph-21-shop-in-a-store) |
+| ITM-1.3 | Prices are shown in the list owner's currency. | ⬜ [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) |
 
 ## ITM-2
 
@@ -99,13 +99,14 @@ Check and uncheck an item. Remove an item.
 
 ## ITM-8
 
-🎯 [MVP] · ❔ Draft (0 of 4) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (0 of 5) · ✅ Criteria finalized ([PH-21](../roadmap.md#ph-21-shop-in-a-store))
 
 Totals: the list shows the sum of line totals for all items, for remaining (unchecked) items and for checked items. A line total is price × quantity, or just the price when there is no quantity. Items without a price are left out.
 
 | ID | Criterion | Status |
 |---|---|---|
-| ITM-8.1 | The list shows three totals: of all items, of the checked items, and of the unchecked items, the amount "to go". | ❔ Draft |
-| ITM-8.2 | An item's line total is its price times its quantity, or its price alone when it has no quantity. | ❔ Draft |
-| ITM-8.3 | Items without a price are left out of every total; when no item has a price, no amount is shown. | ❔ Draft |
-| ITM-8.4 | A total always equals the sum of the line totals shown, each rounded to the cent. | ❔ Draft · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
+| ITM-8.1 | The list shows three totals: of all items, of the checked items, and of the unchecked items, the amount "to go". | 🚧 [PH-21](../roadmap.md#ph-21-shop-in-a-store) |
+| ITM-8.2 | An item's line total is its price times its quantity, or its price alone when it has no quantity. | 🚧 [PH-21](../roadmap.md#ph-21-shop-in-a-store) |
+| ITM-8.3 | Items without a price are left out of every total; when no item has a price, no amount is shown. | 🚧 [PH-21](../roadmap.md#ph-21-shop-in-a-store) |
+| ITM-8.4 | A total always equals the sum of the line totals shown, each rounded to the cent. | 🚧 [PH-21](../roadmap.md#ph-21-shop-in-a-store) · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
+| ITM-8.5 | When some items have no price, the haul's drawer says how many ("3 items have no price"). | 🚧 [PH-21](../roadmap.md#ph-21-shop-in-a-store) |

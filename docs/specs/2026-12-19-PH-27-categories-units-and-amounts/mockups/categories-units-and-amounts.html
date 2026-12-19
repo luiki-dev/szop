@@ -1,0 +1,1798 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Szop - 2026-12-19-PH-27-categories-units-and-amounts - categories, units
+      and amounts
+    </title>
+    <meta
+      name="claude:search"
+      content="Static mockup of a shopping list app: a category mode of the catalog with drag handles and a row menu, the category form with its refusals and the delete confirmation, five ways of marking required fields, a units page with its form, and the haul with its totals and Put all back. Phone and desktop pictures with a note under each."
+    />
+    <meta name="viewport" content="width=device-width" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --page: #cbd0d6;
+        --fg: #1f2937;
+        --card: #fff;
+        --muted: #f9fafb;
+        --mfg: #4b5563;
+        --border: #e5e7eb;
+        --input: #6b7280;
+        --primary: #3f7357;
+        --onprimary: #fff;
+        --accent: #e3eee7;
+        --onaccent: #3f7357;
+        --link: #2f5a43;
+        --red: #dc2626;
+        --redtext: #b91c1c;
+        --redbg: #fef2f2;
+        --haul: #1f2937;
+        --kb: #aeb4bc;
+      }
+      .dark {
+        --page: #111827;
+        --fg: #e5e7eb;
+        --card: #1f2937;
+        --muted: #2b3544;
+        --mfg: #9ca3af;
+        --border: #374151;
+        --input: #9ca3af;
+        --primary: #86c29c;
+        --onprimary: #10261a;
+        --accent: #10261a;
+        --onaccent: #86c29c;
+        --link: #86c29c;
+        --red: #f87171;
+        --redtext: #fca5a5;
+        --redbg: #450a0a;
+        --haul: #030712;
+        --kb: #4b5563;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-padding-top: 64px;
+      }
+      body {
+        margin: 0;
+        background: #f3f4f6;
+        color: #1f2937;
+        font:
+          16px/1.4 Gabarito,
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1240px;
+        margin: auto;
+        padding: 24px 16px 64px;
+      }
+      h1 {
+        font-size: 34px;
+        line-height: 1.1;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 24px;
+        margin: 56px 0 4px;
+      }
+      main > p,
+      section > p {
+        margin: 0 0 20px;
+        max-width: 72ch;
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: #f3f4f6;
+        border-bottom: 1px solid #d1d5db;
+        display: flex;
+        gap: 20px;
+        overflow-x: auto;
+        padding: 12px 16px;
+      }
+      nav a {
+        flex: none;
+        color: #2f5a43;
+        font-weight: 600;
+      }
+      .figs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 32px 28px;
+      }
+      figure {
+        margin: 0;
+        width: 380px;
+        max-width: 100%;
+      }
+      figure.wide {
+        width: 100%;
+      }
+      .wide > .scroll {
+        overflow-x: auto;
+      }
+      figcaption {
+        font-size: 15px;
+        margin-top: 10px;
+        max-width: 72ch;
+      }
+      figcaption b {
+        display: block;
+        font-size: 16px;
+      }
+      svg {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .phone,
+      .desk {
+        position: relative;
+        background: var(--page);
+        color: var(--fg);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .phone {
+        height: 740px;
+        border-radius: 24px;
+      }
+      .desk {
+        width: 1100px;
+        height: 640px;
+        border-radius: 12px;
+        flex-direction: row;
+      }
+      .side {
+        width: 210px;
+        flex: none;
+        background: var(--card);
+        padding: 20px;
+        font-weight: 600;
+        display: grid;
+        gap: 24px;
+        align-content: start;
+      }
+      .side b {
+        color: var(--link);
+        font-size: 22px;
+      }
+      .col {
+        width: 720px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        height: 60px;
+        padding: 0 20px;
+        font-weight: 800;
+        font-size: 20px;
+        flex: none;
+      }
+      .top span {
+        flex: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .top > svg {
+        color: var(--link);
+      }
+      .body {
+        flex: 1;
+        overflow: hidden;
+        padding: 4px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .dim .body,
+      .dim .top {
+        background: var(--page);
+        filter: brightness(0.6);
+      }
+      .card {
+        background: var(--card);
+        border-radius: 18px;
+        overflow: hidden;
+        flex: none;
+      }
+      .cat {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 16px 4px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .cat small,
+      .m {
+        color: var(--mfg);
+        font-weight: 400;
+        font-size: 14px;
+      }
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        margin: 0 4px;
+        padding: 6px 12px;
+        border-top: 1px solid var(--border);
+        font-weight: 600;
+      }
+      .cat + .item {
+        border: 0;
+      }
+      .item > span {
+        flex: 1;
+      }
+      .item .q {
+        flex: none;
+        text-align: right;
+        font-size: 14px;
+        line-height: 1.3;
+      }
+      .item i {
+        width: 28px;
+        height: 28px;
+        border: 2px solid var(--input);
+        border-radius: 50%;
+        flex: none;
+      }
+      .new {
+        background: var(--accent);
+        border-radius: 12px;
+      }
+      .bar {
+        background: var(--page);
+        border-top: 1px solid var(--border);
+        border-radius: 18px 18px 0 0;
+        padding: 12px 16px;
+        display: grid;
+        gap: 8px;
+        box-shadow: 0 -4px 12px rgb(0 0 0/0.08);
+        flex: none;
+        position: relative;
+      }
+      .r {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .r .in {
+        flex: 1;
+      }
+      .in {
+        height: 48px;
+        border: 2px solid var(--input);
+        border-radius: 12px;
+        background: var(--card);
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .in.f {
+        box-shadow: 0 0 0 3px var(--primary);
+      }
+      .in.e {
+        border-color: var(--red);
+      }
+      .in > span {
+        flex: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .ph {
+        color: var(--mfg);
+      }
+      .caret::after {
+        content: "";
+        display: inline-block;
+        width: 2px;
+        height: 20px;
+        background: var(--fg);
+        vertical-align: middle;
+        margin-left: 1px;
+      }
+      .btn {
+        min-height: 48px;
+        border-radius: 12px;
+        background: var(--primary);
+        color: var(--onprimary);
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 18px;
+        flex: none;
+      }
+      .btn.o {
+        background: var(--card);
+        color: var(--fg);
+        border: 1px solid var(--input);
+      }
+      .btn.i {
+        width: 48px;
+        padding: 0;
+      }
+      .btn.off,
+      .yes.off {
+        opacity: 0.5;
+      }
+      .back.mid {
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .dlg {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 20px;
+        display: grid;
+        gap: 12px;
+        width: 100%;
+      }
+      .dlg h3 {
+        margin: 0;
+        font-size: 18px;
+      }
+      .sheet.drawer {
+        background: var(--haul);
+        color: #fff;
+        height: 75%;
+        align-content: start;
+      }
+      .drawer .hr {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        border-top: 1px solid rgb(255 255 255/0.15);
+        font-weight: 600;
+      }
+      .drawer .hr > span {
+        flex: 1;
+      }
+      .drawer .hr > div {
+        text-align: right;
+        font-size: 14px;
+      }
+      .drawer small {
+        display: block;
+        font-weight: 400;
+        opacity: 0.75;
+      }
+      .drawer .hr > b {
+        width: 48px;
+        height: 48px;
+        border: 1px solid rgb(255 255 255/0.5);
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+      }
+      .sug {
+        background: var(--card);
+        border-radius: 18px;
+        overflow: hidden;
+      }
+      .sug > div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 50px;
+        padding: 4px 14px;
+        border-top: 1px solid var(--border);
+        line-height: 1.25;
+      }
+      .sug > div:first-child {
+        border: 0;
+      }
+      .sug > div:last-child {
+        border-radius: 0 0 18px 18px;
+      }
+      .sug .on {
+        background: var(--accent);
+        box-shadow: inset 0 0 0 2px var(--primary);
+      }
+      .sug span {
+        flex: 1;
+        font-weight: 600;
+      }
+      .sug span small {
+        display: block;
+        font-weight: 400;
+        font-size: 13px;
+        color: var(--mfg);
+      }
+      mark {
+        background: var(--accent);
+        color: var(--onaccent);
+      }
+      .ask {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+      }
+      .haul {
+        background: var(--haul);
+        color: #fff;
+        padding: 12px 16px;
+        border-radius: 18px 18px 0 0;
+        display: flex;
+        justify-content: space-between;
+        font-weight: 700;
+        flex: none;
+        margin-top: -1px;
+      }
+      .kb {
+        height: 215px;
+        background: var(--kb);
+        flex: none;
+        display: grid;
+        place-items: center;
+        font-size: 14px;
+      }
+      .search {
+        height: 48px;
+        border: 1px solid var(--input);
+        border-radius: 18px;
+        background: var(--card);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 14px;
+        flex: none;
+      }
+      .search span {
+        flex: 1;
+      }
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+      }
+      .tools > span {
+        flex: 1;
+      }
+      .c0,
+      .c1,
+      .p {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 16px;
+        min-height: 54px;
+        font-weight: 600;
+      }
+      .c1 {
+        background: var(--muted);
+        border-top: 1px solid var(--border);
+        padding-left: 34px;
+        min-height: 50px;
+      }
+      .c0 > span,
+      .c1 > span,
+      .p > span {
+        flex: 1;
+      }
+      .c0 svg,
+      .c1 svg {
+        color: var(--link);
+      }
+      .p {
+        border-top: 1px solid var(--border);
+        font-weight: 400;
+        min-height: 48px;
+        padding-left: 54px;
+      }
+      .p.flat {
+        padding-left: 16px;
+      }
+      .p.sel {
+        background: var(--accent);
+        font-weight: 600;
+      }
+      .p.off {
+        color: var(--mfg);
+      }
+      .pill {
+        background: var(--accent);
+        color: var(--onaccent);
+        border-radius: 99px;
+        padding: 2px 10px;
+        font-size: 14px;
+        font-weight: 600;
+        flex: none;
+      }
+      .pill.s {
+        background: var(--primary);
+        color: var(--onprimary);
+      }
+      .cb {
+        width: 24px;
+        height: 24px;
+        border: 2px solid var(--input);
+        border-radius: 8px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        background: var(--card);
+      }
+      .cb.t {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--onprimary);
+      }
+      .cb svg {
+        width: 16px;
+        height: 16px;
+        stroke-width: 3;
+      }
+      u {
+        color: var(--link);
+        font-weight: 600;
+      }
+      .red {
+        color: var(--redtext);
+      }
+      .err {
+        border: 2px solid var(--red);
+        background: var(--redbg);
+        color: var(--redtext);
+        font-weight: 600;
+        font-size: 14px;
+        border-radius: 12px;
+        padding: 10px 12px;
+        display: flex;
+        gap: 8px;
+      }
+      .fe {
+        color: var(--redtext);
+        font-weight: 600;
+        font-size: 14px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-top: 4px;
+      }
+      .back {
+        position: absolute;
+        inset: 0;
+        background: rgb(0 0 0/0.4);
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+      }
+      .sheet {
+        background: var(--card);
+        border-radius: 24px 24px 0 0;
+        padding: 8px 16px 20px;
+        display: grid;
+        gap: 12px;
+      }
+      .sheet > hr {
+        width: 40px;
+        height: 4px;
+        border: 0;
+        border-radius: 9px;
+        background: var(--border);
+        margin: 0 auto;
+      }
+      .sheet h3 {
+        font-size: 18px;
+        margin: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .desk .back {
+        justify-content: center;
+        align-items: center;
+        padding-left: 210px;
+      }
+      .desk .sheet {
+        border-radius: 24px;
+        width: 480px;
+        padding: 20px;
+      }
+      .desk .sheet > hr {
+        display: none;
+      }
+      .desk .acts {
+        flex-direction: row;
+        justify-content: flex-end;
+      }
+      .l {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .two > div {
+        display: flex;
+        flex-direction: column;
+      }
+      .two > div > .l {
+        flex: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-end;
+        column-gap: 4px;
+      }
+      .step {
+        padding: 0;
+      }
+      .step b {
+        width: 48px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .step > span {
+        text-align: center;
+        border-inline: 2px solid var(--input);
+        height: 44px;
+        line-height: 44px;
+      }
+      .acts {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 12px;
+        align-items: stretch;
+      }
+      .acts .red {
+        text-align: center;
+        text-decoration: underline;
+        font-weight: 600;
+        padding: 12px 0 0;
+      }
+      .desk .acts .red {
+        margin-right: auto;
+      }
+      .yes {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-height: 48px;
+        line-height: 1.25;
+        font-weight: 600;
+      }
+      .yes small {
+        display: block;
+        font-weight: 400;
+        color: var(--mfg);
+        font-size: 13px;
+      }
+      .toast {
+        background: var(--haul);
+        color: #fff;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin: 0 auto 12px;
+        width: 80%;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        font-size: 14px;
+        flex: none;
+      }
+      .toast span {
+        flex: 1;
+      }
+      .toast u {
+        color: #fff;
+      }
+      .menu {
+        position: absolute;
+        right: 20px;
+        top: 54px;
+        width: 240px;
+        background: var(--card);
+        border-radius: 18px;
+        box-shadow: 0 4px 14px rgb(0 0 0/0.3);
+        padding: 6px 4px;
+        font-weight: 600;
+      }
+      .menu div {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-height: 46px;
+        padding: 0 12px;
+      }
+      .menu .h {
+        border-top: 1px solid var(--border);
+        font-size: 13px;
+        color: var(--mfg);
+      }
+      .menu .line {
+        border-top: 1px solid var(--border);
+      }
+      .menu s {
+        width: 20px;
+      }
+      .btn.del {
+        background: var(--red);
+        color: #fff;
+      }
+      .dark .btn.del {
+        color: #030712;
+      }
+      .menu .off {
+        opacity: 0.5;
+      }
+      .menu .red {
+        color: var(--redtext);
+      }
+      .top .btn {
+        font-size: 16px;
+      }
+      .top.mode {
+        background: var(--accent);
+        color: var(--onaccent);
+      }
+      .desk .top.mode {
+        border-radius: 0 0 18px 18px;
+      }
+      .c0 > .grip,
+      .c1 > .grip,
+      .grip {
+        width: 32px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        color: var(--mfg);
+        flex: none;
+        margin-left: -8px;
+        border-radius: 12px;
+      }
+      .grip.f {
+        box-shadow: 0 0 0 3px var(--primary);
+        color: var(--fg);
+      }
+      .c0 .grip + svg,
+      .c1 .grip + svg {
+        margin-left: -4px;
+      }
+      .c0 > .dots,
+      .c1 > .dots {
+        flex: none;
+        width: 40px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        margin-right: -10px;
+        color: var(--fg);
+        border-radius: 12px;
+      }
+      .dots.f {
+        box-shadow: inset 0 0 0 3px var(--primary);
+      }
+      .c1 {
+        padding-left: 36px;
+      }
+      .c2 {
+        padding-left: 56px !important;
+      }
+      .c0.lift,
+      .c1.lift {
+        background: var(--card);
+        box-shadow: 0 6px 18px rgb(0 0 0/0.3);
+        border-radius: 12px;
+        position: relative;
+        z-index: 2;
+        margin: -4px 6px;
+        border: 0;
+      }
+      .slot {
+        height: 50px;
+        margin: 4px 10px;
+        border: 2px dashed var(--input);
+        border-radius: 12px;
+      }
+      .rowhl {
+        background: var(--accent) !important;
+      }
+      .tag {
+        background: #fde68a;
+        color: #78350f;
+        font-size: 12px;
+        font-weight: 700;
+        border-radius: 6px;
+        padding: 1px 6px;
+        flex: none;
+      }
+      .note {
+        border: 2px dashed #b45309;
+        border-radius: 12px;
+        padding: 8px 10px;
+        font-size: 14px;
+        background: #fffbeb;
+        color: #78350f;
+      }
+      .empty {
+        text-align: center;
+        padding: 48px 16px;
+        display: grid;
+        gap: 8px;
+        justify-items: center;
+      }
+      .empty b {
+        font-size: 18px;
+      }
+      .panel {
+        background: var(--card);
+        border-radius: 18px;
+        overflow: hidden;
+        flex: none;
+      }
+      .panel > div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        padding: 6px 16px;
+        border-top: 1px solid var(--border);
+        line-height: 1.3;
+      }
+      .panel > div:first-child {
+        border: 0;
+        font-size: 14px;
+        color: var(--mfg);
+      }
+      .panel span {
+        flex: 1;
+        font-weight: 600;
+      }
+      .panel span small {
+        display: block;
+        font-weight: 400;
+        font-size: 14px;
+        color: var(--mfg);
+      }
+      .panel svg {
+        color: var(--link);
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--mfg);
+        margin-top: 4px;
+      }
+      /* the five ways of marking a required field */
+      .v1 .star {
+        color: var(--redtext);
+        margin-left: 2px;
+      }
+      .v2 .opt,
+      .v1 .legend {
+        font-weight: 400;
+        color: var(--mfg);
+      }
+      .v3 .l {
+        font-weight: 400;
+      }
+      .v3 .l.req {
+        font-weight: 800;
+      }
+      .v4 .in.req {
+        border: 3px solid var(--primary);
+      }
+      .v5 .badge {
+        background: var(--accent);
+        color: var(--onaccent);
+        border-radius: 99px;
+        padding: 0 8px;
+        font-size: 12px;
+        font-weight: 700;
+        margin-left: 6px;
+      }
+      .v6 .sr {
+        outline: 1px dashed #b45309;
+        color: #b45309;
+        font-weight: 400;
+        font-size: 12px;
+        margin-left: 4px;
+      }
+      .form {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .form h3 {
+        margin: 0;
+        font-size: 18px;
+      }
+      .figs.five figure {
+        width: 300px;
+      }
+      /* the haul with amounts */
+      .hl {
+        background: var(--haul);
+        color: #fff;
+        border-radius: 24px 24px 0 0;
+        padding: 8px 16px 14px;
+        display: grid;
+        gap: 6px;
+        flex: none;
+        margin-top: -1px;
+      }
+      .hl > hr {
+        width: 40px;
+        height: 4px;
+        border: 0;
+        border-radius: 9px;
+        background: #374151;
+        margin: 0 auto 2px;
+      }
+      .hl .hd {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        font-weight: 700;
+      }
+      .hl .hd span {
+        flex: 1;
+      }
+      .hl .amt {
+        font-weight: 800;
+        font-size: 20px;
+        font-variant-numeric: tabular-nums;
+      }
+      .hl .amt small,
+      .hl .cap {
+        color: #cbd0d6;
+        font-weight: 400;
+        font-size: 14px;
+      }
+      .hl .hd.np {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        row-gap: 2px;
+      }
+      .hl .hd.np small {
+        color: #cbd0d6;
+        font-weight: 400;
+        font-size: 14px;
+        text-align: right;
+      }
+      .hl .hd.np .noprice {
+        font-weight: 400;
+      }
+      .hl .cap {
+        display: flex;
+        justify-content: space-between;
+        font-variant-numeric: tabular-nums;
+      }
+      .trk {
+        height: 6px;
+        border-radius: 9px;
+        background: #374151;
+        overflow: hidden;
+      }
+      .trk i {
+        display: block;
+        height: 100%;
+        background: #86c29c;
+        border-radius: 9px;
+      }
+      .chips {
+        display: flex;
+        gap: 6px;
+        overflow: hidden;
+        margin-top: 4px;
+      }
+      .chips b {
+        background: #374151;
+        border-radius: 99px;
+        padding: 6px 12px;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex: none;
+      }
+      .chips b small {
+        color: #cbd0d6;
+        font-weight: 400;
+        margin-left: 4px;
+      }
+      .hl.fold {
+        border-radius: 18px 18px 0 0;
+        padding: 12px 16px;
+      }
+      .noprice {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 14px;
+        color: #cbd0d6;
+      }
+      .noprice svg {
+        width: 16px;
+        height: 16px;
+      }
+      .putall {
+        min-height: 48px;
+        border-radius: 12px;
+        border: 1px solid rgb(255 255 255/0.6);
+        display: grid;
+        place-items: center;
+        font-weight: 600;
+        margin-top: 8px;
+      }
+      .putall.off {
+        opacity: 0.5;
+      }
+      .sheet.drawer .hl {
+        padding: 0;
+        background: none;
+      }
+      .desk .sheet.drawer {
+        width: 720px;
+        height: 75%;
+        border-radius: 24px 24px 0 0;
+        align-self: flex-end;
+      }
+      .desk .back.bottom {
+        justify-content: flex-end;
+      }
+      .desk .toast {
+        width: 60%;
+      }
+      .desk .back.mid .dlg {
+        width: 440px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="#cats">a) Category mode</a
+      ><a href="#form">b) Category form and delete</a
+      ><a href="#req">b) Marking required fields</a><a href="#units">c) Units</a
+      ><a href="#haul">d) The haul with amounts</a>
+    </nav>
+    <main>
+      <h1>Categories, units and amounts</h1>
+      <p>
+        Static pictures, one per state, with what changes described under each.
+        Colors, buttons, fields and sheets are the ones Szop already has. Names,
+        counts and prices are sample data. A yellow
+        <span class="tag">PH-54</span> tag marks what comes with the order
+        schemes, shown only so you see where it will sit; its dialog belongs to
+        PH-54's spec. A dashed box is a note for you, not part of the screen.
+      </p>
+      <div id="app"></div>
+    </main>
+    <script>
+      {
+        const P = {
+          back: '<path d="m12 19-7-7 7-7M19 12H5"/>',
+          menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+          dots: '<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="4"/>',
+          search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+          x: '<path d="M18 6 6 18M6 6l12 12"/>',
+          plus: '<path d="M5 12h14M12 5v14"/>',
+          minus: '<path d="M5 12h14"/>',
+          right: '<path d="m9 18 6-6-6-6"/>',
+          down: '<path d="m6 9 6 6 6-6"/>',
+          check: '<path d="M20 6 9 17l-5-5"/>',
+          warn: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+          info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+          open: '<path d="m7 15 5 5 5-5M7 9l5-5 5 5"/>',
+          close: '<path d="m7 20 5-5 5 5M7 4l5 5 5-5"/>',
+          grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
+          up1: '<path d="m18 15-6-6-6 6"/>',
+          saved:
+            '<path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+          edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+          trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+          home: '<path d="M3 10.5 12 3l9 7.5V21H3z"/>',
+        };
+        const ic = (n, c = "") =>
+          `<svg viewBox="0 0 24 24" aria-hidden="true" class="${c}">${P[n]}</svg>`;
+        const btn = (t, c = "") => `<div class="btn ${c}">${t}</div>`;
+        const phone = (h, c = "") => `<div class="phone ${c}">${h}</div>`;
+        const desk = (h, over = "", c = "") =>
+          `<div class="scroll"><div class="desk ${c}"><div class="side"><b>szop</b><span>Lists</span><span class="m">SETUP</span><span>Catalog</span><span>Units</span></div><div class="col">${h}</div>${over}</div></div>`;
+        const fig = (t, d, h, c = "") =>
+          `<figure class="${c}">${h}<figcaption><b>${t}</b>${d}</figcaption></figure>`;
+        const body = (h) => `<div class="body">${h}</div>`;
+        const bar = (h) => `<div class="bar">${h}</div>`;
+        const card = (h) => `<div class="card">${h}</div>`;
+        const ptop = (t) =>
+          `<div class="top">${ic("menu")}<span>${t}</span></div>`;
+        const dtop = (t, a) =>
+          `<div class="top" style="padding-right:16px"><span>${t}</span>${btn(ic("plus") + a)}</div>`;
+        const err = (t) =>
+          `<div class="err">${ic("warn")}<span>${t}</span></div>`;
+        const toast = (t, a = "<u>Undo</u>") =>
+          `<div class="toast"><span>${t}</span>${a}${ic("x")}</div>`;
+        const field = (l, v, o = {}) =>
+          `<div><div class="l">${l}</div><div class="in ${o.c || ""}"><span class="${o.ph ? "ph" : ""}">${v}</span>${o.icon ? ic(o.icon) : ""}</div>${o.e ? `<div class="fe">${ic("warn")}${o.e}</div>` : ""}${o.h ? `<div class="hint">${o.h}</div>` : ""}</div>`;
+        const acts = (main, rm = "", wide = false) =>
+          wide
+            ? `<div class="acts">${rm ? `<div class="red">${rm}</div>` : ""}${btn("Cancel", "o")}${btn(main)}</div>`
+            : `<div class="acts">${btn(main)}${btn("Cancel", "o")}${rm ? `<div class="red">${rm}</div>` : ""}</div>`;
+        const sheet = (t, h) =>
+          `<div class="back"><div class="sheet"><hr><h3>${t}${ic("x")}</h3>${h}</div></div>`;
+        const dlg = (t, d, b, wide = false) =>
+          `<div class="back mid"><div class="dlg"><h3>${t}</h3><div>${d}</div>${wide ? `<div class="acts">${btn("Cancel", "o")}${btn(b, "del")}</div>` : `${btn(b, "del")}${btn("Cancel", "o")}`}</div></div>`;
+
+        /* a) the categories page */
+        const row = (lvl, n, k, o = {}) => {
+          const cls = ["c0", "c1", "c1 c2"][lvl];
+          return `<div class="${cls} ${o.c || ""}">${ic("grip", "")
+            .replace("<svg", `<span class="grip ${o.g || ""}"><svg`)
+            .replace(
+              "</svg>",
+              "</svg></span>",
+            )}${o.leaf ? '<svg viewBox="0 0 24 24"></svg>' : ic(o.open ? "down" : "right")}<span>${n}</span><div class="pill">${k}</div><span class="dots ${o.d || ""}" style="flex:none">${ic("dots")}</span></div>`;
+        };
+        const tools = (words = false) =>
+          `<div class="tools"><div class="btn o">${ic("saved")}Saved orders <span class="tag">PH-54</span></div><span></span>${btn(ic("open") + (words ? "Expand all" : ""), words ? "o" : "o i")}${btn(ic("close") + (words ? "Collapse all" : ""), words ? "o" : "o i")}</div>`;
+        const tops = [
+          "Fruit &amp; vegetables",
+          "Bakery",
+          "Dairy &amp; eggs",
+          "Meat &amp; fish",
+          "Drinks",
+        ];
+        const closed = (names, k = [24, 20, 31, 18, 22]) =>
+          names.map((n, i) => card(row(0, n, k[i]))).join("");
+        const dairy = (mid, o = {}) =>
+          card(
+            row(0, "Dairy &amp; eggs", 31, { open: true, d: o.d0 }) +
+              mid +
+              row(1, "Eggs", 3, { leaf: true }),
+          );
+        const subs = {
+          milk: row(1, "Milk", 8, { leaf: true }),
+          cheese: row(1, "Cheese", 9),
+          yog: row(1, "Yogurt", 6),
+          butter: row(1, "Butter", 5),
+        };
+        const newCat = bar(btn(ic("plus") + "Add category"));
+        const ctop = (mode) =>
+          mode
+            ? `<div class="top mode"><span>Editing categories</span>${btn("Done", "o")}</div>`
+            : `<div class="top">${ic("menu")}<span>Catalog</span>${btn(ic("edit") + "Edit categories", "o")}</div>`;
+        const dctop = (mode) =>
+          mode
+            ? `<div class="top mode" style="padding-right:16px"><span>Editing categories</span>${btn(ic("plus") + "Add category")}${btn("Done", "o")}</div>`
+            : `<div class="top" style="padding-right:16px"><span>Catalog</span>${btn(ic("edit") + "Edit categories", "o")}${btn(ic("plus") + "Add product")}</div>`;
+        const prod = (n, p, pad = 54) =>
+          `<div class="p" style="padding-left:${pad}px"><span>${n}</span><div class="m">${p}</div></div>`;
+        const ctools = (words = false) =>
+          `<div class="search">${ic("search")}<span class="ph">Search the catalog</span></div><div class="tools"><span class="m">5 categories · 214 products</span>${btn(ic("open") + (words ? "Expand all" : ""), words ? "o" : "o i")}${btn(ic("close") + (words ? "Collapse all" : ""), words ? "o" : "o i")}</div>`;
+        const plain = (lvl, n, k, open) =>
+          `<div class="${["c0", "c1"][lvl]}">${ic(open ? "down" : "right")}<span>${n}</span><div class="pill">${k}</div></div>`;
+        const catalogOpen = card(
+          plain(0, "Dairy &amp; eggs", 31, true) +
+            plain(1, "Milk", 8, true) +
+            prod("Whole milk", "€1.29 / l", 74) +
+            prod("Oat milk", "€1.79 / l", 74) +
+            prod("Kefir", "€1.49 / pcs", 74) +
+            plain(1, "Cheese", 9) +
+            plain(1, "Yogurt", 6) +
+            plain(1, "Butter", 5) +
+            plain(1, "Eggs", 3),
+        );
+        const rowMenu = (up, down, top = "214px") =>
+          `<div class="menu" style="top:${top}"><div>${ic("edit")}Edit</div><div>${ic("plus")}Add subcategory</div><div class="line ${up ? "" : "off"}">${ic("up1")}Move up</div><div class="${down ? "" : "off"}">${ic("down")}Move down</div><div class="line red">${ic("trash")}Delete</div></div>`;
+        const catsPhone = (mid, over = "", c = "", o = {}) =>
+          phone(
+            ctop(true) +
+              body(
+                tools() +
+                  closed(tops.slice(0, 2)) +
+                  dairy(mid, o) +
+                  closed(tops.slice(3), [18, 22]),
+              ) +
+              newCat +
+              over,
+            c,
+          );
+        const catsDesk = (mid, over = "", o = {}) =>
+          desk(
+            dctop(true) +
+              body(
+                tools(true) +
+                  closed(tops.slice(0, 2)) +
+                  dairy(mid, o) +
+                  closed(tops.slice(3), [18, 22]),
+              ),
+            over,
+          );
+        const ordered = subs.milk + subs.cheese + subs.yog + subs.butter;
+
+        /* b) the category form */
+        const catForm = (o = {}) =>
+          field("Name", o.name || "Yogurt", { c: o.nc, e: o.ne }) +
+          field("Parent", o.parent || "Dairy &amp; eggs", {
+            icon: "right",
+            c: o.pc,
+            e: o.pe,
+            h: o.ph,
+          }) +
+          (o.box || "") +
+          acts(
+            o.main || "Save",
+            o.rm === false ? "" : "Delete category",
+            o.wide,
+          );
+        const under = (c = "") =>
+          ctop(true) +
+          body(
+            tools() +
+              closed(tops.slice(0, 2)) +
+              dairy(ordered) +
+              closed(tops.slice(3), [18, 22]),
+          );
+        const pick = (n, lvl, o = {}) =>
+          `<div class="${["c0", "c1", "c1 c2"][lvl]} ${o.sel ? "rowhl" : ""}" style="${o.off ? "opacity:.5" : ""}">${o.leaf ? '<svg viewBox="0 0 24 24"></svg>' : ic(o.open ? "down" : "right")}<span>${n}</span>${o.off ? '<div class="m">This category</div>' : o.sel ? ic("check") : ""}</div>`;
+
+        /* b) required-field variants, on the product form */
+        const variant = (v, lab, legend = "") => {
+          const L = (t, req) => {
+            if (v === 1)
+              return `<div class="l">${t}${req ? '<span class="star">*</span>' : ""}</div>`;
+            if (v === 2)
+              return `<div class="l">${t}${req ? "" : ' <span class="opt">(optional)</span>'}</div>`;
+            if (v === 3)
+              return `<div class="l ${req ? "req" : ""}">${t}${req ? '<span class="sr">+ “required” for screen readers</span>' : ""}</div>`;
+            if (v === 4)
+              return `<div class="l">${t}${req ? '<span class="sr">+ “required” for screen readers</span>' : ""}</div>`;
+            return `<div class="l">${t}${req ? '<span class="badge">Required</span>' : ""}</div>`;
+          };
+          const F = (t, val, req, i = "") =>
+            `<div>${L(t, req)}<div class="in ${req && v === 4 ? "req" : ""}"><span>${val}</span>${i ? ic(i) : ""}</div></div>`;
+          return `<div class="form v${v} ${v === 3 || v === 4 ? "v6" : ""}"><h3>Add product</h3>${v === 1 ? '<div class="legend" style="font-size:14px">Fields marked <span class="star">*</span> are required.</div>' : ""}${F("Name", "Oat milk", true)}${F("Category", "Milk › Plant-based", false, "right")}<div class="two">${F("Unit", "l", false, "down")}${F("Price per unit", '<span class="m">€</span> 1.79', false)}</div>${btn("Save")}</div>`;
+        };
+
+        /* c) units */
+        const units = [
+          ["pcs", "1", 214],
+          ["kg", "0.5", 38],
+          ["g", "100", 12],
+          ["l", "1", 25],
+          ["ml", "100", 9],
+          ["pack", "1", 61],
+        ];
+        const uPanel = (rows = units, hl = -1) =>
+          `<div class="panel"><div>${rows.length} units</div>${rows
+            .map(
+              ([n, s, k], i) =>
+                `<div class="${i === hl ? "rowhl" : ""}"><span>${n}<small>Step ${s} · ${k} product${k === 1 ? "" : "s"}</small></span>${ic("right")}</div>`,
+            )
+            .join("")}</div>`;
+        const uForm = (o = {}) =>
+          field("Name", o.name ?? "kg", {
+            c: o.nc,
+            e: o.ne,
+            h: o.nh,
+            ph: o.nph,
+          }) +
+          field("Step", o.step ?? "0.5", {
+            c: o.sc,
+            e: o.se,
+            h: o.se ? "" : "− and + change a quantity by this much.",
+          }) +
+          (o.box || "") +
+          acts(o.main || "Save", o.rm === false ? "" : "Delete unit", o.wide);
+        const uPhone = (over = "", c = "", rows, hl) =>
+          phone(
+            ptop("Units") +
+              body(uPanel(rows, hl)) +
+              bar(btn(ic("plus") + "Add unit")) +
+              over,
+            c,
+          );
+        const uDesk = (over = "", hl) =>
+          desk(dtop("Units", "Add unit") + body(uPanel(units, hl)), over);
+
+        /* d) the haul */
+        const item = ([n, q = "", p = ""]) =>
+          `<div class="item"><span>${n}</span>${q || p ? `<div class="q">${q}${p ? `<div class="m">${p}</div>` : ""}</div>` : ""}<i></i></div>`;
+        const cat = (n, ...items) =>
+          `<div class="card"><div class="cat"><span>${n}</span><small>${items.length} left</small></div>${items.map(item).join("")}</div>`;
+        const left3 =
+          cat(
+            "Fruit &amp; vegetables",
+            ["Bananas", "1.5 kg", "€2.99"],
+            ["Basil", "1 pcs"],
+          ) + cat("Bakery", ["Rye bread", "1 pcs", "€2.49"]);
+        const all11 =
+          cat(
+            "Fruit &amp; vegetables",
+            ["Bananas", "1.5 kg", "€2.99"],
+            ["Apples", "1 kg", "€2.29"],
+            ["Basil", "1 pcs"],
+          ) +
+          cat(
+            "Bakery",
+            ["Rye bread", "1 pcs", "€2.49"],
+            ["Rolls", "6 pcs", "€1.74"],
+          ) +
+          cat(
+            "Dairy &amp; eggs",
+            ["Milk", "2 l", "€2.58"],
+            ["Cheddar", "1 pack", "€2.19"],
+          );
+        const addbar = (v = "") =>
+          `<div class="r">${btn(ic("open"), "o i")}<div class="in ${v ? "f" : ""}"><span class="${v ? "caret" : "ph"}">${v || "+ Add item"}</span></div>${btn("Add")}</div>`;
+        const chips = [
+          ["Milk", "€2.58"],
+          ["Cheddar", "€2.19"],
+          ["Paper towels", ""],
+          ["Apples", "€2.29"],
+        ];
+        const hhead = (a, of, n, m, togo, pct, np) =>
+          `${np ? `<div class="hd np"><span>The haul</span><div class="amt">${a}</div><div class="noprice">${ic("info")}${np}</div><small>of ${of}</small></div>` : `<div class="hd"><span>The haul</span>${of ? `<div class="amt">${a} <small>of ${of}</small></div>` : ""}</div>`}<div class="trk"><i style="width:${pct}%"></i></div><div class="cap"><span>${n} of ${m} items</span>${togo ? `<span>${togo} to go</span>` : ""}</div>`;
+        const haul = (o = {}) =>
+          `<div class="hl"><hr>${hhead(o.a ?? "€28.47", o.of ?? "€36.54", o.n ?? 8, 11, o.togo ?? "€8.07", o.pct ?? 73)}${o.empty ? '<div class="cap" style="margin-top:4px">Check items off to drop them here</div>' : `<div class="chips">${(o.chips || chips).map(([n, p]) => `<b>${n}${p ? `<small>${p}</small>` : ""}</b>`).join("")}<b>+4 more</b></div>`}</div>`;
+        const fold = `<div class="hl fold"><div class="hd"><span>The haul · €28.47</span>${ic("up1")}</div></div>`;
+        const G = "Weekend groceries";
+        const ltop = (t = G) =>
+          `<div class="top">${ic("back")}<span>${t}</span>${ic("dots")}</div>`;
+        const rows8 = [
+          ["Milk", "2 l", "€2.58"],
+          ["Cheddar", "1 pack", "€2.19"],
+          ["Paper towels", "1 pack", ""],
+          ["Apples", "1 kg", "€2.29"],
+          ["Olive oil", "1 pcs", "€7.99"],
+          ["Napkins", "", ""],
+        ];
+        const drawer = (o = {}) =>
+          `<div class="back ${o.bottom ? "bottom" : ""}"><div class="sheet drawer"><hr><h3>The haul${ic("x")}</h3><div class="hl">${hhead("€28.47", "€36.54", 8, 11, "€8.07", 73, "3 items have no price")}</div>${o.end ? "" : `<small>Newest first · ↶ puts an item back</small>`}${(o.end
+            ? rows8.slice(3)
+            : rows8
+          )
+            .map(
+              ([n, q, v]) =>
+                `<div class="hr"><span>${n}</span><div><small>${q}</small>${v}</div><b>↶</b></div>`,
+            )
+            .join(
+              "",
+            )}<div class="putall ${o.off ? "off" : ""}">Put all back</div></div></div>`;
+
+        const S = [
+          [
+            "cats",
+            "a) Categories: a mode of the catalog",
+            'No page of their own: "Edit categories" in the catalog\'s title row switches the catalog into a category mode. The mode shows the same tree, cards, chevrons and count pills, with the products folded away so nothing suggests they can be sorted. Each category row adds a drag handle at the left and a ⋮ menu at the right; a tap on the rest of the row opens or closes it. Everything about categories happens only in the mode.',
+            [
+              fig(
+                "a1 The catalog, before the mode",
+                'The catalog as today, with Dairy &amp; eggs and Milk open. New: "Edit categories" in the title row (on the desktop, beside "Add product"). Offline it is disabled, like the other buttons that change the catalog.',
+                phone(
+                  ctop(false) +
+                    body(
+                      ctools() +
+                        card(plain(0, tops[0], 24)) +
+                        card(plain(0, tops[1], 20)) +
+                        catalogOpen,
+                    ) +
+                    bar(btn(ic("plus") + "Add product")),
+                ),
+              ),
+              fig(
+                "a2 The category mode",
+                'The same place, in the mode. The title row turns tinted and says "Editing categories", with Done; the menu button steps aside until Done. The search and the counts line give way to the tools row: "Saved orders" (PH-54, shown here only for its place), Expand all and Collapse all. Dairy &amp; eggs stays open, now showing only its subcategories. Milk, open before, holds products only, so in the mode it shows nothing and has no chevron; Done opens it again with its products. The pill counts the products in the category and its subcategories. "No category" is not a category, so it is not shown. "Add product" becomes "Add category". Done, the phone\'s Back, or going to another page leaves the mode and brings back exactly the categories that were open and the products that were shown.',
+                catsPhone(ordered),
+              ),
+              fig(
+                "a3 The row's menu",
+                '⋮ on "Cheese": Edit and Add subcategory open the form of section b; Move up and Move down swap it with its neighbour under the same parent (the first one has Move up greyed, the last Move down); Delete asks first (b8). After a move the menu closes, the row stands in its new place, the focus stays on its ⋮, and the change is saved at once with no toast. A failed save puts the row back and shows the error toast.',
+                catsPhone(
+                  ordered,
+                  rowMenu(true, true, "310px"),
+                  "",
+                  {},
+                ).replace(
+                  /(<div class="c1 [^"]*"><span class="grip [^"]*">.*?<\/span>.*?<span>Cheese<\/span>.*?<span class="dots )/,
+                  "$1f ",
+                ),
+              ),
+              fig(
+                "a4 Dragging, by touch or mouse",
+                "Press the handle (by touch, hold it briefly, so a swipe still scrolls the page) and move: the row lifts with a shadow, its old place becomes a dashed slot, and the neighbours slide aside. Yogurt can only move among the subcategories of Dairy &amp; eggs; to put it under another parent, use the form's Parent field (b). Near the top or bottom edge the page scrolls. Letting go drops it in the slot and saves at once, with no toast; Esc or dropping outside puts it back.",
+                catsPhone(
+                  subs.milk +
+                    row(1, "Yogurt", 6, { c: "lift" }) +
+                    '<div class="slot"></div>' +
+                    subs.cheese +
+                    subs.butter,
+                ),
+              ),
+              fig(
+                "a5 Desktop, the mode",
+                'The tinted title row holds "Add category" and Done; the tools row spells out its buttons. The rest is the phone\'s mode in the 720 px column.',
+                catsDesk(ordered),
+                "wide",
+              ),
+              fig(
+                "a6 Desktop, by keyboard: picked up",
+                'Tab reaches each handle (its ring shown). Space picks the row up; the screen reader hears <i>"Picked up Yogurt, position 3 of 5 in Dairy &amp; eggs. Use the arrow keys to move, Space to drop, Escape to cancel."</i> The row lifts as in a4.',
+                catsDesk(
+                  subs.milk +
+                    subs.cheese +
+                    row(1, "Yogurt", 6, { c: "lift", g: "f" }) +
+                    subs.butter,
+                ),
+                "wide",
+              ),
+              fig(
+                "a7 Desktop, by keyboard: moved and dropped",
+                '↑ moves it one place up within its parent (<i>"Yogurt moved to position 2 of 5"</i>); it stops at the first and the last place. Space drops it and saves (<i>"Yogurt dropped at position 2 of 5"</i>); Esc puts it back where it was (<i>"Moving cancelled, Yogurt is back at position 3"</i>). The focus stays on its handle.',
+                catsDesk(
+                  subs.milk +
+                    row(1, "Yogurt", 6, { g: "f" }) +
+                    subs.cheese +
+                    subs.butter,
+                ),
+                "wide",
+              ),
+              fig(
+                "a8 Dark, with a long name",
+                "The same as a2 in dark mode. A 40-character name wraps to two lines; the handle, the pill and ⋮ stay on the first line's height.",
+                catsPhone(
+                  subs.milk +
+                    row(1, "Plant-based drinks and dairy alternatives", 4) +
+                    subs.cheese +
+                    subs.butter,
+                  "",
+                  "dark",
+                ),
+              ),
+              fig(
+                "a9 No categories",
+                'The mode when every category is deleted: what categories are for and the main action. Lists then show one card per list ("Sort by category" has nothing to sort by).',
+                phone(
+                  ctop(true) +
+                    body(
+                      '<div class="empty"><b>No categories yet</b><span class="m">Create categories in the order you walk through your store, and your lists will follow it.</span></div>',
+                    ) +
+                    newCat,
+                ),
+              ),
+            ],
+          ],
+          [
+            "form",
+            "b) The category form and deleting",
+            'The house form window: a sheet on the phone, a centered dialog on the desktop, like "Edit product". "Add category" and "Add subcategory" open it empty, the second with its Parent already filled in. The marking of required fields is still to pick (next section); here both fields are required, so variant 2 shows no marks.',
+            [
+              fig(
+                "b1 Add category",
+                'Name gets the focus. Parent says "Top level" until another is picked; "Add subcategory" fills in the category it came from. Save adds the category at the end of its level, opens its parent in the mode and shades the new row for two seconds, as the catalog does with a saved product.',
+                phone(
+                  under() +
+                    sheet(
+                      "Add category",
+                      catForm({
+                        name: "|",
+                        parent: "Top level",
+                        rm: false,
+                        main: "Save",
+                      })
+                        .replace(
+                          '<span class="">|</span>',
+                          '<span class="caret"></span>',
+                        )
+                        .replace('class="in "', 'class="in f"'),
+                    ),
+                ),
+              ),
+              fig(
+                "b2 Picking the parent",
+                'The Parent field opens the category picker of the item editor, with "Top level" as its first row. The category being edited and all its subcategories are greyed with "This category", so a category can never land inside itself. A tap picks a row and returns to the form.',
+                phone(
+                  under() +
+                    `<div class="back"><div class="sheet" style="height:82%;align-content:start"><hr><h3>Parent${ic("x")}</h3><div class="search">${ic("search")}<span class="ph">Search categories</span></div>${card(
+                      `<div class="c0">${ic("home")}<span>Top level</span></div>`,
+                    )}${card(pick("Bakery", 0))}${card(
+                      pick("Dairy &amp; eggs", 0, { open: true, sel: true }) +
+                        pick("Milk", 1, { leaf: true }) +
+                        pick("Yogurt", 1, { off: true }) +
+                        pick("Cheese", 1),
+                    )}${card(pick("Drinks", 0))}</div></div>`,
+                ),
+              ),
+              fig(
+                "b3 Refused: too deep",
+                'Moving "Snacks", which has 3 levels below it, under a category that is already 2 levels down would make 6 levels. The refusal stands under Parent as soon as it is picked, and Save repeats it. The server checks the same rule, so two people moving at once cannot get past it.',
+                phone(
+                  under() +
+                    sheet(
+                      "Edit category",
+                      catForm({
+                        name: "Snacks",
+                        parent: "Pantry › Sweets",
+                        pc: "e",
+                        pe: "Too deep: Snacks and its subcategories would go past 5 levels.",
+                      }),
+                    ),
+                ),
+              ),
+              fig(
+                "b4 Refused: the name is taken there",
+                'Moving "Bread" to the top level, which already has a "Bread". Names count as the same regardless of capitals ("bread" too). The same refusal under Name when a new name clashes: "Dairy &amp; eggs already has a category named Milk."',
+                phone(
+                  under() +
+                    sheet(
+                      "Edit category",
+                      catForm({
+                        name: "Bread",
+                        parent: "Top level",
+                        pc: "e",
+                        pe: "The top level already has a category named Bread.",
+                      }),
+                    ),
+                ),
+              ),
+              fig(
+                "b5 Refused: the limit",
+                "The 301st category, or a move that would bring more than 300, is refused in the red box above the buttons, which takes the focus.",
+                phone(
+                  under() +
+                    sheet(
+                      "Add category",
+                      catForm({
+                        name: "Party",
+                        parent: "Top level",
+                        rm: false,
+                        box: err(
+                          "You have 300 categories, the most a workspace can hold. Delete one to add another.",
+                        ),
+                      }),
+                    ),
+                ),
+              ),
+              fig(
+                "b6 Desktop, editing",
+                '"Delete category" stands at the far left of the action row, Cancel and Save at the right. Save is busy while the server answers; then the dialog closes and the page shows the change.',
+                desk(
+                  dctop(true) + body(tools(true) + closed(tops)),
+                  `<div class="back"><div class="sheet"><h3>Edit category${ic("x")}</h3>${catForm({ wide: true })}</div></div>`,
+                ),
+                "wide",
+              ),
+              fig(
+                "b7 Delete, from the form or the row's menu",
+                'The house confirmation dialog: the title names the category, the body counts what is affected. Cancel has the focus. Delete is busy while the server answers; then the category leaves the page. The products and items keep their names and simply show under "No category".',
+                phone(
+                  under() +
+                    dlg(
+                      'Delete category "Dairy &amp; eggs"?',
+                      "Its 5 subcategories go with it. 31 catalog products and 6 items on your lists will have no category. This can't be undone.",
+                      "Delete",
+                    ),
+                ),
+              ),
+              fig(
+                "b8 Delete, nothing inside",
+                "Without subcategories, products or items, the body says only that it can't be undone. On the desktop the buttons stand in one row at the right.",
+                desk(
+                  dctop(true) + body(tools(true) + closed(tops)),
+                  `<div class="back mid" style="padding-left:210px"><div class="dlg" style="width:440px"><h3>Delete category "Party"?</h3><div>This can't be undone.</div><div class="acts" style="flex-direction:row;justify-content:flex-end">${btn("Cancel", "o")}${btn("Delete", "del")}</div></div></div>`,
+                ),
+                "wide",
+              ),
+            ],
+          ],
+          [
+            "req",
+            "b) Marking required fields: five variants to pick from",
+            'The category and unit forms have only required fields, so the variants are shown on "Add product", which has one required field and three optional ones. The pick goes into the visual standard and applies to every form. Dashed orange text is not visible: it stands for what a screen reader would hear.',
+            [
+              fig(
+                "6.2.1 Asterisk and legend",
+                "The common web sign. Needs the legend line at the top, and the asterisk must be read as “required” (it is, when tied to the field). Marks the one required field.",
+                variant(1),
+              ),
+              fig(
+                "6.2.2 “(optional)” on optional fields — recommended",
+                "Plain words, no legend, read aloud as written. When a label in a row of fields needs a second line, every label in that row takes the same height and sits on its field, so the fields stay level. Most of Szop's forms are mostly required (login, register, category, unit), so they stay unmarked; only forms with optional fields show the word. The UK government design system's choice.",
+                variant(2),
+              ),
+              fig(
+                "6.2.3 Bold label",
+                "Quiet, but weight alone carries the meaning: nobody can guess what bold means without being told, and a screen reader needs a hidden “required”. Breaks the rule that meaning never rests on looks alone (WCAG 1.3.1) unless a legend explains it.",
+                variant(3),
+              ),
+              fig(
+                "6.2.4 Thicker, colored border",
+                "The same problem as 6.2.3, plus it competes with the focus ring (also sage, also thicker) and the error border. Needs hidden text and a legend.",
+                variant(4),
+              ),
+              fig(
+                "6.2.5 “Required” badge",
+                "Plain words, no legend, but a badge on every required field: on login and register, every field. Busier than 6.2.2.",
+                variant(5),
+              ),
+            ],
+            "five",
+          ],
+          [
+            "units",
+            "c) The units page",
+            'A new page under "Setup", after Catalog: one panel like the lists page, a row per unit with its step and how many catalog products use it. A tap on a row opens "Edit unit". The order is the one units have in the unit picker today.',
+            [
+              fig(
+                "c1 At rest",
+                '"Add unit" is pinned at the bottom. Loading, a failed load and offline follow the lists page. Without units (all deleted): "No units yet. Add the units you buy in, such as kg or pack." with "Add unit".',
+                uPhone(),
+              ),
+              fig(
+                "c2 Add unit",
+                'Name gets the focus; Step starts at 1. Save adds the unit at the end of the panel and shades it for two seconds. Above 50 units Save is refused in the red box: "You have 50 units, the most a workspace can hold. Delete one to add another."',
+                uPhone(
+                  sheet(
+                    "Add unit",
+                    uForm({ name: "", nph: true, step: "1", rm: false })
+                      .replace(
+                        '<span class="ph"></span>',
+                        '<span class="caret"></span>',
+                      )
+                      .replace('class="in "', 'class="in f"'),
+                  ),
+                ),
+              ),
+              fig(
+                "c3 Editing, refused",
+                "Renaming changes the unit everywhere: on products and on list items. A name another unit has, regardless of capitals, is refused under Name; a step of 0, below 0 or not a number under Step. Both are checked when leaving the field and on Save.",
+                uPhone(
+                  sheet(
+                    "Edit unit",
+                    uForm({
+                      name: "KG",
+                      nc: "e",
+                      ne: "You already have a unit named kg.",
+                      step: "0",
+                      sc: "e",
+                      se: "Enter a step above 0, such as 0.5.",
+                    }).replace("<span>KG</span>", "<span>KG</span>"),
+                  ),
+                  "",
+                  units,
+                  1,
+                ),
+              ),
+              fig(
+                "c4 Delete",
+                'From "Delete unit" in the form. The body counts the products that lose it and says items keep their label. Cancel has the focus. Without products: "No catalog product uses it." and the rest.',
+                uPhone(
+                  dlg(
+                    'Delete unit "pack"?',
+                    "61 catalog products will have no unit. Items on your lists keep “pack” as their label. This can't be undone.",
+                    "Delete",
+                  ),
+                ),
+              ),
+              fig(
+                "c5 Desktop, editing",
+                '"Add unit" in the title row; the form in the centered dialog, "Delete unit" at the far left.',
+                uDesk(
+                  `<div class="back"><div class="sheet"><h3>Edit unit${ic("x")}</h3>${uForm({ wide: true })}</div></div>`,
+                  1,
+                ),
+                "wide",
+              ),
+              fig(
+                "c6 Dark",
+                "The same as c1 in dark mode.",
+                uPhone("", "dark"),
+              ),
+            ],
+          ],
+          [
+            "haul",
+            "d) The haul with amounts",
+            "The haul's look stays; the money joins it. Items without a price count in the items but not in the money; with no price on the list at all, the money is not shown and the haul is as today.",
+            [
+              fig(
+                "d1 Shopping",
+                'The header: what is in the haul, "€28.47", of what the whole list costs, "of €36.54". Under the bar: the items checked and the money still to go. The bar follows the items (8 of 11), not the money. Chips show the line total, or the name alone without a price.',
+                phone(ltop() + body(left3) + bar(addbar()) + haul()),
+              ),
+              fig(
+                "d2 Typing on a phone",
+                'While the keyboard is open for the add bar, the haul folds to one line with its amount, "The haul · €28.47", as it already folds today with the count.',
+                phone(
+                  ltop() +
+                    body(left3) +
+                    bar(addbar("ol")) +
+                    fold +
+                    '<div class="kb">Keyboard</div>',
+                  "dim",
+                ),
+              ),
+              fig(
+                "d3 The drawer",
+                'Under "The haul", on the line of "of €36.54", a quiet line counts the items of the whole list that have no price, since they are missing from all three amounts: "3 items have no price" (or "1 item has no price"); with every price there, the line is not shown. At the end, scrolled to, "Put all back".',
+                phone(ltop() + body(left3) + bar(addbar()) + haul() + drawer()),
+              ),
+              fig(
+                "d4 After “Put all back”",
+                'No question: the drawer closes, all 8 items return to their cards, and the toast says so with Undo for 10 seconds. Undo checks the same 8 items again. The haul is back to its empty state, with the whole amount to go. Offline, "Put all back" is disabled like the ↶ buttons.',
+                phone(
+                  ltop() +
+                    body(all11) +
+                    toast("Put 8 items back") +
+                    bar(addbar()) +
+                    haul({
+                      a: "€0.00",
+                      n: 0,
+                      togo: "€36.54",
+                      pct: 0,
+                      empty: true,
+                    }),
+                ),
+              ),
+              fig(
+                "d5 Desktop, the drawer",
+                'The same drawer within the content column, at 75 % of the window\'s height, here scrolled to its end: "Put all back" closes the list of rows. It acts at once, as d4 shows.',
+                desk(
+                  ltop() + body(left3) + bar(addbar()) + haul(),
+                  drawer({ bottom: true, end: true })
+                    .replace(
+                      'class="back bottom"',
+                      'class="back bottom" style="padding-left:210px"',
+                    )
+                    .replace(
+                      'class="sheet drawer"',
+                      'class="sheet drawer" style="align-self:center;width:688px"',
+                    ),
+                ),
+                "wide",
+              ),
+              fig(
+                "d6 Dark",
+                "The same as d1; the haul stays the darkest surface.",
+                phone(ltop() + body(left3) + bar(addbar()) + haul(), "dark"),
+              ),
+            ],
+          ],
+        ];
+        document.getElementById("app").innerHTML = S.map(
+          ([id, t, p, f, c = ""]) =>
+            `<section id="${id}"><h2>${t}</h2>${p ? `<p>${p}</p>` : ""}<div class="figs ${c}">${f.join("")}</div></section>`,
+        ).join("");
+      }
+    </script>
+  </body>
+</html>
