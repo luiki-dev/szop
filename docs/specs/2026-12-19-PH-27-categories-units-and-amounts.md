@@ -375,10 +375,11 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Files:** Modify every place that renders an item's unit (`lists/items/{item-row,item-cards,haul,edit-item,add-bar}.tsx` and `find-duplicate.ts`). Test the existing tests beside them.
 - **Steps:**
   - [x] Review Focus 4: a save answering 404 for a deleted unit keeps the form open with the message of 2.5 point 5.
-  - [x] UNT-1.3: an item with `unitId` null and `unitLabel` "pack" shows "2 pack" in its card, chip, the haul and the duplicate question; the editor shows "pack" until another unit is picked, which then clears it.
+  - [x] UNT-1.3: an item with `unitId` null and `unitLabel` "pack" shows "2 pack" in its card, the haul and the duplicate question (a chip shows the name and line total, 2.5 point 4); the editor shows "pack" until another unit is picked, which then clears it.
 - **Method and model:** subagent, Haiku 5.5: one helper in known places.
 - **Read:** 2.3, the label rule; 2.5 point 5; the Review Focus's point 4; [UNT-1.3](../requirements/UNT-units.md#unt-1); the Records of tasks 6 and 14.
 - **Decided before the start:** one shared helper renders an item's unit (the unit's name when `unitId` is set, else `unitLabel`), used in every file the task names; picking another unit in the editor clears the label, as the API of task 6 does; run `pnpm typecheck` at the root; never `git add -f` under .sessions.
+- **Record:** 1bf3fc7..2b17533 (and this commit); Haiku 5.5; tests first; review on Sonnet 5.5: spec ❌, two Important (a save keeping the item's own unit closed on a 404; the unit message on any 404), four minors; one fix round: every editor save waits for the answer, a 404 refetches the list and shows the unit message only when the item is still there, the catalog price only after a successful save; scoped re-review on Sonnet 5.5 approved, minors only (log 178 to 181). Web suite 1229 passing; root typecheck clean. Open: no busy state on Save while it waits (log 178). For later tasks: the editor's save is no longer close-at-once; `unitText` renders an item's unit everywhere.
 
 ### Task 16: the haul's amounts and "Put all back"
 
@@ -427,7 +428,7 @@ None.
 
 ### 4.5 The state
 
-The build runs; next: Task 15. (A limit stop at 16:46Z, the window at 90% after Task 6, resumed at 18:02Z.)
+Limit stop at 19:57Z after Task 15, the 5-hour window at 92%; next: Task 16, not started; the one-shot resume is set for 23:02Z (00:02 CET). (An earlier limit stop at 16:46Z, resumed at 18:02Z.)
 
 ### 4.6 Summary
 

@@ -204,3 +204,7 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 175. Task 15, review point M2: the catalog price was sent even when the item's save was refused. ✅ Fixed: the price goes only after the item's save succeeded; test "ITM-6.2: a save answering 404 sends no catalog price".
 176. Task 15, review point M4: the `unitText` imports were out of order in `add-bar.tsx` and `haul.tsx`. ✅ Fixed: placed with the other imports.
 177. Task 15, review point M3 (the step names "chip"): not changed by Claude; the coordinator corrects the spec's wording (log 165 stands).
+178. Task 15, re-review M1 (minor): Save has no busy state now that every save waits for the answer; on a slow network nothing shows the work and a second tap sends a second `PATCH`. ⏳ Left for `/finish-phase`.
+179. Task 15, re-review M2 (minor): a 404 for the list itself counts as "still there" (point 170), so the form stays open with the unit message though the list is gone; the unreadable-list branch has no test. ⏳ Left for `/finish-phase`.
+180. Task 15, re-review M3 (minor): a save still on its way after Cancel can close the form reopened for another item. ⏳ Left for `/finish-phase`: it needs a cancel and a reopen within one round trip.
+181. Task 15, review M3 (minor): the step named the chip among the places showing "2 pack", against 2.5 point 4 and [UNT-1.3](../../requirements/UNT-units.md#unt-1). ✅ The coordinator corrected the step's wording in the record commit of task 15.
