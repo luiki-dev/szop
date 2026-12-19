@@ -223,3 +223,6 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 193. Task 16, review M1: the no-price line was a paragraph below the header. ✅ It is now on the line of "of €36.54", at its left, as in d3.
 194. Task 16, review M3 and M4: a weak "€0.00 to go" assertion and a fragile `(?!all back)` regex. ✅ The drawer test uses an item set with "€3.00 to go"; the chip query filters by name with a function.
 195. Task 16, review M2 (the mockup's d4 wording "Put 8 items back" against the spec's): ✖️ No change; the spec wins, see point 189.
+196. Task 16, re-review minor 1: the batch's answer or rollback can overwrite, for one frame, a single-item check of an item in the batch made meanwhile, since the two hooks use separate mutation scopes; the settle refetch corrects it. ⏳ Left for `/finish-phase`.
+197. Task 16, re-review minor 2: the test "a second call waits…" does not prove its "the first answer does not undo it" half; its last assertion passes without the early return. ⏳ Left for `/finish-phase`.
+198. Task 16, re-review minor 3: `Lead` in `haul.tsx` is dense (repeated bold spans, a nested ternary). ✖️ Dropped: a matter of taste, the reviewer advised leaving it.

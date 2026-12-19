@@ -390,6 +390,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.2 (`haulAmounts`); 2.4 point 2; 2.5 point 4 (d1 to d6) and point 7.2 (offline); Key decisions 7 and 9 and refinement 4 of part 1; the Review Focus's point 5; the mockup's pictures d1 to d6; [ITM-8.1 to 8.5](../requirements/ITM-list-items.md#itm-8), [LST-5.1, 5.2](../requirements/LST-shopping-lists.md#lst-5); `visual-design.md` sections 6 and 7, "Loading and transitions" and the save-state rules; log 182; the Records of tasks 7, 8 and 15.
 - **Decided before the start:** the amounts come from `haulAmounts` of task 1, never summed again in the component; "Put all back" and its Undo can be undone, so by the save-state rule (log 182) they act at once and stay silent while in flight, speaking only through the error toast on a failure; both go through task 8's `useCheckItems`; the Undo sends only the 8 items' former times, so an item checked between the two stays in the haul; run `pnpm typecheck` at the root; never `git add -f` under .sessions.
+- **Record:** bee4d74..004c670 (and this commit); Sonnet 5.5; tests first; review on Sonnet 5.5: spec ❌, two Important ("Put all back" and Undo not at once for the haul, against key decision 9 and log 182; no in-flight test), five minors; one fix round: `useCheckItems` optimistic with rollback of only the items sent, one mutation scope per list so an Undo goes after the first call, held-answer page tests, the no-price line on the "of" line as d3; scoped re-review on Sonnet 5.5 approved, minors only (log 196 to 198). Web suite 1246 passing; root typecheck clean. Deviation: "Put all back" sits under the scrolled rows (log 191). For later tasks: `useCheckItems` is optimistic; no browser look at d1 to d6 yet.
 
 ### Task 17: the import warning and the E2E walks
 
@@ -398,6 +399,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] ACC-4.10: the line names the non-zero counts: "2 products, 1 category and 1 unit you added or changed in this browser will be lost."; nothing at all at 0.
   - [ ] The three walks of 1.6, on a phone and a desktop size, with axe on the category form, the unit form and both delete dialogs.
 - **Method and model:** subagent, Sonnet 5.5.
+- **Read:** part 1 point 6 (the walks) and point 7.7 (the risks); the Review Focus's point 5; [ACC-4.10](../requirements/ACC-accounts-and-guest-mode.md#acc-4); `testing.md` on E2E, axe and the CSP guard; log 148; the Records of tasks 13, 14 and 16.
+- **Decided before the start:** the e2e server's limits already allow 300 categories and 50 units (d7dc597); new screenshot baselines are an owner step through `e2e-baselines` (log 148), so the walks assert roles and text and take no new screenshots; run the new and extended specs on the desktop-chromium and pixel projects; never dispatch a workflow; run `pnpm typecheck` at the root; never `git add -f` under .sessions.
 
 ### Task 18: the screenshots and the design page
 
@@ -430,7 +433,7 @@ None.
 
 ### 4.5 The state
 
-The build runs; next: Task 16. (Limit stops at 16:46Z and at 19:57Z; resumed at 18:02Z and at 23:02Z.)
+The build runs; next: Task 17. (Limit stops at 16:46Z and at 19:57Z; resumed at 18:02Z and at 23:02Z.)
 
 ### 4.6 Summary
 
