@@ -93,8 +93,11 @@ export function EditItem({
   // and ✕ of the edit form give way to its own.
   const [picking, setPicking] = useState(false);
   const removed = useRef(false);
+  // A save with a unit waits for its answer: nothing closes the window then.
+  const [waiting, setWaiting] = useState(false);
   const form = (
     <EditForm
+      setWaiting={setWaiting}
       listId={listId}
       item={item}
       onOpenChange={onOpenChange}
@@ -145,7 +148,9 @@ export function EditItem({
   return (
     <FormWindow
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        if (next || !waiting) onOpenChange(next);
+      }}
       title="Edit item"
       finalFocus={finalFocus}
       picking={picking}
@@ -156,6 +161,7 @@ export function EditItem({
 }
 
 function EditForm({
+  setWaiting,
   listId,
   item,
   onOpenChange,
@@ -166,6 +172,7 @@ function EditForm({
   picking,
   setPicking,
 }: {
+  setWaiting: (waiting: boolean) => void;
   listId: string;
   item: ListItem;
   onOpenChange: (open: boolean) => void;
@@ -276,9 +283,11 @@ function EditForm({
             // refuses it (404), and the form stays with its message while the
             // item is still on the refetched list (spec 2.5 point 5), else it
             // closes as for a removed item.
+            setWaiting(true);
             try {
               await update.mutateAsync(values);
             } catch (error: unknown) {
+              setWaiting(false);
               if (error instanceof ApiRequestError && error.status === 404) {
                 // A list that cannot be read counts as still there: the form keeps
                 // its edits rather than losing them.
@@ -302,6 +311,7 @@ function EditForm({
               onOpenChange(false);
               return;
             }
+            setWaiting(false);
             saveCatalogPrice();
             onOpenChange(false);
           })(event);

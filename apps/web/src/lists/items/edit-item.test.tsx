@@ -14,6 +14,7 @@
 //     only after the item's save succeeded
 //   - a save that sends a unit waits with Save busy and Cancel disabled, sends
 //     once, and closes after the answer is in the cache
+//   - Esc and ✕ do not close the form while a save with a unit waits
 //   - ITM-6.1: the Category field opens the picker, and picking saves the
 //     category (phone and desktop)
 //   - APP-6.1: the fields come in order, each with its label, and none has the
@@ -348,6 +349,25 @@ describe("EditItem", () => {
     });
     expect(sent).toHaveLength(1);
     expect(cached).toBe("Apples");
+  });
+
+  it("Esc and ✕ do not close the form while a save with a unit waits", async () => {
+    const item = { ...bananas, unitId: "u3" };
+    const { onOpenChange } = setup(item);
+    const { release, sent } = slowPatch(item);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    release();
+    await waitFor(() => {
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
   });
 
   it.each([false, true])(
