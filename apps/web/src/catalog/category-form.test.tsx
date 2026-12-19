@@ -24,12 +24,19 @@
 //   - LIM-1.5: the quota's message stands in a box above Save
 //   - shows the connection message offline and keeps what was typed
 //   - an empty name is refused before sending
+//   - CAT-3.1: Delete category is beside Save only when editing, and asks the
+//     page for the delete
+//   - CAT-3.1: Delete category is off offline
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CatalogCategory, CatalogResponse } from "@szop/shared";
 import { smallCatalog } from "../test/catalog.ts";
 import { server } from "../test/server.ts";
@@ -43,12 +50,18 @@ function setup(
   client.setQueryData(["catalog"], catalog);
   const onSaved = vi.fn();
   const onOpenChange = vi.fn();
+  const onDelete = vi.fn();
   render(
     <QueryClientProvider client={client}>
-      <CategoryForm onSaved={onSaved} onOpenChange={onOpenChange} {...props} />
+      <CategoryForm
+        onSaved={onSaved}
+        onOpenChange={onOpenChange}
+        onDelete={onDelete}
+        {...props}
+      />
     </QueryClientProvider>,
   );
-  return { onSaved, onOpenChange };
+  return { onSaved, onOpenChange, onDelete };
 }
 
 const cat = (id: string) =>
@@ -98,6 +111,33 @@ const chain: CatalogResponse = {
 };
 
 describe("CategoryForm", () => {
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
+  it("CAT-3.1: Delete category is beside Save only when editing, and asks the page for the delete", async () => {
+    const { onDelete } = setup({ category: cat("c2") });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Delete category" }),
+    );
+    expect(onDelete).toHaveBeenCalledOnce();
+  });
+
+  it("CAT-3.1: Add category has no Delete category", () => {
+    setup();
+    expect(
+      screen.queryByRole("button", { name: "Delete category" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("CAT-3.1: Delete category is off offline", () => {
+    onlineManager.setOnline(false);
+    setup({ category: cat("c2") });
+    expect(
+      screen.getByRole("button", { name: "Delete category" }),
+    ).toBeDisabled();
+  });
+
   it("CAT-1.1: Add category opens with the focus in Name and Parent at Top level, and a top-level category is sent with its name trimmed", async () => {
     const sent = serveCreate();
     const { onSaved, onOpenChange } = setup();

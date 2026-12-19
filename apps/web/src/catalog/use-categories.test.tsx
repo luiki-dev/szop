@@ -8,8 +8,9 @@
 // - a reorder is in the cache before the answer
 // - a failed reorder puts the old order back and shows the "not saved" toast
 // - order_stale puts the old order back, refetches the catalog and says why
-// - a removed category leaves the cache with its subcategories at once
-// - a failed remove puts the category and its subcategories back
+// - a removed category leaves the cache with its subcategories only when the
+//   answer comes
+// - a failed remove keeps the category and its subcategories, and says so
 // - a category that is already gone (404 [Not Found]) stays removed
 // - a removed category makes the lists' items load again
 // - the usage count is fetched for the category
@@ -224,11 +225,17 @@ describe("the category hooks", () => {
     shown.mockRestore();
   });
 
-  it("a removed category leaves the cache with its subcategories at once", async () => {
+  it("a removed category leaves the cache with its subcategories only when the answer comes", async () => {
+    let answer = (): void => {};
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
     server.use(
       http.delete("/api/catalog/categories/c1", async () => {
-        await delay("infinite");
+        await gate;
+        return new HttpResponse(null, { status: 204 });
       }),
+      neverRefetch,
     );
     const { wrapper, categories } = setup();
     const { result } = renderHook(() => useRemoveCategory(), { wrapper });
@@ -236,13 +243,20 @@ describe("the category hooks", () => {
     act(() => {
       result.current.mutate("c1");
     });
+    // Still waiting: the category is on the page.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(categories()).toHaveLength(smallCatalog.categories.length);
 
+    await act(async () => {
+      answer();
+      await gate;
+    });
     await waitFor(() => {
       expect(categories().map((one) => one.id)).toEqual(["c5", "c6"]);
     });
   });
 
-  it("a failed remove puts the category and its subcategories back", async () => {
+  it("a failed remove keeps the category and its subcategories, and says so", async () => {
     const shown = vi.spyOn(toasts.toastManager, "add");
     server.use(
       http.delete(

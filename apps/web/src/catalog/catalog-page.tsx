@@ -10,7 +10,8 @@
 // moves to Done on entering and back to Edit categories on leaving (to the
 // heading when it is disabled, offline). Add category, and Edit and Add
 // subcategory in a row's menu, open the category form; the category saved is
-// opened to and shaded. Delete in a row's menu opens the delete dialog.
+// opened to and shaded. Delete in a row's menu, or in the form when editing,
+// opens the delete dialog.
 // Exports: `CatalogPage`, for the routes (its own chunk).
 
 import { Pencil, Plus } from "lucide-react";
@@ -303,6 +304,15 @@ export function CatalogPage() {
             : {})}
           opener={categoryForm.opener}
           onSaved={setSavedCategory}
+          onDelete={() => {
+            // The form closes for the dialog: two windows never stack.
+            if (categoryForm.category)
+              setDeleting({
+                category: categoryForm.category,
+                opener: categoryForm.opener,
+              });
+            setCategoryForm(null);
+          }}
           onOpenChange={(next) => {
             if (!next) setCategoryForm(null);
           }}

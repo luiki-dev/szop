@@ -70,6 +70,10 @@
 //   - CAT-2.3: ⋮ offers Edit, Add subcategory, Move up, Move down and Delete,
 //     the first row without Move up and the last without Move down
 //   - CAT-3.1: confirming removes the subtree from the tree
+//   - CAT-3.1: a refused delete keeps the category on the page and the dialog
+//     open
+//   - CAT-3.1: Delete category in the form closes the form and opens the
+//     dialog, and confirming removes the subtree
 //   - CAT-2.3: Move up and Move down send the level's new order and leave the
 //     focus on ⋮
 //   - CAT-2.3: the menu is disabled offline
@@ -1291,6 +1295,63 @@ describe("CatalogPage, category menu and form", () => {
     expect(
       screen.getByRole("button", { name: "Bakery actions" }),
     ).toBeInTheDocument();
+  });
+
+  it("CAT-3.1: a refused delete keeps the category on the page and the dialog open", async () => {
+    serveCategories();
+    server.use(
+      http.delete(
+        "/api/catalog/categories/:id",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    await renderApp();
+    enter();
+    fireEvent.click(category("Dairy & eggs"));
+    await userEvent.click(actions("Dairy & eggs"));
+    await userEvent.click(await item("Delete"));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
+    });
+    expect(
+      screen.getByRole("heading", { name: 'Delete category "Dairy & eggs"?' }),
+    ).toBeInTheDocument();
+    expect(
+      document.querySelector('[data-category-id="c1"]'),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Milk", { selector: "span" })).toBeInTheDocument();
+  });
+
+  it("CAT-3.1: Delete category in the form closes the form, opens the dialog, and confirming removes the subtree", async () => {
+    serveCategories();
+    await renderApp();
+    enter();
+    fireEvent.click(category("Dairy & eggs"));
+    await userEvent.click(actions("Dairy & eggs"));
+    await userEvent.click(await item("Edit"));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete category" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: 'Delete category "Dairy & eggs"?',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Edit category" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: "Dairy & eggs actions" }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("CAT-2.3: the menu is disabled offline", async () => {

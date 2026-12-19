@@ -79,6 +79,10 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 116. Task 12: part 2.5 point 2 and b7 have the category leave the page after the server answers. The hook of task 8 removes it at once and puts it back on a failure, as the brief's hooks decision says; the dialog stays open, busy, until the answer and then closes either way.
 117. Task 12: part 2 names no case for a failed usage count. The dialog shows "Couldn't count the items on your lists." and keeps Delete disabled; Cancel still closes it.
 
+121. Task 12, fix round 1: the removal writes the cache only when the server answers, as b7 says (log 116 is conformed). `useRemoveCategory` has no optimistic step any more; the hook test that pinned the optimistic removal now waits for the answer. Cost if wrong: the row leaves a little later than before.
+122. Task 12, fix round 1: the form's Delete category closes the form and opens the delete dialog, through the page, so two modal windows never stack. The dialog keeps the form's opener for the focus.
+123. Task 12, fix round 1: after a refused delete the focus stays on Delete, which is busy and not disabled (`Button` keeps the focus while busy); only Cancel is disabled. The toast's name is read from the cache, which still holds the category.
+
 ### 4.3 Findings
 
 18. Task 1, review, ⚪ minor: `moveRefusal`'s comment said a move to the current parent passes the first two checks; the depth check still runs and passes only on a valid tree, so the comment overstated it. ✅ Fixed, the comment says "on a valid tree".
@@ -142,3 +146,9 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 118. Task 12: log 110 ✅ fixed in `category-row.tsx`, with the test "a move that leaves the row in its place does not take the focus at a later change of place" in `category-row.test.tsx`; the test failed before the fix.
 119. Task 12: log 111 ✅ fixed by the shell's existing `main` with `tabIndex={-1}`; the test "the focus after a delete lands on the page's main" in `delete-category.test.tsx` covers the fallback.
 120. Task 12, ⚪ minor: "the focus goes back to the row after Cancel and Save" in `catalog-page.test.tsx` failed once in a run of three test files (1257 ms) and passed alone, in the file and in the full web suite. Not investigated. ⏳ For `/finish-phase`, if it comes back.
+124. Task 12, review, important: the failed delete was untested, and the rows vanished before the answer (log 116). ✅ Fixed with the commit: see 121 and 123; the tests "a refused delete keeps the dialog open with the focus on Delete and says so in a toast" and "a refused delete keeps the category on the page and the dialog open".
+125. Task 12, review, important: the form had no Delete category (log 115). ✅ Fixed with the commit: the form shows it beside Save when editing, off offline, and the page opens the dialog from it; tests in `category-form.test.tsx` and `catalog-page.test.tsx`.
+126. Task 12, review, minor: Delete stayed enabled offline with the dialog open. ✅ Fixed with the commit: it is disabled while offline; the test "Delete is disabled offline, also when the connection goes while the dialog is open".
+127. Task 12, review, minor: the usage-error state had no test. ✅ Fixed with the commit: "a failed usage count says so and keeps Delete disabled".
+128. Task 12, review, minor: `category-row.test.tsx` made new mocks on every render. ✅ Fixed with the commit: the mocks are at module scope.
+129. Task 12, review, minor: the flaky focus test of log 120 is still not investigated. ⏳ With bug #515, for `/finish-phase`.

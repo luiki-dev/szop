@@ -1,11 +1,11 @@
 // Purpose: asks before a category is deleted, and says what goes with it.
 // Logic: counts the subcategories and the catalog products below the
-// category once, when the dialog opens (the delete takes them out of the
-// cache at once), and the items on the user's lists from the usage address.
-// Delete waits for that count. A clause whose count is 0 is left out. While
-// the delete is on its way the dialog cannot be closed. The dialog closes
-// when the delete settles either way; the hook tells a failure and puts the
-// category back. Without a live opener the focus goes to the page's main.
+// category once, when the dialog opens, and the items on the user's lists
+// from the usage address. Delete waits for that count and is off offline. A
+// clause whose count is 0 is left out. While the delete is on its way the
+// dialog cannot be closed. It closes when the server answers; a refusal
+// keeps it open with Delete back, and the hook tells the user. Without a live
+// opener the focus goes to the page's main.
 // Exports: `DeleteCategoryDialog`, for the catalog page's category mode.
 
 import { useRef, useState } from "react";
@@ -25,6 +25,7 @@ import {
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
+import { useOnline } from "../shell/use-online.ts";
 import { pluralize } from "./tree.ts";
 import { useCategoryUsage, useRemoveCategory } from "./use-categories.ts";
 
@@ -82,6 +83,7 @@ export function DeleteCategoryDialog({
   const [counts] = useState(() => countBelow(catalog, category.id));
   const usage = useCategoryUsage(category.id);
   const remove = useRemoveCategory();
+  const online = useOnline();
   const cancel = useRef<HTMLButtonElement>(null);
 
   return (
@@ -122,10 +124,10 @@ export function DeleteCategoryDialog({
             <Button
               variant="destructive"
               busy={remove.isPending}
-              disabled={usage.data === undefined}
+              disabled={usage.data === undefined || !online}
               onClick={() => {
                 remove.mutate(category.id, {
-                  onSettled: () => {
+                  onSuccess: () => {
                     onOpenChange(false);
                   },
                 });

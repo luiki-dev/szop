@@ -1,11 +1,13 @@
 // Purpose: the React hooks that save, order and remove catalog categories and
 // count the items in one.
 // Logic: a save waits for the server's answer and writes it into the cached
-// catalog, and shows no toast: the form says why it was refused. A reorder and
-// a removal show at once and, when the server refuses, put the old state back
-// and tell the user; a stale order also asks the server for the catalog. All
-// category writes share one scope, so they reach the server one after
-// another. The last write to settle asks the server for the catalog.
+// catalog, and shows no toast: the form says why it was refused. A reorder
+// shows at once and, when the server refuses, puts the old state back and
+// tells the user; a stale order also asks the server for the catalog. A
+// removal writes the cache only when the server answers, and tells the user
+// when it refuses. All category writes share one scope, so they reach the
+// server one after another. The last write to settle asks the server for the
+// catalog.
 // Exports: `useSaveCategory`, `useReorderCategories`, `useRemoveCategory` and
 // `useCategoryUsage` (the category mode's, the category form's and the delete
 // dialog's).
@@ -124,8 +126,9 @@ export function useReorderCategories(parentId: string | null) {
   });
 }
 
-// The category, with its subcategories, goes at once; products and items
-// lose it on the server, and the refetch brings that.
+// The category and its subcategories leave the cache with the answer: the
+// dialog that asks stays on screen until then. Products and items lose the
+// category on the server, and the refetch brings that.
 export function useRemoveCategory() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -133,31 +136,22 @@ export function useRemoveCategory() {
     networkMode,
     mutationKey: key,
     scope,
-    onMutate: async (id) => {
+    onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: key });
-      const all =
-        queryClient.getQueryData<CatalogResponse>(key)?.categories ?? [];
-      const gone = subtreeOf(id, all);
-      writeCategories(queryClient, (categories) =>
-        categories.filter((one) => !gone.has(one.id)),
-      );
-      return { removed: all.filter((one) => gone.has(one.id)) };
     },
-    onError: (error, id, context) => {
-      writeCategories(queryClient, (categories) => [
-        ...categories,
-        ...(context?.removed ?? []).filter(
-          (one) => !categories.some((now) => now.id === one.id),
-        ),
-      ]);
-      showNotSaved(
-        context?.removed.find((one) => one.id === id)?.name ?? "The category",
-        error,
-      );
-    },
-    // The server nulls the category on the items too.
-    onSuccess: () => {
+    onSuccess: (_result, id) => {
       void queryClient.invalidateQueries({ queryKey: ["lists"] });
+      writeCategories(queryClient, (categories) => {
+        const gone = subtreeOf(id, categories);
+        return categories.filter((one) => !gone.has(one.id));
+      });
+    },
+    onError: (error, id) => {
+      const name =
+        queryClient
+          .getQueryData<CatalogResponse>(key)
+          ?.categories.find((one) => one.id === id)?.name ?? "The category";
+      showNotSaved(name, error);
     },
     onSettled: () => {
       refetchIfLast(queryClient);

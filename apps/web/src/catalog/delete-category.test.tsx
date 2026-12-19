@@ -5,20 +5,31 @@
 //
 // Cases:
 // - DeleteCategoryDialog:
-//   - CAT-3.2: counts the subcategories, the products and the items on the lists
+//   - CAT-3.2: counts the subcategories, the products and the items on
+//     the lists
 //   - CAT-3.2: leaves out each clause whose count is 0
 //   - CAT-3.2: Delete is disabled while the usage loads
 //   - CAT-3.2: Cancel has the focus and closes without a request
 //   - CAT-3.1: Delete sends the request and closes the dialog
+//   - CAT-3.1: a refused delete keeps the dialog open with the focus on Delete
+//     and says so in a toast
+//   - CAT-3.2: a failed usage count says so and keeps Delete disabled
+//   - CAT-2.3: Delete is disabled offline, also when the connection goes while
+//     the dialog is open
 //   - the focus after Cancel goes back to the opener
 //   - the focus after a delete lands on the page's main
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import * as toasts from "../shell/toasts.tsx";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CatalogCategory, CatalogResponse } from "@szop/shared";
 import { smallCatalog } from "../test/catalog.ts";
 import { server } from "../test/server.ts";
@@ -55,6 +66,8 @@ function setup({
   usageDelay,
   onDeleted = vi.fn(),
   detached = false,
+  usageFails = false,
+  deleteStatus = 204,
 }: {
   catalog?: CatalogResponse;
   usage?: number;
@@ -62,6 +75,8 @@ function setup({
   onDeleted?: () => void;
   // The opener is no longer on the page, as after the row's removal.
   detached?: boolean;
+  usageFails?: boolean;
+  deleteStatus?: number;
 } = {}) {
   const client = new QueryClient();
   const deletes: string[] = [];
@@ -70,12 +85,13 @@ function setup({
     http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
     http.get("/api/catalog/categories/:id/usage", async () => {
       if (usageDelay) await usageDelay;
+      if (usageFails) return new HttpResponse(null, { status: 500 });
       return HttpResponse.json({ items: usage });
     }),
     http.delete("/api/catalog/categories/:id", ({ params }) => {
       deletes.push(String(params["id"]));
       onDeleted();
-      return new HttpResponse(null, { status: 204 });
+      return new HttpResponse(null, { status: deleteStatus });
     }),
   );
   const detachedOpener = document.createElement("button");
@@ -189,6 +205,54 @@ describe("DeleteCategoryDialog", () => {
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
     expect(deletes).toEqual(["c1"]);
+  });
+
+  it("a refused delete keeps the dialog open with the focus on Delete and says so in a toast", async () => {
+    const shown = vi.spyOn(toasts.toastManager, "add");
+    const { onOpenChange } = setup({ deleteStatus: 500 });
+    await waitFor(() => {
+      expect(deleteButton()).toBeEnabled();
+    });
+    await userEvent.click(deleteButton());
+
+    await waitFor(() => {
+      expect(shown).toHaveBeenCalledOnce();
+    });
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("heading", { name: 'Delete category "Dairy & eggs"?' }),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(deleteButton()).toHaveFocus();
+    });
+    shown.mockRestore();
+  });
+
+  it("a failed usage count says so and keeps Delete disabled", async () => {
+    setup({ usageFails: true });
+    expect(
+      await screen.findByText("Couldn't count the items on your lists."),
+    ).toBeInTheDocument();
+    expect(deleteButton()).toBeDisabled();
+  });
+
+  it("Delete is disabled offline, also when the connection goes while the dialog is open", async () => {
+    setup();
+    await waitFor(() => {
+      expect(deleteButton()).toBeEnabled();
+    });
+    act(() => {
+      onlineManager.setOnline(false);
+    });
+    expect(deleteButton()).toBeDisabled();
+    act(() => {
+      onlineManager.setOnline(true);
+    });
+    expect(deleteButton()).toBeEnabled();
+  });
+
+  afterEach(() => {
+    onlineManager.setOnline(true);
   });
 
   it("the focus after Cancel goes back to the opener", async () => {

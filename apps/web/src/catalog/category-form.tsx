@@ -6,7 +6,9 @@
 // the server's refusals of the same rules show in the same places, and a
 // quota or a lost connection in the box above Save, with what was typed kept.
 // A new category is created at the end of its level; an edit sends only what
-// changed. While a save is on its way nothing closes the window.
+// changed. While a save is on its way nothing closes the window. An edit
+// offers Delete category at the left of the buttons, off offline: it asks the
+// page, which closes this form and opens the delete dialog.
 // Exports: `CategoryForm`, for the catalog page's category mode.
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -28,10 +30,12 @@ import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { FormWindow } from "@/components/ui/form-window.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { ApiRequestError } from "../api/client.ts";
 import { CategoryPicker } from "../lists/items/category-picker.tsx";
 import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
+import { useOnline } from "../shell/use-online.ts";
 import { CategoryField, NameField } from "./product-fields.tsx";
 import { refusal } from "./product-form.tsx";
 import { useSaveCategory } from "./use-categories.ts";
@@ -75,6 +79,7 @@ export function CategoryForm({
   parentId = null,
   onSaved,
   onOpenChange,
+  onDelete,
   opener = null,
 }: {
   // The category to edit; missing for Add category and Add subcategory.
@@ -83,6 +88,9 @@ export function CategoryForm({
   parentId?: string | null;
   onSaved: (category: CatalogCategory) => void;
   onOpenChange: (open: boolean) => void;
+  // Asks to delete the category being edited; the page closes this form and
+  // opens the delete dialog.
+  onDelete: () => void;
   // What the user pressed to open the form, where the focus goes back to.
   opener?: HTMLElement | null;
 }) {
@@ -90,6 +98,7 @@ export function CategoryForm({
   const catalog = useCatalog().data as CatalogResponse;
   const { categories } = catalog;
   const save = useSaveCategory();
+  const online = useOnline();
   const [picking, setPicking] = useState(false);
   const [refused, setRefused] = useState<string>();
   // A second try after a lost answer sends the same ID, so it makes one category.
@@ -242,6 +251,17 @@ export function CategoryForm({
         <div className="mt-3 flex flex-col gap-3">
           {refused && <FormError>{refused}</FormError>}
           <ActionRow
+            side={
+              category && (
+                <TextAction
+                  tone="destructive"
+                  disabled={!online || save.isPending}
+                  onClick={onDelete}
+                >
+                  Delete category
+                </TextAction>
+              )
+            }
             primary={
               <Button type="submit" busy={save.isPending}>
                 Save

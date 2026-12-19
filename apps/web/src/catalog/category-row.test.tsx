@@ -32,19 +32,22 @@ function named(name: string): CatalogNode {
 const dairy = named("Dairy & eggs");
 const bakery = named("Bakery");
 
+// One set of mocks for every render of the row.
+const actions = {
+  onEdit: vi.fn(),
+  onAddSubcategory: vi.fn(),
+  onDelete: vi.fn(),
+};
+const onToggle = vi.fn();
+
 function Row({ order }: { order: CatalogNode[] }) {
-  const actions = {
-    onEdit: vi.fn(),
-    onAddSubcategory: vi.fn(),
-    onDelete: vi.fn(),
-  };
   return (
     <CategoryRow
       node={dairy}
       isOpen={false}
       panelId="panel"
       indent={undefined}
-      onToggle={vi.fn()}
+      onToggle={onToggle}
       siblings={order}
       actions={actions}
     />
