@@ -517,11 +517,14 @@ describe("the category routes", () => {
       expect(await rowOf(snacks)).toMatchObject({ parentId: null });
     });
 
-    // Until some session waits for a lock, read from PostgreSQL's catalog.
+    // Until a session of this test's database waits for a lock, read from
+    // PostgreSQL's catalog; other workers use other databases. Not pg_locks:
+    // a wait for a row's transaction has no database there.
     async function waitForALockWait() {
       for (let i = 0; i < 200; i++) {
         const result = await database.db.execute<{ n: number }>(
-          sql`SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted`,
+          sql`SELECT count(*)::int AS n FROM pg_stat_activity
+            WHERE wait_event_type = 'Lock' AND datname = current_database()`,
         );
         if ((result.rows[0]?.n ?? 0) > 0) return;
         await new Promise((resolve) => setTimeout(resolve, 10));

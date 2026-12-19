@@ -185,6 +185,8 @@ export function categoryRoutes(
       if (!id.success) return notFound(reply);
       const { name, parentId } = request.body;
       let result: CatalogCategory | Refused | null;
+      // The name the 23505 net names when a move comes without one.
+      let currentName: string | undefined;
       try {
         result = await db.transaction(async (tx) => {
           const { workspaceId } = await ownWorkspace(tx, request.user, catalog);
@@ -192,6 +194,7 @@ export function categoryRoutes(
           const all = await readCategories(tx, workspaceId);
           const current = all.find((c) => c.id === id.data);
           if (!current) return null;
+          currentName = current.name;
           const parent = parentId === undefined ? current.parentId : parentId;
           if (parent !== null && !all.some((c) => c.id === parent)) return null;
           const moved = parent !== current.parentId;
@@ -223,7 +226,7 @@ export function categoryRoutes(
           return row ?? null;
         });
       } catch (error) {
-        return nameTaken(error, reply, name);
+        return nameTaken(error, reply, name ?? currentName);
       }
       if (result === null) return notFound(reply);
       if ("refusal" in result) return refused(reply, result);
