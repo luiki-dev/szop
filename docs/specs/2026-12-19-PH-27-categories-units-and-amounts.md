@@ -282,10 +282,10 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Files:** Create `apps/web/src/catalog/{use-categories,use-units}.ts`, `apps/web/src/lists/items/use-check-items.ts`. Modify `apps/web/src/api/client.ts`. Test beside each.
 - **Interfaces:** consumes tasks 3 to 7; produces 2.4 points 1 and 2: `useSaveCategory`, `useReorderCategories(parentId)`, `useRemoveCategory`, `useCategoryUsage(id)`, `useSaveUnit`, `useRemoveUnit`, `useCheckItems(listId)`.
 - **Steps:**
-  - [ ] A reorder is in the cache before the answer, and back as it was after a failure, with the toast; `order_stale` refetches the catalog.
-  - [ ] `name_taken`, `too_deep` and `inside_itself` reach the caller without a toast.
-  - [ ] Deleting a unit refetches the lists' items, so the labels show.
-  - [ ] UNT-1.8: a created "box" lands between "g" and "kg" in the cache; "pcs" renamed to "each" moves before "g".
+  - [x] A reorder is in the cache before the answer, and back as it was after a failure, with the toast; `order_stale` refetches the catalog.
+  - [x] `name_taken`, `too_deep` and `inside_itself` reach the caller without a toast.
+  - [x] Deleting a unit refetches the lists' items, so the labels show.
+  - [x] UNT-1.8: a created "box" lands between "g" and "kg" in the cache; "pcs" renamed to "each" moves before "g".
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.4 points 1 and 2; 2.3 (the addresses' answers and error codes, "Messages"); [UNT-1](../requirements/UNT-units.md#unt-1).8; 3.1 points 3 and 5 (the hooks' part); the Records of tasks 3 to 7; `apps/web/src/catalog/use-products.ts` as the pattern.
 - **Decided before the start:** units sort in the cache with `compareNames` from `packages/shared` (as `readCatalog` does); MSW handlers for the new addresses go where the existing catalog handlers live; the hooks carry no UI text beyond the reorder failure's toast, whose wording follows `use-products.ts`.

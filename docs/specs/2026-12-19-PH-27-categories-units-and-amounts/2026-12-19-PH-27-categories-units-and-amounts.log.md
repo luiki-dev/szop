@@ -46,12 +46,18 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 60. Task 7, expected: only the API changes. Did: added `ownCategoryCount: 0` and `ownUnitCount: 0` to the web tests' `ImportSummary` fixtures, since the shared schema's new fields broke their typecheck. The warning that uses them is task 17.
 61. Task 7, expected: "one `UPDATE` in a transaction, row count checked". Did: `checkItems` is one Drizzle `update … set checked_at = CASE id WHEN … END where id in (…)`; a row count different from the IDs sent throws `ItemNotFound`, which rolls back and answers 404. The NFR-4.13 text now names the new route as the second exception.
 62. Task 7, review: a seed category or unit counts as the guest's own once an order or move write changes its `updated_at`. ✅ Accepted: 2.3 "Import" makes every category and unit write set `updated_at`, and a reordered tree is the guest's own work that the import question should name.
+68. Task 8, expected: "the toast "Not saved. Check your connection and try again."" (2.4) and wording "as use-products.ts" (brief). Did: a failed reorder calls `showNotSaved("The order", error)`, so the toast reads "The order wasn't saved. Check your connection and try again."; `order_stale` shows the server's message ("The categories changed meanwhile. Try again.") instead, then refetches. Why: the existing helper builds the sentence from a name; the stale case has its own message in 2.3.
+69. Task 8, expected: a delete puts the category back on a failure. Did: it removes the subtree (`subtreeOf`) from the cache and puts every removed category back, appended (the tree orders by `position`); products keep their `categoryId` in the cache until the refetch. Why: the server nulls them, the refetch settles it; a second optimistic write was not asked for.
+70. Task 8, expected: `useCheckItems` "sends PATCH …/items" only. Did: also writes the answered items into the list's cache and refetches when last, with no optimistic write and no toast (the caller says a failure). Why: the brief gives the hooks no UI text; the answered items carry the new times.
+71. Task 8, expected: "Deleting a unit refetches the lists' items". Did: on success `invalidateQueries(["lists"])` (the list screens' keys are `["lists", id]`; an observer-less entry refetches on its next mount). Why: the prefix covers every list.
+72. Task 8, expected: `useCategoryUsage(id)`. Did: key `["category-usage", id]`, `gcTime: 0`, no retry, returns the count in `data`. Why: a cached count would be wrong the next time the dialog opens.
 
 ### 4.2 Deviations
 
 17. Task 1: 2.2 says `createItemSchema` gains `unitLabel` "optional (default null)"; it is optional without a Zod default, as every other optional field there. A default would make the field required in `CreateItem`, the type the web uses to build its requests, and break about 20 callers; an absent label reaches the database as null, which is the same result.
 31. Task 3: 2.3 says the `name_taken` message names the stored name. The index's 23505 (a race the lock makes impossible) is answered with "A category named X already exists there." using the asked name, since the rows are not read again outside the ended transaction; the rules of `tree.ts` give the full messages first.
 No deviations in task 6. The tests were written first and failed (16 red) before `units.ts` existed.
+73. Task 8: no deviations from parts 1 to 3. The tests were written first and failed (3 files, no module) before the hooks existed. `send` in `client.ts` gained `"PUT"` for the order address.
 
 ### 4.3 Findings
 
@@ -85,3 +91,4 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 65. Task 7, review 3, ⚪ minor: no test that a matched guest unit gives a null label. ✅ Fixed in the fix commit (a `remap.test.ts` case).
 66. Task 7, review 4, ⚪ minor: a helper change in the import repository. ✖️ Dropped: harmless.
 67. Task 7, review 5, ⚪ minor: an unreachable cast in `checkItems`. ✅ Fixed in the fix commit: `flatMap` with `?? []`, as `insertItems` does.
+74. Task 8: no findings left unfixed.
