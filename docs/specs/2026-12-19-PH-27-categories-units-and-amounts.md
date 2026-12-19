@@ -406,8 +406,9 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 
 - **Files:** `e2e/tests/screenshots.spec.ts` and its pictures, the `/design` page.
 - **Steps:**
-  - [ ] Screenshots of the category mode, the Units page and the open haul, light and dark, looked at against the mockup.
+  - [x] Screenshots of the category mode, the Units page and the open haul, light and dark, looked at against the mockup.
 - **Method and model:** native, Opus 5.5: judging against the mockup.
+- **Record:** 87272a1..d75ab3e (and this commit); native, Opus 5.5; five pictures added and one changed (log 210), looked at locally against a2, c1, c6, d3 and d6 and not committed; the look found a visitor's units in seed order, fixed with a failing-first route test (log 211); two differences from the mockup kept (log 212, 213); `/design` needed nothing new. No review: a native task's work goes to the whole-branch review. For later tasks: the baselines of the five new pictures and the changed one are the owner's `e2e-baselines` step (log 148).
 
 ### Task 19: the living docs
 
@@ -415,6 +416,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Steps:**
   - [ ] Each document of 2.7 says what this spec changed; each delivered criterion is ✅ with its test named.
 - **Method and model:** native, Opus 5.5: it needs what every earlier task settled.
+- **Read:** part 2.7; the Records of tasks 1 to 18; `.claude/rules/docs-style.md`; the requirement files of CAT, UNT, ITM, LST, LIM and ACC and the index.
+- **Decided before the start:** a criterion is ✅ only with a test that names it; one delivered only in part stays as it is and the gap goes to 4.3.
 
 ### Task 20: the mutation run
 
@@ -433,7 +436,7 @@ None.
 
 ### 4.5 The state
 
-The build runs; next: Task 17. (Limit stops at 16:46Z and at 19:57Z; resumed at 18:02Z and at 23:02Z.)
+The build runs; next: Task 19. (Limit stops at 16:46Z and at 19:57Z; resumed at 18:02Z and at 23:02Z.)
 
 ### 4.6 Summary
 
