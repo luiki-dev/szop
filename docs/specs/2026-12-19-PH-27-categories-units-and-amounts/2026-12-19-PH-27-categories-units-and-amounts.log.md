@@ -90,6 +90,7 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 
 136. Task 13: 2.4 point 5 names a `PointerSensor` for the mouse. Did: `MouseSensor`, beside the `TouchSensor` (250 ms long press, 5 px tolerance) and the `KeyboardSensor`. Why: a `PointerSensor` answers touch pointers too, at once, so a finger on the handle would start a drag without the long press and scrolling over the handles would drag. Cost if wrong: none for mouse users; the pen is handled as touch.
 137. Task 13: the catalog page test of [CAT-1](../../requirements/CAT-categories.md#cat-1) asserted no `status` role in the mode; the drag's live region is one. It now asserts the only status there is empty.
+149. Deviation of 2.4 point 5: `MouseSensor` and `TouchSensor` replace `PointerSensor`, which would answer touch at once and skip the long press (log 136, 142); a pen still drags. The spec's clause is reworded.
 
 ### 4.3 Findings
 
@@ -173,3 +174,5 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 144. Task 13, review M3, ⚪ minor: the saving check keyed on the level's first ID. ✅ Fixed in the fix commit: the order hook's key is `orderKey(parentId)` (under the catalog's key, so the last-write rule still counts it) and the level asks `useIsMutating` for its own key exactly; a new test checks that the top level's handles are off while its order saves and a sublevel's stay on.
 145. Task 13, review M4, ⚪ minor: the handle had no `select-none` and no `-webkit-touch-callout: none`, so an iOS long press could select text or open the callout. ✅ Fixed in the fix commit: `DragHandle` has `select-none` and the existing `no-callout` utility.
 146. Task 13, review M5, ⚪ minor: no automated test of the touch long press. ✖️ Dropped: the hand check on a phone in part 1 covers it (log 139).
+147. Task 13, re-review, ⚪ minor M6 to M8: the fallback grip outside a level is now the 32×48 px box, the lifted row's grip sits 8 px further left as the real row does, and the `/design` demo row writes its own classes as the showcase page does. ✖️ Dropped: harmless or the page's style; the lifted row is in the visual hand check.
+148. Task 13, review: no screenshot-comparison step for the new drag elements (visual-design.md section 7 point 6), because the baselines come from the `e2e-baselines` workflow, which only the owner runs (log 141). ⏳ An owner step at `/finish-phase`.

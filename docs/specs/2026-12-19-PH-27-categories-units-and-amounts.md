@@ -136,7 +136,7 @@ Every new address needs a session and answers 401 [Unauthorized] without one. Ea
 2. **`useCheckItems(listId)`** (`lists/items/use-check-items.ts`): sends `PATCH …/items`; used by "Put all back" (every `checkedAt: null`) and its Undo (each item's former `checkedAt`).
 3. **`FormField`** gains `optional?: boolean`, which adds " (optional)" to the label in the muted text color; a required control gets `aria-required="true"`. **`FieldRow`** (`components/ui/form-field.tsx`): a row of fields whose labels share the tallest one's height and sit on their fields (grid with `align-items: end` on the label line). Both go on `/design` and into section 6 of `visual-design.md`.
 4. **`CategoryPicker`** (`lists/items/category-picker.tsx`) gains `topLevel?: boolean` ("Top level" first) and `disabledIds?: Set<string>` with the label "This category"; the item editor's use is unchanged.
-5. **dnd-kit:** `@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2 in `apps/web`. One `DndContext` per open level with `SortableContext`, `PointerSensor` (mouse), `TouchSensor` with a 250 ms delay and 5 px tolerance (long-press), `KeyboardSensor` with `sortableKeyboardCoordinates`; `restrictToParentElement`-like behavior by one context per level. `accessibility.announcements` and `screenReaderInstructions` give the sentences of 2.5.
+5. **dnd-kit:** `@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2 in `apps/web`. One `DndContext` per open level with `SortableContext`, `MouseSensor` (mouse, log 149), `TouchSensor` with a 250 ms delay and 5 px tolerance (long-press), `KeyboardSensor` with `sortableKeyboardCoordinates`; `restrictToParentElement`-like behavior by one context per level. `accessibility.announcements` and `screenReaderInstructions` give the sentences of 2.5.
 6. **Routes:** `/units` is new and lazy, after the pattern of `/catalog`; the menu's "Setup" gets "Units" after "Catalog".
 
 ### 2.5 What the user sees
@@ -355,6 +355,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Opus 5.5: touch, keyboard and screen reader together.
 - **Read:** 2.4 point 5; 2.5 point 1.1 (Move up and Move down share the order call), points 1.2 and 1.3 and point 7.2 (offline); the Review Focus's point 3; the mockup's pictures a4 to a7; [CAT-2.1, 2.2](../requirements/CAT-categories.md#cat-2); `visual-design.md` sections 6 and 7; `testing.md` on E2E and the CSP guard; the Records of tasks 8, 10 and 11.
 - **Decided before the start:** the three dnd-kit packages at the pinned versions are approved with part 1, so not a stop; the handles are disabled offline and while the order of their level is saving (2.5 point 7.2); a drop and Move up/down send the level's whole order through task 8's order hook, which shares the categories scope, so an add followed at once by a drop runs in order; a failed drop puts the row back from the cache and shows the toast; run `pnpm typecheck` at the root and the new E2E on the desktop and pixel projects; never `git add -f` under .sessions.
+- **Record:** b7c0c9f..57dcd73 (and this commit); Opus 5.5; tests first; review on Sonnet 5.5: spec ✅, one Important (the handle, slot and lifted row outside `components/ui/`), one fix round: `components/ui/drag.tsx`, saving keyed on the level through `orderKey(parentId)`, a disabled handle cannot drag, `no-callout` on the handle; scoped re-review on Sonnet 5.5 approved (log 147). Web suite 1185 passing; the categories and design E2E pass on desktop-chromium and pixel; root typecheck clean. Open: the touch long press is a phone hand check (log 139); the screenshot baselines are an owner step (log 148). For later tasks: the order hook's key is `["catalog","order",parentId]`; drag elements are in `components/ui/drag.tsx`.
 
 ### Task 14: the Units page
 
@@ -365,6 +366,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] UNT-1.8: the page and the item editor's and product form's pickers list the units alphabetically.
   - [ ] The menu's "Units" after "Catalog"; the route is its own chunk.
 - **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.4 points 1 and 6; 2.5 point 3 (c1 to c6) and point 7 (offline, loading, long names); the mockup's pictures c1 to c6; [UNT-1.2, 1.5 to 1.8](../requirements/UNT-units.md#unt-1), [LIM-1.6](../requirements/LIM-limits.md#lim-1); `visual-design.md` sections 6 and 7; the Records of tasks 8, 9 and 12.
+- **Decided before the start:** follow the category form and delete dialog of tasks 11 and 12 (refusals under the field before sending, the delete waits for the answer, the dialog stays open on a failure); the page's title-row control goes through `useHeaderSlot`, never a bar of its own; "Add unit" and the row writes disabled offline; the refusal texts are the server's of task 6; run `pnpm typecheck` at the root; never `git add -f` under .sessions.
 
 ### Task 15: the unit label on items
 
@@ -421,7 +424,7 @@ None.
 
 ### 4.5 The state
 
-The build runs; next: Task 13. (A limit stop at 16:46Z, the window at 90% after Task 6, resumed at 18:02Z.)
+The build runs; next: Task 14. (A limit stop at 16:46Z, the window at 90% after Task 6, resumed at 18:02Z.)
 
 ### 4.6 Summary
 
