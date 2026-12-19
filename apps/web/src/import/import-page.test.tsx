@@ -80,6 +80,8 @@ const summary = {
   ],
   accountListCount: 5,
   ownProductCount: 0,
+  ownCategoryCount: 0,
+  ownUnitCount: 0,
 } satisfies ImportSummary;
 
 const session = (isAnonymous = false) =>
@@ -179,6 +181,8 @@ describe("/import", () => {
       ],
       accountListCount: 5,
       ownProductCount: 0,
+      ownCategoryCount: 0,
+      ownUnitCount: 0,
     });
 
     expect(await screen.findByText("3 items")).toBeInTheDocument();
@@ -354,6 +358,8 @@ describe("/import", () => {
       lists: [{ id: weekly, name: "Weekly shop", itemCount: 3 }],
       accountListCount: 0,
       ownProductCount: 0,
+      ownCategoryCount: 0,
+      ownUnitCount: 0,
     });
 
     expect(
@@ -884,6 +890,8 @@ describe("/import", () => {
       lists: [{ id: weekly, name: "Weekly shop", itemCount: 3 }],
       accountListCount: 0,
       ownProductCount: 0,
+      ownCategoryCount: 0,
+      ownUnitCount: 0,
     });
     server.use(http.post("/api/import/discard", () => refuse(500)));
     await screen.findByText("1 of 1 ticked");

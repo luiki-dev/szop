@@ -37,6 +37,7 @@ const item = (id: string, listId: string): GuestItem => ({
 const same = {
   category: (id: string | null) => id,
   unit: (id: string | null) => id,
+  unitName: () => null,
 };
 const start = 1_700_000_000_000;
 
@@ -120,6 +121,7 @@ describe("remapLists", () => {
       start,
       category: (id) => (id === "gc" ? "ac" : null),
       unit: (id) => (id === "gu" ? "au" : null),
+      unitName: () => null,
     });
     expect(out.lists[0]).toMatchObject({
       name: "A",

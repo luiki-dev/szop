@@ -270,8 +270,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Files:** Modify `apps/api/src/items/routes.ts`, `items/repository.ts`, `import/{repository,matching}.ts`, `packages/shared/src/import.ts`, `docs/requirements/NFR-non-functional-requirements.md` (NFR-4.13's exception). Test `items/routes.test.ts`, `import/routes.test.ts`.
 - **Interfaces:** produces `PATCH /api/lists/:listId/items`, `ImportSummary.ownCategoryCount`, `ownUnitCount`.
 - **Steps:**
-  - [ ] LST-5.1: eight checked items set to null come back unchecked; LST-5.2: sent again with their former times, they are checked with those times; one ID of another list 404 and nothing changed; 500 items in 60 KB pass.
-  - [ ] Import: a guest item with the unit "box" the account lacks arrives with `unitLabel` "box"; a fresh guest copy gives counts 0; one added and one renamed category give 2; one added unit gives 1.
+  - [x] LST-5.1: eight checked items set to null come back unchecked; LST-5.2: sent again with their former times, they are checked with those times; one ID of another list 404 and nothing changed; 500 items in 60 KB pass.
+  - [x] Import: a guest item with the unit "box" the account lacks arrives with `unitLabel` "box"; a fresh guest copy gives counts 0; one added and one renamed category give 2; one added unit gives 1.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.2 (`checkItemsSchema`); 2.3: the `PATCH /api/lists/:listId/items` row and "Import"; [LST-5](../requirements/LST-shopping-lists.md#lst-5).1, 5.2; [NFR-4](../requirements/NFR-non-functional-requirements.md#nfr-4).13; Review Focus 5 (the API's part: only the IDs sent change); task 6's Record.
 - **Decided before the start:** the batch's 256 KiB limit and the 401 before the body follow the existing items batch route; an ID that is on another list, or unknown, gives 404 with nothing changed (one `UPDATE` in a transaction, row count checked). Import counts follow `ownProductCount`'s heuristic; check whether task 3 and task 6 writes set `updated_at` and `clock_timestamp()` as 2.3 "Import" requires, and fix it here when they do not.

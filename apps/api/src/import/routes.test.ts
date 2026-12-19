@@ -12,6 +12,9 @@
 //     - an added and a changed product count 2, and a removed one is not
 //       counted
 //     - a seed product removed and brought back with Undo counts 1
+//   - ACC-4.10: ownCategoryCount and ownUnitCount, through the real routes:
+//     - a fresh copy counts 0 and 0
+//     - an added and a renamed category count 2, an added unit counts 1
 //   - ACC-4.1: GET /api/import answers 204 for a guest without lists, a guest
 //     that never wrote, and a sign-in without a guest
 //   - ACC-4.1: GET /api/import answers 204 for a guest whose lists were all
@@ -106,6 +109,8 @@ describe("the import routes", () => {
       ],
       accountListCount: 1,
       ownProductCount: 0,
+      ownCategoryCount: 0,
+      ownUnitCount: 0,
     });
   });
 
@@ -127,7 +132,7 @@ describe("the import routes", () => {
             cookie: guestCookie,
             ...(payload ? {} : { "content-type": undefined }),
           },
-          ...(payload ? { payload } : {}),
+          payload,
         });
       await first(write);
       await write("POST", "/api/lists", { id: randomUUID(), name: "Mine" });
@@ -140,6 +145,8 @@ describe("the import routes", () => {
         .join("; ");
       return {
         write,
+        summary: async () =>
+          importSummarySchema.parse((await get(cookie)).json()),
         count: async () =>
           importSummarySchema.parse((await get(cookie)).json()).ownProductCount,
       };
@@ -196,6 +203,73 @@ describe("the import routes", () => {
         create(seed?.name ?? "", seedId),
       );
       expect(await count()).toBe(1);
+    });
+  });
+
+  describe("ACC-4.10: ownCategoryCount and ownUnitCount, through the real routes", () => {
+    const milk = testCatalog.categories[1]?.id ?? "";
+
+    async function guestWho(first: (write: Write) => Promise<void>) {
+      const guestCookie = await signIn(app);
+      const write: Write = (method, url, payload) =>
+        app.inject({
+          method,
+          url,
+          headers: { ...sameOrigin, cookie: guestCookie },
+          payload,
+        });
+      await first(write);
+      await write("POST", "/api/lists", { id: randomUUID(), name: "Mine" });
+      const account = await verifiedAccount(app, fake);
+      const signedIn = await signInRequest(app, account, {
+        cookie: guestCookie,
+      });
+      const cookie = signedIn.cookies
+        .map((c) => `${c.name}=${c.value}`)
+        .join("; ");
+      return async () => importSummarySchema.parse((await get(cookie)).json());
+    }
+    type Write = (
+      method: "POST" | "PATCH",
+      url: string,
+      payload: object,
+    ) => Promise<{ statusCode: number }>;
+
+    it("a fresh copy counts 0 and 0", async () => {
+      const summary = await guestWho(async () => {});
+      expect(await summary()).toMatchObject({
+        ownCategoryCount: 0,
+        ownUnitCount: 0,
+      });
+    });
+
+    it("an added and a renamed category count 2, an added unit counts 1", async () => {
+      const summary = await guestWho(async (write) => {
+        const added = await write("POST", "/api/catalog/categories", {
+          id: randomUUID(),
+          name: "Fruit",
+          parentId: null,
+        });
+        const renamed = await write(
+          "PATCH",
+          `/api/catalog/categories/${milk}`,
+          {
+            name: "Cheese",
+          },
+        );
+        const unit = await write("POST", "/api/catalog/units", {
+          id: randomUUID(),
+          name: "box",
+          step: 1000,
+        });
+        expect([added, renamed, unit].map((r) => r.statusCode)).toEqual([
+          201, 200, 201,
+        ]);
+      });
+      expect(await summary()).toMatchObject({
+        ownCategoryCount: 2,
+        ownUnitCount: 1,
+      });
     });
   });
 

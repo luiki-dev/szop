@@ -111,6 +111,8 @@ describe("LoginPage", () => {
           ],
           accountListCount: 0,
           ownProductCount: 0,
+          ownCategoryCount: 0,
+          ownUnitCount: 0,
         });
       }),
     );

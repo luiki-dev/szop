@@ -5,9 +5,10 @@
 // An increase is one UPDATE, so two at once add up.
 // Exports:
 // - `listItemsOf`: the items of a list, for the lists routes
-// - `insertItem`, `insertItems`, `updateItem`, `increaseItem`, `deleteItem`:
-//   for the items routes
-// - `ItemNotFound`: thrown by `insertItems` to roll its transaction back
+// - `insertItem`, `insertItems`, `updateItem`, `checkItems`, `increaseItem`,
+//   `deleteItem`: for the items routes
+// - `ItemNotFound`: thrown by `insertItems` and `checkItems` to roll their
+//   transaction back
 // - `isForeignKeyViolation`: recognizes the database's refusal, for the items
 //   and catalog repositories and the tests
 
@@ -225,4 +226,38 @@ export async function deleteItem(
     .where(and(inList(context, listId), eq(listItems.id, id)))
     .returning({ id: listItems.id });
   return rows.length > 0;
+}
+
+// Sets `checked_at` of each item in one UPDATE (a CASE on the ID); call inside
+// a transaction. Throws `ItemNotFound`, rolling everything back, when an ID is
+// not an item of this list. The answer follows the order of `checks`.
+export async function checkItems(
+  tx: Executor,
+  context: WorkspaceContext,
+  listId: string,
+  checks: { id: string; checkedAt: string | null }[],
+): Promise<ListItem[]> {
+  const time = sql.join(
+    checks.map(
+      ({ id, checkedAt }) =>
+        sql`WHEN ${id}::uuid THEN ${checkedAt}::timestamptz`,
+    ),
+    sql` `,
+  );
+  const rows = await tx
+    .update(listItems)
+    .set({ checkedAt: sql`CASE ${listItems.id} ${time} END` })
+    .where(
+      and(
+        inList(context, listId),
+        inArray(
+          listItems.id,
+          checks.map((c) => c.id),
+        ),
+      ),
+    )
+    .returning();
+  if (rows.length !== checks.length) throw new ItemNotFound();
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return checks.map(({ id }) => toItem(byId.get(id) as (typeof rows)[number]));
 }

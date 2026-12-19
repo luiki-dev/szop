@@ -1,14 +1,25 @@
 // Purpose: the database queries of the import of a guest's lists into an
 // account.
 // Logic: finds the guest remembered on the session and can lock it, counts and
-// reads its lists and counts the products it added or changed, inserts the
-// copies in chunks, and deletes the guest.
+// reads its lists and counts the products, categories and units it added or
+// changed, inserts the copies in chunks, and deletes the guest.
 // Exports: six functions, all used by import/routes.ts: `findImportGuest`,
 // `readSummary`, `readGuestLists`, `insertCopies`, `countGuestLists`,
 // `deleteUser`.
 
 import type { ImportSummary } from "@szop/shared";
-import { and, count, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  or,
+  type AnyColumn,
+} from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
 import {
   findOwnWorkspace,
   type Executor,
@@ -17,10 +28,12 @@ import {
 import type { SessionUser } from "../auth/session.ts";
 import { readCatalog } from "../catalog/repository.ts";
 import {
+  categories as categoriesTable,
   listItems,
   lists,
   products as productsTable,
   sessions,
+  units as unitsTable,
   users,
   workspaces,
 } from "../db/schema.ts";
@@ -92,24 +105,35 @@ export async function readSummary(
       [];
   // A copied seed row has its workspace's time, and an untouched one equal
   // created_at and updated_at; anything else was added or changed.
-  const [products] = await db
-    .select({ n: count() })
-    .from(workspaces)
-    .innerJoin(productsTable, eq(productsTable.workspaceId, workspaces.id))
-    .where(
-      and(
-        eq(workspaces.userId, guestId),
-        or(
-          ne(productsTable.createdAt, workspaces.createdAt),
-          ne(productsTable.updatedAt, productsTable.createdAt),
+  const ownCount = async (
+    table: PgTable & {
+      workspaceId: AnyColumn;
+      createdAt: AnyColumn;
+      updatedAt: AnyColumn;
+    },
+  ) => {
+    const [row] = await db
+      .select({ n: count() })
+      .from(workspaces)
+      .innerJoin(table, eq(table.workspaceId, workspaces.id))
+      .where(
+        and(
+          eq(workspaces.userId, guestId),
+          or(
+            ne(table.createdAt, workspaces.createdAt),
+            ne(table.updatedAt, table.createdAt),
+          ),
         ),
-      ),
-    );
+      );
+    // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
+    return row?.n ?? 0;
+  };
   return {
     lists: guestLists,
     accountListCount: own?.n ?? 0,
-    // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
-    ownProductCount: products?.n ?? 0,
+    ownProductCount: await ownCount(productsTable),
+    ownCategoryCount: await ownCount(categoriesTable),
+    ownUnitCount: await ownCount(unitsTable),
   };
 }
 
@@ -177,6 +201,7 @@ export async function insertCopies(
       accountCatalog.categories,
     ),
     unit: unitMatcher(guestCatalog.units, accountCatalog.units),
+    unitName: (id) => guestCatalog.units.find((u) => u.id === id)?.name ?? null,
   });
   await tx
     .insert(lists)

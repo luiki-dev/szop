@@ -38,6 +38,13 @@
 //   - ITM-4.2: an increase of another user's or list's item is 404
 //   - GET returns the list's items in the order added; deleting an item removes
 //     it
+//   - LST-5.1, LST-5.2: eight checked items set to null come back unchecked,
+//     and sent again with their former times they are checked with those
+//     times; an item not sent stays
+//   - NFR-4.10: one ID of another list, or an unknown one, is 404 and nothing
+//     changes
+//   - NFR-4.13: 500 items in 60 KB pass, and the route is 401 without a
+//     session before its body is parsed
 //   - every item write, the batch and the increase included, is 401 without
 //     a session
 // - the items quota:
@@ -704,6 +711,122 @@ describe("the items routes", () => {
     expect(deleted.statusCode).toBe(204);
     expect(deleted.body).toBe("");
     expect((await read(one, listId)).items).toHaveLength(1);
+  });
+
+  const checkMany = (guest: Guest, listId: string, items: object[]) =>
+    guest.inject({
+      method: "PATCH",
+      url: `/api/lists/${listId}/items`,
+      payload: { items },
+    });
+  const checkedTimes = async (guest: Guest, listId: string) =>
+    Object.fromEntries(
+      (await read(guest, listId)).items.map((i) => {
+        const { id, checkedAt } = i as { id: string; checkedAt: string | null };
+        return [id, checkedAt];
+      }),
+    );
+
+  it("LST-5.1, LST-5.2: eight checked items set to null come back unchecked, and sent again with their former times they are checked with those times; an item not sent stays", async () => {
+    const listId = await makeList(one);
+    const ids = Array.from({ length: 8 }, () => randomUUID());
+    const times = ids.map((_, i) => `2026-01-0${String(i + 1)}T10:00:00.000Z`);
+    for (const [i, id] of ids.entries()) {
+      await create(one, listId, {
+        id,
+        name: `I${String(i)}`,
+        checkedAt: times[i],
+      });
+    }
+    const other = randomUUID();
+    await create(one, listId, {
+      id: other,
+      name: "Other",
+      checkedAt: times[0],
+    });
+
+    const cleared = await checkMany(
+      one,
+      listId,
+      ids.map((id) => ({ id, checkedAt: null })),
+    );
+    expect(cleared.statusCode).toBe(200);
+    const body = cleared.json<{
+      items: { id: string; checkedAt: string | null }[];
+    }>();
+    expect(body.items.map((i) => i.id).sort()).toEqual([...ids].sort());
+    expect(body.items.every((i) => i.checkedAt === null)).toBe(true);
+    const after = await checkedTimes(one, listId);
+    expect(ids.every((id) => after[id] === null)).toBe(true);
+    expect(after[other]).toBe(times[0]);
+
+    const back = await checkMany(
+      one,
+      listId,
+      ids.map((id, i) => ({ id, checkedAt: times[i] })),
+    );
+    expect(back.statusCode).toBe(200);
+    const restored = await checkedTimes(one, listId);
+    expect(ids.map((id) => restored[id])).toEqual(times);
+  });
+
+  it("NFR-4.10: one ID of another list, or an unknown one, is 404 and nothing changes", async () => {
+    const listId = await makeList(one);
+    const elsewhere = await makeList(one);
+    const mine = randomUUID();
+    const foreign = randomUUID();
+    const time = "2026-01-01T10:00:00.000Z";
+    await create(one, listId, { id: mine, name: "Mine", checkedAt: time });
+    await create(one, elsewhere, { id: foreign, name: "Foreign" });
+
+    for (const bad of [foreign, randomUUID()]) {
+      const response = await checkMany(one, listId, [
+        { id: mine, checkedAt: null },
+        { id: bad, checkedAt: time },
+      ]);
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual(notFound);
+    }
+    expect((await checkedTimes(one, listId))[mine]).toBe(time);
+    expect((await checkedTimes(one, elsewhere))[foreign]).toBeNull();
+
+    const theirs = await checkMany(two, listId, [
+      { id: mine, checkedAt: null },
+    ]);
+    expect(theirs.statusCode).toBe(404);
+    expect((await checkedTimes(one, listId))[mine]).toBe(time);
+  });
+
+  it("NFR-4.13: 500 items in 60 KB pass, and the route is 401 without a session before its body is parsed", async () => {
+    const listId = await makeList(one);
+    const ids = Array.from({ length: 500 }, () => randomUUID());
+    await database.db
+      .execute(sql`INSERT INTO list_items (workspace_id, id, list_id, name)
+      SELECT workspace_id, x::uuid, id, 'x'
+      FROM lists, jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb) AS x WHERE id = ${listId}`);
+    const payload = JSON.stringify({
+      items: ids.map((id) => ({ id, checkedAt: "2026-01-01T10:00:00.000Z" })),
+    });
+    expect(payload.length).toBeLessThan(60 * 1024);
+
+    const response = await one.inject({
+      method: "PATCH",
+      url: `/api/lists/${listId}/items`,
+      headers: { "content-type": "application/json" },
+      payload,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<{ items: unknown[] }>().items).toHaveLength(500);
+
+    for (const body of ["x".repeat(300 * 1024), "{not json"]) {
+      const none = await app.inject({
+        method: "PATCH",
+        url: `/api/lists/${listId}/items`,
+        headers: sameOrigin,
+        payload: body,
+      });
+      expect(none.statusCode).toBe(401);
+    }
   });
 
   it("every item write is 401 without a session", async () => {
