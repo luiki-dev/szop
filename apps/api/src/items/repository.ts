@@ -27,8 +27,7 @@ function toItem(row: typeof listItems.$inferSelect): ListItem {
     name: row.name,
     quantity: row.quantity,
     unitId: row.unitId,
-    // Until the column exists (migration 0008).
-    unitLabel: null,
+    unitLabel: row.unitLabel,
     price: row.price,
     categoryId: row.categoryId,
     note: row.note,

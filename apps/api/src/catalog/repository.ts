@@ -1,18 +1,19 @@
 // Purpose: the database queries of the catalog (categories, products, units).
 // Logic: copies a whole catalog into a new workspace, reads a workspace's
-// catalog back in the shape of the API, counts how often each product is on
-// the lists, and creates, changes and deletes one product, always inside the
-// given workspace.
+// catalog back in the shape of the API (units in alphabetical order), counts
+// how often each product is on the lists, and creates, changes and deletes one
+// product, always inside the given workspace.
 // Exports: `insertCatalog` (used by the access layer when it creates a
 // workspace), `readCatalog` (used by the catalog route and the import) and,
 // for the catalog routes, `readTimesListed`, `insertProduct`, `updateProduct`,
 // `deleteProduct`, `storedNameOf` and `isNameTaken`.
 
-import type {
-  Catalog,
-  CatalogProduct,
-  CreateProduct,
-  UpdateProduct,
+import {
+  compareNames,
+  type Catalog,
+  type CatalogProduct,
+  type CreateProduct,
+  type UpdateProduct,
 } from "@szop/shared";
 import { and, count, eq, sql } from "drizzle-orm";
 import type { Executor, WorkspaceContext } from "../access/workspace.ts";
@@ -52,8 +53,9 @@ export async function insertCatalog(
   }
 }
 
-// The workspace's catalog in the flat shape of the API. Row order is not
-// meaningful: the page orders what it shows.
+// The workspace's catalog in the flat shape of the API. Units are sorted by
+// `compareNames` here, not in SQL, so the server's order is the browser's
+// (UNT-1.8); the order of the other rows is not meaningful.
 export async function readCatalog(
   db: Executor,
   { workspaceId }: WorkspaceContext,
@@ -77,7 +79,11 @@ export async function readCatalog(
       .from(products)
       .where(eq(products.workspaceId, workspaceId)),
   ]);
-  return { units: unitRows, categories: categoryRows, products: productRows };
+  return {
+    units: unitRows.toSorted((a, b) => compareNames(a.name, b.name)),
+    categories: categoryRows,
+    products: productRows,
+  };
 }
 
 // Product ID to the number of items on the workspace's lists with its name,

@@ -27,6 +27,9 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 14. Task 1: the unit label's limit is `itemLimits.unitLabel = 100`, counted in code points by `nameSchema` like a unit's name, so a label copied from a unit name always passes; `checkItemsSchema` reads IDs in lower case, as `createItemSchema` does, so a repeated ID in other case is refused.
 15. Task 1: `unitText` is in `items.ts` beside the item's schema, as 2.2 names no file for it; with a `unitId` whose unit is not in the map, it falls back to the label.
 16. Task 1: until task 2's migration adds the column, the web's optimistic add writes `unitLabel` from the fields or null, and the API's tests expect `unitLabel: null` in item answers.
+22. Task 2: `GuestItem` is typed from `list_items`, so the new column made the import's guest-item query fail to compile. Expected: 2.3 "Import" leaves the import's label rules to task 7. Did: the query only reads `unit_label` as well, so a guest item's own label is copied with it, which 2.3 asks for anyway ("keeps its own label"); filling the label from the guest unit's name stays with task 7.
+23. Task 2: two tests in `db/schema.test.ts` inserted two units named "box" into one workspace, and a second top-level category "C" and unit "kg" beside the same names; the new unique indexes refuse that. Did: gave those rows other names ("box" plus the step, "C2", "g"); the cases test steps and references to another workspace, not names, so what they check is unchanged.
+24. Task 2: the brief's "Decided before the start" says the label is written on create, but no test file in the task covers it. Did: one case in `items/repository.test.ts`, an item created with "pack" and one without read back as "pack" and null.
 
 ### 4.2 Deviations
 

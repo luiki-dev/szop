@@ -11,6 +11,7 @@
 //   - LIM-1.8: a batch is inserted in the order of its IDs, so that two at once
 //     cannot deadlock
 //   - ITM-7.4: an update without `checked` leaves the check as it is
+//   - an item is created with its unit label, or null without one
 
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -116,5 +117,21 @@ describe("the items repository", () => {
 
     const [item] = await listItemsOf(database.db, context, listId);
     expect(item).toMatchObject({ name: "B", checkedAt });
+  });
+
+  it("an item is created with its unit label, or null without one", async () => {
+    const { context, listId } = await setup();
+    await insertItem(database.db, context, listId, {
+      id: itemId,
+      name: "A",
+      unitLabel: "pack",
+    });
+    await insertItem(database.db, context, listId, {
+      id: "00000000-0000-4000-8000-000000000004",
+      name: "B",
+    });
+
+    const items = await listItemsOf(database.db, context, listId);
+    expect(items.map((item) => item.unitLabel)).toEqual(["pack", null]);
   });
 });

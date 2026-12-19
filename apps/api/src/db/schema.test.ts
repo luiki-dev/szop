@@ -285,7 +285,7 @@ describe("the schema", () => {
       await twoWorkspaces();
       const unit = (step: number) =>
         code(sql`INSERT INTO units (workspace_id, id, name, step)
-          VALUES (${ws(1)}, gen_random_uuid(), 'box', ${step})`);
+          VALUES (${ws(1)}, gen_random_uuid(), ${"box" + String(step)}, ${step})`);
       const product = (name: string, price: number) =>
         code(sql`INSERT INTO products (workspace_id, id, name, price)
           VALUES (${ws(1)}, gen_random_uuid(), ${name}, ${price})`);
@@ -427,10 +427,10 @@ describe("the schema", () => {
         sql`INSERT INTO lists (workspace_id, id, name) VALUES (${ws(2)}, ${list2}, 'L')`,
       );
       await db.execute(
-        sql`INSERT INTO categories (workspace_id, id, position, name) VALUES (${ws(2)}, ${cat2}, 0, 'C')`,
+        sql`INSERT INTO categories (workspace_id, id, position, name) VALUES (${ws(2)}, ${cat2}, 0, 'C2')`,
       );
       await db.execute(
-        sql`INSERT INTO units (workspace_id, id, name) VALUES (${ws(2)}, ${unit2}, 'kg')`,
+        sql`INSERT INTO units (workspace_id, id, name) VALUES (${ws(2)}, ${unit2}, 'g')`,
       );
       expect(
         await code(sql`INSERT INTO list_items (workspace_id, id, list_id, name)

@@ -57,6 +57,13 @@
       "when": 1797204055710,
       "tag": "0007_superb_echo",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797696779757,
+      "tag": "0008_nebulous_nebula",
+      "breakpoints": true
     }
   ]
 }

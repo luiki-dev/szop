@@ -139,6 +139,7 @@ export async function readGuestLists(
       name: listItems.name,
       quantity: listItems.quantity,
       unitId: listItems.unitId,
+      unitLabel: listItems.unitLabel,
       price: listItems.price,
       categoryId: listItems.categoryId,
       note: listItems.note,

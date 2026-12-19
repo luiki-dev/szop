@@ -205,8 +205,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Files:** Create `apps/api/drizzle/0008_*.sql` and its snapshot. Modify `apps/api/src/db/schema.ts`, `catalog/repository.ts` (`readCatalog`). Test `db/migration-data.test.ts`, `catalog/repository.test.ts`.
 - **Interfaces:** produces 2.1; `readCatalog` answers units sorted by `compareNames` (in code, not SQL, so the server's order is the browser's).
 - **Steps:**
-  - [ ] `migration-data.test.ts`: from `0007`, "MILK" beside "Milk" under one parent fails with 23505, under another parent or at the top level beside a child "Milk" does not; two top-level "Milk" fail; "KG" beside "kg" fails; items read back with a null label.
-  - [ ] UNT-1.8: `repository.test.ts`: a copied catalog reads its units as g, kg, l, ml, pack, pcs.
+  - [x] `migration-data.test.ts`: from `0007`, "MILK" beside "Milk" under one parent fails with 23505, under another parent or at the top level beside a child "Milk" does not; two top-level "Milk" fail; "KG" beside "kg" fails; items read back with a null label.
+  - [x] UNT-1.8: `repository.test.ts`: a copied catalog reads its units as g, kg, l, ml, pack, pcs.
 - **Method and model:** subagent, Opus 5.5: it changes existing users' data.
 - **Read:** 2.1; 2.3 "Item unit" for the column's meaning only; [UNT-1](../requirements/UNT-units.md#unt-1).8; log 17; [Drizzle](../development/tools/drizzle.md) (migrations safe beside the old version).
 - **Decided before the start:** the column is read into `toItem` and written on create (null when absent) in this task; the label rules of 2.3 (clearing on a picked unit, writing on unit delete, import) stay with tasks 6 and 7.

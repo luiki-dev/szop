@@ -27,6 +27,7 @@ const item = (id: string, listId: string): GuestItem => ({
   name: `Item ${id}`,
   quantity: 2500,
   unitId: "gu",
+  unitLabel: null,
   price: 199,
   categoryId: "gc",
   note: "a note",
