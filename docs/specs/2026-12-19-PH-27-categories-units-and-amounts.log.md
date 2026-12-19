@@ -16,6 +16,11 @@ Sections 4.1 to 4.3 of [the spec](2026-12-19-PH-27-categories-units-and-amounts.
 4. The category tree is guarded by locking the workspace's row for every category write, the existing pattern of the quotas, instead of a tree-specific lock or a database trigger: one lock for quotas and tree rules, and writes of one workspace are rare enough that serializing them costs nothing visible.
 5. The same pure rules (`tree.ts` in `packages/shared`) run in the browser (to refuse before sending and grey the picker) and in the server (inside the lock), so the two never disagree; the unique indexes are the net under them.
 
+6. The category mode adds no history entry: it is plain state over the catalog's kept state, so Back leaves the page as it does today (the spec's review, 2.5 point 1).
+7. Category writes from one browser go out one after another (one mutation scope), so a drop right after an add never sends an order the server calls stale.
+8. A save naming a unit deleted meanwhile keeps the editor open with a message, instead of a generic "not found" (Review Focus 4).
+9. The spec's  review: the builder's restatement matched the brainstorm's decisions; its questions were answered in part 2 (depth of the top level, same parent, usage per workspace, no-price line without prices, offline in the mode, the unit lock, the import's label, the toast's count). Nothing changed part 1.
+
 ### 4.2 Deviations
 
 None yet.

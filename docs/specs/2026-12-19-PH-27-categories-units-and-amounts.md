@@ -101,17 +101,17 @@ Migration `0008`, safe for the old version running beside it ([Drizzle](../devel
 - `checkItemsSchema = { items: { id: uuid, checkedAt: string (ISO) | null }[] }`, 1 to 500, distinct IDs.
 - `tree.ts`, pure and shared by the browser and the server:
   - `depthOf(id, categories): number` (top level 1); `heightOf(id, categories): number` (a leaf 1); `subtreeOf(id, categories): Set<string>` (itself included).
-  - `moveRefusal(id, parentId, name, categories): "inside_itself" | "too_deep" | "name_taken" | null`: in that order; too deep when `depthOf(parent) + heightOf(id) > 5` (the top level is depth 0); a name taken by another category under the new parent, by `sameNameKey`.
+  - `moveRefusal(id, parentId, name, categories): "inside_itself" | "too_deep" | "name_taken" | null`: in that order; too deep when `depthOf(parent) + heightOf(id) > 5`, where a null parent (the top level) counts as depth 0; a name taken by another category under the new parent, by `sameNameKey` (trim, NFC, lower case; names are stored trimmed and in NFC, so it agrees with the index's `lower(name)`). A `parentId` equal to the current parent is no move: the category keeps its place.
   - `createRefusal(parentId, name, categories)`: the same without the first check, with `heightOf = 1`.
-- `haulAmounts(items): { total, inHaul, toGo, noPrice }`: cents summed from `lineTotal` of each priced item (list and haul), `inHaul` over the checked ones, `toGo = total - inHaul`, `noPrice` the count of items without a price; `total` is null when no item has a price.
+- `haulAmounts(items): { total, inHaul, toGo, noPrice }`: cents summed from `lineTotal` of each priced item (list and haul), `inHaul` over the checked ones, `toGo = total - inHaul`, `noPrice` the count of items without a price; `total` is null when no item has a price; then nothing about money shows, the no-price line included.
 - `unitText(item, unitNames): string`: the unit's name, else `unitLabel`, else "".
 - `api-error.ts`: the codes `too_deep`, `inside_itself`, `order_stale` (all 409).
 
 ### 2.3 API
 
-Every new address needs a session and answers 401 [Unauthorized] without one. Each opens a transaction with `ownWorkspace` first, as the product writes do, so a guest without a workspace gets one. Every lookup stays within the caller's workspace; an ID of another workspace is 404 [Not Found] on a change and free on a create. The general request limit covers them.
+Every new address needs a session and answers 401 [Unauthorized] without one. Each opens a transaction with `ownWorkspace` first, as the product writes do, so a guest without a workspace gets one. Every lookup stays within the caller's workspace; the primary keys hold `workspace_id`, so an ID of another workspace is 404 [Not Found] on a change and free on a create, as for products. The general request limit covers them.
 
-**The lock:** every category write (create, change, order, delete) and every unit create first locks the workspace's row (`for no key update`, the pattern of `checkProductQuota`), then reads the workspace's categories and checks with the rules of `tree.ts`. Two writes of one workspace therefore run one after the other, and a check never sees a tree another write is changing ([OP-041](https://github.com/luiki-dev/szop/issues/100)).
+**The lock:** every category write (create, change, order, delete) and every unit create first locks the workspace's row (`for no key update`, the pattern of `checkProductQuota`), then reads the workspace's categories and checks with the rules of `tree.ts`. Two writes of one workspace therefore run one after the other, and a check never sees a tree another write is changing ([OP-041](https://github.com/luiki-dev/szop/issues/100)). Unit renames and deletes take no lock: units have no tree, and the index catches a name taken at the same moment.
 
 | Address | Does | Answers |
 |---|---|---|
@@ -119,21 +119,21 @@ Every new address needs a session and answers 401 [Unauthorized] without one. Ea
 | `PATCH /api/catalog/categories/:id` | renames and moves; a new parent puts it at the end there; `moveRefusal` | 200, 404, 409 `inside_itself`, `too_deep`, `name_taken` |
 | `PUT /api/catalog/categories/order` | writes positions 0 to n−1 in the order of `ids`, which must be exactly the parent's current children | 204 [No Content], 404 for a foreign parent, 409 `order_stale` |
 | `DELETE /api/catalog/categories/:id` | deletes it and its subtree (the existing cascade); products and items lose the category (set null) | 204, 404 |
-| `GET /api/catalog/categories/:id/usage` | the number of the user's list items in the subtree, checked or not | 200 with `{ items }`, 404 |
+| `GET /api/catalog/categories/:id/usage` | the number of the workspace's list items in the subtree, checked or not | 200 with `{ items }`, 404 |
 | `POST /api/catalog/units` | creates at the end (position = largest + 1); quota 50; a repeated ID answers the stored unit | 201, 200, 409 `quota_exceeded`, `name_taken` |
 | `PATCH /api/catalog/units/:id` | changes the name or the step | 200, 404, 409 `name_taken` |
-| `DELETE /api/catalog/units/:id` | in one transaction: `unit_label = units.name` on the workspace's items with that unit, then deletes it (products and items lose the unit by the existing set null) | 204, 404 |
+| `DELETE /api/catalog/units/:id` | in one transaction: `unit_label = units.name` on the workspace's items with that unit, then deletes it (products and items lose the unit by the existing set null); templates do not exist yet | 204, 404 |
 | `PATCH /api/lists/:listId/items` | sets `checked_at` of each item given, in one `UPDATE`; IDs not on the list are 404 and nothing changes; body limit 256 KiB and 401 before the body is read, as for the batch | 200 with `{ items }`, 404 |
 
 - **Messages:** "Dairy & eggs already has a category named Milk." and "There is already a top-level category named Milk." (the stored names); "Categories can be nested at most 5 levels deep."; "A category can't go inside itself or its subcategories."; "You've reached the limit of 300 categories. Remove some to make room."; "A unit named kg already exists."; "You have 50 units, the most a workspace can hold. Delete one to add another."; for `order_stale` "The categories changed meanwhile. Try again."
 - **Name taken:** 23505 on the new indexes ends the transaction and becomes `name_taken` outside it (`isNameTaken` learns the two constraint names); the rules of `tree.ts` refuse it first in most cases, the index is the net.
-- **Item unit:** an item's `PATCH` or create with a non-null `unitId` writes `unit_label = null`; a null or absent `unitId` keeps the label.
-- **Quotas:** `checkCategoryQuota` and `checkUnitQuota` beside `checkProductQuota`; `Limits` gains `categories: 300` and `units: 50`, which `CounterName` excludes.
-- **Import:** a guest's item whose unit finds no match in the account gets `unit_label` = the guest unit's name. `ImportSummary` gains `ownCategoryCount` and `ownUnitCount`, counted with the heuristic of `ownProductCount` (`created_at` different from the workspace's, or `updated_at` different from `created_at`; so every category and unit write sets `updated_at`, and a create writes `created_at` with `clock_timestamp()`, as `insertProduct` does).
+- **Item unit:** an item's `PATCH` or create with a non-null `unitId` writes `unit_label = null`; a null or absent `unitId` keeps the label. So a label goes away only when a unit is picked, accepted: clearing it would need a control nobody asked for.
+- **Quotas:** `checkCategoryQuota` and `checkUnitQuota` beside `checkProductQuota`, counting after the insert with `n > max` as it does; `Limits` gains `categories: 300` and `units: 50`, which `CounterName` excludes.
+- **Import:** a guest's item whose unit finds no match in the account gets `unit_label` = the guest unit's name (`GuestItem` and its query gain the unit's name), or keeps its own label when it already had one. `ImportSummary` gains `ownCategoryCount` and `ownUnitCount`, counted with the heuristic of `ownProductCount` (`created_at` different from the workspace's, or `updated_at` different from `created_at`; so every category and unit write sets `updated_at`, and a create writes `created_at` with `clock_timestamp()`, as `insertProduct` does).
 
 ### 2.4 Web: shared pieces
 
-1. **`useCategories` / `useUnits`** (`catalog/use-categories.ts`, `catalog/use-units.ts`): mutations after the pattern of `use-products.ts`. Create and change wait for the answer and write the cache; order and move-up/down write the cache at once and put it back on a failure, with the toast "Not saved. Check your connection and try again."; delete removes at once and puts back on a failure. `useCategoryUsage(id)` fetches the count when the delete dialog opens.
+1. **`useCategories` / `useUnits`** (`catalog/use-categories.ts`, `catalog/use-units.ts`): mutations after the pattern of `use-products.ts`. Create and change wait for the answer and write the cache; order and move-up/down write the cache at once and put it back on a failure; all category writes share one mutation scope (`scope: { id: "categories" }`), so they reach the server one after another and a quick drop after an add never sends a stale order; with the toast "Not saved. Check your connection and try again."; delete removes at once and puts back on a failure. `useCategoryUsage(id)` fetches the count when the delete dialog opens.
 2. **`useCheckItems(listId)`** (`lists/items/use-check-items.ts`): sends `PATCH …/items`; used by "Put all back" (every `checkedAt: null`) and its Undo (each item's former `checkedAt`).
 3. **`FormField`** gains `optional?: boolean`, which adds " (optional)" to the label in the muted text color; a required control gets `aria-required="true"`. **`FieldRow`** (`components/ui/form-field.tsx`): a row of fields whose labels share the tallest one's height and sit on their fields (grid with `align-items: end` on the label line). Both go on `/design` and into section 6 of `visual-design.md`.
 4. **`CategoryPicker`** (`lists/items/category-picker.tsx`) gains `topLevel?: boolean` ("Top level" first) and `disabledIds?: Set<string>` with the label "This category"; the item editor's use is unchanged.
@@ -144,19 +144,19 @@ Every new address needs a session and answers 401 [Unauthorized] without one. Ea
 
 The mockup's pictures are the reference; the numbers are its pictures. This adds what they cannot show.
 
-1. **Category mode (a1 to a9).** "Edit categories" in the catalog's title row, disabled offline. In the mode: the tinted bar "Editing categories" with Done (rounded bottom corners on a desktop, 18 px); the tools row with "Expand all" and "Collapse all" (and "Saved orders" only from PH-54: not built now) in place of the search and the counts; subcategories show, products do not, "No category" is hidden; "Add product" becomes "Add category". Done, Back or leaving restores the open categories and the search of before; the mode lives in `useEntryState`, so Back from a form returns to it.
-   1. The row: handle, name (wraps), count pill, ⋮. The menu: Edit, Add subcategory, Move up, Move down (disabled at the ends), Delete. After a move the focus stays on ⋮; nothing else is said, the save is silent.
+1. **Category mode (a1 to a9).** "Edit categories" in the catalog's title row, disabled offline. In the mode: the tinted bar "Editing categories" with Done (rounded bottom corners on a desktop, 18 px); the tools row with "Expand all" and "Collapse all" (and "Saved orders" only from PH-54: not built now) in place of the search and the counts; subcategories show, products do not, "No category" is hidden; "Add product" becomes "Add category". The mode is plain state and adds no history entry: it keeps its own set of open categories, and the catalog's open categories and search in `useEntryState` stay untouched under it, so Done, Back (which leaves the page) or any link ends the mode and the catalog shows them as before.
+   1. The row: handle, name (wraps), the count pill as today (the products of its whole subtree), ⋮. "Move up" and "Move down" send the level's whole new order through `PUT …/order`, as a drop does. The menu: Edit, Add subcategory, Move up, Move down (disabled at the ends), Delete. After a move the focus stays on ⋮; nothing else is said, the save is silent.
    2. Drag (a4, a5): a long-press on the handle on touch, a press with the mouse; the dragged row lifts, a dashed slot shows where it lands; the list scrolls near the edges; Esc cancels. A drop sends the level's new order; on a failure the row returns and the toast shows.
    3. Keyboard (a6, a7): Space on the focused handle picks up, ↑ ↓ move, Space drops, Esc cancels. Announcements: "Picked up Yogurt, position 3 of 5 in Dairy & eggs. Use the arrow keys to move, Space to drop, Escape to cancel.", "Yogurt moved to position 2 of 5", "Yogurt dropped at position 2 of 5", "Moving cancelled, Yogurt is back at position 3". At the top level, "in the top level".
    4. Empty (a9): "No categories yet" / "Create categories in the order you walk through your store, and your lists will follow it."
 2. **Category form (b1 to b8).** `FormWindow` with Name (focus) and Parent ("Top level" by default; "Add subcategory" fills it). Parent opens the picker of 2.4 point 4, the category itself and its subtree disabled. Refusals of `tree.ts` show under their field before sending and again on Save; the server's 409 shows the same way; the quota's message stands in the red box above the buttons. After saving, the parent opens, the page scrolls to the row and shades it for 2 s. "Delete category" (at the far left on a desktop) opens the dialog: "Its 5 subcategories go with it. 31 catalog products and 6 items on your lists will have no category. This can't be undone.", each clause only when its count is above 0 (b8: just "This can't be undone."). The product count comes from the catalog in the cache, the items from the usage address; while it loads, the dialog's text waits behind a skeleton line and Delete is disabled.
 3. **Units page (c1 to c6).** Title "Units"; rows with the name, "step 0.5" and "61 products"; a tap opens "Edit unit"; "Add unit" pinned at the bottom on a phone, at the right of the title on a desktop. The form: Name, Step (starts at 1, `inputmode="decimal"`, parsed by `parseAmount`, refused at 0, below 0 or not a number). Delete: "61 catalog products will have no unit. Items on your lists keep “pack” as their label. This can't be undone." or "No catalog product uses it. …". Empty: "No units yet. Add the units you buy in, such as kg or pack."
-4. **Haul (d1 to d6).** Folded: "The haul · €28.47" on a phone. Open header: "The haul", "€28.47", "of €36.54"; when `noPrice` > 0, "3 items have no price" (or "1 item has no price") on the line of "of €36.54", left-aligned under "The haul". Under the bar: "8 of 11 items" and "€8.07 to go". With `total` null, no money anywhere, as today. Chips show the line total. "Put all back" at the end of the drawer, disabled offline: the drawer closes, the items return, the toast "8 items put back" with "Undo" for 10 s.
-5. **Item unit.** Every place that shows an item's unit uses `unitText`; the edit form's unit picker shows the label as its current text until another unit is picked.
+4. **Haul (d1 to d6).** Folded: "The haul · €28.47" on a phone. Open header: "The haul", "€28.47", "of €36.54"; when `noPrice` > 0, "3 items have no price" (or "1 item has no price") on the line of "of €36.54", left-aligned under "The haul". Under the bar: "8 of 11 items" and "€8.07 to go". With `total` null, no money anywhere, as today. Chips show the line total. "Put all back" at the end of the drawer, disabled offline: the drawer closes, the items return, the toast "8 items put back" with "Undo" for 10 s; the count and the items Undo restores are those of the moment of the tap.
+5. **Item unit.** Every place that shows an item's unit uses `unitText`; the edit form's unit picker shows the label as its current text until another unit is picked. When the unit picked was deleted meanwhile (the save answers 404 and the item still exists in the refetched list), the form stays open, the unit field shows the label, and under it: "This unit was deleted. Pick another or save without one."
 6. **Optional labels.** Edit item: Quantity, Unit, Price, Category and Note are "(optional)"; the product form: Unit, Price and Category. Login, register, resend, category and unit forms have no optional field and stay unmarked.
 7. **Not drawn.**
    1. Loading of the Units page: the catalog's skeleton rows.
-   2. Offline: "Edit categories", "Add unit", the row menus' writes and "Put all back" are disabled; a form saved offline keeps the window with the offline message.
+   2. Offline: "Edit categories", "Add unit", the row menus' writes and "Put all back" are disabled; going offline inside the category mode keeps the mode, disables the handles, "Add category" and the menus' writes, and Done still works; a form saved offline keeps the window with the offline message.
    3. A long unit name wraps on the Units page and is cut with "…" in pickers.
 
 ### 2.6 Tests
@@ -169,7 +169,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 
 ## 3. Plan and progress
 
-🚧 Written 2026-12-19, review pending.
+🚧 Reviewed (`critical`, 2026-12-19); waiting for the owner's approval of part 1.
 
 ### 3.1 Review Focus
 
@@ -312,7 +312,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Steps:**
   - [ ] CAT-2.2: Space, ↓, Space on Yogurt's handle sends the new order; Esc after ↓ sends nothing; the four announcements of 2.5 point 1.3, with the numbers.
   - [ ] CAT-2.1: a mouse drag in E2E reorders, and the list page shows the new order; a drag never leaves its level.
-  - [ ] Review Focus 3: a 409 on drop puts the row back and shows the toast.
+  - [ ] Review Focus 3: a 409 on drop puts the row back and shows the toast; an add followed at once by a drop sends them in order.
   - [ ] The E2E CSP guard sees no violation during a drag.
 - **Method and model:** subagent, Opus 5.5: touch, keyboard and screen reader together.
 
@@ -329,6 +329,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 
 - **Files:** Modify every place that renders an item's unit (`lists/items/{item-row,item-cards,haul,edit-item,add-bar}.tsx` and `find-duplicate.ts`). Test the existing tests beside them.
 - **Steps:**
+  - [ ] Review Focus 4: a save answering 404 for a deleted unit keeps the form open with the message of 2.5 point 5.
   - [ ] UNT-1.3: an item with `unitId` null and `unitLabel` "pack" shows "2 pack" in its card, chip, the haul and the duplicate question; the editor shows "pack" until another unit is picked, which then clears it.
 - **Method and model:** subagent, Haiku 5.5: one helper in known places.
 
