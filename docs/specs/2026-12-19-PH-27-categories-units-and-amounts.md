@@ -372,7 +372,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 
 ## 4. Log
 
-Sections 4.1 to 4.3 are in [the log file](2026-12-19-PH-27-categories-units-and-amounts.log.md).
+Sections 4.1 to 4.3 are in [the log file](2026-12-19-PH-27-categories-units-and-amounts/2026-12-19-PH-27-categories-units-and-amounts.log.md).
 
 ### 4.4 Questions waiting for the owner
 

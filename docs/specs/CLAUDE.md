@@ -18,7 +18,7 @@ Rules for writing a spec in this folder and for building from it ([ADR 0087](../
 ## The file
 
 - **Name:** `docs/specs/<date>-<PH-ID or topic>-<short-title>.md`, the date the brainstorm started (`2026-12-14-PH-21-list-sharing.md`). A bundle uses its first phase's ID.
-- **The log:** `docs/specs/<spec-name>.log.md`, beside the spec, holds sections 4.1 to 4.3, which grow with every task. The numbering goes on across the two files, so "4.1 point 51" always means the log. Specs written before [ADR 0090](../decisions/0090-spec-log-and-task-reads.md) keep their whole part 4 inside.
+- **The log:** `docs/specs/<spec-name>/<spec-name>.log.md`, in the spec's folder beside `mockups/`, holds sections 4.1 to 4.3, which grow with every task. The numbering goes on across the two files, so "4.1 point 51" always means the log. Specs written before [ADR 0090](../decisions/0090-spec-log-and-task-reads.md) keep their whole part 4 inside.
 - **Mockups:** HTML files in `docs/specs/<spec-name>/mockups/`, each published as a private artifact titled `Szop - <spec-name> - <element>` and linked from the spec beside the file. The publishing tools cannot place an artifact in a library folder: tell the owner to move it to `projects/szop/<spec-name>/` under Artifacts. The approved file is committed; one that changes the design system also goes to [`visual-design/`](../architecture/visual-design/).
 - **Commits:** the scope `spec` for the spec's own commits; a task's commit takes the scope of what it changes.
 - **Contents:** a spec over about 100 lines starts with a `## Contents` section.
@@ -107,7 +107,7 @@ The main session's context is read again on every turn, so what a subagent can r
   # one task's section
   awk -v t="### Task 5:" 'index($0,t)==1{p=1;print;next} /^###? /{p=0} p' docs/specs/<spec-name>.md
   # points 51 and 52 of 4.1
-  awk '/^### /{p=/^### 4\.1 /} p' docs/specs/<spec-name>.log.md | grep -E '^(51|52)\. '
+  awk '/^### /{p=/^### 4\.1 /} p' docs/specs/<spec-name>/<spec-name>.log.md | grep -E '^(51|52)\. '
   ```
 
 ## Stops
