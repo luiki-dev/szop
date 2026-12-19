@@ -5,9 +5,13 @@
 // - the items are sent in one PATCH and the answered items replace the cached
 //   ones
 // - a refusal reaches the caller, the cache stays and no toast shows
+// - the times are in the cache before the answer, and a refusal puts back only
+//   the items sent
+// - a second call waits for the first one's answer, and the first one's
+//   answer does not undo it
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -87,5 +91,82 @@ describe("useCheckItems", () => {
     );
     expect(shown).not.toHaveBeenCalled();
     shown.mockRestore();
+  });
+
+  it("the times are in the cache before the answer, and a refusal puts back only the items sent", async () => {
+    server.use(
+      http.patch(path, async () => {
+        await delay(50);
+        return HttpResponse.json(
+          { error: { code: "not_found", message: "No." } },
+          { status: 404 },
+        );
+      }),
+      neverRefetch,
+    );
+    const { wrapper, client } = setup();
+    const { result } = renderHook(() => useCheckItems(listId), { wrapper });
+
+    let refused: Promise<unknown> = Promise.resolve();
+    act(() => {
+      refused = result.current
+        .mutateAsync({ items: [{ id: bananas.id, checkedAt: null }] })
+        .catch((e: unknown) => e);
+    });
+    await waitFor(() => {
+      expect(
+        client.getQueryData<ListWithItems>(key)?.items[0]?.checkedAt,
+      ).toBeNull();
+    });
+    // Another item's change meanwhile keeps its state through the rollback.
+    client.setQueryData<ListWithItems>(
+      key,
+      (list) =>
+        list && {
+          ...list,
+          items: list.items.map((i) =>
+            i.id === milk.id ? { ...i, checkedAt: at } : i,
+          ),
+        },
+    );
+    await act(() => refused);
+
+    const items = client.getQueryData<ListWithItems>(key)?.items;
+    expect(items?.[0]?.checkedAt).toBe(at);
+    expect(items?.[1]?.checkedAt).toBe(at);
+  });
+
+  it("a second call waits for the first one's answer, and the first one's answer does not undo it", async () => {
+    const order: unknown[] = [];
+    server.use(
+      http.patch(path, async ({ request }) => {
+        const body = (await request.json()) as {
+          items: { id: string; checkedAt: string | null }[];
+        };
+        order.push(body.items[0]?.checkedAt);
+        if (order.length === 1) await delay(50);
+        return HttpResponse.json({
+          items: body.items.map((one) => ({ ...bananas, ...one })),
+        });
+      }),
+      neverRefetch,
+    );
+    const { wrapper, client } = setup();
+    const { result } = renderHook(() => useCheckItems(listId), { wrapper });
+
+    await act(async () => {
+      const first = result.current.mutateAsync({
+        items: [{ id: bananas.id, checkedAt: null }],
+      });
+      const second = result.current.mutateAsync({
+        items: [{ id: bananas.id, checkedAt: at }],
+      });
+      await Promise.all([first, second]);
+    });
+
+    expect(order).toEqual([null, at]);
+    expect(client.getQueryData<ListWithItems>(key)?.items[0]?.checkedAt).toBe(
+      at,
+    );
   });
 });

@@ -138,26 +138,46 @@ function DrawerRow({
 
 type Amounts = ReturnType<typeof haulAmounts>;
 
-// "€28.47 of €36.54"; nothing when no item has a price.
-function Money({ amounts }: { amounts: Amounts }) {
-  if (amounts.total === null) return null;
+// The header line: "€28.47 of €36.54", or the count when no item has a price.
+// With items lacking a price, "of €36.54" drops to a second line and the
+// count of those items stands at its left (mockup d3).
+function Lead({
+  title,
+  count,
+  amounts,
+}: {
+  title?: string;
+  count: string;
+  amounts: Amounts;
+}) {
+  const { total, inHaul, noPrice } = amounts;
+  const muted = "text-xs font-normal text-haul-muted";
+  const row = "flex items-baseline justify-between gap-2";
   return (
-    <span className="font-bold">
-      {formatPrice(amounts.inHaul)}{" "}
-      <span className="text-xs font-normal text-haul-muted">
-        of {formatPrice(amounts.total)}
+    <span className="block">
+      <span className={row}>
+        <span className="text-lg font-bold">{title}</span>
+        {total === null ? (
+          <span className="font-bold">{count}</span>
+        ) : noPrice === 0 ? (
+          <span className="font-bold">
+            {formatPrice(inHaul)}{" "}
+            <span className={muted}>of {formatPrice(total)}</span>
+          </span>
+        ) : (
+          <span className="font-bold">{formatPrice(inHaul)}</span>
+        )}
       </span>
+      {total !== null && noPrice > 0 && (
+        <span className={`${row} ${muted}`}>
+          <span>
+            {String(noPrice)} {noPrice === 1 ? "item has" : "items have"} no
+            price
+          </span>
+          <span>of {formatPrice(total)}</span>
+        </span>
+      )}
     </span>
-  );
-}
-
-function NoPrice({ amounts }: { amounts: Amounts }) {
-  if (amounts.total === null || amounts.noPrice === 0) return null;
-  const n = amounts.noPrice;
-  return (
-    <p className="text-xs text-haul-muted">
-      {String(n)} {n === 1 ? "item has" : "items have"} no price
-    </p>
   );
 }
 
@@ -349,15 +369,7 @@ export function Haul({
             className="block w-full touch-none py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-haul-accent"
           >
             <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-haul-chip" />
-            <span className="flex items-baseline justify-between gap-2">
-              <span className="text-lg font-bold">The haul</span>
-              {amounts.total === null ? (
-                <span className="font-bold">{count}</span>
-              ) : (
-                <Money amounts={amounts} />
-              )}
-            </span>
-            <NoPrice amounts={amounts} />
+            <Lead title="The haul" count={count} amounts={amounts} />
           </button>
           <Progress k={k} n={n} />
           <Beneath count={count} amounts={amounts} />
@@ -410,14 +422,7 @@ export function Haul({
           n === 0 ? document.querySelector<HTMLElement>("[data-add-bar]") : true
         }
       >
-        <div className="flex items-baseline justify-end gap-2">
-          {amounts.total === null ? (
-            <span className="font-bold">{count}</span>
-          ) : (
-            <Money amounts={amounts} />
-          )}
-        </div>
-        <NoPrice amounts={amounts} />
+        <Lead count={count} amounts={amounts} />
         <div className="mt-2">
           <Progress k={k} n={n} />
         </div>

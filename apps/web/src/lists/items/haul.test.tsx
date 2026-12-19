@@ -54,6 +54,9 @@
 //     - sends one request, closes the drawer and says "3 items put back"
 //     - Undo sends only those items' former times, so an item checked
 //       meanwhile stays in the haul
+//     - while the answer is on its way the items are already in the cards; a
+//       refusal puts them back in the haul with the error toast; an Undo
+//       tapped meanwhile is sent after the first request
 //     - is disabled offline
 //     - a refusal shows the error toast
 
@@ -293,7 +296,9 @@ describe("Haul", () => {
     ).toBeVisible();
     expect(
       within(dialog)
-        .getAllByRole("button", { name: /^Put (?!all back).* back$/ })
+        .getAllByRole("button", {
+          name: (name) => /^Put .* back$/.test(name) && name !== "Put all back",
+        })
         .map((b) => b.getAttribute("aria-label")),
     ).toEqual(["Put Milk back", "Put Bananas back"]);
 
@@ -772,11 +777,11 @@ describe("Haul: amounts and Put all back", () => {
   });
 
   it("ITM-8.5: the drawer says it too", async () => {
-    setup([priced(bananas, 500, 1), priced(milk, null)]);
+    setup([priced(bananas, 500, 1), priced(milk, 300), priced(bread, null)]);
     await userEvent.click(screen.getByRole("button", { name: /^The haul/ }));
     const dialog = await screen.findByRole("dialog", { name: "The haul" });
     expect(within(dialog).getByText("1 item has no price")).toBeVisible();
-    expect(within(dialog).getByText("€0.00 to go")).toBeVisible();
+    expect(within(dialog).getByText("€3.00 to go")).toBeVisible();
   });
 
   describe("LST-5.1, LST-5.2: Put all back", () => {
@@ -871,6 +876,87 @@ describe("Haul: amounts and Put all back", () => {
       expect(
         screen.getByRole("button", { name: `Put ${later.name} back` }),
       ).toBeInTheDocument();
+    });
+
+    describe("while the answer is on its way", () => {
+      // The first request is held until `release`; later ones answer at once.
+      function slow(items: ListItem[], status = 200) {
+        const batches: { items: { id: string; checkedAt: string | null }[] }[] =
+          [];
+        let release = () => {};
+        const held = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        server.use(
+          http.patch(`/api/lists/${listId}/items`, async ({ request }) => {
+            const body = (await request.json()) as (typeof batches)[number];
+            batches.push(body);
+            if (batches.length === 1) await held;
+            if (status !== 200 && batches.length === 1)
+              return new HttpResponse(null, { status });
+            return HttpResponse.json({
+              items: body.items.map((one) => ({
+                ...items.find((i) => i.id === one.id),
+                checkedAt: one.checkedAt,
+              })),
+            });
+          }),
+        );
+        return { batches, release, ...mount(items) };
+      }
+
+      it("the items have left the haul and are in the cards at the tap", async () => {
+        const { release } = slow(checked());
+        await putAllBack();
+
+        expect(
+          await screen.findByRole("checkbox", { name: "Milk" }),
+        ).toBeInTheDocument();
+        expect(screen.getByText("0 of 3 items")).toBeVisible();
+        release();
+      });
+
+      it("a refusal puts the items back in the haul and shows the error toast", async () => {
+        const shown = vi.spyOn(toasts.toastManager, "add");
+        const { release } = slow(checked(), 500);
+        await putAllBack();
+        await screen.findByRole("checkbox", { name: "Milk" });
+        release();
+
+        expect(
+          await screen.findByRole("button", { name: "Put Milk back" }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole("checkbox", { name: "Milk" })).toBeNull();
+        expect(shown.mock.calls.map(([t]) => t.description)).toContain(
+          "Put all back wasn't saved. Check your connection and try again.",
+        );
+      });
+
+      it("an Undo tapped meanwhile is sent after the first request", async () => {
+        const shown = vi.spyOn(toasts.toastManager, "add");
+        const { batches, release } = slow(checked());
+        await putAllBack();
+        await screen.findByRole("checkbox", { name: "Milk" });
+
+        act(() => {
+          shown.mock.calls[0]?.[0].actionProps?.onClick?.({} as never);
+        });
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(batches).toHaveLength(1);
+
+        release();
+        await waitFor(() => {
+          expect(batches).toHaveLength(2);
+        });
+        expect(batches[1]?.items.map((one) => one.checkedAt)).toEqual(
+          checked()
+            .reverse()
+            .map((item) => item.checkedAt),
+        );
+        expect(
+          await screen.findByRole("button", { name: "Put Milk back" }),
+        ).toBeInTheDocument();
+      });
     });
 
     it("is disabled offline", async () => {
