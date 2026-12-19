@@ -348,10 +348,10 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Files:** Modify `apps/web/package.json`, `catalog/category-row.tsx`, `catalog/catalog-tree.tsx`. Create `catalog/sortable-level.tsx`. Test `sortable-level.test.tsx`, `e2e/tests/categories.spec.ts` (the drag part). Pictures a4 to a7.
 - **Interfaces:** consumes tasks 8 and 10; 2.4 point 5.
 - **Steps:**
-  - [ ] CAT-2.2: Space, ↓, Space on Yogurt's handle sends the new order; Esc after ↓ sends nothing; the four announcements of 2.5 point 1.3, with the numbers.
-  - [ ] CAT-2.1: a mouse drag in E2E reorders, and the list page shows the new order; a drag never leaves its level.
-  - [ ] Review Focus 3: a 409 on drop puts the row back and shows the toast; an add followed at once by a drop sends them in order.
-  - [ ] The E2E CSP guard sees no violation during a drag.
+  - [x] CAT-2.2: Space, ↓, Space on Yogurt's handle sends the new order; Esc after ↓ sends nothing; the four announcements of 2.5 point 1.3, with the numbers.
+  - [x] CAT-2.1: a mouse drag in E2E reorders, and the list page shows the new order; a drag never leaves its level.
+  - [x] Review Focus 3: a 409 on drop puts the row back and shows the toast; an add followed at once by a drop sends them in order.
+  - [x] The E2E CSP guard sees no violation during a drag.
 - **Method and model:** subagent, Opus 5.5: touch, keyboard and screen reader together.
 - **Read:** 2.4 point 5; 2.5 point 1.1 (Move up and Move down share the order call), points 1.2 and 1.3 and point 7.2 (offline); the Review Focus's point 3; the mockup's pictures a4 to a7; [CAT-2.1, 2.2](../requirements/CAT-categories.md#cat-2); `visual-design.md` sections 6 and 7; `testing.md` on E2E and the CSP guard; the Records of tasks 8, 10 and 11.
 - **Decided before the start:** the three dnd-kit packages at the pinned versions are approved with part 1, so not a stop; the handles are disabled offline and while the order of their level is saving (2.5 point 7.2); a drop and Move up/down send the level's whole order through task 8's order hook, which shares the categories scope, so an add followed at once by a drop runs in order; a failed drop puts the row back from the cache and shows the toast; run `pnpm typecheck` at the root and the new E2E on the desktop and pixel projects; never `git add -f` under .sessions.

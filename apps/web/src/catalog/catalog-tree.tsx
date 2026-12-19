@@ -3,8 +3,8 @@
 // a product's price and unit (a button when it opens the product, or the
 // caller's own row), the highlight of what the search matched and, when the
 // caller counts selected products, a pill of them on each category; in the
-// category mode, rows with no products. Which categories are open is the
-// view's state.
+// category mode, rows with no products, each level sortable by dragging.
+// Which categories are open is the view's state.
 // Exports:
 // - `CatalogTree`: the tree, for the catalog view.
 // - `indentOf`: the indent class of a level, for a caller's own product row.
@@ -17,6 +17,7 @@ import type { CatalogProduct } from "@szop/shared";
 import { cn } from "@/lib/utils.ts";
 import { CategoryRow, type CategoryActions } from "./category-row.tsx";
 import { findMatch } from "./search.ts";
+import { SortableItem, SortableLevel } from "./sortable-level.tsx";
 import { pluralize, priceLabel, type CatalogNode } from "./tree.ts";
 
 // 20 px per level, as classes: the CSP blocks a style attribute, so a
@@ -101,78 +102,120 @@ function CategoryItem({
   const count = pluralize(node.productCount, "product", "products");
   const selected = selectedIn?.(node) ?? 0;
 
-  return (
-    <li
-      className={cn(depth === 0 && "overflow-hidden rounded-surface bg-card")}
-    >
-      {categoryMode ? (
-        <CategoryRow
-          node={node}
-          isOpen={isOpen}
-          panelId={panelId}
-          indent={indentOf(depth)}
-          onToggle={() => {
-            onToggle(category.id);
-          }}
-          siblings={siblings}
-          actions={categoryActions}
-          flash={flashCategoryId === category.id}
-        />
-      ) : (
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          aria-controls={isOpen && hasRows ? panelId : undefined}
-          aria-label={`${category.name}, ${count}${!isOpen && selected > 0 ? `, ${String(selected)} selected` : ""}`}
-          onClick={() => {
-            onToggle(category.id);
-          }}
+  const card = cn(depth === 0 && "overflow-hidden rounded-surface bg-card");
+  const row = (handle?: ReactNode) =>
+    categoryMode ? (
+      <CategoryRow
+        node={node}
+        isOpen={isOpen}
+        panelId={panelId}
+        indent={indentOf(depth)}
+        onToggle={() => {
+          onToggle(category.id);
+        }}
+        siblings={siblings}
+        actions={categoryActions}
+        flash={flashCategoryId === category.id}
+        handle={handle}
+      />
+    ) : (
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={isOpen && hasRows ? panelId : undefined}
+        aria-label={`${category.name}, ${count}${!isOpen && selected > 0 ? `, ${String(selected)} selected` : ""}`}
+        onClick={() => {
+          onToggle(category.id);
+        }}
+        className={cn(
+          // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
+          "flex w-full items-center gap-2 pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
+          depth === 0 ? "min-h-14 rounded-surface" : "min-h-13 bg-muted",
+          depth > 0 && "border-t border-border",
+          indentOf(depth),
+        )}
+      >
+        {isOpen ? (
+          <ChevronDown
+            aria-hidden="true"
+            className="size-5 shrink-0 text-link"
+          />
+        ) : (
+          <ChevronRight
+            aria-hidden="true"
+            className="size-5 shrink-0 text-link"
+          />
+        )}
+        <span
           className={cn(
-            // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-            "flex w-full items-center gap-2 pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
-            depth === 0 ? "min-h-14 rounded-surface" : "min-h-13 bg-muted",
-            depth > 0 && "border-t border-border",
-            indentOf(depth),
+            "min-w-0 flex-1 py-2 font-semibold wrap-break-word",
+            category.id === "none" && "italic",
           )}
         >
-          {isOpen ? (
-            <ChevronDown
-              aria-hidden="true"
-              className="size-5 shrink-0 text-link"
-            />
-          ) : (
-            <ChevronRight
-              aria-hidden="true"
-              className="size-5 shrink-0 text-link"
-            />
-          )}
-          <span
-            className={cn(
-              "min-w-0 flex-1 py-2 font-semibold wrap-break-word",
-              category.id === "none" && "italic",
-            )}
-          >
-            <Highlighted text={category.name} query={highlight} />
-          </span>
-          {!isOpen && selected > 0 && (
-            <span
-              aria-hidden="true"
-              className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground tabular-nums"
-            >
-              {`${String(selected)} selected`}
-            </span>
-          )}
+          <Highlighted text={category.name} query={highlight} />
+        </span>
+        {!isOpen && selected > 0 && (
           <span
             aria-hidden="true"
-            className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold text-accent-foreground tabular-nums"
+            className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground tabular-nums"
           >
-            {node.productCount}
+            {`${String(selected)} selected`}
           </span>
-        </button>
-      )}
+        )}
+        <span
+          aria-hidden="true"
+          className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold text-accent-foreground tabular-nums"
+        >
+          {node.productCount}
+        </span>
+      </button>
+    );
+  const children = node.children.map((child) => (
+    <CategoryItem
+      key={child.category.id}
+      node={child}
+      open={open}
+      onToggle={onToggle}
+      unitNames={unitNames}
+      highlight={highlight}
+      renderProduct={renderProduct}
+      onOpenProduct={onOpenProduct}
+      flashId={flashId}
+      selectedIn={selectedIn}
+      categoryMode={categoryMode}
+      categoryActions={categoryActions}
+      flashCategoryId={flashCategoryId}
+      siblings={node.children}
+    />
+  ));
+
+  if (categoryMode) {
+    return (
+      <SortableItem node={node} className={card}>
+        {(handle) => (
+          <>
+            {row(handle)}
+            {isOpen && hasRows && (
+              <SortableLevel
+                parentId={category.id}
+                parentName={category.name}
+                nodes={node.children}
+                indent={indentOf(depth + 1)}
+              >
+                <ul id={panelId}>{children}</ul>
+              </SortableLevel>
+            )}
+          </>
+        )}
+      </SortableItem>
+    );
+  }
+  return (
+    <li className={card}>
+      {row()}
       {isOpen && hasRows && (
         <ul id={panelId}>
-          {(categoryMode ? [] : node.products).map((product) => {
+          {node.products.map((product) => {
             if (renderProduct) {
               return (
                 <Fragment key={product.id}>
@@ -240,24 +283,7 @@ function CategoryItem({
               </li>
             );
           })}
-          {node.children.map((child) => (
-            <CategoryItem
-              key={child.category.id}
-              node={child}
-              open={open}
-              onToggle={onToggle}
-              unitNames={unitNames}
-              highlight={highlight}
-              renderProduct={renderProduct}
-              onOpenProduct={onOpenProduct}
-              flashId={flashId}
-              selectedIn={selectedIn}
-              categoryMode={categoryMode}
-              categoryActions={categoryActions}
-              flashCategoryId={flashCategoryId}
-              siblings={node.children}
-            />
-          ))}
+          {children}
         </ul>
       )}
     </li>
@@ -282,7 +308,7 @@ export function CatalogTree({
   categoryActions,
   flashCategoryId,
 }: TreeProps) {
-  return (
+  const list = (
     <ul className="flex flex-col gap-3">
       {nodes.map((node) => (
         <CategoryItem
@@ -303,5 +329,17 @@ export function CatalogTree({
         />
       ))}
     </ul>
+  );
+  return categoryMode ? (
+    <SortableLevel
+      parentId={null}
+      parentName={null}
+      nodes={nodes}
+      indent={indentOf(0)}
+    >
+      {list}
+    </SortableLevel>
+  ) : (
+    list
   );
 }

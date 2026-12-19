@@ -63,6 +63,10 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 113. Task 12: after Cancel the focus goes back to the ⋮ that opened the dialog; after a delete, where that ⋮ is gone with its row, it goes to the page's `main` (log 111's fallback). The dialog's own focus rule, as `CategoryForm`'s.
 114. Task 12: log 110 is fixed where the menu closes: the close takes the move flag and clears it, so a move that leaves the row in its place no longer puts the focus on ⋮ at a later change of place. Log 111 needed no shell change: `main` already has `tabIndex={-1}` (`apps/web/src/shell/app-shell.tsx`); the test covers the fallback.
 
+133. Task 13: the handle is a button named "Move <category>" (dnd-kit's role description "sortable"), 32 by 48 px as the mockup's `.grip`, and the screen reader's instructions on it say "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel."; part 2 gives the four announcements, not these. The handle moved out of the row's toggle button (a button inside a button is invalid HTML) and stands before it.
+134. Task 13: one dnd-kit context per level, so a drag cannot reach another level ([CAT-2.1](../../requirements/CAT-categories.md#cat-2)). A level counts as saving while an order mutation of the catalog holds one of its IDs (an order's variables are the level's IDs, Move up and Move down included), so task 8's hooks stay as they are.
+135. Task 13: the floating row of a4/a5 is a `DragOverlay` drawn with house tokens (`bg-card`, `shadow-lg`, `rounded-control`); the place left behind is the row itself with a dashed `outline-input` outline and its content hidden. The pick-up's own first "over" (the row over itself) is not announced as a move.
+
 ### 4.2 Deviations
 
 17. Task 1: 2.2 says `createItemSchema` gains `unitLabel` "optional (default null)"; it is optional without a Zod default, as every other optional field there. A default would make the field required in `CreateItem`, the type the web uses to build its requests, and break about 20 callers; an absent label reaches the database as null, which is the same result.
@@ -83,6 +87,9 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 122. Task 12, fix round 1: the form's Delete category closes the form and opens the delete dialog, through the page, so two modal windows never stack. The dialog keeps the form's opener for the focus.
 123. Task 12, fix round 1: after a refused delete the focus stays on Delete, which is busy and not disabled (`Button` keeps the focus while busy); only Cancel is disabled. The toast's name is read from the cache, which still holds the category.
 132. Deviation of 2.4 point 1: the category delete waits for the server's answer instead of removing at once, as b7 says (task 12's fix round, log 121); the spec's clause is reworded.
+
+136. Task 13: 2.4 point 5 names a `PointerSensor` for the mouse. Did: `MouseSensor`, beside the `TouchSensor` (250 ms long press, 5 px tolerance) and the `KeyboardSensor`. Why: a `PointerSensor` answers touch pointers too, at once, so a finger on the handle would start a drag without the long press and scrolling over the handles would drag. Cost if wrong: none for mouse users; the pen is handled as touch.
+137. Task 13: the catalog page test of [CAT-1](../../requirements/CAT-categories.md#cat-1) asserted no `status` role in the mode; the drag's live region is one. It now asserts the only status there is empty.
 
 ### 4.3 Findings
 
@@ -155,3 +162,7 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 129. Task 12, review, minor: the flaky focus test of log 120 is still not investigated. ⏳ With bug #515, for `/finish-phase`.
 130. Task 12, re-review, minor: 2.4 point 1 still said the delete "removes at once and puts back on a failure", which log 121 changed. ✅ Fixed in the spec by the coordinator in this commit (deviation of part 2, see 4.2 point 132).
 131. Task 12, re-review, minor: the page test of Delete from the form checks the headings, not where the focus lands when the form closes and the dialog opens in one update. ⏳ To `/finish-phase`, with the browser check of the focus (log 108).
+
+138. Task 13, ⚪ minor: the drag handle and the dashed slot are written in `sortable-level.tsx`, not as house elements in `components/ui/` (`visual-design.md` section 7 point 6 asks for a missing element to be added there first, with its screenshot). ⏳ For task 18 (the screenshots and the design page) or `/finish-phase`.
+139. Task 13, ⚪ minor: the E2E drags by mouse on both projects; on the pixel project the mouse events reach the `MouseSensor`, so the touch long press is covered by no automated test. ⏳ To `/finish-phase`, for the hand check on a phone.
+140. Task 13: Context7 had only the newer `@dnd-kit/react` docs, not 6.x; the APIs were checked against the installed `@dnd-kit/core` 6.3.1 and `@dnd-kit/sortable` 10.0.0 type definitions. dnd-kit injects no `<style>` element; its hidden helpers use the style property, which the CSP allows, and the E2E CSP guard saw no violation.

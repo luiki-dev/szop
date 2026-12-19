@@ -6,7 +6,8 @@
 // has closed, Delete opens the delete dialog the same way, Move up and Move
 // down send the level's new order and leave the focus on ⋮ (greyed at the
 // ends). Every item is off offline. The row is shaded while it is the one
-// just saved. The handle is not wired yet.
+// just saved. The drag handle comes from the level (a plain icon without
+// one) and stands outside the button that opens the category.
 // Exports: `CategoryRow`, for the catalog tree; `CategoryActions`, what the
 // page does for a row.
 
@@ -21,7 +22,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { CatalogCategory } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -55,6 +56,7 @@ export function CategoryRow({
   siblings,
   actions,
   flash = false,
+  handle: dragHandle,
 }: {
   node: CatalogNode;
   isOpen: boolean;
@@ -67,6 +69,8 @@ export function CategoryRow({
   actions?: CategoryActions | undefined;
   // The category just saved: shaded for a moment.
   flash?: boolean;
+  // The level's drag handle.
+  handle?: ReactNode;
 }) {
   const { category, depth } = node;
   const hasChildren = node.children.length > 0;
@@ -92,7 +96,7 @@ export function CategoryRow({
     reorder.mutate(ids);
   };
   const label = `${category.name}, ${pluralize(node.productCount, "product", "products")}`;
-  const handle = (
+  const handle = dragHandle ?? (
     <GripVertical
       aria-hidden="true"
       className="size-5 shrink-0 text-muted-foreground"
@@ -232,6 +236,7 @@ export function CategoryRow({
   }
   return (
     <div data-category-id={category.id} className={row}>
+      {handle}
       <button
         type="button"
         aria-expanded={isOpen}
@@ -240,7 +245,6 @@ export function CategoryRow({
         onClick={onToggle}
         className="flex min-h-13 min-w-0 flex-1 items-center gap-2 self-stretch text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
       >
-        {handle}
         {chevron}
         {text}
       </button>

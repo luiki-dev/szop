@@ -979,7 +979,8 @@ describe("CatalogPage, category mode", () => {
     expect(screen.getByRole("button", { name: "Expand all" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Collapse all" })).toBeVisible();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    // The only status left is the drag announcements' live region.
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(screen.queryByText("Bread")).not.toBeInTheDocument();
     expect(screen.queryByText(/No category/)).not.toBeInTheDocument();
     expect(
