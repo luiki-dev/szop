@@ -147,11 +147,16 @@ test("CAT-1.1, CAT-1.3, CAT-1.7, CAT-3.1, CAT-3.2: a guest adds a category and s
   await handle.focus();
   const dropped = saved();
   await page.keyboard.press("Space");
-  // dnd-kit reads the next key only once it has set up the pick-up.
-  await page.waitForTimeout(300);
+  // dnd-kit marks the handle pressed once it has set up the pick-up.
+  await expect(page.locator('[aria-label="Move Pantry"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.keyboard.press("ArrowDown");
   await expect(
-    page.getByText("Pantry moved to position 22 of 22"),
+    page.getByText(
+      `Pantry moved to position ${String(start.length)} of ${String(start.length)}`,
+    ),
   ).toBeAttached();
   await page.keyboard.press("Space");
   await dropped;

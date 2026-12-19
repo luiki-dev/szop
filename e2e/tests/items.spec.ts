@@ -1088,7 +1088,6 @@ test("ITM-8.1, ITM-8.3, LST-5.1, LST-5.2: the haul shows its amounts and the ite
   );
   await page.getByRole("button", { name: "Undo" }).click();
   await undone;
-  await expect(page.getByText("3 items put back")).toBeHidden();
   await expect(page.getByText("4 of 4 items")).toBeVisible();
 
   // The three have their old times; Figs, checked meanwhile, stays checked.

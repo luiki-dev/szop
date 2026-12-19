@@ -235,3 +235,5 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 205. Task 17, review M2: Firefox not run. ✅ Run: the three specs pass on desktop-chromium, pixel and desktop-firefox (83 passed, 16 skipped).
 206. Task 17, review M3: ✅ `import-page.tsx` destructures all three counts.
 207. Task 17, review ⚠️: "2 items have no price" is right by refinement 4 of part 1 (the whole list): Plums (in the haul) and Figs (still to buy) have no price; Apples and Pears do.
+208. Task 17, re-review F1: the fixed 300 ms wait in the category walk against testing.md. ✅ Fixed: the walk waits for the handle's `aria-pressed="true"` (dnd-kit sets it once the pick-up is set up) before ↓; the "Picked up" announcement was not usable, since the live region had already moved on to another sentence. Supersedes the wait in point 203.
+209. Task 17, re-review F2 and F3: the "toast hidden" check also passed when the toast timed out; the "of 22" was fixed. ✅ The toast check is dropped (the times and the rows prove the Undo); the count comes from `start.length`.
