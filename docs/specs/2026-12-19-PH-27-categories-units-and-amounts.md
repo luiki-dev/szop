@@ -210,6 +210,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Opus 5.5: it changes existing users' data.
 - **Read:** 2.1; 2.3 "Item unit" for the column's meaning only; [UNT-1](../requirements/UNT-units.md#unt-1).8; log 17; [Drizzle](../development/tools/drizzle.md) (migrations safe beside the old version).
 - **Decided before the start:** the column is read into `toItem` and written on create (null when absent) in this task; the label rules of 2.3 (clearing on a picked unit, writing on unit delete, import) stay with tasks 6 and 7.
+- **Record:** 4e54e8a..844dd9b; Opus 5.5; review on Opus 5.5 approved, one fix round by the implementer (the label check's test, log 25), not re-reviewed: a test-only change; log 22 to 27; `db:generate` confirmed empty by the coordinator.
 
 ### Task 3: creating and renaming categories
 
@@ -221,6 +222,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] LIM-1.5: a sixth level 409 `too_deep`; the 301st category 409 with the message of 2.3; two creates at once at the limit leave exactly 300.
   - [ ] CAT-1.2: a rename 200; to its own name in another case 200; a foreign category 404; no session 401.
 - **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.2 (`tree.ts`, limits, schemas, error codes); 2.3 intro, "The lock", the `POST` and `PATCH` rows, "Messages", "Name taken", "Quotas" and the `updated_at` rule in "Import"; [CAT-1](../requirements/CAT-categories.md#cat-1).1, 1.2, 1.7; [LIM-1](../requirements/LIM-limits.md#lim-1).5; [LIM-2](../requirements/LIM-limits.md#lim-2).1, 2.2.
+- **Decided before the start:** this task's `PATCH` takes the whole `updateCategorySchema` but acts on `name` only; a `parentId` equal to the current parent is accepted; until task 4, a different one answers 400 [Bad Request] `invalid_input`, and task 4 replaces that with the move. `lockWorkspace` lives in `catalog/categories.ts` and is exported for task 6.
 
 ### Task 4: moving categories
 
