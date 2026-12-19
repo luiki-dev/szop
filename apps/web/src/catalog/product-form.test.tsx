@@ -6,7 +6,6 @@
 //   - PRD-1.1: Add product opens with the focus in Name, Edit product does not
 //   - PRD-1.1: leaving an empty Name shows no error before Save, and clearing
 //     the name the form opened with does
-//   - UNT-1.8: the Unit picker lists the units alphabetically
 //   - APP-6.1: Unit, Price and Category say they are optional, and Name is
 //     required
 //   - PRD-1.1: adds a product with the name alone
@@ -34,7 +33,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -88,15 +86,6 @@ describe("ProductForm", () => {
     // The window moves the focus a moment after it opens.
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(screen.getByLabelText("Name")).not.toHaveFocus();
-  });
-
-  it("UNT-1.8: the Unit picker lists the units alphabetically", () => {
-    setup();
-    expect(
-      within(screen.getByLabelText("Unit (optional)"))
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["No unit", "kg", "l", "pcs"]);
   });
 
   it("APP-6.1: Unit, Price and Category say they are optional, and Name is required", () => {

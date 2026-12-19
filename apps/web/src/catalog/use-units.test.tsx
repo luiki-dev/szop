@@ -6,8 +6,9 @@
 // - UNT-1.8: a renamed unit moves to its new alphabetical place
 // - a step change keeps the unit's place
 // - a refusal with name_taken reaches the caller and shows no toast
-// - a removed unit leaves the cache at once
-// - a failed remove puts the unit back and shows the "not saved" toast
+// - a removed unit stays in the cache until the server has answered, then
+//   leaves
+// - a failed remove leaves the unit and shows the "not saved" toast
 // - a unit that is already gone (404 [Not Found]) stays removed
 // - a removed unit makes the lists' items load again, so the labels show
 
@@ -128,11 +129,17 @@ describe("the unit hooks", () => {
     shown.mockRestore();
   });
 
-  it("a removed unit leaves the cache at once", async () => {
+  it("a removed unit stays in the cache until the server has answered, then leaves", async () => {
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
     server.use(
       http.delete(`/api/catalog/units/${kg.id}`, async () => {
-        await delay("infinite");
+        await answered;
+        return new HttpResponse(null, { status: 204 });
       }),
+      neverRefetch,
     );
     const { wrapper, names } = setup();
     const { result } = renderHook(() => useRemoveUnit(), { wrapper });
@@ -140,13 +147,18 @@ describe("the unit hooks", () => {
     act(() => {
       result.current.mutate(kg);
     });
+    await vi.waitFor(() => {
+      expect(result.current.isPending).toBe(true);
+    });
+    expect(names()).toEqual(["g", "kg", "pcs"]);
 
+    answer();
     await vi.waitFor(() => {
       expect(names()).toEqual(["g", "pcs"]);
     });
   });
 
-  it('a failed remove puts the unit back and shows the "not saved" toast', async () => {
+  it('a failed remove leaves the unit and shows the "not saved" toast', async () => {
     const shown = vi.spyOn(toasts.toastManager, "add");
     server.use(
       http.delete(

@@ -5,7 +5,6 @@
 //   - ITM-6.1: every field is edited and saved
 //   - ITM-6.1: the Category field opens the picker, and picking saves the
 //     category (phone and desktop)
-//   - UNT-1.8: the Unit picker lists the units alphabetically
 //   - APP-6.1: the fields come in order, each with its label, and none has the
 //     focus
 //   - APP-6.1: the optional fields say so by name, and Name is required
@@ -72,7 +71,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { useState } from "react";
 import userEvent from "@testing-library/user-event";
@@ -233,15 +231,6 @@ describe("EditItem", () => {
       ),
     ).toBe(false);
     expect(screen.getByRole("option", { name: "No unit" })).toBeInTheDocument();
-  });
-
-  it("UNT-1.8: the Unit picker lists the units alphabetically", () => {
-    setup();
-    expect(
-      within(screen.getByLabelText("Unit (optional)"))
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["No unit", "kg", "l", "pcs"]);
   });
 
   it("APP-6.1: the optional fields say so by name, and Name is required", () => {

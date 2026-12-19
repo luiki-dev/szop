@@ -8,6 +8,9 @@
 //   - UNT-1.5: a step is read with a point or a comma
 //   - UNT-1.5: a step of 0, below 0, not a number or empty is refused under
 //     Step before sending, on leaving the field and on Save
+//   - UNT-1.5: a step above the largest quantity is refused naming the maximum
+//   - UNT-1.5: leaving Step as it opened shows no error, a cleared Step does
+//     once changed
 //   - UNT-1.7: a name another unit has is refused under Name before sending,
 //     in any letter case, naming the stored one
 //   - UNT-1.7: a unit may change the letter case of its own name
@@ -140,6 +143,33 @@ describe("UnitForm", () => {
       expect(sent).toHaveLength(0);
     },
   );
+
+  it("UNT-1.5: a step above the largest quantity is refused naming the maximum", async () => {
+    const sent = serve();
+    setup();
+    await userEvent.type(nameInput(), "box");
+    await userEvent.clear(stepInput());
+    await userEvent.type(stepInput(), "10000");
+    await userEvent.tab();
+    expect(
+      await screen.findByText("Enter a step of at most 9999."),
+    ).toBeInTheDocument();
+    expect(sent).toHaveLength(0);
+  });
+
+  it("UNT-1.5: leaving Step as it opened shows no error, a cleared Step does once changed", async () => {
+    setup({ unit: kg });
+    await userEvent.click(stepInput());
+    await userEvent.tab();
+    expect(
+      screen.queryByText("Enter a step above 0, such as 0.5."),
+    ).not.toBeInTheDocument();
+    await userEvent.clear(stepInput());
+    await userEvent.tab();
+    expect(
+      await screen.findByText("Enter a step above 0, such as 0.5."),
+    ).toBeInTheDocument();
+  });
 
   it("UNT-1.7: a name another unit has is refused under Name before sending, in any letter case, naming the stored one", async () => {
     const sent = serve();

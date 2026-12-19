@@ -1,8 +1,8 @@
 // Purpose: the Add unit and Edit unit form, in the form window.
 // Logic: Name (focused) and Step (starts at 1, read by `parseAmount`, so a
 // point or a comma). A name another unit has, in any letter case, and a step
-// that is 0, not a number or past the largest quantity are refused under
-// their field before sending, on leaving the field and again on Save; the
+// that is 0 or not a number, or past the largest quantity (which names it), are
+// refused under their field before sending, on leaving the field and again on Save; the
 // server's name_taken shows under Name, and a quota or a lost connection in
 // the box above Save, with what was typed kept. A new unit gets a fresh ID
 // kept for a second try. An edit sends only what changed. While a save is on
@@ -39,6 +39,7 @@ import { useOnline } from "../shell/use-online.ts";
 import { useSaveUnit } from "../catalog/use-units.ts";
 
 const stepMessage = "Enter a step above 0, such as 0.5.";
+const tooBig = `Enter a step of at most ${formatQuantity(itemLimits.quantity.max)}.`;
 
 // The step in thousandths, or undefined when the text is no step.
 function readStep(text: string) {
@@ -90,8 +91,13 @@ export function UnitForm({
     );
     return twin ? `A unit named ${twin.name} already exists.` : undefined;
   };
-  const stepError = (text: string) =>
-    readStep(text) === undefined ? stepMessage : undefined;
+  const stepError = (text: string) => {
+    if (readStep(text) !== undefined) return undefined;
+    const parsed = parseAmount(text, 3);
+    return parsed.ok && parsed.value !== null && parsed.value > 0
+      ? tooBig
+      : stepMessage;
+  };
   const show = (field: "name" | "step", message: string | undefined) => {
     setErrors((previous) => ({ ...previous, [field]: message }));
   };
@@ -200,7 +206,8 @@ export function UnitForm({
               setStep(event.target.value);
             }}
             onBlur={() => {
-              show("step", stepError(step));
+              if (step !== (unit ? formatQuantity(unit.step) : "1"))
+                show("step", stepError(step));
             }}
           />
           {!errors.step && (

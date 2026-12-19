@@ -1,8 +1,9 @@
 // Purpose: the React hooks that save and remove catalog units.
 // Logic: a save waits for the server's answer and writes it into the cached
 // catalog, which keeps the units in alphabetical order, and shows no toast:
-// the form says why it was refused. A removal shows at once and, when the
-// server refuses, puts the unit back and tells the user. A removed unit
+// the form says why it was refused. A removal waits for the answer too: the
+// unit leaves the cache when the server has deleted it, and a refusal leaves
+// it and tells the user. A removed unit
 // leaves a label on the items that had it, so the lists' items are loaded
 // again. The last write to settle asks the server for the catalog.
 // Exports: `useSaveUnit` and `useRemoveUnit` (the Units page's).
@@ -78,23 +79,18 @@ export function useRemoveUnit() {
     mutationFn: (unit: CatalogUnit) => deleteUnit(unit.id),
     networkMode,
     mutationKey: key,
-    onMutate: async (unit) => {
+    onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: key });
-      writeUnits(queryClient, (units) =>
-        units.filter((one) => one.id !== unit.id),
-      );
     },
     onError: (error, unit) => {
-      writeUnits(queryClient, (units) =>
-        units.some((one) => one.id === unit.id)
-          ? units
-          : [...units, unit].toSorted(byName),
-      );
       showNotSaved(unit.name, error);
     },
     // The server wrote the unit's name as a label on the items that had it.
-    onSuccess: () => {
+    onSuccess: (_result, unit) => {
       void queryClient.invalidateQueries({ queryKey: ["lists"] });
+      writeUnits(queryClient, (units) =>
+        units.filter((one) => one.id !== unit.id),
+      );
     },
     onSettled: () => {
       refetchIfLast(queryClient);

@@ -8,6 +8,10 @@
 //   - UNT-1.8: a unit added lands in its alphabetical place and is shaded
 //   - UNT-1.2: a tap on a row opens Edit unit, and a new step is saved
 //   - UNT-1.6: Delete unit in the form asks first, then removes the row
+//   - UNT-1.6: a refused delete leaves the row, keeps the dialog open and
+//     tells the user
+//   - UNT-1.6: the row stays while the delete is on its way, and goes when it
+//     is done
 //   - shows the empty state with Add unit
 //   - Add unit is in the title row on a desktop
 //   - Add unit is disabled offline, and a row still opens
@@ -18,8 +22,9 @@ import { onlineManager } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
-import type { CatalogResponse } from "@szop/shared";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { compareNames, type CatalogResponse } from "@szop/shared";
+import * as toasts from "../shell/toasts.tsx";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { renderApp } from "../test/render-app.tsx";
 import { server } from "../test/server.ts";
@@ -37,9 +42,9 @@ const catalog: CatalogResponse = {
   categories: [],
   timesListed: {},
   units: [
-    { id: "u1", name: "pcs", step: 1000 },
-    { id: "u2", name: "pack", step: 1000 },
     { id: "u3", name: "kg", step: 500 },
+    { id: "u2", name: "pack", step: 1000 },
+    { id: "u1", name: "pcs", step: 1000 },
   ],
   products: [...products("u2", 61), ...products("u3", 1)],
 };
@@ -55,6 +60,8 @@ async function open(loaded = true) {
   await renderApp("/units");
   if (loaded) await screen.findByRole("button", { name: "Add unit" });
 }
+// The rows behind an open dialog are hidden from the roles, so count the items.
+const rowCount = () => document.querySelectorAll("li[data-unit-id]").length;
 const rows = () =>
   screen.getAllByRole("button", { name: /step/ }).map((row) => row.textContent);
 
@@ -78,7 +85,13 @@ describe("UnitsPage", () => {
     server.use(
       http.post("/api/catalog/units", async ({ request }) => {
         const unit = (await request.json()) as CatalogResponse["units"][number];
-        served = { ...served, units: [...served.units, unit] };
+        // The real server answers its units alphabetically.
+        served = {
+          ...served,
+          units: [...served.units, unit].toSorted((a, b) =>
+            compareNames(a.name, b.name),
+          ),
+        };
         return HttpResponse.json(unit, { status: 201 });
       }),
     );
@@ -102,7 +115,7 @@ describe("UnitsPage", () => {
         const body = (await request.json()) as object;
         sent.push(body);
         const unit = {
-          ...catalog.units[2],
+          ...catalog.units[0],
           ...body,
         } as CatalogResponse["units"][number];
         served = {
@@ -154,6 +167,69 @@ describe("UnitsPage", () => {
       ).not.toBeInTheDocument();
     });
     expect(deleted).toEqual(["u2"]);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("UNT-1.6: a refused delete leaves the row, keeps the dialog open and tells the user", async () => {
+    serve();
+    const shown = vi.spyOn(toasts.toastManager, "add");
+    server.use(
+      http.delete(
+        "/api/catalog/units/:id",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: /^pack/ }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete unit" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete" }),
+    );
+    await waitFor(() => {
+      expect(shown).toHaveBeenCalledOnce();
+    });
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(rowCount()).toBe(3);
+    await waitFor(() => {
+      expect(screen.getByRole("alertdialog")).toContainElement(
+        document.activeElement as HTMLElement,
+      );
+    });
+    shown.mockRestore();
+  });
+
+  it("UNT-1.6: the row stays while the delete is on its way, and goes when it is done", async () => {
+    serve();
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.delete("/api/catalog/units/:id", async ({ params }) => {
+        await answered;
+        served = {
+          ...served,
+          units: served.units.filter((one) => one.id !== params["id"]),
+        };
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: /^pack/ }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete unit" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete" }),
+    );
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(rowCount()).toBe(3);
+    answer();
+    await waitFor(() => {
+      expect(rowCount()).toBe(2);
+    });
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 

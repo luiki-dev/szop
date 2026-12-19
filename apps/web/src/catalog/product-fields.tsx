@@ -3,8 +3,7 @@
 // Logic: none of them knows a form type: each takes the result of `register`,
 // the error's message and what it shows. The Category field gives the focus
 // back to itself when the picker closes; as the category form's Parent it is
-// required, says "Top level" for none and can show an error. The Unit field
-// lists the units alphabetically.
+// required, says "Top level" for none and can show an error.
 // Exports: `NameField`, `UnitField`, `PriceField` and `CategoryField`, for the
 // Edit item form and the product form; the category form uses `NameField` and
 // `CategoryField`. Name is required; the others are optional and say so in
@@ -14,7 +13,6 @@ import { ChevronRight, CircleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import {
-  compareNames,
   itemLimits,
   type CatalogCategory,
   type CatalogUnit,
@@ -66,13 +64,11 @@ export function UnitField({
     <FormField label="Unit" htmlFor={id} optional>
       <select id={id} {...registration} className={fieldControl}>
         <option value="">No unit</option>
-        {units
-          .toSorted((a, b) => compareNames(a.name, b.name))
-          .map((unit) => (
-            <option key={unit.id} value={unit.id}>
-              {unit.name}
-            </option>
-          ))}
+        {units.map((unit) => (
+          <option key={unit.id} value={unit.id}>
+            {unit.name}
+          </option>
+        ))}
       </select>
     </FormField>
   );

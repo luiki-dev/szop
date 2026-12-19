@@ -8,9 +8,9 @@
 // Exports: `UnitsPage`, for the routes (its own chunk).
 
 import { ChevronRight, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { compareNames, formatQuantity, type CatalogUnit } from "@szop/shared";
+import { formatQuantity, type CatalogUnit } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
@@ -51,6 +51,14 @@ export function UnitsPage() {
       clearTimeout(timer);
     };
   }, [flash]);
+  const products = query.data?.products;
+  const counts = useMemo(() => {
+    const byUnit = new Map<string, number>();
+    for (const product of products ?? [])
+      if (product.unitId)
+        byUnit.set(product.unitId, (byUnit.get(product.unitId) ?? 0) + 1);
+    return byUnit;
+  }, [products]);
 
   if (query.isError && !query.data) {
     return (
@@ -72,7 +80,8 @@ export function UnitsPage() {
   }
 
   const catalog = query.data;
-  const units = catalog.units.toSorted((a, b) => compareNames(a.name, b.name));
+  // The catalog keeps its units alphabetical: the server and the hooks do.
+  const units = catalog.units;
   const add = (className?: string) => (
     <Button
       {...(className ? { className } : {})}
@@ -121,8 +130,7 @@ export function UnitsPage() {
                     <span className="block font-semibold">{unit.name}</span>
                     <small className="text-muted-foreground">
                       {`step ${formatQuantity(unit.step)} · ${pluralize(
-                        catalog.products.filter((p) => p.unitId === unit.id)
-                          .length,
+                        counts.get(unit.id) ?? 0,
                         "product",
                         "products",
                       )}`}
