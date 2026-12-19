@@ -238,6 +238,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Opus 5.5: concurrency.
 - **Read:** 2.2 (`moveRefusal`); 2.3 "The lock", the `PATCH` row, "Messages"; [CAT-1](../requirements/CAT-categories.md#cat-1).3, 1.4, 1.5, 1.7; [LIM-1](../requirements/LIM-limits.md#lim-1).5; 3.1 points 1 and 2.
 - **Decided before the start:** a rename and a move in one `PATCH` are checked together by `moveRefusal` with the new name; the concurrent test uses two separate connections (two transactions), not one pool's sequential queries.
+- **Record:** 00185fc..(this commit); Opus 5.5; tests first (9 red, then green); review on Opus 5.5 approved, two minors fixed by the implementer (lock-wait test scoped to its database; a move-only 23505 answers 409), not re-reviewed: minors, and the lock-removal check still fails both concurrency tests; log 40 to 46. For task 5: a move leaves a gap in the old level's positions (log 41); the order route renumbers 0 to n−1.
 
 ### Task 5: ordering, deleting and the usage count
 
@@ -247,6 +248,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] CAT-2.1: an order of five writes positions 0 to 4, and `GET /api/catalog` answers that order; a list of a missing, extra or foreign ID 409 `order_stale`, nothing changed.
   - [ ] CAT-3.1, 3.3: deleting removes the subtree; its products and items keep their rows with a null category; CAT-3.2: `usage` counts the user's items in the subtree, checked or not, and not another user's.
 - **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.3 "The lock", the `PUT …/order`, `DELETE` and `GET …/usage` rows; [CAT-2](../requirements/CAT-categories.md#cat-2).1; [CAT-3](../requirements/CAT-categories.md#cat-3).1 to 3.3; 3.1 point 3; log 40.
+- **Decided before the start:** `PUT …/order` and `DELETE` take `lockWorkspace` like the other category writes; `usage` reads without it. The `:id` params are lowercased as in task 3's fix.
 
 ### Task 6: the units API
 
