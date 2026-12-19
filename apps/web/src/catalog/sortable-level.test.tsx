@@ -14,7 +14,10 @@
 //   - Review Focus 3: an add followed at once by a drop reaches the server
 //     first
 //   - the handles are off offline
-//   - the handles of a level are off while its order is saving
+//   - the handles of a level are off while its order is saving, and Space on
+//     one starts no drag
+//   - the top level's handles are off while its order saves, a sublevel's
+//     stay on
 
 import {
   onlineManager,
@@ -324,7 +327,7 @@ describe("SortableLevel", () => {
     });
   });
 
-  it("the handles of a level are off while its order is saving", async () => {
+  it("the handles of a level are off while its order is saving, and Space on one starts no drag", async () => {
     const { user } = setup();
     let answer = (): void => {};
     const gate = new Promise<void>((resolve) => {
@@ -345,9 +348,41 @@ describe("SortableLevel", () => {
       expect(handle("Milk")).toHaveAttribute("aria-disabled", "true");
     });
     expect(handle("Bakery")).toHaveAttribute("aria-disabled", "false");
+    // A disabled handle cannot start a drag.
+    handle("Milk").focus();
+    await user.keyboard(" ");
+    await delay(50);
+    expect(screen.queryByText(/^Picked up Milk/)).not.toBeInTheDocument();
     answer();
     await waitFor(() => {
       expect(handle("Milk")).toHaveAttribute("aria-disabled", "false");
+    });
+  });
+
+  it("the top level's handles are off while its order saves, a sublevel's stay on", async () => {
+    const { user } = setup();
+    let answer = (): void => {};
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.put("/api/catalog/categories/order", async () => {
+        await gate;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    handle("Bakery").focus();
+    await user.keyboard(" ");
+    await user.keyboard("{ArrowUp}");
+    await screen.findByText("Bakery moved to position 1 of 2");
+    await user.keyboard(" ");
+    await waitFor(() => {
+      expect(handle("Dairy & eggs")).toHaveAttribute("aria-disabled", "true");
+    });
+    expect(handle("Milk")).toHaveAttribute("aria-disabled", "false");
+    answer();
+    await waitFor(() => {
+      expect(handle("Bakery")).toHaveAttribute("aria-disabled", "false");
     });
   });
 });

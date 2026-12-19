@@ -1,8 +1,8 @@
 // Purpose: the page at /design, which shows the design tokens and the house
 // elements, so that the styles can be checked by eye.
 // Logic: none but the ticks of its checkboxes and its open window; it lists the
-// colors, the type sizes, the buttons, the form elements, the icons and the
-// shapes.
+// colors, the type sizes, the buttons, the form elements, the icons, the
+// shapes and the elements of dragging a row.
 // Exports: `DesignPage`, for the routes.
 
 // Stryker disable all: the colour-role page: class names and labels; design-page.test.tsx checks every entry shows
@@ -18,6 +18,13 @@ import {
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
+import {
+  CountPill,
+  DragGrip,
+  DragHandle,
+  dragSlot,
+  LiftedRow,
+} from "@/components/ui/drag.tsx";
 import {
   FieldRow,
   FormField,
@@ -219,6 +226,22 @@ export function DesignPage() {
         </div>
         <div className="mt-2 rounded-t-sheet bg-haul px-4 py-3 text-sm text-haul-foreground">
           Haul · 24 px top corners
+        </div>
+      </Section>
+
+      <Section title="Dragging">
+        <div className="flex flex-col gap-2">
+          <div className="flex min-h-13 items-center gap-2 rounded-control bg-card pr-4 pl-4 text-card-foreground">
+            <DragHandle aria-label="Move Bakery" />
+            <span className="flex-1 font-semibold">Bakery</span>
+            <CountPill>12</CountPill>
+          </div>
+          <LiftedRow className="pl-4">
+            <DragGrip />
+            <span className="flex-1 font-semibold">Dairy & eggs · lifted</span>
+            <CountPill>24</CountPill>
+          </LiftedRow>
+          <div aria-hidden="true" className={cn("min-h-13", dragSlot)} />
         </div>
       </Section>
     </>

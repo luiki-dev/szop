@@ -294,6 +294,8 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 | `Sheet` | The one bottom sheet, for the item editor, the category picker, the haul drawer and the menu drawer: [Overlays and layers](#overlays-and-layers). The scrolling part of a bottom sheet (not of the side menu) is 4 px wider than the content at each side, so a field's focus ring is not cut. |
 | `FormWindow` | The window of a form: the sheet on a phone, the centered dialog from `lg`. Used by Edit item, Add product and Edit product; no field takes the focus on opening, except Name in Add product (`initialFocus`). `picking` says the category picker is open: in the desktop dialog the picker then takes the form's place. |
 | `AlertDialog` | The confirmation dialog, in the standard's look. |
+| `DragHandle`, `DragGrip`, `LiftedRow`, `dragSlot` | Reordering rows by dragging (`drag.tsx`, the category mode's levels): the 32 × 48 px grip button a drag starts from, which selects no text, opens no iOS callout on a long press and fades when disabled; the grip drawn alone; the row that floats under the pointer (the card surface, `shadow-lg`, `rounded-control`); and the dashed `outline-input` slot the dragged row leaves in its place. |
+| `CountPill` | The accent pill with a row's count, on the catalog's category rows. |
 | Toasts | `shell/toasts.tsx`: [Error messages and toasts](#error-messages-and-toasts). |
 | The navigation bar, `Skeleton` | The loading rule's two signs: [Loading and transitions](#loading-and-transitions). |
 

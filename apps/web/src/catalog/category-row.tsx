@@ -16,7 +16,6 @@ import {
   ArrowUp,
   ChevronDown,
   ChevronRight,
-  GripVertical,
   MoreVertical,
   Pencil,
   Plus,
@@ -25,6 +24,7 @@ import {
 import { useEffect, useRef, type ReactNode } from "react";
 import type { CatalogCategory } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
+import { CountPill, DragGrip } from "@/components/ui/drag.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -96,12 +96,7 @@ export function CategoryRow({
     reorder.mutate(ids);
   };
   const label = `${category.name}, ${pluralize(node.productCount, "product", "products")}`;
-  const handle = dragHandle ?? (
-    <GripVertical
-      aria-hidden="true"
-      className="size-5 shrink-0 text-muted-foreground"
-    />
-  );
+  const handle = dragHandle ?? <DragGrip />;
   const chevron = hasChildren ? (
     isOpen ? (
       <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-link" />
@@ -116,12 +111,7 @@ export function CategoryRow({
       <span className="min-w-0 flex-1 py-2 font-semibold wrap-break-word">
         {category.name}
       </span>
-      <span
-        aria-hidden="true"
-        className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold text-accent-foreground tabular-nums"
-      >
-        {node.productCount}
-      </span>
+      <CountPill>{node.productCount}</CountPill>
     </>
   );
   const row = cn(

@@ -10,7 +10,7 @@
 // catalog.
 // Exports: `useSaveCategory`, `useReorderCategories`, `useRemoveCategory` and
 // `useCategoryUsage` (the category mode's, the category form's and the delete
-// dialog's).
+// dialog's); `orderKey`, the key of a level's orders, for the drag handles.
 
 import {
   useMutation,
@@ -87,13 +87,20 @@ export function useSaveCategory() {
   });
 }
 
+// Under the catalog's key, so the last-write rule still counts the orders.
+export const orderKey = (parentId: string | null) => [
+  ...key,
+  "order",
+  parentId,
+];
+
 // `ids`: the level's categories in their new order.
 export function useReorderCategories(parentId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (ids: string[]) => orderCategories({ parentId, ids }),
     networkMode,
-    mutationKey: key,
+    mutationKey: orderKey(parentId),
     scope,
     onMutate: async (ids) => {
       await queryClient.cancelQueries({ queryKey: key });

@@ -30,12 +30,18 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useIsMutating } from "@tanstack/react-query";
-import { GripVertical } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import {
+  CountPill,
+  DragGrip,
+  DragHandle,
+  dragSlot,
+  LiftedRow,
+} from "@/components/ui/drag.tsx";
 import { cn } from "@/lib/utils.ts";
 import { useOnline } from "../shell/use-online.ts";
 import type { CatalogNode } from "./tree.ts";
-import { useReorderCategories } from "./use-categories.ts";
+import { orderKey, useReorderCategories } from "./use-categories.ts";
 
 const instructions = {
   draggable:
@@ -60,16 +66,9 @@ export function SortableLevel({
   const online = useOnline();
   const reorder = useReorderCategories(parentId);
   const ids = nodes.map((node) => node.category.id);
-  // An order's variables are its level's IDs (Move up and down send them
-  // too), so a level is saving when an order holds one of its IDs.
+  // A drop and Move up or down of this level share its order key.
   const saving =
-    useIsMutating({
-      mutationKey: ["catalog"],
-      predicate: (mutation) => {
-        const sent: unknown = mutation.state.variables;
-        return Array.isArray(sent) && sent.includes(ids[0]);
-      },
-    }) > 0;
+    useIsMutating({ mutationKey: orderKey(parentId), exact: true }) > 0;
   const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
   // Picking up is "over" the row itself: that is not a move to announce.
   const justPicked = useRef(false);
@@ -141,22 +140,13 @@ export function SortableLevel({
       </SortableContext>
       <DragOverlay>
         {active && (
-          <div
-            className={cn(
-              "flex min-h-13 items-center gap-2 rounded-control bg-card pr-4 text-card-foreground shadow-lg",
-              indent,
-            )}
-          >
-            <span className="grid h-12 w-8 shrink-0 place-items-center text-muted-foreground">
-              <GripVertical aria-hidden="true" className="size-5" />
-            </span>
+          <LiftedRow className={indent}>
+            <DragGrip />
             <span className="min-w-0 flex-1 py-2 font-semibold wrap-break-word">
               {active.category.name}
             </span>
-            <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold text-accent-foreground tabular-nums">
-              {active.productCount}
-            </span>
-          </div>
+            <CountPill>{active.productCount}</CountPill>
+          </LiftedRow>
         )}
       </DragOverlay>
     </DndContext>
@@ -187,23 +177,15 @@ export function SortableItem({
       ref={setNodeRef}
       // dnd-kit moves the rows by a computed transform.
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(
-        className,
-        isDragging &&
-          "rounded-control bg-transparent outline-2 -outline-offset-2 outline-input outline-dashed *:invisible",
-      )}
+      className={cn(className, isDragging && dragSlot)}
     >
       {children(
-        <button
-          type="button"
+        <DragHandle
           ref={setActivatorNodeRef}
           {...attributes}
           {...listeners}
           aria-label={`Move ${node.category.name}`}
-          className="-ml-2 grid h-12 w-8 shrink-0 touch-manipulation place-items-center rounded-control text-muted-foreground outline-none focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring aria-disabled:opacity-50"
-        >
-          <GripVertical aria-hidden="true" className="size-5" />
-        </button>,
+        />,
       )}
     </li>
   );

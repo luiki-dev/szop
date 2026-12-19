@@ -14,6 +14,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import type { CatalogProduct } from "@szop/shared";
+import { CountPill } from "@/components/ui/drag.tsx";
 import { cn } from "@/lib/utils.ts";
 import { CategoryRow, type CategoryActions } from "./category-row.tsx";
 import { findMatch } from "./search.ts";
@@ -162,12 +163,7 @@ function CategoryItem({
             {`${String(selected)} selected`}
           </span>
         )}
-        <span
-          aria-hidden="true"
-          className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold text-accent-foreground tabular-nums"
-        >
-          {node.productCount}
-        </span>
+        <CountPill>{node.productCount}</CountPill>
       </button>
     );
   const children = node.children.map((child) => (
