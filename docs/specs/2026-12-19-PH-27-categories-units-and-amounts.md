@@ -224,6 +224,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.2 (`tree.ts`, limits, schemas, error codes); 2.3 intro, "The lock", the `POST` and `PATCH` rows, "Messages", "Name taken", "Quotas" and the `updated_at` rule in "Import"; [CAT-1](../requirements/CAT-categories.md#cat-1).1, 1.2, 1.7; [LIM-1](../requirements/LIM-limits.md#lim-1).5; [LIM-2](../requirements/LIM-limits.md#lim-2).1, 2.2.
 - **Decided before the start:** this task's `PATCH` takes the whole `updateCategorySchema` but acts on `name` only; a `parentId` equal to the current parent is accepted; until task 4, a different one answers 400 [Bad Request] `invalid_input`, and task 4 replaces that with the move. `lockWorkspace` lives in `catalog/categories.ts` and is exported for task 6.
+- **Record:** cd9d911..(this commit); Sonnet 5.5; review on Sonnet 5.5 needed fixes (Important: IDs compared case-sensitively, so an upper-case repeated ID answered 500), one fix round by the implementer, re-review addressed all but a comment's wrap, which the coordinator fixed; tests were written with the code, not first (report); log 28 to 39. For task 4: `PATCH` answers 400 `invalid_input` for a different `parentId`: replace it with the move. For task 6: `createUnitSchema` already lowercases its ID; lowercase the unit `:id` param as `categories.ts` does.
 
 ### Task 4: moving categories
 
@@ -235,6 +236,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] CAT-1.5: A under B and B under A sent at once, 20 times: one 200 and one 409 each time, and the tree has no loop (a recursive query finds none).
   - [ ] Review Focus 2: a parent made deeper in another transaction while the move waits for the lock: the move is refused.
 - **Method and model:** subagent, Opus 5.5: concurrency.
+- **Read:** 2.2 (`moveRefusal`); 2.3 "The lock", the `PATCH` row, "Messages"; [CAT-1](../requirements/CAT-categories.md#cat-1).3, 1.4, 1.5, 1.7; [LIM-1](../requirements/LIM-limits.md#lim-1).5; 3.1 points 1 and 2.
+- **Decided before the start:** a rename and a move in one `PATCH` are checked together by `moveRefusal` with the new name; the concurrent test uses two separate connections (two transactions), not one pool's sequential queries.
 
 ### Task 5: ordering, deleting and the usage count
 
