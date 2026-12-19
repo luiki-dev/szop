@@ -2,10 +2,11 @@
 // Logic: checks the fields, steps the quantity by the unit's step, counts the
 // line's total, shows the category picker, offers "Update catalog price"
 // (it writes the price and unit to the product of the same name, and its tick
-// belongs to the one product it was given for), saves or removes the item,
-// keeps the form open when a unit deleted meanwhile refuses the save (404)
-// and the item is still on the list, and decides where the focus goes after
-// closing.
+// belongs to the one product it was given for), saves or removes the item.
+// A save without a unit closes the form at once; one with a unit waits for the
+// answer, Save busy and Cancel off, and keeps the form open when a unit deleted
+// meanwhile refuses it (404) and the item is still on the list. Decides where
+// the focus goes after closing.
 // Exports: `EditItem`, for the list page and the haul's drawer.
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -248,18 +249,37 @@ function EditForm({
         )}
         onSubmit={(event) => {
           void handleSubmit(async (values) => {
-            // The form closes on the answer. A unit deleted meanwhile refuses the
-            // save (404): the form stays with its message while the item is still
-            // on the refetched list (spec 2.5 point 5), else it closes as for a
-            // removed item.
+            // The catalog price goes only once the item's own save has succeeded.
+            const saveCatalogPrice = () => {
+              if (!ticked || !differs) return;
+              // mutateAsync, not mutate's onError: the form is closed by then
+              // and TanStack Query would not call it.
+              saveProduct
+                .mutateAsync({
+                  id: product.id,
+                  changes: { price: values.price, unitId: values.unitId },
+                })
+                .catch((error: unknown) => {
+                  showNotSaved(`${product.name}'s catalog price`, error);
+                });
+            };
+            // A save without a unit cannot be refused for one: it is optimistic
+            // and silent, the form closes at once and a failure speaks through
+            // the toast (visual-design.md, Feedback).
+            if (!values.unitId) {
+              const saved = update.mutateAsync(values);
+              onOpenChange(false);
+              saved.then(saveCatalogPrice, () => undefined);
+              return;
+            }
+            // A save with a unit waits, Save busy: a unit deleted meanwhile
+            // refuses it (404), and the form stays with its message while the
+            // item is still on the refetched list (spec 2.5 point 5), else it
+            // closes as for a removed item.
             try {
               await update.mutateAsync(values);
             } catch (error: unknown) {
-              if (
-                values.unitId &&
-                error instanceof ApiRequestError &&
-                error.status === 404
-              ) {
+              if (error instanceof ApiRequestError && error.status === 404) {
                 // A list that cannot be read counts as still there: the form keeps
                 // its edits rather than losing them.
                 const list = await queryClient
@@ -282,19 +302,7 @@ function EditForm({
               onOpenChange(false);
               return;
             }
-            // The catalog price goes only once the item's own save has succeeded.
-            if (ticked && differs) {
-              // mutateAsync, not mutate's onError: the form is closed by then
-              // and TanStack Query would not call it.
-              saveProduct
-                .mutateAsync({
-                  id: product.id,
-                  changes: { price: values.price, unitId: values.unitId },
-                })
-                .catch((error: unknown) => {
-                  showNotSaved(`${product.name}'s catalog price`, error);
-                });
-            }
+            saveCatalogPrice();
             onOpenChange(false);
           })(event);
         }}
@@ -421,11 +429,16 @@ function EditForm({
         </FormField>
         <div className="mt-3">
           <ActionRow
-            primary={<Button type="submit">Save</Button>}
+            primary={
+              <Button type="submit" busy={update.isPending}>
+                Save
+              </Button>
+            }
             cancel={
               <Button
                 type="button"
                 variant="outline"
+                disabled={update.isPending}
                 onClick={() => {
                   onOpenChange(false);
                 }}

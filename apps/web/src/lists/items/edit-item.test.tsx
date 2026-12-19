@@ -10,6 +10,10 @@
 //   - UNT-1.3: a save answering 404 closes the form when the item is gone from
 //     the list
 //   - ITM-6.2: a save answering 404 sends no catalog price
+//   - a save that sends no unit closes at once, and its catalog price goes
+//     only after the item's save succeeded
+//   - a save that sends a unit waits with Save busy and Cancel disabled, sends
+//     once, and closes after the answer is in the cache
 //   - ITM-6.1: the Category field opens the picker, and picking saves the
 //     category (phone and desktop)
 //   - APP-6.1: the fields come in order, each with its label, and none has the
@@ -136,7 +140,7 @@ function setup(
       />
     </QueryClientProvider>,
   );
-  return { patches, deletes, onOpenChange, onRemoved };
+  return { patches, deletes, onOpenChange, onRemoved, client };
 }
 
 // Milk costs 1.29 per l in this catalog; "g" has a step of 100 (in thousandths).
@@ -266,6 +270,84 @@ describe("EditItem", () => {
     ).toBeVisible();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
     expect(products).toEqual([]);
+  });
+
+  // The PATCH answers when `release` is called.
+  function slowPatch(item: ListItem, status = 200) {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const sent: unknown[] = [];
+    server.use(
+      http.patch(
+        `/api/lists/${listId}/items/${item.id}`,
+        async ({ request }) => {
+          sent.push(await request.json());
+          await gate;
+          return status === 200
+            ? HttpResponse.json({ ...item, name: "Apples", unitId: null })
+            : HttpResponse.json({ error: "x" }, { status });
+        },
+      ),
+    );
+    return { release, sent };
+  }
+
+  it("a save that sends no unit closes at once, and its catalog price goes only after the item's save succeeded", async () => {
+    const products: unknown[] = [];
+    server.use(
+      http.patch("/api/catalog/products/p3", async ({ request }) => {
+        products.push(await request.json());
+        return HttpResponse.json({ ...priced.products[2], price: 149 });
+      }),
+    );
+    const item = { ...milkItem, unitId: null };
+    const { onOpenChange } = setup(item, false, priced);
+    const { release, sent } = slowPatch(item, 500);
+    const price = screen.getByLabelText("Price per unit (optional)");
+    await userEvent.clear(price);
+    await userEvent.type(price, "1.49");
+    await userEvent.click(toggle());
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(products).toEqual([]);
+  });
+
+  it("a save that sends a unit waits with Save busy and Cancel disabled, sends once, and closes after the answer is in the cache", async () => {
+    const item = { ...bananas, unitId: "u3" };
+    const { onOpenChange, client } = setup(item);
+    const { release, sent } = slowPatch(item);
+    let cached: string | undefined;
+    onOpenChange.mockImplementation(() => {
+      cached = client
+        .getQueryData<ReturnType<typeof listWith>>(["lists", listId])
+        ?.items.find((i) => i.id === item.id)?.name;
+    });
+    await userEvent.clear(screen.getByLabelText("Name"));
+    await userEvent.type(screen.getByLabelText("Name"), "Apples");
+    const save = screen.getByRole("button", { name: "Save" });
+    await userEvent.click(save);
+
+    await waitFor(() => {
+      expect(save).toHaveAttribute("aria-busy", "true");
+    });
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    await userEvent.click(save);
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    release();
+    await waitFor(() => {
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+    expect(sent).toHaveLength(1);
+    expect(cached).toBe("Apples");
   });
 
   it.each([false, true])(
