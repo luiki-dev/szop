@@ -53,6 +53,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 72. Task 8, expected: `useCategoryUsage(id)`. Did: key `["category-usage", id]`, `gcTime: 0`, no retry, returns the count in `data`. Why: a cached count would be wrong the next time the dialog opens.
 83. Task 9, expected: "(optional)" on the fields of 2.5 point 6 and `aria-required` on required controls. Did: `UnitField`, `PriceField` and `CategoryField` are always optional (both forms use them as 2.5 point 6 lists); only Name is required, so `aria-required="true"` is on `NameField`'s input, not set by `FormField`, which cannot reach its child. The mark is the exported `OptionalMark` (a muted span), so the Category field, which has no `FormField`, uses it too.
 84. Task 9, expected: `FieldRow` "a grid with `align-items: end` on the label line". Did: each field takes three subgrid rows (label, control, error) with the label at the end of its row, so the labels share the tallest one's height and the controls start together, also when one field has an error.
+93. Task 10, expected: a rule for a category with no subcategories in the mode. Did: it shows as a row with the handle, name and pill but no chevron and no button (a group named "Cheese, 2 products"), since the products are folded away and there is nothing to open (a2's Milk). Offline is read from TanStack's `onlineManager`, as the hooks' `networkMode` does.
 
 ### 4.2 Deviations
 
@@ -62,6 +63,7 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 73. Task 8: no deviations from parts 1 to 3. The tests were written first and failed (3 files, no module) before the hooks existed. `send` in `client.ts` gained `"PUT"` for the order address.
 75. Task 8: the task's report file was force-added and pushed in 64e09cf and untracked in c321bfe; it holds no secret or personal data, and history is not rewritten.
 85. Task 9: expected only the forms' labels to change. Did: also changed the label text in `add-bar.test.tsx` (its Save-to-catalog form is the product form), `catalog-page.test.tsx` and the two form tests, since `getByLabelText` matches the whole label; and the test for `FieldRow` checks its grid class, as jsdom has no layout (the real check is the E2E at 360 px).
+94. Task 10: expected "Edit categories" in the catalog's title row, with Done in a tinted title row (a1, a2). Did: the shell owns the title row, so on a desktop Edit categories sits in the header slot beside Add product (as in a5), and on a phone it is a right-aligned button above the tree; the bar "Editing categories" with Done is drawn by the page above the tree on both, and the phone's menu button stays. Why: moving the title row into the page would touch the shell and every page for one mode; the picture's tinted header is the part not matched. The owner may ask for it in a later pass.
 
 ### 4.3 Findings
 

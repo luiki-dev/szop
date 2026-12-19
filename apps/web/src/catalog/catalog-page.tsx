@@ -4,11 +4,14 @@
 // form from a row, the Add product buttons or an empty search; remembers the
 // category last saved while the page is open; offers Undo for a removal. On a
 // desktop its Add product button is drawn in the shell's header, once the
-// catalog is loaded.
+// catalog is loaded. Edit categories (disabled offline) switches the page
+// into the category mode, plain state: a bar "Editing categories" with Done,
+// and Add category in place of Add product.
 // Exports: `CatalogPage`, for the routes (its own chunk).
 
-import { Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Pencil, Plus } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { onlineManager } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
 import type { CatalogProduct } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
@@ -71,6 +74,21 @@ function AddProductButton({
   );
 }
 
+function AddCategoryButton({
+  className,
+  disabled,
+}: {
+  className?: string;
+  disabled: boolean;
+}) {
+  return (
+    <Button {...(className ? { className } : {})} disabled={disabled}>
+      <Plus aria-hidden="true" />
+      Add category
+    </Button>
+  );
+}
+
 // What the form window shows: a new product (with a name from the search) or
 // one to edit.
 // `opener` is the button or row pressed, where the focus returns to.
@@ -96,6 +114,11 @@ export function CatalogPage() {
   }>();
   // The category last saved, until the page is left (PRD-1.7).
   const [lastCategory, setLastCategory] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const online = useSyncExternalStore(
+    (notify) => onlineManager.subscribe(notify),
+    () => onlineManager.isOnline(),
+  );
   // A failed refetch keeps the catalog on screen: the card is for one never loaded.
   if (query.isError && !query.data) {
     return (
@@ -117,9 +140,38 @@ export function CatalogPage() {
     );
   }
 
+  const editButton = (
+    <Button
+      variant="outline"
+      disabled={!online}
+      onClick={() => {
+        setEditing(true);
+      }}
+    >
+      <Pencil aria-hidden="true" />
+      Edit categories
+    </Button>
+  );
+
   return (
     <>
+      {editing ? (
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-b-surface bg-accent px-4 py-2 text-accent-foreground">
+          <span className="font-semibold">Editing categories</span>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setEditing(false);
+            }}
+          >
+            Done
+          </Button>
+        </div>
+      ) : (
+        !desktop && <div className="mb-3 flex justify-end">{editButton}</div>
+      )}
       <CatalogView
+        categoryMode={editing}
         catalog={query.data}
         onOpenProduct={(product, opener, keyboard) => {
           setOpen({ product, opener, keyboard });
@@ -132,21 +184,32 @@ export function CatalogPage() {
       {desktop ? (
         slot &&
         createPortal(
-          <AddProductButton
-            onOpen={(opener, keyboard) => {
-              setOpen({ opener, keyboard });
-            }}
-          />,
+          editing ? (
+            <AddCategoryButton disabled={!online} />
+          ) : (
+            <>
+              {editButton}
+              <AddProductButton
+                onOpen={(opener, keyboard) => {
+                  setOpen({ opener, keyboard });
+                }}
+              />
+            </>
+          ),
           slot,
         )
       ) : (
         <BottomBar>
-          <AddProductButton
-            className="w-full"
-            onOpen={(opener, keyboard) => {
-              setOpen({ opener, keyboard });
-            }}
-          />
+          {editing ? (
+            <AddCategoryButton className="w-full" disabled={!online} />
+          ) : (
+            <AddProductButton
+              className="w-full"
+              onOpen={(opener, keyboard) => {
+                setOpen({ opener, keyboard });
+              }}
+            />
+          )}
         </BottomBar>
       )}
       {open && (

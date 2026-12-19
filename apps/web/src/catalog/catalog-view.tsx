@@ -6,7 +6,8 @@
 // categories of a product just saved (and clears a search that would hide
 // it) and shades it for a moment, each time it is saved. A caller that
 // selects products passes the count in each category and in all, which the
-// tree and the counts line show.
+// tree and the counts line show. In the category mode it draws a
+// CategoryMode instead, with its own open set.
 // Exports: `CatalogView`, for the catalog page and the add-items browser.
 
 import { ChevronsDownUp, ChevronsUpDown, Plus, Search, X } from "lucide-react";
@@ -46,7 +47,80 @@ function containsProduct(nodes: CatalogNode[], id: string): boolean {
   );
 }
 
+// The category mode's body: the tools row and the categories alone. It keeps
+// its own open set, from the catalog's at the start, so leaving the mode finds
+// the catalog's open categories and search as they were.
+function CategoryMode({
+  nodes,
+  initialOpen,
+}: {
+  nodes: CatalogNode[];
+  initialOpen: string[];
+}) {
+  const [openIds, setOpenIds] = useState(initialOpen);
+  const open = useMemo(() => new Set(openIds), [openIds]);
+  const categories = useMemo(
+    () => nodes.filter((node) => node.category.id !== "none"),
+    [nodes],
+  );
+  return (
+    <div className="flex flex-col gap-3">
+      {categories.length === 0 ? (
+        <section className="flex flex-col gap-1 rounded-surface bg-card p-4 text-card-foreground">
+          <p className="font-semibold">No categories yet</p>
+          <p className="text-muted-foreground">
+            Create categories in the order you walk through your store, and your
+            lists will follow it.
+          </p>
+        </section>
+      ) : (
+        <>
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              variant="outline"
+              aria-label="Expand all"
+              title="Expand all"
+              onClick={() => {
+                setOpenIds([...allCategoryIds(categories)]);
+              }}
+            >
+              <ChevronsUpDown aria-hidden="true" />
+              <span className="hidden lg:inline">Expand all</span>
+            </Button>
+            <Button
+              variant="outline"
+              aria-label="Collapse all"
+              title="Collapse all"
+              onClick={() => {
+                setOpenIds([]);
+              }}
+            >
+              <ChevronsDownUp aria-hidden="true" />
+              <span className="hidden lg:inline">Collapse all</span>
+            </Button>
+          </div>
+          <CatalogTree
+            nodes={categories}
+            open={open}
+            onToggle={(id) => {
+              setOpenIds((previous) => {
+                const next = new Set(previous);
+                if (!next.delete(id)) next.add(id);
+                return [...next];
+              });
+            }}
+            unitNames={new Map()}
+            categoryMode
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
 interface ViewProps {
+  // The category mode instead of the browsing view.
+  categoryMode?: boolean;
   catalog: CatalogResponse;
   // How a product's row is drawn, with the level of its list; the tree's own
   // row when missing.
@@ -77,6 +151,7 @@ interface ViewProps {
 // Which categories are open lives in the history entry's memory
 // (useEntryState), as plain arrays, since it keeps JSON.
 export function CatalogView({
+  categoryMode = false,
   catalog,
   renderProduct,
   aside,
@@ -176,6 +251,8 @@ export function CatalogView({
       setOpenIds((previous) => flip(new Set(previous)));
     }
   }
+
+  if (categoryMode) return <CategoryMode nodes={nodes} initialOpen={openIds} />;
 
   return (
     <div className="flex flex-col gap-3">

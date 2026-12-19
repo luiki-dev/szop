@@ -309,8 +309,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Files:** Modify `apps/web/src/catalog/{catalog-page,catalog-view,catalog-tree}.tsx`. Create `catalog/category-row.tsx`. Test `catalog-page.test.tsx`. Pictures a1, a2, a8, a9.
 - **Interfaces:** consumes task 8; produces the mode of 2.5 point 1, the row without drag (task 13 adds it).
 - **Steps:**
-  - [ ] Entering hides the search, the counts, the products and "No category", shows the bar, the tools and "Add category"; Done restores the open categories and the search; Back from the mode does too.
-  - [ ] "Edit categories" is disabled offline; the empty state of a9 shows with no categories.
+  - [x] Entering hides the search, the counts, the products and "No category", shows the bar, the tools and "Add category"; Done restores the open categories and the search; Back from the mode does too.
+  - [x] "Edit categories" is disabled offline; the empty state of a9 shows with no categories.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.5 point 1 (its intro and 1.4) and point 7.2 (offline); the mockup `2026-12-19-PH-27-categories-units-and-amounts/mockups/categories-units-and-amounts.html`, pictures a1, a2, a8, a9; `visual-design.md` sections 6 and 7; [CAT-1](../requirements/CAT-categories.md#cat-1) where it names the catalog's editing; the Records of tasks 8 and 9.
 - **Decided before the start:** the mode is page state in `catalog-page.tsx`, not a route, so Back leaves the mode through the same restore as Done (2.5 point 1); the row's ⋮ menu and "Add category" are rendered but wired in task 11 (a menu button without items is not shown yet); run `pnpm typecheck` at the root.

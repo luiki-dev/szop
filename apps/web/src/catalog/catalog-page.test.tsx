@@ -51,8 +51,20 @@
 //     is visible there, in a category or without one, when it was closed
 //   - APP-1.10: Back restores the search and the open categories, also after
 //     a refetch of the catalog, and a new entry starts empty
+// - CatalogPage, category mode:
+//   - CAT-1: entering hides the search, the counts, the products and "No
+//     category", and shows the bar, the tools and Add category
+//   - CAT-1: Done brings back the open categories and the search
+//   - CAT-1: Back from the mode restores them too
+//   - CAT-1: Edit categories is disabled offline, and going offline keeps the
+//     mode with Add category disabled
+//   - CAT-1: with no categories the mode shows the empty state
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   fireEvent,
   act,
@@ -65,7 +77,7 @@ import { http, HttpResponse, type JsonBodyType } from "msw";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRoutes } from "../routes.tsx";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { smallCatalog, longName } from "../test/catalog.ts";
@@ -907,5 +919,144 @@ describe("CatalogPage", () => {
     } finally {
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe("CatalogPage, category mode", () => {
+  const enter = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Edit categories" }));
+  };
+
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
+  it("CAT-1: entering hides the search, the counts, the products and No category", async () => {
+    serveCatalog({
+      ...smallCatalog,
+      products: [
+        ...smallCatalog.products,
+        {
+          id: "q1",
+          name: "Candles",
+          categoryId: null,
+          unitId: null,
+          price: null,
+        },
+      ],
+    });
+    await renderApp();
+    fireEvent.click(await screen.findByRole("button", { name: /^Bakery/ }));
+    expect(screen.getByText("Bread")).toBeVisible();
+
+    enter();
+
+    expect(screen.getByText("Editing categories")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Done" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add category" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Expand all" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Collapse all" })).toBeVisible();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByText("Bread")).not.toBeInTheDocument();
+    expect(screen.queryByText(/No category/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add product" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Edit categories" }),
+    ).not.toBeInTheDocument();
+
+    // Subcategories show, with the count of the whole subtree.
+    fireEvent.click(category("Dairy & eggs"));
+    expect(category("Milk")).toBeVisible();
+    // Cheese has no subcategories: a row with nothing to open.
+    expect(
+      screen.getByRole("group", { name: "Cheese, 2 products" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+    expect(category("Milk")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByText("Oat milk")).not.toBeInTheDocument();
+  });
+
+  it("CAT-1: Done brings back the open categories and the search", async () => {
+    serveCatalog();
+    await renderApp();
+    fireEvent.click(await screen.findByRole("button", { name: /^Bakery/ }));
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "bread" },
+    });
+    enter();
+    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+
+    expect(screen.getByRole("searchbox")).toHaveValue("bread");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    expect(category("Bakery")).toHaveAttribute("aria-expanded", "true");
+    expect(category("Dairy & eggs")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("Bread")).toBeVisible();
+  });
+
+  it("CAT-1: Back from the mode restores the search and the open categories", async () => {
+    serveCatalog();
+    const { router } = await renderApp();
+    fireEvent.click(await screen.findByRole("button", { name: /^Bakery/ }));
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "bread" },
+    });
+    enter();
+    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+
+    await act(() => router.navigate("/design"));
+    await act(() => router.navigate(-1));
+
+    expect(await screen.findByRole("searchbox")).toHaveValue("bread");
+    expect(screen.queryByText("Editing categories")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    expect(category("Bakery")).toHaveAttribute("aria-expanded", "true");
+    expect(category("Dairy & eggs")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("CAT-1: Edit categories is disabled offline, and going offline keeps the mode", async () => {
+    serveCatalog();
+    await renderApp();
+    onlineManager.setOnline(false);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Edit categories" }),
+      ).toBeDisabled();
+    });
+    onlineManager.setOnline(true);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Edit categories" }),
+      ).toBeEnabled();
+    });
+    enter();
+
+    onlineManager.setOnline(false);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Add category" }),
+      ).toBeDisabled();
+    });
+    expect(screen.getByText("Editing categories")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
+  });
+
+  it("CAT-1: with no categories the mode shows the empty state", async () => {
+    serveCatalog({ ...smallCatalog, categories: [], products: [] });
+    await renderApp();
+    enter();
+
+    expect(screen.getByText("No categories yet")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Create categories in the order you walk through your store, and your lists will follow it.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add category" })).toBeVisible();
   });
 });

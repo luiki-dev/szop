@@ -2,8 +2,9 @@
 // Logic: the indent of each level, the buttons that open and close a category,
 // a product's price and unit (a button when it opens the product, or the
 // caller's own row), the highlight of what the search matched and, when the
-// caller counts selected products, a pill of them on each category. Which
-// categories are open is the view's state.
+// caller counts selected products, a pill of them on each category; in the
+// category mode, rows with no products. Which categories are open is the
+// view's state.
 // Exports:
 // - `CatalogTree`: the tree, for the catalog view.
 // - `indentOf`: the indent class of a level, for a caller's own product row.
@@ -14,6 +15,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import type { CatalogProduct } from "@szop/shared";
 import { cn } from "@/lib/utils.ts";
+import { CategoryRow } from "./category-row.tsx";
 import { findMatch } from "./search.ts";
 import { pluralize, priceLabel, type CatalogNode } from "./tree.ts";
 
@@ -52,6 +54,8 @@ interface TreeProps {
   // pill beside the count of a closed category, and the count in the button's
   // name; an open one shows its ticks.
   selectedIn?: (node: CatalogNode) => number;
+  // The category mode: rows of CategoryRow, subcategories only.
+  categoryMode?: boolean;
 }
 
 export function Highlighted({ text, query }: { text: string; query?: string }) {
@@ -78,10 +82,12 @@ function CategoryItem({
   onOpenProduct,
   flashId,
   selectedIn,
+  categoryMode,
 }: Omit<TreeProps, "nodes"> & { node: CatalogNode }) {
   const { category, depth } = node;
   const isOpen = open.has(category.id);
-  const hasRows = node.products.length > 0 || node.children.length > 0;
+  const hasRows =
+    (!categoryMode && node.products.length > 0) || node.children.length > 0;
   const panelId = `category-${category.id}`;
   const count = pluralize(node.productCount, "product", "products");
   const selected = selectedIn?.(node) ?? 0;
@@ -90,59 +96,71 @@ function CategoryItem({
     <li
       className={cn(depth === 0 && "overflow-hidden rounded-surface bg-card")}
     >
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls={isOpen && hasRows ? panelId : undefined}
-        aria-label={`${category.name}, ${count}${!isOpen && selected > 0 ? `, ${String(selected)} selected` : ""}`}
-        onClick={() => {
-          onToggle(category.id);
-        }}
-        className={cn(
-          // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-          "flex w-full items-center gap-2 pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
-          depth === 0 ? "min-h-14 rounded-surface" : "min-h-13 bg-muted",
-          depth > 0 && "border-t border-border",
-          indentOf(depth),
-        )}
-      >
-        {isOpen ? (
-          <ChevronDown
-            aria-hidden="true"
-            className="size-5 shrink-0 text-link"
-          />
-        ) : (
-          <ChevronRight
-            aria-hidden="true"
-            className="size-5 shrink-0 text-link"
-          />
-        )}
-        <span
+      {categoryMode ? (
+        <CategoryRow
+          node={node}
+          isOpen={isOpen}
+          panelId={panelId}
+          indent={indentOf(depth)}
+          onToggle={() => {
+            onToggle(category.id);
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={isOpen && hasRows ? panelId : undefined}
+          aria-label={`${category.name}, ${count}${!isOpen && selected > 0 ? `, ${String(selected)} selected` : ""}`}
+          onClick={() => {
+            onToggle(category.id);
+          }}
           className={cn(
-            "min-w-0 flex-1 py-2 font-semibold wrap-break-word",
-            category.id === "none" && "italic",
+            // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
+            "flex w-full items-center gap-2 pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
+            depth === 0 ? "min-h-14 rounded-surface" : "min-h-13 bg-muted",
+            depth > 0 && "border-t border-border",
+            indentOf(depth),
           )}
         >
-          <Highlighted text={category.name} query={highlight} />
-        </span>
-        {!isOpen && selected > 0 && (
+          {isOpen ? (
+            <ChevronDown
+              aria-hidden="true"
+              className="size-5 shrink-0 text-link"
+            />
+          ) : (
+            <ChevronRight
+              aria-hidden="true"
+              className="size-5 shrink-0 text-link"
+            />
+          )}
+          <span
+            className={cn(
+              "min-w-0 flex-1 py-2 font-semibold wrap-break-word",
+              category.id === "none" && "italic",
+            )}
+          >
+            <Highlighted text={category.name} query={highlight} />
+          </span>
+          {!isOpen && selected > 0 && (
+            <span
+              aria-hidden="true"
+              className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground tabular-nums"
+            >
+              {`${String(selected)} selected`}
+            </span>
+          )}
           <span
             aria-hidden="true"
-            className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground tabular-nums"
+            className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold text-accent-foreground tabular-nums"
           >
-            {`${String(selected)} selected`}
+            {node.productCount}
           </span>
-        )}
-        <span
-          aria-hidden="true"
-          className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold text-accent-foreground tabular-nums"
-        >
-          {node.productCount}
-        </span>
-      </button>
+        </button>
+      )}
       {isOpen && hasRows && (
         <ul id={panelId}>
-          {node.products.map((product) => {
+          {(categoryMode ? [] : node.products).map((product) => {
             if (renderProduct) {
               return (
                 <Fragment key={product.id}>
@@ -222,6 +240,7 @@ function CategoryItem({
               onOpenProduct={onOpenProduct}
               flashId={flashId}
               selectedIn={selectedIn}
+              categoryMode={categoryMode}
             />
           ))}
         </ul>
@@ -244,6 +263,7 @@ export function CatalogTree({
   onOpenProduct,
   flashId,
   selectedIn,
+  categoryMode,
 }: TreeProps) {
   return (
     <ul className="flex flex-col gap-3">
@@ -259,6 +279,7 @@ export function CatalogTree({
           onOpenProduct={onOpenProduct}
           flashId={flashId}
           selectedIn={selectedIn}
+          categoryMode={categoryMode}
         />
       ))}
     </ul>
