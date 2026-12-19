@@ -39,11 +39,14 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 43. Task 4: the Review Focus 2 test holds the workspace lock in a second transaction, makes the target parent deeper, and commits only once `pg_locks` shows the move waiting, not after a fixed sleep. Both concurrency tests were checked to fail with `lockWorkspace` removed from the `PATCH`.
 47. Task 5: 2.3 gives `usage` the answer `{ items }` and 404, without saying what a foreign or unknown ID does. Did: a category not in the caller's workspace is 404, an item count of another workspace never enters (the count filters by `workspace_id`).
 48. Task 5: `PUT …/order` with a `parentId` that is not one of the workspace's categories answers 404 (2.3), checked before the children are compared; an `ids` list that is not exactly the parent's children (missing, extra, foreign, or the wrong parent's) is 409 `order_stale` with nothing changed. The positions are written one `UPDATE` each (at most 300), renumbering 0 to n−1 and so closing the gaps of point 41.
+51. Task 6, expected: a taken unit name answers with the stored name (2.3, "Messages": "A unit named kg already exists." for "KG"). Done: create and rename read the other unit holding the name in any case inside the transaction and name that one; the 23505 net names the requested name, as `categories.ts` does. A read, not only the index, because the index error carries no stored name.
+52. Task 6, expected: a create with a non-null `unitId` writes `unit_label = null` (2.3, "Item unit"). Done: `insertItem` and `insertItems` null the label then, also when the body carries one, so a unit and a label never sit on one item; with a null or absent unit the body's label is kept, which is Undo's case.
 
 ### 4.2 Deviations
 
 17. Task 1: 2.2 says `createItemSchema` gains `unitLabel` "optional (default null)"; it is optional without a Zod default, as every other optional field there. A default would make the field required in `CreateItem`, the type the web uses to build its requests, and break about 20 callers; an absent label reaches the database as null, which is the same result.
 31. Task 3: 2.3 says the `name_taken` message names the stored name. The index's 23505 (a race the lock makes impossible) is answered with "A category named X already exists there." using the asked name, since the rows are not read again outside the ended transaction; the rules of `tree.ts` give the full messages first.
+No deviations in task 6. The tests were written first and failed (16 red) before `units.ts` existed.
 
 ### 4.3 Findings
 
@@ -67,3 +70,4 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 46. Task 4, review, ⚪ minor: a move leaves a gap in the old level's positions (point 41). ✖️ Dropped: a matter of taste, the order holds and task 5's order route renumbers.
 49. Task 5, review, ⚪ minor: no test shows that `PUT …/order` and `DELETE` take `lockWorkspace` (2.3, "The lock"); removing it from either route leaves every test green, unlike task 4's move tests. It matters because a delete racing a move could leave a category under a deleted parent's place unnoticed by any test. ⏳ Left for the whole-branch review in `/finish-phase`, which decides whether a race test is worth it there.
 50. Task 5, review, ⚪ minor: the order route writes one `UPDATE` per child, unchanged positions included (point 48, a `shortcut:` comment). ✖️ Dropped: at most 300 rows under the workspace lock, no user-visible cost.
+53. Task 6, ⚪ minor: no test shows that a unit create takes `lockWorkspace`, nor two creates at the 50-unit limit at once (task 3 has the category one in `quotas.test.ts`). The create does lock and count after the insert, as `checkCategoryQuota` does, so the risk is a later change removing the lock unseen. ⏳ Left for the whole-branch review, with point 49.

@@ -1,11 +1,11 @@
-// Purpose: limits how many lists, products and categories a workspace and how
-// many items a list may hold.
+// Purpose: limits how many lists, products, categories and units a workspace
+// and how many items a list may hold.
 // Logic: runs after the insert, in the same transaction, with the parent row
 // locked, so that two inserts at once cannot both pass; throws when the count
 // is over the limit.
-// Exports: `checkListQuota` (lists and import routes), `checkProductQuota`
-// and `checkCategoryQuota` (catalog routes), `checkItemQuota` (items routes)
-// and the error `QuotaExceeded`, which errors.ts turns into a 409 [Conflict].
+// Exports: `checkListQuota` (lists and import routes), `checkProductQuota`,
+// `checkCategoryQuota` and `checkUnitQuota` (catalog routes), `checkItemQuota`
+// (items routes) and the error `QuotaExceeded`, which errors.ts turns into a 409 [Conflict].
 
 import { and, count, eq } from "drizzle-orm";
 import type { Executor } from "../access/workspace.ts";
@@ -14,6 +14,7 @@ import {
   listItems,
   lists,
   products,
+  units,
   workspaces,
 } from "../db/schema.ts";
 
@@ -114,6 +115,29 @@ export async function checkCategoryQuota(
   if (n > max) {
     throw new QuotaExceeded(
       `You've reached the limit of ${max.toLocaleString("en-US")} categories. Remove some to make room.`,
+    );
+  }
+}
+
+export async function checkUnitQuota(
+  tx: Executor,
+  workspaceId: string,
+  max: number,
+): Promise<void> {
+  await tx
+    .select()
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId))
+    .for("no key update");
+  const [row] = await tx
+    .select({ n: count() })
+    .from(units)
+    .where(eq(units.workspaceId, workspaceId));
+  // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
+  const n = row?.n ?? 0;
+  if (n > max) {
+    throw new QuotaExceeded(
+      `You have ${String(max)} units, the most a workspace can hold. Delete one to add another.`,
     );
   }
 }

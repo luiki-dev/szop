@@ -15,6 +15,8 @@
 //   - NFR-4.10: another workspace's list, category, unit or item, and another
 //     list's item, are one 404
 //   - LIM-2.1: the API refuses a name over 100 and a note over 500
+//   - UNT-1.3: a unit on a PATCH or a create clears the label; null or no unit
+//     keeps it; a deleted unit's ID is 404 and the label stays
 //   - ACC-1.5: a guest's item with a default category and unit is saved
 //   - ITM-5.3: a batch answers in the request's order and a repeat keeps it
 //   - NFR-4.10: a batch with a foreign category, another list's ID or another
@@ -357,6 +359,56 @@ describe("the items routes", () => {
     }
     const ok = await update(one, listId, id, { note: "n".repeat(500) });
     expect(ok.statusCode).toBe(200);
+  });
+
+  it("UNT-1.3: a unit on a PATCH or a create clears the label; null or no unit keeps it", async () => {
+    const listId = await makeList(one);
+    const id = randomUUID();
+    const labelled = { id, name: "Eggs", unitId: null, unitLabel: "pack" };
+    expect((await create(one, listId, labelled)).statusCode).toBe(201);
+
+    const other = await update(one, listId, id, { note: "x" });
+    const cleared = await update(one, listId, id, { unitId: null });
+    expect(other.json()).toMatchObject({ unitLabel: "pack" });
+    expect(cleared.json()).toMatchObject({ unitLabel: "pack" });
+
+    const picked = await update(one, listId, id, { unitId: litre?.id });
+    expect(picked.json()).toMatchObject({ unitId: litre?.id, unitLabel: null });
+
+    const created = await create(one, listId, {
+      ...labelled,
+      id: randomUUID(),
+      unitId: litre?.id,
+    });
+    expect(created.json()).toMatchObject({ unitLabel: null });
+    const batch = await one.inject({
+      method: "POST",
+      url: `/api/lists/${listId}/items/batch`,
+      payload: {
+        items: [{ ...labelled, id: randomUUID(), unitId: litre?.id }],
+      },
+    });
+    expect(batch.json<{ items: unknown[] }>().items[0]).toMatchObject({
+      unitLabel: null,
+    });
+  });
+
+  it("UNT-1.3: a PATCH with a deleted unit's ID is 404 and the label stays", async () => {
+    const listId = await makeList(one);
+    const id = randomUUID();
+    await create(one, listId, { id, name: "Eggs", unitId: litre?.id });
+    const removed = await app.inject({
+      method: "DELETE",
+      url: `/api/catalog/units/${litre?.id ?? ""}`,
+      headers: { ...noBody, cookie: one.cookie },
+    });
+    expect(removed.statusCode).toBe(204);
+
+    const response = await update(one, listId, id, { unitId: litre?.id });
+
+    expect(response.statusCode).toBe(404);
+    const items = (await read(one, listId)).items;
+    expect(items[0]).toMatchObject({ unitId: null, unitLabel: "l" });
   });
 
   it("ACC-1.5: a guest's item with a default category and unit is saved", async () => {

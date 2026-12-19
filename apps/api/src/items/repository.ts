@@ -89,6 +89,7 @@ export async function insertItem(
       .insert(listItems)
       .values({
         ...body,
+        unitLabel: body.unitId ? null : body.unitLabel,
         workspaceId: context.workspaceId,
         listId,
         checkedAt: checkedAt ? new Date(checkedAt) : null,
@@ -132,6 +133,7 @@ export async function insertItems(
           .toSorted((a, b) => a.id.localeCompare(b.id))
           .map(({ checkedAt, ...body }) => ({
             ...body,
+            unitLabel: body.unitId ? null : body.unitLabel,
             workspaceId: context.workspaceId,
             listId,
             checkedAt: checkedAt ? new Date(checkedAt) : null,
@@ -196,6 +198,8 @@ export async function updateItem(
       .update(listItems)
       .set({
         ...changes,
+        // A picked unit replaces the label; a null or absent one keeps it.
+        ...(changes.unitId ? { unitLabel: null } : {}),
         ...(checked === undefined
           ? {}
           : { checkedAt: checked ? sql`now()` : null }),
