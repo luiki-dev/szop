@@ -213,7 +213,10 @@ describe("LoginPage", () => {
 
     const banner = await screen.findByText(/Confirm your address first/);
     expect(banner).toBeVisible();
-    expect(banner).toHaveFocus();
+    // The focus moves in an effect, which under load runs after findByText.
+    await waitFor(() => {
+      expect(banner).toHaveFocus();
+    });
     expect(banner).toHaveAttribute("tabindex", "-1");
     expect(banner.textContent).toBe(
       "Confirm your address first. Open the link we sent to ania@example.com.",
