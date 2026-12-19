@@ -314,6 +314,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.5 point 1 (its intro and 1.4) and point 7.2 (offline); the mockup `2026-12-19-PH-27-categories-units-and-amounts/mockups/categories-units-and-amounts.html`, pictures a1, a2, a8, a9; `visual-design.md` sections 6 and 7; [CAT-1](../requirements/CAT-categories.md#cat-1) where it names the catalog's editing; the Records of tasks 8 and 9.
 - **Decided before the start:** the mode is page state in `catalog-page.tsx`, not a route, so Back leaves the mode through the same restore as Done (2.5 point 1); the row's ⋮ menu and "Add category" are rendered but wired in task 11 (a menu button without items is not shown yet); run `pnpm typecheck` at the root.
+- **Record:** b8ad516..4d91b3d (and b5ed4bc, this commit); Sonnet 5.5; tests first; review on Sonnet 5.5: spec ❌, two Important (the mode bar drawn by the page against "The page frame", log 94's premise wrong; the focus lost on entering and leaving), one fix round: `useHeaderMode(label)` in the shell tints the title row and hides ☰, `PhoneHeader` gains a slot, focus goes to Done and back; scoped re-review on Sonnet 5.5 approved, three minors (log 99 to 101). Web suite 1136 passing, root typecheck and lint clean; `frame.spec.ts` and the catalog E2E 38 passed (coordinator), none of them enter the mode. For later tasks: the page puts its controls in the title row through `useHeaderSlot`/`useHeaderMode`, never its own bar; `ExpandCollapse` serves both toolbars; `CategoryRow` still repeats some of the tree's row classes (log 97).
 
 ### Task 11: the row menu and the category form
 
@@ -325,6 +326,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] CAT-2.3: "Move up" and "Move down" move by one, are disabled at the ends, and leave the focus on ⋮.
   - [ ] After saving, the parent is open and the row shaded.
 - **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.4 point 4; 2.5 point 1.1 (the row and its menu), point 2 (the form, b1 to b8) and point 7.2 (offline); the mockup's pictures a3, b1 to b6; [CAT-1.1, 1.3, 1.4, 1.7](../requirements/CAT-categories.md#cat-1), [CAT-2.3](../requirements/CAT-categories.md#cat-2), [LIM-1.5](../requirements/LIM-limits.md#lim-1); `visual-design.md` sections 6 and 7; log 100 and 101; the Records of tasks 8 to 10.
+- **Decided before the start:** "Add category" in the title row (bottom bar on a phone) opens `CategoryForm` with no parent; the row's ⋮ menu's writes are disabled offline (2.5 point 7.2); fix log 100 here: leaving the mode while offline puts the focus on the page's heading (`tabIndex={-1}`) when Edit categories is disabled, with a test; correct `header-slot.ts`'s Purpose line to name `useHeaderMode` (log 101); run `pnpm typecheck` at the root; never `git add -f` under .sessions.
 
 ### Task 12: deleting a category
 
@@ -410,7 +413,7 @@ None.
 
 ### 4.5 The state
 
-The build runs; next: Task 8. (A limit stop at 16:46Z, the window at 90% after Task 6, resumed at 18:02Z.)
+The build runs; next: Task 11. (A limit stop at 16:46Z, the window at 90% after Task 6, resumed at 18:02Z.)
 
 ### 4.6 Summary
 
