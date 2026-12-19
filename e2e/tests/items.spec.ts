@@ -37,6 +37,7 @@
 // - ITM-6.1: after Remove the focus goes to the page after a tap and to the add
 //   bar after the keyboard, never to the body (#415)
 // - ITM-6.1: Quantity is as tall as the other fields (#413)
+// - ITM-6.1: at 360 px, Quantity and Unit start at the same height
 // - ITM-6.1, LST-1.3: on a desktop, the dialogs are centered on the list's
 //   column, not the screen (#406)
 // - APP-3.1: the toast is centered on the haul, at 75 % of its width on a phone
@@ -850,6 +851,21 @@ test("ITM-6.1: Quantity is as tall as the other fields (#413)", async ({
       name,
     ).toBeGreaterThanOrEqual(48);
   }
+});
+
+test("ITM-6.1: at 360 px, Quantity and Unit start at the same height", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await listWith(page, 1);
+  await page.getByRole("button", { name: /Item 1/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit item" });
+  // The bordered box around the stepper and the field.
+  const quantity = dialog
+    .getByRole("textbox", { name: "Quantity (optional)" })
+    .locator("..");
+  const unit = dialog.getByRole("combobox", { name: "Unit (optional)" });
+  expect((await quantity.boundingBox())?.y).toBe((await unit.boundingBox())?.y);
 });
 
 test("ITM-6.1, LST-1.3: on a desktop, the dialogs are centered on the list's column, not the screen (#406)", async ({

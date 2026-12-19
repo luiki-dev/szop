@@ -1,8 +1,10 @@
 // Purpose: a label and an error around any control of a form.
-// Logic: none; the error's ID is the control's ID with "-error", for the
-// control's `aria-describedby`.
-// Exports: `FormField` and `fieldControl` (the class of a plain control), for
-// the Edit item and product forms, the add bar and the design page;
+// Logic: an optional field adds " (optional)" to its label's text, so the
+// accessible name carries it; the error's ID is the control's ID with
+// "-error", for the control's `aria-describedby`.
+// Exports: `FormField`, `FieldRow` (fields side by side, their labels lined
+// up) and `fieldControl` (the class of a plain control), for the Edit item and
+// product forms, the add bar and the design page;
 // `noPasswordManager`, for the fields that take the name of a thing.
 
 import { CircleAlert } from "lucide-react";
@@ -22,16 +24,32 @@ export const noPasswordManager = {
   "data-protonpass-ignore": true,
 };
 
+export function OptionalMark() {
+  return <span className="font-normal text-muted-foreground">(optional)</span>;
+}
+
+// Fields side by side: each field takes three grid rows (label, control,
+// error) so a label that wraps pushes the other labels' controls down with it.
+export function FieldRow({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="grid auto-cols-fr grid-flow-col gap-x-3 [&_label]:self-end [&>div]:row-span-3 [&>div]:grid [&>div]:grid-rows-subgrid">
+      {children}
+    </div>
+  );
+}
+
 // `Field` is for the pages' text inputs (hint, Show button); this one is for
 // a form's own control: a select, a stepper, a textarea.
 export function FormField({
   label,
   htmlFor,
+  optional,
   error,
   children,
 }: {
   label: string;
   htmlFor: string;
+  optional?: boolean;
   error?: string | undefined;
   children: React.ReactNode;
 }) {
@@ -39,6 +57,8 @@ export function FormField({
     <div className="min-w-0 flex-1">
       <label htmlFor={htmlFor} className="mb-1 block text-sm font-semibold">
         {label}
+        {optional && " "}
+        {optional && <OptionalMark />}
       </label>
       {children}
       {error && (

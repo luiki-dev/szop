@@ -284,7 +284,8 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 | `ActionRow` | The buttons of a form or an overlay: [Action rows](#action-rows). |
 | `Card` | The page card of login, register, sent, resend, verify, `/import` and the load-error card: [Cards, forms and checkboxes](#cards-forms-and-checkboxes). |
 | `Field` | A label, a control and its error as one block. |
-| `FormField` | A label and an error around a form's own control (a select, a stepper, a textarea, a price box), with `fieldControl`, the class of a plain control. `Field` is for the text inputs of the pages (login, register, resend): it brings the hint and the Show button and builds its own input. |
+| `FormField` | A label and an error around a form's own control (a select, a stepper, a textarea, a price box), with `fieldControl`, the class of a plain control. `Field` is for the text inputs of the pages (login, register, resend): it brings the hint and the Show button and builds its own input. `optional` adds " (optional)" to the label ([Forms and focus](#forms-and-focus)). |
+| `FieldRow` | Fields side by side (Quantity and Unit): each field takes three subgrid rows (label, control, error), so the labels share the tallest one's height and the controls start at the same top. |
 | `Checkbox` | The 24 px square in a 48 px row, for picking several things and for a form's yes/no. `end` is a text at the right, read with the label; `boxLast` puts the square at the right; `busy` ignores changes and keeps the focus while a request runs. |
 | `FormError` | The red box of a form or a dialog: [Error messages and toasts](#error-messages-and-toasts). |
 | `LoadError` | The load-error card of lists, a list and the catalog. |
@@ -467,6 +468,7 @@ Decision 17:
 ### Forms and focus
 
 - **Labels are always visible**, never placeholder-only. The one exception is the list's add bar, which works like a search field: its accessible name says which list it adds to, and its button says "Add" ([ADR 0022](../decisions/0022-ring-tail-redesign.md), decision 13). **The catalog's search field is the second exception**: a placeholder and the accessible name "Search the catalog", a magnifier icon and a clear button ([ADR 0050](../decisions/0050-seed-catalog-phase-details.md), decision 10). **The list's name field is the third**: the placeholder and accessible name "List name", since a label would push the header down. Errors appear under their field, in words, checked when leaving the field and on submit.
+- **Optional fields say so:** a form with both kinds marks the optional ones with " (optional)" in the label (`FormField`'s `optional`, in the muted text color, part of the label's text so the accessible name carries it) and the required ones with `aria-required="true"`. A form whose fields are all required (login, register, resend) marks nothing. Two or more fields in a line use `FieldRow`.
 - **A visible focus ring** (`ring`) on everything focusable. Dialogs and drawers trap focus and return it when closed (Base UI does this). **The ring is drawn in the `ring` color on links as on buttons**, so the menu's links draw it too ([NFR-2](../requirements/NFR-non-functional-requirements.md#nfr-2).8).
 
 ### The confirmation dialog

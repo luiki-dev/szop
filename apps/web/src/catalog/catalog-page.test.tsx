@@ -521,7 +521,10 @@ describe("CatalogPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Edit product" }),
     ).toBeVisible();
-    await userEvent.type(screen.getByLabelText("Price per unit"), "1.29");
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "1.29",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(
@@ -866,7 +869,10 @@ describe("CatalogPage", () => {
       });
 
       await userEvent.click(milk());
-      await userEvent.type(await screen.findByLabelText("Price per unit"), "2");
+      await userEvent.type(
+        await screen.findByLabelText("Price per unit (optional)"),
+        "2",
+      );
       await userEvent.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() => {
         expect(ringOf(milk())).toBe(false);
@@ -874,7 +880,7 @@ describe("CatalogPage", () => {
 
       milk().focus();
       await userEvent.keyboard("{Enter}");
-      const price = await screen.findByLabelText("Price per unit");
+      const price = await screen.findByLabelText("Price per unit (optional)");
       await userEvent.clear(price);
       await userEvent.type(price, "3");
       await userEvent.click(screen.getByRole("button", { name: "Save" }));

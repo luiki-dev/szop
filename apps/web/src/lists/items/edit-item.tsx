@@ -26,7 +26,11 @@ import {
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
-import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
+import {
+  FieldRow,
+  FormField,
+  fieldControl,
+} from "@/components/ui/form-field.tsx";
 import { FormWindow } from "@/components/ui/form-window.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -259,10 +263,11 @@ function EditForm({
           registration={register("name")}
           error={errors.name?.message}
         />
-        <div className="flex gap-3">
+        <FieldRow>
           <FormField
             label="Quantity"
             htmlFor="edit-quantity"
+            optional
             error={errors.quantity?.message}
           >
             <div className="flex rounded-control border-2 border-input bg-card focus-within:ring-3 focus-within:ring-ring">
@@ -315,7 +320,7 @@ function EditForm({
             registration={register("unitId")}
             units={units}
           />
-        </div>
+        </FieldRow>
         <PriceField
           id="edit-price"
           registration={register("price")}
@@ -353,7 +358,7 @@ function EditForm({
             setPicking(true);
           }}
         />
-        <FormField label="Note" htmlFor="edit-note">
+        <FormField label="Note" htmlFor="edit-note" optional>
           <textarea
             id="edit-note"
             {...register("note")}

@@ -4,7 +4,8 @@
 // the error's message and what it shows. The Category field gives the focus
 // back to itself when the picker closes.
 // Exports: `NameField`, `UnitField`, `PriceField` and `CategoryField`, for the
-// Edit item form and the product form.
+// Edit item form and the product form. Name is required; the others are
+// optional and say so in their labels.
 
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -16,6 +17,7 @@ import {
 } from "@szop/shared";
 import {
   FormField,
+  OptionalMark,
   fieldControl,
   noPasswordManager,
 } from "@/components/ui/form-field.tsx";
@@ -38,6 +40,7 @@ export function NameField({
         {...noPasswordManager}
         maxLength={itemLimits.name}
         autoComplete="off"
+        aria-required="true"
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
         className={fieldControl}
@@ -56,7 +59,7 @@ export function UnitField({
   units: CatalogUnit[];
 }) {
   return (
-    <FormField label="Unit" htmlFor={id}>
+    <FormField label="Unit" htmlFor={id} optional>
       <select id={id} {...registration} className={fieldControl}>
         <option value="">No unit</option>
         {units.map((unit) => (
@@ -83,7 +86,7 @@ export function PriceField({
   children?: React.ReactNode;
 }) {
   return (
-    <FormField label="Price per unit" htmlFor={id} error={error}>
+    <FormField label="Price per unit" htmlFor={id} error={error} optional>
       <div className="relative">
         <span
           aria-hidden="true"
@@ -131,7 +134,7 @@ export function CategoryField({
   return (
     <div>
       <span id={`${id}-label`} className="mb-1 block text-sm font-semibold">
-        Category
+        Category <OptionalMark />
       </span>
       <button
         ref={button}

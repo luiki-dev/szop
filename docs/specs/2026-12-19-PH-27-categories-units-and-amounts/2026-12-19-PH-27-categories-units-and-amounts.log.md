@@ -51,6 +51,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 70. Task 8, expected: `useCheckItems` "sends PATCH …/items" only. Did: also writes the answered items into the list's cache and refetches when last, with no optimistic write and no toast (the caller says a failure). Why: the brief gives the hooks no UI text; the answered items carry the new times.
 71. Task 8, expected: "Deleting a unit refetches the lists' items". Did: on success `invalidateQueries(["lists"])` (the list screens' keys are `["lists", id]`; an observer-less entry refetches on its next mount). Why: the prefix covers every list.
 72. Task 8, expected: `useCategoryUsage(id)`. Did: key `["category-usage", id]`, `gcTime: 0`, no retry, returns the count in `data`. Why: a cached count would be wrong the next time the dialog opens.
+83. Task 9, expected: "(optional)" on the fields of 2.5 point 6 and `aria-required` on required controls. Did: `UnitField`, `PriceField` and `CategoryField` are always optional (both forms use them as 2.5 point 6 lists); only Name is required, so `aria-required="true"` is on `NameField`'s input, not set by `FormField`, which cannot reach its child. The mark is the exported `OptionalMark` (a muted span), so the Category field, which has no `FormField`, uses it too.
+84. Task 9, expected: `FieldRow` "a grid with `align-items: end` on the label line". Did: each field takes three subgrid rows (label, control, error) with the label at the end of its row, so the labels share the tallest one's height and the controls start together, also when one field has an error.
 
 ### 4.2 Deviations
 
@@ -59,6 +61,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 No deviations in task 6. The tests were written first and failed (16 red) before `units.ts` existed.
 73. Task 8: no deviations from parts 1 to 3. The tests were written first and failed (3 files, no module) before the hooks existed. `send` in `client.ts` gained `"PUT"` for the order address.
 75. Task 8: the task's report file was force-added and pushed in 64e09cf and untracked in c321bfe; it holds no secret or personal data, and history is not rewritten.
+85. Task 9: expected only the forms' labels to change. Did: also changed the label text in `add-bar.test.tsx` (its Save-to-catalog form is the product form), `catalog-page.test.tsx` and the two form tests, since `getByLabelText` matches the whole label; and the test for `FieldRow` checks its grid class, as jsdom has no layout (the real check is the E2E at 360 px).
 
 ### 4.3 Findings
 
@@ -100,3 +103,5 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 80. Task 8, review, ⚪ minor: `refetchIfLast` and `networkMode` are copied in three files. ⏳ For the whole-branch review in `/finish-phase`.
 81. Task 8, review, ⚪ minor: a failed reorder restores positions over a queued second reorder. ✖️ Dropped: the settle refetch corrects it at once, and the scope runs the writes one at a time.
 82. Task 8, review, ⚪ minor: MSW handlers are inline in the tests. ✖️ Dropped: the pattern of `use-products.test.tsx`.
+
+86. Task 9, bug [#515](https://github.com/luiki-dev/szop/issues/515): three full web runs with `--maxWorkers=12` and 12 CPU hogs (12 cores): runs 1 and 2 all passed (1127), run 3 failed one test, ACC-3.11 in `login-page.test.tsx` (its `toHaveFocus` on the warning banner). Cause found: the focus moves in a `useEffect`, which under load runs after `findByText` has resolved on the DOM commit, so the test asserted too early; no shared state or timer. ✅ Fixed in its own `fix(web)` commit: the assertion waits (`waitFor`); the file then passed under the same load. The other test named in the issue (`catalog-page.test.tsx`, focus back to the row) did not fail in the three runs: the issue stays open for it and the add-bar timing test, with a comment.

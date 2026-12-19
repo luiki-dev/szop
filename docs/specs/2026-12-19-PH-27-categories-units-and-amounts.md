@@ -296,9 +296,9 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Files:** Modify `apps/web/src/components/ui/form-field.tsx`, `catalog/product-fields.tsx`, `lists/items/edit-item.tsx`, the `/design` page, `docs/architecture/visual-design.md` (section 6, "Forms and focus"). Test `form-field.test.tsx`, the existing form tests.
 - **Interfaces:** produces `FormField.optional`, `FieldRow` (2.4 point 3).
 - **Steps:**
-  - [ ] The fields of 2.5 point 6 read "(optional)" by their accessible name; required controls have `aria-required`.
-  - [ ] An E2E check at 360 px: in the edit item's row of Quantity and Unit, both inputs have the same top.
-  - [ ] Bug #515: run the web suite three times under load (`--maxWorkers` at the core count, with a CPU hog); find the shared state or timer behind the failure and fix it, or narrow the issue and file what was found; the result in 4.3.
+  - [x] The fields of 2.5 point 6 read "(optional)" by their accessible name; required controls have `aria-required`.
+  - [x] An E2E check at 360 px: in the edit item's row of Quantity and Unit, both inputs have the same top.
+  - [x] Bug #515: run the web suite three times under load (`--maxWorkers` at the core count, with a CPU hog); find the shared state or timer behind the failure and fix it, or narrow the issue and file what was found; the result in 4.3.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.4 point 3; 2.5 point 6; `visual-design.md` section 6, [Forms and focus](../architecture/visual-design.md#forms-and-focus); [ITM-8](../requirements/ITM-list-items.md#itm-8) where it names the edit form; bug [#515](https://github.com/luiki-dev/szop/issues/515) ("Two web tests fail under load and pass alone"); log 32 (the flaky items route test, an API test, not this bug).
 - **Decided before the start:** " (optional)" is part of the label's text, so the accessible name carries it; the `/design` page shows one optional field and one `FieldRow`. Bug #515 is time-boxed to the three loaded runs and one hypothesis tested: when it is not found, comment on the issue with the runs' results and leave it open; a found fix gets its own `fix(web)` commit.

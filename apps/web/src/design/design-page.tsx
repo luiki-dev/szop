@@ -18,7 +18,11 @@ import {
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
-import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
+import {
+  FieldRow,
+  FormField,
+  fieldControl,
+} from "@/components/ui/form-field.tsx";
 import { FormWindow } from "@/components/ui/form-window.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -64,6 +68,21 @@ function Forms() {
         <FormField label="A field" htmlFor="design-field">
           <input id="design-field" className={fieldControl} />
         </FormField>
+        <FormField label="An optional field" htmlFor="design-optional" optional>
+          <input id="design-optional" className={fieldControl} />
+        </FormField>
+        <FieldRow>
+          <FormField label="A field in a row" htmlFor="design-row-a">
+            <input id="design-row-a" className={fieldControl} />
+          </FormField>
+          <FormField
+            label="A long label that wraps"
+            htmlFor="design-row-b"
+            optional
+          >
+            <input id="design-row-b" className={fieldControl} />
+          </FormField>
+        </FieldRow>
         <FormField
           label="A field with an error"
           htmlFor="design-error"
