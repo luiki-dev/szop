@@ -181,7 +181,7 @@ export function categoryRoutes(
     },
     async (request, reply) => {
       if (request.user === null) return unauthorized(reply);
-      const id = z.uuid().safeParse(request.params.id);
+      const id = z.uuid().toLowerCase().safeParse(request.params.id);
       if (!id.success) return notFound(reply);
       const { name, parentId } = request.body;
       let result: CatalogCategory | Refused | "invalid" | null;

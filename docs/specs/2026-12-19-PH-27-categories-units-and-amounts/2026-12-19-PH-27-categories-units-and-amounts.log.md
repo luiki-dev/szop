@@ -49,3 +49,10 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 26. Task 2, review, ⚪ minor: the api suite prints a pg `DeprecationWarning` ("client.query() when the client is already executing a query"), there before this phase; the contract asks for clean test output. ⏳ Left for /finish-phase.
 27. Task 2, review, ⚪ minor: point 11 said migration `0008` drops `units.position`, a column that never existed; `0008` correctly drops nothing (2.1, only additions). ✅ Fixed, point 11 reworded.
 32. Task 3, ⚪ minor: one full api run failed once in `lists/items` tests (a case near line 454 of an items route test, `expect(await rows(a, body.id)).toBe(1)`), and passed in the next three runs with no change. Expected: a stable suite. Did: left it, not reproduced; it may be load from a parallel run of mine. ⏳ Left for /finish-phase.
+33. Task 3, review, 🟠 important: category IDs were compared case-sensitively with stored lower-case UUIDs, so an upper-case repeated ID on POST gave 500, an upper-case `parentId` 404, an upper-case `:id` in PATCH 404; items lower-case theirs (point 14). ✅ Fixed in the fix commit: `toLowerCase()` on the IDs of the category schemas and the unit create schema, and on the route's `:id`; three API cases and one shared case.
+34. Task 3, review, ⚪ minor: the cases header of `categories.test.ts` did not match the titles. ✅ Fixed in the fix commit.
+35. Task 3, review, ⚪ minor: the `isNameTaken` comment passed 80 columns. ✅ Fixed in the fix commit.
+36. Task 3, review, ⚪ minor: `checkCategoryQuota` repeats `checkProductQuota` (task 6 would add a fourth copy). ⏳ Left for the whole-branch review.
+37. Task 3, review, ⚪ minor: the 23505 net (`nameTaken` in the route) has no test and its message is not the stored name's. ⏳ Left for the whole-branch review.
+38. Task 3, review, ⚪ minor: the guest-without-workspace test checks only the 201, not the stored workspace and row. ⏳ Left for the whole-branch review.
+39. Task 3, review, ⚪ minor: the flaky items test (point 32) is not investigated. ⏳ Left for the whole-branch review.

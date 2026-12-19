@@ -208,8 +208,8 @@ export async function storedNameOf(
   return row?.name ?? null;
 }
 
-// A unique violation (23505) on a name index (products, categories, units), possibly wrapped by Drizzle.
-// Only this one is a taken name; a key conflict is skipped by `insertProduct`.
+// A unique violation (23505) on a name index (products, categories, units),
+// possibly wrapped by Drizzle. Only this one is a taken name; a key conflict is skipped by `insertProduct`.
 export function isNameTaken(error: unknown): boolean {
   for (let e = error; e instanceof Error; e = e.cause) {
     const { code, constraint } = e as { code?: string; constraint?: string };

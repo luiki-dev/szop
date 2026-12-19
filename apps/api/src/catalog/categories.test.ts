@@ -3,25 +3,28 @@
 //
 // Cases:
 // - POST /api/catalog/categories:
-//   - CAT-1.1: answers 201 [Created] at the top level, at the end of it
+//   - CAT-1.1: answers 201 at the top level, at the end of it
 //   - CAT-1.1: answers 201 under a category, at the end of its level
-//   - CAT-1.1: answers 200 [OK] for the same ID and keeps one row
+//   - CAT-1.1: answers 200 for the same ID and keeps one row
+//   - CAT-1.1: reads an upper-case ID, so a repeat answers 200 and a parent is
+//     found
 //   - CAT-1.1: gives a guest without a workspace one, with the category
-//   - CAT-1.7: refuses a taken name under the parent with 409 [Conflict]
-//   - CAT-1.7: refuses a taken top-level name with 409
+//   - CAT-1.7: refuses a taken name under the parent
+//   - CAT-1.7: refuses a taken top-level name
 //   - CAT-1.7: accepts the same name under another parent
-//   - LIM-1.5: refuses a sixth level with 409 `too_deep`
-//   - LIM-1.5: refuses the 301st category with 409 `quota_exceeded`
+//   - LIM-1.5: refuses a sixth level with 409 too_deep
+//   - LIM-1.5: refuses the 301st category
 //   - LIM-1.5: two creates at once at the limit leave exactly 300
-//   - answers 404 [Not found] for a foreign parent
-//   - answers 401 [Unauthorized] without a session
+//   - answers 404 for a foreign parent
+//   - answers 401 without a session
 // - PATCH /api/catalog/categories/:id:
 //   - CAT-1.2: renames a category and sets its updated time
 //   - CAT-1.2: takes its own name in another case
-//   - CAT-1.7: refuses a name taken by a sibling with 409 `name_taken`
+//   - CAT-1.7: refuses a name taken by a sibling
 //   - CAT-1.2: answers 404 for a foreign category and a bad ID
+//   - CAT-1.2: finds a category by its upper-case ID
 //   - CAT-1.2: answers 401 without a session
-//   - accepts the current parent and answers 400 [Bad request] for another
+//   - accepts the current parent and answers 400 for another
 
 import { randomUUID } from "node:crypto";
 import { apiErrorSchema, type CatalogCategory } from "@szop/shared";
@@ -64,7 +67,7 @@ describe("the category routes", () => {
     guest: Guest,
     name: string,
     parentId: string | null,
-    id = randomUUID(),
+    id: string = randomUUID(),
   ) =>
     guest.inject({
       method: "POST",
@@ -114,6 +117,18 @@ describe("the category routes", () => {
       expect(again.statusCode).toBe(200);
       expect(again.json()).toEqual(first.json());
       expect(await rowCount(a)).toBe(3);
+    });
+
+    it("CAT-1.1: reads an upper-case ID, so a repeat answers 200 and a parent is found", async () => {
+      const id = randomUUID();
+      const first = await create(a, "Drinks", null, id);
+      const again = await create(a, "Drinks", null, id.toUpperCase());
+      const child = await create(a, "Tea", id.toUpperCase());
+
+      expect(again.statusCode).toBe(200);
+      expect(again.json()).toEqual(first.json());
+      expect(child.statusCode).toBe(201);
+      expect(child.json()).toMatchObject({ parentId: id });
     });
 
     it("CAT-1.1: gives a guest without a workspace one, with the category", async () => {
@@ -276,6 +291,13 @@ describe("the category routes", () => {
 
       expect((await rename(a, foreign.id, { name: "X" })).statusCode).toBe(404);
       expect((await rename(a, "nope", { name: "X" })).statusCode).toBe(404);
+    });
+
+    it("CAT-1.2: finds a category by its upper-case ID", async () => {
+      const response = await rename(a, milk.toUpperCase(), { name: "Cream" });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ id: milk, name: "Cream" });
     });
 
     it("CAT-1.2: answers 401 without a session", async () => {

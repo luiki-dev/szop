@@ -96,15 +96,15 @@ export const unitLimits = { name: 100, perWorkspace: 50 } as const;
 const categoryName = nameSchema("Enter a name.", categoryLimits.name);
 
 export const createCategorySchema = z.object({
-  id: z.uuid(),
+  id: z.uuid().toLowerCase(),
   name: categoryName,
-  parentId: z.uuid().nullable(),
+  parentId: z.uuid().toLowerCase().nullable(),
 });
 
 export const updateCategorySchema = z
   .object({
     name: categoryName.optional(),
-    parentId: z.uuid().nullable().optional(),
+    parentId: z.uuid().toLowerCase().nullable().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
     error: "Send at least one field",
@@ -112,9 +112,9 @@ export const updateCategorySchema = z
 
 // ids: the parent's children in their new order (null: the top level).
 export const orderCategoriesSchema = z.object({
-  parentId: z.uuid().nullable(),
+  parentId: z.uuid().toLowerCase().nullable(),
   ids: z
-    .array(z.uuid())
+    .array(z.uuid().toLowerCase())
     .min(1)
     .max(categoryLimits.perWorkspace)
     .refine((ids) => new Set(ids).size === ids.length, {
@@ -127,7 +127,7 @@ const unitName = nameSchema("Enter a name.", unitLimits.name);
 const unitStep = z.int().min(1).max(itemLimits.quantity.max);
 
 export const createUnitSchema = z.object({
-  id: z.uuid(),
+  id: z.uuid().toLowerCase(),
   name: unitName,
   step: unitStep,
 });

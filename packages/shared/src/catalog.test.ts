@@ -16,6 +16,7 @@
 //   - leaves a missing field missing
 // - category and unit schemas:
 //   - createCategorySchema trims the name and takes a null parent
+//   - category and unit IDs are read in lower case
 //   - updateCategorySchema refuses an empty change and takes a move alone
 //   - orderCategoriesSchema takes 1 to 300 distinct IDs
 //   - createUnitSchema refuses a step of 0 and above the quantity limit
@@ -141,6 +142,24 @@ describe("updateProductSchema", () => {
 describe("category and unit schemas", () => {
   const uuid = (i: number) =>
     `0198a000-0000-7000-8000-${String(i).padStart(12, "0")}`;
+
+  it("category and unit IDs are read in lower case", () => {
+    const upper = "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA";
+    const lower = upper.toLowerCase();
+    expect(
+      createCategorySchema.parse({ id: upper, name: "A", parentId: upper }),
+    ).toEqual({ id: lower, name: "A", parentId: lower });
+    expect(updateCategorySchema.parse({ parentId: upper })).toEqual({
+      parentId: lower,
+    });
+    expect(
+      orderCategoriesSchema.safeParse({ parentId: null, ids: [upper, lower] })
+        .success,
+    ).toBe(false);
+    expect(
+      createUnitSchema.parse({ id: upper, name: "kg", step: 1000 }).id,
+    ).toBe(lower);
+  });
 
   it("createCategorySchema trims the name and takes a null parent", () => {
     expect(
