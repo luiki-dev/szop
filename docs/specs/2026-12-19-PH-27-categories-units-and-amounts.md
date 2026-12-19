@@ -328,6 +328,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.4 point 4; 2.5 point 1.1 (the row and its menu), point 2 (the form, b1 to b8) and point 7.2 (offline); the mockup's pictures a3, b1 to b6; [CAT-1.1, 1.3, 1.4, 1.7](../requirements/CAT-categories.md#cat-1), [CAT-2.3](../requirements/CAT-categories.md#cat-2), [LIM-1.5](../requirements/LIM-limits.md#lim-1); `visual-design.md` sections 6 and 7; log 100 and 101; the Records of tasks 8 to 10.
 - **Decided before the start:** "Add category" in the title row (bottom bar on a phone) opens `CategoryForm` with no parent; the row's ⋮ menu's writes are disabled offline (2.5 point 7.2); fix log 100 here: leaving the mode while offline puts the focus on the page's heading (`tabIndex={-1}`) when Edit categories is disabled, with a test; correct `header-slot.ts`'s Purpose line to name `useHeaderMode` (log 101); run `pnpm typecheck` at the root; never `git add -f` under .sessions.
+- **Record:** 0ba57f2..d542ff6 (and this commit); Sonnet 5.5; tests first; review on Sonnet 5.5 approved, no fix round; three minors (log 109 to 111). Web suite 1158 passing, root typecheck and lint clean. Log 100 and 101 fixed here. For later tasks: the online hook is `shell/use-online.ts`; `refusal()` is exported from `product-form.tsx`; `CategoryPicker` has the Parent mode; the row menu has no Delete yet (task 12); the refusal texts are part 2.3's (log 109).
 
 ### Task 12: deleting a category
 
@@ -336,6 +337,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] CAT-3.2: the counts of b7 for 5 subcategories, 31 products, 6 items; each clause gone at 0; b8's sentence alone; Delete disabled while the usage loads.
   - [ ] CAT-3.1: confirming removes the subtree from the tree.
 - **Method and model:** subagent, Haiku 5.5: a dialog after an existing pattern.
+- **Read:** 2.5 point 1.1 (the menu's Delete), point 2 (b7, b8) and point 7.2 (offline); the mockup's pictures b7, b8; [CAT-3.1, 3.2](../requirements/CAT-categories.md#cat-3); `visual-design.md` section 6; log 110 and 111; the Records of tasks 8 and 11.
+- **Decided before the start:** add Delete as the last item of the row's ⋮ menu (`category-row.tsx`), disabled offline like the other writes, opening this dialog; the usage comes from `GET /api/catalog/categories/:id/usage` through task 8's hook; follow the existing delete-confirmation dialog of the lists or products; fix log 110 (reset `moved` after each menu close, with a test) and log 111 (give `main` `tabIndex={-1}` or point `finalFocus` at the page's heading, with a test); run `pnpm typecheck` at the root; never `git add -f` under .sessions.
 
 ### Task 13: dragging and the keyboard
 
@@ -413,7 +416,7 @@ None.
 
 ### 4.5 The state
 
-The build runs; next: Task 11. (A limit stop at 16:46Z, the window at 90% after Task 6, resumed at 18:02Z.)
+The build runs; next: Task 12. (A limit stop at 16:46Z, the window at 90% after Task 6, resumed at 18:02Z.)
 
 ### 4.6 Summary
 
