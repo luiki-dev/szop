@@ -428,7 +428,7 @@ None.
 
 ### 4.5 The state
 
-Limit stop at 19:57Z after Task 15, the 5-hour window at 92%; next: Task 16, not started; the one-shot resume is set for 23:02Z (00:02 CET). (An earlier limit stop at 16:46Z, resumed at 18:02Z.)
+Limit stop at 19:57Z after Task 15, the 5-hour window at 92%; next: a second fix round of Task 15 by log 182 (the editor's waits and busy states against `visual-design.md` "Loading and transitions" and the save-state rule), then Task 16; the one-shot resume is set for 23:02Z (00:02 CET). (An earlier limit stop at 16:46Z, resumed at 18:02Z.)
 
 ### 4.6 Summary
 
