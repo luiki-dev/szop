@@ -4,6 +4,10 @@
 // Cases:
 // - CAT-2.1: a mouse drag reorders a level, and the list page shows the new
 //   order; a drag never leaves its level
+// - CAT-1.1, CAT-1.3, CAT-1.7, CAT-3.1, CAT-3.2: a guest adds a category and
+//   subcategories, moves one with Move up and Parent, meets the refusals too
+//   deep and name taken, deletes one and reads the counts; axe finds nothing on
+//   the form and the dialog
 
 import { expectAccessible } from "../support/accessibility.ts";
 import { addItem, guestList } from "../support/list.ts";
@@ -74,4 +78,97 @@ test("CAT-2.1: a mouse drag reorders a level, and the list page shows the new or
   await page.getByRole("button", { name: "Done" }).click();
   await page.goto(list);
   await expect(cards).toHaveText(["Cheese", "Bread"]);
+});
+
+test("CAT-1.1, CAT-1.3, CAT-1.7, CAT-3.1, CAT-3.2: a guest adds a category and subcategories, moves one with Move up and Parent, meets the refusals too deep and name taken, deletes one and reads the counts", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  const menu = await openMenu(page, isMobile);
+  await menu.getByRole("link", { name: "Catalog" }).click();
+  await page.getByRole("button", { name: "Edit categories" }).click();
+  const form = page.getByRole("dialog", { name: "Add category" });
+  const handles = page.getByRole("button", { name: /^Move / });
+
+  // Pantry at the top level, then Tins > Cans > Beans below it: 4 levels.
+  await page.getByRole("button", { name: "Add category" }).click();
+  await form.getByLabel("Name").fill("Pantry");
+  await expectAccessible(page);
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form).toBeHidden();
+  const subs: [string, string][] = [
+    ["Pantry", "Tins"],
+    ["Tins", "Cans"],
+    ["Cans", "Beans"],
+  ];
+  for (const [parent, name] of subs) {
+    await page.getByRole("button", { name: `${parent} actions` }).click();
+    await page.getByRole("menuitem", { name: "Add subcategory" }).click();
+    await expect(form.getByRole("button", { name: /^Parent/ })).toContainText(
+      parent,
+    );
+    await form.getByLabel("Name").fill(name);
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(form).toBeHidden();
+  }
+  await expect(handles.last()).toHaveAccessibleName("Move Beans");
+
+  // Move up puts Pantry one place higher at the top level.
+  const names = () => handles.evaluateAll((all) => all.map((h) => h.ariaLabel));
+  const before = (await names()).indexOf("Move Pantry");
+  await page.getByRole("button", { name: "Pantry actions" }).click();
+  await page.getByRole("menuitem", { name: "Move up" }).click();
+  await expect
+    .poll(async () => (await names()).indexOf("Move Pantry"))
+    .toBeLessThan(before);
+
+  // Too deep: Fruit & vegetables has two levels, Beans sits on level 4.
+  await page
+    .getByRole("button", { name: "Fruit & vegetables actions" })
+    .click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+  const edit = page.getByRole("dialog", { name: "Edit category" });
+  await edit.getByRole("button", { name: /^Parent/ }).click();
+  const picker = page.getByRole("radiogroup", { name: "Parent" });
+  await picker.getByRole("button", { name: "Pantry, subcategories" }).click();
+  await picker.getByRole("button", { name: "Tins, subcategories" }).click();
+  await picker.getByRole("button", { name: "Cans, subcategories" }).click();
+  await picker.getByRole("radio", { name: "Beans" }).click();
+  await expect(edit.getByText(/at most 5 levels deep/)).toBeVisible();
+
+  // Name taken: a second Pantry at the top level.
+  await edit.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Add category" }).click();
+  await form.getByLabel("Name").fill("Pantry");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(
+    form.getByText("There is already a top-level category named Pantry."),
+  ).toBeVisible();
+  await form.getByRole("button", { name: "Cancel" }).click();
+
+  // Parent: Beans goes to the top level.
+  await page.getByRole("button", { name: "Beans actions" }).click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+  await edit.getByRole("button", { name: /^Parent/ }).click();
+  await picker.getByRole("radio", { name: "Top level" }).click();
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(edit).toBeHidden();
+  await expect(handles.last()).toHaveAccessibleName("Move Beans");
+
+  // Delete Pantry: the dialog counts its 2 subcategories.
+  await page.getByRole("button", { name: "Pantry actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText(
+    "Its 2 subcategories go with it. This can't be undone.",
+  );
+  await expectAccessible(page);
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Move Pantry" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("button", { name: "Move Tins" })).toHaveCount(0);
+  await expect(handles.last()).toHaveAccessibleName("Move Beans");
 });

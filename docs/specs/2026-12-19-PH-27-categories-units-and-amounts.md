@@ -396,8 +396,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 
 - **Files:** Modify `apps/web/src/import/import-page.tsx`. Create `e2e/tests/units.spec.ts`; extend `categories.spec.ts` and `items.spec.ts`. Test `import-page.test.tsx`.
 - **Steps:**
-  - [ ] ACC-4.10: the line names the non-zero counts: "2 products, 1 category and 1 unit you added or changed in this browser will be lost."; nothing at all at 0.
-  - [ ] The three walks of 1.6, on a phone and a desktop size, with axe on the category form, the unit form and both delete dialogs.
+  - [x] ACC-4.10: the line names the non-zero counts: "2 products, 1 category and 1 unit you added or changed in this browser will be lost."; nothing at all at 0.
+  - [x] The three walks of 1.6, on a phone and a desktop size, with axe on the category form, the unit form and both delete dialogs.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** part 1 point 6 (the walks) and point 7.7 (the risks); the Review Focus's point 5; [ACC-4.10](../requirements/ACC-accounts-and-guest-mode.md#acc-4); `testing.md` on E2E, axe and the CSP guard; log 148; the Records of tasks 13, 14 and 16.
 - **Decided before the start:** the e2e server's limits already allow 300 categories and 50 units (d7dc597); new screenshot baselines are an owner step through `e2e-baselines` (log 148), so the walks assert roles and text and take no new screenshots; run the new and extended specs on the desktop-chromium and pixel projects; never dispatch a workflow; run `pnpm typecheck` at the root; never `git add -f` under .sessions.

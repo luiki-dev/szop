@@ -46,6 +46,9 @@
 // - ITM-6.1: the category picker over the editor dims the editor and the page
 //   once more
 // - ITM-6.1: in the category picker only the list of categories scrolls (#417)
+// - ITM-8.1, ITM-8.3, LST-5.1, LST-5.2: the haul shows its amounts and the
+//   items without a price; Put all back and Undo return only the items put
+//   back; axe finds nothing on the open drawer
 
 import { expectAccessible } from "../support/accessibility.ts";
 import {
@@ -1024,4 +1027,53 @@ test("ITM-6.1: in the category picker only the list of categories scrolls (#417)
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
+});
+
+test("ITM-8.1, ITM-8.3, LST-5.1, LST-5.2: the haul shows its amounts and the items without a price; Put all back and Undo return only the items put back", async ({
+  page,
+}) => {
+  await guestList(page);
+  const add = page.getByRole("combobox", {
+    name: "Add an item to Weekend groceries",
+  });
+  for (const name of ["Apples", "Pears", "Plums", "Figs"]) {
+    await addItem(add, name);
+  }
+  const sheet = page.getByRole("dialog", { name: "Edit item" });
+  const prices: [string, string][] = [
+    ["Apples", "1.50"],
+    ["Pears", "2.00"],
+  ];
+  for (const [name, price] of prices) {
+    await page.getByRole("button", { name: new RegExp(name) }).click();
+    await sheet.getByLabel("Price per unit").fill(price);
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await expect(sheet).toBeHidden();
+  }
+  for (const name of ["Apples", "Pears", "Plums"]) {
+    await page.getByRole("checkbox", { name }).click();
+  }
+  await expect(page.getByText("3 of 4 items")).toBeVisible();
+  await expect(page.getByText("€0.00 to go")).toBeVisible();
+
+  await page.getByRole("button", { name: /^The haul/ }).click();
+  const drawer = page.getByRole("dialog", { name: "The haul" });
+  await expect(drawer).toContainText("€3.50");
+  await expect(drawer).toContainText("2 items have no price");
+  await expectAccessible(page);
+
+  // Put all back, then a fourth item is checked before the Undo.
+  await drawer.getByRole("button", { name: "Put all back" }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByText("3 items put back")).toBeVisible();
+  await expect(page.getByText("0 of 4 items")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Figs" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("4 of 4 items")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Put Figs back" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Put Apples back" }),
+  ).toBeVisible();
 });
