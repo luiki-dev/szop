@@ -302,6 +302,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.4 point 3; 2.5 point 6; `visual-design.md` section 6, [Forms and focus](../architecture/visual-design.md#forms-and-focus); [ITM-8](../requirements/ITM-list-items.md#itm-8) where it names the edit form; bug [#515](https://github.com/luiki-dev/szop/issues/515) ("Two web tests fail under load and pass alone"); log 32 (the flaky items route test, an API test, not this bug).
 - **Decided before the start:** " (optional)" is part of the label's text, so the accessible name carries it; the `/design` page shows one optional field and one `FieldRow`. Bug #515 is time-boxed to the three loaded runs and one hypothesis tested: when it is not found, comment on the issue with the runs' results and leave it open; a found fix gets its own `fix(web)` commit.
+- **Record:** 62be26d..3d9b302 (and this commit); Sonnet 5.5; tests first; review on Sonnet 5.5 approved; one fix round (the E2E now also checks 280 px, where it failed without `FieldRow` on the desktop projects; Category's name asserted by role; `FormField` tidied), not re-reviewed: test changes and a class tidy; web 1126 of 1127, the one failure #515's catalog-page test without load (log 92, commented on the issue); #515 ⏳ partly fixed (ACC-3.11 in 7547c60), the issue stays open. The coordinator fixed the E2E typecheck, broken since task 3's `Limits` (d7dc597): every later task runs `pnpm typecheck` at the root, not one package. For later tasks: `aria-required` sits on the name inputs, not in `FormField`; `OptionalMark` is exported for fields outside `FormField`.
 
 ### Task 10: the category mode
 
@@ -311,6 +312,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] Entering hides the search, the counts, the products and "No category", shows the bar, the tools and "Add category"; Done restores the open categories and the search; Back from the mode does too.
   - [ ] "Edit categories" is disabled offline; the empty state of a9 shows with no categories.
 - **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.5 point 1 (its intro and 1.4) and point 7.2 (offline); the mockup `2026-12-19-PH-27-categories-units-and-amounts/mockups/categories-units-and-amounts.html`, pictures a1, a2, a8, a9; `visual-design.md` sections 6 and 7; [CAT-1](../requirements/CAT-categories.md#cat-1) where it names the catalog's editing; the Records of tasks 8 and 9.
+- **Decided before the start:** the mode is page state in `catalog-page.tsx`, not a route, so Back leaves the mode through the same restore as Done (2.5 point 1); the row's ⋮ menu and "Add category" are rendered but wired in task 11 (a menu button without items is not shown yet); run `pnpm typecheck` at the root.
 
 ### Task 11: the row menu and the category form
 
