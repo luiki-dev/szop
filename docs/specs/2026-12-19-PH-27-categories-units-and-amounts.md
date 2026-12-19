@@ -132,7 +132,7 @@ Every new address needs a session and answers 401 [Unauthorized] without one. Ea
 
 ### 2.4 Web: shared pieces
 
-1. **`useCategories` / `useUnits`** (`catalog/use-categories.ts`, `catalog/use-units.ts`): mutations after the pattern of `use-products.ts`. Create and change wait for the answer and write the cache; units stay sorted by `compareNames` in the cache too, so a new or renamed unit lands in its alphabetical place; order and move-up/down write the cache at once and put it back on a failure; all category writes share one mutation scope (`scope: { id: "categories" }`), so they reach the server one after another and a quick drop after an add never sends a stale order; with the toast "Not saved. Check your connection and try again."; delete removes at once and puts back on a failure. `useCategoryUsage(id)` fetches the count when the delete dialog opens.
+1. **`useCategories` / `useUnits`** (`catalog/use-categories.ts`, `catalog/use-units.ts`): mutations after the pattern of `use-products.ts`. Create and change wait for the answer and write the cache; units stay sorted by `compareNames` in the cache too, so a new or renamed unit lands in its alphabetical place; order and move-up/down write the cache at once and put it back on a failure; all category writes share one mutation scope (`scope: { id: "categories" }`), so they reach the server one after another and a quick drop after an add never sends a stale order; with the toast "Not saved. Check your connection and try again."; the category delete waits for the server's answer and then drops the subtree (log 132). `useCategoryUsage(id)` fetches the count when the delete dialog opens.
 2. **`useCheckItems(listId)`** (`lists/items/use-check-items.ts`): sends `PATCH …/items`; used by "Put all back" (every `checkedAt: null`) and its Undo (each item's former `checkedAt`).
 3. **`FormField`** gains `optional?: boolean`, which adds " (optional)" to the label in the muted text color; a required control gets `aria-required="true"`. **`FieldRow`** (`components/ui/form-field.tsx`): a row of fields whose labels share the tallest one's height and sit on their fields (grid with `align-items: end` on the label line). Both go on `/design` and into section 6 of `visual-design.md`.
 4. **`CategoryPicker`** (`lists/items/category-picker.tsx`) gains `topLevel?: boolean` ("Top level" first) and `disabledIds?: Set<string>` with the label "This category"; the item editor's use is unchanged.
@@ -339,6 +339,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Haiku 5.5: a dialog after an existing pattern.
 - **Read:** 2.5 point 1.1 (the menu's Delete), point 2 (b7, b8) and point 7.2 (offline); the mockup's pictures b7, b8; [CAT-3.1, 3.2](../requirements/CAT-categories.md#cat-3); `visual-design.md` section 6; log 110 and 111; the Records of tasks 8 and 11.
 - **Decided before the start:** add Delete as the last item of the row's ⋮ menu (`category-row.tsx`), disabled offline like the other writes, opening this dialog; the usage comes from `GET /api/catalog/categories/:id/usage` through task 8's hook; follow the existing delete-confirmation dialog of the lists or products; fix log 110 (reset `moved` after each menu close, with a test) and log 111 (give `main` `tabIndex={-1}` or point `finalFocus` at the page's heading, with a test); run `pnpm typecheck` at the root; never `git add -f` under .sessions.
+- **Record:** 4db56d4..91b24b5 (and this commit); Haiku 5.5; tests first; review on Sonnet 5.5: spec ❌, two Important (a failed delete vanished the rows and lost the focus; no Delete in the form, missing from the coordinator's brief), one fix round: the delete waits for the answer, the dialog stays open on a failure, "Delete category" in the form; scoped re-review on Sonnet 5.5 approved, two minors (log 130, 131). Log 110 and 111 fixed. Web suite 1176 passing, root typecheck clean. For later tasks: the hook is `useRemoveCategory`, not optimistic; the focus-test flake of log 120 goes with bug #515 to `/finish-phase`.
 - **Record:** 4db56d4..this commit; Haiku 5.5, run alone as the implementer. Tests first: the dialog's file failed to load (no module yet), the log 110 row test failed on the moved flag, and the menu-list and subtree page tests failed; 55 passing in the three catalog files after the code. Web suite 1168 passing; `pnpm typecheck` at the root passed; eslint and prettier clean on the touched files. Log 110 and 111 fixed (log 118, 119); log 112 to 120 for the calls, deviations and findings. Fix round 1 (review): the removal waits for the answer; the form's Delete category opens the same dialog (log 121 to 129). For later tasks: the row menu has Delete last, after a separator; `CategoryActions` has `onDelete`; the dialog is `DeleteCategoryDialog` with `category`, `catalog`, `opener` and `onOpenChange`, mounted by the page.
 
 
@@ -352,6 +353,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] Review Focus 3: a 409 on drop puts the row back and shows the toast; an add followed at once by a drop sends them in order.
   - [ ] The E2E CSP guard sees no violation during a drag.
 - **Method and model:** subagent, Opus 5.5: touch, keyboard and screen reader together.
+- **Read:** 2.4 point 5; 2.5 point 1.1 (Move up and Move down share the order call), points 1.2 and 1.3 and point 7.2 (offline); the Review Focus's point 3; the mockup's pictures a4 to a7; [CAT-2.1, 2.2](../requirements/CAT-categories.md#cat-2); `visual-design.md` sections 6 and 7; `testing.md` on E2E and the CSP guard; the Records of tasks 8, 10 and 11.
+- **Decided before the start:** the three dnd-kit packages at the pinned versions are approved with part 1, so not a stop; the handles are disabled offline and while the order of their level is saving (2.5 point 7.2); a drop and Move up/down send the level's whole order through task 8's order hook, which shares the categories scope, so an add followed at once by a drop runs in order; a failed drop puts the row back from the cache and shows the toast; run `pnpm typecheck` at the root and the new E2E on the desktop and pixel projects; never `git add -f` under .sessions.
 
 ### Task 14: the Units page
 
@@ -418,7 +421,7 @@ None.
 
 ### 4.5 The state
 
-The build runs; next: Task 12. (A limit stop at 16:46Z, the window at 90% after Task 6, resumed at 18:02Z.)
+The build runs; next: Task 13. (A limit stop at 16:46Z, the window at 90% after Task 6, resumed at 18:02Z.)
 
 ### 4.6 Summary
 

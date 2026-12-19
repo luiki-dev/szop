@@ -82,6 +82,7 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 121. Task 12, fix round 1: the removal writes the cache only when the server answers, as b7 says (log 116 is conformed). `useRemoveCategory` has no optimistic step any more; the hook test that pinned the optimistic removal now waits for the answer. Cost if wrong: the row leaves a little later than before.
 122. Task 12, fix round 1: the form's Delete category closes the form and opens the delete dialog, through the page, so two modal windows never stack. The dialog keeps the form's opener for the focus.
 123. Task 12, fix round 1: after a refused delete the focus stays on Delete, which is busy and not disabled (`Button` keeps the focus while busy); only Cancel is disabled. The toast's name is read from the cache, which still holds the category.
+132. Deviation of 2.4 point 1: the category delete waits for the server's answer instead of removing at once, as b7 says (task 12's fix round, log 121); the spec's clause is reworded.
 
 ### 4.3 Findings
 
@@ -152,3 +153,5 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 127. Task 12, review, minor: the usage-error state had no test. ✅ Fixed with the commit: "a failed usage count says so and keeps Delete disabled".
 128. Task 12, review, minor: `category-row.test.tsx` made new mocks on every render. ✅ Fixed with the commit: the mocks are at module scope.
 129. Task 12, review, minor: the flaky focus test of log 120 is still not investigated. ⏳ With bug #515, for `/finish-phase`.
+130. Task 12, re-review, minor: 2.4 point 1 still said the delete "removes at once and puts back on a failure", which log 121 changed. ✅ Fixed in the spec by the coordinator in this commit (deviation of part 2, see 4.2 point 132).
+131. Task 12, re-review, minor: the page test of Delete from the form checks the headings, not where the focus lands when the form closes and the dialog opens in one update. ⏳ To `/finish-phase`, with the browser check of the focus (log 108).
