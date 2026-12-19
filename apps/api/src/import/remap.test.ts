@@ -9,6 +9,8 @@
 //   - ACC-4.2: an item whose list is not among the lists is refused, naming the
 //     list
 //   - ACC-4.2: items move under their new lists
+//   - UNT-1.3: a matched unit gives a null label, an unmatched one the guest
+//     unit's name or the item's own label
 //   - ACC-4.2, ACC-4.6: every field is copied and category and unit are mapped
 
 import { describe, expect, it } from "vitest";
@@ -111,6 +113,24 @@ describe("remapLists", () => {
     const [la, lb] = out.lists;
     expect(out.items.map((i) => i.listId)).toEqual([la?.id, lb?.id]);
     expect(la?.id).not.toBe("a");
+  });
+
+  it("UNT-1.3: a matched unit gives a null label, an unmatched one the guest unit's name or the item's own label", () => {
+    const labelled = { ...item("2", "a"), unitLabel: "pack" };
+    const out = remapLists({
+      lists: [list("a", "A")],
+      items: [labelled, item("1", "a"), { ...item("3", "a"), unitId: "gu2" }],
+      start,
+      category: () => null,
+      unit: (id) => (id === "gu2" ? "au" : null),
+      unitName: () => "box",
+    });
+    // Sorted by ID: "1" has no match, "2" has none and its own label, "3" matches.
+    expect(out.items.map((i) => [i.unitId, i.unitLabel])).toEqual([
+      [null, "box"],
+      [null, "pack"],
+      ["au", null],
+    ]);
   });
 
   it("ACC-4.2, ACC-4.6: every field is copied and category and unit are mapped", () => {

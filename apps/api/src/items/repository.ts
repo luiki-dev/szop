@@ -259,5 +259,5 @@ export async function checkItems(
     .returning();
   if (rows.length !== checks.length) throw new ItemNotFound();
   const byId = new Map(rows.map((row) => [row.id, row]));
-  return checks.map(({ id }) => toItem(byId.get(id) as (typeof rows)[number]));
+  return checks.flatMap(({ id }) => byId.get(id) ?? []).map(toItem);
 }

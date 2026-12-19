@@ -40,16 +40,19 @@ export function remapLists(input: {
     newListId.set(list.id, id);
     return { ...list, id };
   });
-  const items = [...input.items].sort(byId).map((item, i) => ({
-    ...item,
-    id: uuidv7(input.start + i),
-    listId: copiedListId(newListId, item.listId),
-    categoryId: input.category(item.categoryId),
-    unitId: input.unit(item.unitId),
-    unitLabel: input.unit(item.unitId)
-      ? null
-      : (item.unitLabel ?? input.unitName(item.unitId)),
-  }));
+  const items = [...input.items].sort(byId).map((item, i) => {
+    const unitId = input.unit(item.unitId);
+    return {
+      ...item,
+      id: uuidv7(input.start + i),
+      listId: copiedListId(newListId, item.listId),
+      categoryId: input.category(item.categoryId),
+      unitId,
+      unitLabel: unitId
+        ? null
+        : (item.unitLabel ?? input.unitName(item.unitId)),
+    };
+  });
   return { lists, items };
 }
 

@@ -45,6 +45,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 59. Task 7, expected: check that task 3 and 6 writes set `updated_at` and `clock_timestamp()` (brief). Found: creates use `clock_timestamp()`, and every update goes through Drizzle's `$onUpdate`, so nothing needed fixing; the new counts tests prove it through the real routes (an added and a renamed category give 2, an added unit 1).
 60. Task 7, expected: only the API changes. Did: added `ownCategoryCount: 0` and `ownUnitCount: 0` to the web tests' `ImportSummary` fixtures, since the shared schema's new fields broke their typecheck. The warning that uses them is task 17.
 61. Task 7, expected: "one `UPDATE` in a transaction, row count checked". Did: `checkItems` is one Drizzle `update … set checked_at = CASE id WHEN … END where id in (…)`; a row count different from the IDs sent throws `ItemNotFound`, which rolls back and answers 404. The NFR-4.13 text now names the new route as the second exception.
+62. Task 7, review: a seed category or unit counts as the guest's own once an order or move write changes its `updated_at`. ✅ Accepted: 2.3 "Import" makes every category and unit write set `updated_at`, and a reordered tree is the guest's own work that the import question should name.
 
 ### 4.2 Deviations
 
@@ -79,3 +80,8 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 55. Task 6, review, ⚪ minor 2: no test of the lock on a unit create or of two creates at the limit. ⏳ Left for the whole-branch review (point 53).
 56. Task 6, review, ⚪ minors 3 and 4: the rename test sat under DELETE, a `quotas.ts` summary line was too long. ✅ Fixed in the fix commit.
 57. Task 6, review, ⚪ minor 5: the 23505 net names the requested name, not the stored one. ✖️ Dropped: only a same-moment race reaches it, as point 31 accepts for categories.
+63. Task 7, review 1, ⚪ minor: no test of a body over 256 KiB with a session on `PATCH /api/lists/:listId/items` (NFR-4.13). ✅ Fixed in the fix commit.
+64. Task 7, review 2, ⚪ minor: `remapLists` called `input.unit` twice per item. ✅ Fixed in the fix commit.
+65. Task 7, review 3, ⚪ minor: no test that a matched guest unit gives a null label. ✅ Fixed in the fix commit (a `remap.test.ts` case).
+66. Task 7, review 4, ⚪ minor: a helper change in the import repository. ✖️ Dropped: harmless.
+67. Task 7, review 5, ⚪ minor: an unreachable cast in `checkItems`. ✅ Fixed in the fix commit: `flatMap` with `?? []`, as `insertItems` does.

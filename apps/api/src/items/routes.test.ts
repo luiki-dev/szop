@@ -23,6 +23,8 @@
 //     user's list is one 404 and stores nothing
 //   - NFR-4.13: 500 items with names of 100 characters are stored with 201
 //   - NFR-4.13: a batch over 256 KiB is 413 and stores nothing
+//   - NFR-4.13: a body over 256 KiB to the check-many route answers 413, with
+//     a session
 //   - NFR-4.13: a body over 16 KiB to the single add is still 413
 //   - NFR-4.13: a batch without a session is 401 before its body is parsed
 //   - ACC-1.7: a session near its renewal passes the fresh cookie on from an
@@ -582,6 +584,19 @@ describe("the items routes", () => {
     });
     expect(response.statusCode).toBe(413);
     expect(await count()).toBe(0);
+  });
+
+  it("NFR-4.13: a body over 256 KiB to the check-many route answers 413, with a session", async () => {
+    const listId = await makeList(one);
+    const response = await one.inject({
+      method: "PATCH",
+      url: `/api/lists/${listId}/items`,
+      payload: {
+        items: [{ id: randomUUID(), checkedAt: null }],
+        pad: "x".repeat(256 * 1024),
+      },
+    });
+    expect(response.statusCode).toBe(413);
   });
 
   it("NFR-4.13: a body over 16 KiB to the single add still answers 413", async () => {
