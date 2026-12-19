@@ -12,6 +12,7 @@
 // - PATCH /api/catalog/units/:id:
 //   - UNT-1.2: renames a unit and changes its step
 //   - UNT-1.2: takes its own name in another case
+//   - UNT-1.2: a renamed unit writes no label on its items
 //   - UNT-1.7: refuses a name taken by another unit
 //   - UNT-1.2: answers 404 for a foreign unit and a bad ID, 401 without a
 //     session
@@ -20,7 +21,8 @@
 //     list, checked ones too, and nulls the unit
 //   - UNT-1.4: nulls the unit of products
 //   - UNT-1.3: leaves the items of another workspace and other units alone
-//   - UNT-1.2: a renamed unit writes no label
+//   - UNT-1.3: an item that picks the unit while it is deleted waits, then
+//     gets the label
 //   - answers 404 for a foreign unit and a bad ID, 401 without a session
 
 import { randomUUID } from "node:crypto";
@@ -29,7 +31,7 @@ import { and, count, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
-import { units } from "../db/schema.ts";
+import { listItems, units } from "../db/schema.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
@@ -113,6 +115,38 @@ describe("the unit routes", () => {
         ? {}
         : { payload: { id: randomUUID(), name: "x", step: 1000 } }),
     });
+
+  const makeList = async (guest: Guest) => {
+    const id = randomUUID();
+    await guest.inject({
+      method: "POST",
+      url: "/api/lists",
+      payload: { id, name: "L" },
+    });
+    return id;
+  };
+  const addItem = async (
+    guest: Guest,
+    listId: string,
+    unitId: string | null,
+    checkedAt: string | null = null,
+  ) => {
+    const id = randomUUID();
+    const response = await guest.inject({
+      method: "POST",
+      url: `/api/lists/${listId}/items`,
+      payload: { id, name: "Thing", unitId, checkedAt },
+    });
+    expect(response.statusCode).toBe(201);
+    return id;
+  };
+  const rowOf = async (id: string) =>
+    (
+      await database.db.execute<{
+        unit_id: string | null;
+        unit_label: string | null;
+      }>(sql`SELECT unit_id, unit_label FROM list_items WHERE id = ${id}`)
+    ).rows[0];
 
   describe("POST", () => {
     it("UNT-1.2: answers 201 and the catalog lists the unit", async () => {
@@ -199,6 +233,24 @@ describe("the unit routes", () => {
       });
     });
 
+    it("UNT-1.2: a renamed unit writes no label", async () => {
+      const listId = await makeList(a);
+      const item = await addItem(a, listId, litre);
+      await change(a, litre, { name: "litre" });
+
+      expect(await rowOf(item)).toEqual({ unit_id: litre, unit_label: null });
+      const row = await database.db
+        .select({ name: units.name })
+        .from(units)
+        .where(
+          and(
+            eq(units.id, litre),
+            eq(units.workspaceId, a.context.workspaceId),
+          ),
+        );
+      expect(row[0]?.name).toBe("litre");
+    });
+
     it("UNT-1.2: answers 404 for a foreign unit and a bad ID, 401 without a session", async () => {
       const mine = await idOf(create(b, "pack"));
 
@@ -211,38 +263,6 @@ describe("the unit routes", () => {
   });
 
   describe("DELETE", () => {
-    const makeList = async (guest: Guest) => {
-      const id = randomUUID();
-      await guest.inject({
-        method: "POST",
-        url: "/api/lists",
-        payload: { id, name: "L" },
-      });
-      return id;
-    };
-    const addItem = async (
-      guest: Guest,
-      listId: string,
-      unitId: string | null,
-      checkedAt: string | null = null,
-    ) => {
-      const id = randomUUID();
-      const response = await guest.inject({
-        method: "POST",
-        url: `/api/lists/${listId}/items`,
-        payload: { id, name: "Thing", unitId, checkedAt },
-      });
-      expect(response.statusCode).toBe(201);
-      return id;
-    };
-    const rowOf = async (id: string) =>
-      (
-        await database.db.execute<{
-          unit_id: string | null;
-          unit_label: string | null;
-        }>(sql`SELECT unit_id, unit_label FROM list_items WHERE id = ${id}`)
-      ).rows[0];
-
     it("UNT-1.3: writes the unit's name as the label on its items in every list, checked ones too, and nulls the unit", async () => {
       const pack = await idOf(create(a, "pack"));
       const first = await addItem(a, await makeList(a), pack);
@@ -282,23 +302,41 @@ describe("the unit routes", () => {
       expect(await rowOf(theirs)).toEqual({ unit_id: litre, unit_label: null });
     });
 
-    it("UNT-1.2: a renamed unit writes no label", async () => {
+    it("UNT-1.3: an item that picks the unit while it is deleted waits, then gets the label", async () => {
+      const pack = await idOf(create(a, "pack"));
       const listId = await makeList(a);
-      const item = await addItem(a, listId, litre);
-      await change(a, litre, { name: "litre" });
+      const id = randomUUID();
+      let pending: Promise<unknown> = Promise.resolve();
 
-      expect(await rowOf(item)).toEqual({ unit_id: litre, unit_label: null });
-      const row = await database.db
-        .select({ name: units.name })
-        .from(units)
-        .where(
-          and(
-            eq(units.id, litre),
-            eq(units.workspaceId, a.context.workspaceId),
-          ),
-        );
-      expect(row[0]?.name).toBe("litre");
+      await database.db.transaction(async (tx) => {
+        await tx.insert(listItems).values({
+          workspaceId: a.context.workspaceId,
+          id,
+          listId,
+          name: "Thing",
+          unitId: pack,
+        });
+        pending = remove(a, pack);
+        await waitForALockWait();
+      });
+      expect(((await pending) as { statusCode: number }).statusCode).toBe(204);
+
+      expect(await rowOf(id)).toEqual({ unit_id: null, unit_label: "pack" });
     });
+
+    // Until a session of this test's database waits for a lock; other workers
+    // use other databases.
+    async function waitForALockWait() {
+      for (let i = 0; i < 200; i++) {
+        const result = await database.db.execute<{ n: number }>(
+          sql`SELECT count(*)::int AS n FROM pg_stat_activity
+            WHERE wait_event_type = 'Lock' AND datname = current_database()`,
+        );
+        if ((result.rows[0]?.n ?? 0) > 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error("No transaction waited for the lock");
+    }
 
     it("answers 404 for a foreign unit and a bad ID, 401 without a session", async () => {
       const theirs = await idOf(create(b, "pack"));

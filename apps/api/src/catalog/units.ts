@@ -169,7 +169,16 @@ export function unitRoutes(
           eq(units.workspaceId, workspaceId),
           eq(units.id, id.data),
         );
-        // The label first: the foreign key nulls the unit on the delete.
+        // The row first, locked: an item that picks this unit now waits for
+        // the commit and then fails its foreign key, and one stored before
+        // gets its label below.
+        const [unit] = await tx
+          .select({ id: units.id })
+          .from(units)
+          .where(inWorkspace)
+          .for("update");
+        if (!unit) return false;
+        // The label before the delete: the foreign key nulls the unit on it.
         await tx
           .update(listItems)
           .set({
