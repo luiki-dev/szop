@@ -379,7 +379,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Haiku 5.5: one helper in known places.
 - **Read:** 2.3, the label rule; 2.5 point 5; the Review Focus's point 4; [UNT-1.3](../requirements/UNT-units.md#unt-1); the Records of tasks 6 and 14.
 - **Decided before the start:** one shared helper renders an item's unit (the unit's name when `unitId` is set, else `unitLabel`), used in every file the task names; picking another unit in the editor clears the label, as the API of task 6 does; run `pnpm typecheck` at the root; never `git add -f` under .sessions.
-- **Record:** 1bf3fc7..2b17533 (and this commit); Haiku 5.5; tests first; review on Sonnet 5.5: spec ❌, two Important (a save keeping the item's own unit closed on a 404; the unit message on any 404), four minors; one fix round: every editor save waits for the answer, a 404 refetches the list and shows the unit message only when the item is still there, the catalog price only after a successful save; scoped re-review on Sonnet 5.5 approved, minors only (log 178 to 181). Web suite 1229 passing; root typecheck clean. Fix round 2 (log 183, 184, owner's rule on long calls): a save without a unit ID closes at once, one with a unit ID waits with Save busy and Cancel disabled; the waits of tasks 11, 12 and 14 already comply. For later tasks: the editor's save closes at once only when it sends no unit ID; `unitText` renders an item's unit everywhere.
+- **Record:** 1bf3fc7..2b17533 (and this commit); Haiku 5.5; tests first; review on Sonnet 5.5: spec ❌, two Important (a save keeping the item's own unit closed on a 404; the unit message on any 404), four minors; one fix round: every editor save waits for the answer, a 404 refetches the list and shows the unit message only when the item is still there, the catalog price only after a successful save; scoped re-review on Sonnet 5.5 approved, minors only (log 178 to 181). Web suite 1229 passing; root typecheck clean. Fix round 2 (d6fb1f7..bf431fd, Sonnet 5.5, log 183 to 186, the owner's rule on long calls, log 182): a save without a unit ID closes at once, one with a unit ID waits with Save busy, Cancel disabled and Esc and ✕ blocked; the waits of tasks 11, 12 and 14 already comply; scoped re-review approved, minors (log 187); the Esc and ✕ fix carries its own failing-first test and was not re-reviewed. For later tasks: the editor's save closes at once only when it sends no unit ID; `unitText` renders an item's unit everywhere.
 
 ### Task 16: the haul's amounts and "Put all back"
 
@@ -388,6 +388,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] ITM-8.1 to 8.5: the header, the folded button, the line under the bar, the chips and the no-price line for 3 and for 1; no money with no prices.
   - [ ] LST-5.1, 5.2: "Put all back" sends one request, the toast "8 items put back" offers "Undo" for 10 s, which sends their former times; disabled offline. Review Focus 5: an item checked between the two stays in the haul.
 - **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.2 (`haulAmounts`); 2.4 point 2; 2.5 point 4 (d1 to d6) and point 7.2 (offline); Key decisions 7 and 9 and refinement 4 of part 1; the Review Focus's point 5; the mockup's pictures d1 to d6; [ITM-8.1 to 8.5](../requirements/ITM-list-items.md#itm-8), [LST-5.1, 5.2](../requirements/LST-shopping-lists.md#lst-5); `visual-design.md` sections 6 and 7, "Loading and transitions" and the save-state rules; log 182; the Records of tasks 7, 8 and 15.
+- **Decided before the start:** the amounts come from `haulAmounts` of task 1, never summed again in the component; "Put all back" and its Undo can be undone, so by the save-state rule (log 182) they act at once and stay silent while in flight, speaking only through the error toast on a failure; both go through task 8's `useCheckItems`; the Undo sends only the 8 items' former times, so an item checked between the two stays in the haul; run `pnpm typecheck` at the root; never `git add -f` under .sessions.
 
 ### Task 17: the import warning and the E2E walks
 
@@ -428,7 +430,7 @@ None.
 
 ### 4.5 The state
 
-Limit stop at 19:57Z after Task 15, the 5-hour window at 92%; next: a second fix round of Task 15 by log 182 (the editor's waits and busy states against `visual-design.md` "Loading and transitions" and the save-state rule), then Task 16; the one-shot resume is set for 23:02Z (00:02 CET). (An earlier limit stop at 16:46Z, resumed at 18:02Z.)
+The build runs; next: Task 16. (Limit stops at 16:46Z and at 19:57Z; resumed at 18:02Z and at 23:02Z.)
 
 ### 4.6 Summary
 
