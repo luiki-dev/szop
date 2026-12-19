@@ -1285,12 +1285,12 @@
 
         /* c) units */
         const units = [
-          ["pcs", "1", 214],
-          ["kg", "0.5", 38],
           ["g", "100", 12],
+          ["kg", "0.5", 38],
           ["l", "1", 25],
           ["ml", "100", 9],
           ["pack", "1", 61],
+          ["pcs", "1", 214],
         ];
         const uPanel = (rows = units, hl = -1) =>
           `<div class="panel"><div>${rows.length} units</div>${rows
@@ -1659,7 +1659,7 @@
               ),
               fig(
                 "c2 Add unit",
-                'Name gets the focus; Step starts at 1. Save adds the unit at the end of the panel and shades it for two seconds. Above 50 units Save is refused in the red box: "You have 50 units, the most a workspace can hold. Delete one to add another."',
+                'Name gets the focus; Step starts at 1. Units are always in alphabetical order: Save puts the unit in its place and shades it for two seconds. Above 50 units Save is refused in the red box: "You have 50 units, the most a workspace can hold. Delete one to add another."',
                 uPhone(
                   sheet(
                     "Add unit",

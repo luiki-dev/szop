@@ -47,16 +47,16 @@ The numbers in brackets are the decisions of the brainstorm, in `.sessions/brain
 Not decided in the brainstorm; Claude's proposals, approved with part 1 or changed.
 
 1. **A new category goes to the end of its level**, and so does a category moved to another parent; you then drag it into place (b1).
-2. **Units keep today's picker order**; a new unit goes last. Units cannot be reordered.
+2. **Units are always in alphabetical order** (by the app's name order, as lists are), in the pickers and on the Units page; they cannot be reordered by hand, so a new or renamed unit takes its alphabetical place.
 3. **A unit's name on a list after its deletion is plain text:** picking a unit for that item replaces it.
 4. **"3 items have no price" counts the whole list,** since all three amounts leave those items out.
 5. **Every change to the tree happens one at a time per workspace**, so two tabs moving categories at once can never make a loop ([CAT-1.5](../requirements/CAT-categories.md#cat-1)).
-6. **The new category, unit and bulk-check addresses** are added to the API, and the database gets unique names for categories and units, an order for units and the label on items (approved with this part, so not stops).
+6. **The new category, unit and bulk-check addresses** are added to the API, and the database gets unique names for categories and units and the label on items (approved with this part, so not stops).
 7. **Bug #515** is investigated in the first task that touches the web tests; the fix or a narrowed issue goes into part 4.
 
 ### 1.5 Acceptance criteria
 
-1. **Whole:** [CAT-1.1 to 1.7](../requirements/CAT-categories.md#cat-1); [CAT-2.1 to 2.3](../requirements/CAT-categories.md#cat-2); [CAT-3.1, 3.2](../requirements/CAT-categories.md#cat-3); [UNT-1.2 to 1.7](../requirements/UNT-units.md#unt-1); [ITM-8.1 to 8.5](../requirements/ITM-list-items.md#itm-8); [LST-5.1, 5.2](../requirements/LST-shopping-lists.md#lst-5); [ACC-4.10](../requirements/ACC-accounts-and-guest-mode.md#acc-4); [LIM-1.5, 1.6](../requirements/LIM-limits.md#lim-1).
+1. **Whole:** [CAT-1.1 to 1.7](../requirements/CAT-categories.md#cat-1); [CAT-2.1 to 2.3](../requirements/CAT-categories.md#cat-2); [CAT-3.1, 3.2](../requirements/CAT-categories.md#cat-3); [UNT-1.2 to 1.8](../requirements/UNT-units.md#unt-1); [ITM-8.1 to 8.5](../requirements/ITM-list-items.md#itm-8); [LST-5.1, 5.2](../requirements/LST-shopping-lists.md#lst-5); [ACC-4.10](../requirements/ACC-accounts-and-guest-mode.md#acc-4); [LIM-1.5, 1.6](../requirements/LIM-limits.md#lim-1).
 2. **In part:** [CAT-3.3](../requirements/CAT-categories.md#cat-3) (products and list items; template items in PH-28); [LIM-2.1, 2.2](../requirements/LIM-limits.md#lim-2) (category and unit names).
 3. **Outside the requirements:** "(optional)" on optional fields in every form ([OP-171](https://github.com/luiki-dev/szop/issues/522)); bug [#515](https://github.com/luiki-dev/szop/issues/515).
 
@@ -89,8 +89,7 @@ Migration `0008`, safe for the old version running beside it ([Drizzle](../devel
 
 1. A unique index `categories_workspace_id_parent_id_name_key` on `(workspace_id, coalesce(parent_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(name))`: the top level counts as one parent.
 2. A unique index `units_workspace_id_name_key` on `(workspace_id, lower(name))`.
-3. `units.position`: integer, not null, default 0, check ≥ 0. Backfill in the same file: by the seed's order (pcs 0, kg 1, g 2, l 3, ml 4, pack 5), any other unit after them by name. `insertCatalog` writes the array index; `readCatalog` answers units ordered by position, then name.
-4. `list_items.unit_label`: text, nullable, check length 1 to 100. Written only when a unit is deleted (2.3) or an import finds no unit (2.3, Import).
+3. `list_items.unit_label`: text, nullable, check length 1 to 100. Written only when a unit is deleted (2.3) or an import finds no unit (2.3, Import).
 
 ### 2.2 Shared contracts (`packages/shared`)
 
@@ -120,7 +119,7 @@ Every new address needs a session and answers 401 [Unauthorized] without one. Ea
 | `PUT /api/catalog/categories/order` | writes positions 0 to n−1 in the order of `ids`, which must be exactly the parent's current children | 204 [No Content], 404 for a foreign parent, 409 `order_stale` |
 | `DELETE /api/catalog/categories/:id` | deletes it and its subtree (the existing cascade); products and items lose the category (set null) | 204, 404 |
 | `GET /api/catalog/categories/:id/usage` | the number of the workspace's list items in the subtree, checked or not | 200 with `{ items }`, 404 |
-| `POST /api/catalog/units` | creates at the end (position = largest + 1); quota 50; a repeated ID answers the stored unit | 201, 200, 409 `quota_exceeded`, `name_taken` |
+| `POST /api/catalog/units` | creates the unit; quota 50; a repeated ID answers the stored unit | 201, 200, 409 `quota_exceeded`, `name_taken` |
 | `PATCH /api/catalog/units/:id` | changes the name or the step | 200, 404, 409 `name_taken` |
 | `DELETE /api/catalog/units/:id` | in one transaction: `unit_label = units.name` on the workspace's items with that unit, then deletes it (products and items lose the unit by the existing set null); templates do not exist yet | 204, 404 |
 | `PATCH /api/lists/:listId/items` | sets `checked_at` of each item given, in one `UPDATE`; IDs not on the list are 404 and nothing changes; body limit 256 KiB and 401 before the body is read, as for the batch | 200 with `{ items }`, 404 |
@@ -133,7 +132,7 @@ Every new address needs a session and answers 401 [Unauthorized] without one. Ea
 
 ### 2.4 Web: shared pieces
 
-1. **`useCategories` / `useUnits`** (`catalog/use-categories.ts`, `catalog/use-units.ts`): mutations after the pattern of `use-products.ts`. Create and change wait for the answer and write the cache; order and move-up/down write the cache at once and put it back on a failure; all category writes share one mutation scope (`scope: { id: "categories" }`), so they reach the server one after another and a quick drop after an add never sends a stale order; with the toast "Not saved. Check your connection and try again."; delete removes at once and puts back on a failure. `useCategoryUsage(id)` fetches the count when the delete dialog opens.
+1. **`useCategories` / `useUnits`** (`catalog/use-categories.ts`, `catalog/use-units.ts`): mutations after the pattern of `use-products.ts`. Create and change wait for the answer and write the cache; units stay sorted by `compareNames` in the cache too, so a new or renamed unit lands in its alphabetical place; order and move-up/down write the cache at once and put it back on a failure; all category writes share one mutation scope (`scope: { id: "categories" }`), so they reach the server one after another and a quick drop after an add never sends a stale order; with the toast "Not saved. Check your connection and try again."; delete removes at once and puts back on a failure. `useCategoryUsage(id)` fetches the count when the delete dialog opens.
 2. **`useCheckItems(listId)`** (`lists/items/use-check-items.ts`): sends `PATCH …/items`; used by "Put all back" (every `checkedAt: null`) and its Undo (each item's former `checkedAt`).
 3. **`FormField`** gains `optional?: boolean`, which adds " (optional)" to the label in the muted text color; a required control gets `aria-required="true"`. **`FieldRow`** (`components/ui/form-field.tsx`): a row of fields whose labels share the tallest one's height and sit on their fields (grid with `align-items: end` on the label line). Both go on `/design` and into section 6 of `visual-design.md`.
 4. **`CategoryPicker`** (`lists/items/category-picker.tsx`) gains `topLevel?: boolean` ("Top level" first) and `disabledIds?: Set<string>` with the label "This category"; the item editor's use is unchanged.
@@ -200,11 +199,11 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 
 ### Task 2: the migration
 
-- **Files:** Create `apps/api/drizzle/0008_*.sql` and its snapshot. Modify `apps/api/src/db/schema.ts`, `catalog/repository.ts` (`insertCatalog`, `readCatalog`). Test `db/migration-data.test.ts`, `catalog/repository.test.ts`.
-- **Interfaces:** produces 2.1; `readCatalog` answers units by position.
+- **Files:** Create `apps/api/drizzle/0008_*.sql` and its snapshot. Modify `apps/api/src/db/schema.ts`, `catalog/repository.ts` (`readCatalog`). Test `db/migration-data.test.ts`, `catalog/repository.test.ts`.
+- **Interfaces:** produces 2.1; `readCatalog` answers units sorted by `compareNames` (in code, not SQL, so the server's order is the browser's).
 - **Steps:**
-  - [ ] `migration-data.test.ts`: from `0007`, with units pcs, kg, g, l, ml, pack and "box": positions 0 to 5 and 6; "MILK" beside "Milk" under one parent fails with 23505, under another parent or at the top level beside a child "Milk" does not; two top-level "Milk" fail; "KG" beside "kg" fails; an old-version insert of a unit without a position still works; items read back with a null label.
-  - [ ] `repository.test.ts`: a copied catalog reads its units in the seed's order.
+  - [ ] `migration-data.test.ts`: from `0007`, "MILK" beside "Milk" under one parent fails with 23505, under another parent or at the top level beside a child "Milk" does not; two top-level "Milk" fail; "KG" beside "kg" fails; items read back with a null label.
+  - [ ] UNT-1.8: `repository.test.ts`: a copied catalog reads its units as g, kg, l, ml, pack, pcs.
 - **Method and model:** subagent, Opus 5.5: it changes existing users' data.
 
 ### Task 3: creating and renaming categories
@@ -243,7 +242,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Files:** Create `apps/api/src/catalog/units.ts`. Modify `limits/{limits,quotas}.ts`, `items/repository.ts` (the label rule of 2.3). Test `catalog/units.test.ts`, `items/routes.test.ts`.
 - **Interfaces:** produces the unit addresses of 2.3, `checkUnitQuota`, `Limits.units`.
 - **Steps:**
-  - [ ] UNT-1.2: create at the end, rename, step change; the same ID again 200; UNT-1.7: "KG" beside "kg" 409 "A unit named kg already exists."; LIM-1.6: the 51st 409.
+  - [ ] UNT-1.2: create, rename, step change; the same ID again 200; UNT-1.7: "KG" beside "kg" 409 "A unit named kg already exists."; LIM-1.6: the 51st 409.
   - [ ] UNT-1.3, 1.4: deleting "pack" sets the label "pack" on its items in every list, also checked ones, and null unit on products and items; a renamed unit is shown renamed on items (no label written).
   - [ ] Item unit: a `PATCH` with a unit clears the label; with `unitId: null` or none keeps it; Review Focus 4: a `PATCH` with the deleted unit's ID 404 and the label stays.
 - **Method and model:** subagent, Sonnet 5.5.
@@ -265,6 +264,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] A reorder is in the cache before the answer, and back as it was after a failure, with the toast; `order_stale` refetches the catalog.
   - [ ] `name_taken`, `too_deep` and `inside_itself` reach the caller without a toast.
   - [ ] Deleting a unit refetches the lists' items, so the labels show.
+  - [ ] UNT-1.8: a created "box" lands between "g" and "kg" in the cache; "pcs" renamed to "each" moves before "g".
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 9: the optional labels, the field row and bug #515
@@ -322,6 +322,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Steps:**
   - [ ] UNT-1.2, 1.5: add, rename, change the step; the step's refusals; UNT-1.7: a taken name under the field; LIM-1.6: the 50 message.
   - [ ] UNT-1.6: the delete dialog with "61 catalog products" and with none.
+  - [ ] UNT-1.8: the page and the item editor's and product form's pickers list the units alphabetically.
   - [ ] The menu's "Units" after "Catalog"; the route is its own chunk.
 - **Method and model:** subagent, Sonnet 5.5.
 

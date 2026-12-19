@@ -165,7 +165,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
-| [UNT-1](UNT-units.md#unt-1) | 🎯 MVP | 🚧 In progress | 1 of 7 | ✅ Finalized |
+| [UNT-1](UNT-units.md#unt-1) | 🎯 MVP | 🚧 In progress | 1 of 8 | ✅ Finalized |
 
 ### Templates (TPL)
 

@@ -21,6 +21,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 8. A save naming a unit deleted meanwhile keeps the editor open with a message, instead of a generic "not found" (Review Focus 4).
 9. The spec's `critical` review: the builder's restatement matched the brainstorm's decisions; its questions were answered in part 2 (depth of the top level, same parent, usage per workspace, no-price line without prices, offline in the mode, the unit lock, the import's label, the toast's count). Nothing changed part 1.
 10. The log file moved into the spec's folder (`docs/specs/<spec-name>/<spec-name>.log.md`, beside `mockups/`), the owner's choice before approving part 1; `docs/specs/CLAUDE.md`, the glossary and the start and finish skills follow. It refines [ADR 0090](../../decisions/0090-spec-log-and-task-reads.md), decision 1: the phase's ADR records it.
+11. Units are always in alphabetical order (`compareNames`), the owner's change to 1.4 point 2 before approving part 1: migration `0008` drops `units.position`, `readCatalog` and the web's cache sort by name, the new criterion [UNT-1.8](../../requirements/UNT-units.md#unt-1) covers it, and the mockup's units page shows the order.
 
 ### 4.2 Deviations
 

@@ -4,7 +4,7 @@ The units of measure items and products use. Part of the [functional requirement
 
 ## UNT-1
 
-🎯 [MVP] · 🚧 In progress (1 of 7) · ✅ Criteria finalized ([PH-51](../roadmap.md#ph-51-units))
+🎯 [MVP] · 🚧 In progress (1 of 8) · ✅ Criteria finalized ([PH-51](../roadmap.md#ph-51-units))
 
 Add, rename and delete units, and set each unit's step. Renaming changes the unit everywhere; items keep the label of a deleted unit.
 
@@ -19,3 +19,4 @@ A unit has a step, by which − and + and the increase of an item already on the
 | UNT-1.5 | A user sets each unit's step. | 🚧 [PH-51](../roadmap.md#ph-51-units) |
 | UNT-1.6 | Before deleting a unit, the confirmation says how many catalog products will lose it. | 🚧 [PH-51](../roadmap.md#ph-51-units) |
 | UNT-1.7 | Unit names are unique in a workspace, regardless of letter case. | 🚧 [PH-51](../roadmap.md#ph-51-units) |
+| UNT-1.8 | Units are listed in alphabetical order, in the pickers and on the Units page; they are not reordered by hand. | 🚧 [PH-51](../roadmap.md#ph-51-units) |
