@@ -186,3 +186,6 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 157. Task 14, review fix M2: Step validates on leaving only when its value changed, as Name does. ✅ Fixed.
 158. Task 14, review fix M3: the per-row product counts are one memoized map. ✅ Fixed.
 159. Task 14, review fix M4: the alphabetical order is kept by the server and the hooks only; the copies in `UnitField` and the Units page are removed. The two picker tests of UNT-1.8 are removed with the sort they tested (the server's repository test and the hook tests cover the order; the page test covers the page). ✅ Fixed.
+160. Task 14, re-review M5 (minor): the M2 fix changes nothing a user sees: Step opens valid, so leaving it unchanged never showed an error, and clearing it then pressing Cancel still shows one. Point 157's "✅ Fixed" is wrong. ⏳ Left for `/finish-phase`: the form closes on Cancel anyway, so nothing is lost.
+161. Task 14, re-review M6 (minor): no picker-level test of [UNT-1.8](../../requirements/UNT-units.md#unt-1) is left; the order is proven by the server's repository test, the hook tests and the page test. ✖️ Dropped: the pickers show the cache as the hooks keep it, which those tests cover.
+162. Task 14, re-review M7 (minor): the file summaries of `unit-form.tsx` and `use-units.ts` have ragged line breaks. ✖️ Dropped: cosmetic, the content is right.

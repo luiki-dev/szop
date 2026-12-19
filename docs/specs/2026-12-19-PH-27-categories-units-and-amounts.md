@@ -368,6 +368,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.4 points 1 and 6; 2.5 point 3 (c1 to c6) and point 7 (offline, loading, long names); the mockup's pictures c1 to c6; [UNT-1.2, 1.5 to 1.8](../requirements/UNT-units.md#unt-1), [LIM-1.6](../requirements/LIM-limits.md#lim-1); `visual-design.md` sections 6 and 7; the Records of tasks 8, 9 and 12.
 - **Decided before the start:** follow the category form and delete dialog of tasks 11 and 12 (refusals under the field before sending, the delete waits for the answer, the dialog stays open on a failure); the page's title-row control goes through `useHeaderSlot`, never a bar of its own; "Add unit" and the row writes disabled offline; the refusal texts are the server's of task 6; run `pnpm typecheck` at the root; never `git add -f` under .sessions.
+- **Record:** ea465f7..c5223dc (and this commit); Sonnet 5.5; tests first; review on Sonnet 5.5: spec ❌, one Important (the unit delete was optimistic, against Decided), four minors; one fix round: the delete waits for the answer and drops the unit on success, a step above 9999 has its own message, the counts memoized, the order kept by the server and hooks only; scoped re-review on Sonnet 5.5 approved, minors only (log 160 to 162). Web suite 1222 passing; root typecheck clean. Open: no browser look at the page yet (log 154, task 18). For later tasks: `useRemoveUnit` is no longer optimistic; the units come sorted from the server and the hooks, `UnitField` does not sort.
 
 ### Task 15: the unit label on items
 
@@ -376,6 +377,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] Review Focus 4: a save answering 404 for a deleted unit keeps the form open with the message of 2.5 point 5.
   - [ ] UNT-1.3: an item with `unitId` null and `unitLabel` "pack" shows "2 pack" in its card, chip, the haul and the duplicate question; the editor shows "pack" until another unit is picked, which then clears it.
 - **Method and model:** subagent, Haiku 5.5: one helper in known places.
+- **Read:** 2.3, the label rule; 2.5 point 5; the Review Focus's point 4; [UNT-1.3](../requirements/UNT-units.md#unt-1); the Records of tasks 6 and 14.
+- **Decided before the start:** one shared helper renders an item's unit (the unit's name when `unitId` is set, else `unitLabel`), used in every file the task names; picking another unit in the editor clears the label, as the API of task 6 does; run `pnpm typecheck` at the root; never `git add -f` under .sessions.
 
 ### Task 16: the haul's amounts and "Put all back"
 
@@ -424,7 +427,7 @@ None.
 
 ### 4.5 The state
 
-The build runs; next: Task 14. (A limit stop at 16:46Z, the window at 90% after Task 6, resumed at 18:02Z.)
+The build runs; next: Task 15. (A limit stop at 16:46Z, the window at 90% after Task 6, resumed at 18:02Z.)
 
 ### 4.6 Summary
 
