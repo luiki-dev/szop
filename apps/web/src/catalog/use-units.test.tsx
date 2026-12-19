@@ -8,6 +8,7 @@
 // - a refusal with name_taken reaches the caller and shows no toast
 // - a removed unit leaves the cache at once
 // - a failed remove puts the unit back and shows the "not saved" toast
+// - a unit that is already gone (404 [Not Found]) stays removed
 // - a removed unit makes the lists' items load again, so the labels show
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -161,6 +162,25 @@ describe("the unit hooks", () => {
 
     expect(names()).toEqual(["g", "kg", "pcs"]);
     expect(shown).toHaveBeenCalledOnce();
+    shown.mockRestore();
+  });
+
+  it("a unit that is already gone (404 [Not Found]) stays removed", async () => {
+    const shown = vi.spyOn(toasts.toastManager, "add");
+    server.use(
+      http.delete(
+        `/api/catalog/units/${kg.id}`,
+        () => new HttpResponse(null, { status: 404 }),
+      ),
+      neverRefetch,
+    );
+    const { wrapper, names } = setup();
+    const { result } = renderHook(() => useRemoveUnit(), { wrapper });
+
+    await act(() => result.current.mutateAsync(kg));
+
+    expect(names()).toEqual(["g", "pcs"]);
+    expect(shown).not.toHaveBeenCalled();
     shown.mockRestore();
   });
 

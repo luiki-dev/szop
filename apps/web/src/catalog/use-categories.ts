@@ -155,6 +155,10 @@ export function useRemoveCategory() {
         error,
       );
     },
+    // The server nulls the category on the items too.
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["lists"] });
+    },
     onSettled: () => {
       refetchIfLast(queryClient);
     },

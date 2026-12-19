@@ -58,6 +58,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 31. Task 3: 2.3 says the `name_taken` message names the stored name. The index's 23505 (a race the lock makes impossible) is answered with "A category named X already exists there." using the asked name, since the rows are not read again outside the ended transaction; the rules of `tree.ts` give the full messages first.
 No deviations in task 6. The tests were written first and failed (16 red) before `units.ts` existed.
 73. Task 8: no deviations from parts 1 to 3. The tests were written first and failed (3 files, no module) before the hooks existed. `send` in `client.ts` gained `"PUT"` for the order address.
+75. Task 8: the task's report file was force-added and pushed in 64e09cf and untracked in c321bfe; it holds no secret or personal data, and history is not rewritten.
 
 ### 4.3 Findings
 
@@ -91,4 +92,10 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 65. Task 7, review 3, ⚪ minor: no test that a matched guest unit gives a null label. ✅ Fixed in the fix commit (a `remap.test.ts` case).
 66. Task 7, review 4, ⚪ minor: a helper change in the import repository. ✖️ Dropped: harmless.
 67. Task 7, review 5, ⚪ minor: an unreachable cast in `checkItems`. ✅ Fixed in the fix commit: `flatMap` with `?? []`, as `insertItems` does.
-74. Task 8: no findings left unfixed.
+76. Task 8, review, 🟠 important: no test of the shared `scope` of the category writes. ✅ Fixed in the fix commit: a create held by a slow handler, then a reorder; the PUT must come after the POST's answer (fails with the scope removed).
+77. Task 8, review, ⚪ minor: `useRemoveCategory` left the lists' items with the removed category. ✅ Fixed in the fix commit: it invalidates `["lists"]` on success, tested.
+78. Task 8, review, ⚪ minor: no tests of `useCategoryUsage`'s error path and of a unit delete answering 404. ✅ Fixed in the fix commit.
+79. Task 8, review, ⚪ minor: the spec's UNT-1.8 step said "between g and kg". ✅ Fixed in the fix commit: the wording now says before "g", as the requirement and the test do.
+80. Task 8, review, ⚪ minor: `refetchIfLast` and `networkMode` are copied in three files. ⏳ For the whole-branch review in `/finish-phase`.
+81. Task 8, review, ⚪ minor: a failed reorder restores positions over a queued second reorder. ✖️ Dropped: the settle refetch corrects it at once, and the scope runs the writes one at a time.
+82. Task 8, review, ⚪ minor: MSW handlers are inline in the tests. ✖️ Dropped: the pattern of `use-products.test.tsx`.

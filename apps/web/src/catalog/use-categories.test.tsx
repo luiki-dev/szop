@@ -11,7 +11,11 @@
 // - a removed category leaves the cache with its subcategories at once
 // - a failed remove puts the category and its subcategories back
 // - a category that is already gone (404 [Not Found]) stays removed
+// - a removed category makes the lists' items load again
 // - the usage count is fetched for the category
+// - a failed usage count is an error, not a count
+// - two writes run one after the other: the second is sent after the first
+//   is answered
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
@@ -21,6 +25,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { CatalogResponse } from "@szop/shared";
 import { ApiRequestError } from "../api/client.ts";
 import * as toasts from "../shell/toasts.tsx";
+import { listId, listWith } from "../test/items.ts";
 import { smallCatalog } from "../test/catalog.ts";
 import { server } from "../test/server.ts";
 import { useCatalog } from "./use-catalog.ts";
@@ -288,5 +293,73 @@ describe("the category hooks", () => {
     await waitFor(() => {
       expect(result.current.data).toBe(7);
     });
+  });
+
+  it("a removed category makes the lists' items load again", async () => {
+    server.use(
+      http.delete(
+        "/api/catalog/categories/c6",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      neverRefetch,
+    );
+    const { wrapper, client } = setup();
+    client.setQueryData(["lists", listId], listWith());
+    const { result } = renderHook(() => useRemoveCategory(), { wrapper });
+
+    await act(() => result.current.mutateAsync("c6"));
+
+    expect(client.getQueryState(["lists", listId])?.isInvalidated).toBe(true);
+  });
+
+  it("a failed usage count is an error, not a count", async () => {
+    server.use(
+      http.get(
+        "/api/catalog/categories/c1/usage",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useCategoryUsage("c1"), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+    expect(result.current.data).toBeUndefined();
+  });
+
+  it("two writes run one after the other: the second is sent after the first is answered", async () => {
+    const seen: string[] = [];
+    server.use(
+      http.post("/api/catalog/categories", async () => {
+        seen.push("post sent");
+        await delay(50);
+        seen.push("post answered");
+        return HttpResponse.json(fresh, { status: 201 });
+      }),
+      http.put("/api/catalog/categories/order", () => {
+        seen.push("put sent");
+        return new HttpResponse(null, { status: 204 });
+      }),
+      neverRefetch,
+    );
+    const { wrapper } = setup();
+    const { result } = renderHook(
+      () => ({
+        save: useSaveCategory(),
+        order: useReorderCategories(null),
+      }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      const saved = result.current.save.mutateAsync({
+        create: { id: "c9", parentId: null, name: "Drinks" },
+      });
+      const ordered = result.current.order.mutateAsync(topLevel);
+      await Promise.all([saved, ordered]);
+    });
+
+    expect(seen).toEqual(["post sent", "post answered", "put sent"]);
   });
 });
