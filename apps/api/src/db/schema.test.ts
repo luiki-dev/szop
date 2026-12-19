@@ -22,6 +22,7 @@
 //     - deleting a category or unit clears only that column of its items
 //     - LIM-2.1: the database refuses a name of 101 characters and a note of
 //       501
+//     - refuses an empty unit label and one of 101 characters
 //     - ITM-1.2: refuses a quantity or price outside its range
 //     - NFR-4.10: an item cannot point at another workspace's list, category or
 //       unit
@@ -400,6 +401,16 @@ describe("the schema", () => {
         await code(sql`INSERT INTO list_items (workspace_id, id, list_id, name, note)
           VALUES (${ws(1)}, ${item}, ${list}, ${"x".repeat(100)}, ${"x".repeat(500)})`),
       ).toBeUndefined();
+    });
+
+    it("refuses an empty unit label and one of 101 characters", async () => {
+      await workspaces();
+      const insert = (label: string) =>
+        code(sql`INSERT INTO list_items (workspace_id, id, list_id, name, unit_label)
+          VALUES (${ws(1)}, ${item}, ${list}, 'Milk', ${label})`);
+      expect(await insert("")).toBe("23514");
+      expect(await insert("x".repeat(101))).toBe("23514");
+      expect(await insert("x".repeat(100))).toBeUndefined();
     });
 
     it("ITM-1.2: refuses a quantity or price outside its range", async () => {
