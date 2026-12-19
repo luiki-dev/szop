@@ -250,6 +250,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.3 "The lock", the `PUT …/order`, `DELETE` and `GET …/usage` rows; [CAT-2](../requirements/CAT-categories.md#cat-2).1; [CAT-3](../requirements/CAT-categories.md#cat-3).1 to 3.3; 3.1 point 3; log 40.
 - **Decided before the start:** `PUT …/order` and `DELETE` take `lockWorkspace` like the other category writes; `usage` reads without it. The `:id` params are lowercased as in task 3's fix.
+- **Record:** 2da6f79..f4924d4 (and this commit); Sonnet 5.5; tests first (9 red, then green), api 837/837; review on Sonnet 5.5 approved with no fix round; log 47 to 50, point 49 (no test proves the lock on order and delete) left for `/finish-phase`. For task 7: deleting a category nulls `category_id` on products and items through the foreign keys, no code in the route.
 
 ### Task 6: the units API
 
@@ -260,6 +261,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] UNT-1.3, 1.4: deleting "pack" sets the label "pack" on its items in every list, also checked ones, and null unit on products and items; a renamed unit is shown renamed on items (no label written).
   - [ ] Item unit: a `PATCH` with a unit clears the label; with `unitId: null` or none keeps it; Review Focus 4: a `PATCH` with the deleted unit's ID 404 and the label stays.
 - **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.3: "The lock", the unit rows, "Messages", the label rule; [UNT-1](../requirements/UNT-units.md#unt-1).2, 1.3, 1.4, 1.7; [LIM-1](../requirements/LIM-limits.md#lim-1).6; Review Focus 4; task 3's Record.
+- **Decided before the start:** unit writes take `lockWorkspace` as category writes do; the unit `:id` param is lowercased as `categories.ts` does it; `checkUnitQuota` follows `checkCategoryQuota` (the duplication between the quota checks waits for the whole-branch review); a unit delete writes the label and nulls the unit in one transaction.
 
 ### Task 7: checking many items, and the import
 
