@@ -1,10 +1,11 @@
 // Purpose: the routes and queries of the category tree, under
-// /api/catalog/categories: create and rename a category.
+// /api/catalog/categories: create, rename and move a category.
 // Logic: every write makes the workspace, locks its row, reads the
 // workspace's categories and checks them with the rules of the shared tree,
-// so two writes of one workspace run one after the other. A repeated ID
-// answers the stored category. A taken name, a sixth level and a full quota
-// are 409 [Conflict].
+// so two writes of one workspace run one after the other and no two moves
+// make a loop. A repeated ID answers the stored category. A new category or a
+// moved one goes to the end of its level. A taken name, a sixth level, a move
+// inside itself and a full quota are 409 [Conflict].
 // Exports: `categoryRoutes`, the plugin registered by app.ts, and
 // `lockWorkspace`, the lock every category write takes first.
 
@@ -91,6 +92,13 @@ function refusalMessage(
     : `There is already a top-level category named ${stored}.`;
 }
 
+// The position after the last category under parentId, or 0.
+const endOf = (all: CatalogCategory[], parentId: string | null) =>
+  Math.max(
+    -1,
+    ...all.filter((c) => c.parentId === parentId).map((c) => c.position),
+  ) + 1;
+
 type Refused = {
   refusal: "too_deep" | "name_taken" | "inside_itself";
   message: string;
@@ -134,13 +142,7 @@ export function categoryRoutes(
               message: refusalMessage(refusal, all, parentId, name),
             };
           }
-          const position =
-            Math.max(
-              -1,
-              ...all
-                .filter((c) => c.parentId === parentId)
-                .map((c) => c.position),
-            ) + 1;
+          const position = endOf(all, parentId);
           const [category] = await tx
             .insert(categories)
             // The real time, as `insertProduct` does: the import tells a
@@ -168,8 +170,6 @@ export function categoryRoutes(
     },
   );
 
-  // This task renames only: a `parentId` other than the current one is a
-  // move, which a later task adds.
   typed.patch(
     "/catalog/categories/:id",
     {
@@ -184,7 +184,7 @@ export function categoryRoutes(
       const id = z.uuid().toLowerCase().safeParse(request.params.id);
       if (!id.success) return notFound(reply);
       const { name, parentId } = request.body;
-      let result: CatalogCategory | Refused | "invalid" | null;
+      let result: CatalogCategory | Refused | null;
       try {
         result = await db.transaction(async (tx) => {
           const { workspaceId } = await ownWorkspace(tx, request.user, catalog);
@@ -192,19 +192,27 @@ export function categoryRoutes(
           const all = await readCategories(tx, workspaceId);
           const current = all.find((c) => c.id === id.data);
           if (!current) return null;
-          if (parentId !== undefined && parentId !== current.parentId)
-            return "invalid";
-          if (name === undefined) return current;
-          const refusal = moveRefusal(current.id, current.parentId, name, all);
+          const parent = parentId === undefined ? current.parentId : parentId;
+          if (parent !== null && !all.some((c) => c.id === parent)) return null;
+          const moved = parent !== current.parentId;
+          if (name === undefined && !moved) return current;
+          const newName = name ?? current.name;
+          const refusal = moveRefusal(current.id, parent, newName, all);
           if (refusal) {
             return {
               refusal,
-              message: refusalMessage(refusal, all, current.parentId, name),
+              message: refusalMessage(refusal, all, parent, newName),
             };
           }
           const [row] = await tx
             .update(categories)
-            .set({ name })
+            .set({
+              name: newName,
+              ...(moved && {
+                parentId: parent,
+                position: endOf(all, parent),
+              }),
+            })
             .where(
               and(
                 eq(categories.workspaceId, workspaceId),
@@ -218,14 +226,6 @@ export function categoryRoutes(
         return nameTaken(error, reply, name);
       }
       if (result === null) return notFound(reply);
-      if (result === "invalid") {
-        return sendError(
-          reply,
-          400,
-          "invalid_input",
-          "Moving a category is not supported yet.",
-        );
-      }
       if ("refusal" in result) return refused(reply, result);
       return result;
     },

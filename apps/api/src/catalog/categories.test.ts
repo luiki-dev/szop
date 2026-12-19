@@ -1,5 +1,6 @@
 // What is tested: the category routes (categories.ts) against PostgreSQL:
-// creating a category, renaming one, and the refusals of the tree's rules.
+// creating a category, renaming and moving one, and the refusals of the
+// tree's rules, also for two writes at once.
 //
 // Cases:
 // - POST /api/catalog/categories:
@@ -24,15 +25,26 @@
 //   - CAT-1.2: answers 404 for a foreign category and a bad ID
 //   - CAT-1.2: finds a category by its upper-case ID
 //   - CAT-1.2: answers 401 without a session
-//   - accepts the current parent and answers 400 for another
+//   - CAT-1.3: accepts the current parent and keeps the place
+//   - CAT-1.3: moves a category to the end under another parent
+//   - CAT-1.3: moves a category with its subcategories to the top level,
+//     renamed
+//   - CAT-1.4: refuses a move under itself or a subcategory
+//   - LIM-1.5: refuses a move that would pass level 5
+//   - CAT-1.7: refuses a name taken at the new parent
+//   - CAT-1.7: checks a rename and a move together with the new name
+//   - CAT-1.3: answers 404 for a foreign parent
+//   - CAT-1.5: A under B and B under A at once leave no loop, 20 times
+//   - LIM-1.5: refuses a move whose parent grew deeper while it waited
 
 import { randomUUID } from "node:crypto";
 import { apiErrorSchema, type CatalogCategory } from "@szop/shared";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
 import { categories } from "../db/schema.ts";
+import { lockWorkspace } from "./categories.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
@@ -311,14 +323,210 @@ describe("the category routes", () => {
       expect(response.statusCode).toBe(401);
     });
 
-    it("accepts the current parent and answers 400 for another", async () => {
-      expect(
-        (await rename(a, milk, { name: "Cream", parentId: dairy })).statusCode,
-      ).toBe(200);
-      const response = await rename(a, milk, { parentId: null });
+    const move = (guest: Guest, id: string, parentId: string | null) =>
+      rename(guest, id, { parentId });
+    const idOf = async (response: Promise<{ json: () => unknown }>) =>
+      ((await response).json() as CatalogCategory).id;
+    const rowOf = async (id: string) =>
+      (
+        await database.db
+          .select({ parentId: categories.parentId, name: categories.name })
+          .from(categories)
+          .where(
+            and(
+              eq(categories.workspaceId, a.context.workspaceId),
+              eq(categories.id, id),
+            ),
+          )
+      )[0];
 
-      expect(response.statusCode).toBe(400);
-      expect(errorOf(response).code).toBe("invalid_input");
+    it("CAT-1.3: accepts the current parent and keeps the place", async () => {
+      const response = await rename(a, milk, {
+        name: "Cream",
+        parentId: dairy,
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        name: "Cream",
+        parentId: dairy,
+        position: 0,
+      });
     });
+
+    it("CAT-1.3: moves a category to the end under another parent", async () => {
+      const drinks = await idOf(create(a, "Drinks", null));
+      await create(a, "Tea", drinks);
+      const response = await move(a, milk, drinks);
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        id: milk,
+        name: "Milk",
+        parentId: drinks,
+        position: 1,
+      });
+    });
+
+    it("CAT-1.3: moves a category with its subcategories to the top level, renamed", async () => {
+      const skim = await idOf(create(a, "Skim", milk));
+      const response = await rename(a, milk, { name: "Cream", parentId: null });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        name: "Cream",
+        parentId: null,
+        position: 1,
+      });
+      expect(await rowOf(skim)).toEqual({ parentId: milk, name: "Skim" });
+    });
+
+    it("CAT-1.4: refuses a move under itself or a subcategory", async () => {
+      const skim = await idOf(create(a, "Skim", milk));
+      for (const parent of [dairy, milk, skim]) {
+        const response = await move(a, dairy, parent);
+
+        expect(response.statusCode).toBe(409);
+        expect(errorOf(response)).toEqual({
+          code: "inside_itself",
+          message: "A category can't go inside itself or its subcategories.",
+        });
+      }
+      expect(await rowOf(dairy)).toEqual({
+        parentId: null,
+        name: "Dairy & eggs",
+      });
+    });
+
+    it("LIM-1.5: refuses a move that would pass level 5", async () => {
+      const l3 = await idOf(create(a, "L3", milk));
+      const l4 = await idOf(create(a, "L4", l3));
+      const drinks = await idOf(create(a, "Drinks", null));
+      await create(a, "Tea", drinks);
+      const response = await move(a, drinks, l4);
+
+      expect(response.statusCode).toBe(409);
+      expect(errorOf(response)).toEqual({
+        code: "too_deep",
+        message: "Categories can be nested at most 5 levels deep.",
+      });
+      expect((await move(a, drinks, l3)).statusCode).toBe(200);
+    });
+
+    it("CAT-1.7: refuses a name taken at the new parent", async () => {
+      await create(a, "milk", null);
+      const response = await move(a, milk, null);
+
+      expect(response.statusCode).toBe(409);
+      expect(errorOf(response)).toEqual({
+        code: "name_taken",
+        message: "There is already a top-level category named milk.",
+      });
+      expect(await rowOf(milk)).toEqual({ parentId: dairy, name: "Milk" });
+    });
+
+    it("CAT-1.7: checks a rename and a move together with the new name", async () => {
+      const drinks = await idOf(create(a, "Drinks", null));
+      await create(a, "Cheese", drinks);
+      const response = await rename(a, milk, {
+        name: "CHEESE",
+        parentId: drinks,
+      });
+
+      expect(response.statusCode).toBe(409);
+      expect(errorOf(response)).toEqual({
+        code: "name_taken",
+        message: "Drinks already has a category named Cheese.",
+      });
+    });
+
+    it("CAT-1.3: answers 404 for a foreign parent", async () => {
+      const foreign = await idOf(create(b, "Theirs", null));
+
+      expect((await move(a, milk, foreign)).statusCode).toBe(404);
+      expect(await rowOf(milk)).toEqual({ parentId: dairy, name: "Milk" });
+    });
+
+    // Walks up from every category; a walk that comes back to its start is a
+    // loop. A recursive query: the builder cannot say it.
+    const loops = async () => {
+      const result = await database.db.execute<{ n: number }>(sql`
+        WITH RECURSIVE up (start, node) AS (
+          SELECT ${categories.id}, ${categories.parentId} FROM ${categories}
+          WHERE ${categories.workspaceId} = ${a.context.workspaceId}
+            AND ${categories.parentId} IS NOT NULL
+          UNION ALL
+          SELECT up.start, c.parent_id FROM up
+          JOIN categories c ON c.workspace_id = ${a.context.workspaceId}
+            AND c.id = up.node
+          WHERE c.parent_id IS NOT NULL
+        ) CYCLE node SET looped USING path
+        SELECT count(*)::int AS n FROM up WHERE looped OR node = start`);
+      return result.rows[0]?.n;
+    };
+
+    it("CAT-1.5: A under B and B under A at once leave no loop, 20 times", async () => {
+      for (let i = 0; i < 20; i++) {
+        const first = await idOf(create(a, `A${String(i)}`, null));
+        const second = await idOf(create(a, `B${String(i)}`, null));
+        const responses = await Promise.all([
+          move(a, first, second),
+          move(a, second, first),
+        ]);
+        const codes = responses.map((r) => r.statusCode).sort();
+
+        expect(codes).toEqual([200, 409]);
+        const refused = responses.find((r) => r.statusCode === 409);
+        expect(refused && errorOf(refused).code).toBe("inside_itself");
+      }
+      expect(await loops()).toBe(0);
+    });
+
+    it("LIM-1.5: refuses a move whose parent grew deeper while it waited", async () => {
+      // Drinks > Tea at depth 2; Snacks > Chips > Crisps of height 3 fits.
+      const drinks = await idOf(create(a, "Drinks", null));
+      const tea = await idOf(create(a, "Tea", drinks));
+      const snacks = await idOf(create(a, "Snacks", null));
+      const chips = await idOf(create(a, "Chips", snacks));
+      await create(a, "Crisps", chips);
+      let response: Awaited<ReturnType<typeof move>> | undefined;
+      let pending: Promise<unknown> = Promise.resolve();
+
+      await database.db.transaction(async (tx) => {
+        await lockWorkspace(tx, a.context.workspaceId);
+        // Tea goes to depth 3 under Dairy & eggs, in this other transaction.
+        await tx
+          .update(categories)
+          .set({ parentId: dairy })
+          .where(
+            and(
+              eq(categories.workspaceId, a.context.workspaceId),
+              eq(categories.id, drinks),
+            ),
+          );
+        pending = move(a, snacks, tea).then((r) => (response = r));
+        await waitForALockWait();
+        expect(response).toBeUndefined();
+      });
+      await pending;
+      // The move ran after the commit, against the deeper tree.
+      if (!response) throw new Error("The move did not answer");
+
+      expect(response.statusCode).toBe(409);
+      expect(errorOf(response).code).toBe("too_deep");
+      expect(await rowOf(snacks)).toMatchObject({ parentId: null });
+    });
+
+    // Until some session waits for a lock, read from PostgreSQL's catalog.
+    async function waitForALockWait() {
+      for (let i = 0; i < 200; i++) {
+        const result = await database.db.execute<{ n: number }>(
+          sql`SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted`,
+        );
+        if ((result.rows[0]?.n ?? 0) > 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error("No transaction waited for the lock");
+    }
   });
 });

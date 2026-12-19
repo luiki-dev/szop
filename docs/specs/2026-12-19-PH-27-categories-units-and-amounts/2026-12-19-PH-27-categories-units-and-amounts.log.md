@@ -33,6 +33,10 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 28. Task 3: 2.3 names `checkCategoryQuota` beside `checkProductQuota` without saying whether it locks. Did: it locks the workspace row itself, as `checkProductQuota` does, so the quota test can run it alone; the route also calls `lockWorkspace` first, so the row is locked twice in one transaction, which costs nothing.
 29. Task 3: a repeated ID is looked up among the workspace's categories after the lock and before the tree's checks, so it answers 200 even when its name is taken now or its parent is gone, as products do.
 30. Task 3: a `PATCH` with only a `parentId` equal to the current one changes nothing and answers the stored category; one with a different `parentId` answers 400 `invalid_input` (the brief), also when `name` comes with it, and nothing is renamed.
+40. Task 4: a different `parentId` is now a move, which replaces the 400 of point 30. 2.3's `PATCH` row lists 404 [Not Found] without saying for what. Did: a `parentId` that is not one of the workspace's categories answers 404 and nothing changes, as `POST` does for a foreign parent.
+41. Task 4: a move leaves a gap in the positions of the old level. Expected: nothing in 2.3 asks to renumber it. Did: left the gap; the order is read by position, so it holds, and the order route (task 5) writes 0 to n−1 again. Cost if wrong: one more update per move.
+42. Task 4: the CAT-1.5 test finds loops with a recursive query (`WITH RECURSIVE … CYCLE`) in raw SQL, which the builder cannot say ([Drizzle](../../development/tools/drizzle.md#queries-the-builder-not-raw-sql)). Its two moves are two requests at once, each its own transaction on its own pool connection, as the brief asks.
+43. Task 4: the Review Focus 2 test holds the workspace lock in a second transaction, makes the target parent deeper, and commits only once `pg_locks` shows the move waiting, not after a fixed sleep. Both concurrency tests were checked to fail with `lockWorkspace` removed from the `PATCH`.
 
 ### 4.2 Deviations
 

@@ -231,10 +231,10 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Files:** Modify `apps/api/src/catalog/categories.ts`. Test `catalog/categories.test.ts`.
 - **Interfaces:** produces the move of `PATCH`.
 - **Steps:**
-  - [ ] CAT-1.3: a move to another parent lands at the end there; to the top level with `parentId: null`.
-  - [ ] CAT-1.4: under itself or a descendant 409 `inside_itself`; LIM-1.5: a subtree that would pass level 5 409 `too_deep`; CAT-1.7: a taken name at the new parent 409.
-  - [ ] CAT-1.5: A under B and B under A sent at once, 20 times: one 200 and one 409 each time, and the tree has no loop (a recursive query finds none).
-  - [ ] Review Focus 2: a parent made deeper in another transaction while the move waits for the lock: the move is refused.
+  - [x] CAT-1.3: a move to another parent lands at the end there; to the top level with `parentId: null`.
+  - [x] CAT-1.4: under itself or a descendant 409 `inside_itself`; LIM-1.5: a subtree that would pass level 5 409 `too_deep`; CAT-1.7: a taken name at the new parent 409.
+  - [x] CAT-1.5: A under B and B under A sent at once, 20 times: one 200 and one 409 each time, and the tree has no loop (a recursive query finds none).
+  - [x] Review Focus 2: a parent made deeper in another transaction while the move waits for the lock: the move is refused.
 - **Method and model:** subagent, Opus 5.5: concurrency.
 - **Read:** 2.2 (`moveRefusal`); 2.3 "The lock", the `PATCH` row, "Messages"; [CAT-1](../requirements/CAT-categories.md#cat-1).3, 1.4, 1.5, 1.7; [LIM-1](../requirements/LIM-limits.md#lim-1).5; 3.1 points 1 and 2.
 - **Decided before the start:** a rename and a move in one `PATCH` are checked together by `moveRefusal` with the new name; the concurrent test uses two separate connections (two transactions), not one pool's sequential queries.
