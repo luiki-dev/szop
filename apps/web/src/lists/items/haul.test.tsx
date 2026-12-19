@@ -36,6 +36,7 @@
 //       again
 //   - ORD-1.6: the drawer says the quantity with its unit, the price, and
 //     nothing for what an item lacks
+//   - UNT-1.3: the drawer shows a label where the unit is gone
 //   - ORD-1.5: the bar's fill is the share of items checked
 //   - ORD-1.4: a chip animates in only when it is new to the tray
 //   - ORD-1.3: the chips that fit follow the tray's width:
@@ -562,6 +563,20 @@ describe("Haul", () => {
     expect(
       within(rows[2] as HTMLElement).getByText("€3.00"),
     ).toBeInTheDocument();
+  });
+
+  it("UNT-1.3: the drawer shows a label where the unit is gone", async () => {
+    setup([
+      {
+        ...bananas,
+        checkedAt: at(1),
+        quantity: 2000,
+        unitLabel: "pack",
+      },
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
+    const dialog = await screen.findByRole("dialog", { name: "The haul" });
+    expect(within(dialog).getByText("2 pack")).toBeInTheDocument();
   });
 
   it("ORD-1.5: the bar's fill is the share of items checked", () => {

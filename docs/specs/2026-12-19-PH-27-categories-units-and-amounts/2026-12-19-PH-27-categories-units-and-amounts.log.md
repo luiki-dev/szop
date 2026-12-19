@@ -69,6 +69,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 150. Task 14: the unit form keeps its two fields in plain `useState`, not react-hook-form with a schema as the category form does: two fields and three checks need no resolver. It checks the same way (on leaving a field that changed, and on Save).
 151. Task 14: [UNT-1.8](../../requirements/UNT-units.md#unt-1) in the pickers: `UnitField` sorts its units with `compareNames` when it draws, so the item editor's and the product form's pickers are alphabetical whatever order the cache holds; the Units page sorts the same way.
 152. Task 14: the row reads "step 0.5 · 61 products" (2.5 point 3, lowercase) where the mockup draws "Step 0.5"; a step past the largest quantity is refused with the same text as 0 ("Enter a step above 0, such as 0.5.", the mockup's c3), as the server would answer 400 [Bad request] for it.
+163. Task 15: a save waits for the answer only when the unit picked differs from the item's own unit; other saves close at once, as before. Expected: Review Focus 4 needs the answer for a picked unit only, and the haul's and the list's tests rely on the form closing at once. Did: the wait for a picked unit alone. Cost if wrong: a save of a deleted unit's ID shows its message one round trip later, not at once.
+164. Task 15: the deleted unit's name is read from the catalog the form holds. Expected: the label is the deleted unit's name ([UNT-1.3](../../requirements/UNT-units.md#unt-1)). Did: the name comes from `units` at the moment of the 404; the item's own label is the fallback. Why: the item prop is the snapshot taken at opening, so the label the server wrote is not in it. Cost if wrong: when the catalog itself was refetched without the unit, the field shows no label.
 
 ### 4.2 Deviations
 
@@ -95,6 +97,9 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 137. Task 13: the catalog page test of [CAT-1](../../requirements/CAT-categories.md#cat-1) asserted no `status` role in the mode; the drag's live region is one. It now asserts the only status there is empty.
 149. Deviation of 2.4 point 5: `MouseSensor` and `TouchSensor` replace `PointerSensor`, which would answer touch at once and skip the long press (log 136, 142); a pen still drags. The spec's clause is reworded.
 153. Task 14: the delete of a unit is task 8's optimistic hook, so the row leaves the page behind the open dialog and comes back with the toast when the server refuses; the dialog itself stays open with Delete back, as the brief says. Nothing waits for the answer before the row goes, unlike a category (log 121 to 129).
+165. Task 15: the brief names the chips among the places that show the label; the chip shows only the name and the line total (2.5 point 4), so the label is shown on the card's row, on the haul's drawer row and in the duplicate question. Did: no unit on the chips.
+166. Task 15: `find-duplicate.ts` renders nothing and the quantity step of `add-bar.tsx` picks from the catalog, which has no label; both are left unchanged. The duplicate question is drawn in `add-bar.tsx`.
+167. Task 15: a failed save with a deleted unit still shows the toast "Not saved" next to the field's message; the toast is the existing failure path of every save and is not changed.
 
 ### 4.3 Findings
 
@@ -189,3 +194,4 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 160. Task 14, re-review M5 (minor): the M2 fix changes nothing a user sees: Step opens valid, so leaving it unchanged never showed an error, and clearing it then pressing Cancel still shows one. Point 157's "✅ Fixed" is wrong. ⏳ Left for `/finish-phase`: the form closes on Cancel anyway, so nothing is lost.
 161. Task 14, re-review M6 (minor): no picker-level test of [UNT-1.8](../../requirements/UNT-units.md#unt-1) is left; the order is proven by the server's repository test, the hook tests and the page test. ✖️ Dropped: the pickers show the cache as the hooks keep it, which those tests cover.
 162. Task 14, re-review M7 (minor): the file summaries of `unit-form.tsx` and `use-units.ts` have ragged line breaks. ✖️ Dropped: cosmetic, the content is right.
+168. Task 15: the API answers 404 both for a deleted unit and for a removed item, so a save of an item removed meanwhile with a unit picked keeps the form open with the unit's message. Expected: the form closes when the item is gone. Did: not fixed; the answer has no code to tell the two apart. Why it matters: the message is wrong for that user, who can close the form. For `/finish-phase`: a code on the 404 would settle it.

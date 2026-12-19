@@ -3,6 +3,10 @@
 // Cases:
 // - EditItem:
 //   - ITM-6.1: every field is edited and saved
+//   - UNT-1.3: the unit field shows the label until another unit is picked,
+//     which clears it
+//   - UNT-1.3, Review Focus 4: a save answering 404 for a deleted unit keeps
+//     the form open with its message
 //   - ITM-6.1: the Category field opens the picker, and picking saves the
 //     category (phone and desktop)
 //   - APP-6.1: the fields come in order, each with its label, and none has the
@@ -175,6 +179,45 @@ describe("EditItem", () => {
       ]);
     });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("UNT-1.3: the unit field shows the label until another unit is picked, which clears it", async () => {
+    setup({ ...bananas, unitLabel: "pack" });
+    const unit = screen.getByLabelText("Unit (optional)");
+
+    expect(unit).toHaveDisplayValue("pack");
+    await userEvent.selectOptions(unit, "kg");
+
+    expect(unit).toHaveDisplayValue("kg");
+    expect(screen.queryByRole("option", { name: "pack" })).toBeNull();
+  });
+
+  it("UNT-1.3, Review Focus 4: a save answering 404 for a deleted unit keeps the form open with its message", async () => {
+    const { onOpenChange } = setup({ ...bananas, unitLabel: "pack" });
+    server.use(
+      http.patch(
+        `/api/lists/${listId}/items/${bananas.id}`,
+        () => new HttpResponse(null, { status: 404 }),
+      ),
+    );
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "kg",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByText(
+        "This unit was deleted. Pick another or save without one.",
+      ),
+    ).toBeVisible();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "l",
+    );
+    expect(screen.queryByText(/This unit was deleted/)).toBeNull();
   });
 
   it.each([false, true])(

@@ -12,6 +12,7 @@ import {
   formatPrice,
   formatQuantity,
   haulItems,
+  unitText,
   lineTotal,
   type Catalog,
   type ListItem,
@@ -341,12 +342,7 @@ export function Haul({
               onEdit={(item, keyboard, opener) => {
                 setEditing({ item, keyboard, opener });
               }}
-              unitName={
-                // Stryker disable next-line ConditionalExpression: no unit has a null ID, so the lookup alone gives null
-                item.unitId === null
-                  ? null
-                  : (unitNames.get(item.unitId) ?? null)
-              }
+              unitName={unitText(item, unitNames) || null}
             />
           ))}
         </ul>

@@ -3,7 +3,8 @@
 // line's total, shows the category picker, offers "Update catalog price"
 // (it writes the price and unit to the product of the same name, and its tick
 // belongs to the one product it was given for), saves or removes the item,
-// and decides where the focus goes after closing.
+// keeps the form open when the picked unit was deleted meanwhile (the save
+// answers 404), and decides where the focus goes after closing.
 // Exports: `EditItem`, for the list page and the haul's drawer.
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,6 +24,7 @@ import {
   type ListItem,
   type UpdateItem,
 } from "@szop/shared";
+import { ApiRequestError } from "../../api/client.ts";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
@@ -173,6 +175,8 @@ function EditForm({
 }) {
   const update = useUpdateItem(listId, item.id);
   const saveProduct = useSaveProduct();
+  // The name of the unit a save found deleted; the item keeps it as its label.
+  const [deletedUnit, setDeletedUnit] = useState<string | null>(null);
   const remove = useRemoveItem(listId, item.id);
   const form = useForm<ItemFormValues, unknown, UpdateItem>({
     resolver: zodResolver(itemFormSchema),
@@ -241,7 +245,32 @@ function EditForm({
         )}
         onSubmit={(event) => {
           void handleSubmit((values) => {
-            update.mutate(values);
+            // A unit picked now may have been deleted meanwhile: its save answers
+            // 404 and the form stays with its message. Other saves close at once.
+            if (values.unitId === item.unitId) {
+              update.mutate(values);
+              onOpenChange(false);
+            } else {
+              update
+                .mutateAsync(values)
+                .then(() => {
+                  onOpenChange(false);
+                })
+                .catch((error: unknown) => {
+                  if (
+                    error instanceof ApiRequestError &&
+                    error.status === 404
+                  ) {
+                    setValue("unitId", "");
+                    setDeletedUnit(
+                      units.find((unit) => unit.id === values.unitId)?.name ??
+                        "",
+                    );
+                    return;
+                  }
+                  onOpenChange(false);
+                });
+            }
             if (ticked && differs) {
               // mutateAsync, not mutate's onError: the form is closed by then
               // and TanStack Query would not call it.
@@ -254,7 +283,6 @@ function EditForm({
                   showNotSaved(`${product.name}'s catalog price`, error);
                 });
             }
-            onOpenChange(false);
           })(event);
         }}
       >
@@ -317,8 +345,18 @@ function EditForm({
           </FormField>
           <UnitField
             id="edit-unit"
-            registration={register("unitId")}
+            registration={register("unitId", {
+              onChange: () => {
+                setDeletedUnit(null);
+              },
+            })}
             units={units}
+            label={unitId === "" ? deletedUnit || item.unitLabel : null}
+            error={
+              deletedUnit !== null
+                ? "This unit was deleted. Pick another or save without one."
+                : undefined
+            }
           />
         </FieldRow>
         <PriceField

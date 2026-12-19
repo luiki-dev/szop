@@ -55,15 +55,20 @@ export function UnitField({
   id,
   registration,
   units,
+  label,
+  error,
 }: {
   id: string;
   registration: UseFormRegisterReturn;
   units: CatalogUnit[];
+  // The name of a deleted unit, which an item keeps (UNT-1.3), shown until another is picked.
+  label?: string | null;
+  error?: string;
 }) {
   return (
-    <FormField label="Unit" htmlFor={id} optional>
+    <FormField label="Unit" htmlFor={id} optional error={error}>
       <select id={id} {...registration} className={fieldControl}>
-        <option value="">No unit</option>
+        <option value="">{label ?? "No unit"}</option>
         {units.map((unit) => (
           <option key={unit.id} value={unit.id}>
             {unit.name}

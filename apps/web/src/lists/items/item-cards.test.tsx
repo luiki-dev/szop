@@ -9,6 +9,7 @@
 //   - ITM-6.3: Enter on the name opens the edit as a keyboard opening
 //   - shows the quantity with its unit and the line total
 //   - shows the quantity alone for an unknown unit
+//   - UNT-1.3: an item whose unit is gone shows its label as the unit
 // - the checkboxes' side:
 //   - APR-2.1, APR-2.2: the checkbox is after the name by default and before it
 //     with Left
@@ -56,6 +57,11 @@ function show(
 }
 
 describe("ItemCards", () => {
+  it("UNT-1.3: an item whose unit is gone shows its label as the unit", () => {
+    show([{ ...bananas, quantity: 2000, unitLabel: "pack" }]);
+    expect(screen.getByText("2 pack")).toBeInTheDocument();
+  });
+
   it("ORD-1.2, ORD-2.3: a card per category with N left, headed by its own name", () => {
     show([
       { ...milk, categoryId: "c2" },

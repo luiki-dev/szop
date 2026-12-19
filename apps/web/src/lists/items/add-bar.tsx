@@ -38,6 +38,7 @@ import {
   type CreateItem,
   type ListItem,
   type UpdateItem,
+  unitText,
 } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { ListTree } from "lucide-react";
@@ -298,7 +299,10 @@ function DuplicateQuestion({
   // What the button said when it was pressed. Only that press counts, and the
   // button keeps its words until the question closes.
   const [pressed, setPressed] = useState<string>();
-  const unitName = units.find((unit) => unit.id === item.unitId)?.name;
+  const unitName = unitText(
+    item,
+    new Map(units.map((unit) => [unit.id, unit.name])),
+  );
   const amount = (quantity: number) =>
     [formatQuantity(quantity), unitName].filter(Boolean).join(" ");
   const step = stepOf(item.unitId, units);

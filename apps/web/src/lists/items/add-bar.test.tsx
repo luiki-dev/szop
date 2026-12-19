@@ -95,6 +95,7 @@
 //   - ITM-4.1: Enter that ends a composition does not ask
 //   - ITM-4.2: what the main button says, by the item's quantity and unit, and
 //     no such button at the largest quantity
+//   - UNT-1.3: the question says the label where the unit is gone
 //   - ITM-4.2: the question follows the item while it is open, and the focus
 //     stays on its button
 //   - ITM-4.2: an item that goes closes the question, keeps the text, and gives
@@ -1566,6 +1567,13 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
       expect(button("Add separately")).toBeVisible();
     },
   );
+
+  it("UNT-1.3: the question says the label where the unit is gone", async () => {
+    await asked({ ...milk, quantity: 2000, unitLabel: "pack" });
+
+    expect(question()).toBe("Milk is already on the list (2 pack).");
+    expect(button("Increase to 3 pack")).toBeVisible();
+  });
 
   it("ITM-4.2: the question follows the item while it is open", async () => {
     const { show, increases, rows } = await asked(litres);

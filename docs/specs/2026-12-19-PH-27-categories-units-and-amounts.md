@@ -374,8 +374,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 
 - **Files:** Modify every place that renders an item's unit (`lists/items/{item-row,item-cards,haul,edit-item,add-bar}.tsx` and `find-duplicate.ts`). Test the existing tests beside them.
 - **Steps:**
-  - [ ] Review Focus 4: a save answering 404 for a deleted unit keeps the form open with the message of 2.5 point 5.
-  - [ ] UNT-1.3: an item with `unitId` null and `unitLabel` "pack" shows "2 pack" in its card, chip, the haul and the duplicate question; the editor shows "pack" until another unit is picked, which then clears it.
+  - [x] Review Focus 4: a save answering 404 for a deleted unit keeps the form open with the message of 2.5 point 5.
+  - [x] UNT-1.3: an item with `unitId` null and `unitLabel` "pack" shows "2 pack" in its card, chip, the haul and the duplicate question; the editor shows "pack" until another unit is picked, which then clears it.
 - **Method and model:** subagent, Haiku 5.5: one helper in known places.
 - **Read:** 2.3, the label rule; 2.5 point 5; the Review Focus's point 4; [UNT-1.3](../requirements/UNT-units.md#unt-1); the Records of tasks 6 and 14.
 - **Decided before the start:** one shared helper renders an item's unit (the unit's name when `unitId` is set, else `unitLabel`), used in every file the task names; picking another unit in the editor clears the label, as the API of task 6 does; run `pnpm typecheck` at the root; never `git add -f` under .sessions.

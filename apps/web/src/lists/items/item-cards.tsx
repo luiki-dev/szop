@@ -1,9 +1,14 @@
 // Purpose: the cards with the items still to buy: one per category, or a single
 // one when the sorting is off.
-// Logic: each card's name and count, and the unit's name for each item.
+// Logic: each card's name and count, and the unit's text for each item.
 // Exports: `ItemCards`, for the list page.
 
-import type { CatalogUnit, ItemCard, ListItem } from "@szop/shared";
+import {
+  unitText,
+  type CatalogUnit,
+  type ItemCard,
+  type ListItem,
+} from "@szop/shared";
 import { ItemCheckbox } from "./item-checkbox.tsx";
 import { ItemRow } from "./item-row.tsx";
 
@@ -46,12 +51,7 @@ export function ItemCards({
               <ItemRow
                 key={item.id}
                 item={item}
-                unitName={
-                  // Stryker disable next-line ConditionalExpression: no unit has a null ID, so the lookup alone gives null
-                  item.unitId === null
-                    ? null
-                    : (unitNames.get(item.unitId) ?? null)
-                }
+                unitName={unitText(item, unitNames) || null}
                 onEdit={(keyboard, opener) => {
                   onEdit(item, keyboard, opener);
                 }}
