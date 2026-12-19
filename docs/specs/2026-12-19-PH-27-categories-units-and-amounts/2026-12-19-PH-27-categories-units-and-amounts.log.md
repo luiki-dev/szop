@@ -92,6 +92,7 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 65. Task 7, review 3, ⚪ minor: no test that a matched guest unit gives a null label. ✅ Fixed in the fix commit (a `remap.test.ts` case).
 66. Task 7, review 4, ⚪ minor: a helper change in the import repository. ✖️ Dropped: harmless.
 67. Task 7, review 5, ⚪ minor: an unreachable cast in `checkItems`. ✅ Fixed in the fix commit: `flatMap` with `?? []`, as `insertItems` does.
+74. Task 8: withdrawn (it said "no findings left unfixed" before the review); replaced by points 76 to 82.
 76. Task 8, review, 🟠 important: no test of the shared `scope` of the category writes. ✅ Fixed in the fix commit: a create held by a slow handler, then a reorder; the PUT must come after the POST's answer (fails with the scope removed).
 77. Task 8, review, ⚪ minor: `useRemoveCategory` left the lists' items with the removed category. ✅ Fixed in the fix commit: it invalidates `["lists"]` on success, tested.
 78. Task 8, review, ⚪ minor: no tests of `useCategoryUsage`'s error path and of a unit delete answering 404. ✅ Fixed in the fix commit.

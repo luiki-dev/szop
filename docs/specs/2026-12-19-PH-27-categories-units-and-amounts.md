@@ -289,6 +289,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.4 points 1 and 2; 2.3 (the addresses' answers and error codes, "Messages"); [UNT-1](../requirements/UNT-units.md#unt-1).8; 3.1 points 3 and 5 (the hooks' part); the Records of tasks 3 to 7; `apps/web/src/catalog/use-products.ts` as the pattern.
 - **Decided before the start:** units sort in the cache with `compareNames` from `packages/shared` (as `readCatalog` does); MSW handlers for the new addresses go where the existing catalog handlers live; the hooks carry no UI text beyond the reorder failure's toast, whose wording follows `use-products.ts`.
+- **Record:** fba0846..ece94a6 (and this commit); Sonnet 5.5; tests first, web 1118 passing; review on Sonnet 5.5 needed fixes (🟠 no test of the category writes' shared `scope`), one fix round, scoped re-review on Sonnet 5.5 addressed all (the scope test fails without `scope`); log 68 to 82, point 80 (three copies of `refetchIfLast`/`networkMode`) left for `/finish-phase`; the report file pushed by mistake and untracked (log 75). For later tasks: a failed reorder toasts "The order wasn't saved…" from `showNotSaved`; `order_stale` shows the server's message and refetches; `useCheckItems` is not optimistic and shows no toast, so task 16 reports its failure; a removed category or unit invalidates `["lists"]`.
 
 ### Task 9: the optional labels, the field row and bug #515
 
@@ -299,6 +300,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] An E2E check at 360 px: in the edit item's row of Quantity and Unit, both inputs have the same top.
   - [ ] Bug #515: run the web suite three times under load (`--maxWorkers` at the core count, with a CPU hog); find the shared state or timer behind the failure and fix it, or narrow the issue and file what was found; the result in 4.3.
 - **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.4 point 3; 2.5 point 6; `visual-design.md` section 6, [Forms and focus](../architecture/visual-design.md#forms-and-focus); [ITM-8](../requirements/ITM-list-items.md#itm-8) where it names the edit form; bug [#515](https://github.com/luiki-dev/szop/issues/515) ("Two web tests fail under load and pass alone"); log 32 (the flaky items route test, an API test, not this bug).
+- **Decided before the start:** " (optional)" is part of the label's text, so the accessible name carries it; the `/design` page shows one optional field and one `FieldRow`. Bug #515 is time-boxed to the three loaded runs and one hypothesis tested: when it is not found, comment on the issue with the runs' results and leave it open; a found fix gets its own `fix(web)` commit.
 
 ### Task 10: the category mode
 
