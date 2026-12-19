@@ -67,8 +67,9 @@
 //     leaving
 //   - CAT-1: a long category name wraps in the mode
 // - CatalogPage, category menu and form:
-//   - CAT-2.3: ⋮ offers Edit, Add subcategory, Move up and Move down, the
-//     first row without Move up and the last without Move down
+//   - CAT-2.3: ⋮ offers Edit, Add subcategory, Move up, Move down and Delete,
+//     the first row without Move up and the last without Move down
+//   - CAT-3.1: confirming removes the subtree from the tree
 //   - CAT-2.3: Move up and Move down send the level's new order and leave the
 //     focus on ⋮
 //   - CAT-2.3: the menu is disabled offline
@@ -1190,6 +1191,21 @@ describe("CatalogPage, category menu and form", () => {
         return new HttpResponse(null, { status: 204 });
       }),
     );
+    server.use(
+      http.get("/api/catalog/categories/:id/usage", () =>
+        HttpResponse.json({ items: 0 }),
+      ),
+      http.delete("/api/catalog/categories/:id", ({ params }) => {
+        const gone = new Set([String(params["id"])]);
+        for (const one of categories)
+          if (gone.has(String(one["parentId"]))) gone.add(String(one["id"]));
+        for (const id of gone) {
+          const at = categories.findIndex((one) => one.id === id);
+          if (at >= 0) categories.splice(at, 1);
+        }
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
     return { orders };
   }
 
@@ -1202,7 +1218,7 @@ describe("CatalogPage, category menu and form", () => {
     await userEvent.click(actions("Dairy & eggs"));
     expect(
       (await screen.findAllByRole("menuitem")).map((one) => one.textContent),
-    ).toEqual(["Edit", "Add subcategory", "Move up", "Move down"]);
+    ).toEqual(["Edit", "Add subcategory", "Move up", "Move down", "Delete"]);
     expect(await item("Move up")).toHaveAttribute("aria-disabled", "true");
     expect(await item("Move down")).not.toHaveAttribute(
       "aria-disabled",
@@ -1253,6 +1269,28 @@ describe("CatalogPage, category menu and form", () => {
       expect(orders[1]).toEqual({ parentId: null, ids: ["c5", "c1", "c6"] });
     });
     expect(actions("Dairy & eggs")).toHaveFocus();
+  });
+
+  it("CAT-3.1: confirming removes the subtree from the tree", async () => {
+    serveCategories();
+    await renderApp();
+    enter();
+    fireEvent.click(category("Dairy & eggs"));
+    await userEvent.click(actions("Dairy & eggs"));
+    await userEvent.click(await item("Delete"));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete" }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: "Dairy & eggs actions" }),
+      ).not.toBeInTheDocument();
+    });
+    expect(screen.queryByText("Milk")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Bakery actions" }),
+    ).toBeInTheDocument();
   });
 
   it("CAT-2.3: the menu is disabled offline", async () => {

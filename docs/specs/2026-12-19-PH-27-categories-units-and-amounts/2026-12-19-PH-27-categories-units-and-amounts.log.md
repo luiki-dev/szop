@@ -59,6 +59,10 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 104. Task 11: the new row is revealed like a saved product: its parents open, the page scrolls to it and it is shaded for 2 s (`revealedCategory`, the row's `bg-accent`). The row's menu items are all disabled offline, Edit and Add subcategory included, since they only lead to writes.
 105. Task 11: log 100 is fixed in `catalog-page.tsx`: when the button Done hands the focus to is disabled, the focus goes to the shell's h1 (`tabIndex={-1}`); log 101's Purpose line of `header-slot.ts` names `useHeaderMode`. The page's inline online hook moved to `shell/use-online.ts`, shared with the row.
 
+112. Task 12: the dialog takes the catalog as a prop and counts once, when it opens. The delete takes the category out of the cache at once, so counts read live would fall to 0 while the request is on its way. Cost if wrong: none on the server; the dialog would show smaller numbers during the busy state.
+113. Task 12: after Cancel the focus goes back to the ⋮ that opened the dialog; after a delete, where that ⋮ is gone with its row, it goes to the page's `main` (log 111's fallback). The dialog's own focus rule, as `CategoryForm`'s.
+114. Task 12: log 110 is fixed where the menu closes: the close takes the move flag and clears it, so a move that leaves the row in its place no longer puts the focus on ⋮ at a later change of place. Log 111 needed no shell change: `main` already has `tabIndex={-1}` (`apps/web/src/shell/app-shell.tsx`); the test covers the fallback.
+
 ### 4.2 Deviations
 
 17. Task 1: 2.2 says `createItemSchema` gains `unitLabel` "optional (default null)"; it is optional without a Zod default, as every other optional field there. A default would make the field required in `CreateItem`, the type the web uses to build its requests, and break about 20 callers; an absent label reaches the database as null, which is the same result.
@@ -70,6 +74,10 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 94. Task 10: expected "Edit categories" in the catalog's title row, with Done in a tinted title row (a1, a2). Did: the shell owns the title row, so on a desktop Edit categories sits in the header slot beside Add product (as in a5), and on a phone it is a right-aligned button above the tree; the bar "Editing categories" with Done is drawn by the page above the tree on both, and the phone's menu button stays. Why: moving the title row into the page would touch the shell and every page for one mode; the picture's tinted header is the part not matched. The owner may ask for it in a later pass.
 106. Task 11: `CategoryField` (product-fields.tsx) gained `label`, `empty`, `optional` and `error` props, and `CategoryPicker` gained `topLevel` and `disabledIds`, so the form's Parent reuses them; the brief named only category-row and category-picker. `refusal()` of product-form.tsx is exported for the category form.
 107. Task 11: the row menu has no Delete item; task 12 adds it. The grip handle stays unwired (task 13).
+
+115. Task 12: part 2.5 point 2 and mockup b7 name "Delete category" in the category form too ("from the form or the row's menu"). The brief put Delete in the row's ⋮ menu only and did not list the form's file, so the form has no Delete yet. ⏳ Told to the owner at `/finish-phase`.
+116. Task 12: part 2.5 point 2 and b7 have the category leave the page after the server answers. The hook of task 8 removes it at once and puts it back on a failure, as the brief's hooks decision says; the dialog stays open, busy, until the answer and then closes either way.
+117. Task 12: part 2 names no case for a failed usage count. The dialog shows "Couldn't count the items on your lists." and keeps Delete disabled; Cancel still closes it.
 
 ### 4.3 Findings
 
@@ -131,3 +139,6 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 109. Task 11, review, minor: the refusal texts follow part 2.3, not the approved mockup's b3, b4 and b5 (b3 "Too deep: Snacks and its subcategories would go past 5 levels." against "Categories can be nested at most 5 levels deep."; b4 and b5 reworded the same way). The requirements give no text. Decided alone (coordinator): keep part 2.3, since the server's 409 messages of tasks 3 to 5 use the same sentences and the two must match; only b3 loses information (it no longer names the category). Cost if wrong: three strings on the server and the web. ⏳ Told to the owner at `/finish-phase`.
 110. Task 11, review, minor: in `category-row.tsx` the `moved` ref stays true when a move does not change the row's index, so the next menu close puts the focus on ⋮. ⏳ Carried to task 12, which touches the row menu.
 111. Task 11, review, minor: `CategoryForm`'s `finalFocus` falls back to `main`, which takes the focus only with `tabIndex={-1}`. ⏳ Carried to task 12; the browser check of the focus (log 108) goes to `/finish-phase`.
+118. Task 12: log 110 ✅ fixed in `category-row.tsx`, with the test "a move that leaves the row in its place does not take the focus at a later change of place" in `category-row.test.tsx`; the test failed before the fix.
+119. Task 12: log 111 ✅ fixed by the shell's existing `main` with `tabIndex={-1}`; the test "the focus after a delete lands on the page's main" in `delete-category.test.tsx` covers the fallback.
+120. Task 12, ⚪ minor: "the focus goes back to the row after Cancel and Save" in `catalog-page.test.tsx` failed once in a run of three test files (1257 ms) and passed alone, in the file and in the full web suite. Not investigated. ⏳ For `/finish-phase`, if it comes back.

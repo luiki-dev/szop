@@ -3,9 +3,10 @@
 // subcategories; one with none has no chevron and nothing to open) holding
 // the name (wrapping) and the count pill, and, when the page gives it actions,
 // the ⋮ menu: Edit and Add subcategory open the category form once the menu
-// has closed, Move up and Move down send the level's new order and leave the
-// focus on ⋮ (greyed at the ends). Every item is off offline. The row is
-// shaded while it is the one just saved. The handle is not wired yet.
+// has closed, Delete opens the delete dialog the same way, Move up and Move
+// down send the level's new order and leave the focus on ⋮ (greyed at the
+// ends). Every item is off offline. The row is shaded while it is the one
+// just saved. The handle is not wired yet.
 // Exports: `CategoryRow`, for the catalog tree; `CategoryActions`, what the
 // page does for a row.
 
@@ -18,6 +19,7 @@ import {
   MoreVertical,
   Pencil,
   Plus,
+  Trash2,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { CatalogCategory } from "@szop/shared";
@@ -41,6 +43,7 @@ export interface CategoryActions {
     category: CatalogCategory,
     opener: HTMLElement | null,
   ) => void;
+  onDelete: (category: CatalogCategory, opener: HTMLElement | null) => void;
 }
 
 export function CategoryRow({
@@ -134,8 +137,12 @@ export function CategoryRow({
         if (open) return;
         const next = pending.current;
         pending.current = null;
+        // Taken here, so a move that left the row in its place does not
+        // carry over to the next change of place.
+        const wasMoved = moved.current;
+        moved.current = false;
         if (next) next();
-        else if (moved.current) trigger.current?.focus();
+        else if (wasMoved) trigger.current?.focus();
       }}
     >
       <DropdownMenuTrigger
@@ -192,6 +199,18 @@ export function CategoryRow({
         >
           <ArrowDown aria-hidden="true" />
           Move down
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          disabled={!online}
+          onClick={() => {
+            pending.current = () => {
+              actions.onDelete(category, trigger.current);
+            };
+          }}
+        >
+          <Trash2 aria-hidden="true" />
+          Delete
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

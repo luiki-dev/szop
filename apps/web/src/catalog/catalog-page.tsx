@@ -10,7 +10,7 @@
 // moves to Done on entering and back to Edit categories on leaving (to the
 // heading when it is disabled, offline). Add category, and Edit and Add
 // subcategory in a row's menu, open the category form; the category saved is
-// opened to and shaded.
+// opened to and shaded. Delete in a row's menu opens the delete dialog.
 // Exports: `CatalogPage`, for the routes (its own chunk).
 
 import { Pencil, Plus } from "lucide-react";
@@ -28,6 +28,7 @@ import { toastManager } from "../shell/toasts.tsx";
 import { CatalogSkeleton } from "./catalog-skeleton.tsx";
 import { CatalogView } from "./catalog-view.tsx";
 import { CategoryForm } from "./category-form.tsx";
+import { DeleteCategoryDialog } from "./delete-category.tsx";
 import { ProductForm } from "./product-form.tsx";
 import { useCatalog } from "./use-catalog.ts";
 import { useRestoreProduct } from "./use-products.ts";
@@ -135,6 +136,11 @@ export function CatalogPage() {
     opener: HTMLElement | null;
   } | null>(null);
   const [savedCategory, setSavedCategory] = useState<CatalogCategory>();
+  // The category whose delete is confirmed, with the ⋮ that opened the dialog.
+  const [deleting, setDeleting] = useState<{
+    category: CatalogCategory;
+    opener: HTMLElement | null;
+  } | null>(null);
   useHeaderMode(editing ? "Editing categories" : null);
   // The button the focus goes to once the mode changes: the one that was
   // pressed is gone.
@@ -229,6 +235,9 @@ export function CatalogPage() {
           onAddSubcategory: (category, opener) => {
             setCategoryForm({ parentId: category.id, opener });
           },
+          onDelete: (category, opener) => {
+            setDeleting({ category, opener });
+          },
         }}
         revealedCategory={savedCategory}
       />
@@ -296,6 +305,16 @@ export function CatalogPage() {
           onSaved={setSavedCategory}
           onOpenChange={(next) => {
             if (!next) setCategoryForm(null);
+          }}
+        />
+      )}
+      {deleting && (
+        <DeleteCategoryDialog
+          category={deleting.category}
+          catalog={query.data}
+          opener={deleting.opener}
+          onOpenChange={(next) => {
+            if (!next) setDeleting(null);
           }}
         />
       )}
