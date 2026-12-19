@@ -275,6 +275,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.2 (`checkItemsSchema`); 2.3: the `PATCH /api/lists/:listId/items` row and "Import"; [LST-5](../requirements/LST-shopping-lists.md#lst-5).1, 5.2; [NFR-4](../requirements/NFR-non-functional-requirements.md#nfr-4).13; Review Focus 5 (the API's part: only the IDs sent change); task 6's Record.
 - **Decided before the start:** the batch's 256 KiB limit and the 401 before the body follow the existing items batch route; an ID that is on another list, or unknown, gives 404 with nothing changed (one `UPDATE` in a transaction, row count checked). Import counts follow `ownProductCount`'s heuristic; check whether task 3 and task 6 writes set `updated_at` and `clock_timestamp()` as 2.3 "Import" requires, and fix it here when they do not.
+- **Record:** 1a283df..2fb48aa (and this commit); Sonnet 5.5; tests first (7 red, then green), api 860/860; review on Sonnet 5.5 approved; one fix round of tests and tidying (413 test, matched-unit label test, one `unit()` call, a cast removed), not re-reviewed: test-only and trivial; log 58 to 67; the seed-category heuristic accepted (log 62). The 413 test alone does not prove 256 KiB (the default limit also refuses); with the 60 KB test passing, the limit is bracketed above 16 KiB. The writes of tasks 3 and 6 already set `updated_at` and `clock_timestamp()`. For task 8: `PATCH …/items` answers 200 `{ items }`; `ImportSummary` has `ownCategoryCount` and `ownUnitCount`, and the web's fixtures already carry them.
 
 ### Task 8: the web's data hooks
 
@@ -286,6 +287,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] Deleting a unit refetches the lists' items, so the labels show.
   - [ ] UNT-1.8: a created "box" lands between "g" and "kg" in the cache; "pcs" renamed to "each" moves before "g".
 - **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.4 points 1 and 2; 2.3 (the addresses' answers and error codes, "Messages"); [UNT-1](../requirements/UNT-units.md#unt-1).8; 3.1 points 3 and 5 (the hooks' part); the Records of tasks 3 to 7; `apps/web/src/catalog/use-products.ts` as the pattern.
+- **Decided before the start:** units sort in the cache with `compareNames` from `packages/shared` (as `readCatalog` does); MSW handlers for the new addresses go where the existing catalog handlers live; the hooks carry no UI text beyond the reorder failure's toast, whose wording follows `use-products.ts`.
 
 ### Task 9: the optional labels, the field row and bug #515
 
@@ -401,7 +404,7 @@ None.
 
 ### 4.5 The state
 
-Limit stop on 2026-12-19 at 16:46Z: the 5-hour window at 90%. Last task done: Task 6 (head 6508e3b plus its Record). Next step: Task 7, whose **Read** and **Decided before the start** are still to be written. Resume at 18:02Z (the window resets at 18:00Z), from this section and the Records.
+The build runs; next: Task 8. (A limit stop at 16:46Z, the window at 90% after Task 6, resumed at 18:02Z.)
 
 ### 4.6 Summary
 
