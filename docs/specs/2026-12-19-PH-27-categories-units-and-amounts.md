@@ -263,6 +263,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.3: "The lock", the unit rows, "Messages", the label rule; [UNT-1](../requirements/UNT-units.md#unt-1).2, 1.3, 1.4, 1.7; [LIM-1](../requirements/LIM-limits.md#lim-1).6; Review Focus 4; task 3's Record.
 - **Decided before the start:** unit writes take `lockWorkspace` as category writes do; the unit `:id` param is lowercased as `categories.ts` does it; `checkUnitQuota` follows `checkCategoryQuota` (the duplication between the quota checks waits for the whole-branch review); a unit delete writes the label and nulls the unit in one transaction.
+- **Record:** 5db74a0..6508e3b (and this commit); Sonnet 5.5; tests first (16 red, then green), api 853/853; review on Sonnet 5.5 approved; one fix round (the unit delete locks the unit row first, proved by a lock-wait test that fails without it; a test moved; a header rewrapped), not re-reviewed: minors, the fix carries its own failing-without-it test; log 51 to 57, point 53 (no test proves the lock on a unit create) left for `/finish-phase`. Deviation from Decided: only the create takes `lockWorkspace`; the delete takes the unit's row lock instead, which is what keeps Review Focus 4 under concurrency. For task 7: a unit's 409 names the stored unit through a read in the transaction; the 23505 net names the asked one.
 
 ### Task 7: checking many items, and the import
 
@@ -398,7 +399,7 @@ None.
 
 ### 4.5 The state
 
-The build runs; next: Task 1.
+Limit stop on 2026-12-19 at 16:46Z: the 5-hour window at 90%. Last task done: Task 6 (head 6508e3b plus its Record). Next step: Task 7, whose **Read** and **Decided before the start** are still to be written. Resume at 18:02Z (the window resets at 18:00Z), from this section and the Records.
 
 ### 4.6 Summary
 
