@@ -18,6 +18,9 @@
 //   - list-save-offer
 //   - list-catalog-browser
 //   - catalog-product-form
+//   - catalog-categories, in light and dark
+//   - units, in light and dark
+//   - list-haul-drawer-dark
 //   - list-load-error
 //   - lists-load-error
 //   - not-found
@@ -129,17 +132,26 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     );
   });
 
-  test("list-haul-drawer", async ({ page }) => {
+  // Two items in the haul, one with a price, so its amounts and the line of
+  // the items without a price show.
+  async function openHaul(page: Page, name: string) {
     await newList(page, "Weekend groceries", ["Bananas", "Milk", "Bread"]);
+    await page.getByRole("button", { name: /Bananas/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Edit item" });
+    await sheet.getByLabel("Price per unit").fill("1.20");
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await expect(sheet).toBeHidden();
     await page.getByRole("checkbox", { name: "Bananas" }).click();
     await page.getByRole("checkbox", { name: "Milk" }).click();
     await expect(page.getByText("2 of 3 items")).toBeVisible();
     await page.getByRole("button", { name: /^The haul/ }).click();
-    await shot(
-      page,
-      "list-haul-drawer",
-      page.getByRole("dialog", { name: "The haul" }),
-    );
+    const drawer = page.getByRole("dialog", { name: "The haul" });
+    await expect(drawer).toContainText("€1.20");
+    await shot(page, name, drawer);
+  }
+
+  test("list-haul-drawer", async ({ page }) => {
+    await openHaul(page, "list-haul-drawer");
   });
 
   test("list-confirmation-dialog", async ({ page }) => {
@@ -214,6 +226,36 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     await form.getByLabel("Name").fill("Oat drink");
     await form.getByLabel("Price per unit").fill("1.29");
     await shot(page, "catalog-product-form", form);
+  });
+
+  for (const scheme of schemes) {
+    // The category mode with Dairy & eggs open on its subcategories.
+    test(`catalog-categories-${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto("/catalog");
+      await page.getByRole("button", { name: "Edit categories" }).click();
+      await page.getByRole("button", { name: /^Dairy & eggs, / }).click();
+      await shot(
+        page,
+        `catalog-categories-${scheme}`,
+        page.getByRole("button", { name: "Move Cheese", exact: true }),
+      );
+    });
+
+    test(`units-${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto("/units");
+      await shot(
+        page,
+        `units-${scheme}`,
+        page.getByRole("button", { name: /^pack/ }),
+      );
+    });
+  }
+
+  test("list-haul-drawer-dark", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await openHaul(page, "list-haul-drawer-dark");
   });
 
   test("list-load-error", async ({ page }) => {

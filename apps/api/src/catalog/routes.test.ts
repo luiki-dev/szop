@@ -6,6 +6,7 @@
 // - GET /api/catalog:
 //   - PRD-2.1, ACC-1.2: answers GET /api/catalog with the catalog
 //   - ACC-1.3: sets no cookie
+//   - UNT-1.8: gives a visitor the seed's units in alphabetical order
 //   - ACC-1.2: is read-only, POST, PUT and DELETE answer 404 [Not found]
 //   - answers a catalog that breaks the schema with a generic 500
 //   - ACC-1.3: a session without a workspace gets the seed and no cookie
@@ -99,6 +100,22 @@ describe("GET /api/catalog", () => {
     const body: unknown = response.json();
     expect(catalogResponseSchema.parse(body)).toEqual(body);
     expect(body).toEqual({ ...testCatalog, timesListed: {} });
+  });
+
+  it("UNT-1.8: gives a visitor the seed's units in alphabetical order", async () => {
+    const step = 1000;
+    const units = ["pcs", "kg", "g"].map((name) => ({
+      id: randomUUID(),
+      name,
+      step,
+    }));
+    const response = await start({ ...testCatalog, units }).inject({
+      method: "GET",
+      url: "/api/catalog",
+    });
+
+    const body = response.json<{ units: { name: string }[] }>();
+    expect(body.units.map((u) => u.name)).toEqual(["g", "kg", "pcs"]);
   });
 
   it("ACC-1.3: sets no cookie", async () => {
