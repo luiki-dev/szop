@@ -418,6 +418,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** native, Opus 5.5: it needs what every earlier task settled.
 - **Read:** part 2.7; the Records of tasks 1 to 18; `.claude/rules/docs-style.md`; the requirement files of CAT, UNT, ITM, LST, LIM and ACC and the index.
 - **Decided before the start:** a criterion is ✅ only with a test that names it; one delivered only in part stays as it is and the gap goes to 4.3.
+- **Record:** d24e717..d9317de (and this commit); native, Opus 5.5; the documents of 2.7 updated (`architecture.md`, `threat-model.md`, `visual-design.md`, `stack-overview.md`, the new `tools/dnd-kit.md`, `vite.md`, the glossary; NFR-4.13 and `testing.md` were done in earlier tasks); 33 criteria ✅, CAT-3.3 stays 🚧 (log 214); three tests named and three added so each ✅ has a test (log 215, 216); requirement lines and the index recounted. For later tasks: OP-041's PH-27 and PH-51 parts are ticked at `/finish-phase` (log 214).
 
 ### Task 20: the mutation run
 
@@ -425,6 +426,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Steps:**
   - [ ] Every survivor is triaged as [`CLAUDE.md`](CLAUDE.md#the-build) says, the result in 4.3.
 - **Method and model:** native, Opus 5.5: judging survivors needs the decisions.
+- **Read:** `docs/specs/CLAUDE.md`, the build's triage of survivors; [StrykerJS](../development/tools/stryker.md); the Records of tasks 1 to 7 and 13.
+- **Decided before the start:** one `pnpm test:mutation --mutate` run over the six files, with PostgreSQL up; a survivor is killed by a test, marked equivalent with a `Stryker disable` reason, or ⏳ deferred with a reason in 4.3.
 
 ## 4. Log
 
@@ -436,7 +439,7 @@ None.
 
 ### 4.5 The state
 
-The build runs; next: Task 19. (Limit stops at 16:46Z and at 19:57Z; resumed at 18:02Z and at 23:02Z.)
+The build runs; next: Task 20. (Limit stops at 16:46Z and at 19:57Z; resumed at 18:02Z and at 23:02Z.)
 
 ### 4.6 Summary
 
