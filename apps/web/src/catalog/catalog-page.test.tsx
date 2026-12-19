@@ -59,6 +59,13 @@
 //   - CAT-1: Edit categories is disabled offline, and going offline keeps the
 //     mode with Add category disabled
 //   - CAT-1: with no categories the mode shows the empty state
+//   - CAT-1: the title row says Editing categories, has no menu button and
+//     holds Done
+//   - CAT-1: on a desktop Edit categories sits beside Add product, and Add
+//     category beside Done
+//   - CAT-1: the focus goes to Done on entering and back to Edit categories on
+//     leaving
+//   - CAT-1: a long category name wraps in the mode
 
 import {
   onlineManager,
@@ -1058,5 +1065,79 @@ describe("CatalogPage, category mode", () => {
       ),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Add category" })).toBeVisible();
+  });
+
+  it("CAT-1: the title row says Editing categories, has no menu button and holds Done", async () => {
+    serveCatalog();
+    await renderApp();
+    expect(
+      screen.getByRole("button", { name: "Open menu" }),
+    ).toBeInTheDocument();
+    enter();
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Editing categories" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Open menu" }),
+    ).not.toBeInTheDocument();
+    const row = screen.getByRole("banner");
+    expect(within(row).getByRole("button", { name: "Done" })).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Catalog" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Open menu" })).toBeVisible();
+  });
+
+  it("CAT-1: on a desktop Edit categories sits beside Add product, and Add category beside Done", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    serveCatalog();
+    await renderApp();
+    expect(
+      await screen.findByRole("button", { name: "Add product" }),
+    ).toBeVisible();
+    enter();
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Editing categories" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add category" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Done" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Add product" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.getByRole("button", { name: "Add product" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Edit categories" }),
+    ).toBeVisible();
+  });
+
+  it("CAT-1: the focus goes to Done on entering and back to Edit categories on leaving", async () => {
+    serveCatalog();
+    await renderApp();
+    enter();
+    expect(screen.getByRole("button", { name: "Done" })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(
+      screen.getByRole("button", { name: "Edit categories" }),
+    ).toHaveFocus();
+  });
+
+  it("CAT-1: a long category name wraps in the mode", async () => {
+    serveCatalog({
+      ...smallCatalog,
+      categories: [{ id: "c1", parentId: null, position: 0, name: longName }],
+      products: [],
+    });
+    await renderApp();
+    enter();
+
+    const name = screen.getByText(longName);
+    expect(name).toHaveClass("wrap-break-word");
+    expect(name).toHaveClass("min-w-0");
   });
 });

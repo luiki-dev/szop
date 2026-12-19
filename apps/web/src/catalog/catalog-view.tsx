@@ -47,6 +47,39 @@ function containsProduct(nodes: CatalogNode[], id: string): boolean {
   );
 }
 
+function ExpandCollapse({
+  onExpand,
+  onCollapse,
+}: {
+  onExpand: () => void;
+  onCollapse: () => void;
+}) {
+  return (
+    <>
+      <Button
+        variant="outline"
+        aria-label="Expand all"
+        title="Expand all"
+        onClick={onExpand}
+      >
+        <ChevronsUpDown aria-hidden="true" />
+        <span className="hidden lg:inline">Expand all</span>
+      </Button>
+      <Button
+        variant="outline"
+        aria-label="Collapse all"
+        title="Collapse all"
+        onClick={onCollapse}
+      >
+        <ChevronsDownUp aria-hidden="true" />
+        <span className="hidden lg:inline">Collapse all</span>
+      </Button>
+    </>
+  );
+}
+
+const noUnits: ReadonlyMap<string, string> = new Map();
+
 // The category mode's body: the tools row and the categories alone. It keeps
 // its own open set, from the catalog's at the start, so leaving the mode finds
 // the catalog's open categories and search as they were.
@@ -76,28 +109,14 @@ function CategoryMode({
       ) : (
         <>
           <div className="flex items-center justify-end gap-2">
-            <Button
-              variant="outline"
-              aria-label="Expand all"
-              title="Expand all"
-              onClick={() => {
+            <ExpandCollapse
+              onExpand={() => {
                 setOpenIds([...allCategoryIds(categories)]);
               }}
-            >
-              <ChevronsUpDown aria-hidden="true" />
-              <span className="hidden lg:inline">Expand all</span>
-            </Button>
-            <Button
-              variant="outline"
-              aria-label="Collapse all"
-              title="Collapse all"
-              onClick={() => {
+              onCollapse={() => {
                 setOpenIds([]);
               }}
-            >
-              <ChevronsDownUp aria-hidden="true" />
-              <span className="hidden lg:inline">Collapse all</span>
-            </Button>
+            />
           </div>
           <CatalogTree
             nodes={categories}
@@ -109,7 +128,7 @@ function CategoryMode({
                 return [...next];
               });
             }}
-            unitNames={new Map()}
+            unitNames={noUnits}
             categoryMode
           />
         </>
@@ -311,30 +330,14 @@ export function CatalogView({
         <div className="flex items-center gap-2">
           {aside}
           {!result && (
-            <>
-              <Button
-                variant="outline"
-                aria-label="Expand all"
-                title="Expand all"
-                onClick={() => {
-                  setOpenIds([...allCategoryIds(nodes)]);
-                }}
-              >
-                <ChevronsUpDown aria-hidden="true" />
-                <span className="hidden lg:inline">Expand all</span>
-              </Button>
-              <Button
-                variant="outline"
-                aria-label="Collapse all"
-                title="Collapse all"
-                onClick={() => {
-                  setOpenIds([]);
-                }}
-              >
-                <ChevronsDownUp aria-hidden="true" />
-                <span className="hidden lg:inline">Collapse all</span>
-              </Button>
-            </>
+            <ExpandCollapse
+              onExpand={() => {
+                setOpenIds([...allCategoryIds(nodes)]);
+              }}
+              onCollapse={() => {
+                setOpenIds([]);
+              }}
+            />
           )}
         </div>
       </div>

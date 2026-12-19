@@ -113,3 +113,8 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 90. Task 9, review, ⚪ minor 4: the `FieldRow` unit test checks only the grid class. ✖️ Dropped: jsdom has no layout; the E2E carries it.
 91. Task 9, review, ⚪ minor 5: two `optional &&` conditionals, and `[&_label]:self-end` on every descendant label. ✅ Fixed in the fix commit: one fragment, and `[&>div>label]:self-end`.
 92. Task 9, bug #515: ⏳ partly fixed (ACC-3.11, log 86); the issue stays open with its comment. In the full web run after the fix round, "the focus goes back to the row after Cancel and Save" in `catalog-page.test.tsx` failed once with no load and passed twice alone: one more sighting for the issue.
+
+95. Task 10, review, Important 1: log 94's premise was wrong (the shell does offer a slot by context). ✅ Fixed in the fix commit: the frame gains `useHeaderMode` (a tinted title row with the mode's name, no ☰) and a slot in the phone's header; the page draws no title row of its own; `visual-design.md` "The page frame" has the new header kind. Log 94 is replaced.
+96. Task 10, review, Important 2: focus was lost on entering and leaving the mode. ✅ Fixed in the fix commit: Done takes it on entering, Edit categories on leaving; tested.
+97. Task 10, review, minor 1, 2 and 4: ✅ fixed in the fix commit: one `ExpandCollapse` pair for both toolbars, a desktop case, a long-name case, the empty map hoisted. The row's chevron and row classes still repeat the tree button's (a few lines, ✖️ left).
+98. Task 10, review, minor 3: the handle and Add category do nothing until tasks 11 and 13. ✖️ Dropped: the plan wires them in the same branch.

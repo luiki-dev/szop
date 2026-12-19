@@ -5,12 +5,13 @@
 // category last saved while the page is open; offers Undo for a removal. On a
 // desktop its Add product button is drawn in the shell's header, once the
 // catalog is loaded. Edit categories (disabled offline) switches the page
-// into the category mode, plain state: a bar "Editing categories" with Done,
-// and Add category in place of Add product.
+// into the category mode, plain state: the title row says "Editing categories"
+// and holds Done, and Add category takes the place of Add product. The focus
+// moves to Done on entering and back to Edit categories on leaving.
 // Exports: `CatalogPage`, for the routes (its own chunk).
 
 import { Pencil, Plus } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { onlineManager } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
 import type { CatalogProduct } from "@szop/shared";
@@ -19,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { BottomBar } from "../lists/list-screen.tsx";
 import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
-import { useHeaderSlot } from "../shell/header-slot.ts";
+import { useHeaderMode, useHeaderSlot } from "../shell/header-slot.ts";
 import { toastManager } from "../shell/toasts.tsx";
 import { CatalogSkeleton } from "./catalog-skeleton.tsx";
 import { CatalogView } from "./catalog-view.tsx";
@@ -115,6 +116,17 @@ export function CatalogPage() {
   // The category last saved, until the page is left (PRD-1.7).
   const [lastCategory, setLastCategory] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  useHeaderMode(editing ? "Editing categories" : null);
+  // The button the focus goes to once the mode changes: the one that was
+  // pressed is gone.
+  const pendingFocus = useRef<"done" | "edit" | null>(null);
+  const focusWhenPending =
+    (which: "done" | "edit") => (element: HTMLElement | null) => {
+      if (element && pendingFocus.current === which) {
+        pendingFocus.current = null;
+        element.focus();
+      }
+    };
   const online = useSyncExternalStore(
     (notify) => onlineManager.subscribe(notify),
     () => onlineManager.isOnline(),
@@ -142,9 +154,11 @@ export function CatalogPage() {
 
   const editButton = (
     <Button
+      ref={focusWhenPending("edit")}
       variant="outline"
       disabled={!online}
       onClick={() => {
+        pendingFocus.current = "done";
         setEditing(true);
       }}
     >
@@ -152,24 +166,29 @@ export function CatalogPage() {
       Edit categories
     </Button>
   );
+  const doneButton = (
+    <Button
+      ref={focusWhenPending("done")}
+      variant="outline"
+      onClick={() => {
+        pendingFocus.current = "edit";
+        setEditing(false);
+      }}
+    >
+      Done
+    </Button>
+  );
+  const addProduct = (className?: string) => (
+    <AddProductButton
+      {...(className ? { className } : {})}
+      onOpen={(opener, keyboard) => {
+        setOpen({ opener, keyboard });
+      }}
+    />
+  );
 
   return (
     <>
-      {editing ? (
-        <div className="mb-3 flex items-center justify-between gap-2 rounded-b-surface bg-accent px-4 py-2 text-accent-foreground">
-          <span className="font-semibold">Editing categories</span>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setEditing(false);
-            }}
-          >
-            Done
-          </Button>
-        </div>
-      ) : (
-        !desktop && <div className="mb-3 flex justify-end">{editButton}</div>
-      )}
       <CatalogView
         categoryMode={editing}
         catalog={query.data}
@@ -181,34 +200,27 @@ export function CatalogPage() {
         }}
         revealed={saved}
       />
-      {desktop ? (
-        slot &&
+      {slot &&
         createPortal(
           editing ? (
-            <AddCategoryButton disabled={!online} />
+            <>
+              {desktop && <AddCategoryButton disabled={!online} />}
+              {doneButton}
+            </>
           ) : (
             <>
               {editButton}
-              <AddProductButton
-                onOpen={(opener, keyboard) => {
-                  setOpen({ opener, keyboard });
-                }}
-              />
+              {desktop && addProduct()}
             </>
           ),
           slot,
-        )
-      ) : (
+        )}
+      {!desktop && (
         <BottomBar>
           {editing ? (
             <AddCategoryButton className="w-full" disabled={!online} />
           ) : (
-            <AddProductButton
-              className="w-full"
-              onOpen={(opener, keyboard) => {
-                setOpen({ opener, keyboard });
-              }}
-            />
+            addProduct("w-full")
           )}
         </BottomBar>
       )}
