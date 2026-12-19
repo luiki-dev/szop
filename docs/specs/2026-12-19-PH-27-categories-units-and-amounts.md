@@ -361,10 +361,10 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 
 - **Files:** Create `apps/web/src/units/{units-page,unit-form,delete-unit}.tsx`. Modify `routes.tsx`, `shell/menu.tsx`. Test beside each. Pictures c1 to c6.
 - **Steps:**
-  - [ ] UNT-1.2, 1.5: add, rename, change the step; the step's refusals; UNT-1.7: a taken name under the field; LIM-1.6: the 50 message.
-  - [ ] UNT-1.6: the delete dialog with "61 catalog products" and with none.
-  - [ ] UNT-1.8: the page and the item editor's and product form's pickers list the units alphabetically.
-  - [ ] The menu's "Units" after "Catalog"; the route is its own chunk.
+  - [x] UNT-1.2, 1.5: add, rename, change the step; the step's refusals; UNT-1.7: a taken name under the field; LIM-1.6: the 50 message.
+  - [x] UNT-1.6: the delete dialog with "61 catalog products" and with none.
+  - [x] UNT-1.8: the page and the item editor's and product form's pickers list the units alphabetically.
+  - [x] The menu's "Units" after "Catalog"; the route is its own chunk.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.4 points 1 and 6; 2.5 point 3 (c1 to c6) and point 7 (offline, loading, long names); the mockup's pictures c1 to c6; [UNT-1.2, 1.5 to 1.8](../requirements/UNT-units.md#unt-1), [LIM-1.6](../requirements/LIM-limits.md#lim-1); `visual-design.md` sections 6 and 7; the Records of tasks 8, 9 and 12.
 - **Decided before the start:** follow the category form and delete dialog of tasks 11 and 12 (refusals under the field before sending, the delete waits for the answer, the dialog stays open on a failure); the page's title-row control goes through `useHeaderSlot`, never a bar of its own; "Add unit" and the row writes disabled offline; the refusal texts are the server's of task 6; run `pnpm typecheck` at the root; never `git add -f` under .sessions.

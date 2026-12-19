@@ -66,6 +66,9 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 133. Task 13: the handle is a button named "Move <category>" (dnd-kit's role description "sortable"), 32 by 48 px as the mockup's `.grip`, and the screen reader's instructions on it say "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel."; part 2 gives the four announcements, not these. The handle moved out of the row's toggle button (a button inside a button is invalid HTML) and stands before it.
 134. Task 13: one dnd-kit context per level, so a drag cannot reach another level ([CAT-2.1](../../requirements/CAT-categories.md#cat-2)). A level counts as saving while an order mutation of the catalog holds one of its IDs (an order's variables are the level's IDs, Move up and Move down included), so task 8's hooks stay as they are.
 135. Task 13: the floating row of a4/a5 is a `DragOverlay` drawn with house tokens (`bg-card`, `shadow-lg`, `rounded-control`); the place left behind is the row itself with a dashed `outline-input` outline and its content hidden. The pick-up's own first "over" (the row over itself) is not announced as a move.
+150. Task 14: the unit form keeps its two fields in plain `useState`, not react-hook-form with a schema as the category form does: two fields and three checks need no resolver. It checks the same way (on leaving a field that changed, and on Save).
+151. Task 14: [UNT-1.8](../../requirements/UNT-units.md#unt-1) in the pickers: `UnitField` sorts its units with `compareNames` when it draws, so the item editor's and the product form's pickers are alphabetical whatever order the cache holds; the Units page sorts the same way.
+152. Task 14: the row reads "step 0.5 · 61 products" (2.5 point 3, lowercase) where the mockup draws "Step 0.5"; a step past the largest quantity is refused with the same text as 0 ("Enter a step above 0, such as 0.5.", the mockup's c3), as the server would answer 400 [Bad request] for it.
 
 ### 4.2 Deviations
 
@@ -91,6 +94,7 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 136. Task 13: 2.4 point 5 names a `PointerSensor` for the mouse. Did: `MouseSensor`, beside the `TouchSensor` (250 ms long press, 5 px tolerance) and the `KeyboardSensor`. Why: a `PointerSensor` answers touch pointers too, at once, so a finger on the handle would start a drag without the long press and scrolling over the handles would drag. Cost if wrong: none for mouse users; the pen is handled as touch.
 137. Task 13: the catalog page test of [CAT-1](../../requirements/CAT-categories.md#cat-1) asserted no `status` role in the mode; the drag's live region is one. It now asserts the only status there is empty.
 149. Deviation of 2.4 point 5: `MouseSensor` and `TouchSensor` replace `PointerSensor`, which would answer touch at once and skip the long press (log 136, 142); a pen still drags. The spec's clause is reworded.
+153. Task 14: the delete of a unit is task 8's optimistic hook, so the row leaves the page behind the open dialog and comes back with the toast when the server refuses; the dialog itself stays open with Delete back, as the brief says. Nothing waits for the answer before the row goes, unlike a category (log 121 to 129).
 
 ### 4.3 Findings
 
@@ -176,3 +180,4 @@ No deviations in task 6. The tests were written first and failed (16 red) before
 146. Task 13, review M5, ⚪ minor: no automated test of the touch long press. ✖️ Dropped: the hand check on a phone in part 1 covers it (log 139).
 147. Task 13, re-review, ⚪ minor M6 to M8: the fallback grip outside a level is now the 32×48 px box, the lifted row's grip sits 8 px further left as the real row does, and the `/design` demo row writes its own classes as the showcase page does. ✖️ Dropped: harmless or the page's style; the lifted row is in the visual hand check.
 148. Task 13, review: no screenshot-comparison step for the new drag elements (visual-design.md section 7 point 6), because the baselines come from the `e2e-baselines` workflow, which only the owner runs (log 141). ⏳ An owner step at `/finish-phase`.
+154. Task 14: no look in a browser or screenshot of the Units page (c1 to c6): the pictures are checked at `/finish-phase` with task 18's screenshots. ⏳ Left to task 18.
