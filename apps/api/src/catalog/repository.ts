@@ -208,12 +208,17 @@ export async function storedNameOf(
   return row?.name ?? null;
 }
 
-// A unique violation (23505) on the name index, possibly wrapped by Drizzle.
+// A unique violation (23505) on a name index (products, categories, units), possibly wrapped by Drizzle.
 // Only this one is a taken name; a key conflict is skipped by `insertProduct`.
 export function isNameTaken(error: unknown): boolean {
   for (let e = error; e instanceof Error; e = e.cause) {
     const { code, constraint } = e as { code?: string; constraint?: string };
-    if (code === "23505" && constraint === "products_workspace_id_name_key") {
+    if (
+      code === "23505" &&
+      (constraint === "products_workspace_id_name_key" ||
+        constraint === "categories_workspace_id_parent_id_name_key" ||
+        constraint === "units_workspace_id_name_key")
+    ) {
       return true;
     }
   }

@@ -30,10 +30,14 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 22. Task 2: `GuestItem` is typed from `list_items`, so the new column made the import's guest-item query fail to compile. Expected: 2.3 "Import" leaves the import's label rules to task 7. Did: the query only reads `unit_label` as well, so a guest item's own label is copied with it, which 2.3 asks for anyway ("keeps its own label"); filling the label from the guest unit's name stays with task 7.
 23. Task 2: two tests in `db/schema.test.ts` inserted two units named "box" into one workspace, and a second top-level category "C" and unit "kg" beside the same names; the new unique indexes refuse that. Did: gave those rows other names ("box" plus the step, "C2", "g"); the cases test steps and references to another workspace, not names, so what they check is unchanged.
 24. Task 2: the brief's "Decided before the start" says the label is written on create, but no test file in the task covers it. Did: one case in `items/repository.test.ts`, an item created with "pack" and one without read back as "pack" and null.
+28. Task 3: 2.3 names `checkCategoryQuota` beside `checkProductQuota` without saying whether it locks. Did: it locks the workspace row itself, as `checkProductQuota` does, so the quota test can run it alone; the route also calls `lockWorkspace` first, so the row is locked twice in one transaction, which costs nothing.
+29. Task 3: a repeated ID is looked up among the workspace's categories after the lock and before the tree's checks, so it answers 200 even when its name is taken now or its parent is gone, as products do.
+30. Task 3: a `PATCH` with only a `parentId` equal to the current one changes nothing and answers the stored category; one with a different `parentId` answers 400 `invalid_input` (the brief), also when `name` comes with it, and nothing is renamed.
 
 ### 4.2 Deviations
 
 17. Task 1: 2.2 says `createItemSchema` gains `unitLabel` "optional (default null)"; it is optional without a Zod default, as every other optional field there. A default would make the field required in `CreateItem`, the type the web uses to build its requests, and break about 20 callers; an absent label reaches the database as null, which is the same result.
+31. Task 3: 2.3 says the `name_taken` message names the stored name. The index's 23505 (a race the lock makes impossible) is answered with "A category named X already exists there." using the asked name, since the rows are not read again outside the ended transaction; the rules of `tree.ts` give the full messages first.
 
 ### 4.3 Findings
 
@@ -44,3 +48,4 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 25. Task 2, review, ⚪ minor: `list_items_unit_label_check` had no test, while the name and note limits beside it are tested in `db/schema.test.ts`, so losing the check in a later migration would go unnoticed. ✅ Fixed, a case there: an empty label and one of 101 characters are refused (23514), one of 100 is accepted.
 26. Task 2, review, ⚪ minor: the api suite prints a pg `DeprecationWarning` ("client.query() when the client is already executing a query"), there before this phase; the contract asks for clean test output. ⏳ Left for /finish-phase.
 27. Task 2, review, ⚪ minor: point 11 said migration `0008` drops `units.position`, a column that never existed; `0008` correctly drops nothing (2.1, only additions). ✅ Fixed, point 11 reworded.
+32. Task 3, ⚪ minor: one full api run failed once in `lists/items` tests (a case near line 454 of an items route test, `expect(await rows(a, body.id)).toBe(1)`), and passed in the next three runs with no change. Expected: a stable suite. Did: left it, not reproduced; it may be load from a parallel run of mine. ⏳ Left for /finish-phase.

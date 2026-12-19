@@ -217,10 +217,10 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Files:** Create `apps/api/src/catalog/categories.ts` (routes and repository for categories). Modify `catalog/repository.ts` (`isNameTaken`), `limits/{limits,quotas}.ts`, `app.ts`. Test `catalog/categories.test.ts`, `limits/quotas.test.ts`.
 - **Interfaces:** consumes tasks 1 and 2; produces `POST` and the rename of `PATCH /api/catalog/categories…`, `lockWorkspace(tx, workspaceId)`, `checkCategoryQuota`, `Limits.categories`.
 - **Steps:**
-  - [ ] CAT-1.1: 201 at the top and under a category, at the end of its level; the same ID again 200 and one row; a guest without a workspace gets one.
-  - [ ] CAT-1.7: a taken name under the parent 409 with "Dairy & eggs already has a category named Milk."; at the top level "There is already a top-level category named Milk."; the same name elsewhere 201.
-  - [ ] LIM-1.5: a sixth level 409 `too_deep`; the 301st category 409 with the message of 2.3; two creates at once at the limit leave exactly 300.
-  - [ ] CAT-1.2: a rename 200; to its own name in another case 200; a foreign category 404; no session 401.
+  - [x] CAT-1.1: 201 at the top and under a category, at the end of its level; the same ID again 200 and one row; a guest without a workspace gets one.
+  - [x] CAT-1.7: a taken name under the parent 409 with "Dairy & eggs already has a category named Milk."; at the top level "There is already a top-level category named Milk."; the same name elsewhere 201.
+  - [x] LIM-1.5: a sixth level 409 `too_deep`; the 301st category 409 with the message of 2.3; two creates at once at the limit leave exactly 300.
+  - [x] CAT-1.2: a rename 200; to its own name in another case 200; a foreign category 404; no session 401.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.2 (`tree.ts`, limits, schemas, error codes); 2.3 intro, "The lock", the `POST` and `PATCH` rows, "Messages", "Name taken", "Quotas" and the `updated_at` rule in "Import"; [CAT-1](../requirements/CAT-categories.md#cat-1).1, 1.2, 1.7; [LIM-1](../requirements/LIM-limits.md#lim-1).5; [LIM-2](../requirements/LIM-limits.md#lim-2).1, 2.2.
 - **Decided before the start:** this task's `PATCH` takes the whole `updateCategorySchema` but acts on `name` only; a `parentId` equal to the current parent is accepted; until task 4, a different one answers 400 [Bad Request] `invalid_input`, and task 4 replaces that with the move. `lockWorkspace` lives in `catalog/categories.ts` and is exported for task 6.

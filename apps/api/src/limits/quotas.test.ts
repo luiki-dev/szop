@@ -13,6 +13,9 @@
 //   - an item insert and the list's deletion at once do not deadlock
 //   - a product over the limit rolls back with its message
 //   - two product creates at once at the limit leave exactly the limit
+//   - LIM-1.5: a category over the limit rolls back with its message
+//   - LIM-1.5: two category creates at once at the limit leave exactly the
+//     limit
 
 import { randomUUID } from "node:crypto";
 import { count, eq } from "drizzle-orm";
@@ -20,7 +23,7 @@ import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
 import type { Executor } from "../access/workspace.ts";
-import { lists, products, users } from "../db/schema.ts";
+import { categories, lists, products, users } from "../db/schema.ts";
 import { insertProduct } from "../catalog/repository.ts";
 import { insertItem } from "../items/repository.ts";
 import { insertList } from "../lists/repository.ts";
@@ -31,6 +34,7 @@ import { testRedis } from "../test/redis.ts";
 import { twoWorkspaces, type Guest } from "../test/workspaces.ts";
 import {
   checkItemQuota,
+  checkCategoryQuota,
   checkListQuota,
   checkProductQuota,
   QuotaExceeded,
@@ -234,5 +238,47 @@ describe("the quota checks", () => {
       await checkProductQuota(tx, workspaceId(), 3);
     });
     expect(await productCount()).toBe(3);
+  });
+
+  // The workspace starts with the test catalog's categories.
+  const newCategory = (tx: Executor) =>
+    tx.insert(categories).values({
+      workspaceId: workspaceId(),
+      id: randomUUID(),
+      parentId: null,
+      position: 99,
+      name: randomUUID(),
+    });
+  const categoryCount = async () =>
+    (
+      await database.db
+        .select({ n: count() })
+        .from(categories)
+        .where(eq(categories.workspaceId, workspaceId()))
+    )[0]?.n ?? 0;
+
+  it("LIM-1.5: a category over the limit rolls back with its message", async () => {
+    const before = await categoryCount();
+    const outcome = await database.db
+      .transaction(async (tx) => {
+        await newCategory(tx);
+        await checkCategoryQuota(tx, workspaceId(), before);
+      })
+      .catch((error: unknown) => error);
+
+    expect(outcome).toBeInstanceOf(QuotaExceeded);
+    expect((outcome as QuotaExceeded).message).toBe(
+      `You've reached the limit of ${String(before)} categories. Remove some to make room.`,
+    );
+    expect(await categoryCount()).toBe(before);
+  });
+
+  it("LIM-1.5: two category creates at once at the limit leave exactly the limit", async () => {
+    const before = await categoryCount();
+    await secondIsRefused(async (tx) => {
+      await newCategory(tx);
+      await checkCategoryQuota(tx, workspaceId(), before + 1);
+    });
+    expect(await categoryCount()).toBe(before + 1);
   });
 });
