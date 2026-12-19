@@ -19,6 +19,7 @@
 //   - UNT-1.2: Edit unit sends only what changed
 //   - UNT-1.2: Edit unit with no change closes without a request
 //   - an empty name is refused before sending
+//   - LIM-2.2: Name takes no character past 100
 //   - shows the connection message offline and keeps what was typed
 //   - UNT-1.6: Delete unit is beside Save only when editing, asks the page
 //     for the delete, and is off offline
@@ -249,6 +250,12 @@ describe("UnitForm", () => {
     await userEvent.click(save());
     expect(await screen.findByText("Enter a name.")).toBeInTheDocument();
     expect(sent).toHaveLength(0);
+  });
+
+  it("LIM-2.2: Name takes no character past 100", async () => {
+    setup();
+    await userEvent.type(nameInput(), "a".repeat(101));
+    expect(nameInput()).toHaveValue("a".repeat(100));
   });
 
   it("shows the connection message offline and keeps what was typed", async () => {

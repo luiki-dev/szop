@@ -43,7 +43,7 @@
 //     - shows no +N more when everything fits, and counts the rest when not
 //     - measures again when an item's name or price changes
 //     - measures again when the row resizes, and stops when the haul goes
-//   - ITM-8.1 to 8.5: the haul's amounts:
+//   - ITM-8.1 to 8.5, ORD-1.5, ORD-1.8: the haul's amounts:
 //     - the header says what is in the haul and of what, the bar's line what
 //       is to go
 //     - the no-price line counts 3 items and 1 item, and is absent when all
@@ -740,7 +740,7 @@ describe("Haul: amounts and Put all back", () => {
     checkedAt: minute === undefined ? null : at(minute),
   });
 
-  it("ITM-8.1, ITM-8.5: the header says what is in the haul and of what, the bar's line what is to go", () => {
+  it("ITM-8.1, ITM-8.5, ORD-1.5: the header says what is in the haul and of what, the bar's line what is to go", () => {
     setup([priced(bananas, 500, 1), priced(milk, 300), priced(bread, null)]);
     const header = screen.getByRole("button", { name: /^The haul/ });
     expect(header).toHaveTextContent("€5.00");
@@ -769,7 +769,7 @@ describe("Haul: amounts and Put all back", () => {
     expect(screen.queryByText(/€|to go|no price/)).toBeNull();
   });
 
-  it("ITM-8.1: the folded line carries the amount", () => {
+  it("ITM-8.1, ORD-1.8: the folded line carries the amount", () => {
     setup([priced(bananas, 500, 1), priced(milk, 300)], true);
     expect(
       screen.getByRole("button", { name: "The haul · €5.00" }),

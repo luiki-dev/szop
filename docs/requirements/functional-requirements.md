@@ -104,7 +104,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 | [ACC-1](ACC-accounts-and-guest-mode.md#acc-1) | 🎯 MVP | 🚧 In progress | 8 of 9 | ❔ Not finalized |
 | [ACC-2](ACC-accounts-and-guest-mode.md#acc-2) | 🎯 MVP | ✅ Done | 12 of 12 | ✅ Finalized |
 | [ACC-3](ACC-accounts-and-guest-mode.md#acc-3) | 🎯 MVP | 🚧 In progress | 5 of 12 | ❔ Not finalized |
-| [ACC-4](ACC-accounts-and-guest-mode.md#acc-4) | 🎯 MVP | 🚧 In progress | 7 of 10 | ❔ Not finalized |
+| [ACC-4](ACC-accounts-and-guest-mode.md#acc-4) | 🎯 MVP | 🚧 In progress | 8 of 10 | ❔ Not finalized |
 | [ACC-5](ACC-accounts-and-guest-mode.md#acc-5) | 🎯 MVP | ❔ Draft | 0 of 4 | ❔ Not finalized |
 | [ACC-6](ACC-accounts-and-guest-mode.md#acc-6) | 🎯 MVP | ❔ Draft | 0 of 3 | ❔ Not finalized |
 | [ACC-7](ACC-accounts-and-guest-mode.md#acc-7) | 🎯 MVP | ❔ Draft | 0 of 2 | ❔ Not finalized |
@@ -118,7 +118,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 | [LST-2](LST-shopping-lists.md#lst-2) | 🎯 MVP | 🚧 In progress | 2 of 3 | ❔ Not finalized |
 | [LST-3](LST-shopping-lists.md#lst-3) | 🎯 MVP | ❔ Draft | 0 of 4 | ❔ Not finalized |
 | [LST-4](LST-shopping-lists.md#lst-4) | 🎯 MVP | ❔ Draft | 0 of 2 | ❔ Not finalized |
-| [LST-5](LST-shopping-lists.md#lst-5) | 🎯 MVP | 🚧 In progress | 0 of 2 | ✅ Finalized |
+| [LST-5](LST-shopping-lists.md#lst-5) | 🎯 MVP | ✅ Done | 2 of 2 | ✅ Finalized |
 | [LST-6](LST-shopping-lists.md#lst-6) | 🎯 MVP | ❔ Draft | 0 of 1 | ❔ Not finalized |
 
 ### List items (ITM)
@@ -132,13 +132,13 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 | [ITM-5](ITM-list-items.md#itm-5) | 🎯 MVP | ✅ Done | 6 of 6 | ✅ Finalized |
 | [ITM-6](ITM-list-items.md#itm-6) | 🎯 MVP | ✅ Done | 6 of 6 | ✅ Finalized |
 | [ITM-7](ITM-list-items.md#itm-7) | 🎯 MVP | ✅ Done | 4 of 4 | ✅ Finalized |
-| [ITM-8](ITM-list-items.md#itm-8) | 🎯 MVP | 🚧 In progress | 0 of 5 | ✅ Finalized |
+| [ITM-8](ITM-list-items.md#itm-8) | 🎯 MVP | ✅ Done | 5 of 5 | ✅ Finalized |
 
 ### List display and ordering (ORD)
 
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
-| [ORD-1](ORD-list-display-and-ordering.md#ord-1) | 🎯 MVP | 🚧 In progress | 9 of 11 | ❔ Not finalized |
+| [ORD-1](ORD-list-display-and-ordering.md#ord-1) | 🎯 MVP | 🚧 In progress | 11 of 11 | ❔ Not finalized |
 | [ORD-2](ORD-list-display-and-ordering.md#ord-2) | 🎯 MVP | ✅ Done | 5 of 5 | ✅ Finalized |
 | [ORD-3](ORD-list-display-and-ordering.md#ord-3) | 🎯 MVP | ✅ Done | 1 of 1 | ✅ Finalized |
 | [ORD-4](ORD-list-display-and-ordering.md#ord-4) | ✖️ Dropped | — | — | — |
@@ -148,9 +148,9 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
-| [CAT-1](CAT-categories.md#cat-1) | 🎯 MVP | 🚧 In progress | 0 of 7 | ✅ Finalized |
-| [CAT-2](CAT-categories.md#cat-2) | 🎯 MVP | 🚧 In progress | 0 of 3 | ✅ Finalized |
-| [CAT-3](CAT-categories.md#cat-3) | 🎯 MVP | 🚧 In progress | 0 of 3 | ❔ Not finalized |
+| [CAT-1](CAT-categories.md#cat-1) | 🎯 MVP | ✅ Done | 7 of 7 | ✅ Finalized |
+| [CAT-2](CAT-categories.md#cat-2) | 🎯 MVP | ✅ Done | 3 of 3 | ✅ Finalized |
+| [CAT-3](CAT-categories.md#cat-3) | 🎯 MVP | 🚧 In progress | 2 of 3 | ❔ Not finalized |
 | [CAT-4](CAT-categories.md#cat-4) | 🎯 MVP | ❔ Draft | 0 of 6 | ❔ Not finalized |
 
 ### Catalog (PRD)
@@ -165,7 +165,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
-| [UNT-1](UNT-units.md#unt-1) | 🎯 MVP | 🚧 In progress | 1 of 8 | ✅ Finalized |
+| [UNT-1](UNT-units.md#unt-1) | 🎯 MVP | ✅ Done | 8 of 8 | ✅ Finalized |
 
 ### Templates (TPL)
 
@@ -196,7 +196,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
-| [LIM-1](LIM-limits.md#lim-1) | 🎯 MVP | 🚧 In progress | 2 of 8 | ❔ Not finalized |
+| [LIM-1](LIM-limits.md#lim-1) | 🎯 MVP | 🚧 In progress | 4 of 8 | ❔ Not finalized |
 | [LIM-2](LIM-limits.md#lim-2) | 🎯 MVP | 🚧 In progress | 2 of 2 | ❔ Not finalized |
 | [LIM-3](LIM-limits.md#lim-3) | 🎯 MVP | 🚧 In progress | 2 of 2 | ❔ Not finalized |
 | [LIM-4](LIM-limits.md#lim-4) | 🎯 MVP | 🚧 In progress | 9 of 11 | ❔ Not finalized |

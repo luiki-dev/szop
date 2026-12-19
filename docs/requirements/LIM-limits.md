@@ -6,7 +6,7 @@ All values below are configurable defaults, adjustable without code changes. The
 
 ## LIM-1
 
-🎯 [MVP] · 🚧 In progress (2 of 8) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (4 of 8) · ❔ Criteria not finalized
 
 Workspace quotas:
 
@@ -25,8 +25,8 @@ Workspace quotas:
 | LIM-1.2 | A list or a template holds at most 500 items. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) · lists; templates in [PH-28](../roadmap.md#ph-28-templates) |
 | LIM-1.3 | A workspace holds at most 100 templates. | ❔ Draft |
 | LIM-1.4 | A workspace's catalog holds at most 2,000 products. | ✅ [PH-26](../roadmap.md#ph-26-catalog-and-units) |
-| LIM-1.5 | A workspace holds at most 300 categories, nested at most 5 levels deep; a new category, or a move that would bring the category or any of its subcategories deeper, is refused. | 🚧 [PH-27](../roadmap.md#ph-27-categories) · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
-| LIM-1.6 | A workspace holds at most 50 units. | 🚧 [PH-51](../roadmap.md#ph-51-units) |
+| LIM-1.5 | A workspace holds at most 300 categories, nested at most 5 levels deep; a new category, or a move that would bring the category or any of its subcategories deeper, is refused. | ✅ [PH-27](../roadmap.md#ph-27-categories) · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
+| LIM-1.6 | A workspace holds at most 50 units. | ✅ [PH-51](../roadmap.md#ph-51-units) |
 | LIM-1.7 | The limits are the same for guests and registered users. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
 | LIM-1.8 | An action that adds several things at once (an import, a duplicate, adding from the catalog, a list from a template) and would pass a quota adds nothing. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) · the import; adding from the catalog since [PH-24](../roadmap.md#ph-24-catalog-browser) · [OP-047](https://github.com/luiki-dev/szop/issues/111) |
 
@@ -38,8 +38,8 @@ Text lengths: names (list, item, product, category, template, unit) at most 100 
 
 | ID | Criterion | Status |
 |---|---|---|
-| LIM-2.1 | A list, item, product, category, template or unit name is at most 100 characters; an item's note is at most 500. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) (list names) · [PH-17](../roadmap.md#ph-17-list-items) (item names and notes) · product names since [PH-26](../roadmap.md#ph-26-catalog-and-units) · category names 🚧 [PH-27](../roadmap.md#ph-27-categories) · unit names 🚧 [PH-51](../roadmap.md#ph-51-units) |
-| LIM-2.2 | A form refuses a text over its limit before sending it, with the same limit the API applies. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) (list names) · [PH-17](../roadmap.md#ph-17-list-items) (item names and notes) · product names since [PH-26](../roadmap.md#ph-26-catalog-and-units) · category names 🚧 [PH-27](../roadmap.md#ph-27-categories) · unit names 🚧 [PH-51](../roadmap.md#ph-51-units) |
+| LIM-2.1 | A list, item, product, category, template or unit name is at most 100 characters; an item's note is at most 500. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) (list names) · [PH-17](../roadmap.md#ph-17-list-items) (item names and notes) · product names since [PH-26](../roadmap.md#ph-26-catalog-and-units) · category names since [PH-27](../roadmap.md#ph-27-categories) · unit names since [PH-51](../roadmap.md#ph-51-units) |
+| LIM-2.2 | A form refuses a text over its limit before sending it, with the same limit the API applies. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) (list names) · [PH-17](../roadmap.md#ph-17-list-items) (item names and notes) · product names since [PH-26](../roadmap.md#ph-26-catalog-and-units) · category names since [PH-27](../roadmap.md#ph-27-categories) · unit names since [PH-51](../roadmap.md#ph-51-units) |
 
 ## LIM-3
 

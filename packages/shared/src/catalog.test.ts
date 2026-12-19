@@ -21,6 +21,8 @@
 //   - orderCategoriesSchema takes 1 to 300 distinct IDs
 //   - createUnitSchema refuses a step of 0 and above the quantity limit
 //   - updateUnitSchema refuses an empty change
+//   - LIM-2.1: a category or unit name of 101 characters is refused, 100 is
+//     taken
 // - ORD-2.1, ORD-3.1: orderCategories:
 //   - returns an empty list for an empty list
 //   - orders one level by position
@@ -203,6 +205,16 @@ describe("category and unit schemas", () => {
     expect(ok(1)).toBe(true);
     expect(ok(9_999_000)).toBe(true);
     expect(ok(9_999_001)).toBe(false);
+  });
+
+  it("LIM-2.1: a category or unit name of 101 characters is refused, 100 is taken", () => {
+    const named = (name: string) => [
+      createCategorySchema.safeParse({ id: uuid(1), name, parentId: null })
+        .success,
+      createUnitSchema.safeParse({ id: uuid(1), name, step: 1000 }).success,
+    ];
+    expect(named("x".repeat(100))).toEqual([true, true]);
+    expect(named("x".repeat(101))).toEqual([false, false]);
   });
 
   it("updateUnitSchema refuses an empty change", () => {

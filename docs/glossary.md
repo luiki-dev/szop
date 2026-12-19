@@ -184,6 +184,7 @@ Used in the [functional requirements](requirements/functional-requirements.md), 
 | **Bundle** | The JavaScript and CSS files a build tool (Vite) produces from the source code for the browser to download. |
 | **Bundle (of phases)** | Roadmap phases, open points and bugs built together under one spec, one branch and one PR, each phase keeping its issue; proposed by Claude at a brainstorm's start ([ADR 0087](decisions/0087-autonomous-phases.md), decision 5). |
 | **Bypass list** | The actors a GitHub ruleset does not apply to. The `version-tags` ruleset lists only the release App, so it alone can create a `v*` tag; an empty list means nobody can, as the first release found out (see ADR 0043). |
+| **Category mode** | The state of Szop's Catalog page in which the category tree is edited: "Edit categories" opens it and Done ends it; rows get a drag handle and a menu, and products are hidden ([visual-design.md](architecture/visual-design.md#the-tree)). |
 | **Changelog** | A file (`CHANGELOG.md`) listing what changed in each released version. Szop's is written by release-please from the commit messages. |
 | **Checkpoint (PostgreSQL)** | The moment PostgreSQL writes all changed data from memory to disk. `DROP DATABASE` waits for one, so Szop's tests run their drops together and share it (see ADR 0020). |
 | **Clickjacking** | Showing a site inside an invisible frame on another page, so that the user clicks its buttons without knowing. Prevented by the CSP's `frame-ancestors 'none'`. |

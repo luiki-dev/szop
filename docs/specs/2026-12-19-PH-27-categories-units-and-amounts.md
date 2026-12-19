@@ -414,7 +414,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 
 - **Files:** the documents of 2.7; `docs/requirements/*` and the index for the delivered criteria.
 - **Steps:**
-  - [ ] Each document of 2.7 says what this spec changed; each delivered criterion is ✅ with its test named.
+  - [x] Each document of 2.7 says what this spec changed; each delivered criterion is ✅ with its test named.
 - **Method and model:** native, Opus 5.5: it needs what every earlier task settled.
 - **Read:** part 2.7; the Records of tasks 1 to 18; `.claude/rules/docs-style.md`; the requirement files of CAT, UNT, ITM, LST, LIM and ACC and the index.
 - **Decided before the start:** a criterion is ✅ only with a test that names it; one delivered only in part stays as it is and the gap goes to 4.3.

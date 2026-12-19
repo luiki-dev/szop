@@ -24,6 +24,7 @@
 //   - LIM-1.5: the quota's message stands in a box above Save
 //   - shows the connection message offline and keeps what was typed
 //   - an empty name is refused before sending
+//   - LIM-2.2: a 101-character name is refused before sending
 //   - CAT-3.1: Delete category is beside Save only when editing, and asks the
 //     page for the delete
 //   - CAT-3.1: Delete category is off offline
@@ -33,7 +34,13 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -415,6 +422,18 @@ describe("CategoryForm", () => {
     await userEvent.click(save());
 
     expect(await screen.findByText("Enter a name.")).toBeVisible();
+    expect(sent).toHaveLength(0);
+  });
+  it("LIM-2.2: a 101-character name is refused before sending", async () => {
+    const sent = serveCreate();
+    setup();
+    // The field's maxLength stops typing at 100, not a pasted or filled text.
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "a".repeat(101) },
+    });
+    await userEvent.click(save());
+
+    expect(await screen.findByText(/100/)).toBeVisible();
     expect(sent).toHaveLength(0);
   });
 });

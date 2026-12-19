@@ -2,8 +2,8 @@
 // on a guest's seed catalog.
 //
 // Cases:
-// - CAT-2.1: a mouse drag reorders a level, and the list page shows the new
-//   order; a drag never leaves its level
+// - CAT-2.1, CAT-1.6: a mouse drag reorders a level, and the list page shows
+//   the new order; a drag never leaves its level
 // - CAT-1.1, CAT-1.3, CAT-1.7, CAT-3.1, CAT-3.2: a guest adds a category and
 //   subcategories, moves one with Move up, the keyboard, Move down and Parent,
 //   meets the refusals too deep and name taken, deletes one and reads the
@@ -38,7 +38,7 @@ async function drag(page: Page, handle: Locator, target: Locator) {
   await saved;
 }
 
-test("CAT-2.1: a mouse drag reorders a level, and the list page shows the new order; a drag never leaves its level", async ({
+test("CAT-2.1, CAT-1.6: a mouse drag reorders a level, and the list page shows the new order; a drag never leaves its level", async ({
   page,
   isMobile,
 }) => {
