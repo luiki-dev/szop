@@ -2,7 +2,7 @@
 // left to buy.
 // Logic: sums the line totals in cents, each already rounded to the cent, so
 // a total always equals the sum of the lines shown.
-// Exports: `haulAmounts`, used by the haul's drawer and its folded bar.
+// Exports: `haulAmounts`, the three amounts and the no-price count.
 
 import { lineTotal } from "./amounts.ts";
 import type { ListItem } from "./items.ts";

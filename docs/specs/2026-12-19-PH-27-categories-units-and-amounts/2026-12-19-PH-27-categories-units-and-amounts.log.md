@@ -34,4 +34,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 
 ### 4.3 Findings
 
-None yet.
+18. Task 1, review, ⚪ minor: `moveRefusal`'s comment said a move to the current parent passes the first two checks; the depth check still runs and passes only on a valid tree, so the comment overstated it. ✅ Fixed, the comment says "on a valid tree".
+19. Task 1, review, ⚪ minor: the tree property picked categories with `fc.nat(12)` while a sequence runs to 80 operations, so later categories were never moved, deleted or used as a parent, which weakens the property the spec asks for (2.6). ✅ Fixed, `fc.nat(30)`.
+20. Task 1, review, ⚪ minor: `haul.ts`'s summary named callers that do not exist yet, against `file-summaries.md` (no history, true at the commit). ✅ Fixed.
+21. Task 1, review, ⚪ minor: `items.test.ts`'s summary lists the `unitLabel` case under `createItemSchema:` while the test sits in its own `describe`. ✖️ Dropped: a matter of taste, the case is findable under that name.

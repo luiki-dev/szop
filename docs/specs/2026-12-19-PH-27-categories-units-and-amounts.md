@@ -198,6 +198,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Method and model:** subagent, Opus 5.5: the tree's rules guard against loops.
 - **Read:** 2.2; [ITM-8](../requirements/ITM-list-items.md#itm-8); the fast-check part of [`testing.md`](../development/testing.md).
 - **Decided before the start:** `listItemSchema.unitLabel` is required in answers; until task 2 adds the column, the API's item reading answers `unitLabel: null`, so every package stays green (task 2 replaces it with the column). `categoryLimits` and `unitLimits` go in `catalog.ts` beside the existing catalog limits.
+- **Record:** 2e33f20..(this commit); Opus 5.5; review on Opus 5.5 approved, no fix round, 4 minors (log 18 to 21, three fixed by the coordinator); log 12 to 17. For task 2: replace the placeholder `unitLabel: null` in `toItem` (`apps/api/src/items/repository.ts`) with the column, and an absent `unitLabel` on create reaches the column as null (log 17).
 
 ### Task 2: the migration
 
@@ -207,6 +208,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] `migration-data.test.ts`: from `0007`, "MILK" beside "Milk" under one parent fails with 23505, under another parent or at the top level beside a child "Milk" does not; two top-level "Milk" fail; "KG" beside "kg" fails; items read back with a null label.
   - [ ] UNT-1.8: `repository.test.ts`: a copied catalog reads its units as g, kg, l, ml, pack, pcs.
 - **Method and model:** subagent, Opus 5.5: it changes existing users' data.
+- **Read:** 2.1; 2.3 "Item unit" for the column's meaning only; [UNT-1](../requirements/UNT-units.md#unt-1).8; log 17; [Drizzle](../development/tools/drizzle.md) (migrations safe beside the old version).
+- **Decided before the start:** the column is read into `toItem` and written on create (null when absent) in this task; the label rules of 2.3 (clearing on a picked unit, writing on unit delete, import) stay with tasks 6 and 7.
 
 ### Task 3: creating and renaming categories
 

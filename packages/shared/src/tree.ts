@@ -69,7 +69,7 @@ const parentDepth = (
 
 // Why moving (and renaming) a category under parentId would break the tree,
 // checked in this order; null when it may. A parentId equal to the current
-// parent is no move and passes the first two checks.
+// parent is no move: on a valid tree it passes the first two checks.
 export function moveRefusal(
   id: string,
   parentId: string | null,

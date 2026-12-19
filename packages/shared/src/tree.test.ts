@@ -134,14 +134,14 @@ type Op =
 // level. Few names, so collisions are common.
 const name = fc.constantFrom("Milk", "MILK", "milk ", "Bread", "Eggs");
 const op: fc.Arbitrary<Op> = fc.oneof(
-  fc.record({ kind: fc.constant("create"), parent: fc.nat(12), name }),
+  fc.record({ kind: fc.constant("create"), parent: fc.nat(30), name }),
   fc.record({
     kind: fc.constant("move"),
-    who: fc.nat(12),
-    parent: fc.nat(12),
+    who: fc.nat(30),
+    parent: fc.nat(30),
     name,
   }),
-  fc.record({ kind: fc.constant("delete"), who: fc.nat(12) }),
+  fc.record({ kind: fc.constant("delete"), who: fc.nat(30) }),
 );
 
 describe("the rules as a property", () => {
