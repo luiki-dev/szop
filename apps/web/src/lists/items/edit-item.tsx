@@ -3,11 +3,13 @@
 // line's total, shows the category picker, offers "Update catalog price"
 // (it writes the price and unit to the product of the same name, and its tick
 // belongs to the one product it was given for), saves or removes the item,
-// keeps the form open when the picked unit was deleted meanwhile (the save
-// answers 404), and decides where the focus goes after closing.
+// keeps the form open when a unit deleted meanwhile refuses the save (404)
+// and the item is still on the list, and decides where the focus goes after
+// closing.
 // Exports: `EditItem`, for the list page and the haul's drawer.
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { Minus, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -24,7 +26,7 @@ import {
   type ListItem,
   type UpdateItem,
 } from "@szop/shared";
-import { ApiRequestError } from "../../api/client.ts";
+import { ApiRequestError, getList } from "../../api/client.ts";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
@@ -174,6 +176,7 @@ function EditForm({
   setPicking: (picking: boolean) => void;
 }) {
   const update = useUpdateItem(listId, item.id);
+  const queryClient = useQueryClient();
   const saveProduct = useSaveProduct();
   // The name of the unit a save found deleted; the item keeps it as its label.
   const [deletedUnit, setDeletedUnit] = useState<string | null>(null);
@@ -244,33 +247,42 @@ function EditForm({
           desktop && picking && "hidden",
         )}
         onSubmit={(event) => {
-          void handleSubmit((values) => {
-            // A unit picked now may have been deleted meanwhile: its save answers
-            // 404 and the form stays with its message. Other saves close at once.
-            if (values.unitId === item.unitId) {
-              update.mutate(values);
+          void handleSubmit(async (values) => {
+            // The form closes on the answer. A unit deleted meanwhile refuses the
+            // save (404): the form stays with its message while the item is still
+            // on the refetched list (spec 2.5 point 5), else it closes as for a
+            // removed item.
+            try {
+              await update.mutateAsync(values);
+            } catch (error: unknown) {
+              if (
+                values.unitId &&
+                error instanceof ApiRequestError &&
+                error.status === 404
+              ) {
+                // A list that cannot be read counts as still there: the form keeps
+                // its edits rather than losing them.
+                const list = await queryClient
+                  .query({
+                    queryKey: ["lists", listId],
+                    queryFn: () => getList(listId),
+                  })
+                  .catch(() => undefined);
+                if (
+                  list === undefined ||
+                  list.items.some((i) => i.id === item.id)
+                ) {
+                  setValue("unitId", "");
+                  setDeletedUnit(
+                    units.find((unit) => unit.id === values.unitId)?.name ?? "",
+                  );
+                  return;
+                }
+              }
               onOpenChange(false);
-            } else {
-              update
-                .mutateAsync(values)
-                .then(() => {
-                  onOpenChange(false);
-                })
-                .catch((error: unknown) => {
-                  if (
-                    error instanceof ApiRequestError &&
-                    error.status === 404
-                  ) {
-                    setValue("unitId", "");
-                    setDeletedUnit(
-                      units.find((unit) => unit.id === values.unitId)?.name ??
-                        "",
-                    );
-                    return;
-                  }
-                  onOpenChange(false);
-                });
+              return;
             }
+            // The catalog price goes only once the item's own save has succeeded.
             if (ticked && differs) {
               // mutateAsync, not mutate's onError: the form is closed by then
               // and TanStack Query would not call it.
@@ -283,6 +295,7 @@ function EditForm({
                   showNotSaved(`${product.name}'s catalog price`, error);
                 });
             }
+            onOpenChange(false);
           })(event);
         }}
       >

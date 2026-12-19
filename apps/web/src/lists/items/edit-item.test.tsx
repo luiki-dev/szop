@@ -5,8 +5,11 @@
 //   - ITM-6.1: every field is edited and saved
 //   - UNT-1.3: the unit field shows the label until another unit is picked,
 //     which clears it
-//   - UNT-1.3, Review Focus 4: a save answering 404 for a deleted unit keeps
-//     the form open with its message
+//   - UNT-1.3, Review Focus 4: an editor opened with the item's own unit keeps
+//     its edits when the save answers 404 for it
+//   - UNT-1.3: a save answering 404 closes the form when the item is gone from
+//     the list
+//   - ITM-6.2: a save answering 404 sends no catalog price
 //   - ITM-6.1: the Category field opens the picker, and picking saves the
 //     category (phone and desktop)
 //   - APP-6.1: the fields come in order, each with its label, and none has the
@@ -105,7 +108,9 @@ function setup(
     http.patch(`/api/lists/${listId}/items/${item.id}`, async ({ request }) => {
       const body = (await request.json()) as Record<string, unknown>;
       patches.push(body);
-      return HttpResponse.json({ ...item, ...body });
+      // The fixtures' unit IDs are not UUIDs, which the item's shape refuses, so
+      // the echo leaves the unit out; the tests read the request, not the answer.
+      return HttpResponse.json({ ...item, ...body, unitId: null });
     }),
     http.delete(`/api/lists/${listId}/items/${item.id}`, () => {
       deletes.push(item.id);
@@ -192,18 +197,27 @@ describe("EditItem", () => {
     expect(screen.queryByRole("option", { name: "pack" })).toBeNull();
   });
 
-  it("UNT-1.3, Review Focus 4: a save answering 404 for a deleted unit keeps the form open with its message", async () => {
-    const { onOpenChange } = setup({ ...bananas, unitLabel: "pack" });
+  // A save answering 404 for a unit deleted meanwhile; the list still has (or
+  // no longer has) the item, which the form reads from the refetched list.
+  function refused(id: string, onList: ListItem[]) {
     server.use(
       http.patch(
-        `/api/lists/${listId}/items/${bananas.id}`,
+        `/api/lists/${listId}/items/${id}`,
         () => new HttpResponse(null, { status: 404 }),
       ),
+      http.get(`/api/lists/${listId}`, () =>
+        HttpResponse.json(listWith(...onList)),
+      ),
     );
-    await userEvent.selectOptions(
-      screen.getByLabelText("Unit (optional)"),
-      "kg",
-    );
+  }
+
+  it("UNT-1.3, Review Focus 4: an editor opened with the item's own unit keeps its edits when the save answers 404 for it", async () => {
+    const item = { ...bananas, unitId: "u3" };
+    const { onOpenChange } = setup(item);
+    // The list's item has no unit ID, which its shape needs; its ID is what counts here.
+    refused(item.id, [{ ...item, unitId: null }]);
+    await userEvent.clear(screen.getByLabelText("Name"));
+    await userEvent.type(screen.getByLabelText("Name"), "Apples");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(
@@ -212,12 +226,46 @@ describe("EditItem", () => {
       ),
     ).toBeVisible();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(screen.getByLabelText("Name")).toHaveValue("Apples");
+    // M1: the field shows the deleted unit's name, the label the item keeps.
+    expect(screen.getByLabelText("Unit (optional)")).toHaveDisplayValue("kg");
+  });
 
-    await userEvent.selectOptions(
-      screen.getByLabelText("Unit (optional)"),
-      "l",
+  it("UNT-1.3: a save answering 404 closes the form when the item is gone from the list", async () => {
+    const item = { ...bananas, unitId: "u3" };
+    const { onOpenChange } = setup(item);
+    refused(item.id, []);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+    expect(screen.queryByText(/This unit was deleted/)).not.toBeInTheDocument();
+  });
+
+  it("ITM-6.2: a save answering 404 sends no catalog price", async () => {
+    const products: unknown[] = [];
+    server.use(
+      http.patch("/api/catalog/products/p3", async ({ request }) => {
+        products.push(await request.json());
+        return HttpResponse.json({ ...priced.products[2], price: 149 });
+      }),
     );
-    expect(screen.queryByText(/This unit was deleted/)).toBeNull();
+    const { onOpenChange } = setup(milkItem, false, priced);
+    refused(milkItem.id, [{ ...milkItem, unitId: null }]);
+    const price = screen.getByLabelText("Price per unit (optional)");
+    await userEvent.clear(price);
+    await userEvent.type(price, "1.49");
+    await userEvent.click(toggle());
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByText(
+        "This unit was deleted. Pick another or save without one.",
+      ),
+    ).toBeVisible();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(products).toEqual([]);
   });
 
   it.each([false, true])(

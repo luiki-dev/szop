@@ -32,13 +32,13 @@ import {
   itemNameSchema,
   sameNameKey,
   stepOf,
+  unitText,
   uuidv7,
   type CatalogProduct,
   type CatalogResponse,
   type CreateItem,
   type ListItem,
   type UpdateItem,
-  unitText,
 } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { ListTree } from "lucide-react";

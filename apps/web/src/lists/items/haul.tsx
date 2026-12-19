@@ -12,10 +12,10 @@ import {
   formatPrice,
   formatQuantity,
   haulItems,
-  unitText,
   lineTotal,
   type Catalog,
   type ListItem,
+  unitText,
 } from "@szop/shared";
 import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
 import { EditItem } from "./edit-item.tsx";
