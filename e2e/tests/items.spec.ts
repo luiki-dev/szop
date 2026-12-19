@@ -1062,18 +1062,52 @@ test("ITM-8.1, ITM-8.3, LST-5.1, LST-5.2: the haul shows its amounts and the ite
   await expect(drawer).toContainText("2 items have no price");
   await expectAccessible(page);
 
+  // The times the server holds for each item, by name.
+  const listId = page.url().split("/").pop() ?? "";
+  const times = async () => {
+    const answer = await page.request.get(`/api/lists/${listId}`);
+    const body = (await answer.json()) as {
+      items: { name: string; checkedAt: string | null }[];
+    };
+    return Object.fromEntries(body.items.map((i) => [i.name, i.checkedAt]));
+  };
+  const before = await times();
+  expect(before.Apples).not.toBeNull();
+  expect(before.Figs).toBeNull();
+
   // Put all back, then a fourth item is checked before the Undo.
   await drawer.getByRole("button", { name: "Put all back" }).click();
   await expect(drawer).toBeHidden();
   await expect(page.getByText("3 items put back")).toBeVisible();
   await expect(page.getByText("0 of 4 items")).toBeVisible();
   await page.getByRole("checkbox", { name: "Figs" }).click();
+  const undone = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/lists/${listId}/items`) &&
+      response.request().method() === "PATCH",
+  );
   await page.getByRole("button", { name: "Undo" }).click();
+  await undone;
+  await expect(page.getByText("3 items put back")).toBeHidden();
   await expect(page.getByText("4 of 4 items")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Put Figs back" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Put Apples back" }),
-  ).toBeVisible();
+
+  // The three have their old times; Figs, checked meanwhile, stays checked.
+  const after = await times();
+  expect(after.Apples).toBe(before.Apples);
+  expect(after.Pears).toBe(before.Pears);
+  expect(after.Plums).toBe(before.Plums);
+  expect(after.Figs).not.toBeNull();
+
+  // The drawer lists exactly the four.
+  await page.getByRole("button", { name: /^The haul/ }).click();
+  const drawer2 = page.getByRole("dialog", { name: "The haul" });
+  const rows = drawer2.getByRole("button", {
+    name: /^Put (?!all back).* back$/,
+  });
+  await expect(rows).toHaveCount(4);
+  for (const name of ["Apples", "Pears", "Plums", "Figs"]) {
+    await expect(
+      drawer2.getByRole("button", { name: `Put ${name} back` }),
+    ).toBeVisible();
+  }
 });

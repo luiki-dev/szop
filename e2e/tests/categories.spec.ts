@@ -5,9 +5,9 @@
 // - CAT-2.1: a mouse drag reorders a level, and the list page shows the new
 //   order; a drag never leaves its level
 // - CAT-1.1, CAT-1.3, CAT-1.7, CAT-3.1, CAT-3.2: a guest adds a category and
-//   subcategories, moves one with Move up and Parent, meets the refusals too
-//   deep and name taken, deletes one and reads the counts; axe finds nothing on
-//   the form and the dialog
+//   subcategories, moves one with Move up, the keyboard, Move down and Parent,
+//   meets the refusals too deep and name taken, deletes one and reads the
+//   counts; axe finds nothing on the form and the dialog
 
 import { expectAccessible } from "../support/accessibility.ts";
 import { addItem, guestList } from "../support/list.ts";
@@ -80,7 +80,7 @@ test("CAT-2.1: a mouse drag reorders a level, and the list page shows the new or
   await expect(cards).toHaveText(["Cheese", "Bread"]);
 });
 
-test("CAT-1.1, CAT-1.3, CAT-1.7, CAT-3.1, CAT-3.2: a guest adds a category and subcategories, moves one with Move up and Parent, meets the refusals too deep and name taken, deletes one and reads the counts", async ({
+test("CAT-1.1, CAT-1.3, CAT-1.7, CAT-3.1, CAT-3.2: a guest adds a category and subcategories, moves one with Move up, the keyboard, Move down and Parent, meets the refusals too deep and name taken, deletes one and reads the counts", async ({
   page,
   isMobile,
 }) => {
@@ -114,14 +114,61 @@ test("CAT-1.1, CAT-1.3, CAT-1.7, CAT-3.1, CAT-3.2: a guest adds a category and s
   }
   await expect(handles.last()).toHaveAccessibleName("Move Beans");
 
-  // Move up puts Pantry one place higher at the top level.
-  const names = () => handles.evaluateAll((all) => all.map((h) => h.ariaLabel));
-  const before = (await names()).indexOf("Move Pantry");
-  await page.getByRole("button", { name: "Pantry actions" }).click();
-  await page.getByRole("menuitem", { name: "Move up" }).click();
-  await expect
-    .poll(async () => (await names()).indexOf("Move Pantry"))
-    .toBeLessThan(before);
+  // Pantry moves up, back down with the keyboard, up again and down again
+  // with the menu; the order of the top level is checked each time and after a
+  // reload.
+  const top = async () =>
+    (await handles.evaluateAll((all) => all.map((h) => h.ariaLabel))).filter(
+      (name) => !["Move Tins", "Move Cans", "Move Beans"].includes(name ?? ""),
+    );
+  const start = await top();
+  expect(start.at(-1)).toBe("Move Pantry");
+  const saved = () =>
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/catalog/categories/order") &&
+        response.status() === 204,
+    );
+  const menuMove = async (item: "Move up" | "Move down") => {
+    const done = saved();
+    await page.getByRole("button", { name: "Pantry actions" }).click();
+    await page.getByRole("menuitem", { name: item }).click();
+    await done;
+  };
+  await menuMove("Move up");
+  const raised = [...start.slice(0, -2), "Move Pantry", start.at(-2)];
+  await expect.poll(top).toEqual(raised);
+
+  const handle = page.getByRole("button", { name: "Move Pantry", exact: true });
+  // The menu gives the focus back to its button; only then take it away.
+  await expect(
+    page.getByRole("button", { name: "Pantry actions" }),
+  ).toBeFocused();
+  await handle.focus();
+  const dropped = saved();
+  await page.keyboard.press("Space");
+  // dnd-kit reads the next key only once it has set up the pick-up.
+  await page.waitForTimeout(300);
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    page.getByText("Pantry moved to position 22 of 22"),
+  ).toBeAttached();
+  await page.keyboard.press("Space");
+  await dropped;
+  await expect.poll(top).toEqual(start);
+
+  await menuMove("Move up");
+  await expect.poll(top).toEqual(raised);
+  await menuMove("Move down");
+  await expect.poll(top).toEqual(start);
+
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Edit categories" }).click();
+  await expect.poll(top).toEqual(start);
+  for (const name of ["Pantry", "Tins", "Cans"]) {
+    await page.getByRole("button", { name: new RegExp(`^${name}, `) }).click();
+  }
 
   // Too deep: Fruit & vegetables has two levels, Beans sits on level 4.
   await page

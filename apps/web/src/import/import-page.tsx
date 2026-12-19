@@ -58,14 +58,18 @@ export function ImportPage() {
     );
   }
 
-  const { lists, accountListCount, ownProductCount } = query.data;
+  const {
+    lists,
+    accountListCount,
+    ownProductCount,
+    ownCategoryCount,
+    ownUnitCount,
+  } = query.data;
   // The non-zero counts, "2 products, 1 category and 1 unit" (ACC-4.10).
   const own = [
     ownProductCount > 0 && plural(ownProductCount, "product", "products"),
-    query.data.ownCategoryCount > 0 &&
-      plural(query.data.ownCategoryCount, "category", "categories"),
-    query.data.ownUnitCount > 0 &&
-      plural(query.data.ownUnitCount, "unit", "units"),
+    ownCategoryCount > 0 && plural(ownCategoryCount, "category", "categories"),
+    ownUnitCount > 0 && plural(ownUnitCount, "unit", "units"),
   ].filter((part): part is string => part !== false);
   const last = own.pop();
   const ownText =
