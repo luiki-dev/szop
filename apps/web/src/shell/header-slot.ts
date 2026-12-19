@@ -1,4 +1,5 @@
-// Purpose: a place in the desktop page header that the page itself fills.
+// Purpose: a place in the page header that the page itself fills, and the
+// header's mode (`useHeaderMode`).
 // Logic: the shell keeps the header's element and offers it through a context;
 // a page that has its button ready draws it there with a portal, so the button
 // exists only while it works (not while the page loads or after a failed load).

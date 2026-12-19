@@ -7,15 +7,21 @@
 // it) and shades it for a moment, each time it is saved. A caller that
 // selects products passes the count in each category and in all, which the
 // tree and the counts line show. In the category mode it draws a
-// CategoryMode instead, with its own open set.
+// CategoryMode instead, with its own open set, the row menu's actions and the
+// category just saved, opened to and shaded.
 // Exports: `CatalogView`, for the catalog page and the add-items browser.
 
 import { ChevronsDownUp, ChevronsUpDown, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { CatalogProduct, CatalogResponse } from "@szop/shared";
+import type {
+  CatalogCategory,
+  CatalogProduct,
+  CatalogResponse,
+} from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
 import { useEntryState } from "../shell/use-entry-state.ts";
 import { CatalogTree } from "./catalog-tree.tsx";
+import type { CategoryActions } from "./category-row.tsx";
 import { searchTree, type SearchNode } from "./search.ts";
 import {
   allCategoryIds,
@@ -86,12 +92,51 @@ const noUnits: ReadonlyMap<string, string> = new Map();
 function CategoryMode({
   nodes,
   initialOpen,
+  catalog,
+  actions,
+  revealed,
 }: {
   nodes: CatalogNode[];
   initialOpen: string[];
+  catalog: CatalogResponse;
+  actions: CategoryActions | undefined;
+  revealed: CatalogCategory | undefined;
 }) {
   const [openIds, setOpenIds] = useState(initialOpen);
   const open = useMemo(() => new Set(openIds), [openIds]);
+  // A category just saved: its parents open, the page scrolls to it and it is
+  // shaded for two seconds (the product flash's pattern, below).
+  const [flash, setFlash] = useState<{ id: string }>();
+  const [seen, setSeen] = useState(revealed);
+  if (revealed !== seen) {
+    setSeen(revealed);
+    if (revealed) {
+      const parents = new Map(
+        catalog.categories.map((one) => [one.id, one.parentId]),
+      );
+      const ids: string[] = [];
+      for (
+        let at = parents.get(revealed.id) ?? null;
+        at !== null;
+        at = parents.get(at) ?? null
+      )
+        ids.push(at);
+      setOpenIds((previous) => [...new Set([...previous, ...ids])]);
+      setFlash({ id: revealed.id });
+    }
+  }
+  useEffect(() => {
+    if (!flash) return;
+    const row = document.querySelector(`[data-category-id="${flash.id}"]`);
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- jsdom has no scrollIntoView
+    row?.scrollIntoView?.({ block: "center" });
+    const timer = setTimeout(() => {
+      setFlash(undefined);
+    }, 2000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [flash]);
   const categories = useMemo(
     () => nodes.filter((node) => node.category.id !== "none"),
     [nodes],
@@ -130,6 +175,8 @@ function CategoryMode({
             }}
             unitNames={noUnits}
             categoryMode
+            categoryActions={actions}
+            flashCategoryId={flash?.id}
           />
         </>
       )}
@@ -165,6 +212,10 @@ interface ViewProps {
   // the total, which the counts line adds ("· 5 selected").
   selectedIn?: (node: CatalogNode) => number;
   selectedCount?: number;
+  // The category mode's row menu, and the category just saved: its parents
+  // open, the page scrolls to it and it is shaded for about two seconds.
+  categoryActions?: CategoryActions;
+  revealedCategory?: CatalogCategory | undefined;
 }
 
 // Which categories are open lives in the history entry's memory
@@ -179,6 +230,8 @@ export function CatalogView({
   revealed,
   selectedIn,
   selectedCount = 0,
+  categoryActions,
+  revealedCategory,
 }: ViewProps) {
   const nodes = useMemo(() => buildCatalogTree(catalog), [catalog]);
   const unitNames = useMemo(
@@ -271,7 +324,16 @@ export function CatalogView({
     }
   }
 
-  if (categoryMode) return <CategoryMode nodes={nodes} initialOpen={openIds} />;
+  if (categoryMode)
+    return (
+      <CategoryMode
+        nodes={nodes}
+        initialOpen={openIds}
+        catalog={catalog}
+        actions={categoryActions}
+        revealed={revealedCategory}
+      />
+    );
 
   return (
     <div className="flex flex-col gap-3">

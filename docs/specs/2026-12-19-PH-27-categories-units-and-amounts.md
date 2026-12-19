@@ -321,10 +321,10 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Files:** Create `apps/web/src/catalog/category-form.tsx`. Modify `catalog/category-row.tsx`, `lists/items/category-picker.tsx`. Test beside each. Pictures a3, b1 to b6.
 - **Interfaces:** consumes tasks 8 to 10; produces `CategoryForm { category?, parentId?, onOpenChange }`, 2.4 point 4.
 - **Steps:**
-  - [ ] CAT-1.1 and 1.3 through the form; "Add subcategory" fills Parent; the picker disables the category and its subtree with "This category".
-  - [ ] CAT-1.4, 1.7, LIM-1.5: each refusal under its field before sending, the server's 409 the same way; the quota's box above the buttons.
-  - [ ] CAT-2.3: "Move up" and "Move down" move by one, are disabled at the ends, and leave the focus on ⋮.
-  - [ ] After saving, the parent is open and the row shaded.
+  - [x] CAT-1.1 and 1.3 through the form; "Add subcategory" fills Parent; the picker disables the category and its subtree with "This category".
+  - [x] CAT-1.4, 1.7, LIM-1.5: each refusal under its field before sending, the server's 409 the same way; the quota's box above the buttons.
+  - [x] CAT-2.3: "Move up" and "Move down" move by one, are disabled at the ends, and leave the focus on ⋮.
+  - [x] After saving, the parent is open and the row shaded.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.4 point 4; 2.5 point 1.1 (the row and its menu), point 2 (the form, b1 to b8) and point 7.2 (offline); the mockup's pictures a3, b1 to b6; [CAT-1.1, 1.3, 1.4, 1.7](../requirements/CAT-categories.md#cat-1), [CAT-2.3](../requirements/CAT-categories.md#cat-2), [LIM-1.5](../requirements/LIM-limits.md#lim-1); `visual-design.md` sections 6 and 7; log 100 and 101; the Records of tasks 8 to 10.
 - **Decided before the start:** "Add category" in the title row (bottom bar on a phone) opens `CategoryForm` with no parent; the row's ⋮ menu's writes are disabled offline (2.5 point 7.2); fix log 100 here: leaving the mode while offline puts the focus on the page's heading (`tabIndex={-1}`) when Edit categories is disabled, with a test; correct `header-slot.ts`'s Purpose line to name `useHeaderMode` (log 101); run `pnpm typecheck` at the root; never `git add -f` under .sessions.

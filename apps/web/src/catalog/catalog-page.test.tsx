@@ -66,6 +66,16 @@
 //   - CAT-1: the focus goes to Done on entering and back to Edit categories on
 //     leaving
 //   - CAT-1: a long category name wraps in the mode
+// - CatalogPage, category menu and form:
+//   - CAT-2.3: ⋮ offers Edit, Add subcategory, Move up and Move down, the
+//     first row without Move up and the last without Move down
+//   - CAT-2.3: Move up and Move down send the level's new order and leave the
+//     focus on ⋮
+//   - CAT-2.3: the menu is disabled offline
+//   - CAT-1.1: Add category opens the form with no parent, Add subcategory
+//     with the category as Parent, and Edit with the category's own values
+//   - CAT-1.1: after saving, the parent is open and the new row shaded
+//   - CAT-1: leaving the mode offline puts the focus on the page's heading
 
 import {
   onlineManager,
@@ -1139,5 +1149,198 @@ describe("CatalogPage, category mode", () => {
     const name = screen.getByText(longName);
     expect(name).toHaveClass("wrap-break-word");
     expect(name).toHaveClass("min-w-0");
+  });
+});
+
+describe("CatalogPage, category menu and form", () => {
+  const enter = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Edit categories" }));
+  };
+  const actions = (name: string) =>
+    screen.getByRole("button", { name: `${name} actions` });
+  const item = (name: string) => screen.findByRole("menuitem", { name });
+
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
+  // A catalog that keeps the writes of categories, as the real API would.
+  function serveCategories() {
+    const categories: Record<string, unknown>[] = [...smallCatalog.categories];
+    const orders: unknown[] = [];
+    server.use(
+      http.get("/api/catalog", () =>
+        HttpResponse.json({ ...smallCatalog, categories }),
+      ),
+      http.post("/api/catalog/categories", async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        const made = { ...body, position: 9 };
+        categories.push(made);
+        return HttpResponse.json(made, { status: 201 });
+      }),
+      http.put("/api/catalog/categories/order", async ({ request }) => {
+        const body = (await request.json()) as {
+          ids: string[];
+        };
+        orders.push(body);
+        body.ids.forEach((id, position) => {
+          const one = categories.find((c) => c.id === id);
+          if (one) one.position = position;
+        });
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    return { orders };
+  }
+
+  it("CAT-2.3: ⋮ offers Edit, Add subcategory, Move up and Move down, the first row without Move up and the last without Move down", async () => {
+    serveCatalog();
+    await renderApp();
+    enter();
+    fireEvent.click(category("Dairy & eggs"));
+
+    await userEvent.click(actions("Dairy & eggs"));
+    expect(
+      (await screen.findAllByRole("menuitem")).map((one) => one.textContent),
+    ).toEqual(["Edit", "Add subcategory", "Move up", "Move down"]);
+    expect(await item("Move up")).toHaveAttribute("aria-disabled", "true");
+    expect(await item("Move down")).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(actions("Empty shelf"));
+    expect(await item("Move up")).not.toHaveAttribute("aria-disabled", "true");
+    expect(await item("Move down")).toHaveAttribute("aria-disabled", "true");
+    await userEvent.keyboard("{Escape}");
+
+    // Milk and Cheese share Dairy & eggs.
+    await userEvent.click(actions("Milk"));
+    expect(await item("Move up")).toHaveAttribute("aria-disabled", "true");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(actions("Cheese"));
+    expect(await item("Move down")).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("CAT-2.3: Move up and Move down send the level's new order and leave the focus on ⋮", async () => {
+    const { orders } = serveCategories();
+    await renderApp();
+    enter();
+    fireEvent.click(category("Dairy & eggs"));
+
+    await userEvent.click(actions("Cheese"));
+    await userEvent.click(await item("Move up"));
+
+    await waitFor(() => {
+      expect(orders).toEqual([{ parentId: "c1", ids: ["c4", "c2"] }]);
+    });
+    await waitFor(() => {
+      expect(actions("Cheese")).toHaveFocus();
+    });
+    const rows = screen
+      .getAllByRole("button", { name: / actions$/ })
+      .map((one) => one.getAttribute("aria-label"));
+    expect(rows.slice(0, 3)).toEqual([
+      "Dairy & eggs actions",
+      "Cheese actions",
+      "Milk actions",
+    ]);
+
+    await userEvent.click(actions("Dairy & eggs"));
+    await userEvent.click(await item("Move down"));
+    await waitFor(() => {
+      expect(orders[1]).toEqual({ parentId: null, ids: ["c5", "c1", "c6"] });
+    });
+    expect(actions("Dairy & eggs")).toHaveFocus();
+  });
+
+  it("CAT-2.3: the menu is disabled offline", async () => {
+    serveCatalog();
+    await renderApp();
+    enter();
+    onlineManager.setOnline(false);
+
+    await userEvent.click(actions("Bakery"));
+
+    for (const name of ["Edit", "Add subcategory", "Move up", "Move down"])
+      expect(await item(name)).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("CAT-1.1: Add category opens the form with no parent, Add subcategory with the category as Parent, and Edit with the category's own values", async () => {
+    serveCatalog();
+    await renderApp();
+    enter();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add category" }));
+    expect(
+      await screen.findByRole("heading", { name: "Add category" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Parent/ })).toHaveTextContent(
+      "Top level",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("heading", { name: "Add category" }),
+      ).not.toBeInTheDocument();
+    });
+    // The focus goes back to the button that opened the form.
+    expect(screen.getByRole("button", { name: "Add category" })).toHaveFocus();
+
+    await userEvent.click(actions("Bakery"));
+    await userEvent.click(await item("Add subcategory"));
+    expect(await screen.findByLabelText("Name")).toHaveValue("");
+    expect(screen.getByRole("button", { name: /^Parent/ })).toHaveTextContent(
+      "Bakery",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+    });
+    expect(actions("Bakery")).toHaveFocus();
+
+    await userEvent.click(actions("Bakery"));
+    await userEvent.click(await item("Edit"));
+    expect(
+      await screen.findByRole("heading", { name: "Edit category" }),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Name")).toHaveValue("Bakery");
+    expect(screen.getByRole("button", { name: /^Parent/ })).toHaveTextContent(
+      "Top level",
+    );
+  });
+
+  it("CAT-1.1: after saving, the parent is open and the new row shaded", async () => {
+    serveCategories();
+    await renderApp();
+    enter();
+    expect(screen.queryByText("Rolls")).not.toBeInTheDocument();
+
+    await userEvent.click(actions("Bakery"));
+    await userEvent.click(await item("Add subcategory"));
+    await userEvent.type(await screen.findByLabelText("Name"), "Rolls");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const row = await screen.findByRole("group", { name: "Rolls, 0 products" });
+    expect(row).toHaveClass("bg-accent");
+    expect(category("Bakery")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+  });
+
+  it("CAT-1: leaving the mode offline puts the focus on the page's heading", async () => {
+    serveCatalog();
+    await renderApp();
+    enter();
+    onlineManager.setOnline(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+
+    expect(
+      screen.getByRole("button", { name: "Edit categories" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Catalog" }),
+    ).toHaveFocus();
   });
 });

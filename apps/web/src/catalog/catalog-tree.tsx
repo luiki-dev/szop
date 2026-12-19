@@ -15,7 +15,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import type { CatalogProduct } from "@szop/shared";
 import { cn } from "@/lib/utils.ts";
-import { CategoryRow } from "./category-row.tsx";
+import { CategoryRow, type CategoryActions } from "./category-row.tsx";
 import { findMatch } from "./search.ts";
 import { pluralize, priceLabel, type CatalogNode } from "./tree.ts";
 
@@ -56,6 +56,9 @@ interface TreeProps {
   selectedIn?: (node: CatalogNode) => number;
   // The category mode: rows of CategoryRow, subcategories only.
   categoryMode?: boolean;
+  // The category mode's row menu, and the category shaded after it was saved.
+  categoryActions?: CategoryActions | undefined;
+  flashCategoryId?: string | undefined;
 }
 
 export function Highlighted({ text, query }: { text: string; query?: string }) {
@@ -83,7 +86,13 @@ function CategoryItem({
   flashId,
   selectedIn,
   categoryMode,
-}: Omit<TreeProps, "nodes"> & { node: CatalogNode }) {
+  categoryActions,
+  flashCategoryId,
+  siblings,
+}: Omit<TreeProps, "nodes"> & {
+  node: CatalogNode;
+  siblings: readonly CatalogNode[];
+}) {
   const { category, depth } = node;
   const isOpen = open.has(category.id);
   const hasRows =
@@ -105,6 +114,9 @@ function CategoryItem({
           onToggle={() => {
             onToggle(category.id);
           }}
+          siblings={siblings}
+          actions={categoryActions}
+          flash={flashCategoryId === category.id}
         />
       ) : (
         <button
@@ -241,6 +253,9 @@ function CategoryItem({
               flashId={flashId}
               selectedIn={selectedIn}
               categoryMode={categoryMode}
+              categoryActions={categoryActions}
+              flashCategoryId={flashCategoryId}
+              siblings={node.children}
             />
           ))}
         </ul>
@@ -264,6 +279,8 @@ export function CatalogTree({
   flashId,
   selectedIn,
   categoryMode,
+  categoryActions,
+  flashCategoryId,
 }: TreeProps) {
   return (
     <ul className="flex flex-col gap-3">
@@ -280,6 +297,9 @@ export function CatalogTree({
           flashId={flashId}
           selectedIn={selectedIn}
           categoryMode={categoryMode}
+          categoryActions={categoryActions}
+          flashCategoryId={flashCategoryId}
+          siblings={nodes}
         />
       ))}
     </ul>

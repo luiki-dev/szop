@@ -7,23 +7,27 @@
 // catalog is loaded. Edit categories (disabled offline) switches the page
 // into the category mode, plain state: the title row says "Editing categories"
 // and holds Done, and Add category takes the place of Add product. The focus
-// moves to Done on entering and back to Edit categories on leaving.
+// moves to Done on entering and back to Edit categories on leaving (to the
+// heading when it is disabled, offline). Add category, and Edit and Add
+// subcategory in a row's menu, open the category form; the category saved is
+// opened to and shaded.
 // Exports: `CatalogPage`, for the routes (its own chunk).
 
 import { Pencil, Plus } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { onlineManager } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { CatalogProduct } from "@szop/shared";
+import type { CatalogCategory, CatalogProduct } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { BottomBar } from "../lists/list-screen.tsx";
 import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
 import { useHeaderMode, useHeaderSlot } from "../shell/header-slot.ts";
+import { useOnline } from "../shell/use-online.ts";
 import { toastManager } from "../shell/toasts.tsx";
 import { CatalogSkeleton } from "./catalog-skeleton.tsx";
 import { CatalogView } from "./catalog-view.tsx";
+import { CategoryForm } from "./category-form.tsx";
 import { ProductForm } from "./product-form.tsx";
 import { useCatalog } from "./use-catalog.ts";
 import { useRestoreProduct } from "./use-products.ts";
@@ -78,12 +82,20 @@ function AddProductButton({
 function AddCategoryButton({
   className,
   disabled,
+  onOpen,
 }: {
   className?: string;
   disabled: boolean;
+  onOpen: (opener: HTMLElement) => void;
 }) {
   return (
-    <Button {...(className ? { className } : {})} disabled={disabled}>
+    <Button
+      {...(className ? { className } : {})}
+      disabled={disabled}
+      onClick={(event) => {
+        onOpen(event.currentTarget);
+      }}
+    >
       <Plus aria-hidden="true" />
       Add category
     </Button>
@@ -116,6 +128,13 @@ export function CatalogPage() {
   // The category last saved, until the page is left (PRD-1.7).
   const [lastCategory, setLastCategory] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  // The category form: a category to edit, or the parent of a new one.
+  const [categoryForm, setCategoryForm] = useState<{
+    category?: CatalogCategory;
+    parentId?: string;
+    opener: HTMLElement | null;
+  } | null>(null);
+  const [savedCategory, setSavedCategory] = useState<CatalogCategory>();
   useHeaderMode(editing ? "Editing categories" : null);
   // The button the focus goes to once the mode changes: the one that was
   // pressed is gone.
@@ -124,13 +143,14 @@ export function CatalogPage() {
     (which: "done" | "edit") => (element: HTMLElement | null) => {
       if (element && pendingFocus.current === which) {
         pendingFocus.current = null;
-        element.focus();
+        // A disabled button takes no focus: the page's heading does.
+        (element.hasAttribute("disabled")
+          ? document.querySelector<HTMLElement>("h1")
+          : element
+        )?.focus();
       }
     };
-  const online = useSyncExternalStore(
-    (notify) => onlineManager.subscribe(notify),
-    () => onlineManager.isOnline(),
-  );
+  const online = useOnline();
   // A failed refetch keeps the catalog on screen: the card is for one never loaded.
   if (query.isError && !query.data) {
     return (
@@ -178,6 +198,9 @@ export function CatalogPage() {
       Done
     </Button>
   );
+  const openNewCategory = (opener: HTMLElement) => {
+    setCategoryForm({ opener });
+  };
   const addProduct = (className?: string) => (
     <AddProductButton
       {...(className ? { className } : {})}
@@ -199,12 +222,26 @@ export function CatalogPage() {
           setOpen({ name, opener, keyboard });
         }}
         revealed={saved}
+        categoryActions={{
+          onEdit: (category, opener) => {
+            setCategoryForm({ category, opener });
+          },
+          onAddSubcategory: (category, opener) => {
+            setCategoryForm({ parentId: category.id, opener });
+          },
+        }}
+        revealedCategory={savedCategory}
       />
       {slot &&
         createPortal(
           editing ? (
             <>
-              {desktop && <AddCategoryButton disabled={!online} />}
+              {desktop && (
+                <AddCategoryButton
+                  disabled={!online}
+                  onOpen={openNewCategory}
+                />
+              )}
               {doneButton}
             </>
           ) : (
@@ -218,7 +255,11 @@ export function CatalogPage() {
       {!desktop && (
         <BottomBar>
           {editing ? (
-            <AddCategoryButton className="w-full" disabled={!online} />
+            <AddCategoryButton
+              className="w-full"
+              disabled={!online}
+              onOpen={openNewCategory}
+            />
           ) : (
             addProduct("w-full")
           )}
@@ -240,6 +281,21 @@ export function CatalogPage() {
           }}
           onOpenChange={(next) => {
             if (!next) setOpen(null);
+          }}
+        />
+      )}
+      {categoryForm && (
+        <CategoryForm
+          {...(categoryForm.category
+            ? { category: categoryForm.category }
+            : {})}
+          {...(categoryForm.parentId
+            ? { parentId: categoryForm.parentId }
+            : {})}
+          opener={categoryForm.opener}
+          onSaved={setSavedCategory}
+          onOpenChange={(next) => {
+            if (!next) setCategoryForm(null);
           }}
         />
       )}

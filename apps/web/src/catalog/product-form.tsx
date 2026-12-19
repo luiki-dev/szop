@@ -9,7 +9,7 @@
 // closes the focus goes back to a row or the page, with the ring only when the
 // form was opened from the keyboard.
 // Exports: `ProductForm`, for the catalog page and the add bar's Save to
-// catalog.
+// catalog; `refusal`, the text of a refused save, for the category form too.
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRef, useState } from "react";
@@ -53,7 +53,7 @@ const productFormSchema = z.object({
 type FormValues = z.input<typeof productFormSchema>;
 type Values = z.output<typeof productFormSchema>;
 
-function refusal(error: unknown): string {
+export function refusal(error: unknown): string {
   return (
     refusalText(error, "Not saved. Try again in a few minutes.") ??
     (error instanceof Error && notSaved(error)
