@@ -22,10 +22,15 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 9. The spec's `critical` review: the builder's restatement matched the brainstorm's decisions; its questions were answered in part 2 (depth of the top level, same parent, usage per workspace, no-price line without prices, offline in the mode, the unit lock, the import's label, the toast's count). Nothing changed part 1.
 10. The log file moved into the spec's folder (`docs/specs/<spec-name>/<spec-name>.log.md`, beside `mockups/`), the owner's choice before approving part 1; `docs/specs/CLAUDE.md`, the glossary and the start and finish skills follow. It refines [ADR 0090](../../decisions/0090-spec-log-and-task-reads.md), decision 1: the phase's ADR records it.
 11. Units are always in alphabetical order (`compareNames`), the owner's change to 1.4 point 2 before approving part 1: migration `0008` drops `units.position`, `readCatalog` and the web's cache sort by name, the new criterion [UNT-1.8](../../requirements/UNT-units.md#unt-1) covers it, and the mockup's units page shows the order.
+12. Task 1: 2.2 gives `createUnitSchema`'s step only as "within `catalogUnitSchema`'s" (at least 1); the step is also capped at 9,999,000 (`itemLimits.quantity.max`), the database's `units_step_check`, so a too-large step is a 400 [Bad Request] with a message instead of a database error.
+13. Task 1: 2.2 does not say what `haulAmounts` gives for `inHaul` and `toGo` when `total` is null; they are 0, since the screen shows no money then (2.5 point 4) and a number keeps the type simple for the callers.
+14. Task 1: the unit label's limit is `itemLimits.unitLabel = 100`, counted in code points by `nameSchema` like a unit's name, so a label copied from a unit name always passes; `checkItemsSchema` reads IDs in lower case, as `createItemSchema` does, so a repeated ID in other case is refused.
+15. Task 1: `unitText` is in `items.ts` beside the item's schema, as 2.2 names no file for it; with a `unitId` whose unit is not in the map, it falls back to the label.
+16. Task 1: until task 2's migration adds the column, the web's optimistic add writes `unitLabel` from the fields or null, and the API's tests expect `unitLabel: null` in item answers.
 
 ### 4.2 Deviations
 
-None yet.
+17. Task 1: 2.2 says `createItemSchema` gains `unitLabel` "optional (default null)"; it is optional without a Zod default, as every other optional field there. A default would make the field required in `CreateItem`, the type the web uses to build its requests, and break about 20 callers; an absent label reaches the database as null, which is the same result.
 
 ### 4.3 Findings
 

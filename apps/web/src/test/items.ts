@@ -14,6 +14,7 @@ export const bananas = {
   name: "Bananas",
   quantity: null,
   unitId: null,
+  unitLabel: null,
   price: null,
   categoryId: null,
   note: null,

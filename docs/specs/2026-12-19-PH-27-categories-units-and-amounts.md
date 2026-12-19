@@ -191,10 +191,10 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Files:** Create `packages/shared/src/tree.ts`, `packages/shared/src/haul.ts`. Modify `packages/shared/src/{catalog,items,api-error,index}.ts`, the fixtures with an item literal (`apps/web/src/test/`, `apps/api/src/test/`). Test `packages/shared/src/{tree,haul,catalog,items}.test.ts`.
 - **Interfaces:** produces everything in 2.2.
 - **Steps:**
-  - [ ] `tree.test.ts`: `depthOf` 1 at the top; `heightOf` 1 for a leaf, 3 for a chain of three; `moveRefusal` gives `inside_itself` for itself and for a grandchild, `too_deep` for height 3 under depth 3, `name_taken` for "MILK" beside "Milk" under the same parent and null under another, null for moving to its own parent with its own name.
-  - [ ] A fast-check property: any sequence of creates, moves and deletes, each applied only when its refusal is null, leaves no loop, depth ≤ 5 and names unique per parent.
-  - [ ] `haul.test.ts`, ITM-8.1 to 8.5: three priced items, one checked, and one without a price give total, inHaul, toGo and noPrice 1; no prices give total null; a line total of 0.333 kg × €1.00 rounds once per line.
-  - [ ] `items.test.ts`: `checkItemsSchema` refuses 0, 501 and a repeated ID; `unitLabel` of 101 characters fails.
+  - [x] `tree.test.ts`: `depthOf` 1 at the top; `heightOf` 1 for a leaf, 3 for a chain of three; `moveRefusal` gives `inside_itself` for itself and for a grandchild, `too_deep` for height 3 under depth 3, `name_taken` for "MILK" beside "Milk" under the same parent and null under another, null for moving to its own parent with its own name.
+  - [x] A fast-check property: any sequence of creates, moves and deletes, each applied only when its refusal is null, leaves no loop, depth ≤ 5 and names unique per parent.
+  - [x] `haul.test.ts`, ITM-8.1 to 8.5: three priced items, one checked, and one without a price give total, inHaul, toGo and noPrice 1; no prices give total null; a line total of 0.333 kg × €1.00 rounds once per line.
+  - [x] `items.test.ts`: `checkItemsSchema` refuses 0, 501 and a repeated ID; `unitLabel` of 101 characters fails.
 - **Method and model:** subagent, Opus 5.5: the tree's rules guard against loops.
 - **Read:** 2.2; [ITM-8](../requirements/ITM-list-items.md#itm-8); the fast-check part of [`testing.md`](../development/testing.md).
 - **Decided before the start:** `listItemSchema.unitLabel` is required in answers; until task 2 adds the column, the API's item reading answers `unitLabel: null`, so every package stays green (task 2 replaces it with the column). `categoryLimits` and `unitLimits` go in `catalog.ts` beside the existing catalog limits.

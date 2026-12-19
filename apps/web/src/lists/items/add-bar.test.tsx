@@ -207,6 +207,7 @@ function setup() {
           ...body,
           quantity: null,
           unitId: null,
+          unitLabel: null,
           price: null,
           categoryId: null,
           note: null,
@@ -564,6 +565,7 @@ const created = (body: { id: string; name: string }) =>
     {
       quantity: null,
       unitId: null,
+      unitLabel: null,
       price: null,
       categoryId: null,
       note: null,

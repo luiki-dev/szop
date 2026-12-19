@@ -161,6 +161,7 @@ describe("the items routes", () => {
       name: "Milk",
       quantity: null,
       unitId: null,
+      unitLabel: null,
       price: null,
       categoryId: null,
       note: null,
@@ -194,7 +195,12 @@ describe("the items routes", () => {
       note: null,
     };
     const response = await update(one, listId, id, all);
-    expect(response.json()).toEqual({ id, checkedAt: null, ...all });
+    expect(response.json()).toEqual({
+      id,
+      checkedAt: null,
+      unitLabel: null,
+      ...all,
+    });
   });
 
   it("ITM-6.2: editing an item changes only that item", async () => {
@@ -243,7 +249,7 @@ describe("the items routes", () => {
     expect((await remove(one, listId, item.id)).statusCode).toBe(204);
     const back = await create(one, listId, item);
     expect(back.statusCode).toBe(201);
-    expect(back.json()).toEqual(item);
+    expect(back.json()).toEqual({ ...item, unitLabel: null });
   });
 
   it("ORD-5.1: the list's sort setting is saved", async () => {

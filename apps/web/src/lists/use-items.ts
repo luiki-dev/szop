@@ -184,6 +184,7 @@ export function useAddItem(
           note: null,
           checkedAt: null,
           ...fields,
+          unitLabel: fields.unitLabel ?? null,
         }),
       name: ({ name }) => name,
     },

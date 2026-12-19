@@ -14,6 +14,12 @@
 // - updateProductSchema:
 //   - rejects an empty update
 //   - leaves a missing field missing
+// - category and unit schemas:
+//   - createCategorySchema trims the name and takes a null parent
+//   - updateCategorySchema refuses an empty change and takes a move alone
+//   - orderCategoriesSchema takes 1 to 300 distinct IDs
+//   - createUnitSchema refuses a step of 0 and above the quantity limit
+//   - updateUnitSchema refuses an empty change
 // - ORD-2.1, ORD-3.1: orderCategories:
 //   - returns an empty list for an empty list
 //   - orders one level by position
@@ -34,9 +40,14 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   catalogSchema,
+  createCategorySchema,
   createProductSchema,
+  createUnitSchema,
   orderCategories,
+  orderCategoriesSchema,
+  updateCategorySchema,
   updateProductSchema,
+  updateUnitSchema,
   type CatalogCategory,
 } from "./catalog.ts";
 import { compareNames } from "./names.ts";
@@ -124,6 +135,60 @@ describe("updateProductSchema", () => {
     expect(updateProductSchema.parse({ name: "Milk" })).toEqual({
       name: "Milk",
     });
+  });
+});
+
+describe("category and unit schemas", () => {
+  const uuid = (i: number) =>
+    `0198a000-0000-7000-8000-${String(i).padStart(12, "0")}`;
+
+  it("createCategorySchema trims the name and takes a null parent", () => {
+    expect(
+      createCategorySchema.parse({
+        id: uuid(1),
+        name: " Dairy ",
+        parentId: null,
+      }),
+    ).toEqual({ id: uuid(1), name: "Dairy", parentId: null });
+    expect(
+      createCategorySchema.safeParse({
+        id: uuid(1),
+        name: "x".repeat(101),
+        parentId: null,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("updateCategorySchema refuses an empty change and takes a move alone", () => {
+    expect(updateCategorySchema.safeParse({}).success).toBe(false);
+    expect(updateCategorySchema.parse({ parentId: null })).toEqual({
+      parentId: null,
+    });
+  });
+
+  it("orderCategoriesSchema takes 1 to 300 distinct IDs", () => {
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => uuid(i));
+    const ok = (list: string[]) =>
+      orderCategoriesSchema.safeParse({ parentId: null, ids: list }).success;
+    expect(ok(ids(0))).toBe(false);
+    expect(ok(ids(1))).toBe(true);
+    expect(ok(ids(300))).toBe(true);
+    expect(ok(ids(301))).toBe(false);
+    expect(ok([uuid(1), uuid(1)])).toBe(false);
+  });
+
+  it("createUnitSchema refuses a step of 0 and above the quantity limit", () => {
+    const ok = (step: number) =>
+      createUnitSchema.safeParse({ id: uuid(1), name: "kg", step }).success;
+    expect(ok(0)).toBe(false);
+    expect(ok(1)).toBe(true);
+    expect(ok(9_999_000)).toBe(true);
+    expect(ok(9_999_001)).toBe(false);
+  });
+
+  it("updateUnitSchema refuses an empty change", () => {
+    expect(updateUnitSchema.safeParse({}).success).toBe(false);
+    expect(updateUnitSchema.parse({ step: 500 })).toEqual({ step: 500 });
   });
 });
 
