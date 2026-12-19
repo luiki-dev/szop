@@ -168,7 +168,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 
 ## 3. Plan and progress
 
-🚧 Reviewed (`critical`, 2026-12-19); waiting for the owner's approval of part 1.
+✅ Part 1 approved by the owner on 2026-12-19. 🚧 The build is running.
 
 ### 3.1 Review Focus
 
@@ -196,6 +196,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
   - [ ] `haul.test.ts`, ITM-8.1 to 8.5: three priced items, one checked, and one without a price give total, inHaul, toGo and noPrice 1; no prices give total null; a line total of 0.333 kg × €1.00 rounds once per line.
   - [ ] `items.test.ts`: `checkItemsSchema` refuses 0, 501 and a repeated ID; `unitLabel` of 101 characters fails.
 - **Method and model:** subagent, Opus 5.5: the tree's rules guard against loops.
+- **Read:** 2.2; [ITM-8](../requirements/ITM-list-items.md#itm-8); the fast-check part of [`testing.md`](../development/testing.md).
+- **Decided before the start:** `listItemSchema.unitLabel` is required in answers; until task 2 adds the column, the API's item reading answers `unitLabel: null`, so every package stays green (task 2 replaces it with the column). `categoryLimits` and `unitLimits` go in `catalog.ts` beside the existing catalog limits.
 
 ### Task 2: the migration
 
@@ -381,7 +383,7 @@ None.
 
 ### 4.5 The state
 
-The spec is written; the build has not started.
+The build runs; next: Task 1.
 
 ### 4.6 Summary
 
