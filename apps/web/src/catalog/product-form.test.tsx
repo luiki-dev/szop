@@ -96,6 +96,9 @@ describe("ProductForm", () => {
         `${name} (optional)`,
       );
     }
+    expect(
+      screen.getByRole("button", { name: /^Category \(optional\)/ }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveAttribute(
       "aria-required",
       "true",

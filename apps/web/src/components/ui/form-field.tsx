@@ -32,7 +32,7 @@ export function OptionalMark() {
 // error) so a label that wraps pushes the other labels' controls down with it.
 export function FieldRow({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid auto-cols-fr grid-flow-col gap-x-3 [&_label]:self-end [&>div]:row-span-3 [&>div]:grid [&>div]:grid-rows-subgrid">
+    <div className="grid auto-cols-fr grid-flow-col gap-x-3 [&>div]:row-span-3 [&>div]:grid [&>div]:grid-rows-subgrid [&>div>label]:self-end">
       {children}
     </div>
   );
@@ -57,8 +57,12 @@ export function FormField({
     <div className="min-w-0 flex-1">
       <label htmlFor={htmlFor} className="mb-1 block text-sm font-semibold">
         {label}
-        {optional && " "}
-        {optional && <OptionalMark />}
+        {optional && (
+          <>
+            {" "}
+            <OptionalMark />
+          </>
+        )}
       </label>
       {children}
       {error && (
