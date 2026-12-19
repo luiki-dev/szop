@@ -1,7 +1,8 @@
 // Purpose: the haul: the tray with the checked items, and the drawer that shows
 // all of them.
 // Logic: puts the newest first, measures how many chips fit, counts k of n,
-// puts an item back, opens the drawer on a tap or a drag, opens an item's edit
+// puts an item back or all of them (with an Undo), says the amounts, opens the
+// drawer on a tap or a drag, opens an item's edit
 // over the drawer on a tap on its row, and folds to one line while an item is
 // being typed.
 // Exports: `Haul`, for the list page.
@@ -11,16 +12,21 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   formatPrice,
   formatQuantity,
+  haulAmounts,
   haulItems,
   lineTotal,
   type Catalog,
   type ListItem,
   unitText,
 } from "@szop/shared";
+import { Button } from "@/components/ui/button.tsx";
 import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
 import { EditItem } from "./edit-item.tsx";
+import { useCheckItems } from "./use-check-items.ts";
 import { useUpdateItem } from "../use-items.ts";
 import { useCheckboxSide } from "../../shell/checkbox-side.ts";
+import { useOnline } from "../../shell/use-online.ts";
+import { showNotSaved, toastManager } from "../../shell/toasts.tsx";
 import { fitChips } from "./fit-chips.ts";
 
 const GAP = 8;
@@ -130,6 +136,42 @@ function DrawerRow({
   );
 }
 
+type Amounts = ReturnType<typeof haulAmounts>;
+
+// "€28.47 of €36.54"; nothing when no item has a price.
+function Money({ amounts }: { amounts: Amounts }) {
+  if (amounts.total === null) return null;
+  return (
+    <span className="font-bold">
+      {formatPrice(amounts.inHaul)}{" "}
+      <span className="text-xs font-normal text-haul-muted">
+        of {formatPrice(amounts.total)}
+      </span>
+    </span>
+  );
+}
+
+function NoPrice({ amounts }: { amounts: Amounts }) {
+  if (amounts.total === null || amounts.noPrice === 0) return null;
+  const n = amounts.noPrice;
+  return (
+    <p className="text-xs text-haul-muted">
+      {String(n)} {n === 1 ? "item has" : "items have"} no price
+    </p>
+  );
+}
+
+// Under the bar: the items checked and the money still to go.
+function Beneath({ count, amounts }: { count: string; amounts: Amounts }) {
+  if (amounts.total === null) return null;
+  return (
+    <p className="mt-1 flex items-baseline justify-between gap-2 text-sm">
+      <span>{count}</span>
+      <span>{formatPrice(amounts.toGo)} to go</span>
+    </p>
+  );
+}
+
 function Progress({ k, n }: { k: number; n: number }) {
   return (
     <div
@@ -180,6 +222,9 @@ export function Haul({
   useEffect(() => {
     haul.forEach((item) => seen.add(item.id));
   });
+  const amounts = haulAmounts(items);
+  const online = useOnline();
+  const check = useCheckItems(listId);
   const n = items.length;
   const k = haul.length;
   const names = haul
@@ -211,6 +256,43 @@ export function Haul({
     };
   }, [names, folded]);
 
+  // Both can be undone, so they act at once and are silent while in flight;
+  // only a failure speaks (visual-design.md, the save-state rule).
+  const send = (
+    body: { id: string; checkedAt: string | null }[],
+    name: string,
+    onFailure?: () => void,
+  ) => {
+    check.mutateAsync({ items: body }).catch((error: unknown) => {
+      onFailure?.();
+      showNotSaved(name, error);
+    });
+  };
+  // The offer holds the times of this moment, so an item checked meanwhile
+  // is not touched by the Undo.
+  const putAllBack = () => {
+    const former = haul.map(({ id, checkedAt }) => ({ id, checkedAt }));
+    setOpen(false);
+    setEditing(null);
+    const toast = toastManager.add({
+      description: `${String(k)} ${k === 1 ? "item" : "items"} put back`,
+      actionProps: {
+        children: "Undo",
+        onClick: () => {
+          send(former, "Undo");
+          toastManager.close(toast);
+        },
+      },
+    });
+    send(
+      former.map(({ id }) => ({ id, checkedAt: null })),
+      "Put all back",
+      () => {
+        toastManager.close(toast);
+      },
+    );
+  };
+
   // An open drawer stays while its last item is removed, with the edit that
   // is closing inside it (it gives the focus back).
   if (n === 0 && !open) return null;
@@ -218,6 +300,8 @@ export function Haul({
   const unitNames = new Map(catalog.units.map((unit) => [unit.id, unit.name]));
   const shown = fit === null ? k : fit;
   const count = `${String(k)} of ${String(n)} items`;
+  // With no price on the list the header says the count, as before.
+  const lead = amounts.total === null ? count : formatPrice(amounts.inHaul);
   // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
   const tray = "rounded-t-surface bg-haul px-4 text-haul-foreground md:px-6";
 
@@ -238,7 +322,7 @@ export function Haul({
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           className={`${tray} flex min-h-11 w-full items-center text-left font-bold outline-none focus-visible:ring-3 focus-visible:ring-haul-accent`}
         >
-          The haul · {count}
+          The haul · {lead}
         </button>
       ) : (
         // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
@@ -267,10 +351,16 @@ export function Haul({
             <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-haul-chip" />
             <span className="flex items-baseline justify-between gap-2">
               <span className="text-lg font-bold">The haul</span>
-              <span className="font-bold">{count}</span>
+              {amounts.total === null ? (
+                <span className="font-bold">{count}</span>
+              ) : (
+                <Money amounts={amounts} />
+              )}
             </span>
+            <NoPrice amounts={amounts} />
           </button>
           <Progress k={k} n={n} />
+          <Beneath count={count} amounts={amounts} />
           {k === 0 ? (
             <p className="mt-2 flex min-h-11 items-center text-sm text-haul-muted">
               Check items off to drop them here
@@ -321,11 +411,17 @@ export function Haul({
         }
       >
         <div className="flex items-baseline justify-end gap-2">
-          <span className="font-bold">{count}</span>
+          {amounts.total === null ? (
+            <span className="font-bold">{count}</span>
+          ) : (
+            <Money amounts={amounts} />
+          )}
         </div>
+        <NoPrice amounts={amounts} />
         <div className="mt-2">
           <Progress k={k} n={n} />
         </div>
+        <Beneath count={count} amounts={amounts} />
         <p className="mt-2 pb-2 text-xs text-haul-muted">
           Newest first · ↶ puts an item back
         </p>
@@ -346,6 +442,16 @@ export function Haul({
             />
           ))}
         </ul>
+        {k > 0 && (
+          <Button
+            variant="outline"
+            className="mt-3 w-full"
+            disabled={!online}
+            onClick={putAllBack}
+          >
+            Put all back
+          </Button>
+        )}
         {/* Inside the drawer, so the windows nest: Esc and the backdrop
             close only the edit. */}
         {editing && (

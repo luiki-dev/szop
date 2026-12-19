@@ -385,8 +385,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 
 - **Files:** Modify `apps/web/src/lists/items/haul.tsx`. Test `haul.test.tsx`. Pictures d1 to d6.
 - **Steps:**
-  - [ ] ITM-8.1 to 8.5: the header, the folded button, the line under the bar, the chips and the no-price line for 3 and for 1; no money with no prices.
-  - [ ] LST-5.1, 5.2: "Put all back" sends one request, the toast "8 items put back" offers "Undo" for 10 s, which sends their former times; disabled offline. Review Focus 5: an item checked between the two stays in the haul.
+  - [x] ITM-8.1 to 8.5: the header, the folded button, the line under the bar, the chips and the no-price line for 3 and for 1; no money with no prices.
+  - [x] LST-5.1, 5.2: "Put all back" sends one request, the toast "8 items put back" offers "Undo" for 10 s, which sends their former times; disabled offline. Review Focus 5: an item checked between the two stays in the haul.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.2 (`haulAmounts`); 2.4 point 2; 2.5 point 4 (d1 to d6) and point 7.2 (offline); Key decisions 7 and 9 and refinement 4 of part 1; the Review Focus's point 5; the mockup's pictures d1 to d6; [ITM-8.1 to 8.5](../requirements/ITM-list-items.md#itm-8), [LST-5.1, 5.2](../requirements/LST-shopping-lists.md#lst-5); `visual-design.md` sections 6 and 7, "Loading and transitions" and the save-state rules; log 182; the Records of tasks 7, 8 and 15.
 - **Decided before the start:** the amounts come from `haulAmounts` of task 1, never summed again in the component; "Put all back" and its Undo can be undone, so by the save-state rule (log 182) they act at once and stay silent while in flight, speaking only through the error toast on a failure; both go through task 8's `useCheckItems`; the Undo sends only the 8 items' former times, so an item checked between the two stays in the haul; run `pnpm typecheck` at the root; never `git add -f` under .sessions.
