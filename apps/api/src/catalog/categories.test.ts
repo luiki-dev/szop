@@ -36,6 +36,18 @@
 //   - CAT-1.3: answers 404 for a foreign parent
 //   - CAT-1.5: A under B and B under A at once leave no loop, 20 times
 //   - LIM-1.5: refuses a move whose parent grew deeper while it waited
+// - PUT /api/catalog/categories/order:
+//   - CAT-2.1: writes positions 0 to 4 and the catalog answers that order
+//   - CAT-2.1: orders the top level and reads upper-case IDs
+//   - CAT-2.1: refuses a missing, extra or foreign ID with 409 order_stale
+//   - CAT-2.1: answers 404 for a foreign parent and 401 without a session
+// - DELETE /api/catalog/categories/:id:
+//   - CAT-3.1: deletes the subtree and answers 204
+//   - CAT-3.3: keeps the products and items with no category
+//   - CAT-3.1: answers 404 for a foreign category and 401 without a session
+// - GET /api/catalog/categories/:id/usage:
+//   - CAT-3.2: counts the user's items in the subtree, checked or not
+//   - CAT-3.2: answers 404 for a foreign category and 401 without a session
 
 import { randomUUID } from "node:crypto";
 import { apiErrorSchema, type CatalogCategory } from "@szop/shared";
@@ -94,6 +106,8 @@ describe("the category routes", () => {
     });
   const errorOf = (response: { json: () => unknown }) =>
     apiErrorSchema.parse(response.json()).error;
+  const idOf = async (response: Promise<{ json: () => unknown }>) =>
+    ((await response).json() as CatalogCategory).id;
   const rowCount = async (guest: Guest) =>
     (
       await database.db
@@ -325,8 +339,6 @@ describe("the category routes", () => {
 
     const move = (guest: Guest, id: string, parentId: string | null) =>
       rename(guest, id, { parentId });
-    const idOf = async (response: Promise<{ json: () => unknown }>) =>
-      ((await response).json() as CatalogCategory).id;
     const rowOf = async (id: string) =>
       (
         await database.db
@@ -531,5 +543,205 @@ describe("the category routes", () => {
       }
       throw new Error("No transaction waited for the lock");
     }
+  });
+
+  describe("PUT order", () => {
+    const order = (guest: Guest, parentId: string | null, ids: string[]) =>
+      guest.inject({
+        method: "PUT",
+        url: "/api/catalog/categories/order",
+        payload: { parentId, ids },
+      });
+    const positions = async (guest: Guest) => {
+      const body = (
+        await guest.inject({ method: "GET", url: "/api/catalog" })
+      ).json<{ categories: CatalogCategory[] }>();
+      return Object.fromEntries(
+        body.categories.map((c) => [c.name, c.position]),
+      );
+    };
+    const five = async (guest: Guest) => {
+      const ids: string[] = [];
+      for (const name of ["A", "B", "C", "D", "E"]) {
+        const response = await create(guest, name, milk);
+        ids.push(response.json<CatalogCategory>().id);
+      }
+      return ids;
+    };
+
+    it("CAT-2.1: writes positions 0 to 4 and the catalog answers that order", async () => {
+      const ids = await five(a);
+      const reversed = ids.toReversed();
+      const response = await order(a, milk, reversed);
+
+      expect(response.statusCode).toBe(204);
+      expect(await positions(a)).toMatchObject({
+        E: 0,
+        D: 1,
+        C: 2,
+        B: 3,
+        A: 4,
+      });
+    });
+
+    it("CAT-2.1: orders the top level and reads upper-case IDs", async () => {
+      const drinks = await idOf(create(a, "Drinks", null));
+      const response = await order(a, null, [drinks, dairy.toUpperCase()]);
+
+      expect(response.statusCode).toBe(204);
+      expect(await positions(a)).toMatchObject({
+        Drinks: 0,
+        "Dairy & eggs": 1,
+      });
+    });
+
+    it("CAT-2.1: refuses a missing, extra or foreign ID with 409 order_stale", async () => {
+      const ids = await five(a);
+      const foreign = await idOf(create(b, "Theirs", null));
+      const before = await positions(a);
+      const lists = [
+        ids.slice(1).toReversed(),
+        [...ids, dairy].toReversed(),
+        [...ids.slice(1), foreign],
+      ];
+
+      for (const list of lists) {
+        const response = await order(a, milk, list);
+
+        expect(response.statusCode).toBe(409);
+        expect(errorOf(response)).toEqual({
+          code: "order_stale",
+          message: "The categories changed meanwhile. Try again.",
+        });
+      }
+      expect(await positions(a)).toEqual(before);
+    });
+
+    it("CAT-2.1: answers 404 for a foreign parent and 401 without a session", async () => {
+      const foreign = await idOf(create(b, "Theirs", null));
+      const anonymous = await app.inject({
+        method: "PUT",
+        url: "/api/catalog/categories/order",
+        headers: sameOrigin,
+        payload: { parentId: null, ids: [dairy] },
+      });
+
+      expect((await order(a, foreign, [milk])).statusCode).toBe(404);
+      expect(anonymous.statusCode).toBe(401);
+    });
+  });
+
+  describe("DELETE and usage", () => {
+    // No body, so no JSON content type (Fastify refuses an empty JSON body).
+    const noBody = {
+      "sec-fetch-site": sameOrigin["sec-fetch-site"],
+      origin: sameOrigin.origin,
+    };
+    const remove = (guest: Guest, id: string) =>
+      app.inject({
+        method: "DELETE",
+        url: `/api/catalog/categories/${id}`,
+        headers: { ...noBody, cookie: guest.cookie },
+      });
+    const usage = (guest: Guest, id: string) =>
+      guest.inject({
+        method: "GET",
+        url: `/api/catalog/categories/${id}/usage`,
+      });
+    const addItem = async (
+      guest: Guest,
+      listId: string,
+      categoryId: string,
+      checkedAt: string | null = null,
+    ) => {
+      const response = await guest.inject({
+        method: "POST",
+        url: `/api/lists/${listId}/items`,
+        payload: { id: randomUUID(), name: "Thing", categoryId, checkedAt },
+      });
+      expect(response.statusCode).toBe(201);
+      return response.json<{ id: string }>().id;
+    };
+    const makeList = async (guest: Guest) => {
+      const id = randomUUID();
+      await guest.inject({
+        method: "POST",
+        url: "/api/lists",
+        payload: { id, name: "L" },
+      });
+      return id;
+    };
+    const catalogOf = async (guest: Guest) =>
+      (await guest.inject({ method: "GET", url: "/api/catalog" })).json<{
+        categories: CatalogCategory[];
+        products: { id: string; categoryId: string | null }[];
+      }>();
+
+    it("CAT-3.1: deletes the subtree and answers 204", async () => {
+      const skim = await idOf(create(a, "Skim", milk));
+      const response = await remove(a, dairy);
+      const left = (await catalogOf(a)).categories.map((c) => c.id);
+
+      expect(response.statusCode).toBe(204);
+      expect(left).not.toContain(dairy);
+      expect(left).not.toContain(milk);
+      expect(left).not.toContain(skim);
+    });
+
+    it("CAT-3.3: keeps the products and items with no category", async () => {
+      const listId = await makeList(a);
+      const itemId = await addItem(a, listId, milk);
+      await remove(a, dairy);
+      const item = await database.db.execute<{ category_id: string | null }>(
+        sql`SELECT category_id FROM list_items WHERE id = ${itemId}`,
+      );
+      const oat = (await catalogOf(a)).products.find(
+        (p) => p.id === "00000000-0000-5000-8000-000000000003",
+      );
+
+      expect(item.rows).toEqual([{ category_id: null }]);
+      expect(oat).toMatchObject({ categoryId: null });
+    });
+
+    it("CAT-3.1: answers 404 for a foreign category and 401 without a session", async () => {
+      const anonymous = await app.inject({
+        method: "DELETE",
+        url: `/api/catalog/categories/${milk}`,
+        headers: noBody,
+      });
+
+      expect((await remove(b, "nope")).statusCode).toBe(404);
+      expect(
+        (await remove(a, (await idOf(create(b, "T", null))).toUpperCase()))
+          .statusCode,
+      ).toBe(404);
+      expect(anonymous.statusCode).toBe(401);
+      expect(await rowCount(a)).toBe(2);
+    });
+
+    it("CAT-3.2: counts the user's items in the subtree, checked or not", async () => {
+      const listId = await makeList(a);
+      await addItem(a, listId, dairy);
+      await addItem(a, listId, milk);
+      await addItem(a, listId, milk, new Date().toISOString());
+      const other = await makeList(b);
+      await addItem(b, other, milk);
+
+      expect((await usage(a, dairy)).json()).toEqual({ items: 3 });
+      expect((await usage(a, milk.toUpperCase())).json()).toEqual({ items: 2 });
+      expect((await usage(b, milk)).json()).toEqual({ items: 1 });
+    });
+
+    it("CAT-3.2: answers 404 for a foreign category and 401 without a session", async () => {
+      const anonymous = await app.inject({
+        method: "GET",
+        url: `/api/catalog/categories/${milk}/usage`,
+      });
+      const theirs = await idOf(create(b, "Theirs", null));
+
+      expect((await usage(a, theirs)).statusCode).toBe(404);
+      expect((await usage(a, "nope")).statusCode).toBe(404);
+      expect(anonymous.statusCode).toBe(401);
+    });
   });
 });

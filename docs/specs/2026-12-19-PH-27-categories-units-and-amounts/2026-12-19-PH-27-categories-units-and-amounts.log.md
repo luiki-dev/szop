@@ -37,6 +37,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-19-PH-27-categories-units-and-amoun
 41. Task 4: a move leaves a gap in the positions of the old level. Expected: nothing in 2.3 asks to renumber it. Did: left the gap; the order is read by position, so it holds, and the order route (task 5) writes 0 to n−1 again. Cost if wrong: one more update per move.
 42. Task 4: the CAT-1.5 test finds loops with a recursive query (`WITH RECURSIVE … CYCLE`) in raw SQL, which the builder cannot say ([Drizzle](../../development/tools/drizzle.md#queries-the-builder-not-raw-sql)). Its two moves are two requests at once, each its own transaction on its own pool connection, as the brief asks.
 43. Task 4: the Review Focus 2 test holds the workspace lock in a second transaction, makes the target parent deeper, and commits only once `pg_locks` shows the move waiting, not after a fixed sleep. Both concurrency tests were checked to fail with `lockWorkspace` removed from the `PATCH`.
+47. Task 5: 2.3 gives `usage` the answer `{ items }` and 404, without saying what a foreign or unknown ID does. Did: a category not in the caller's workspace is 404, an item count of another workspace never enters (the count filters by `workspace_id`).
+48. Task 5: `PUT …/order` with a `parentId` that is not one of the workspace's categories answers 404 (2.3), checked before the children are compared; an `ids` list that is not exactly the parent's children (missing, extra, foreign, or the wrong parent's) is 409 `order_stale` with nothing changed. The positions are written one `UPDATE` each (at most 300), renumbering 0 to n−1 and so closing the gaps of point 41.
 
 ### 4.2 Deviations
 

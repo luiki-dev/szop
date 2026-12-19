@@ -245,8 +245,8 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 - **Files:** Modify `apps/api/src/catalog/categories.ts`. Test `catalog/categories.test.ts`.
 - **Interfaces:** produces `PUT …/order`, `DELETE`, `GET …/usage`.
 - **Steps:**
-  - [ ] CAT-2.1: an order of five writes positions 0 to 4, and `GET /api/catalog` answers that order; a list of a missing, extra or foreign ID 409 `order_stale`, nothing changed.
-  - [ ] CAT-3.1, 3.3: deleting removes the subtree; its products and items keep their rows with a null category; CAT-3.2: `usage` counts the user's items in the subtree, checked or not, and not another user's.
+  - [x] CAT-2.1: an order of five writes positions 0 to 4, and `GET /api/catalog` answers that order; a list of a missing, extra or foreign ID 409 `order_stale`, nothing changed.
+  - [x] CAT-3.1, 3.3: deleting removes the subtree; its products and items keep their rows with a null category; CAT-3.2: `usage` counts the user's items in the subtree, checked or not, and not another user's.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.3 "The lock", the `PUT …/order`, `DELETE` and `GET …/usage` rows; [CAT-2](../requirements/CAT-categories.md#cat-2).1; [CAT-3](../requirements/CAT-categories.md#cat-3).1 to 3.3; 3.1 point 3; log 40.
 - **Decided before the start:** `PUT …/order` and `DELETE` take `lockWorkspace` like the other category writes; `usage` reads without it. The `:id` params are lowercased as in task 3's fix.
