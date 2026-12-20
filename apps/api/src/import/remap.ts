@@ -19,13 +19,15 @@ export type GuestItem = Omit<
 // New IDs for the copies, in the originals' order: `uuidv7(start + i)` gives
 // each its own millisecond, so two rows made in one millisecond still sort as
 // they did (ACC-4.2). Items follow their new list; categories and units go
-// through the matchers.
+// through the matchers. An item whose unit finds no match keeps its own label,
+// else takes the guest unit's name as its label (2.3, Import).
 export function remapLists(input: {
   lists: GuestList[];
   items: GuestItem[];
   start: number;
   category: (id: string | null) => string | null;
   unit: (id: string | null) => string | null;
+  unitName: (id: string | null) => string | null;
 }): { lists: GuestList[]; items: GuestItem[] } {
   // Stryker disable next-line EqualityOperator: IDs are unique, so `<=` and `<` differ only for equal IDs, which are never compared
   const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
@@ -38,13 +40,19 @@ export function remapLists(input: {
     newListId.set(list.id, id);
     return { ...list, id };
   });
-  const items = [...input.items].sort(byId).map((item, i) => ({
-    ...item,
-    id: uuidv7(input.start + i),
-    listId: copiedListId(newListId, item.listId),
-    categoryId: input.category(item.categoryId),
-    unitId: input.unit(item.unitId),
-  }));
+  const items = [...input.items].sort(byId).map((item, i) => {
+    const unitId = input.unit(item.unitId);
+    return {
+      ...item,
+      id: uuidv7(input.start + i),
+      listId: copiedListId(newListId, item.listId),
+      categoryId: input.category(item.categoryId),
+      unitId,
+      unitLabel: unitId
+        ? null
+        : (item.unitLabel ?? input.unitName(item.unitId)),
+    };
+  });
   return { lists, items };
 }
 

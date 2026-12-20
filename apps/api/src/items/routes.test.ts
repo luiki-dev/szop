@@ -15,12 +15,17 @@
 //   - NFR-4.10: another workspace's list, category, unit or item, and another
 //     list's item, are one 404
 //   - LIM-2.1: the API refuses a name over 100 and a note over 500
+//   - UNT-1.3: a unit on a PATCH or a create clears the label, and so does a
+//     PATCH's null; a create's null or no unit keeps it; a deleted unit's ID
+//     is 404 and the label stays
 //   - ACC-1.5: a guest's item with a default category and unit is saved
 //   - ITM-5.3: a batch answers in the request's order and a repeat keeps it
 //   - NFR-4.10: a batch with a foreign category, another list's ID or another
 //     user's list is one 404 and stores nothing
 //   - NFR-4.13: 500 items with names of 100 characters are stored with 201
 //   - NFR-4.13: a batch over 256 KiB is 413 and stores nothing
+//   - NFR-4.13: a body over 256 KiB to the check-many route answers 413, with
+//     a session
 //   - NFR-4.13: a body over 16 KiB to the single add is still 413
 //   - NFR-4.13: a batch without a session is 401 before its body is parsed
 //   - ACC-1.7: a session near its renewal passes the fresh cookie on from an
@@ -36,6 +41,13 @@
 //   - ITM-4.2: an increase of another user's or list's item is 404
 //   - GET returns the list's items in the order added; deleting an item removes
 //     it
+//   - LST-5.1, LST-5.2: eight checked items set to null come back unchecked,
+//     and sent again with their former times they are checked with those
+//     times; an item not sent stays
+//   - NFR-4.10: one ID of another list, or an unknown one, is 404 and nothing
+//     changes
+//   - NFR-4.13: 500 items in 60 KB pass, and the route is 401 without a
+//     session before its body is parsed
 //   - every item write, the batch and the increase included, is 401 without
 //     a session
 // - the items quota:
@@ -161,6 +173,7 @@ describe("the items routes", () => {
       name: "Milk",
       quantity: null,
       unitId: null,
+      unitLabel: null,
       price: null,
       categoryId: null,
       note: null,
@@ -194,7 +207,12 @@ describe("the items routes", () => {
       note: null,
     };
     const response = await update(one, listId, id, all);
-    expect(response.json()).toEqual({ id, checkedAt: null, ...all });
+    expect(response.json()).toEqual({
+      id,
+      checkedAt: null,
+      unitLabel: null,
+      ...all,
+    });
   });
 
   it("ITM-6.2: editing an item changes only that item", async () => {
@@ -243,7 +261,7 @@ describe("the items routes", () => {
     expect((await remove(one, listId, item.id)).statusCode).toBe(204);
     const back = await create(one, listId, item);
     expect(back.statusCode).toBe(201);
-    expect(back.json()).toEqual(item);
+    expect(back.json()).toEqual({ ...item, unitLabel: null });
   });
 
   it("ORD-5.1: the list's sort setting is saved", async () => {
@@ -351,6 +369,60 @@ describe("the items routes", () => {
     }
     const ok = await update(one, listId, id, { note: "n".repeat(500) });
     expect(ok.statusCode).toBe(200);
+  });
+
+  it("UNT-1.3: a unit on a PATCH or a create clears the label, and so does a PATCH's null; a create's null or no unit keeps it", async () => {
+    const listId = await makeList(one);
+    const id = randomUUID();
+    const labelled = { id, name: "Eggs", unitId: null, unitLabel: "pack" };
+    expect((await create(one, listId, labelled)).statusCode).toBe(201);
+
+    const other = await update(one, listId, id, { note: "x" });
+    expect(other.json()).toMatchObject({ unitLabel: "pack" });
+    const cleared = await update(one, listId, id, { unitId: null });
+    expect(cleared.json()).toMatchObject({ unitId: null, unitLabel: null });
+
+    const relabelled = { ...labelled, id: randomUUID() };
+    expect((await create(one, listId, relabelled)).statusCode).toBe(201);
+    const picked = await update(one, listId, relabelled.id, {
+      unitId: litre?.id,
+    });
+    expect(picked.json()).toMatchObject({ unitId: litre?.id, unitLabel: null });
+
+    const created = await create(one, listId, {
+      ...labelled,
+      id: randomUUID(),
+      unitId: litre?.id,
+    });
+    expect(created.json()).toMatchObject({ unitLabel: null });
+    const batch = await one.inject({
+      method: "POST",
+      url: `/api/lists/${listId}/items/batch`,
+      payload: {
+        items: [{ ...labelled, id: randomUUID(), unitId: litre?.id }],
+      },
+    });
+    expect(batch.json<{ items: unknown[] }>().items[0]).toMatchObject({
+      unitLabel: null,
+    });
+  });
+
+  it("UNT-1.3: a PATCH with a deleted unit's ID is 404 and the label stays", async () => {
+    const listId = await makeList(one);
+    const id = randomUUID();
+    await create(one, listId, { id, name: "Eggs", unitId: litre?.id });
+    const removed = await app.inject({
+      method: "DELETE",
+      url: `/api/catalog/units/${litre?.id ?? ""}`,
+      headers: { ...noBody, cookie: one.cookie },
+    });
+    expect(removed.statusCode).toBe(204);
+
+    const response = await update(one, listId, id, { unitId: litre?.id });
+
+    expect(response.statusCode).toBe(404);
+    const items = (await read(one, listId)).items;
+    expect(items[0]).toMatchObject({ unitId: null, unitLabel: "l" });
   });
 
   it("ACC-1.5: a guest's item with a default category and unit is saved", async () => {
@@ -519,6 +591,19 @@ describe("the items routes", () => {
     expect(await count()).toBe(0);
   });
 
+  it("NFR-4.13: a body over 256 KiB to the check-many route answers 413, with a session", async () => {
+    const listId = await makeList(one);
+    const response = await one.inject({
+      method: "PATCH",
+      url: `/api/lists/${listId}/items`,
+      payload: {
+        items: [{ id: randomUUID(), checkedAt: null }],
+        pad: "x".repeat(256 * 1024),
+      },
+    });
+    expect(response.statusCode).toBe(413);
+  });
+
   it("NFR-4.13: a body over 16 KiB to the single add still answers 413", async () => {
     const listId = await makeList(one);
     const response = await create(one, listId, {
@@ -646,6 +731,122 @@ describe("the items routes", () => {
     expect(deleted.statusCode).toBe(204);
     expect(deleted.body).toBe("");
     expect((await read(one, listId)).items).toHaveLength(1);
+  });
+
+  const checkMany = (guest: Guest, listId: string, items: object[]) =>
+    guest.inject({
+      method: "PATCH",
+      url: `/api/lists/${listId}/items`,
+      payload: { items },
+    });
+  const checkedTimes = async (guest: Guest, listId: string) =>
+    Object.fromEntries(
+      (await read(guest, listId)).items.map((i) => {
+        const { id, checkedAt } = i as { id: string; checkedAt: string | null };
+        return [id, checkedAt];
+      }),
+    );
+
+  it("LST-5.1, LST-5.2: eight checked items set to null come back unchecked, and sent again with their former times they are checked with those times; an item not sent stays", async () => {
+    const listId = await makeList(one);
+    const ids = Array.from({ length: 8 }, () => randomUUID());
+    const times = ids.map((_, i) => `2026-01-0${String(i + 1)}T10:00:00.000Z`);
+    for (const [i, id] of ids.entries()) {
+      await create(one, listId, {
+        id,
+        name: `I${String(i)}`,
+        checkedAt: times[i],
+      });
+    }
+    const other = randomUUID();
+    await create(one, listId, {
+      id: other,
+      name: "Other",
+      checkedAt: times[0],
+    });
+
+    const cleared = await checkMany(
+      one,
+      listId,
+      ids.map((id) => ({ id, checkedAt: null })),
+    );
+    expect(cleared.statusCode).toBe(200);
+    const body = cleared.json<{
+      items: { id: string; checkedAt: string | null }[];
+    }>();
+    expect(body.items.map((i) => i.id).sort()).toEqual([...ids].sort());
+    expect(body.items.every((i) => i.checkedAt === null)).toBe(true);
+    const after = await checkedTimes(one, listId);
+    expect(ids.every((id) => after[id] === null)).toBe(true);
+    expect(after[other]).toBe(times[0]);
+
+    const back = await checkMany(
+      one,
+      listId,
+      ids.map((id, i) => ({ id, checkedAt: times[i] })),
+    );
+    expect(back.statusCode).toBe(200);
+    const restored = await checkedTimes(one, listId);
+    expect(ids.map((id) => restored[id])).toEqual(times);
+  });
+
+  it("NFR-4.10: one ID of another list, or an unknown one, is 404 and nothing changes", async () => {
+    const listId = await makeList(one);
+    const elsewhere = await makeList(one);
+    const mine = randomUUID();
+    const foreign = randomUUID();
+    const time = "2026-01-01T10:00:00.000Z";
+    await create(one, listId, { id: mine, name: "Mine", checkedAt: time });
+    await create(one, elsewhere, { id: foreign, name: "Foreign" });
+
+    for (const bad of [foreign, randomUUID()]) {
+      const response = await checkMany(one, listId, [
+        { id: mine, checkedAt: null },
+        { id: bad, checkedAt: time },
+      ]);
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual(notFound);
+    }
+    expect((await checkedTimes(one, listId))[mine]).toBe(time);
+    expect((await checkedTimes(one, elsewhere))[foreign]).toBeNull();
+
+    const theirs = await checkMany(two, listId, [
+      { id: mine, checkedAt: null },
+    ]);
+    expect(theirs.statusCode).toBe(404);
+    expect((await checkedTimes(one, listId))[mine]).toBe(time);
+  });
+
+  it("NFR-4.13: 500 items in 60 KB pass, and the route is 401 without a session before its body is parsed", async () => {
+    const listId = await makeList(one);
+    const ids = Array.from({ length: 500 }, () => randomUUID());
+    await database.db
+      .execute(sql`INSERT INTO list_items (workspace_id, id, list_id, name)
+      SELECT workspace_id, x::uuid, id, 'x'
+      FROM lists, jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb) AS x WHERE id = ${listId}`);
+    const payload = JSON.stringify({
+      items: ids.map((id) => ({ id, checkedAt: "2026-01-01T10:00:00.000Z" })),
+    });
+    expect(payload.length).toBeLessThan(60 * 1024);
+
+    const response = await one.inject({
+      method: "PATCH",
+      url: `/api/lists/${listId}/items`,
+      headers: { "content-type": "application/json" },
+      payload,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<{ items: unknown[] }>().items).toHaveLength(500);
+
+    for (const body of ["x".repeat(300 * 1024), "{not json"]) {
+      const none = await app.inject({
+        method: "PATCH",
+        url: `/api/lists/${listId}/items`,
+        headers: sameOrigin,
+        payload: body,
+      });
+      expect(none.statusCode).toBe(401);
+    }
   });
 
   it("every item write is 401 without a session", async () => {

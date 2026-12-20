@@ -158,6 +158,7 @@ Every screen puts its fixed parts at the same place, so moving between pages nev
 - **The content** starts 16 px below the row on every page, in a column at most 720 px wide; no page adds a top margin of its own (the shell gives the 16 px: `pt-4` on `<main>` on a phone, `mb-4` under the title row from `lg`), so Lists, a list, the cards and the not-found pages start at 72 px on a phone and 88 px on a desktop. The page always keeps the scrollbar's gutter (`scrollbar-gutter: stable`), so a long page does not shift the centered column sideways. While a dialog or the menu is open, the page's background takes the backdrop's tint, since a backdrop cannot paint over the gutter ([#424](https://github.com/luiki-dev/szop/issues/424)). The body fills at least the window's height, so the tinted background shows only in the gutter: below a short page the backdrop dimmed it a second time, a dark band. And the tint goes as soon as the backdrop starts to fade out, not when it is gone, which Firefox otherwise kept ([#476](https://github.com/luiki-dev/szop/issues/476)).
 - **Layers center on the column.** The shell sets `--column-center` and `--column-width`; the toasts, dialogs and the haul use them ([Overlays and layers](#overlays-and-layers)).
 - **A page never draws its own title row.** It names its title and action in its route's `handle`, and the shell draws them; a list's screen asks for the list header (`header: "list"`). A new kind of header is added to the shell or beside the list header, never inside one page.
+- **A page's mode tints the title row.** A page in a mode (the category mode of the catalog) asks the frame for it with `useHeaderMode(label)`: the row turns the accent color with rounded bottom corners, says the mode's name in place of the title, and on a phone drops ☰. The page's buttons go into the row's slot (`useHeaderSlot`, on a phone as well as from `lg`): Done, and from `lg` Add category. From `lg` the mode's row stays at the top while the page scrolls (`sticky`, `z-raised`, marked `data-mode-bar`), and `index.css` sets `scroll-padding-top` so a row reached with Tab scrolls into view below it. In every title row the title takes the free width, so the page's buttons stand together at the right.
 
 ![The lists page on a phone in the standard's look: the title row, the lists panel 16 px under it, the main action at the bottom of the phone](visual-design/standard-lists-light-phone.png)
 
@@ -196,17 +197,17 @@ From top to bottom, on a phone:
    - the list behind it is dimmed; the drawer traps focus while open and returns it when closed;
    - **the header stays pinned**: handle, amount, bar and caption, as in the collapsed haul;
    - then "Newest first · ↶ puts an item back", and **rows**: name, quantity and unit, line total and a **↶ button**. Only the button puts an item back; a tap on the rest of the row opens the item's edit over the open haul, the item stays checked, and closing the edit returns to the haul with the focus on the row ([PH-23](../roadmap.md#ph-23-smart-input));
-   - at the end, a **"Put all back"** button: [LST-5](../requirements/LST-shopping-lists.md#lst-5)'s "Uncheck all".
+   - at the end, a **"Put all back"** button ([LST-5](../requirements/LST-shopping-lists.md#lst-5)), off offline: the drawer closes, every item returns to the list at once, and the toast "8 items put back" offers "Undo" for 10 seconds, which returns only those items to the haul.
 
 **Checking an item**: its row leaves its card and its chip appears first in the haul, in 150 to 200 ms, without motion when the system asks for reduced motion. Putting an item back reverses it: the item returns to its place in its card.
 
-**Amounts.** Until [PH-21](../roadmap.md#ph-21-shop-in-a-store) the haul shows counts only; then it shows all three totals of [ITM-8](../requirements/ITM-list-items.md#itm-8):
+**Amounts.** Since [PH-21](../roadmap.md#ph-21-shop-in-a-store) the haul shows all three totals of [ITM-8](../requirements/ITM-list-items.md#itm-8):
 
 - **"€28.47"**: the checked items;
 - **"of €36.54"**: all items;
 - **"€8.07 to go"**: the unchecked items.
 
-Items without a price are left out of all three. When no item has a price, the money is not shown, and the header keeps the count ("8 of 11 items"). The progress bar always follows the count of items, not the money.
+Items without a price are left out of all three, and when there are any, "3 items have no price" (or "1 item has no price") stands on the line of "of €36.54", under "The haul". The folded haul says "The haul · €28.47". When no item has a price, the money is not shown, and the header keeps the count ("8 of 11 items"). The progress bar always follows the count of items, not the money.
 
 **Desktop.** The same pattern inside the content column of at most 720 px, next to the sidebar from `lg`: the add bar and the haul are pinned at the bottom of the column, and the drawer covers 75% of the window's height, within the column. One row of chips holds more chips.
 
@@ -266,6 +267,8 @@ Decided in [ADR 0050](../decisions/0050-seed-catalog-phase-details.md), decision
 - **Indent** is 20 px per level, set by classes chosen by depth, never by a `style` attribute (the CSP). Within a category, products come before subcategories. Long names wrap. Counts use `tabular-nums`.
 - **Expand all** and **Collapse all** are icon buttons on a phone, with the names as `aria-label` and a tooltip, and show their label from `lg`. All categories start collapsed.
 - **Search** narrows the tree: the matches on their opened paths, the matched text in a `<mark>` in the pill's `accent` pair. See [Forms and focus](#forms-and-focus) for the field.
+- **The category mode** ([PH-27](../roadmap.md#ph-27-categories)). "Edit categories" in the catalog's title row turns the page into the mode ([the title row](#the-page-frame) tints): subcategories show and products do not, "No category" is hidden, and the search and counts give way to "Expand all" and "Collapse all". A row is the drag handle, the name, the count pill (the products of its whole subtree) and ⋮ with Edit, Add subcategory, Move up, Move down and Delete. A drag stays within its level: the row lifts and a dashed slot shows where it lands (the drag elements of [House elements and tokens](#house-elements-and-tokens)); the keyboard picks up with Space on the handle. A move is saved at once and silently; a failure puts the row back and says so in a toast. Offline the handles and the writes are off, and Done still works.
+- **A flat list of setup rows** (the Units page, [PH-51](../roadmap.md#ph-51-units)) is one card of rows in name order: the name, "step 0.5" and "61 products" in `muted-foreground`; a tap opens the edit form. "Add unit" takes the catalog's "Add product" places.
 
 ## 6. The standard: house elements and interaction patterns
 
@@ -284,7 +287,8 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 | `ActionRow` | The buttons of a form or an overlay: [Action rows](#action-rows). |
 | `Card` | The page card of login, register, sent, resend, verify, `/import` and the load-error card: [Cards, forms and checkboxes](#cards-forms-and-checkboxes). |
 | `Field` | A label, a control and its error as one block. |
-| `FormField` | A label and an error around a form's own control (a select, a stepper, a textarea, a price box), with `fieldControl`, the class of a plain control. `Field` is for the text inputs of the pages (login, register, resend): it brings the hint and the Show button and builds its own input. |
+| `FormField` | A label and an error around a form's own control (a select, a stepper, a textarea, a price box), with `fieldControl`, the class of a plain control. `Field` is for the text inputs of the pages (login, register, resend): it brings the hint and the Show button and builds its own input. `optional` adds " (optional)" to the label ([Forms and focus](#forms-and-focus)). |
+| `FieldRow` | Fields side by side (Quantity and Unit): each field takes three subgrid rows (label, control, error), so the labels share the tallest one's height and the controls start at the same top. |
 | `Checkbox` | The 24 px square in a 48 px row, for picking several things and for a form's yes/no. `end` is a text at the right, read with the label; `boxLast` puts the square at the right; `busy` ignores changes and keeps the focus while a request runs. |
 | `FormError` | The red box of a form or a dialog: [Error messages and toasts](#error-messages-and-toasts). |
 | `LoadError` | The load-error card of lists, a list and the catalog. |
@@ -292,6 +296,8 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 | `Sheet` | The one bottom sheet, for the item editor, the category picker, the haul drawer and the menu drawer: [Overlays and layers](#overlays-and-layers). The scrolling part of a bottom sheet (not of the side menu) is 4 px wider than the content at each side, so a field's focus ring is not cut. |
 | `FormWindow` | The window of a form: the sheet on a phone, the centered dialog from `lg`. Used by Edit item, Add product and Edit product; no field takes the focus on opening, except Name in Add product (`initialFocus`). `picking` says the category picker is open: in the desktop dialog the picker then takes the form's place. |
 | `AlertDialog` | The confirmation dialog, in the standard's look. |
+| `DragHandle`, `DragGrip`, `LiftedRow`, `dragSlot` | Reordering rows by dragging (`drag.tsx`, the category mode's levels): the 32 × 48 px grip button a drag starts from, which selects no text, opens no iOS callout on a long press and fades when disabled; the grip drawn alone; the row that floats under the pointer (the card surface, `shadow-lg`, `rounded-control`); and the dashed `outline-input` slot the dragged row leaves in its place. |
+| `CountPill` | The accent pill with a row's count, on the catalog's category rows. |
 | Toasts | `shell/toasts.tsx`: [Error messages and toasts](#error-messages-and-toasts). |
 | The navigation bar, `Skeleton` | The loading rule's two signs: [Loading and transitions](#loading-and-transitions). |
 
@@ -467,6 +473,7 @@ Decision 17:
 ### Forms and focus
 
 - **Labels are always visible**, never placeholder-only. The one exception is the list's add bar, which works like a search field: its accessible name says which list it adds to, and its button says "Add" ([ADR 0022](../decisions/0022-ring-tail-redesign.md), decision 13). **The catalog's search field is the second exception**: a placeholder and the accessible name "Search the catalog", a magnifier icon and a clear button ([ADR 0050](../decisions/0050-seed-catalog-phase-details.md), decision 10). **The list's name field is the third**: the placeholder and accessible name "List name", since a label would push the header down. Errors appear under their field, in words, checked when leaving the field and on submit.
+- **Optional fields say so:** a form with both kinds marks the optional ones with " (optional)" in the label (`FormField`'s `optional`, in the muted text color, part of the label's text so the accessible name carries it) and the required ones with `aria-required="true"`. A form whose fields are all required (login, register, resend) marks nothing. Two or more fields in a line use `FieldRow`.
 - **A visible focus ring** (`ring`) on everything focusable. Dialogs and drawers trap focus and return it when closed (Base UI does this). **The ring is drawn in the `ring` color on links as on buttons**, so the menu's links draw it too ([NFR-2](../requirements/NFR-non-functional-requirements.md#nfr-2).8).
 
 ### The confirmation dialog

@@ -1,5 +1,5 @@
-// Purpose: all the other calls to the API: health, catalog, products, lists,
-// items and the import.
+// Purpose: all the other calls to the API: health, catalog, categories, units,
+// products, lists, items and the import.
 // Logic: gives up after 10 seconds and turns a failed answer into one kind of
 // error. When a write to lists, items or products gets a 401 [Unauthorized],
 // it signs in as a guest, once for all tabs, and repeats the call; a guest
@@ -13,7 +13,9 @@
 import { z } from "zod";
 import {
   apiErrorSchema,
+  catalogCategorySchema,
   catalogProductSchema,
+  catalogUnitSchema,
   catalogResponseSchema,
   discardedSchema,
   healthSchema,
@@ -23,20 +25,28 @@ import {
   listSchema,
   listsResponseSchema,
   listWithItemsSchema,
+  type CatalogCategory,
   type CatalogProduct,
   type CatalogResponse,
+  type CatalogUnit,
+  type CheckItems,
+  type CreateCategory,
   type CreateItem,
   type CreateItems,
   type CreateList,
   type CreateProduct,
+  type CreateUnit,
   type Health,
   type ImportSummary,
   type List,
   type ListItem,
   type ListWithItems,
   type UpdateItem,
+  type OrderCategories,
+  type UpdateCategory,
   type UpdateList,
   type UpdateProduct,
+  type UpdateUnit,
 } from "@szop/shared";
 
 // What an unreadable JSON body becomes.
@@ -132,7 +142,7 @@ const json = { "content-type": "application/json" };
 // the header. A DELETE has no body and must not claim one: Fastify answers 400
 // to JSON with nothing in it.
 export function send(
-  method: "POST" | "PATCH" | "DELETE",
+  method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   body: unknown,
   signal: AbortSignal,
@@ -446,6 +456,129 @@ export async function deleteProduct(id: string): Promise<void> {
   );
   if (response.status === 404) return;
   await expectNoContent("DELETE", path, response);
+}
+
+async function readAnswer<T>(
+  method: string,
+  path: string,
+  response: Response,
+  schema: z.ZodType<T>,
+): Promise<T> {
+  if (!response.ok) throw await failure(method, path, response);
+  const answer = schema.safeParse(await response.json().catch(unreadable));
+  if (!answer.success) {
+    throw new Error("The answer came in a shape this page does not know");
+  }
+  return answer.data;
+}
+
+const categoriesPath = "/api/catalog/categories";
+const categoryPath = (id: string) =>
+  `${categoriesPath}/${encodeURIComponent(id)}`;
+
+export async function createCategory(
+  body: CreateCategory,
+): Promise<CatalogCategory> {
+  return readAnswer(
+    "POST",
+    categoriesPath,
+    await withSession((signal) => send("POST", categoriesPath, body, signal)),
+    catalogCategorySchema,
+  );
+}
+
+export async function updateCategory(
+  id: string,
+  changes: UpdateCategory,
+): Promise<CatalogCategory> {
+  const path = categoryPath(id);
+  return readAnswer(
+    "PATCH",
+    path,
+    await withSession((signal) => send("PATCH", path, changes, signal)),
+    catalogCategorySchema,
+  );
+}
+
+export async function orderCategories(body: OrderCategories): Promise<void> {
+  const path = `${categoriesPath}/order`;
+  await expectNoContent(
+    "PUT",
+    path,
+    await withSession((signal) => send("PUT", path, body, signal)),
+  );
+}
+
+// A category that is already gone (404) is what the user asked for.
+export async function deleteCategory(id: string): Promise<void> {
+  const path = categoryPath(id);
+  const response = await withSession((signal) =>
+    send("DELETE", path, undefined, signal),
+  );
+  if (response.status === 404) return;
+  await expectNoContent("DELETE", path, response);
+}
+
+// How many of the user's list items sit in the category and below.
+export async function getCategoryUsage(id: string): Promise<number> {
+  const path = `${categoryPath(id)}/usage`;
+  const answer = await readAnswer(
+    "GET",
+    path,
+    await fetch(path, { signal: deadline() }),
+    z.object({ items: z.int() }),
+  );
+  return answer.items;
+}
+
+const unitsPath = "/api/catalog/units";
+const unitPath = (id: string) => `${unitsPath}/${encodeURIComponent(id)}`;
+
+export async function createUnit(body: CreateUnit): Promise<CatalogUnit> {
+  return readAnswer(
+    "POST",
+    unitsPath,
+    await withSession((signal) => send("POST", unitsPath, body, signal)),
+    catalogUnitSchema,
+  );
+}
+
+export async function updateUnit(
+  id: string,
+  changes: UpdateUnit,
+): Promise<CatalogUnit> {
+  const path = unitPath(id);
+  return readAnswer(
+    "PATCH",
+    path,
+    await withSession((signal) => send("PATCH", path, changes, signal)),
+    catalogUnitSchema,
+  );
+}
+
+// A unit that is already gone (404) is what the user asked for.
+export async function deleteUnit(id: string): Promise<void> {
+  const path = unitPath(id);
+  const response = await withSession((signal) =>
+    send("DELETE", path, undefined, signal),
+  );
+  if (response.status === 404) return;
+  await expectNoContent("DELETE", path, response);
+}
+
+// Sets the checked time of many items of a list; the answer holds them all.
+export async function checkItems(
+  listId: string,
+  body: CheckItems,
+): Promise<ListItem[]> {
+  const path = itemsPath(listId);
+  const answer = await readAnswer(
+    "PATCH",
+    path,
+    await withSession((signal) => send("PATCH", path, body, signal)),
+    itemsAnswerSchema,
+  );
+  return answer.items;
 }
 
 // An item that is already gone (404) is what the user asked for.

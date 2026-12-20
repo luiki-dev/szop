@@ -37,6 +37,8 @@
 // - ITM-6.1: after Remove the focus goes to the page after a tap and to the add
 //   bar after the keyboard, never to the body (#415)
 // - ITM-6.1: Quantity is as tall as the other fields (#413)
+// - ITM-6.1: at 360 px and 280 px, Quantity and Unit start at the same height
+//   and Quantity ends before Unit
 // - ITM-6.1, LST-1.3: on a desktop, the dialogs are centered on the list's
 //   column, not the screen (#406)
 // - APP-3.1: the toast is centered on the haul, at 75 % of its width on a phone
@@ -45,6 +47,9 @@
 // - ITM-6.1: the category picker over the editor dims the editor and the page
 //   once more
 // - ITM-6.1: in the category picker only the list of categories scrolls (#417)
+// - ITM-8.1, ITM-8.3, LST-5.1, LST-5.2: the haul shows its amounts and the
+//   items without a price; Put all back and Undo return only the items put
+//   back; axe finds nothing on the open drawer
 
 import { expectAccessible } from "../support/accessibility.ts";
 import {
@@ -852,6 +857,29 @@ test("ITM-6.1: Quantity is as tall as the other fields (#413)", async ({
   }
 });
 
+test("ITM-6.1: at 360 px and 280 px, Quantity and Unit start at the same height and Quantity ends before Unit", async ({
+  page,
+}) => {
+  await listWith(page, 1);
+  await page.getByRole("button", { name: /Item 1/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit item" });
+  // The bordered box around the stepper and the field.
+  const quantity = dialog
+    .getByRole("textbox", { name: "Quantity (optional)" })
+    .locator("..");
+  const unit = dialog.getByRole("combobox", { name: "Unit (optional)" });
+  // 280 px is narrow enough for the Quantity label to wrap, which is what
+  // moves its box down in a plain flex row.
+  for (const width of [360, 280]) {
+    await page.setViewportSize({ width, height: 700 });
+    const q = (await quantity.boundingBox()) ?? { x: 0, y: 0, width: 0 };
+    const u = (await unit.boundingBox()) ?? { x: 0, y: -1 };
+    expect(q.y, `${String(width)} px`).toBe(u.y);
+    // A stepper wider than its column hides + under Unit.
+    expect(q.x + q.width, `${String(width)} px`).toBeLessThanOrEqual(u.x);
+  }
+});
+
 test("ITM-6.1, LST-1.3: on a desktop, the dialogs are centered on the list's column, not the screen (#406)", async ({
   page,
 }) => {
@@ -1001,5 +1029,87 @@ test("ITM-6.1: in the category picker only the list of categories scrolls (#417)
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+});
+
+test("ITM-8.1, ITM-8.3, LST-5.1, LST-5.2: the haul shows its amounts and the items without a price; Put all back and Undo return only the items put back", async ({
+  page,
+}) => {
+  await guestList(page);
+  const add = page.getByRole("combobox", {
+    name: "Add an item to Weekend groceries",
+  });
+  for (const name of ["Apples", "Pears", "Plums", "Figs"]) {
+    await addItem(add, name);
+  }
+  const sheet = page.getByRole("dialog", { name: "Edit item" });
+  const prices: [string, string][] = [
+    ["Apples", "1.50"],
+    ["Pears", "2.00"],
+  ];
+  for (const [name, price] of prices) {
+    await page.getByRole("button", { name: new RegExp(name) }).click();
+    await sheet.getByLabel("Price per unit").fill(price);
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await expect(sheet).toBeHidden();
+  }
+  for (const name of ["Apples", "Pears", "Plums"]) {
+    await page.getByRole("checkbox", { name }).click();
+  }
+  await expect(page.getByText("3 of 4 items")).toBeVisible();
+  await expect(page.getByText("€0.00 to go")).toBeVisible();
+
+  await page.getByRole("button", { name: /^The haul/ }).click();
+  const drawer = page.getByRole("dialog", { name: "The haul" });
+  await expect(drawer).toContainText("€3.50");
+  await expect(drawer).toContainText("2 items have no price");
+  await expectAccessible(page);
+
+  // The times the server holds for each item, by name.
+  const listId = page.url().split("/").pop() ?? "";
+  const times = async () => {
+    const answer = await page.request.get(`/api/lists/${listId}`);
+    const body = (await answer.json()) as {
+      items: { name: string; checkedAt: string | null }[];
+    };
+    return Object.fromEntries(body.items.map((i) => [i.name, i.checkedAt]));
+  };
+  const before = await times();
+  expect(before.Apples).not.toBeNull();
+  expect(before.Figs).toBeNull();
+
+  // Put all back, then a fourth item is checked before the Undo.
+  await drawer.getByRole("button", { name: "Put all back" }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByText("3 items put back")).toBeVisible();
+  await expect(page.getByText("0 of 4 items")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Figs" }).click();
+  const undone = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/lists/${listId}/items`) &&
+      response.request().method() === "PATCH",
+  );
+  await page.getByRole("button", { name: "Undo" }).click();
+  await undone;
+  await expect(page.getByText("4 of 4 items")).toBeVisible();
+
+  // The three have their old times; Figs, checked meanwhile, stays checked.
+  const after = await times();
+  expect(after.Apples).toBe(before.Apples);
+  expect(after.Pears).toBe(before.Pears);
+  expect(after.Plums).toBe(before.Plums);
+  expect(after.Figs).not.toBeNull();
+
+  // The drawer lists exactly the four.
+  await page.getByRole("button", { name: /^The haul/ }).click();
+  const drawer2 = page.getByRole("dialog", { name: "The haul" });
+  const rows = drawer2.getByRole("button", {
+    name: /^Put (?!all back).* back$/,
+  });
+  await expect(rows).toHaveCount(4);
+  for (const name of ["Apples", "Pears", "Plums", "Figs"]) {
+    await expect(
+      drawer2.getByRole("button", { name: `Put ${name} back` }),
+    ).toBeVisible();
   }
 });

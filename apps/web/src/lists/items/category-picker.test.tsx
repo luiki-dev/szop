@@ -26,6 +26,10 @@
 //   - ITM-6.1: the picker follows a catalog that changes while it is open
 //   - ITM-6.1: closing the phone's sheet goes back, and only closing does
 //   - ITM-6.1: a matching category with matching subcategories shows only those
+//   - CAT-1.3: with topLevel, Top level comes first and is the checked one for
+//     no parent, and the group is named Parent
+//   - CAT-1.3: disabledIds greys those categories as This category, and
+//     picking one does nothing
 
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -265,5 +269,48 @@ describe("CategoryPicker", () => {
     expect(radio("Cheese board")).toBeInTheDocument();
     expect(radio("Brie cheese")).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "Crackers" })).toBeNull();
+  });
+
+  it("CAT-1.3: with topLevel, Top level comes first and is the checked one for no parent, and the group is named Parent", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    const onPick = vi.fn();
+    render(
+      <CategoryPicker
+        catalog={smallCatalog}
+        value={null}
+        onPick={onPick}
+        onBack={vi.fn()}
+        topLevel
+      />,
+    );
+
+    expect(screen.getAllByRole("radio")[0]).toHaveAccessibleName("Top level");
+    expect(radio("Top level")).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radiogroup", { name: "Parent" })).toBeVisible();
+    expect(screen.queryByRole("radio", { name: "No category" })).toBeNull();
+    await userEvent.click(radio("Top level"));
+    expect(onPick).toHaveBeenCalledWith(null);
+  });
+
+  it("CAT-1.3: disabledIds greys those categories as This category, and picking one does nothing", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    const onPick = vi.fn();
+    render(
+      <CategoryPicker
+        catalog={smallCatalog}
+        value="c1"
+        onPick={onPick}
+        onBack={vi.fn()}
+        topLevel
+        disabledIds={new Set(["c5"])}
+      />,
+    );
+
+    const bakery = screen.getByRole("radio", { name: /^Bakery/ });
+    expect(bakery).toBeDisabled();
+    expect(bakery).toHaveTextContent("This category");
+    expect(radio("Dairy & eggs")).toBeEnabled();
+    await userEvent.click(bakery);
+    expect(onPick).not.toHaveBeenCalled();
   });
 });

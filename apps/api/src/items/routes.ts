@@ -3,11 +3,12 @@
 // Logic: reads the session before the body is parsed (the batch takes up to
 // 256 KiB, the other routes 16 KiB); checks access to the list first, then
 // writes; adding also checks the quota in the same transaction. A batch is
-// one transaction, all or nothing.
+// one transaction, all or nothing; so is checking many items at once.
 // Exports: `itemsRoutes`, the plugin registered by app.ts, and its options
 // `ItemsRoutesOptions`.
 
 import {
+  checkItemsSchema,
   createItemSchema,
   createItemsSchema,
   increaseItemSchema,
@@ -25,6 +26,7 @@ import { sendError } from "../errors.ts";
 import type { Limits } from "../limits/limits.ts";
 import { checkItemQuota } from "../limits/quotas.ts";
 import {
+  checkItems,
   deleteItem,
   increaseItem,
   insertItem,
@@ -148,6 +150,45 @@ export function itemsRoutes(
           return batch.items;
         });
         return await reply.code(201).send({ items });
+      } catch (error) {
+        if (error instanceof ItemNotFound) return notFound(reply);
+        throw error;
+      }
+    },
+  );
+
+  typed.patch(
+    "/lists/:listId/items",
+    {
+      // 500 items of an ID and a time take about 60 KB (spec 2.2).
+      bodyLimit: 256 * 1024,
+      onRequest: (request, reply) => {
+        if (request.user === null) return Promise.resolve(unauthorized(reply));
+        return Promise.resolve();
+      },
+      // Stryker disable next-line ObjectLiteral: a path parameter is always a string, so `{}` behaves the same
+      schema: {
+        params: listParams,
+        body: checkItemsSchema,
+        // Stryker disable next-line ObjectLiteral: the response schema documents and strips; the handlers already return exactly its fields, so `{}` behaves the same
+        response: { 200: z.object({ items: z.array(listItemSchema) }) },
+      },
+    },
+    async (request, reply) => {
+      if (request.user === null) return unauthorized(reply);
+      const listId = z.uuid().safeParse(request.params.listId);
+      // Stryker disable next-line ConditionalExpression: an invalid ID would reach the access layer as undefined and end in the same 404; the guard keeps it from the query
+      if (!listId.success) return notFound(reply);
+      const { context } = await requireListAccess(
+        db,
+        request.user,
+        listId.data,
+      );
+      try {
+        const items = await db.transaction((tx) =>
+          checkItems(tx, context, listId.data, request.body.items),
+        );
+        return { items };
       } catch (error) {
         if (error instanceof ItemNotFound) return notFound(reply);
         throw error;

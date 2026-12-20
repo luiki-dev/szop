@@ -3,10 +3,24 @@
 // Cases:
 // - EditItem:
 //   - ITM-6.1: every field is edited and saved
+//   - UNT-1.3: the unit field shows the label until another unit is picked
+//   - UNT-1.3: an item with a label offers No unit above it; a save that keeps
+//     the label sends no unit, No unit sends none to clear it
+//   - UNT-1.3, Review Focus 4: an editor opened with the item's own unit keeps
+//     its edits when the save answers 404 for it
+//   - UNT-1.3: a save answering 404 closes the form when the item is gone from
+//     the list
+//   - ITM-6.2: a save answering 404 sends no catalog price
+//   - a save that sends no unit closes at once, and its catalog price goes
+//     only after the item's save succeeded
+//   - a save that sends a unit waits with Save busy and Cancel disabled, sends
+//     once, and closes after the answer is in the cache
+//   - Esc and ✕ do not close the form while a save with a unit waits
 //   - ITM-6.1: the Category field opens the picker, and picking saves the
 //     category (phone and desktop)
 //   - APP-6.1: the fields come in order, each with its label, and none has the
 //     focus
+//   - APP-6.1: the optional fields say so by name, and Name is required
 //   - an empty name marks the field and ties the error to it
 //   - ITM-6.1: + on an empty quantity gives 1, and − is disabled at 1
 //   - ITM-6.1: + is disabled at the largest quantity, and ArrowUp and ArrowDown
@@ -100,7 +114,9 @@ function setup(
     http.patch(`/api/lists/${listId}/items/${item.id}`, async ({ request }) => {
       const body = (await request.json()) as Record<string, unknown>;
       patches.push(body);
-      return HttpResponse.json({ ...item, ...body });
+      // The fixtures' unit IDs are not UUIDs, which the item's shape refuses, so
+      // the echo leaves the unit out; the tests read the request, not the answer.
+      return HttpResponse.json({ ...item, ...body, unitId: null });
     }),
     http.delete(`/api/lists/${listId}/items/${item.id}`, () => {
       deletes.push(item.id);
@@ -126,7 +142,7 @@ function setup(
       />
     </QueryClientProvider>,
   );
-  return { patches, deletes, onOpenChange, onRemoved };
+  return { patches, deletes, onOpenChange, onRemoved, client };
 }
 
 // Milk costs 1.29 per l in this catalog; "g" has a step of 100 (in thousandths).
@@ -149,10 +165,16 @@ describe("EditItem", () => {
 
     await userEvent.clear(screen.getByLabelText("Name"));
     await userEvent.type(screen.getByLabelText("Name"), "Apples");
-    await userEvent.type(screen.getByLabelText("Quantity"), "1,5");
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
-    await userEvent.type(screen.getByLabelText("Price per unit"), "0.33");
-    await userEvent.type(screen.getByLabelText("Note"), "ripe");
+    await userEvent.type(screen.getByLabelText("Quantity (optional)"), "1,5");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "kg",
+    );
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "0.33",
+    );
+    await userEvent.type(screen.getByLabelText("Note (optional)"), "ripe");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -168,6 +190,209 @@ describe("EditItem", () => {
       ]);
     });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("UNT-1.3: the unit field shows the label until another unit is picked", async () => {
+    setup({ ...bananas, unitLabel: "pack" });
+    const unit = screen.getByLabelText("Unit (optional)");
+
+    expect(unit).toHaveDisplayValue("pack");
+    await userEvent.selectOptions(unit, "kg");
+
+    expect(unit).toHaveDisplayValue("kg");
+  });
+
+  it("UNT-1.3: an item with a label offers No unit above it; a save that keeps the label sends no unit, No unit sends none to clear it", async () => {
+    const kept = setup({ ...bananas, unitLabel: "pack" });
+    const options = screen
+      .getAllByRole("option")
+      .map((option) => option.textContent);
+    expect(options.slice(0, 2)).toEqual(["No unit", "pack"]);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(kept.patches).toHaveLength(1);
+    });
+    expect(kept.patches[0]).not.toHaveProperty("unitId");
+    cleanup();
+
+    const cleared = setup({ ...bananas, unitLabel: "pack" });
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "No unit",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(cleared.patches).toHaveLength(1);
+    });
+    expect(cleared.patches[0]).toMatchObject({ unitId: null });
+  });
+
+  // A save answering 404 for a unit deleted meanwhile; the list still has (or
+  // no longer has) the item, which the form reads from the refetched list.
+  function refused(id: string, onList: ListItem[]) {
+    server.use(
+      http.patch(
+        `/api/lists/${listId}/items/${id}`,
+        () => new HttpResponse(null, { status: 404 }),
+      ),
+      http.get(`/api/lists/${listId}`, () =>
+        HttpResponse.json(listWith(...onList)),
+      ),
+    );
+  }
+
+  it("UNT-1.3, Review Focus 4: an editor opened with the item's own unit keeps its edits when the save answers 404 for it", async () => {
+    const item = { ...bananas, unitId: "u3" };
+    const { onOpenChange } = setup(item);
+    // The list's item has no unit ID, which its shape needs; its ID is what counts here.
+    refused(item.id, [{ ...item, unitId: null }]);
+    await userEvent.clear(screen.getByLabelText("Name"));
+    await userEvent.type(screen.getByLabelText("Name"), "Apples");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByText(
+        "This unit was deleted. Pick another or save without one.",
+      ),
+    ).toBeVisible();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(screen.getByLabelText("Name")).toHaveValue("Apples");
+    // M1: the field shows the deleted unit's name, the label the item keeps.
+    expect(screen.getByLabelText("Unit (optional)")).toHaveDisplayValue("kg");
+  });
+
+  it("UNT-1.3: a save answering 404 closes the form when the item is gone from the list", async () => {
+    const item = { ...bananas, unitId: "u3" };
+    const { onOpenChange } = setup(item);
+    refused(item.id, []);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+    expect(screen.queryByText(/This unit was deleted/)).not.toBeInTheDocument();
+  });
+
+  it("ITM-6.2: a save answering 404 sends no catalog price", async () => {
+    const products: unknown[] = [];
+    server.use(
+      http.patch("/api/catalog/products/p3", async ({ request }) => {
+        products.push(await request.json());
+        return HttpResponse.json({ ...priced.products[2], price: 149 });
+      }),
+    );
+    const { onOpenChange } = setup(milkItem, false, priced);
+    refused(milkItem.id, [{ ...milkItem, unitId: null }]);
+    const price = screen.getByLabelText("Price per unit (optional)");
+    await userEvent.clear(price);
+    await userEvent.type(price, "1.49");
+    await userEvent.click(toggle());
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByText(
+        "This unit was deleted. Pick another or save without one.",
+      ),
+    ).toBeVisible();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(products).toEqual([]);
+  });
+
+  // The PATCH answers when `release` is called.
+  function slowPatch(item: ListItem, status = 200) {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const sent: unknown[] = [];
+    server.use(
+      http.patch(
+        `/api/lists/${listId}/items/${item.id}`,
+        async ({ request }) => {
+          sent.push(await request.json());
+          await gate;
+          return status === 200
+            ? HttpResponse.json({ ...item, name: "Apples", unitId: null })
+            : HttpResponse.json({ error: "x" }, { status });
+        },
+      ),
+    );
+    return { release, sent };
+  }
+
+  it("a save that sends no unit closes at once, and its catalog price goes only after the item's save succeeded", async () => {
+    const products: unknown[] = [];
+    server.use(
+      http.patch("/api/catalog/products/p3", async ({ request }) => {
+        products.push(await request.json());
+        return HttpResponse.json({ ...priced.products[2], price: 149 });
+      }),
+    );
+    const item = { ...milkItem, unitId: null };
+    const { onOpenChange } = setup(item, false, priced);
+    const { release, sent } = slowPatch(item, 500);
+    const price = screen.getByLabelText("Price per unit (optional)");
+    await userEvent.clear(price);
+    await userEvent.type(price, "1.49");
+    await userEvent.click(toggle());
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(products).toEqual([]);
+  });
+
+  it("a save that sends a unit waits with Save busy and Cancel disabled, sends once, and closes after the answer is in the cache", async () => {
+    const item = { ...bananas, unitId: "u3" };
+    const { onOpenChange, client } = setup(item);
+    const { release, sent } = slowPatch(item);
+    let cached: string | undefined;
+    onOpenChange.mockImplementation(() => {
+      cached = client
+        .getQueryData<ReturnType<typeof listWith>>(["lists", listId])
+        ?.items.find((i) => i.id === item.id)?.name;
+    });
+    await userEvent.clear(screen.getByLabelText("Name"));
+    await userEvent.type(screen.getByLabelText("Name"), "Apples");
+    const save = screen.getByRole("button", { name: "Save" });
+    await userEvent.click(save);
+
+    await waitFor(() => {
+      expect(save).toHaveAttribute("aria-busy", "true");
+    });
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    await userEvent.click(save);
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    release();
+    await waitFor(() => {
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+    expect(sent).toHaveLength(1);
+    expect(cached).toBe("Apples");
+  });
+
+  it("Esc and ✕ do not close the form while a save with a unit waits", async () => {
+    const item = { ...bananas, unitId: "u3" };
+    const { onOpenChange } = setup(item);
+    const { release, sent } = slowPatch(item);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    release();
+    await waitFor(() => {
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
   });
 
   it.each([false, true])(
@@ -226,6 +451,27 @@ describe("EditItem", () => {
     expect(screen.getByRole("option", { name: "No unit" })).toBeInTheDocument();
   });
 
+  it("APP-6.1: the optional fields say so by name, and Name is required", () => {
+    setup();
+
+    for (const name of [
+      "Quantity (optional)",
+      "Unit (optional)",
+      "Price per unit (optional)",
+      "Category (optional)",
+      "Note (optional)",
+    ]) {
+      expect(screen.getByLabelText(name)).toBeInTheDocument();
+    }
+    expect(
+      screen.getByRole("button", { name: /^Category \(optional\)/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
+  });
+
   it("an empty name marks the field and ties the error to it", async () => {
     setup();
 
@@ -247,20 +493,20 @@ describe("EditItem", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Increase quantity" }),
     );
-    expect(screen.getByLabelText("Quantity")).toHaveValue("1");
+    expect(screen.getByLabelText("Quantity (optional)")).toHaveValue("1");
     expect(minus).toBeDisabled();
 
     await userEvent.click(
       screen.getByRole("button", { name: "Increase quantity" }),
     );
-    expect(screen.getByLabelText("Quantity")).toHaveValue("2");
+    expect(screen.getByLabelText("Quantity (optional)")).toHaveValue("2");
     await userEvent.click(minus);
-    expect(screen.getByLabelText("Quantity")).toHaveValue("1");
+    expect(screen.getByLabelText("Quantity (optional)")).toHaveValue("1");
   });
 
   it("ITM-6.1: + is disabled at the largest quantity, and ArrowUp and ArrowDown step like + and −", async () => {
     setup(six);
-    const quantity = screen.getByLabelText("Quantity");
+    const quantity = screen.getByLabelText("Quantity (optional)");
     await userEvent.type(quantity, "{ArrowUp}");
     expect(quantity).toHaveValue("7");
     await userEvent.type(quantity, "{ArrowDown}{ArrowDown}");
@@ -279,7 +525,7 @@ describe("EditItem", () => {
 
   it("ITM-6.5: − and + use the unit's step, also after the unit changes, and ArrowUp and ArrowDown do the same", async () => {
     setup({ ...bananas, quantity: 300, unitId: "u3" }, false, priced);
-    const quantity = screen.getByLabelText("Quantity");
+    const quantity = screen.getByLabelText("Quantity (optional)");
     const minus = screen.getByRole("button", { name: "Decrease quantity" });
     expect(minus).toBeDisabled();
     await userEvent.click(
@@ -297,7 +543,10 @@ describe("EditItem", () => {
     await userEvent.type(quantity, "{ArrowDown}");
     expect(quantity).toHaveValue("0.3");
 
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "g");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "g",
+    );
     await userEvent.type(quantity, "{ArrowUp}");
     expect(quantity).toHaveValue("100.3");
   });
@@ -314,7 +563,7 @@ describe("EditItem", () => {
     const plus = screen.getByRole("button", { name: "Increase quantity" });
     expect(plus).toBeEnabled();
     await userEvent.click(plus);
-    expect(screen.getByLabelText("Quantity")).toHaveValue("9999");
+    expect(screen.getByLabelText("Quantity (optional)")).toHaveValue("9999");
     expect(plus).toBeDisabled();
   });
 
@@ -323,7 +572,7 @@ describe("EditItem", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Increase quantity" }),
     );
-    expect(screen.getByLabelText("Quantity")).toHaveValue("100");
+    expect(screen.getByLabelText("Quantity (optional)")).toHaveValue("100");
     expect(
       screen.getByRole("button", { name: "Decrease quantity" }),
     ).toBeDisabled();
@@ -339,7 +588,7 @@ describe("EditItem", () => {
     expect(toggle()).toBeDisabled();
     expect(toggle()).toHaveAccessibleDescription("Same as in the catalog");
 
-    const price = screen.getByLabelText("Price per unit");
+    const price = screen.getByLabelText("Price per unit (optional)");
     await userEvent.clear(price);
     await userEvent.type(price, "1.49");
     expect(toggle()).toBeEnabled();
@@ -353,7 +602,10 @@ describe("EditItem", () => {
     expect(toggle()).toBeDisabled();
     expect(toggle()).not.toBeChecked();
 
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "pcs");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "pcs",
+    );
     expect(toggle()).toBeEnabled();
     expect(toggle()).toHaveAccessibleDescription("€1.29 / l → €1.29 / pcs");
 
@@ -361,7 +613,10 @@ describe("EditItem", () => {
     expect(toggle()).toBeDisabled();
 
     await userEvent.clear(price);
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "l");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "l",
+    );
     await userEvent.clear(screen.getByLabelText("Name"));
     await userEvent.type(screen.getByLabelText("Name"), "Eggs");
     expect(toggle()).toBeEnabled();
@@ -372,12 +627,18 @@ describe("EditItem", () => {
 
   it("ITM-6.4: no price shows with its unit, and an unreadable price disables the box with an empty line, which keeps the box's height", async () => {
     setup({ ...milk, name: "Eggs", unitId: "u3" }, false, priced);
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "g");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "g",
+    );
     expect(toggle()).toHaveAccessibleDescription(
       "no price / pcs → no price / g",
     );
 
-    await userEvent.type(screen.getByLabelText("Price per unit"), "x");
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "x",
+    );
     expect(toggle()).toBeDisabled();
     expect(toggle()).not.toHaveAccessibleDescription();
     const hint = document.getElementById(
@@ -396,8 +657,11 @@ describe("EditItem", () => {
       }),
     );
     const { patches } = setup(milkItem, false, priced);
-    await userEvent.clear(screen.getByLabelText("Price per unit"));
-    await userEvent.type(screen.getByLabelText("Price per unit"), "1.49");
+    await userEvent.clear(screen.getByLabelText("Price per unit (optional)"));
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "1.49",
+    );
     await userEvent.click(toggle());
     expect(toggle()).toBeChecked();
 
@@ -422,7 +686,7 @@ describe("EditItem", () => {
       }),
     );
     const { patches } = setup(milkItem, false, priced);
-    const price = screen.getByLabelText("Price per unit");
+    const price = screen.getByLabelText("Price per unit (optional)");
     await userEvent.clear(price);
     await userEvent.type(price, "1.49");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -434,7 +698,7 @@ describe("EditItem", () => {
     cleanup();
     patches.length = 0;
     setup(milkItem, false, priced);
-    const again = screen.getByLabelText("Price per unit");
+    const again = screen.getByLabelText("Price per unit (optional)");
     await userEvent.clear(again);
     await userEvent.type(again, "1.49");
     await userEvent.click(toggle());
@@ -451,7 +715,7 @@ describe("EditItem", () => {
       ),
     );
     const { patches, onOpenChange } = setup(milkItem, false, priced);
-    const price = screen.getByLabelText("Price per unit");
+    const price = screen.getByLabelText("Price per unit (optional)");
     await userEvent.clear(price);
     await userEvent.type(price, "1.49");
     await userEvent.click(toggle());
@@ -480,8 +744,8 @@ describe("EditItem", () => {
 
   it("with no quantity, no price or a bad number the line is empty and keeps its place, and the price's error takes that place", async () => {
     setup(six);
-    const quantity = screen.getByLabelText("Quantity");
-    const price = screen.getByLabelText("Price per unit");
+    const quantity = screen.getByLabelText("Quantity (optional)");
+    const price = screen.getByLabelText("Price per unit (optional)");
     const line = screen.getByText("6 × €0.33 = €1.98");
     const expectEmpty = () => {
       expect(line).toBeInTheDocument();
@@ -514,8 +778,8 @@ describe("EditItem", () => {
 
   it("APP-6.2: the quantity and price errors are tied to their fields, and a valid field is not marked", async () => {
     setup();
-    const quantity = screen.getByLabelText("Quantity");
-    const price = screen.getByLabelText("Price per unit");
+    const quantity = screen.getByLabelText("Quantity (optional)");
+    const price = screen.getByLabelText("Price per unit (optional)");
     expect(quantity).toHaveAttribute("aria-invalid", "false");
     expect(quantity).not.toHaveAttribute("aria-describedby");
     expect(price).toHaveAttribute("aria-invalid", "false");
@@ -550,7 +814,7 @@ describe("EditItem", () => {
 
   it("ITM-6.1: a quantity of exactly 1 cannot be lowered, and only the arrow keys step", () => {
     setup({ ...bananas, quantity: 1000 });
-    const quantity = screen.getByLabelText("Quantity");
+    const quantity = screen.getByLabelText("Quantity (optional)");
     expect(
       screen.getByRole("button", { name: "Decrease quantity" }),
     ).toBeDisabled();
@@ -633,15 +897,20 @@ describe("EditItem", () => {
     await userEvent.clear(screen.getByLabelText("Name"));
     await userEvent.type(screen.getByLabelText("Name"), "a".repeat(101));
     expect(screen.getByLabelText("Name")).toHaveValue("a".repeat(100));
-    await userEvent.click(screen.getByLabelText("Note"));
+    await userEvent.click(screen.getByLabelText("Note (optional)"));
     await userEvent.paste("b".repeat(501));
-    expect(screen.getByLabelText("Note")).toHaveValue("b".repeat(500));
+    expect(screen.getByLabelText("Note (optional)")).toHaveValue(
+      "b".repeat(500),
+    );
   });
 
   it("APP-6.2: an error shows on leaving the field and on Save, and nothing is sent", async () => {
     const { patches, onOpenChange } = setup();
 
-    await userEvent.type(screen.getByLabelText("Price per unit"), "12.345");
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "12.345",
+    );
     await userEvent.tab();
     expect(
       await screen.findByText("Enter a number, such as 1.5."),

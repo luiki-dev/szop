@@ -7,6 +7,7 @@
 //   - writes nothing for an empty catalog
 // - readCatalog:
 //   - reads a copied catalog back with its steps and prices
+//   - UNT-1.8: reads a copied catalog's units in alphabetical order
 // - insertProduct, two transactions at once:
 //   - PRD-1.1: the same ID in both gives one row, and the second sees the
 //     first's product
@@ -101,6 +102,27 @@ describe("readCatalog", () => {
     expect(read.categories).toEqual(expect.arrayContaining(catalog.categories));
     expect(read.products).toHaveLength(catalog.products.length);
     expect(read.products).toEqual(expect.arrayContaining(catalog.products));
+  });
+
+  it("UNT-1.8: reads a copied catalog's units in alphabetical order", async () => {
+    const names = ["kg", "g", "l", "ml", "pcs", "pack"];
+    const workspace = await newWorkspace();
+    await insertCatalog(database.db, workspace, {
+      categories: [],
+      products: [],
+      units: names.map((name) => ({ id: randomUUID(), name, step: 1000 })),
+    });
+
+    const read = await readCatalog(database.db, workspace);
+
+    expect(read.units.map((unit) => unit.name)).toEqual([
+      "g",
+      "kg",
+      "l",
+      "ml",
+      "pack",
+      "pcs",
+    ]);
   });
 });
 

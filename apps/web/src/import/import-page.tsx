@@ -58,7 +58,22 @@ export function ImportPage() {
     );
   }
 
-  const { lists, accountListCount, ownProductCount } = query.data;
+  const {
+    lists,
+    accountListCount,
+    ownProductCount,
+    ownCategoryCount,
+    ownUnitCount,
+  } = query.data;
+  // The non-zero counts, "2 products, 1 category and 1 unit" (ACC-4.10).
+  const own = [
+    ownProductCount > 0 && plural(ownProductCount, "product", "products"),
+    ownCategoryCount > 0 && plural(ownCategoryCount, "category", "categories"),
+    ownUnitCount > 0 && plural(ownUnitCount, "unit", "units"),
+  ].filter((part): part is string => part !== false);
+  const last = own.pop();
+  const ownText =
+    own.length > 0 ? `${own.join(", ")} and ${String(last)}` : last;
   const ticked = lists.filter((list) => !unticked.has(list.id));
   const count = ticked.length;
   const all = count === lists.length;
@@ -174,10 +189,9 @@ export function ImportPage() {
             </p>
           ))}
         </div>
-        {ownProductCount > 0 ? (
+        {ownText ? (
           <p className="text-sm text-muted-foreground">
-            {plural(ownProductCount, "product", "products")} you added or
-            changed in this browser will be lost.
+            {ownText} you added or changed in this browser will be lost.
           </p>
         ) : null}
         {failed ? (

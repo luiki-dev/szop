@@ -95,6 +95,7 @@
 //   - ITM-4.1: Enter that ends a composition does not ask
 //   - ITM-4.2: what the main button says, by the item's quantity and unit, and
 //     no such button at the largest quantity
+//   - UNT-1.3: the question says the label where the unit is gone
 //   - ITM-4.2: the question follows the item while it is open, and the focus
 //     stays on its button
 //   - ITM-4.2: an item that goes closes the question, keeps the text, and gives
@@ -207,6 +208,7 @@ function setup() {
           ...body,
           quantity: null,
           unitId: null,
+          unitLabel: null,
           price: null,
           categoryId: null,
           note: null,
@@ -564,6 +566,7 @@ const created = (body: { id: string; name: string }) =>
     {
       quantity: null,
       unitId: null,
+      unitLabel: null,
       price: null,
       categoryId: null,
       note: null,
@@ -1565,6 +1568,13 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
     },
   );
 
+  it("UNT-1.3: the question says the label where the unit is gone", async () => {
+    await asked({ ...milk, quantity: 2000, unitLabel: "pack" });
+
+    expect(question()).toBe("Milk is already on the list (2 pack).");
+    expect(button("Increase to 3 pack")).toBeVisible();
+  });
+
   it("ITM-4.2: the question follows the item while it is open", async () => {
     const { show, increases, rows } = await asked(litres);
 
@@ -2241,8 +2251,14 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     const { field, products, patches, rows, onFocusChange } = await offered();
     const id = rows()?.[0]?.id;
     await userEvent.click(button("Save to catalog"));
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "l");
-    await userEvent.type(screen.getByLabelText("Price per unit"), "1,99");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "l",
+    );
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "1,99",
+    );
     await userEvent.click(button(/Category/));
     await userEvent.click(button("Dairy & eggs, subcategories"));
     await userEvent.click(screen.getByRole("radio", { name: "Cheese" }));
@@ -2301,7 +2317,10 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     const { products, patches, show, rows } = await offered();
     const item = rows()?.[0] as ListItem;
     await userEvent.click(button("Save to catalog"));
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "kg",
+    );
     show(bananas);
 
     await userEvent.click(button("Save"));
@@ -2317,7 +2336,10 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     const haul = await offered();
     const inHaul = haul.rows()?.[0] as ListItem;
     await userEvent.click(button("Save to catalog"));
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "kg",
+    );
     haul.show(bananas, { ...inHaul, checkedAt: "2026-12-14T10:00:00.000Z" });
     await userEvent.click(button("Save"));
 
@@ -2333,7 +2355,10 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     const { patches, show, rows } = await offered();
     const item = rows()?.[0] as ListItem;
     await userEvent.click(button("Save to catalog"));
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "kg",
+    );
     show({ ...item, price: 250, categoryId: uuid("c5") });
 
     await userEvent.click(button("Save"));
@@ -2422,7 +2447,10 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
   it("ITM-3.1: an offer goes with a list that is gone, and Save changes no item", async () => {
     const { client, products, patches } = await offered();
     await userEvent.click(button("Save to catalog"));
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "kg",
+    );
 
     act(() => {
       client.setQueryData(["lists", listId], {
@@ -2535,7 +2563,10 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     await userEvent.type(view.field(), "candles{Enter}");
     await held.arrived(1);
     await userEvent.click(button("Save to catalog"));
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "kg",
+    );
     await userEvent.click(button("Save"));
     await waitFor(() => {
       expect(view.products).toHaveLength(1);
@@ -2564,7 +2595,10 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
       await userEvent.type(view.field(), "candles{Enter}");
       await held.arrived(1);
       await userEvent.click(button("Save to catalog"));
-      await userEvent.selectOptions(screen.getByLabelText("Unit"), "kg");
+      await userEvent.selectOptions(
+        screen.getByLabelText("Unit (optional)"),
+        "kg",
+      );
       if (!beforeSave) {
         await userEvent.click(button("Save"));
         await waitFor(() => {

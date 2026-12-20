@@ -5,6 +5,8 @@
 //   - OP-052: lists made before 0003 keep their rows and sort by category
 //   - UNT-1: units made before 0007 get their steps and products their price
 //     and unique name
+//   - categories and units made before 0008 get names unique per parent and
+//     per workspace, and items a null unit label
 
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -110,6 +112,70 @@ describe("a migration applied to existing data", () => {
         INSERT INTO units (workspace_id, id, name)
         VALUES (${ws2}, ${id(30)}, 'kg') RETURNING step`);
       expect(old.rows).toEqual([{ step: 1000 }]);
+    } finally {
+      await db.$client.end();
+    }
+  });
+
+  it("categories and units made before 0008 get names unique per parent and per workspace, and items a null unit label", async () => {
+    const db = await migratedDatabase(
+      testDatabaseName(`m${String(process.env.VITEST_POOL_ID)}`),
+      "0007_superb_echo",
+    );
+    const id = (n: number) =>
+      `01900000-0000-7000-8000-${String(n).padStart(12, "0")}`;
+    const [user, ws, list, dairy, bakery] = [id(1), id(2), id(3), id(4), id(5)];
+    const addCategory = (n: number, parentId: string | null, name: string) =>
+      db.execute(sql`
+        INSERT INTO categories (workspace_id, id, parent_id, position, name)
+        VALUES (${ws}, ${id(n)}, ${parentId}, 0, ${name})`);
+    try {
+      await db.execute(sql`
+        INSERT INTO users (id, name, email)
+        VALUES (${user}, 'Guest', 'g@example.com')`);
+      await db.execute(
+        sql`INSERT INTO workspaces (id, user_id) VALUES (${ws}, ${user})`,
+      );
+      await db.execute(sql`
+        INSERT INTO lists (workspace_id, id, name) VALUES (${ws}, ${list}, 'Groceries')`);
+      await addCategory(4, null, "Dairy & eggs");
+      await addCategory(5, null, "Bakery");
+      await addCategory(10, dairy, "Milk");
+      await db.execute(sql`
+        INSERT INTO units (workspace_id, id, name) VALUES (${ws}, ${id(20)}, 'kg')`);
+      await db.execute(sql`
+        INSERT INTO list_items (workspace_id, id, list_id, name, unit_id)
+        VALUES (${ws}, ${id(30)}, ${list}, 'Apples', ${id(20)})`);
+
+      await runMigrations(db);
+
+      const categoryTaken = {
+        cause: {
+          code: "23505",
+          constraint: "categories_workspace_id_parent_id_name_key",
+        },
+      };
+      await expect(addCategory(11, dairy, "MILK")).rejects.toMatchObject(
+        categoryTaken,
+      );
+      await addCategory(12, bakery, "MILK");
+      await addCategory(13, null, "Milk");
+      await expect(addCategory(14, null, "MILK")).rejects.toMatchObject(
+        categoryTaken,
+      );
+      await expect(
+        db.execute(sql`
+          INSERT INTO units (workspace_id, id, name) VALUES (${ws}, ${id(21)}, 'KG')`),
+      ).rejects.toMatchObject({
+        cause: { code: "23505", constraint: "units_workspace_id_name_key" },
+      });
+
+      const items = await db.execute(
+        sql`SELECT name, unit_id, unit_label FROM list_items`,
+      );
+      expect(items.rows).toEqual([
+        { name: "Apples", unit_id: id(20), unit_label: null },
+      ]);
     } finally {
       await db.$client.end();
     }

@@ -1,11 +1,11 @@
 // Purpose: the shape of the catalog (categories, products, units) between the
 // API and the browser.
-// Logic: checks a product to create or change (a change must name at least one
-// field), and walks the categories in the order they are shown, parents before
-// children.
-// Exports: the schemas and their types, `productLimits`, and
-// `orderCategories` with `OrderedCategory`. The API checks requests and
-// answers with them, and the web application reads them.
+// Logic: checks a product, a category or a unit to create or change (a change
+// must name at least one field) and a new order of sibling categories, and
+// walks the categories in the order they are shown, parents before children.
+// Exports: the schemas and their types, `productLimits`, `categoryLimits`,
+// `unitLimits`, and `orderCategories` with `OrderedCategory`. The API checks
+// requests and answers with them, and the web application reads them.
 
 import { z } from "zod";
 import { itemLimits } from "./items.ts";
@@ -86,6 +86,58 @@ export const updateProductSchema = z
     error: "Send at least one field",
   });
 
+export const categoryLimits = {
+  name: 100,
+  perWorkspace: 300,
+  depth: 5,
+} as const;
+export const unitLimits = { name: 100, perWorkspace: 50 } as const;
+
+const categoryName = nameSchema("Enter a name.", categoryLimits.name);
+
+export const createCategorySchema = z.object({
+  id: z.uuid().toLowerCase(),
+  name: categoryName,
+  parentId: z.uuid().toLowerCase().nullable(),
+});
+
+export const updateCategorySchema = z
+  .object({
+    name: categoryName.optional(),
+    parentId: z.uuid().toLowerCase().nullable().optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, {
+    error: "Send at least one field",
+  });
+
+// ids: the parent's children in their new order (null: the top level).
+export const orderCategoriesSchema = z.object({
+  parentId: z.uuid().toLowerCase().nullable(),
+  ids: z
+    .array(z.uuid().toLowerCase())
+    .min(1)
+    .max(categoryLimits.perWorkspace)
+    .refine((ids) => new Set(ids).size === ids.length, {
+      error: "Category IDs must be distinct",
+    }),
+});
+
+const unitName = nameSchema("Enter a name.", unitLimits.name);
+// Up to the largest quantity, as the database's check says.
+const unitStep = z.int().min(1).max(itemLimits.quantity.max);
+
+export const createUnitSchema = z.object({
+  id: z.uuid().toLowerCase(),
+  name: unitName,
+  step: unitStep,
+});
+
+export const updateUnitSchema = z
+  .object({ name: unitName.optional(), step: unitStep.optional() })
+  .refine((body) => Object.keys(body).length > 0, {
+    error: "Send at least one field",
+  });
+
 export type CatalogCategory = z.infer<typeof catalogCategorySchema>;
 export type CatalogProduct = z.infer<typeof catalogProductSchema>;
 export type CatalogUnit = z.infer<typeof catalogUnitSchema>;
@@ -93,6 +145,11 @@ export type Catalog = z.infer<typeof catalogSchema>;
 export type CatalogResponse = z.infer<typeof catalogResponseSchema>;
 export type CreateProduct = z.infer<typeof createProductSchema>;
 export type UpdateProduct = z.infer<typeof updateProductSchema>;
+export type CreateCategory = z.infer<typeof createCategorySchema>;
+export type UpdateCategory = z.infer<typeof updateCategorySchema>;
+export type OrderCategories = z.infer<typeof orderCategoriesSchema>;
+export type CreateUnit = z.infer<typeof createUnitSchema>;
+export type UpdateUnit = z.infer<typeof updateUnitSchema>;
 
 export type OrderedCategory = CatalogCategory & { depth: number };
 

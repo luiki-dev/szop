@@ -8,6 +8,7 @@ import {
   ListTree,
   LoaderCircle,
   Palette,
+  Ruler,
   type LucideIcon,
 } from "lucide-react";
 import { Link, NavLink } from "react-router";
@@ -87,6 +88,14 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
               to="/catalog"
               icon={ListTree}
               label="Catalog"
+              onNavigate={onNavigate}
+            />
+          </li>
+          <li>
+            <MenuLink
+              to="/units"
+              icon={Ruler}
+              label="Units"
               onNavigate={onNavigate}
             />
           </li>

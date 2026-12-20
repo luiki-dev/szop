@@ -1,8 +1,8 @@
 // Purpose: the page at /design, which shows the design tokens and the house
 // elements, so that the styles can be checked by eye.
 // Logic: none but the ticks of its checkboxes and its open window; it lists the
-// colors, the type sizes, the buttons, the form elements, the icons and the
-// shapes.
+// colors, the type sizes, the buttons, the form elements, the icons, the
+// shapes and the elements of dragging a row.
 // Exports: `DesignPage`, for the routes.
 
 // Stryker disable all: the colour-role page: class names and labels; design-page.test.tsx checks every entry shows
@@ -18,7 +18,18 @@ import {
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
-import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
+import {
+  CountPill,
+  DragGrip,
+  DragHandle,
+  dragSlot,
+  LiftedRow,
+} from "@/components/ui/drag.tsx";
+import {
+  FieldRow,
+  FormField,
+  fieldControl,
+} from "@/components/ui/form-field.tsx";
 import { FormWindow } from "@/components/ui/form-window.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -64,6 +75,21 @@ function Forms() {
         <FormField label="A field" htmlFor="design-field">
           <input id="design-field" className={fieldControl} />
         </FormField>
+        <FormField label="An optional field" htmlFor="design-optional" optional>
+          <input id="design-optional" className={fieldControl} />
+        </FormField>
+        <FieldRow>
+          <FormField label="A field in a row" htmlFor="design-row-a">
+            <input id="design-row-a" className={fieldControl} />
+          </FormField>
+          <FormField
+            label="A long label that wraps"
+            htmlFor="design-row-b"
+            optional
+          >
+            <input id="design-row-b" className={fieldControl} />
+          </FormField>
+        </FieldRow>
         <FormField
           label="A field with an error"
           htmlFor="design-error"
@@ -200,6 +226,22 @@ export function DesignPage() {
         </div>
         <div className="mt-2 rounded-t-sheet bg-haul px-4 py-3 text-sm text-haul-foreground">
           Haul · 24 px top corners
+        </div>
+      </Section>
+
+      <Section title="Dragging">
+        <div className="flex flex-col gap-2">
+          <div className="flex min-h-13 items-center gap-2 rounded-control bg-card pr-4 pl-4 text-card-foreground">
+            <DragHandle aria-label="Move Bakery" />
+            <span className="flex-1 font-semibold">Bakery</span>
+            <CountPill>12</CountPill>
+          </div>
+          <LiftedRow className="pl-4">
+            <DragGrip />
+            <span className="flex-1 font-semibold">Dairy & eggs · lifted</span>
+            <CountPill>24</CountPill>
+          </LiftedRow>
+          <div aria-hidden="true" className={cn("min-h-13", dragSlot)} />
         </div>
       </Section>
     </>

@@ -36,14 +36,34 @@
 //       again
 //   - ORD-1.6: the drawer says the quantity with its unit, the price, and
 //     nothing for what an item lacks
+//   - UNT-1.3: the drawer shows a label where the unit is gone
 //   - ORD-1.5: the bar's fill is the share of items checked
 //   - ORD-1.4: a chip animates in only when it is new to the tray
 //   - ORD-1.3: the chips that fit follow the tray's width:
 //     - shows no +N more when everything fits, and counts the rest when not
 //     - measures again when an item's name or price changes
 //     - measures again when the row resizes, and stops when the haul goes
+//   - ITM-8.1 to 8.5, ORD-1.5, ORD-1.8: the haul's amounts:
+//     - the header says what is in the haul and of what, the bar's line what
+//       is to go
+//     - the no-price line counts 3 items and 1 item, and is absent when all
+//       have a price
+//     - with no price on the list no money shows, the no-price line included
+//     - the folded line carries the amount
+//   - LST-5.1, LST-5.2: "Put all back":
+//     - sends one request, closes the drawer and says "3 items put back"
+//     - Undo sends only those items' former times, so an item checked
+//       meanwhile stays in the haul
+//     - Undo leaves out an item removed meanwhile, and brings the others back
+//       with no error toast
+//     - while the answer is on its way the items are already in the cards; a
+//       refusal puts them back in the haul with the error toast; an Undo
+//       tapped meanwhile is sent after the first request
+//     - is disabled offline
+//     - a refusal shows the error toast
 
 import {
+  onlineManager,
   QueryClient,
   QueryClientProvider,
   useQuery,
@@ -70,6 +90,7 @@ import { smallCatalog } from "../../test/catalog.ts";
 import { bananas, listId, listWith, milk } from "../../test/items.ts";
 import { server } from "../../test/server.ts";
 import { storeCheckboxSide } from "../../shell/checkbox-side.ts";
+import * as toasts from "../../shell/toasts.tsx";
 import { Haul } from "./haul.tsx";
 import { ItemCards } from "./item-cards.tsx";
 
@@ -277,7 +298,9 @@ describe("Haul", () => {
     ).toBeVisible();
     expect(
       within(dialog)
-        .getAllByRole("button", { name: /^Put .* back$/ })
+        .getAllByRole("button", {
+          name: (name) => /^Put .* back$/.test(name) && name !== "Put all back",
+        })
         .map((b) => b.getAttribute("aria-label")),
     ).toEqual(["Put Milk back", "Put Bananas back"]);
 
@@ -564,6 +587,20 @@ describe("Haul", () => {
     ).toBeInTheDocument();
   });
 
+  it("UNT-1.3: the drawer shows a label where the unit is gone", async () => {
+    setup([
+      {
+        ...bananas,
+        checkedAt: at(1),
+        quantity: 2000,
+        unitLabel: "pack",
+      },
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
+    const dialog = await screen.findByRole("dialog", { name: "The haul" });
+    expect(within(dialog).getByText("2 pack")).toBeInTheDocument();
+  });
+
   it("ORD-1.5: the bar's fill is the share of items checked", () => {
     setup([{ ...bananas, checkedAt: at(1) }, milk, bread, caviar]);
 
@@ -694,6 +731,297 @@ describe("Haul", () => {
 
       cleanup();
       expect(watching?.disconnect).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
+describe("Haul: amounts and Put all back", () => {
+  const priced = (item: ListItem, price: number | null, minute?: number) => ({
+    ...item,
+    price,
+    checkedAt: minute === undefined ? null : at(minute),
+  });
+
+  it("ITM-8.1, ITM-8.5, ORD-1.5: the header says what is in the haul and of what, the bar's line what is to go", () => {
+    setup([priced(bananas, 500, 1), priced(milk, 300), priced(bread, null)]);
+    const header = screen.getByRole("button", { name: /^The haul/ });
+    expect(header).toHaveTextContent("€5.00");
+    expect(header).toHaveTextContent("of €8.00");
+    expect(header).toHaveTextContent("1 item has no price");
+    expect(screen.getByText("1 of 3 items")).toBeVisible();
+    expect(screen.getByText("€3.00 to go")).toBeVisible();
+  });
+
+  it("ITM-8.5: the no-price line counts 3 items, and is absent when all have a price", () => {
+    setup([
+      priced(bananas, 500, 1),
+      priced(milk, null),
+      priced(bread, null),
+      priced(caviar, null),
+    ]);
+    expect(screen.getByText("3 items have no price")).toBeVisible();
+    cleanup();
+    setup([priced(bananas, 500, 1), priced(milk, 300)]);
+    expect(screen.queryByText(/no price/)).toBeNull();
+  });
+
+  it("ITM-8.3: with no price on the list no money shows, the no-price line included", () => {
+    setup([priced(bananas, null, 1), priced(milk, null)]);
+    expect(screen.getByText("1 of 2 items")).toBeVisible();
+    expect(screen.queryByText(/€|to go|no price/)).toBeNull();
+  });
+
+  it("ITM-8.1, ORD-1.8: the folded line carries the amount", () => {
+    setup([priced(bananas, 500, 1), priced(milk, 300)], true);
+    expect(
+      screen.getByRole("button", { name: "The haul · €5.00" }),
+    ).toBeVisible();
+  });
+
+  it("ITM-8.5: the drawer says it too", async () => {
+    setup([priced(bananas, 500, 1), priced(milk, 300), priced(bread, null)]);
+    await userEvent.click(screen.getByRole("button", { name: /^The haul/ }));
+    const dialog = await screen.findByRole("dialog", { name: "The haul" });
+    expect(within(dialog).getByText("1 item has no price")).toBeVisible();
+    expect(within(dialog).getByText("€3.00 to go")).toBeVisible();
+  });
+
+  describe("LST-5.1, LST-5.2: Put all back", () => {
+    const former = [at(1), at(2), at(3)];
+    const checked = () => [
+      { ...bananas, checkedAt: former[0] as string },
+      { ...milk, checkedAt: former[1] as string },
+      { ...bread, checkedAt: former[2] as string },
+    ];
+
+    function batchSetup(items: ListItem[], status = 200) {
+      const batches: { items: { id: string; checkedAt: string | null }[] }[] =
+        [];
+      server.use(
+        http.patch(`/api/lists/${listId}/items`, async ({ request }) => {
+          const body = (await request.json()) as (typeof batches)[number];
+          batches.push(body);
+          if (status !== 200) return new HttpResponse(null, { status });
+          return HttpResponse.json({
+            items: body.items.map((one) => ({
+              ...items.find((i) => i.id === one.id),
+              checkedAt: one.checkedAt,
+            })),
+          });
+        }),
+      );
+      const view = mount(items);
+      return { batches, ...view };
+    }
+
+    async function putAllBack() {
+      await userEvent.click(screen.getByRole("button", { name: /^The haul/ }));
+      const dialog = await screen.findByRole("dialog", { name: "The haul" });
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Put all back" }),
+      );
+    }
+
+    it("sends one request, closes the drawer and says how many came back", async () => {
+      const shown = vi.spyOn(toasts.toastManager, "add");
+      const { batches } = batchSetup(checked());
+      await putAllBack();
+
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).toBeNull();
+      });
+      expect(batches).toEqual([
+        {
+          items: checked()
+            .reverse() // the haul is newest first
+            .map((item) => ({ id: item.id, checkedAt: null })),
+        },
+      ]);
+      const toast = shown.mock.calls[0]?.[0];
+      expect(toast?.description).toBe("3 items put back");
+      expect(toast?.actionProps?.children).toBe("Undo");
+      expect(
+        await screen.findByRole("checkbox", { name: "Milk" }),
+      ).toBeInTheDocument();
+    });
+
+    it("Undo sends only those items' former times, so an item checked meanwhile stays in the haul", async () => {
+      const shown = vi.spyOn(toasts.toastManager, "add");
+      const later = { ...caviar, checkedAt: null };
+      const { batches } = batchSetup([...checked(), later]);
+      await putAllBack();
+      await screen.findByRole("checkbox", { name: "Milk" });
+
+      // Checked between the two.
+      await userEvent.click(screen.getByRole("checkbox", { name: later.name }));
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: `Put ${later.name} back` }),
+        ).toBeInTheDocument();
+      });
+
+      const toast = shown.mock.calls[0]?.[0];
+      act(() => {
+        toast?.actionProps?.onClick?.({} as never);
+      });
+      await waitFor(() => {
+        expect(batches).toHaveLength(2);
+      });
+      expect(batches[1]).toEqual({
+        items: checked()
+          .reverse()
+          .map((item) => ({ id: item.id, checkedAt: item.checkedAt })),
+      });
+      expect(
+        await screen.findByRole("button", { name: "Put Milk back" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: `Put ${later.name} back` }),
+      ).toBeInTheDocument();
+    });
+
+    it("Undo leaves out an item removed meanwhile and brings the others back, with no error toast", async () => {
+      const shown = vi.spyOn(toasts.toastManager, "add");
+      const { batches, client } = batchSetup(checked());
+      await putAllBack();
+      await screen.findByRole("checkbox", { name: "Milk" });
+      await waitFor(() => {
+        expect(batches).toHaveLength(1);
+      });
+
+      // Removed on another device; the list's cache no longer holds it.
+      act(() => {
+        client.setQueryData(["lists", listId], (list: ListWithItems) => ({
+          ...list,
+          items: list.items.filter((item) => item.id !== milk.id),
+        }));
+      });
+      act(() => {
+        shown.mock.calls[0]?.[0].actionProps?.onClick?.({} as never);
+      });
+      await waitFor(() => {
+        expect(batches).toHaveLength(2);
+      });
+      expect(batches[1]?.items.map((one) => one.id).sort()).toEqual(
+        [bananas.id, bread.id].sort(),
+      );
+      expect(
+        await screen.findByRole("button", { name: "Put Bananas back" }),
+      ).toBeInTheDocument();
+      expect(shown.mock.calls.map(([t]) => t.description)).not.toContain(
+        "Undo wasn't saved. Check your connection and try again.",
+      );
+    });
+
+    describe("while the answer is on its way", () => {
+      // The first request is held until `release`; later ones answer at once.
+      function slow(items: ListItem[], status = 200) {
+        const batches: { items: { id: string; checkedAt: string | null }[] }[] =
+          [];
+        let release = () => {};
+        const held = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        server.use(
+          http.patch(`/api/lists/${listId}/items`, async ({ request }) => {
+            const body = (await request.json()) as (typeof batches)[number];
+            batches.push(body);
+            if (batches.length === 1) await held;
+            if (status !== 200 && batches.length === 1)
+              return new HttpResponse(null, { status });
+            return HttpResponse.json({
+              items: body.items.map((one) => ({
+                ...items.find((i) => i.id === one.id),
+                checkedAt: one.checkedAt,
+              })),
+            });
+          }),
+        );
+        return { batches, release, ...mount(items) };
+      }
+
+      it("the items have left the haul and are in the cards at the tap", async () => {
+        const { release } = slow(checked());
+        await putAllBack();
+
+        expect(
+          await screen.findByRole("checkbox", { name: "Milk" }),
+        ).toBeInTheDocument();
+        expect(screen.getByText("0 of 3 items")).toBeVisible();
+        release();
+      });
+
+      it("a refusal puts the items back in the haul and shows the error toast", async () => {
+        const shown = vi.spyOn(toasts.toastManager, "add");
+        const { release } = slow(checked(), 500);
+        await putAllBack();
+        await screen.findByRole("checkbox", { name: "Milk" });
+        release();
+
+        expect(
+          await screen.findByRole("button", { name: "Put Milk back" }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole("checkbox", { name: "Milk" })).toBeNull();
+        expect(shown.mock.calls.map(([t]) => t.description)).toContain(
+          "Put all back wasn't saved. Check your connection and try again.",
+        );
+      });
+
+      it("an Undo tapped meanwhile is sent after the first request", async () => {
+        const shown = vi.spyOn(toasts.toastManager, "add");
+        const { batches, release } = slow(checked());
+        await putAllBack();
+        await screen.findByRole("checkbox", { name: "Milk" });
+
+        act(() => {
+          shown.mock.calls[0]?.[0].actionProps?.onClick?.({} as never);
+        });
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(batches).toHaveLength(1);
+
+        release();
+        await waitFor(() => {
+          expect(batches).toHaveLength(2);
+        });
+        expect(batches[1]?.items.map((one) => one.checkedAt)).toEqual(
+          checked()
+            .reverse()
+            .map((item) => item.checkedAt),
+        );
+        expect(
+          await screen.findByRole("button", { name: "Put Milk back" }),
+        ).toBeInTheDocument();
+      });
+    });
+
+    it("is disabled offline", async () => {
+      batchSetup(checked());
+      await userEvent.click(screen.getByRole("button", { name: /^The haul/ }));
+      const dialog = await screen.findByRole("dialog", { name: "The haul" });
+      act(() => {
+        onlineManager.setOnline(false);
+      });
+      try {
+        expect(
+          within(dialog).getByRole("button", { name: "Put all back" }),
+        ).toBeDisabled();
+      } finally {
+        onlineManager.setOnline(true);
+      }
+    });
+
+    it("a refusal shows the error toast and takes the offer away", async () => {
+      const shown = vi.spyOn(toasts.toastManager, "add");
+      const closed = vi.spyOn(toasts.toastManager, "close");
+      batchSetup(checked(), 500);
+      await putAllBack();
+
+      await waitFor(() => {
+        expect(shown.mock.calls.map(([t]) => t.description)).toContain(
+          "Put all back wasn't saved. Check your connection and try again.",
+        );
+      });
+      expect(closed).toHaveBeenCalled();
     });
   });
 });

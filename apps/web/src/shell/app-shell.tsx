@@ -1,7 +1,7 @@
 // Purpose: the frame around every page.
 // Logic: the header with a menu drawer on a phone and the sidebar on a desktop,
 // the page's title from its route, a place in the desktop header for the
-// page's own button, the redirect to /import, no leaving the page
+// page's own button (and a tinted title row for a page's mode), the redirect to /import, no leaving the page
 // while a change is being saved, the page's question before it is left, the
 // scroll position and the toasts.
 // Exports:
@@ -37,7 +37,7 @@ import { LeaveQuestionContext } from "./leave-question.tsx";
 import { Menu } from "./menu.tsx";
 import { Toasts } from "./toasts.tsx";
 import { useRememberOrigin } from "../registration/use-cancel.ts";
-import { HeaderSlot } from "./header-slot.ts";
+import { HeaderModeSetter, HeaderSlot } from "./header-slot.ts";
 import { desktopQuery, useMediaQuery } from "./use-media-query.ts";
 
 function isRouteHandle(handle: unknown): handle is RouteHandle {
@@ -69,30 +69,51 @@ function useRouteHandle(): RouteHandle {
 // The phone's header bar: ☰ and the page's title, with the menu in a
 // drawer. Its open state lives here, so it goes when the screen grows past
 // lg and the drawer never reopens by itself when it shrinks again.
-function PhoneHeader({ title }: { title: string | undefined }) {
+function PhoneHeader({
+  title,
+  mode,
+  slotRef,
+}: {
+  title: string | undefined;
+  // The page's mode: the row is tinted, says the mode and has no ☰.
+  mode: string | null;
+  slotRef: (element: HTMLElement | null) => void;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-      <header className="flex items-center gap-2 px-2 pt-2">
-        <SheetTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Open menu"
-              className="shrink-0 text-foreground"
-            />
-          }
-        >
-          <MenuIcon aria-hidden="true" />
-        </SheetTrigger>
+      <header
+        className={cn(
+          "flex items-center gap-2 px-2 pt-2",
+          mode && "rounded-b-surface bg-accent pb-2 text-accent-foreground",
+        )}
+      >
+        {!mode && (
+          <SheetTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Open menu"
+                className="shrink-0 text-foreground"
+              />
+            }
+          >
+            <MenuIcon aria-hidden="true" />
+          </SheetTrigger>
+        )}
         <h1
           tabIndex={-1}
-          className="min-w-0 truncate text-xl font-extrabold outline-none"
+          className={cn(
+            "min-w-0 flex-1 truncate text-xl font-extrabold outline-none",
+            mode && "pl-2",
+          )}
         >
-          {title}
+          {mode ?? title}
         </h1>
+        {/* No box of its own: the page's buttons are flex items of the row. */}
+        <div ref={slotRef} className="contents" />
       </header>
       <SheetContent title="Menu" closeLabel="Close menu" className="w-menu">
         <nav aria-label="Menu" className="h-full overflow-y-auto">
@@ -125,6 +146,7 @@ function Frame({
   const { title, header, action } = useRouteHandle();
   // The desktop header's place for a page's own button (see header-slot.ts).
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [mode, setMode] = useState<string | null>(null);
 
   useEffect(() => {
     // A page with its own header sets the tab's title itself.
@@ -142,7 +164,7 @@ function Frame({
           </nav>
         </aside>
       ) : (
-        !header && <PhoneHeader title={title} />
+        !header && <PhoneHeader title={title} mode={mode} slotRef={setSlot} />
       )}
       <main
         // Focusable by script only: the place the focus falls back to when
@@ -166,20 +188,32 @@ function Frame({
       >
         {desktop && !header && (
           // The row is 48 px whether or not it holds an action, so the title sits
-          // at the same height on every page.
-          <div className="mb-4 flex min-h-12 items-center justify-between gap-4">
+          // at the same height on every page. The title takes the free width, so
+          // the page's buttons stand together at the right. A mode's row stays
+          // at the top while the page scrolls (data-mode-bar: index.css keeps a
+          // focused row clear of it).
+          <div
+            data-mode-bar={mode ? "" : undefined}
+            className={cn(
+              "mb-4 flex min-h-12 items-center gap-4",
+              mode &&
+                "sticky top-0 z-raised -mx-6 -mt-6 rounded-b-surface bg-accent px-6 pt-6 pb-2 text-accent-foreground",
+            )}
+          >
             <h1
               tabIndex={-1}
-              className="min-w-0 truncate text-2xl font-extrabold outline-none"
+              className="min-w-0 flex-1 truncate text-2xl font-extrabold outline-none"
             >
-              {title}
+              {mode ?? title}
             </h1>
             {action}
             {/* No box of its own: a page's button is a flex item of the row. */}
             <div ref={setSlot} className="contents" />
           </div>
         )}
-        <HeaderSlot value={slot}>{children}</HeaderSlot>
+        <HeaderModeSetter value={setMode}>
+          <HeaderSlot value={slot}>{children}</HeaderSlot>
+        </HeaderModeSetter>
       </main>
       {after}
     </div>

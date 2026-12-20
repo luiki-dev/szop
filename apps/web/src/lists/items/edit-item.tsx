@@ -2,13 +2,18 @@
 // Logic: checks the fields, steps the quantity by the unit's step, counts the
 // line's total, shows the category picker, offers "Update catalog price"
 // (it writes the price and unit to the product of the same name, and its tick
-// belongs to the one product it was given for), saves or removes the item,
-// and decides where the focus goes after closing.
+// belongs to the one product it was given for), saves or removes the item.
+// A save without a unit closes the form at once; one with a unit waits for the
+// answer, Save busy and Cancel off, and keeps the form open when a unit deleted
+// meanwhile refuses it (404) and the item is still on the list. Decides where
+// the focus goes after closing.
 // Exports: `EditItem`, for the list page and the haul's drawer.
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { Minus, Plus } from "lucide-react";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useForm, useWatch } from "react-hook-form";
 import {
   formatAmountInput,
@@ -23,15 +28,21 @@ import {
   type ListItem,
   type UpdateItem,
 } from "@szop/shared";
+import { ApiRequestError, getList } from "../../api/client.ts";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
-import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
+import {
+  FieldRow,
+  FormField,
+  fieldControl,
+} from "@/components/ui/form-field.tsx";
 import { FormWindow } from "@/components/ui/form-window.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import {
   CategoryField,
+  labelOption,
   NameField,
   PriceField,
   UnitField,
@@ -84,8 +95,11 @@ export function EditItem({
   // and ✕ of the edit form give way to its own.
   const [picking, setPicking] = useState(false);
   const removed = useRef(false);
+  // A save with a unit waits for its answer: nothing closes the window then.
+  const [waiting, setWaiting] = useState(false);
   const form = (
     <EditForm
+      setWaiting={setWaiting}
       listId={listId}
       item={item}
       onOpenChange={onOpenChange}
@@ -136,7 +150,9 @@ export function EditItem({
   return (
     <FormWindow
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        if (next || !waiting) onOpenChange(next);
+      }}
       title="Edit item"
       finalFocus={finalFocus}
       picking={picking}
@@ -147,6 +163,7 @@ export function EditItem({
 }
 
 function EditForm({
+  setWaiting,
   listId,
   item,
   onOpenChange,
@@ -157,6 +174,7 @@ function EditForm({
   picking,
   setPicking,
 }: {
+  setWaiting: (waiting: boolean) => void;
   listId: string;
   item: ListItem;
   onOpenChange: (open: boolean) => void;
@@ -168,7 +186,10 @@ function EditForm({
   setPicking: (picking: boolean) => void;
 }) {
   const update = useUpdateItem(listId, item.id);
+  const queryClient = useQueryClient();
   const saveProduct = useSaveProduct();
+  // The name of the unit a save found deleted; the item keeps it as its label.
+  const [deletedUnit, setDeletedUnit] = useState<string | null>(null);
   const remove = useRemoveItem(listId, item.id);
   const form = useForm<ItemFormValues, unknown, UpdateItem>({
     resolver: zodResolver(itemFormSchema),
@@ -187,7 +208,9 @@ function EditForm({
   const quantity = parseAmount(quantityText, 3);
   const price = parseAmount(priceText, 2);
   const current = quantity.ok ? quantity.value : undefined;
-  const unitStep = stepOf(unitId === "" ? null : unitId, units);
+  // The unit picked: none for "No unit" and for the kept label.
+  const pickedUnit = unitId === "" || unitId === labelOption ? null : unitId;
+  const unitStep = stepOf(pickedUnit, units);
   const canIncrease =
     current !== undefined &&
     (current ?? 0) + unitStep <= itemLimits.quantity.max;
@@ -200,11 +223,10 @@ function EditForm({
   // write to it. Compared as numbers: 1.5 and 1.50 are the same; an unreadable
   // price counts as no change.
   const product = findProduct(catalog, nameText);
-  const newUnitId = unitId === "" ? null : unitId;
   const differs =
     product !== undefined &&
     price.ok &&
-    (price.value !== product.price || newUnitId !== product.unitId);
+    (price.value !== product.price || pickedUnit !== product.unitId);
   // Back to the catalog's values, or another product: the box unticks.
   if (tickedId !== null && !(differs && product.id === tickedId))
     setTickedId(null);
@@ -236,9 +258,13 @@ function EditForm({
           desktop && picking && "hidden",
         )}
         onSubmit={(event) => {
-          void handleSubmit((values) => {
-            update.mutate(values);
-            if (ticked && differs) {
+          void handleSubmit(async (values) => {
+            // The kept label sends no unit: the key goes, or the optimistic
+            // item would get an undefined unit.
+            if (values.unitId === undefined) delete values.unitId;
+            // The catalog price goes only once the item's own save has succeeded.
+            const saveCatalogPrice = () => {
+              if (!ticked || !differs) return;
               // mutateAsync, not mutate's onError: the form is closed by then
               // and TanStack Query would not call it.
               saveProduct
@@ -249,7 +275,55 @@ function EditForm({
                 .catch((error: unknown) => {
                   showNotSaved(`${product.name}'s catalog price`, error);
                 });
+            };
+            // A save without a unit cannot be refused for one: it is optimistic
+            // and silent, the form closes at once and a failure speaks through
+            // the toast (visual-design.md, Feedback).
+            if (!values.unitId) {
+              const saved = update.mutateAsync(values);
+              onOpenChange(false);
+              saved.then(saveCatalogPrice, () => undefined);
+              return;
             }
+            // A save with a unit waits, Save busy: a unit deleted meanwhile
+            // refuses it (404), and the form stays with its message while the
+            // item is still on the refetched list (spec 2.5 point 5), else it
+            // closes as for a removed item.
+            setWaiting(true);
+            try {
+              await update.mutateAsync(values);
+            } catch (error: unknown) {
+              setWaiting(false);
+              if (error instanceof ApiRequestError && error.status === 404) {
+                // A list that cannot be read counts as still there: the form keeps
+                // its edits rather than losing them.
+                const list = await queryClient
+                  .query({
+                    queryKey: ["lists", listId],
+                    queryFn: () => getList(listId),
+                  })
+                  .catch(() => undefined);
+                if (
+                  list === undefined ||
+                  list.items.some((i) => i.id === item.id)
+                ) {
+                  // The server keeps the deleted unit's name as the label.
+                  const name = units.find(
+                    (unit) => unit.id === values.unitId,
+                  )?.name;
+                  // The label's option is drawn first, or the select could not take it.
+                  flushSync(() => {
+                    setDeletedUnit(name ?? "");
+                  });
+                  setValue("unitId", name ? labelOption : "");
+                  return;
+                }
+              }
+              onOpenChange(false);
+              return;
+            }
+            setWaiting(false);
+            saveCatalogPrice();
             onOpenChange(false);
           })(event);
         }}
@@ -259,10 +333,11 @@ function EditForm({
           registration={register("name")}
           error={errors.name?.message}
         />
-        <div className="flex gap-3">
+        <FieldRow>
           <FormField
             label="Quantity"
             htmlFor="edit-quantity"
+            optional
             error={errors.quantity?.message}
           >
             <div className="flex rounded-control border-2 border-input bg-card focus-within:ring-3 focus-within:ring-ring">
@@ -312,10 +387,20 @@ function EditForm({
           </FormField>
           <UnitField
             id="edit-unit"
-            registration={register("unitId")}
+            registration={register("unitId", {
+              onChange: () => {
+                setDeletedUnit(null);
+              },
+            })}
             units={units}
+            label={deletedUnit || item.unitLabel}
+            error={
+              deletedUnit !== null
+                ? "This unit was deleted. Pick another or save without one."
+                : undefined
+            }
           />
-        </div>
+        </FieldRow>
         <PriceField
           id="edit-price"
           registration={register("price")}
@@ -340,7 +425,7 @@ function EditForm({
               !price.ok
                 ? "\u00a0"
                 : differs
-                  ? `${priceLine(product.price, product.unitId)} → ${priceLine(price.value, newUnitId)}`
+                  ? `${priceLine(product.price, product.unitId)} → ${priceLine(price.value, pickedUnit)}`
                   : "Same as in the catalog"
             }
           />
@@ -353,7 +438,7 @@ function EditForm({
             setPicking(true);
           }}
         />
-        <FormField label="Note" htmlFor="edit-note">
+        <FormField label="Note" htmlFor="edit-note" optional>
           <textarea
             id="edit-note"
             {...register("note")}
@@ -365,11 +450,16 @@ function EditForm({
         </FormField>
         <div className="mt-3">
           <ActionRow
-            primary={<Button type="submit">Save</Button>}
+            primary={
+              <Button type="submit" busy={update.isPending}>
+                Save
+              </Button>
+            }
             cancel={
               <Button
                 type="button"
                 variant="outline"
+                disabled={update.isPending}
                 onClick={() => {
                   onOpenChange(false);
                 }}

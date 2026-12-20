@@ -103,6 +103,7 @@ function setup(
         quantity: null,
         // The test catalog's IDs are not UUIDs, which the answer needs.
         unitId: null,
+        unitLabel: null,
         price: null,
         categoryId: null,
         note: null,
