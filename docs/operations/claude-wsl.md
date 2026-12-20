@@ -40,7 +40,7 @@ The migration's state, kept up to date on the branch `docs/claude-wsl-setup`; th
 - ⬜ 1. Leave the sandbox (last: after the pilot)
 - ✅ 2. The distribution and the user
 - ✅ 3. System packages and Docker
-- ⬜ 4. The user's tools
+- ✅ 4. The user's tools
 - ⬜ 5. The logins
 - ⬜ 6. Claude Code's configuration
 - ⬜ 7. Szop
