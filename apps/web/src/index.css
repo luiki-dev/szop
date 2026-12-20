@@ -263,6 +263,12 @@
   html:has([data-bottom-block] :focus, [data-pinned-bar] :focus) {
     scroll-padding-bottom: 0px;
   }
+  /* The desktop's sticky mode row (Editing categories) is 80 px: 24 above
+     the 48 px row and 8 below. A focused row scrolls into view below it,
+     with 8 px to spare (WCAG 2.4.11, focus not obscured). */
+  html:has([data-mode-bar]) {
+    scroll-padding-top: 5.5rem;
+  }
   /* A dialog's scroll lock removes the scrollbar, but its gutter stays, and
      a fixed backdrop cannot paint there: only the page's own background
      shows. So the background takes the backdrops' tint while one is open

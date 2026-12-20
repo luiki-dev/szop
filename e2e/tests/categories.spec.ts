@@ -8,6 +8,8 @@
 //   subcategories, moves one with Move up, the keyboard, Move down and Parent,
 //   meets the refusals too deep and name taken, deletes one and reads the
 //   counts; axe finds nothing on the form and the dialog
+// - the desktop's header: Edit categories stands beside Add product, and the
+//   Editing categories row stays in view while the page scrolls
 
 import { expectAccessible } from "../support/accessibility.ts";
 import { addItem, guestList } from "../support/list.ts";
@@ -223,4 +225,29 @@ test("CAT-1.1, CAT-1.3, CAT-1.7, CAT-3.1, CAT-3.2: a guest adds a category and s
   );
   await expect(page.getByRole("button", { name: "Move Tins" })).toHaveCount(0);
   await expect(handles.last()).toHaveAccessibleName("Move Beans");
+});
+
+test("the desktop's header: Edit categories stands beside Add product, and the Editing categories row stays in view while the page scrolls", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the phone's title row is its own and does not stay");
+  await page.goto("/catalog");
+  const edit = page.getByRole("button", { name: "Edit categories" });
+  const add = page.getByRole("button", { name: "Add product" });
+  const editBox = await edit.boundingBox();
+  const addBox = await add.boundingBox();
+  if (!editBox || !addBox) throw new Error("not drawn");
+  // gap-4 between them, nothing more.
+  expect(addBox.x - (editBox.x + editBox.width)).toBeLessThanOrEqual(17);
+
+  await edit.click();
+  await page.mouse.wheel(0, 5000);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(200);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Editing categories" }),
+  ).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Done" })).toBeInViewport();
 });

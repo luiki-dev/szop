@@ -188,17 +188,21 @@ function Frame({
       >
         {desktop && !header && (
           // The row is 48 px whether or not it holds an action, so the title sits
-          // at the same height on every page.
+          // at the same height on every page. The title takes the free width, so
+          // the page's buttons stand together at the right. A mode's row stays
+          // at the top while the page scrolls (data-mode-bar: index.css keeps a
+          // focused row clear of it).
           <div
+            data-mode-bar={mode ? "" : undefined}
             className={cn(
-              "mb-4 flex min-h-12 items-center justify-between gap-4",
+              "mb-4 flex min-h-12 items-center gap-4",
               mode &&
-                "-mx-6 -mt-6 rounded-b-surface bg-accent px-6 pt-6 pb-2 text-accent-foreground",
+                "sticky top-0 z-raised -mx-6 -mt-6 rounded-b-surface bg-accent px-6 pt-6 pb-2 text-accent-foreground",
             )}
           >
             <h1
               tabIndex={-1}
-              className="min-w-0 truncate text-2xl font-extrabold outline-none"
+              className="min-w-0 flex-1 truncate text-2xl font-extrabold outline-none"
             >
               {mode ?? title}
             </h1>
