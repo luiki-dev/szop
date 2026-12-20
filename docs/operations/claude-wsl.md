@@ -38,7 +38,7 @@ How to set up and use a separate WSL distribution, `Claude-Ubuntu`, where Claude
 The migration's state, kept up to date on the branch `docs/claude-wsl-setup`; this section goes when the migration ends.
 
 - ⬜ 1. Leave the sandbox (last: after the pilot)
-- 🚧 2. The distribution and the user: the user done (`id claude` as expected); `wsl.conf`, `.wslconfig` and the restart to go
+- ✅ 2. The distribution and the user
 - ⬜ 3. System packages and Docker
 - ⬜ 4. The user's tools
 - ⬜ 5. The logins
@@ -264,7 +264,7 @@ Then the tools of the [setup guide](../development/setup.md), sections 8 and 9, 
 |---|---|
 | `id` | `uid=1500(claude) gid=1500(claude) groups=1500(claude)` |
 | `sudo -n true` | Fails |
-| `ls /mnt/c` | No such folder |
+| `ls /mnt/c` | Empty, or no such folder: nothing is mounted |
 | `cmd.exe /c ver`, and a copied `.exe` | Not found, or `Exec format error` |
 | `ls -la /mnt/wsl` with Docker Desktop running | No socket `claude` can open |
 | `docker info --format '{{.SecurityOptions}}'` | Lists `rootless` |
