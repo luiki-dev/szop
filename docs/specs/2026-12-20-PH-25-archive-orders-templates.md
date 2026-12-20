@@ -47,14 +47,15 @@ The numbers in brackets are the decisions of the brainstorm, in `.sessions/brain
 | 14 | Dialogs, sheets, menus and screen changes fade in 200 ms, from one token; nothing moves under reduced motion (20, 32) | The jump is abrupt | 150 or 250 ms |
 | 15 | A blocked action button looks disabled but stays focusable and still moves the focus to the error (21) | The owner's look, and the reason stays reachable | A real `disabled`; no change |
 | 16 | Bug #551: an add after a remove waits for it, one queue of changes per list (22) | The room made by a remove lets the next add pass | Leaving it |
+| 17 | Templates have tables of their own, `templates` and `template_items`, apart from lists (the owner, at the approval) | Two things that behave differently; code that must tell them apart in one table invites mistakes | Templates as lists of a kind "template" in the lists' table, which saved code |
 
 ### 1.4 Refinements against the conversation
 
 Not decided in the brainstorm; Claude's proposals, approved with part 1 or changed.
 
-1. **Templates are stored as lists of a kind "template"** in the lists' table. The items' addresses, the list screen, the copy of the import and losing a deleted category ([OP-041](https://github.com/luiki-dev/szop/issues/100)) then work for templates without new code. The cost: every query about lists must also say which kind it wants; the Review Focus tests that.
+1. **Templates in their own tables** (key decision 17, changed by the owner at the approval): templates get their own routes, item routes and hooks; the item fields' contract and the list screen's parts (header, item rows, add bar) are shared, so the editor still looks like a list.
 2. **List rows show their counts,** "14 items · 3 checked", as the mockup draws them: today's rows do not have them, and the Templates page and the "From template" menu need the item count anyway.
-3. **Archiving, from a list or the selection, and unarchiving from the archive's selection offer "Undo" for 10 seconds** (picture 2.3); undoing an unarchive archives again with a new date. Unarchiving inside an archived list needs no "Undo": the list stays open. Archiving from a list's ⋮ goes back to Lists. Delete asks first, as today, for lists, templates and saved orders; saving over a saved order asks too (picture 6.5).
+3. **Archiving, from a list or the selection, and unarchiving from the archive's selection offer "Undo" for 10 seconds** (picture 2.3); undoing an unarchive puts the lists back in the archive with the dates they had, so they return to their places. Unarchiving inside an archived list needs no "Undo": the list stays open. Archiving from a list's ⋮ goes back to Lists. Delete asks first, as today, for lists, templates and saved orders; saving over a saved order asks too (picture 6.5).
 4. **An archived list keeps its assigned categories order,** which cannot be changed until it is unarchived; its rows still follow that saved order, or the current order, as they change.
 5. **Archived lists count against the 200 lists, as [LIM-1.1](../requirements/LIM-limits.md#lim-1) says, so archiving frees no room. A copy goes into the account's limits whole or not at all:** a duplicate or a list from a template at 200 lists adds nothing and shows the limit's message on "New list"; "Save as template" at 100 templates shows it in the dialog ([LIM-1.8](../requirements/LIM-limits.md#lim-1)).
 6. **The Server dialog closes with OK or Esc;** a tap outside does nothing, as in every house alert dialog (picture 1.4 says a tap closes it).
@@ -77,40 +78,41 @@ Not decided in the brainstorm; Claude's proposals, approved with part 1 or chang
 ### 1.7 How it is built, time and risks
 
 1. **Method and models:** 18 tasks in four groups: the server (1 to 6), the web's shell and standard (7 to 9), the screens (10 to 15), the end (16 to 18). Subagents on Sonnet 5.5; Opus 5.5 for the migration (it changes the lists' table every screen reads) and for the guard of archived lists with the copies (they decide what a write may change). The whole-branch review on Opus 5.5.
-2. **Review level: `critical`,** because the data model changes: templates join the lists' table, and two new tables hold the saved orders.
+2. **Review level: `critical`,** because the data model changes: four new tables (templates, their items, saved orders and their positions) and three new columns on lists.
 3. **Mutation testing: yes,** one narrow run on the archive guard, the copies, the saved orders' order and the import of templates and products (task 18).
-4. **Time:** 7 to 9 five-hour windows, over several days. When it runs late, the fade of screen changes is the first thing trimmed (dialogs, sheets and menus still fade), then the bulk "Order…".
+4. **Time:** 8 to 10 five-hour windows, over several days. When it runs late, the fade of screen changes is the first thing trimmed (dialogs, sheets and menus still fade), then the bulk "Order…".
 5. **Weekly limit:** at this pace it runs out on 2026-12-21: 85% is used and the build needs about 50%. The build stops there with the state in part 4 and resumes as [Limits](CLAUDE.md#limits) says, after 12:00 the next day.
-6. **Risks:** a list query that forgets the kind would show templates among lists or count them against the 200 lists; the one queue per list for bug #551 must not undo another item's change on a failure; a query on items only, such as a product's times listed, must leave template items out.
+6. **Risks:** the item fields now live in two tables, so a later change to items must touch both; the one queue per list for bug #551 must not undo another item's change on a failure; the question before deleting a category must count template items too.
 7. **Lenses:**
-   1. Does it need building: templates reuse the lists' table, addresses and screen; the fade uses Base UI's transition states and the browser's View Transitions, with no new dependency.
+   1. Does it need building: templates share the item fields' contract and the list screen's parts; the fade uses Base UI's transition states and the browser's View Transitions, with no new dependency.
    2. Cost: nothing on AWS.
-   3. Data migration: only additions; every existing list becomes an active list of the kind "list" with no categories order.
-   4. Future debt: Handedness moves to the user settings of [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) ([OP-179](https://github.com/luiki-dev/szop/issues/555)); sharing in PH-32 must refuse templates.
+   3. Data migration: only additions; every existing list becomes an active list with no categories order.
+   4. Future debt: Handedness moves to the user settings of [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) ([OP-179](https://github.com/luiki-dev/szop/issues/555)); item code exists for lists and for templates.
 
 ## 2. Design
 
 ### 2.1 Data model
 
-Migration `0009`, safe for the old version running beside it ([Drizzle](../development/tools/drizzle.md)): only additions, with defaults. The old API would show a template as a list, but no template exists until the new version serves the web that makes one.
+Migration `0009`, safe for the old version running beside it ([Drizzle](../development/tools/drizzle.md)): only additions, with defaults.
 
 1. **`lists`** gains:
-   1. `kind text not null default 'list'`, check `kind in ('list', 'template')`.
-   2. `archived_at timestamptz`, check `kind = 'list' or archived_at is null`.
-   3. `template_name text`, check length 1 to 100: the template's name at the copy.
-   4. `category_order_id uuid`, a foreign key `(workspace_id, category_order_id)` to `category_orders` that sets only `category_order_id` to null on delete, written by hand in the SQL as the existing set-null keys on `(workspace_id, …)` are.
-   5. A unique index `lists_workspace_id_template_name_key` on `(workspace_id, lower(name)) where kind = 'template'`.
-   6. The index `lists_workspace_id_created_at_idx` stays; the archive sorts in memory (at most 200 rows).
-2. **`category_orders`** `(workspace_id, id, name, created_at, updated_at)`: primary key `(workspace_id, id)`, the workspace's cascade, name length 1 to 100, unique index `category_orders_workspace_id_name_key` on `(workspace_id, lower(name))`. `id` comes from the browser, as for lists.
-3. **`category_order_positions`** `(workspace_id, order_id, category_id, position)`: primary key `(workspace_id, order_id, category_id)`, cascade from the order and from the category (a deleted category leaves the saved order), `position >= 0`.
+   1. `archived_at timestamptz`.
+   2. `template_name text`, check length 1 to 100: the template's name at the copy.
+   3. `category_order_id uuid`, a foreign key `(workspace_id, category_order_id)` to `category_orders` that sets only `category_order_id` to null on delete, written by hand in the SQL as the existing set-null keys on `(workspace_id, …)` are.
+   4. The index `lists_workspace_id_created_at_idx` stays; the archive sorts in memory (at most 200 rows).
+2. **`templates`** `(workspace_id, id, name, sort_by_category, category_order_id, created_at, updated_at)`: primary key `(workspace_id, id)`, the workspace's cascade, name length 1 to 100, unique index `templates_workspace_id_name_key` on `(workspace_id, lower(name))`, `category_order_id` as on lists. `id` comes from the browser, as for lists.
+3. **`template_items`** `(workspace_id, id, template_id, name, quantity, unit_id, unit_label, price, category_id, note, created_at, updated_at)`: `list_items`' columns and checks without `checked_at`; cascade from the template; the set-null keys to units and categories as on `list_items`, so a deleted category leaves its template items uncategorized ([CAT-3.3](../requirements/CAT-categories.md#cat-3)).
+4. **`category_orders`** `(workspace_id, id, name, created_at, updated_at)`: primary key `(workspace_id, id)`, the workspace's cascade, name length 1 to 100, unique index `category_orders_workspace_id_name_key` on `(workspace_id, lower(name))`. `id` comes from the browser, as for lists.
+5. **`category_order_positions`** `(workspace_id, order_id, category_id, position)`: primary key `(workspace_id, order_id, category_id)`, cascade from the order and from the category (a deleted category leaves the saved order), `position >= 0`.
 
 ### 2.2 Shared contracts (`packages/shared`)
 
-- `listSchema` gains `kind: "list" | "template"`, `archivedAt: string (ISO) | null`, `templateName: string | null`, `categoryOrderId: uuid | null`, `itemCount`, `checkedCount` (integers ≥ 0).
+- `listSchema` gains `archivedAt: string (ISO) | null`, `templateName: string | null`, `categoryOrderId: uuid | null`, `itemCount`, `checkedCount` (integers ≥ 0).
 - `listWithItemsSchema` gains `categoryOrder: { id, name, positions: Record<uuid, number> } | null`.
-- `createListSchema` gains optional, at most one of: `sourceListId: uuid` (a duplicate), `templateId: uuid` (from a template); and optional `kind` (default `"list"`; `"template"` with neither source, or with `sourceListId` for "Save as template").
+- `createListSchema` gains optional, at most one of: `sourceListId: uuid` (a duplicate), `templateId: uuid` (from a template).
+- `templates.ts` (new): `templateSchema = { id, name, sortByCategory, categoryOrderId, itemCount, createdAt }`; `templateWithItemsSchema` adds `items` and `categoryOrder` as on a list; `templateItemSchema` is the list item's schema without `checkedAt` (both built from one shared fields schema); `createTemplateSchema = { id, name, sourceListId? }`; `updateTemplateSchema = { name?, sortByCategory?, categoryOrderId? }`; the item create and update schemas without the check; `deleteTemplatesSchema` as `deleteListsSchema`.
 - `updateListSchema` gains `archived?: boolean` and `categoryOrderId?: uuid | null`.
-- `listIdsSchema = { ids: uuid[] }`, 1 to 100, distinct, as `deleteListsSchema`: for `archive`, `unarchive` and `category-order` (with `categoryOrderId: uuid | null`).
+- `listIdsSchema = { ids: uuid[] }`, 1 to 100, distinct, as `deleteListsSchema`: for `unarchive` and `category-order` (with `categoryOrderId: uuid | null`). `archiveListsSchema = { lists: { id: uuid, archivedAt?: ISO date-time, not in the future }[] }`, 1 to 100, distinct IDs.
 - `templateLimits = { perWorkspace: 100 }`; `categoryOrderLimits = { name: 100, perWorkspace: 100 }`.
 - `categoryOrderSchema = { id, name, listCount, templateCount }`; `createCategoryOrderSchema = { id: uuid, name }`; `updateCategoryOrderSchema = { name?, overwrite?: true }`, at least one; `categoryPositionsSchema = { positions: { id: uuid, position: int ≥ 0 }[] }`, 1 to 300 (the category limit), distinct IDs.
 - `withSavedOrder(categories, positions: Record<string, number> | null): CatalogCategory[]` in `catalog.ts`: each category's `position` becomes its saved position when it has one, else `1_000_000 + position`; `orderCategories` then does the rest. `levelPositions(categories): { id, position }[]` renumbers each level 0 to n−1 in `orderCategories`' order: the body of "Load".
@@ -121,26 +123,31 @@ Migration `0009`, safe for the old version running beside it ([Drizzle](../devel
 
 Every address needs a session (401 [Unauthorized] without one) and stays within the caller's workspace; a foreign or missing ID is 404 [Not Found], as today.
 
-**The guard:** `requireListAccess` gains a mode. `"read"` (as today) for reads; `"write"` refuses an archived list with 409 `list_archived` "This list is archived. Unarchive it to change it."; every item route and `PATCH /api/lists/:id` use `"write"`, except a `PATCH` whose body is only `{ archived: false }`; `DELETE` uses `"read"`. `updateList`'s change test compares with `IS DISTINCT FROM`, so setting a field to null is written. On a template, every route or field that would check an item (an item's `checked`, the check of several, the haul's increase) answers 404, and `checkedAt` on a new template item is stored as null. The check `PATCH …/items` (checking several) and an item's `checkedAt` refuse a template with 404, so a template never holds a check.
+**The guard:** `requireListAccess` gains a mode. `"read"` (as today) for reads; `"write"` refuses an archived list with 409 `list_archived` "This list is archived. Unarchive it to change it."; every item route and `PATCH /api/lists/:id` use `"write"`, except a `PATCH` whose body is only `{ archived: false }`; `DELETE` uses `"read"`. `updateList`'s change test compares with `IS DISTINCT FROM`, so setting a field to null is written. `requireTemplateAccess(db, user, templateId)` (new, beside it) answers the template or 404.
 
-**The kind:** every list address that names an ID accepts both kinds, so the editor uses them. `GET /api/lists` answers both kinds and the web splits them. `checkListQuota`, the import's `accountListCount` and `readGuestLists` filter by kind; `checkListQuota` counts `kind = 'list'` (archived ones included); `checkTemplateQuota` counts `kind = 'template'` with `templateLimits`.
+**Two tables:** the list queries stay as they are; `checkListQuota` counts lists, archived ones included; `checkTemplateQuota` counts templates with `templateLimits`; `checkTemplateItemQuota` allows 500 items per template ([LIM-1.2](../requirements/LIM-limits.md#lim-1)); the question before deleting a category counts its template items too.
 
 | Address | Does | Answers |
 |---|---|---|
-| `POST /api/lists` with `sourceListId` | copies the source's items (fields of 1.3 point 5) with new IDs in the source's order, its `sort_by_category`, `category_order_id`, and `template_name` (null on a template); the source must be a list, archived or not, else 404; `kind` "template" makes a template | 201, 404, 409 `quota_exceeded`, `name_taken` |
-| `POST /api/lists` with `templateId` | the same from a template (else 404), and `template_name` = the template's name | 201, 404, 409 `quota_exceeded` |
-| `PATCH /api/lists/:id` `{ archived }` | sets `archived_at` = now or null; on a template 404 | 200, 404 |
-| `POST /api/lists/archive`, `/unarchive` | the same for many in one `UPDATE`; IDs not found, templates, and lists already in the asked state are skipped, so an archive date is never re-stamped | 204 [No Content] |
+| `POST /api/lists` with `sourceListId` | copies the source list's items (fields of 1.3 point 5) with new IDs in the source's order, its `sort_by_category`, `category_order_id` and `template_name`; the source may be archived | 201, 404, 409 `quota_exceeded` |
+| `POST /api/lists` with `templateId` | the same from the template's items, and `template_name` = the template's name | 201, 404, 409 `quota_exceeded` |
+| `PATCH /api/lists/:id` `{ archived }` | sets `archived_at` = now or null | 200, 404 |
+| `POST /api/lists/archive` | sets `archived_at` on many in one statement: the `archivedAt` given (the "Undo" of an unarchive sends the dates the lists had) or now; IDs not found and lists already archived are skipped, so a date is never re-stamped | 204 [No Content] |
+| `POST /api/lists/unarchive` | sets `archived_at` to null on many; IDs not found and active lists are skipped | 204 |
 | `POST /api/lists/category-order` | sets `category_order_id` on the lists given, all or nothing: refused when one is archived; IDs not found are skipped | 204, 404 for an unknown order, 409 `list_archived` |
+| `GET /api/templates` | the templates by name, with their item counts | 200 |
+| `POST /api/templates` | creates a template, empty or, with `sourceListId`, with the list's items (unchecked), sort and order; the source may be archived; a repeated ID answers the stored one | 201, 200, 404, 409 `quota_exceeded`, `name_taken` |
+| `GET`, `PATCH`, `DELETE /api/templates/:id`; `POST /api/templates/delete` | as the same list addresses; `PATCH` sets the name, the sort and `category_order_id` | 200, 204, 404, 409 `name_taken` |
+| `POST`, `PATCH`, `DELETE /api/templates/:id/items…` | add, add several, edit and remove template items, as the list item routes do, without checks or the haul | 201, 200, 204, 404, 409 `quota_exceeded` |
 | `GET /api/catalog/orders` | the saved orders by name, with the counts of lists and templates using them | 200 |
 | `POST /api/catalog/orders` | saves every category's current position under the name, under the tree lock (`lockWorkspace`), as `PATCH` with `overwrite` does; quota 100; a repeated ID answers the stored one | 201, 200, 409 `quota_exceeded`, `name_taken` |
 | `PATCH /api/catalog/orders/:id` | renames, and with `overwrite` replaces its positions with the current ones | 200, 404, 409 `name_taken` |
 | `DELETE /api/catalog/orders/:id` | deletes it; lists and templates fall back by the foreign key | 204, 404 |
 | `PUT /api/catalog/categories/positions` (beside today's `PUT …/order` of one level, kept for dragging) | under the tree lock, writes every position; the IDs must be exactly the workspace's categories | 204, 409 `order_stale` |
 
-- **Copies** run in one transaction, with the quota checked after the inserts as today, so a refused copy leaves nothing; a repeated ID that finds the list made (`created: false`) copies nothing again and checks no quota. The source is read with `"read"`. `name_taken` comes from the template index (23505 on `lists_workspace_id_template_name_key`), "A template with this name already exists."; a renamed template answers it too.
+- **Copies** run in one transaction, with the quota checked after the inserts as today, so a refused copy leaves nothing; a repeated ID that finds the list or template made (`created: false`) copies nothing again and checks no quota. The source list is read with `"read"`. `name_taken` comes from the unique index (23505 on `templates_workspace_id_name_key`), "A template with this name already exists."; a renamed template answers it too.
 - **Messages:** "You've reached the limit of 100 templates. Delete some to make room."; "You've reached the limit of 100 saved orders. Delete some to make room."; "A saved order named Lidl already exists."
-- **Import:** `readSummary` adds the templates and `ownOrderCount` (all of the guest's saved orders); the import copies the ticked lists and templates with `category_order_id` null, checks both quotas, and copies the guest's own products ([OP-172](https://github.com/luiki-dev/szop/issues/525)): those created or changed by the guest (the heuristic of `ownProductCount`) whose `lower(name)` the account lacks, with category and unit matched as items are; then `checkProductQuota`. A guest with own products and no lists or templates is asked too ([ACC-4.1](../requirements/ACC-accounts-and-guest-mode.md#acc-4)).
+- **Import:** `readSummary` adds the guest's templates and `ownOrderCount` (all of the guest's saved orders); the import copies the ticked lists and the ticked templates with their items into their tables, with `category_order_id` null, checks the lists', templates' and items' quotas, and copies the guest's own products ([OP-172](https://github.com/luiki-dev/szop/issues/525)): those created or changed by the guest (the heuristic of `ownProductCount`) whose `lower(name)` the account lacks, with category and unit matched as items are; then `checkProductQuota`. A guest with own products and no lists or templates is asked too ([ACC-4.1](../requirements/ACC-accounts-and-guest-mode.md#acc-4)).
 
 ### 2.4 Web: shared pieces
 
@@ -148,8 +155,8 @@ Every address needs a session (401 [Unauthorized] without one) and stays within 
 2. **The fade:** `--duration-fade: 200ms` in `index.css`; the Base UI parts of `alert-dialog`, `sheet`, `form-window` and `dropdown-menu` fade on `data-starting-style` / `data-ending-style` with it; a screen change runs in `document.startViewTransition` through React Router's `viewTransition` on links and `navigate`, with the same duration; all of it off under `prefers-reduced-motion: reduce`.
 3. **The blocked button:** `Button` gains `blocked?: boolean`: `aria-disabled="true"` and the disabled look, focusable, its click still runs (the form moves the focus to the error). `FormWindow`'s and the forms' action buttons pass it while a field shows an error. Section 6 of `visual-design.md` changes with it.
 4. **Handedness:** `checkbox-side.ts` and its control are renamed to handedness (stored value kept, so a saved choice survives); the control shows "Handedness", Left and Right, in the menu only. `SelectionBar` (`components/ui/selection-bar.tsx`, new): a full-width bar of equal actions given most used first, laid out reversed for Right.
-5. **Hooks:** `useArchiveLists`, `useCategoryOrders` and its mutations, `useAssignOrder`, `useLoadOrder` in the lists' and catalog's folders, after the pattern of `use-lists.ts`; archive, unarchive and assign write the lists' cache at once and put it back on a failure; Load sends the new positions and Undo the previous ones.
-6. **Routes:** `/archive` and `/templates` (lazy), `/templates/:id` (the editor, `ListScreen` with `kind` "template"), `/lists/new?from=<listId>` and `?template=<templateId>`.
+5. **Hooks:** `useArchiveLists`, `useCategoryOrders` and its mutations, `useAssignOrder`, `useLoadOrder` in the lists' and catalog's folders, after the pattern of `use-lists.ts`; archive, unarchive and assign write the lists' cache at once and put it back on a failure; Load sends the new positions and Undo the previous ones; the Undo of an unarchive sends each list's `archivedAt` as the cache held it before.
+6. **Routes:** `/archive` and `/templates` (lazy), `/templates/:id` (the editor), `/lists/new?from=<listId>` and `?template=<templateId>`. The editor has its own hooks, `useTemplate` and `useTemplateItems` (`apps/web/src/templates/`), and reuses the list screen's header, item rows and add bar; how `ListScreen` is split to share them is task 12's call.
 
 ### 2.5 What the user sees
 
@@ -159,7 +166,7 @@ The mockup's pictures are the reference. This adds what they cannot show.
 2. **Lists and Archive (2.1 to 2.6).** Rows: "14 items · 3 checked" ("· 3 checked" only above 0), then "from: …" and "order: …" when they apply. The selection bar's actions by Handedness (picture 2.2); Duplicate is not among them, it stays in a list's ⋮. Archive: "2 lists archived" with "Undo"; the focus goes to the page title. Archive rows: the counts and the meta line as above, and the archive date, "Archived 18 Dec" (with the year when not this year). Empty archive: picture 2.6.
 3. **Archived list (3.1, 3.2).** Read-only rows: a check mark or an empty place of its size; a tap does nothing; no add bar, no haul. Unarchive in the bar keeps the list open and editable, with the toast "List unarchived".
 4. **New list (4.1 to 4.4).** "From template" shows only when a template exists; a pick closes the menu and puts the focus in Name; the line under it: "«Weekly»: 17 items, order: Biedronka". Duplicate: the source's name selected; the line "Copy of «Weekly shop 4 Dec»: 17 items, all unchecked, with its settings."; no template field. A refusal of the quota shows in the form's red box.
-5. **Templates (5.1 to 5.6).** Rows sorted by `compareNames`, "42 items · order: Lidl", and a "New list" text button. "New template" asks for a name, then opens the editor. The editor: `ListScreen` without checkboxes, haul and the Archive, Duplicate and Save as template items; its ⋮ (picture 5.5). Save as template (5.6): the toast "Template «Weekly» saved" with "Open".
+5. **Templates (5.1 to 5.6).** Rows sorted by `compareNames`, "42 items · order: Lidl", and a "New list" text button. "New template" asks for a name, then opens the editor. The editor: the list screen's parts without checkboxes and haul; its ⋮ (picture 5.5). Save as template (5.6): the toast "Template «Weekly» saved" with "Open".
 6. **Categories order (6.1 to 6.6).** The dialog: radio group "Current order", then the saved orders by name; Apply; one list or several (no pick marked unless all share one, and Apply disabled until a pick); toast "Categories order set for 3 lists". The saved orders sheet in the category mode (6.4 to 6.6), with "Saved orders" in the tools row; Load: toast "Loaded «Lidl»" with "Undo" for 10 s; an Undo refused with `order_stale` (the categories changed meanwhile) says "The categories changed, so this can't be undone." and reads them again.
 7. **Import (7.1).** Two groups, each with its "N of M ticked" and Select all / Deselect all; the line under them as picture 7.1 says.
 8. **Not drawn.** Save as template's taken name shows in its dialog, under the field. Offline: Archive, Unarchive, Order…, Apply, Load, the saves and "Create list" are disabled, as other writes are. A list deleted or archived in another tab while open: the next write answers 404 or 409 `list_archived`, the toast says it, and the list is read again.
@@ -170,15 +177,15 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 
 ### 2.7 Living docs
 
-[`architecture.md`](../architecture/architecture.md) (lists of two kinds, the archive guard, saved orders), [`threat-model.md`](../architecture/threat-model.md) (the new addresses), [`visual-design.md`](../architecture/visual-design.md) (the fade token, the blocked button, `SelectionBar`, the Server line, the read-only rows), [`stack-overview.md`](../architecture/stack-overview.md) (View Transitions), [`vite.md`](../development/tools/vite.md) (the new chunks), the glossary ("saved order", "template" if missing).
+[`architecture.md`](../architecture/architecture.md) (templates beside lists, the archive guard, saved orders), [`threat-model.md`](../architecture/threat-model.md) (the new addresses), [`visual-design.md`](../architecture/visual-design.md) (the fade token, the blocked button, `SelectionBar`, the Server line, the read-only rows), [`stack-overview.md`](../architecture/stack-overview.md) (View Transitions), [`vite.md`](../development/tools/vite.md) (the new chunks), the glossary ("saved order", "template" if missing).
 
 ## 3. Plan and progress
 
-⬜ Waiting for the owner's approval of part 1.
+✅ Part 1 approved by the owner on 2026-12-21, with two changes made before the build: templates in tables of their own (key decision 17, 1.4 point 1) and the Undo of an unarchive keeping the archive dates (1.4 point 3).
 
 ### 3.1 Review Focus
 
-1. A template never shows on Lists or Archive and never counts against the 200 lists; a list never counts against the 100 templates (tasks 3 and 4).
+1. A list made from a template, and a template saved from a list, copy the items; a later change to one leaves the other ([TPL-3.2](../requirements/TPL-templates.md#tpl-3)), and deleting a category uncategorizes both kinds of items (tasks 3 and 4).
 2. Every item route and the list's `PATCH` refuse an archived list, and `{ archived: false }` alone passes (task 3).
 3. A duplicate at 199 lists of a list with 500 items passes; at 200 it adds nothing, no list and no items (task 3).
 4. A category deleted after an order was saved: loading the order still works and the category is gone from it; a category added later goes last on its level (tasks 1 and 5).
@@ -194,26 +201,27 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 
 ### Task 1: the shared contracts
 
-- **Files:** Modify `packages/shared/src/{lists,catalog,import,api-error,index}.ts`, the fixtures with a list literal (`apps/web/src/test/`, `apps/api/src/test/`). Test `packages/shared/src/{lists,catalog,import}.test.ts`.
+- **Files:** Create `packages/shared/src/templates.ts`. Modify `packages/shared/src/{lists,items,catalog,import,api-error,index}.ts`, the fixtures with a list literal (`apps/web/src/test/`, `apps/api/src/test/`). Test `packages/shared/src/{lists,templates,catalog,import}.test.ts`.
 - **Interfaces:** produces everything in 2.2; until task 2, the API answers the new list fields with their empty values so every package stays green.
 - **Steps:**
   - [ ] `catalog.test.ts`, CAT-4.2: `withSavedOrder` puts saved categories by their saved positions and unknown ones after, in today's order; a null leaves the order; `levelPositions` gives 0 to n−1 per level. A fast-check property: the result of `orderCategories(withSavedOrder(…))` is a permutation where each child follows its parent.
-  - [ ] `lists.test.ts`: `createListSchema` refuses both `sourceListId` and `templateId`, and `kind` "template" with `templateId`; `listIdsSchema` refuses 0, 201 and a repeated ID.
-  - [ ] `import.test.ts`: `importListsSchema` refuses two empty arrays and takes templates alone.
+  - [ ] `lists.test.ts`: `createListSchema` refuses both `sourceListId` and `templateId`; `listIdsSchema` refuses 0, 101 and a repeated ID; `archiveListsSchema` refuses a date in the future.
+  - [ ] `templates.test.ts`: `templateItemSchema` has the list item's fields without `checkedAt`; `updateTemplateSchema` refuses an empty body.
+  - [ ] `import.test.ts`: `importListsSchema` takes two empty arrays and templates alone.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.2; [CAT-4.2](../requirements/CAT-categories.md#cat-4).
 - **Decided before the start:**
 - **Record:**
 
-### Task 2: migration 0009 and the lists' new fields
+### Task 2: migration 0009: lists' new fields, templates and saved orders
 
-- **Files:** Modify `apps/api/src/db/schema.ts`, `apps/api/src/lists/repository.ts`. Create `apps/api/drizzle/0009_*.sql` (generated, then the hand-written set-null key). Test `apps/api/src/db/schema.test.ts`, `apps/api/src/db/migration-data.test.ts`, `apps/api/src/lists/repository.test.ts`.
+- **Files:** Modify `apps/api/src/db/schema.ts`, `apps/api/src/lists/repository.ts`. Create `apps/api/drizzle/0009_*.sql` (generated, then the hand-written set-null keys). Test `apps/api/src/db/schema.test.ts`, `apps/api/src/db/migration-data.test.ts`, `apps/api/src/lists/repository.test.ts`.
 - **Interfaces:** produces the tables of 2.1; `listLists` and `findList` answer the fields of 2.2 with the counts.
 - **Steps:**
-  - [ ] Schema tests: the kind check, the archived check on a template, the unique template name (case-insensitive) beside a list of the same name, a deleted saved order nulls only `category_order_id`, a deleted category leaves the order's positions.
-  - [ ] A migration-data test: a list made before `0009` reads as kind "list", active, without order.
+  - [ ] Schema tests: template names unique regardless of case, beside a list of the same name; a deleted template takes its items; a deleted saved order nulls only `category_order_id` on lists and templates; a deleted category nulls its template items' category and removes its saved positions.
+  - [ ] A migration-data test: a list made before `0009` reads as active, without order or template name.
   - [ ] Repository tests: `listLists` gives `itemCount` and `checkedCount`.
-- **Method and model:** subagent, Opus 5.5: it changes the table every screen reads.
+- **Method and model:** subagent, Opus 5.5: it changes the table every screen reads and adds four.
 - **Read:** 2.1, 2.2; the migration rules in [Drizzle](../development/tools/drizzle.md).
 - **Decided before the start:**
 - **Record:**
@@ -224,28 +232,28 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Interfaces:** consumes task 2; produces the archive, copy and guard rows of 2.3.
 - **Steps:**
   - [ ] LST-3.3: each item route and the list's `PATCH` on an archived list answer 409 `list_archived` and change nothing; `{ archived: false }` passes; LST-3.4: delete, duplicate and save as template of an archived list pass.
-  - [ ] LST-3.1, LST-3.2: one and many archived and unarchived; foreign IDs skipped; a template answers 404 to `{ archived }`.
+  - [ ] LST-3.1, LST-3.2: one and many archived and unarchived; foreign IDs skipped; an archive with `archivedAt` keeps the date given (the unarchive's "Undo").
   - [ ] LST-4.1, LST-4.2, TPL-3.1, TPL-3.2: a duplicate and a list from a template copy the fields of 1.3 point 5, unchecked, in order, with settings and `template_name`; changing the copy leaves the source.
-  - [ ] LIM-1.1, LIM-1.8: at 200 lists a copy adds nothing; archived lists count, templates do not; a repeated ID copies nothing twice; Review Focus 3.
+  - [ ] LIM-1.1, LIM-1.8: at 200 lists a copy adds nothing; archived lists count; a repeated ID copies nothing twice; Review Focus 3.
   - [ ] Setting `categoryOrderId` to null and unarchiving are written (`IS DISTINCT FROM`).
 - **Method and model:** subagent, Opus 5.5: it decides what a write may change.
-- **Read:** 2.3 "The guard", "The kind", the table's first four rows, "Copies"; [LST-3](../requirements/LST-shopping-lists.md#lst-3), [LST-4](../requirements/LST-shopping-lists.md#lst-4), [LIM-1](../requirements/LIM-limits.md#lim-1).
+- **Read:** 2.3 "The guard", "Two tables", the table's first five rows, "Copies"; [LST-3](../requirements/LST-shopping-lists.md#lst-3), [LST-4](../requirements/LST-shopping-lists.md#lst-4), [LIM-1](../requirements/LIM-limits.md#lim-1).
 - **Decided before the start:**
 - **Record:**
 
 ### Task 4: templates on the server
 
-- **Files:** Modify `apps/api/src/lists/routes.ts`, `apps/api/src/items/routes.ts`, `apps/api/src/limits/quotas.ts`, `apps/api/src/errors.ts` (the name taken), `apps/api/src/catalog/repository.ts` (times listed). Test their tests.
-- **Interfaces:** consumes task 3; produces template creation, rename and quota.
+- **Files:** Create `apps/api/src/templates/{repository,routes}.ts`, `apps/api/src/access/template.ts` (or beside `requireListAccess` in `workspace.ts`). Modify `apps/api/src/app.ts`, `apps/api/src/limits/quotas.ts`, `apps/api/src/errors.ts` (the name taken), `apps/api/src/catalog/categories.ts` (the delete question's count). Test `apps/api/src/templates/{repository,routes}.test.ts` and the others'.
+- **Interfaces:** consumes tasks 1 to 3; produces the template rows of 2.3 for tasks 6, 11 and 12.
 - **Steps:**
-  - [ ] TPL-1.1, TPL-1.2, LST-6.1: a template from scratch, and from a list (items unchecked, settings and order kept).
+  - [ ] TPL-1.1, TPL-1.2, LST-6.1: a template from scratch, and from an active or archived list (items unchecked, sort and order kept, no template name).
   - [ ] TPL-1.5: "weekly" beside "Weekly" answers `name_taken`, on create and rename; a list may share a template's name.
-  - [ ] LIM-1.3: the 101st template is refused; LIM-1.2: 500 items on a template.
-  - [ ] TPL-2.1, CAT-3.3: items added, edited and removed on a template; each check route and the increase answer 404, `checkedAt` on a new item is stored as null; a deleted category leaves template items uncategorized.
-  - [ ] A product's times listed leaves template items out.
+  - [ ] LIM-1.3: the 101st template is refused; LIM-1.2: the 501st item of a template is refused.
+  - [ ] TPL-2.1, CAT-3.3: items added, added several, edited and removed on a template; a deleted category leaves template items uncategorized and the delete question counts them.
+  - [ ] TPL-1.3, TPL-3.3: the templates by name with their counts; one and several deleted.
   - [ ] Review Focus 1.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.3 "The kind", "Copies"; [TPL](../requirements/TPL-templates.md).
+- **Read:** 2.1 points 2 and 3, 2.2 (`templates.ts`), 2.3 "Two tables", the template rows, "Copies"; [TPL](../requirements/TPL-templates.md).
 - **Decided before the start:**
 - **Record:**
 
@@ -273,7 +281,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   - [ ] ACC-4.11: added products copied, the account's product kept on a clash; over 2,000 nothing imported, lists and templates neither (ACC-4.5).
   - [ ] CAT-4.6: the copies have no order; `ownOrderCount` counted.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.2 (import), 2.3 "The kind", "Import", 1.4 point 8; [ACC-4](../requirements/ACC-accounts-and-guest-mode.md#acc-4); [OP-172](https://github.com/luiki-dev/szop/issues/525).
+- **Read:** 2.2 (import), 2.3 "Two tables", "Import", 1.4 point 8; [ACC-4](../requirements/ACC-accounts-and-guest-mode.md#acc-4); [OP-172](https://github.com/luiki-dev/szop/issues/525).
 - **Decided before the start:**
 - **Record:**
 
@@ -321,7 +329,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Interfaces:** consumes tasks 7 and 9.
 - **Steps:**
   - [ ] LST-2.2: the archive's order and dates; the empty archive.
-  - [ ] LST-3.1, LST-3.2: archive and unarchive from the selection and from the list, with "Undo".
+  - [ ] LST-3.1, LST-3.2: archive and unarchive from the selection and from the list, with "Undo"; undoing an unarchive sends the lists' earlier `archivedAt`, so they return to their places in Archive.
   - [ ] LST-3.3: an archived list read-only (picture 3.1); its ⋮ (picture 3.2).
   - [ ] The rows' counts and meta line (2.5 point 2).
 - **Method and model:** subagent, Sonnet 5.5.
@@ -331,7 +339,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 
 ### Task 11: New list, duplicate and Save as template
 
-- **Files:** Modify `apps/web/src/lists/{new-list-page,list-screen,use-lists}.tsx`/`.ts`. Create `apps/web/src/lists/save-template-dialog.tsx`. Test their tests.
+- **Files:** Modify `apps/web/src/lists/{new-list-page,list-screen,use-lists}.tsx`/`.ts`. Create `apps/web/src/lists/save-template-dialog.tsx`, `apps/web/src/templates/use-templates.ts` (`useTemplates`, `useCreateTemplate`; task 12 adds the rest). Test their tests.
 - **Steps:**
   - [ ] LST-4.1: duplicate from an active and an archived list; the name selected; the line.
   - [ ] TPL-3.1: "From template" (pictures 4.1 to 4.3), the focus to Name, hidden without templates.
@@ -344,13 +352,13 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 
 ### Task 12: the Templates page and the editor
 
-- **Files:** Create `apps/web/src/templates/{templates-page,new-template}.tsx`. Modify `apps/web/src/lists/list-screen.tsx` (`kind`), `apps/web/src/routes.tsx`. Test their tests.
+- **Files:** Create `apps/web/src/templates/{templates-page,template-page,new-template,use-template-items}.tsx`/`.ts`. Modify `apps/web/src/templates/use-templates.ts` (rename, delete, `useTemplate`). Modify `apps/web/src/lists/list-screen.tsx` (its parts shared), `apps/web/src/routes.tsx`. Test their tests.
 - **Steps:**
   - [ ] TPL-1.3: sorted by name, bulk delete asking first, "New list" opening picture 4.3; the empty page.
   - [ ] TPL-1.1, TPL-2.1: a new template opens the editor; items edited without checkboxes or haul; its ⋮ (picture 5.5).
   - [ ] TPL-3.4: "from: …" on a list's header and row, kept after the template is deleted.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.5 point 5; pictures 5.1 to 5.5.
+- **Read:** 2.4 point 6, 2.5 point 5; pictures 5.1 to 5.5.
 - **Decided before the start:**
 - **Record:**
 
