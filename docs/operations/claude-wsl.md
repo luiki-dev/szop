@@ -89,6 +89,7 @@ wsl -d Claude-Ubuntu -u root
 usermod -G '' claude                 # takes away sudo, adm and every other extra group
 groupmod -g 1500 claude
 usermod -u 1500 -g 1500 claude       # also gives /home/claude's files to the new UID
+find / -xdev -gid 1000 -exec chgrp -h claude {} +    # groupmod left the files with the old GID
 passwd --lock claude
 id claude                            # uid=1500(claude) gid=1500(claude) groups=1500(claude)
 
@@ -339,6 +340,7 @@ ssh-keygen -lf ~/.ssh/authorized_keys     # the same SHA256 as ssh-keygen -lf on
 | Check, as claude | Passes when |
 |---|---|
 | `id` | `uid=1500(claude) gid=1500(claude) groups=1500(claude)` |
+| `find / -xdev \( -uid 1000 -o -gid 1000 \) 2>/dev/null` | Prints nothing: no file kept the first-run user's IDs |
 | `sudo -n true` | Fails |
 | `ls /mnt/c` | Empty, or no such folder: nothing is mounted |
 | `cmd.exe /c ver`, and a copied `.exe` | Not found, or `Exec format error` |
