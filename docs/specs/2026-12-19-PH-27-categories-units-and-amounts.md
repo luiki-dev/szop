@@ -440,8 +440,52 @@ None.
 
 ### 4.5 The state
 
-The build is done; next: `/finish-phase`. (Limit stops at 16:46Z and at 19:57Z; resumed at 18:02Z and at 23:02Z.)
+The build is done and the PR is open; next: the owner's validation. (Limit stops at 16:46Z and at 19:57Z; resumed at 18:02Z and at 23:02Z.)
 
 ### 4.6 Summary
 
-Written by `/finish-phase`.
+**Delivered.** The three phases as part 1 describes them: own categories in a category mode of the catalog, created, renamed, moved, reordered by drag, keyboard and menu, and deleted with their counts ([PH-27](../roadmap.md#ph-27-categories)); a Units page to add, rename and delete units with their step, an item keeping a deleted unit's name ([PH-51](../roadmap.md#ph-51-units)); the haul's amounts, "N items have no price" and "Put all back" with "Undo" ([PH-21](../roadmap.md#ph-21-shop-in-a-store)). Also "(optional)" on every form's optional fields ([OP-171](https://github.com/luiki-dev/szop/issues/522)) and the import naming lost own categories and units. All criteria of 1.5 are ✅, each with a test named by its ID, except [CAT-3.3](../requirements/CAT-categories.md#cat-3), which stays 🚧 for the template items of PH-28. The decisions and the rejected options are in [ADR 0093](../decisions/0093-categories-units-and-amounts-phase-details.md).
+
+**Decided alone,** what you may notice (the rest is in 4.1):
+
+1. The Edit item form waits for the server's answer before it closes, so a unit deleted meanwhile is said in the form (4.1 points 163 and 169, after your remark on long calls).
+2. A new or moved category is revealed like a saved product: its parents open, the page scrolls to it and it is shaded (point 104).
+3. A category without subcategories shows in the mode with its handle, name and pill, but no chevron (point 93).
+4. The form's refusal texts are part 2.3's, the same as the server's, not the mockup's b3 to b5: b3 no longer names the category (point 109).
+5. The haul's drawer shows its title once and the "no price" line without the ⓘ of d3 (point 212).
+6. Units keep their alphabetical place everywhere, and the Units page reads "step 0.5 · 61 products" in lower case (points 151, 152).
+
+**Deviations,** the ones that matter (the rest is in 4.2):
+
+1. On a desktop, "Edit categories" sits in the header beside Add product, and on a phone above the tree, since the shell owns the title row (4.2 point 94).
+2. The category delete waits for the server instead of removing at once, as b7 asks (point 132).
+3. The drag uses a mouse sensor and a touch sensor (250 ms long press) instead of one pointer sensor, which would drag at a finger's touch (point 149).
+4. "Put all back" stays under the drawer's scrolled rows, always in view, not at their end (point 191).
+
+**Significant code changes:**
+
+1. `apps/api/drizzle/0008_nebulous_nebula.sql`: the item's unit label, the unique names of categories and units, the label's length.
+2. `packages/shared/src/tree.ts`: the tree's rules (depth, loops, sibling names), run by the form and the server.
+3. `apps/api/src/catalog/categories.ts`: the category routes behind the workspace lock, with `order_stale`.
+4. `apps/api/src/catalog/units.ts`: the unit routes; a delete writes the name into the items' label under a row lock.
+5. `apps/api/src/items/repository.ts` and `routes.ts`: `PATCH /lists/:listId/items`, checking up to 500 items in one `UPDATE`.
+6. `packages/shared/src/haul.ts` and `apps/web/src/lists/items/haul.tsx`: the amounts, "Put all back" and its Undo.
+7. `apps/web/src/catalog/sortable-level.tsx`: the drag, one dnd-kit context per level, with its announcements.
+8. `apps/web/src/catalog/catalog-page.tsx`, `category-row.tsx`, `category-form.tsx`, `delete-category.tsx`: the category mode.
+9. `apps/web/src/units/`: the Units page, its form and its delete.
+10. `apps/web/src/components/ui/form-field.tsx`: "(optional)", `FieldRow` and the field hint.
+
+**Findings:** all in 4.3 with what was done. The whole-branch review found nothing critical, one important problem (the Undo after an item removed meanwhile, fixed) and five minor ones (three fixed, two dropped with reasons, points 221 to 227). Of the build's own, the open ones were fixed, dropped with a reason or filed (points 228 to 234): bug [#547](https://github.com/luiki-dev/szop/issues/547) (the message after saving an item removed meanwhile), and bug [#515](https://github.com/luiki-dev/szop/issues/515) stays open with its new sightings.
+
+**Checks on the final code:** `pnpm check` passes; E2E 370 passed, 59 skipped, 0 failed (on `3e5e558`). Mutation testing of the six files with logic: 87.50 at first, 100 in all six after the triage, the rest accepted in the code with reasons (points 218 to 220).
+
+**Checked by hand:** nothing yet; `/demo-check` runs the checks of 1.6 with those the diff calls for.
+
+**For you:**
+
+1. The hand checks the tests cannot do: the long-press drag on a phone (point 139), the focus after a move and after a delete in a real browser (points 108, 131), and [CAT-2.2](../requirements/CAT-categories.md#cat-2) with a screen reader.
+2. Run `e2e-baselines` for the five new pictures and the changed one (point 148).
+3. Move the mockup's artifact to `projects/szop/2026-12-19-PH-27-categories-units-and-amounts/`.
+4. Look at points 4 and 5 of "Decided alone": both keep the code's texts over the mockup's.
+
+**Weekly limit:** the phase used 32% of a week (`scripts/token-usage.py`); the week stood at 72% at the end, with its reset on 2026-12-27.
