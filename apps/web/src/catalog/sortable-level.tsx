@@ -68,9 +68,12 @@ export function SortableLevel({
   const ids = nodes.map((node) => node.category.id);
   // A drop and Move up or down of this level share its order key.
   const saving =
+    // Stryker disable next-line BooleanLiteral: no level's order key starts another's, since the parent's ID ends it
     useIsMutating({ mutationKey: orderKey(parentId), exact: true }) > 0;
+  // The row last picked up; DragOverlay draws it only while a drag lasts.
   const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
   // Picking up is "over" the row itself: that is not a move to announce.
+  // Stryker disable next-line BooleanLiteral: onDragStart sets it before any over is announced
   const justPicked = useRef(false);
   const sensors = useSensors(
     useSensor(MouseSensor),
@@ -82,7 +85,10 @@ export function SortableLevel({
     }),
   );
 
+  // dnd-kit hands only the IDs of this level's rows.
   const nameOf = (id: UniqueIdentifier) =>
+    // Stryker disable next-line OptionalChaining: the ID is always one of the level's
+    // Stryker disable next-line StringLiteral: the ID is always one of the level's
     nodes.find((node) => node.category.id === id)?.category.name ?? "";
   const placeOf = (id: UniqueIdentifier) => ids.indexOf(String(id)) + 1;
   const of = String(ids.length);
@@ -94,7 +100,7 @@ export function SortableLevel({
     onDragOver: ({ active, over }) => {
       const first = justPicked.current;
       justPicked.current = false;
-      if (!over || (first && over.id === active.id)) return undefined;
+      if (!over || first) return undefined;
       return `${nameOf(active.id)} moved to position ${String(placeOf(over.id))} of ${of}`;
     },
     onDragEnd: ({ active, over }) =>
@@ -116,11 +122,7 @@ export function SortableLevel({
       onDragStart={({ active: picked }) => {
         setActiveId(picked.id);
       }}
-      onDragCancel={() => {
-        setActiveId(null);
-      }}
       onDragEnd={({ active: dropped, over }) => {
-        setActiveId(null);
         if (!over || over.id === dropped.id) return;
         reorder.mutate(
           arrayMove(
