@@ -275,7 +275,20 @@ pnpm db:up
 
 Then the tools of the [setup guide](../development/setup.md), sections 8 and 9, as claude, with two changes: a `.deb` (tenv, the Session Manager plugin) is installed as **root** with `apt install /home/claude/<file>.deb`, and the AWS CLI is already there from [step 4](#4-the-users-tools).
 
-**Playwright's system libraries** need root. As claude, `pnpm --filter @szop/e2e exec playwright install-deps --dry-run chromium firefox` prints the `apt-get` command; read it and run it as **root**. Then, as claude, `pnpm --filter @szop/e2e exec playwright install chromium firefox`. Playwright is a dependency of `e2e/` only, so it runs there, and only the two browsers the journeys use.
+**Playwright's system libraries** need root, and root has no Node, so claude lists them and root installs the list. Playwright is a dependency of `e2e/` only, so it runs there, and only the two browsers the journeys use. Its `--dry-run` simulates the install (`apt-get install -s`), prints the missing packages and exits with 1 while any is missing, so pnpm reports `ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL`: expected.
+
+```bash
+# claude: the missing packages, one per line
+pnpm --filter @szop/e2e exec playwright install-deps --dry-run chromium firefox | grep -E '^  [a-z0-9][a-z0-9.+-]+$' | tr -d ' ' >/tmp/playwright-deps.txt
+cat /tmp/playwright-deps.txt
+
+# root
+apt-get install -y --no-install-recommends $(cat /tmp/playwright-deps.txt)
+
+# claude: then the browsers
+pnpm --filter @szop/e2e exec playwright install-deps --dry-run chromium firefox     # All system dependencies are installed.
+pnpm --filter @szop/e2e exec playwright install chromium firefox
+```
 
 ## 8. Windows Terminal and VS Code
 
@@ -349,4 +362,4 @@ claude update
 | A project's pinned tools (Szop: tenv, tflint, Trivy, uv, actionlint, zizmor) | Their versions live in the project's [setup guide](../development/setup.md), sections 8 and 9: run the changed block again after pulling `main` | When that guide's versions change |
 | Terraform | `tenv tf install` in the project | When `.terraform-version` changes |
 | graphify | `uv tool upgrade graphifyy` | When it says so |
-| Playwright's browsers | `pnpm --filter @szop/e2e exec playwright install chromium firefox` (and its `install-deps` as in [step 7](#7-a-project-szop)) | After `pnpm install` brings a new Playwright; the journeys fail with "Executable doesn't exist" until then |
+| Playwright's browsers | `pnpm --filter @szop/e2e exec playwright install chromium firefox` (and the system libraries as in [step 7](#7-a-project-szop) when its `--dry-run` lists any) | After `pnpm install` brings a new Playwright; the journeys fail with "Executable doesn't exist" until then |
