@@ -5,7 +5,7 @@
 // Cases:
 // - start pulls memory written in the other environment
 // - end pushes the stripped transcripts and the usage log
-// - end on WSL never writes user/
+// - end on WSL, or in an environment it does not know, never writes user/
 // - end in the sandbox writes user/ without the kit's keys or hooks
 // - end in Claude-Ubuntu, with no kit, writes user/ without the hooks
 // - no credential reaches the repository
@@ -120,10 +120,10 @@ test("end pushes the stripped transcripts and the usage log", () => {
   expect(onMain("usage-log/wsl.csv")).toBe("timestamp,session\n1,a\n");
 });
 
-test("end on WSL never writes user/", () => {
+test.each(["wsl", "Sandbox"])("end in %s never writes user/", (env) => {
   write(join(home, ".claude/owner-CLAUDE.md"), "# mine\n");
   write(join(home, ".claude/statusline-command.sh"), "echo hi\n");
-  backup("end");
+  backup("end", { CLAUDE_BACKUP_ENV: env });
   expect(filesOnMain().filter((f) => f.startsWith("user/"))).toEqual([]);
 });
 

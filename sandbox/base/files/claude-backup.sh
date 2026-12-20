@@ -76,8 +76,8 @@ end() {
     { mkdir -p "$repo/usage-log" && cp "$claude/usage-log.csv" "$repo/usage-log/$env_name.csv"; } ||
       fail "the copy of the usage log" "cp failed"
   fi
-  # The owner's own WSL never writes user/; Claude's environment (sandbox, claude-ubuntu) owns it.
-  [[ "$env_name" != wsl ]] && copy_user
+  # Only Claude's environments own user/: never the owner's WSL, nor a name not listed here.
+  case "$env_name" in sandbox | claude-ubuntu) copy_user ;; esac
 
   local paths=() p
   for p in memory transcripts usage-log user; do

@@ -142,10 +142,10 @@ Every group holds something Szop uses, and the broad entries (`**.amazonaws.com`
 | Copied to the clone | Where in the clone | From |
 |---|---|---|
 | The memory | `memory/` | Nothing is copied: `autoMemoryDirectory` points into the clone |
-| The transcripts, stripped by `strip-transcripts.py` | `transcripts/wsl/` or `transcripts/sandbox/` | `~/.claude/projects/` |
-| The usage log | `usage-log/wsl.csv` or `usage-log/sandbox.csv` | `~/.claude/usage-log.csv` |
-| Everywhere but the owner's WSL (`wsl`): the owner's settings, without `hooks` and, in the sandbox, without the kit's own keys | `user/settings.json` | `~/.claude/settings.json`, compared with `~/.claude/kit-settings.json` |
-| Everywhere but the owner's WSL (`wsl`): the global `CLAUDE.md`, the status line and the custom themes | `user/CLAUDE.md`, `user/statusline-command.sh`, `user/themes/` | `~/.claude/owner-CLAUDE.md`, `~/.claude/statusline-command.sh`, `~/.claude/themes/` |
+| The transcripts, stripped by `strip-transcripts.py` | `transcripts/<environment>/` (`wsl`, `sandbox`, `claude-ubuntu`) | `~/.claude/projects/` |
+| The usage log | `usage-log/<environment>.csv` | `~/.claude/usage-log.csv` |
+| Only in Claude's environments (`sandbox`, `claude-ubuntu`; never `wsl` or an unknown name): the owner's settings, without `hooks` and, in the sandbox, without the kit's own keys | `user/settings.json` | `~/.claude/settings.json`, compared with `~/.claude/kit-settings.json` |
+| Only in Claude's environments (`sandbox`, `claude-ubuntu`; never `wsl` or an unknown name): the global `CLAUDE.md`, the status line and the custom themes | `user/CLAUDE.md`, `user/statusline-command.sh`, `user/themes/` | `~/.claude/owner-CLAUDE.md`, `~/.claude/statusline-command.sh`, `~/.claude/themes/` |
 
 **Never copied:** anything not in the table, such as `~/.claude/.credentials.json`, an `.env` file or a whole transcript. The hook copies named paths and stages only `memory`, `transcripts`, `usage-log` and `user`. A stripped transcript keeps, per line, only `type`, `timestamp`, `requestId`, `gitBranch` and the message's `id`, `model` and `usage`, and of a subagent's `.meta.json` only `description`; a line still being written is skipped, and a transcript is copied again only when it changed. On the owner's WSL (`CLAUDE_BACKUP_ENV=wsl`, the default) the hook never writes `user/`: Claude's environment owns it, the sandbox or `Claude-Ubuntu` ([Claude on WSL runbook](../../operations/claude-wsl.md)), and the owner's WSL takes it only by the owner's copy after reading the diff.
 

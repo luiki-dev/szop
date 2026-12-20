@@ -30,7 +30,7 @@ How to set up and use a separate WSL distribution, `Claude-Ubuntu`, where Claude
 | `automount` and `interop` off, no Windows `PATH` | No `/mnt/c`, no `.exe`, no `code` from inside |
 | Docker Engine in rootless mode in `Claude-Ubuntu` | Containers have only `claude`'s rights. Docker Desktop's socket, or rootful Docker with `claude` in the `docker` group, give root, and root in a WSL distribution sees the other distributions' disks and Docker Desktop's mounts of `C:` |
 | No Docker Desktop: the owner's `Ubuntu` runs Docker Engine from apt too | Docker Desktop puts its sockets in `/mnt/wsl`, which every distribution sees, whatever its WSL integration says. Its `backend.sock` is open to every user (`srw-rw-rw-`): in the pilot `claude` read Docker Desktop's settings through it (`GET /app/settings`), and the same API changes them, such as exposing the Docker daemon on `localhost:2375` without TLS, which gives root in Docker Desktop's VM and all of `C:` |
-| No network limits | Shared network: what `Claude-Ubuntu` listens on is on Windows' `localhost` without publishing a port. Accepted: `claude` can also reach the LAN, Windows and what `Ubuntu` listens on |
+| No network limits | Shared network: what `Claude-Ubuntu` listens on is on Windows' `localhost` without publishing a port. Accepted: `claude` can also reach the LAN, Windows and what `Ubuntu` listens on, and can take a port first, so a client in `Ubuntu` or on Windows that expects its own service there talks to `claude`'s |
 | WSLg (Linux GUI) stays on | Accepted: through it `claude` can read Windows' clipboard |
 | `luiki-dev/claude-config` and its backup hook kept | Memory backup off the machine, the transcripts for `token-usage.py`, and the owner's Claude settings (`user/`: settings, global `CLAUDE.md`, status line, themes). `Claude-Ubuntu` backs up as `claude-ubuntu` and owns `user/`, as the sandbox did; the owner's `Ubuntu` backs up as `wsl` and never writes `user/` |
 
@@ -278,6 +278,7 @@ jq '. * {
 ```
 
 - **What travels back:** the backup hook copies `~/.claude/settings.json` (without `hooks`), `owner-CLAUDE.md`, `statusline-command.sh` and `themes/` to `user/` at every session's end. So the owner's global instructions go in `owner-CLAUDE.md`; `CLAUDE.md` holds only the import and notes for this machine, which stay here.
+- `permissions.additionalDirectories` travels back to `user/settings.json` with the rest, so the sandbox gets it too; harmless, since the folder is the same there.
 - `user/settings.json` holds no hooks; the `Stop` hook the sandbox's kit added comes back only if the owner wants it.
 - **The plugins:** the marketplaces and plugins `user/settings.json` lists are installed with the same loop as `sandbox/base/files/claude-setup.sh` (section "the plugins"); run that part by hand.
 - **The memory:** a project's `.claude/settings.json` points `autoMemoryDirectory` into the clone (Szop: `~/claude-config/memory/szop`), so it is there at once.
@@ -296,7 +297,7 @@ pnpm db:up
 
 **context7** is Szop's MCP server (its `.mcp.json`), so it comes with the project: start `claude` in `~/workspace/szop`, approve the project's MCP servers, then `/mcp`, choose `context7`, sign in from the link.
 
-Then the tools of the [setup guide](../development/setup.md), sections 8 and 9, as claude, with two changes: a `.deb` (tenv, the Session Manager plugin) is installed as **root** with `apt install /home/claude/<file>.deb`, and the AWS CLI is already there from [step 4](#4-the-users-tools).
+Then the tools of the [setup guide](../development/setup.md), sections 8 and 9, as claude, with two changes: a `.deb` (tenv, the Session Manager plugin) is downloaded, checked and installed by **root** in its own folder (`S=/root/tools`), never from `/home/claude`, since `claude` could swap the file and its install scripts run as root, and the AWS CLI is already there from [step 4](#4-the-users-tools).
 
 **Playwright's system libraries** need root, and root has no Node, so claude lists them and root installs the list. Playwright is a dependency of `e2e/` only, so it runs there, and only the two browsers the journeys use. Its `--dry-run` simulates the install (`apt-get install -s`), prints the missing packages and exits with 1 while any is missing, so pnpm reports `ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL`: expected.
 
@@ -306,7 +307,8 @@ pnpm --filter @szop/e2e exec playwright install-deps --dry-run chromium firefox 
 cat /tmp/playwright-deps.txt
 
 # root
-apt-get install -y --no-install-recommends $(cat /tmp/playwright-deps.txt)
+cat /tmp/playwright-deps.txt                  # read it: claude wrote it
+apt-get install -y --no-install-recommends -- $(grep -xE '[a-z0-9][a-z0-9.+-]+' /tmp/playwright-deps.txt)
 
 # claude: then the browsers
 pnpm --filter @szop/e2e exec playwright install-deps --dry-run chromium firefox     # All system dependencies are installed.
@@ -382,7 +384,7 @@ ssh-keygen -lf ~/.ssh/authorized_keys     # the same SHA256 as ssh-keygen -lf on
 In `Ubuntu`, once work has moved, from a shell with no Claude session running (this removes the Claude that runs there). **Ubuntu:**
 
 ```bash
-claude /logout
+claude auth logout
 rm -f ~/.local/bin/claude          # the launcher, a link into the next folder
 rm -rf ~/.local/share/claude       # the installed versions
 mkdir -p ~/Archive && tar -czf ~/Archive/claude-ubuntu-$(date +%F).tgz -C ~ .claude .claude.json
@@ -425,7 +427,7 @@ claude update
 | pnpm | Global: `npm install -g pnpm`. In a project the version pinned in `package.json` (`packageManager`) runs, so its "update available" notice there is not for this machine: the pin changes in the repository | Rarely; the global one only starts the pinned one |
 | nvm | The install command of [step 4](#4-the-users-tools) with the version from nvm's README | Rarely |
 | AWS CLI | `curl -fsSL -o /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip && unzip -qo -d /tmp /tmp/awscliv2.zip && /tmp/aws/install -i ~/.local/aws-cli -b ~/.local/bin --update` | Monthly; it never says so itself |
-| Session Manager plugin | Its download and **root** `apt install /home/claude/session-manager-plugin.deb`, as in [step 7](#7-a-project-szop) | With the AWS CLI |
+| Session Manager plugin | **root**, in its own folder as in [step 7](#7-a-project-szop): its download, then `apt install ./session-manager-plugin.deb` | With the AWS CLI |
 | lazydocker | Pinned with its checksum in [step 3](#3-system-packages-and-docker): change the version and checksum there (from the release's `checksums.txt`), then run that block again | When a release matters |
 | A project's pinned tools (Szop: tenv, tflint, Trivy, uv, actionlint, zizmor) | Their versions live in the project's [setup guide](../development/setup.md), sections 8 and 9: run the changed block again after pulling `main` | When that guide's versions change |
 | Terraform | `tenv tf install` in the project | When `.terraform-version` changes |
