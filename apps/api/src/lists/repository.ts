@@ -1,15 +1,36 @@
 // Purpose: the database queries of the shopping lists.
 // Logic: every query is limited to the caller's workspace; a list comes with
 // its item and checked counts; creating a list twice with one ID keeps the
-// first, and a change writes only when something differs.
+// first, and a change writes only when something differs. Archiving never
+// re-stamps an archived list. A copy fills a new list from a list or a
+// template: its settings and its items, unchecked, in the source's order.
 // Exports: one function per query: `findList`, used by the access layer's
-// check, and `listLists`, `insertList`, `updateList`, `deleteList` and
-// `deleteLists`, used by the lists routes.
+// check, and `listLists`, `insertList`, `copyIntoList`, `updateList`,
+// `archiveLists`, `unarchiveLists`, `deleteList` and `deleteLists`, used by
+// the lists routes.
 
-import type { List, UpdateList } from "@szop/shared";
-import { and, count, desc, eq, inArray, ne, or } from "drizzle-orm";
+import {
+  type ArchiveLists,
+  type List,
+  type UpdateList,
+  uuidv7,
+} from "@szop/shared";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+  type SQLWrapper,
+} from "drizzle-orm";
 import type { Executor, WorkspaceContext } from "../access/workspace.ts";
-import { listItems, lists } from "../db/schema.ts";
+import { listItems, lists, templateItems, templates } from "../db/schema.ts";
+import { isForeignKeyViolation } from "../items/repository.ts";
 
 type Counts = { itemCount: number; checkedCount: number };
 
@@ -97,32 +118,209 @@ export async function insertList(
   return { list, created: false };
 }
 
-// Writes nothing, so updated_at stays, when no field changes.
+// The fields a copy takes from an item (spec 1.3, point 5): never the check.
+const copiedFields = (table: typeof listItems | typeof templateItems) => ({
+  name: table.name,
+  quantity: table.quantity,
+  unitId: table.unitId,
+  unitLabel: table.unitLabel,
+  price: table.price,
+  categoryId: table.categoryId,
+  note: table.note,
+});
+
+async function readSource(
+  db: Executor,
+  workspaceId: string,
+  from: { sourceListId: string } | { templateId: string },
+) {
+  if ("sourceListId" in from) {
+    const [settings] = await db
+      .select({
+        sortByCategory: lists.sortByCategory,
+        categoryOrderId: lists.categoryOrderId,
+        templateName: lists.templateName,
+      })
+      .from(lists)
+      .where(
+        and(
+          eq(lists.workspaceId, workspaceId),
+          eq(lists.id, from.sourceListId),
+        ),
+      );
+    if (!settings) return null;
+    const items = await db
+      .select(copiedFields(listItems))
+      .from(listItems)
+      .where(
+        and(
+          eq(listItems.workspaceId, workspaceId),
+          eq(listItems.listId, from.sourceListId),
+        ),
+      )
+      .orderBy(asc(listItems.id));
+    return { settings, items };
+  }
+  const [settings] = await db
+    .select({
+      sortByCategory: templates.sortByCategory,
+      categoryOrderId: templates.categoryOrderId,
+      templateName: templates.name,
+    })
+    .from(templates)
+    .where(
+      and(
+        eq(templates.workspaceId, workspaceId),
+        eq(templates.id, from.templateId),
+      ),
+    );
+  if (!settings) return null;
+  const items = await db
+    .select(copiedFields(templateItems))
+    .from(templateItems)
+    .where(
+      and(
+        eq(templateItems.workspaceId, workspaceId),
+        eq(templateItems.templateId, from.templateId),
+      ),
+    )
+    .orderBy(asc(templateItems.id));
+  return { settings, items };
+}
+
+// Fills the new list `listId` from a list (archived or not) or a template of
+// the workspace; null when the source is not there. Run it in the creating
+// transaction, before the quota check, so a refusal leaves nothing.
+export async function copyIntoList(
+  db: Executor,
+  context: WorkspaceContext,
+  listId: string,
+  from: { sourceListId: string } | { templateId: string },
+): Promise<List | null> {
+  const { workspaceId } = context;
+  const source = await readSource(db, workspaceId, from);
+  if (source === null) return null;
+  await db
+    .update(lists)
+    .set(source.settings)
+    .where(and(eq(lists.workspaceId, workspaceId), eq(lists.id, listId)));
+  // New IDs in the source's order, each its own millisecond, ending now, so an
+  // item added right after the copy still sorts after them.
+  const start = Date.now() - source.items.length;
+  if (source.items.length > 0) {
+    // shortcut: one insert, under the driver's 65,535 parameters up to about
+    // 6,500 items; chunk it if the items per list limit ever passes that.
+    await db.insert(listItems).values(
+      source.items.map((item, i) => ({
+        ...item,
+        workspaceId,
+        listId,
+        id: uuidv7(start + i),
+      })),
+    );
+  }
+  return findList(db, context, listId);
+}
+
+// `IS DISTINCT FROM`, so setting a field to null counts as a change.
+const differs = (column: SQLWrapper, value: unknown) =>
+  value === undefined ? undefined : sql`${column} IS DISTINCT FROM ${value}`;
+
+// Writes nothing, so updated_at stays, when no field changes. Archiving keeps
+// the date of a list already archived. An unknown categories order is null.
 export async function updateList(
   db: Executor,
   context: WorkspaceContext,
   id: string,
-  { name, sortByCategory }: UpdateList,
+  { name, sortByCategory, archived, categoryOrderId }: UpdateList,
 ): Promise<List | null> {
-  await db
-    .update(lists)
-    .set({ name, sortByCategory })
-    .where(
-      and(
-        eq(lists.workspaceId, context.workspaceId),
-        eq(lists.id, id),
-        or(
-          // Stryker disable next-line ConditionalExpression: only the `false` variant survives (the `true` variant is killed): `ne(column, undefined)` is SQL NULL, which `or` ignores
-          name === undefined ? undefined : ne(lists.name, name),
-          // Stryker disable next-line ConditionalExpression: same, only the `false` variant survives
-          sortByCategory === undefined
+  try {
+    await db
+      .update(lists)
+      .set({
+        name,
+        sortByCategory,
+        categoryOrderId,
+        archivedAt:
+          archived === undefined
             ? undefined
-            : ne(lists.sortByCategory, sortByCategory),
+            : archived
+              ? sql`coalesce(${lists.archivedAt}, now())`
+              : null,
+      })
+      .where(
+        and(
+          eq(lists.workspaceId, context.workspaceId),
+          eq(lists.id, id),
+          or(
+            differs(lists.name, name),
+            differs(lists.sortByCategory, sortByCategory),
+            differs(lists.categoryOrderId, categoryOrderId),
+            archived === undefined
+              ? undefined
+              : archived
+                ? isNull(lists.archivedAt)
+                : isNotNull(lists.archivedAt),
+          ),
         ),
-      ),
-    );
+      );
+  } catch (error) {
+    if (isForeignKeyViolation(error)) return null;
+    throw error;
+  }
   // Read back for the counts, whether or not a field changed.
   return findList(db, context, id);
+}
+
+// One statement: each list at the date given (the "Undo" of an unarchive) or
+// now. Lists already archived keep their date; foreign and missing IDs match
+// nothing.
+export async function archiveLists(
+  db: Executor,
+  { workspaceId }: WorkspaceContext,
+  entries: ArchiveLists["lists"],
+): Promise<void> {
+  const dated = entries.filter((e) => e.archivedAt !== undefined);
+  const at =
+    dated.length === 0
+      ? sql`now()`
+      : sql`CASE ${lists.id} ${sql.join(
+          dated.map(
+            (e) => sql`WHEN ${e.id}::uuid THEN ${e.archivedAt}::timestamptz`,
+          ),
+          sql` `,
+        )} ELSE now() END`;
+  await db
+    .update(lists)
+    .set({ archivedAt: at })
+    .where(
+      and(
+        eq(lists.workspaceId, workspaceId),
+        inArray(
+          lists.id,
+          entries.map((e) => e.id),
+        ),
+        isNull(lists.archivedAt),
+      ),
+    );
+}
+
+// Active lists, foreign and missing IDs match nothing.
+export async function unarchiveLists(
+  db: Executor,
+  { workspaceId }: WorkspaceContext,
+  ids: string[],
+): Promise<void> {
+  await db
+    .update(lists)
+    .set({ archivedAt: null })
+    .where(
+      and(
+        eq(lists.workspaceId, workspaceId),
+        inArray(lists.id, ids),
+        isNotNull(lists.archivedAt),
+      ),
+    );
 }
 
 // Whether a row was deleted; a missing list is not an error here.

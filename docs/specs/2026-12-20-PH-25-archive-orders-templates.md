@@ -235,11 +235,11 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Files:** Modify `apps/api/src/access/workspace.ts`, `apps/api/src/lists/{repository,routes}.ts`, `apps/api/src/items/routes.ts`, `apps/api/src/limits/quotas.ts`, `apps/api/src/errors.ts`. Test the same files' tests.
 - **Interfaces:** consumes task 2; produces the archive, copy and guard rows of 2.3.
 - **Steps:**
-  - [ ] LST-3.3: each item route and the list's `PATCH` on an archived list answer 409 `list_archived` and change nothing; `{ archived: false }` passes; LST-3.4: delete, duplicate and save as template of an archived list pass.
-  - [ ] LST-3.1, LST-3.2: one and many archived and unarchived; foreign IDs skipped; an archive with `archivedAt` keeps the date given (the unarchive's "Undo").
-  - [ ] LST-4.1, LST-4.2, TPL-3.1, TPL-3.2: a duplicate and a list from a template copy the fields of 1.3 point 5, unchecked, in order, with settings and `template_name`; changing the copy leaves the source.
-  - [ ] LIM-1.1, LIM-1.8: at 200 lists a copy adds nothing; archived lists count; a repeated ID copies nothing twice; Review Focus 3.
-  - [ ] Setting `categoryOrderId` to null and unarchiving are written (`IS DISTINCT FROM`).
+  - [x] LST-3.3: each item route and the list's `PATCH` on an archived list answer 409 `list_archived` and change nothing; `{ archived: false }` passes; LST-3.4: delete, duplicate and save as template of an archived list pass.
+  - [x] LST-3.1, LST-3.2: one and many archived and unarchived; foreign IDs skipped; an archive with `archivedAt` keeps the date given (the unarchive's "Undo").
+  - [x] LST-4.1, LST-4.2, TPL-3.1, TPL-3.2: a duplicate and a list from a template copy the fields of 1.3 point 5, unchecked, in order, with settings and `template_name`; changing the copy leaves the source.
+  - [x] LIM-1.1, LIM-1.8: at 200 lists a copy adds nothing; archived lists count; a repeated ID copies nothing twice; Review Focus 3.
+  - [x] Setting `categoryOrderId` to null and unarchiving are written (`IS DISTINCT FROM`).
 - **Method and model:** subagent, Opus 5.5: it decides what a write may change.
 - **Read:** 3.2; 2.3 "The guard", "Two tables", the table's first five rows, "Copies"; 2.2 the last bullet (`api-error.ts`); [LST-3](../requirements/LST-shopping-lists.md#lst-3), [LST-4](../requirements/LST-shopping-lists.md#lst-4), [LIM-1](../requirements/LIM-limits.md#lim-1); the log's 4.1 point 16.
 - **Decided before the start:**

@@ -1,15 +1,20 @@
 // Purpose: the routes of the shopping lists, under /api/lists: show all or one,
-// create, change, delete one or several.
+// create (empty, a duplicate or from a template), change, archive and
+// unarchive several, delete one or several.
 // Logic: without a workspace, reading all lists gives an empty answer and
 // reading one gives a 404 [Not found]; the first list creates the workspace;
-// creating checks the quota in the same transaction.
+// creating copies the source and checks the quota in the same transaction; a
+// change to an archived list is 409 [Conflict] list_archived, except
+// unarchiving it.
 // Exports: `listsRoutes`, the plugin registered by app.ts, and its options
 // `ListsRoutesOptions`.
 
 import {
+  archiveListsSchema,
   type Catalog,
   createListSchema,
   deleteListsSchema,
+  listIdsSchema,
   listSchema,
   listsResponseSchema,
   listWithItemsSchema,
@@ -26,15 +31,18 @@ import {
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
-import { sendError } from "../errors.ts";
+import { ClientError, sendError } from "../errors.ts";
 import { checkListQuota } from "../limits/quotas.ts";
 import type { Limits } from "../limits/limits.ts";
 import { listItemsOf } from "../items/repository.ts";
 import {
+  archiveLists,
+  copyIntoList,
   deleteList,
   deleteLists,
   insertList,
   listLists,
+  unarchiveLists,
   updateList,
 } from "./repository.ts";
 
@@ -81,13 +89,25 @@ export function listsRoutes(
       },
     },
     async (request, reply) => {
+      const { sourceListId, templateId, ...fields } = request.body;
       const { list, created } = await db.transaction(async (tx) => {
         const context = await ownWorkspace(tx, request.user, catalog);
-        const inserted = await insertList(tx, context, request.body);
-        if (inserted.created) {
-          await checkListQuota(tx, context.workspaceId, limits.lists);
-        }
-        return inserted;
+        const inserted = await insertList(tx, context, fields);
+        // A repeated ID copies nothing again and checks no quota.
+        if (!inserted.created) return inserted;
+        const from =
+          sourceListId !== undefined
+            ? { sourceListId }
+            : templateId !== undefined
+              ? { templateId }
+              : null;
+        const list = from
+          ? await copyIntoList(tx, context, fields.id, from)
+          : inserted.list;
+        // The throw rolls the new list back.
+        if (list === null) throw new ClientError(404, "not_found", "Not found");
+        await checkListQuota(tx, context.workspaceId, limits.lists);
+        return { list, created: true };
       });
       return reply.code(created ? 201 : 200).send(list);
     },
@@ -112,6 +132,7 @@ export function listsRoutes(
         db,
         request.user,
         id.data,
+        "read",
       );
       return {
         ...list,
@@ -135,7 +156,16 @@ export function listsRoutes(
       const id = z.uuid().safeParse(request.params.id);
       // Stryker disable next-line ConditionalExpression: an invalid ID would reach the access layer as undefined and end in the same 404; the guard keeps it from the query
       if (!id.success) return notFound(reply);
-      const { context } = await requireListAccess(db, request.user, id.data);
+      // Unarchiving is the one change an archived list takes (LST-3.4).
+      const { archived, ...rest } = request.body;
+      const onlyUnarchive =
+        archived === false && Object.keys(rest).length === 0;
+      const { context } = await requireListAccess(
+        db,
+        request.user,
+        id.data,
+        onlyUnarchive ? "read" : "write",
+      );
       const list = await updateList(db, context, id.data, request.body);
       return list ?? notFound(reply);
     },
@@ -150,7 +180,12 @@ export function listsRoutes(
       const id = z.uuid().safeParse(request.params.id);
       // Stryker disable next-line ConditionalExpression: an invalid ID would reach the access layer as undefined and end in the same 404; the guard keeps it from the query
       if (!id.success) return notFound(reply);
-      const { context } = await requireListAccess(db, request.user, id.data);
+      const { context } = await requireListAccess(
+        db,
+        request.user,
+        id.data,
+        "read",
+      );
       return (await deleteList(db, context, id.data))
         ? reply.code(204).send()
         : notFound(reply);
@@ -167,6 +202,28 @@ export function listsRoutes(
         const context = await findOwnWorkspace(tx, request.user);
         if (context) await deleteLists(tx, context, request.body.ids);
       });
+      return reply.code(204).send();
+    },
+  );
+
+  typed.post(
+    "/lists/archive",
+    { schema: { body: archiveListsSchema } },
+    async (request, reply) => {
+      if (request.user === null) return unauthorized(reply);
+      const context = await findOwnWorkspace(db, request.user);
+      if (context) await archiveLists(db, context, request.body.lists);
+      return reply.code(204).send();
+    },
+  );
+
+  typed.post(
+    "/lists/unarchive",
+    { schema: { body: listIdsSchema } },
+    async (request, reply) => {
+      if (request.user === null) return unauthorized(reply);
+      const context = await findOwnWorkspace(db, request.user);
+      if (context) await unarchiveLists(db, context, request.body.ids);
       return reply.code(204).send();
     },
   );

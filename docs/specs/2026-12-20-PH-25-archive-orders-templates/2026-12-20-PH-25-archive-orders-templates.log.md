@@ -13,12 +13,21 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 7. `items.ts` exports `itemShape` (a list item's fields) and `itemFields` (the editable fields), so `templates.ts` builds `templateItemSchema` and `updateTemplateItemSchema` from the same fields; `createTemplateItemSchema` is `createItemSchema.omit({ checkedAt })`.
 15. `template_items` gets the index `template_items_workspace_id_template_id_idx`, which 2.1 does not name, as `list_items` has `list_items_workspace_id_list_id_idx`: a template's items are always read by their template.
 16. `updateList` reads the list back through `findList` after its update, so the answer carries the counts: one more query per change, on a small table.
+21. a copy's new item IDs end at now (`uuidv7(Date.now() - n + i)`), where the import's start at now: read by ID, the copy keeps the source's order, and an item the user adds right after the copy still sorts last.
+22. `POST /api/lists` inserts the list first and copies only when it was created; the source is read in the same transaction by a query limited to the workspace, archived or not (the `"read"` of 2.3), not through `requireListAccess`, which would read the workspace a second time. A missing or foreign source answers 404 and rolls the new list back; a repeated ID answers the stored list even when the source is gone since.
+23. `ClientError(status, code, message)` in `errors.ts` is 2.2's pass-through: the handler keeps its code for any 4xx; `list_archived` and the copy's 404 use it.
+24. `PATCH /api/lists/:id` with an unknown or foreign `categoryOrderId` answers 404, the foreign key's 23503 caught in `updateList`, instead of a 500; 2.3's table names 200 and 404.
+25. `PATCH { archived: true }` on an archived list is a write, so 409 `list_archived`; `updateList` also archives with `coalesce(archived_at, now())`, so a date is never re-stamped even past the guard.
+26. `requireListAccess`'s mode is a required parameter, so every caller chooses `"read"` or `"write"`.
+27. the item routes keep checking access before their write's transaction, as today: a list archived between the check and the write takes that one write. Moving the check into each transaction would touch every route for a window of milliseconds; if wrong, an item changes on a list archived at the same instant.
 
 ## 4.2 Deviations
 
 8. `categoryOrderRefSchema` (`{ id, name, positions }`), which 2.2 gives inline for `listWithItemsSchema.categoryOrder`, is a named export of `lists.ts`, so `templateWithItemsSchema` reuses it ("as on a list").
 9. An empty `listIds` is valid now, as 2.2 says, so `import.test.ts` (API) no longer expects a 400 for it; its helpers add `templateIds: []`. The import route still reads `listIds` only; with an empty choice it is task 6's to handle.
 17. `category_order_positions` also has `created_at` and `updated_at`, which 2.1 does not list: every table has them ([ADR 0057](../../decisions/0057-guests-first-list-phase-details.md), decision 14) and `schema.test.ts` checks it. Its key `(workspace_id, order_id, category_id)` has no `id`, so the schema test's workspace-key check names that key for this table alone.
+28. LST-3.4's "save as template" of an archived list is not tested in task 3: the template routes come in task 4, whose TPL-1.2 step covers an archived source.
+29. `quotas.ts` is not changed: `checkListQuota` already counts every list, archived ones included (LIM-1.1), and a copy needs no item check, since its source holds at most the item limit.
 
 ## 4.3 Findings
 

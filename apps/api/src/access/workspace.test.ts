@@ -8,6 +8,8 @@
 //   - ownWorkspace rejects with 401 without a user
 //   - ACC-1.1: two concurrent calls make one workspace
 //   - NFR-4.10: requireListAccess rejects 404 for a foreign and a missing list
+//   - LST-3.3: requireListAccess "write" rejects an archived list with 409
+//     list_archived; "read" passes it
 
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -78,7 +80,7 @@ describe("the access layer", () => {
       .insert(lists)
       .values({ workspaceId, id: idOf(5), name: "Mine" });
 
-    const access = await requireListAccess(database.db, owner, idOf(5));
+    const access = await requireListAccess(database.db, owner, idOf(5), "read");
     expect(access.context.workspaceId).toBe(workspaceId);
     const [stored] = await database.db.select().from(lists);
     expect(access.list).toEqual({
@@ -94,13 +96,33 @@ describe("the access layer", () => {
     });
     await ownWorkspace(database.db, other, testCatalog);
     await expect(
-      requireListAccess(database.db, other, idOf(5)),
+      requireListAccess(database.db, other, idOf(5), "read"),
     ).rejects.toMatchObject({ statusCode: 404, message: "Not found" });
     await expect(
-      requireListAccess(database.db, owner, idOf(6)),
+      requireListAccess(database.db, owner, idOf(6), "write"),
     ).rejects.toMatchObject({ statusCode: 404, message: "Not found" });
     await expect(
-      requireListAccess(database.db, await newUser(3), idOf(5)),
+      requireListAccess(database.db, await newUser(3), idOf(5), "read"),
     ).rejects.toMatchObject({ statusCode: 404, message: "Not found" });
+  });
+
+  it('LST-3.3: requireListAccess "write" rejects an archived list with 409 list_archived; "read" passes it', async () => {
+    const owner = await newUser(1);
+    const { workspaceId } = await ownWorkspace(database.db, owner, testCatalog);
+    await database.db.insert(lists).values({
+      workspaceId,
+      id: idOf(5),
+      name: "Old",
+      archivedAt: new Date(),
+    });
+    await expect(
+      requireListAccess(database.db, owner, idOf(5), "write"),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      code: "list_archived",
+      message: "This list is archived. Unarchive it to change it.",
+    });
+    const access = await requireListAccess(database.db, owner, idOf(5), "read");
+    expect(access.list.archivedAt).not.toBeNull();
   });
 });
