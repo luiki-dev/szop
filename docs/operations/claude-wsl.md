@@ -296,12 +296,12 @@ pnpm --filter @szop/e2e exec playwright install chromium firefox
 
 **VS Code** connects through Remote-SSH to an SSH server in `Claude-Ubuntu`. The WSL extension does not work here: it runs its own script and the VS Code Server it downloaded from `C:` (`/mnt/c/...`), which `Claude-Ubuntu` does not mount, and fails with "WSL Daemon exited with code 0".
 
-**root:** the SSH server on `127.0.0.1:2222` only (Windows' `localhost` reaches it; 22 stays free for `Ubuntu`), keys only, `claude` only:
+**root:** the SSH server on `127.0.0.1:2201` only (Windows' `localhost` reaches it; the network is shared, so a port another distribution or Docker Desktop holds is taken: 22 and 2222 often are; `ss -ltn | grep :2201` must print nothing first), keys only, `claude` only:
 
 ```bash
 apt install -y openssh-server
 cat >/etc/ssh/sshd_config.d/claude.conf <<'CONF'
-Port 2222
+Port 2201
 ListenAddress 127.0.0.1
 PasswordAuthentication no
 KbdInteractiveAuthentication no
@@ -317,7 +317,7 @@ sshd -t && systemctl daemon-reload && systemctl enable ssh.socket && systemctl r
 ```powershell
 ssh-keygen -t ed25519 -f $HOME\.ssh\claude-ubuntu -C "vscode to Claude-Ubuntu"
 Get-Content $HOME\.ssh\claude-ubuntu.pub
-Add-Content $HOME\.ssh\config "`nHost claude-ubuntu`n  HostName 127.0.0.1`n  Port 2222`n  User claude`n  IdentityFile ~/.ssh/claude-ubuntu`n  IdentitiesOnly yes`n"
+Add-Content $HOME\.ssh\config "`nHost claude-ubuntu`n  HostName 127.0.0.1`n  Port 2201`n  User claude`n  IdentityFile ~/.ssh/claude-ubuntu`n  IdentitiesOnly yes`n"
 ```
 
 **claude:** paste that public key:
