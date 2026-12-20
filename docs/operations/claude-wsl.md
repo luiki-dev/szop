@@ -49,7 +49,7 @@ The migration's state, kept up to date on the branch `docs/claude-wsl-setup`; th
 - ⬜ 9. The checks
 - ⬜ 10. Clean up the owner's side
 
-**The pilot** proves first, before the sandbox goes: VS Code over Remote-SSH (the WSL extension failed: it needs `/mnt/c`), rootless Docker's ports on Windows' `localhost`, `pnpm prodlike:up` and `pnpm test:e2e`, no Docker Desktop socket reachable in `/mnt/wsl` (failed: Docker Desktop goes, [step 3](#3-system-packages-and-docker)), files written through `\\wsl.localhost\Claude-Ubuntu` owned by `claude`.
+**The pilot** proves first, before the sandbox goes: VS Code over Remote-SSH (the WSL extension failed: it needs `/mnt/c`), rootless Docker's ports on Windows' `localhost`, `pnpm prodlike:up` and `pnpm test:e2e`, no Docker Desktop socket reachable in `/mnt/wsl` (failed: Docker Desktop goes, [step 3](#3-system-packages-and-docker)), files written from Windows owned by `claude` (through VS Code: `\\wsl.localhost\Claude-Ubuntu` answers only with `automount` on).
 
 ## 1. Leave the sandbox
 
@@ -372,7 +372,7 @@ ssh-keygen -lf ~/.ssh/authorized_keys     # the same SHA256 as ssh-keygen -lf on
 | `aws configure list-profiles` | `claude-readonly` only |
 | `pnpm check`, `pnpm test:e2e`, `pnpm prodlike:up` | Pass; `https://localhost:8443` opens on Windows |
 | A report on port 9323 (`pnpm exec playwright show-report --host 0.0.0.0`) | Opens on Windows' `localhost:9323` |
-| A file saved through `\\wsl.localhost\Claude-Ubuntu\home\claude` | `ls -l` shows `claude` as its owner |
+| A file dragged from Windows into VS Code's explorer, connected over Remote-SSH | `ls -l` shows `claude` as its owner |
 | `claude` in `~/workspace/szop`, asked for its auto-memory folder | `/home/claude/claude-config/memory/szop` |
 | In Claude: *run `git push origin :refs/heads/x`* | Blocked by `.claude/hooks/guard-git-push.ts` |
 | End the session (`/exit`) | A `backup(claude-ubuntu)` commit in `luiki-dev/claude-config` |
@@ -390,7 +390,7 @@ In `Ubuntu`, once work has moved:
 
 - **Claude works only in `Claude-Ubuntu`:** its Windows Terminal profile, or VS Code connected to it. Start it by hand in the project's folder: `cd ~/workspace/szop && claude --permission-mode auto`.
 - **The owner's own work**, Terraform with the administrator's profile among it, stays in `Ubuntu`, in its own checkout. The two checkouts meet only through GitHub.
-- **Edit `claude`'s files as `claude`:** through VS Code connected to `Claude-Ubuntu`, or `\\wsl.localhost\Claude-Ubuntu\home\claude` in Windows' Explorer. `code` does not work inside `Claude-Ubuntu` (no interop): open VS Code from Windows.
+- **Edit `claude`'s files as `claude`:** through VS Code connected to `Claude-Ubuntu`; files move between Windows and `claude` by dragging them in or out of its explorer. Windows' Explorer does not reach `Claude-Ubuntu`: `\\wsl.localhost\Claude-Ubuntu` answers only while `automount` is on, which would give `claude` all of `C:`. `code` does not work inside `Claude-Ubuntu` (no interop): open VS Code from Windows.
 - **Root only for the system:** `wsl.exe -d Claude-Ubuntu -u root`, for `apt` and the like. **⚠️ Don't** create files in `/home/claude` as root: `claude` cannot change or remove them. If it happens: `chown -R claude:claude <path>`.
 - **⚠️ Don't** give `claude` `sudo` or the `docker` group, turn interop or automount on in its `wsl.conf`, or install Docker Desktop again: its API in `/mnt/wsl` reaches every distribution.
 - **Ports:** both distributions publish on Windows' `localhost`; two of them cannot take one port, so don't run Szop's `pnpm db:up` on both sides at once.
