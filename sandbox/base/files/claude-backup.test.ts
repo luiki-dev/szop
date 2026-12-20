@@ -5,8 +5,9 @@
 // Cases:
 // - start pulls memory written in the other environment
 // - end pushes the stripped transcripts and the usage log
-// - end on WSL never writes user/
+// - end on WSL, or in an environment it does not know, never writes user/
 // - end in the sandbox writes user/ without the kit's keys or hooks
+// - end in Claude-Ubuntu, with no kit, writes user/ without the hooks
 // - no credential reaches the repository
 // - with no network it prints one line and exits 0
 // - a backup that failed earlier is pushed by the next
@@ -119,10 +120,10 @@ test("end pushes the stripped transcripts and the usage log", () => {
   expect(onMain("usage-log/wsl.csv")).toBe("timestamp,session\n1,a\n");
 });
 
-test("end on WSL never writes user/", () => {
+test.each(["wsl", "Sandbox"])("end in %s never writes user/", (env) => {
   write(join(home, ".claude/owner-CLAUDE.md"), "# mine\n");
   write(join(home, ".claude/statusline-command.sh"), "echo hi\n");
-  backup("end");
+  backup("end", { CLAUDE_BACKUP_ENV: env });
   expect(filesOnMain().filter((f) => f.startsWith("user/"))).toEqual([]);
 });
 
@@ -147,6 +148,21 @@ test("end in the sandbox writes user/ without the kit's keys or hooks", () => {
   expect(filesOnMain()).toContain(
     "transcripts/sandbox/-home-x-szop/11111111-1111-4111-8111-111111111111.jsonl",
   );
+});
+
+test("end in Claude-Ubuntu, with no kit, writes user/ without the hooks", () => {
+  write(
+    join(home, ".claude/settings.json"),
+    JSON.stringify({ model: "x", hooks: { SessionStart: [] } }),
+  );
+  write(join(home, ".claude/owner-CLAUDE.md"), "# mine\n");
+
+  expect(backup("end", { CLAUDE_BACKUP_ENV: "claude-ubuntu" })).toEqual({
+    status: 0,
+    lines: [],
+  });
+  expect(JSON.parse(onMain("user/settings.json"))).toEqual({ model: "x" });
+  expect(onMain("user/CLAUDE.md")).toBe("# mine\n");
 });
 
 test("no credential reaches the repository", () => {
