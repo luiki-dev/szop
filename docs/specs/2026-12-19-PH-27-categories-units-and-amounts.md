@@ -424,10 +424,11 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 
 - **Files:** `packages/shared/src/{tree,haul}.ts`; `apps/api/src/catalog/{categories,units}.ts`; `apps/api/src/limits/quotas.ts`; `apps/web/src/catalog/sortable-level.tsx`. They fall under [CAT](../requirements/CAT-categories.md), [UNT](../requirements/UNT-units.md), [ITM](../requirements/ITM-list-items.md), [LIM](../requirements/LIM-limits.md) and [ADR 0071](../decisions/0071-list-items-phase-details.md).
 - **Steps:**
-  - [ ] Every survivor is triaged as [`CLAUDE.md`](CLAUDE.md#the-build) says, the result in 4.3.
+  - [x] Every survivor is triaged as [`CLAUDE.md`](CLAUDE.md#the-build) says, the result in 4.3.
 - **Method and model:** native, Opus 5.5: judging survivors needs the decisions.
 - **Read:** `docs/specs/CLAUDE.md`, the build's triage of survivors; [StrykerJS](../development/tools/stryker.md); the Records of tasks 1 to 7 and 13.
 - **Decided before the start:** one `pnpm test:mutation --mutate` run over the six files, with PostgreSQL up; a survivor is killed by a test, marked equivalent with a `Stryker disable` reason, or ⏳ deferred with a reason in 4.3.
+- **Record:** dd8c50b..5d523bc (and this commit); native, Opus 5.5; the score went from 87.50 to 100 in all six files over three reruns (log 218); a `refactor` commit removed unreachable branches (log 219); the kills and the 26 accepted mutants are in log 220 and the code; nothing deferred.
 
 ## 4. Log
 
@@ -439,7 +440,7 @@ None.
 
 ### 4.5 The state
 
-The build runs; next: Task 20. (Limit stops at 16:46Z and at 19:57Z; resumed at 18:02Z and at 23:02Z.)
+The build is done; next: `/finish-phase`. (Limit stops at 16:46Z and at 19:57Z; resumed at 18:02Z and at 23:02Z.)
 
 ### 4.6 Summary
 
