@@ -18,13 +18,24 @@
 //     one starts no drag
 //   - the top level's handles are off while its order saves, a sublevel's
 //     stay on
+//   - CAT-2.2: the handle tells the keys
+//   - CAT-2.1: a dragged row floats, leaves a dashed slot that moves, and
+//     back over its place is said
+//   - CAT-2.1: a drop lands the floating row
+//   - CAT-2.2: a touch picks a row up only after a long press
 
 import {
   onlineManager,
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -384,6 +395,61 @@ describe("SortableLevel", () => {
     await waitFor(() => {
       expect(handle("Bakery")).toHaveAttribute("aria-disabled", "false");
     });
+  });
+  it("CAT-2.2: the handle tells the keys", () => {
+    setup();
+
+    expect(handle("Yogurt")).toHaveAccessibleDescription(
+      "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel.",
+    );
+  });
+
+  it("CAT-2.1: a dragged row floats, leaves a dashed slot that moves, and back over its place is said", async () => {
+    const { user } = setup();
+    const row = (name: string) => handle(name).closest("li");
+    handle("Yogurt").focus();
+    await user.keyboard(" ");
+    await screen.findByText(/^Picked up Yogurt/);
+
+    expect(screen.getAllByText("Yogurt")).toHaveLength(2);
+    expect(row("Yogurt")).toHaveClass("outline-dashed");
+    expect(row("Cheese")).not.toHaveClass("outline-dashed");
+    await user.keyboard("{ArrowDown}");
+    await screen.findByText("Yogurt moved to position 4 of 5");
+    expect(row("Yogurt")?.style.transform).toMatch(/translate/);
+    await user.keyboard("{ArrowUp}");
+    expect(
+      await screen.findByText("Yogurt moved to position 3 of 5"),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.getAllByText("Yogurt")).toHaveLength(1);
+    });
+    expect(row("Yogurt")).not.toHaveClass("outline-dashed");
+  });
+
+  it("CAT-2.1: a drop lands the floating row", async () => {
+    const { user } = setup();
+    handle("Yogurt").focus();
+    await user.keyboard(" ");
+    await screen.findByText(/^Picked up Yogurt/);
+    await user.keyboard(" ");
+
+    await waitFor(() => {
+      expect(screen.getAllByText("Yogurt")).toHaveLength(1);
+    });
+  });
+
+  it("CAT-2.2: a touch picks a row up only after a long press", async () => {
+    setup();
+    fireEvent.touchStart(handle("Yogurt"), {
+      touches: [{ clientX: 5, clientY: 5 }],
+    });
+    await delay(100);
+
+    expect(screen.queryByText(/^Picked up Yogurt/)).toBeNull();
+    expect(await screen.findByText(/^Picked up Yogurt/)).toBeInTheDocument();
+    fireEvent.touchEnd(handle("Yogurt"));
   });
 });
 

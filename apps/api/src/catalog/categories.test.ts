@@ -18,13 +18,19 @@
 //   - LIM-1.5: two creates at once at the limit leave exactly 300
 //   - answers 404 for a foreign parent
 //   - answers 401 without a session
+//   - CAT-1.7: a name taken by a write that commits meanwhile is 409
+//     name_taken
 // - PATCH /api/catalog/categories/:id:
 //   - CAT-1.2: renames a category and sets its updated time
+//   - CAT-1.7: a name taken by a write that commits meanwhile is 409
+//     name_taken
+//   - refuses an empty name with 400
 //   - CAT-1.2: takes its own name in another case
 //   - CAT-1.7: refuses a name taken by a sibling
 //   - CAT-1.2: answers 404 for a foreign category and a bad ID
 //   - CAT-1.2: finds a category by its upper-case ID
 //   - CAT-1.2: answers 401 without a session
+//   - CAT-1.3: a move to the current parent writes nothing
 //   - CAT-1.3: accepts the current parent and keeps the place
 //   - CAT-1.3: moves a category to the end under another parent
 //   - CAT-1.3: moves a category with its subcategories to the top level,
@@ -41,12 +47,15 @@
 //   - CAT-2.1: orders the top level and reads upper-case IDs
 //   - CAT-2.1: refuses a missing, extra or foreign ID with 409 order_stale
 //   - CAT-2.1: answers 404 for a foreign parent and 401 without a session
+//   - refuses a body without IDs with 400
 // - DELETE /api/catalog/categories/:id:
 //   - CAT-3.1: deletes the subtree and answers 204
 //   - CAT-3.3: keeps the products and items with no category
-//   - CAT-3.1: answers 404 for a foreign category and 401 without a session
+//   - CAT-3.1: finds an upper-case ID; answers 404 for a foreign category
+//     and 401 without a session
 // - GET /api/catalog/categories/:id/usage:
-//   - CAT-3.2: counts the user's items in the subtree, checked or not
+//   - CAT-3.2: counts the user's items in the subtree, checked or not, by an
+//     upper-case ID too
 //   - CAT-3.2: answers 404 for a foreign category and 401 without a session
 
 import { randomUUID } from "node:crypto";
@@ -66,6 +75,8 @@ import { twoWorkspaces, type Guest } from "../test/workspaces.ts";
 
 const dairy = "00000000-0000-5000-8000-000000000001";
 const milk = "00000000-0000-5000-8000-000000000002";
+// Seed IDs hold only digits; an upper-case lookup needs letters.
+const lettered = "abcdef00-0000-4000-8000-00000000000a";
 
 describe("the category routes", () => {
   const database = useTestDatabase();
@@ -115,6 +126,21 @@ describe("the category routes", () => {
         .from(categories)
         .where(eq(categories.workspaceId, guest.context.workspaceId))
     )[0]?.n;
+
+  // Until a session of this test's database waits for a lock, read from
+  // PostgreSQL's catalog; other workers use other databases. Not pg_locks:
+  // a wait for a row's transaction has no database there.
+  async function waitForALockWait() {
+    for (let i = 0; i < 200; i++) {
+      const result = await database.db.execute<{ n: number }>(
+        sql`SELECT count(*)::int AS n FROM pg_stat_activity
+          WHERE wait_event_type = 'Lock' AND datname = current_database()`,
+      );
+      if ((result.rows[0]?.n ?? 0) > 0) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error("No transaction waited for the lock");
+  }
 
   describe("POST", () => {
     it("CAT-1.1: answers 201 at the top level, at the end of it", async () => {
@@ -271,6 +297,36 @@ describe("the category routes", () => {
       });
 
       expect(response.statusCode).toBe(401);
+      expect(errorOf(response)).toEqual({
+        code: "unauthorized",
+        message: "Sign-in required",
+      });
+    });
+
+    it("CAT-1.7: a name taken by a write that commits meanwhile is 409 name_taken", async () => {
+      let response: Awaited<ReturnType<typeof create>> | undefined;
+      let pending: Promise<unknown> = Promise.resolve();
+
+      await database.db.transaction(async (tx) => {
+        await tx.insert(categories).values({
+          workspaceId: a.context.workspaceId,
+          id: randomUUID(),
+          parentId: null,
+          position: 9,
+          name: "Pantry",
+        });
+        pending = create(a, "Pantry", null).then((r) => (response = r));
+        await waitForALockWait();
+        expect(response).toBeUndefined();
+      });
+      await pending;
+      if (!response) throw new Error("The create did not answer");
+
+      expect(response.statusCode).toBe(409);
+      expect(errorOf(response)).toEqual({
+        code: "name_taken",
+        message: "A category named Pantry already exists there.",
+      });
     });
   });
 
@@ -292,6 +348,41 @@ describe("the category routes", () => {
       expect(row?.updatedAt.getTime()).toBeGreaterThan(
         row?.createdAt.getTime() ?? 0,
       );
+    });
+
+    it("CAT-1.7: a name taken by a write that commits meanwhile is 409 name_taken", async () => {
+      let response: Awaited<ReturnType<typeof rename>> | undefined;
+      let pending: Promise<unknown> = Promise.resolve();
+
+      await database.db.transaction(async (tx) => {
+        await tx.insert(categories).values({
+          workspaceId: a.context.workspaceId,
+          id: randomUUID(),
+          parentId: dairy,
+          position: 9,
+          name: "Cream",
+        });
+        pending = rename(a, milk, { name: "Cream" }).then(
+          (r) => (response = r),
+        );
+        await waitForALockWait();
+        expect(response).toBeUndefined();
+      });
+      await pending;
+      if (!response) throw new Error("The rename did not answer");
+
+      expect(response.statusCode).toBe(409);
+      expect(errorOf(response)).toEqual({
+        code: "name_taken",
+        message: "A category named Cream already exists there.",
+      });
+    });
+
+    it("refuses an empty name with 400", async () => {
+      const response = await rename(a, milk, { name: "" });
+
+      expect(response.statusCode).toBe(400);
+      expect(errorOf(response).code).toBe("invalid_input");
     });
 
     it("CAT-1.2: takes its own name in another case", async () => {
@@ -351,6 +442,25 @@ describe("the category routes", () => {
             ),
           )
       )[0];
+
+    it("CAT-1.3: a move to the current parent writes nothing", async () => {
+      const updatedAt = async () =>
+        (
+          await database.db
+            .select({ at: categories.updatedAt })
+            .from(categories)
+            .where(
+              and(
+                eq(categories.workspaceId, a.context.workspaceId),
+                eq(categories.id, milk),
+              ),
+            )
+        )[0]?.at.getTime();
+      const before = await updatedAt();
+
+      expect((await move(a, milk, dairy)).statusCode).toBe(200);
+      expect(await updatedAt()).toBe(before);
+    });
 
     it("CAT-1.3: accepts the current parent and keeps the place", async () => {
       const response = await rename(a, milk, {
@@ -528,21 +638,6 @@ describe("the category routes", () => {
       expect(errorOf(response).code).toBe("too_deep");
       expect(await rowOf(snacks)).toMatchObject({ parentId: null });
     });
-
-    // Until a session of this test's database waits for a lock, read from
-    // PostgreSQL's catalog; other workers use other databases. Not pg_locks:
-    // a wait for a row's transaction has no database there.
-    async function waitForALockWait() {
-      for (let i = 0; i < 200; i++) {
-        const result = await database.db.execute<{ n: number }>(
-          sql`SELECT count(*)::int AS n FROM pg_stat_activity
-            WHERE wait_event_type = 'Lock' AND datname = current_database()`,
-        );
-        if ((result.rows[0]?.n ?? 0) > 0) return;
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
-      throw new Error("No transaction waited for the lock");
-    }
   });
 
   describe("PUT order", () => {
@@ -626,8 +721,25 @@ describe("the category routes", () => {
         payload: { parentId: null, ids: [dairy] },
       });
 
-      expect((await order(a, foreign, [milk])).statusCode).toBe(404);
+      const notFound = await order(a, foreign, [milk]);
+
+      expect(notFound.statusCode).toBe(404);
+      expect(errorOf(notFound)).toEqual({
+        code: "not_found",
+        message: "Not found",
+      });
       expect(anonymous.statusCode).toBe(401);
+    });
+
+    it("refuses a body without IDs with 400", async () => {
+      const response = await a.inject({
+        method: "PUT",
+        url: "/api/catalog/categories/order",
+        payload: { parentId: null },
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(errorOf(response).code).toBe("invalid_input");
     });
   });
 
@@ -703,7 +815,7 @@ describe("the category routes", () => {
       expect(oat).toMatchObject({ categoryId: null });
     });
 
-    it("CAT-3.1: answers 404 for a foreign category and 401 without a session", async () => {
+    it("CAT-3.1: finds an upper-case ID; answers 404 for a foreign category and 401 without a session", async () => {
       const anonymous = await app.inject({
         method: "DELETE",
         url: `/api/catalog/categories/${milk}`,
@@ -711,6 +823,8 @@ describe("the category routes", () => {
       });
 
       expect((await remove(b, "nope")).statusCode).toBe(404);
+      await create(a, "Bulk", null, lettered);
+      expect((await remove(a, lettered.toUpperCase())).statusCode).toBe(204);
       expect(
         (await remove(a, (await idOf(create(b, "T", null))).toUpperCase()))
           .statusCode,
@@ -719,7 +833,7 @@ describe("the category routes", () => {
       expect(await rowCount(a)).toBe(2);
     });
 
-    it("CAT-3.2: counts the user's items in the subtree, checked or not", async () => {
+    it("CAT-3.2: counts the user's items in the subtree, checked or not, by an upper-case ID too", async () => {
       const listId = await makeList(a);
       await addItem(a, listId, dairy);
       await addItem(a, listId, milk);
@@ -730,6 +844,10 @@ describe("the category routes", () => {
       expect((await usage(a, dairy)).json()).toEqual({ items: 3 });
       expect((await usage(a, milk.toUpperCase())).json()).toEqual({ items: 2 });
       expect((await usage(b, milk)).json()).toEqual({ items: 1 });
+      await create(a, "Bulk", null, lettered);
+      expect((await usage(a, lettered.toUpperCase())).json()).toEqual({
+        items: 0,
+      });
     });
 
     it("CAT-3.2: answers 404 for a foreign category and 401 without a session", async () => {
