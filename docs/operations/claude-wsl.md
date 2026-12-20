@@ -373,7 +373,7 @@ ssh-keygen -lf ~/.ssh/authorized_keys     # the same SHA256 as ssh-keygen -lf on
 | `pnpm check`, `pnpm test:e2e`, `pnpm prodlike:up` | Pass; `https://localhost:8443` opens on Windows |
 | A report on port 9323 (`pnpm test:e2e:report`) | Opens on Windows' `localhost:9323`: WSL forwards a port bound to `127.0.0.1` too, as with the SSH server |
 | A file dragged from Windows into VS Code's explorer, connected over Remote-SSH | `ls -l` shows `claude` as its owner |
-| `claude` in `~/workspace/szop`, asked for its auto-memory folder | `/home/claude/claude-config/memory/szop` |
+| `claude` in `~/workspace/szop`, asked *which directory is your auto-memory in?* | It names `/home/claude/claude-config/memory/szop`. `/memory` does not show the path, and its *Open auto-memory folder* does nothing here: it needs a desktop opener, and there is no interop |
 | In Claude: *run `git push origin :refs/heads/x`* | Blocked by `.claude/hooks/guard-git-push.ts` |
 | End the session (`/exit`) | A `backup(claude-ubuntu)` commit in `luiki-dev/claude-config` |
 
