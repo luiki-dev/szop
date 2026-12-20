@@ -23,6 +23,7 @@
 //     back over its place is said
 //   - CAT-2.1: a drop draws the new order at once, before the cache brings it
 //   - CAT-2.1: a drop lands the floating row
+//   - CAT-2.1: the floating row keeps its row's chevron and ⋮
 //   - CAT-2.2: a touch picks a row up only after a long press
 
 import {
@@ -459,6 +460,19 @@ describe("SortableLevel", () => {
     await waitFor(() => {
       expect(screen.getAllByText("Yogurt")).toHaveLength(1);
     });
+  });
+
+  it("CAT-2.1: the floating row keeps its row's chevron and ⋮", async () => {
+    const { user } = setup();
+    handle("Dairy & eggs").focus();
+    await user.keyboard(" ");
+    await screen.findByText(/^Picked up Dairy & eggs/);
+
+    const floating = screen.getAllByText("Dairy & eggs").at(-1)?.parentElement;
+    // The grip, the open chevron and ⋮.
+    expect(floating?.querySelectorAll("svg")).toHaveLength(3);
+    expect(floating?.querySelector(".lucide-chevron-down")).not.toBeNull();
+    await user.keyboard("{Escape}");
   });
 
   it("CAT-2.2: a touch picks a row up only after a long press", async () => {

@@ -5,7 +5,8 @@
 // once; Esc or a drop outside sends nothing. The screen reader hears where
 // the row is picked up, moved, dropped or put back. The handles are off
 // offline and while an order of their level is saving. While dragged, the row
-// floats under the pointer and its place shows as a dashed slot.
+// floats under the pointer, drawn as its row with chevron and ⋮, and its
+// place shows as a dashed slot.
 // Exports: `SortableLevel`, around a level's list, which hands it the level's
 // rows in the order to draw; `SortableItem`, a row's <li>, which hands the row
 // its handle.
@@ -31,6 +32,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useIsMutating } from "@tanstack/react-query";
+import { ChevronDown, ChevronRight, MoreVertical } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import {
   CountPill,
@@ -54,6 +56,7 @@ export function SortableLevel({
   parentName,
   nodes,
   indent,
+  open,
   children,
 }: {
   parentId: string | null;
@@ -62,6 +65,8 @@ export function SortableLevel({
   nodes: readonly CatalogNode[];
   // The level's indent class, for the floating row.
   indent: string | undefined;
+  // The open categories, so the floating row's chevron matches its row's.
+  open: ReadonlySet<string>;
   // The level's list, given its rows in the order to draw.
   children: (nodes: readonly CatalogNode[]) => ReactNode;
 }) {
@@ -165,12 +170,33 @@ export function SortableLevel({
       </SortableContext>
       <DragOverlay>
         {active && (
-          <LiftedRow className={indent}>
+          // Drawn as its row is, chevron and ⋮ included, so nothing in it
+          // moves when it is picked up or dropped.
+          <LiftedRow className={cn(indent, "pr-1")}>
             <DragGrip />
+            {active.children.length === 0 ? (
+              <span aria-hidden="true" className="size-5 shrink-0" />
+            ) : open.has(active.category.id) ? (
+              <ChevronDown
+                aria-hidden="true"
+                className="size-5 shrink-0 text-link"
+              />
+            ) : (
+              <ChevronRight
+                aria-hidden="true"
+                className="size-5 shrink-0 text-link"
+              />
+            )}
             <span className="min-w-0 flex-1 py-2 font-semibold wrap-break-word">
               {active.category.name}
             </span>
             <CountPill>{active.productCount}</CountPill>
+            <span
+              aria-hidden="true"
+              className="grid size-12 shrink-0 place-items-center"
+            >
+              <MoreVertical className="size-5" />
+            </span>
           </LiftedRow>
         )}
       </DragOverlay>

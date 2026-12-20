@@ -198,6 +198,7 @@ function CategoryItem({
                 parentName={category.name}
                 nodes={node.children}
                 indent={indentOf(depth + 1)}
+                open={open}
               >
                 {(shown) => (
                   <ul id={panelId}>
@@ -337,6 +338,7 @@ export function CatalogTree({
       parentName={null}
       nodes={nodes}
       indent={indentOf(0)}
+      open={open}
     >
       {list}
     </SortableLevel>
