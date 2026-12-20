@@ -21,6 +21,7 @@
 //   - CAT-2.2: the handle tells the keys
 //   - CAT-2.1: a dragged row floats, leaves a dashed slot that moves, and
 //     back over its place is said
+//   - CAT-2.1: a drop draws the new order at once, before the cache brings it
 //   - CAT-2.1: a drop lands the floating row
 //   - CAT-2.2: a touch picks a row up only after a long press
 
@@ -426,6 +427,26 @@ describe("SortableLevel", () => {
       expect(screen.getAllByText("Yogurt")).toHaveLength(1);
     });
     expect(row("Yogurt")).not.toHaveClass("outline-dashed");
+  });
+
+  it("CAT-2.1: a drop draws the new order at once, before the cache brings it", async () => {
+    const { user } = setup();
+    handle("Yogurt").focus();
+    await user.keyboard(" ");
+    await screen.findByText(/^Picked up Yogurt/);
+    await user.keyboard("{ArrowDown}");
+    await screen.findByText("Yogurt moved to position 4 of 5");
+
+    // fireEvent renders synchronously; the query cache tells React only later.
+    fireEvent.keyDown(handle("Yogurt"), { key: " ", code: "Space" });
+
+    expect(dairyNames()).toEqual([
+      "Milk",
+      "Cheese",
+      "Butter",
+      "Yogurt",
+      "Eggs",
+    ]);
   });
 
   it("CAT-2.1: a drop lands the floating row", async () => {

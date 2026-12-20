@@ -166,7 +166,7 @@ function CategoryItem({
         <CountPill>{node.productCount}</CountPill>
       </button>
     );
-  const children = node.children.map((child) => (
+  const item = (child: CatalogNode, siblings: readonly CatalogNode[]) => (
     <CategoryItem
       key={child.category.id}
       node={child}
@@ -181,9 +181,10 @@ function CategoryItem({
       categoryMode={categoryMode}
       categoryActions={categoryActions}
       flashCategoryId={flashCategoryId}
-      siblings={node.children}
+      siblings={siblings}
     />
-  ));
+  );
+  const children = node.children.map((child) => item(child, node.children));
 
   if (categoryMode) {
     return (
@@ -198,7 +199,11 @@ function CategoryItem({
                 nodes={node.children}
                 indent={indentOf(depth + 1)}
               >
-                <ul id={panelId}>{children}</ul>
+                {(shown) => (
+                  <ul id={panelId}>
+                    {shown.map((child) => item(child, shown))}
+                  </ul>
+                )}
               </SortableLevel>
             )}
           </>
@@ -304,9 +309,9 @@ export function CatalogTree({
   categoryActions,
   flashCategoryId,
 }: TreeProps) {
-  const list = (
+  const list = (level: readonly CatalogNode[]) => (
     <ul className="flex flex-col gap-3">
-      {nodes.map((node) => (
+      {level.map((node) => (
         <CategoryItem
           key={node.category.id}
           node={node}
@@ -321,7 +326,7 @@ export function CatalogTree({
           categoryMode={categoryMode}
           categoryActions={categoryActions}
           flashCategoryId={flashCategoryId}
-          siblings={nodes}
+          siblings={level}
         />
       ))}
     </ul>
@@ -336,6 +341,6 @@ export function CatalogTree({
       {list}
     </SortableLevel>
   ) : (
-    list
+    list(nodes)
   );
 }

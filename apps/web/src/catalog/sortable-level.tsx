@@ -1,13 +1,14 @@
 // Purpose: dragging the categories of one level of the category mode into a
 // new order, by mouse, touch (a long press) or keyboard.
 // Logic: one dnd-kit context per level, so a row never leaves its level. A
-// drop sends the level's whole order through the order hook; Esc or a drop
-// outside sends nothing. The screen reader hears where the row is picked up,
-// moved, dropped or put back. The handles are off offline and while an order
-// of their level is saving. While dragged, the row floats under the pointer
-// and its place shows as a dashed slot.
-// Exports: `SortableLevel`, around a level's list; `SortableItem`, a row's
-// <li>, which hands the row its handle.
+// drop sends the level's whole order through the order hook and draws it at
+// once; Esc or a drop outside sends nothing. The screen reader hears where
+// the row is picked up, moved, dropped or put back. The handles are off
+// offline and while an order of their level is saving. While dragged, the row
+// floats under the pointer and its place shows as a dashed slot.
+// Exports: `SortableLevel`, around a level's list, which hands it the level's
+// rows in the order to draw; `SortableItem`, a row's <li>, which hands the row
+// its handle.
 
 import {
   closestCenter,
@@ -61,11 +62,28 @@ export function SortableLevel({
   nodes: readonly CatalogNode[];
   // The level's indent class, for the floating row.
   indent: string | undefined;
-  children: ReactNode;
+  // The level's list, given its rows in the order to draw.
+  children: (nodes: readonly CatalogNode[]) => ReactNode;
 }) {
   const online = useOnline();
   const reorder = useReorderCategories(parentId);
-  const ids = nodes.map((node) => node.category.id);
+  // A drop's order, drawn until the cache's order changes: the cache tells
+  // React a moment later, and for that moment dnd-kit would draw the rows
+  // back in their old places, then swap them (dnd-kit's advice: reorder in
+  // onDragEnd itself).
+  const [drop, setDrop] = useState<{
+    from: string;
+    ids: string[];
+  } | null>(null);
+  const from = nodes.map((node) => node.category.id).join();
+  if (drop && drop.from !== from) setDrop(null);
+  const shown =
+    drop?.from === from
+      ? drop.ids.flatMap(
+          (id) => nodes.find((node) => node.category.id === id) ?? [],
+        )
+      : nodes;
+  const ids = shown.map((node) => node.category.id);
   // A drop and Move up or down of this level share its order key.
   const saving =
     // Stryker disable next-line BooleanLiteral: no level's order key starts another's, since the parent's ID ends it
@@ -124,13 +142,18 @@ export function SortableLevel({
       }}
       onDragEnd={({ active: dropped, over }) => {
         if (!over || over.id === dropped.id) return;
-        reorder.mutate(
-          arrayMove(
-            ids,
-            ids.indexOf(String(dropped.id)),
-            ids.indexOf(String(over.id)),
-          ),
+        const order = arrayMove(
+          ids,
+          ids.indexOf(String(dropped.id)),
+          ids.indexOf(String(over.id)),
         );
+        setDrop({ from, ids: order });
+        // A quick refusal can put the cache back before React sees it change.
+        reorder.mutate(order, {
+          onSettled: () => {
+            setDrop(null);
+          },
+        });
       }}
     >
       <SortableContext
@@ -138,7 +161,7 @@ export function SortableLevel({
         strategy={verticalListSortingStrategy}
         disabled={!online || saving}
       >
-        {children}
+        {children(shown)}
       </SortableContext>
       <DragOverlay>
         {active && (
