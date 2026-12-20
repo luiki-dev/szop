@@ -371,7 +371,7 @@ ssh-keygen -lf ~/.ssh/authorized_keys     # the same SHA256 as ssh-keygen -lf on
 | `gh auth status` | `luiki-dev-claude` |
 | `aws configure list-profiles` | `claude-readonly` only |
 | `pnpm check`, `pnpm test:e2e`, `pnpm prodlike:up` | Pass; `https://localhost:8443` opens on Windows |
-| A report on port 9323 (`pnpm exec playwright show-report --host 0.0.0.0`) | Opens on Windows' `localhost:9323` |
+| A report on port 9323 (`pnpm test:e2e:report`) | Opens on Windows' `localhost:9323`: WSL forwards a port bound to `127.0.0.1` too, as with the SSH server |
 | A file dragged from Windows into VS Code's explorer, connected over Remote-SSH | `ls -l` shows `claude` as its owner |
 | `claude` in `~/workspace/szop`, asked for its auto-memory folder | `/home/claude/claude-config/memory/szop` |
 | In Claude: *run `git push origin :refs/heads/x`* | Blocked by `.claude/hooks/guard-git-push.ts` |
