@@ -230,8 +230,6 @@ aws sts get-caller-identity --profile claude-readonly
 claude
 ```
 
-**context7:** in Claude, `/mcp`, choose `context7`, sign in from the link.
-
 ## 6. Claude Code's configuration
 
 **claude**, after [step 5](#5-the-logins) cloned `claude-config` and Szop (whose `sandbox/base/files/` holds the hook scripts):
@@ -271,6 +269,8 @@ nvm use && pnpm install
 cp apps/api/.env.example apps/api/.env
 pnpm db:up
 ```
+
+**context7** is Szop's MCP server (its `.mcp.json`), so it comes with the project: start `claude` in `~/workspace/szop`, approve the project's MCP servers, then `/mcp`, choose `context7`, sign in from the link.
 
 Then the tools of the [setup guide](../development/setup.md), sections 8 and 9, as claude, with two changes: a `.deb` (tenv, the Session Manager plugin) is installed as **root** with `apt install /home/claude/<file>.deb`, and the AWS CLI is already there from [step 4](#4-the-users-tools).
 
