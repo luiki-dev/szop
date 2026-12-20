@@ -38,6 +38,7 @@
 //   bar after the keyboard, never to the body (#415)
 // - ITM-6.1: Quantity is as tall as the other fields (#413)
 // - ITM-6.1: at 360 px and 280 px, Quantity and Unit start at the same height
+//   and Quantity ends before Unit
 // - ITM-6.1, LST-1.3: on a desktop, the dialogs are centered on the list's
 //   column, not the screen (#406)
 // - APP-3.1: the toast is centered on the haul, at 75 % of its width on a phone
@@ -856,7 +857,7 @@ test("ITM-6.1: Quantity is as tall as the other fields (#413)", async ({
   }
 });
 
-test("ITM-6.1: at 360 px and 280 px, Quantity and Unit start at the same height", async ({
+test("ITM-6.1: at 360 px and 280 px, Quantity and Unit start at the same height and Quantity ends before Unit", async ({
   page,
 }) => {
   await listWith(page, 1);
@@ -871,9 +872,11 @@ test("ITM-6.1: at 360 px and 280 px, Quantity and Unit start at the same height"
   // moves its box down in a plain flex row.
   for (const width of [360, 280]) {
     await page.setViewportSize({ width, height: 700 });
-    expect((await quantity.boundingBox())?.y, `${String(width)} px`).toBe(
-      (await unit.boundingBox())?.y,
-    );
+    const q = (await quantity.boundingBox()) ?? { x: 0, y: 0, width: 0 };
+    const u = (await unit.boundingBox()) ?? { x: 0, y: -1 };
+    expect(q.y, `${String(width)} px`).toBe(u.y);
+    // A stepper wider than its column hides + under Unit.
+    expect(q.x + q.width, `${String(width)} px`).toBeLessThanOrEqual(u.x);
   }
 });
 

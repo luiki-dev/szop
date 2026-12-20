@@ -475,7 +475,7 @@ The build is done and the PR is open; next: the owner's validation. (Limit stops
 9. `apps/web/src/units/`: the Units page, its form and its delete.
 10. `apps/web/src/components/ui/form-field.tsx`: "(optional)", `FieldRow` and the field hint.
 
-**Findings:** all in 4.3 with what was done. The whole-branch review found nothing critical, one important problem (the Undo after an item removed meanwhile, fixed) and five minor ones (three fixed, two dropped with reasons, points 221 to 227). Of the build's own, the open ones were fixed, dropped with a reason or filed (points 228 to 234): bug [#547](https://github.com/luiki-dev/szop/issues/547) (the message after saving an item removed meanwhile), and bug [#515](https://github.com/luiki-dev/szop/issues/515) stays open with its new sightings.
+**Findings:** all in 4.3 with what was done. The whole-branch review found nothing critical, one important problem (the Undo after an item removed meanwhile, fixed) and five minor ones (three fixed, two dropped with reasons, points 221 to 227). Of the build's own, the open ones were fixed, dropped with a reason or filed (points 228 to 234): bug [#547](https://github.com/luiki-dev/szop/issues/547) (the message after saving an item removed meanwhile), and bug [#515](https://github.com/luiki-dev/szop/issues/515) stays open with its new sightings. After the PR opened, the CI pictures showed the Quantity stepper overflowing into Unit and hiding +: fixed (point 235).
 
 **Checks on the final code:** `pnpm check` passes; E2E 370 passed, 59 skipped, 0 failed (on `3e5e558`). Mutation testing of the six files with logic: 87.50 at first, 100 in all six after the triage, the rest accepted in the code with reasons (points 218 to 220).
 
@@ -484,7 +484,7 @@ The build is done and the PR is open; next: the owner's validation. (Limit stops
 **For you:**
 
 1. The hand checks the tests cannot do: the long-press drag on a phone (point 139), the focus after a move and after a delete in a real browser (points 108, 131), and [CAT-2.2](../requirements/CAT-categories.md#cat-2) with a screen reader.
-2. Run `e2e-baselines` for the five new pictures and the changed one (point 148).
+2. Run `e2e-baselines` again, on the fixed stepper: 10 new pictures, 31 renewed, mostly by the new Units entry in the menu (points 148, 235).
 3. Move the mockup's artifact to `projects/szop/2026-12-19-PH-27-categories-units-and-amounts/`.
 4. Look at points 4 and 5 of "Decided alone": both keep the code's texts over the mockup's.
 

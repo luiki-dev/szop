@@ -31,9 +31,11 @@ export function OptionalMark() {
 
 // Fields side by side: each field takes three grid rows (label, control,
 // error) so a label that wraps pushes the other labels' controls down with it.
+// min-w-0 on the controls: a grid item never gets narrower than its content,
+// and a stepper's input would push it out of its column.
 export function FieldRow({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid auto-cols-fr grid-flow-col gap-x-3 [&>div]:row-span-3 [&>div]:grid [&>div]:grid-rows-subgrid [&>div>label]:self-end">
+    <div className="grid auto-cols-fr grid-flow-col gap-x-3 [&>div]:row-span-3 [&>div]:grid [&>div]:grid-rows-subgrid [&>div>*]:min-w-0 [&>div>label]:self-end">
       {children}
     </div>
   );
