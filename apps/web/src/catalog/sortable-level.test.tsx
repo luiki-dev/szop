@@ -23,7 +23,7 @@
 //     back over its place is said
 //   - CAT-2.1: a drop draws the new order at once, before the cache brings it
 //   - CAT-2.1: a drop lands the floating row
-//   - CAT-2.1: the floating row keeps its row's chevron and ⋮
+//   - CAT-2.1: the floating row keeps its row's chevron, ⋮ and height
 //   - CAT-2.2: a touch picks a row up only after a long press
 
 import {
@@ -402,7 +402,7 @@ describe("SortableLevel", () => {
     setup();
 
     expect(handle("Yogurt")).toHaveAccessibleDescription(
-      "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel.",
+      "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel. With a screen reader, turn off scan or browse mode first.",
     );
   });
 
@@ -462,7 +462,7 @@ describe("SortableLevel", () => {
     });
   });
 
-  it("CAT-2.1: the floating row keeps its row's chevron and ⋮", async () => {
+  it("CAT-2.1: the floating row keeps its row's chevron, ⋮ and height", async () => {
     const { user } = setup();
     handle("Dairy & eggs").focus();
     await user.keyboard(" ");
@@ -472,6 +472,8 @@ describe("SortableLevel", () => {
     // The grip, the open chevron and ⋮.
     expect(floating?.querySelectorAll("svg")).toHaveLength(3);
     expect(floating?.querySelector(".lucide-chevron-down")).not.toBeNull();
+    // As tall as a top-level row (jsdom has no layout: the class says it).
+    expect(floating).toHaveClass("min-h-14");
     await user.keyboard("{Escape}");
   });
 

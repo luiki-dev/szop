@@ -5,8 +5,9 @@
 // once; Esc or a drop outside sends nothing. The screen reader hears where
 // the row is picked up, moved, dropped or put back. The handles are off
 // offline and while an order of their level is saving. While dragged, the row
-// floats under the pointer, drawn as its row with chevron and ⋮, and its
-// place shows as a dashed slot.
+// floats under the pointer, drawn as its row (chevron, ⋮ and height), and
+// its place shows as a dashed slot. The handle's description asks a screen
+// reader user to leave scan mode, which takes Space and the arrows.
 // Exports: `SortableLevel`, around a level's list, which hands it the level's
 // rows in the order to draw; `SortableItem`, a row's <li>, which hands the row
 // its handle.
@@ -48,7 +49,7 @@ import { orderKey, useReorderCategories } from "./use-categories.ts";
 
 const instructions = {
   draggable:
-    "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel.",
+    "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel. With a screen reader, turn off scan or browse mode first.",
 };
 
 export function SortableLevel({
@@ -172,7 +173,14 @@ export function SortableLevel({
         {active && (
           // Drawn as its row is, chevron and ⋮ included, so nothing in it
           // moves when it is picked up or dropped.
-          <LiftedRow className={cn(indent, "pr-1")}>
+          <LiftedRow
+            className={cn(
+              indent,
+              "pr-1",
+              // A top-level row is taller and rounder than a subcategory's.
+              parentId === null && "min-h-14 rounded-surface",
+            )}
+          >
             <DragGrip />
             {active.children.length === 0 ? (
               <span aria-hidden="true" className="size-5 shrink-0" />
