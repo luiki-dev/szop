@@ -127,6 +127,7 @@ Acronyms and terms used across Szop's documentation. Common ones (API, UI, HTTP,
 | **WASM** | WebAssembly | A compact binary format that browsers and Node.js can run at near-native speed. PGlite is PostgreSQL compiled to it; considered for tests, not used (see ADR 0007). |
 | **WCAG** | Web Content Accessibility Guidelines | The W3C's standard for accessible web content, with levels A, AA and AAA. Szop targets WCAG 2.2 AA ([NFR-2](requirements/NFR-non-functional-requirements.md#nfr-2)). |
 | **WSL** | Windows Subsystem for Linux | A Linux environment running inside Windows. Szop is developed in WSL 2 with Ubuntu. |
+| **WSLg** | Windows Subsystem for Linux GUI | The part of WSL that shows Linux windows on the Windows desktop and shares the clipboard with Windows. |
 | **XSS** | Cross-Site Scripting | An attack that gets a site to run the attacker's script in a visitor's page, for example through stored data shown without escaping. Szop's content security policy blocks inline and third-party scripts. |
 | **YAML** | YAML Ain't Markup Language | A text format for configuration, based on indentation. GitHub Actions workflows and `compose.yaml` are written in it. |
 
@@ -336,6 +337,7 @@ Used in the [functional requirements](requirements/functional-requirements.md), 
 | **Repository (pattern)** | In the backend, the layer that is the only one talking to the database (`repository.ts` in each feature module), offering functions such as "find this item" and hiding the SQL. Not to be confused with a git repository. In Szop every repository function requires the workspace ID (see ADR 0012). |
 | **Required status check** | A CI check that must pass before GitHub allows a PR to be merged. GitHub matches it by job name. Szop requires `ci-ok`, which sums up every job of `ci.yml`, and `pr-title` (see ADR 0010 and ADR 0018). |
 | **Role (IAM)** | A set of AWS permissions assumed temporarily by a person or service, instead of permanent keys. ECS uses a **task execution role** (to pull the image and read secrets) and a **task role** (what the app itself may do). |
+| **Rootless mode (Docker)** | Docker's daemon and containers run as an ordinary user, not root, so a container gets only that user's rights. Claude's Docker in `Claude-Ubuntu` runs this way (see the [Claude on WSL runbook](operations/claude-wsl.md)). |
 | **Rolling update** | Replacing the running copies of an app one by one: a copy on the new version starts, passes its health check, then an old one stops, so the app stays up. How ECS redeploys Szop's demo with a new image. |
 | **Rolling-wave planning** | Planning near work in detail and far work only roughly, refining the far part as it comes closer. Szop's roadmap splits the stages up to the MVP into phases and keeps the Later stage rough (see ADR 0014). |
 | **Rollout** | Getting a new version to its users: releasing and deploying it, often gradually (to a few users first, or behind feature flags). Szop has no users and no permanent environment, so it has no rollout in this sense. |
@@ -408,6 +410,7 @@ Used in the [functional requirements](requirements/functional-requirements.md), 
 | **WebSocket** | A persistent two-way connection between browser and server, letting the server push messages (used for live updates). |
 | **WHOIS** | The public lookup of who registered a domain, through which registrar and until when. Route 53's privacy protection hides the owner's contact details from it. |
 | **Web Locks API** | A browser API (`navigator.locks`) for locks that every tab of the same origin shares: code that asks for a lock by name waits until the holder is done. Szop uses it so that two tabs make one guest sign-in. |
+| **WSL interop** | WSL's running of Windows programs from Linux: a Windows `.exe` started in a distribution runs on Windows as the Windows user. `Claude-Ubuntu` turns it off in its `wsl.conf` (see the [Claude on WSL runbook](operations/claude-wsl.md)). |
 | **Workload (sbx)** | The one kit of a sandbox that gives its base system and the agent it launches, such as Docker's Claude Code workload, `docker/sbx-kit-claude`. |
 | **Workspace** | Everything one user owns: lists, templates, catalog, categories, units, settings. |
 | **Workspace (pnpm)** | Unrelated to the above: one package of the monorepo (`apps/web`, `apps/api`, `packages/shared`, `e2e/`) as pnpm manages it. pnpm links workspaces to each other so they can import one another. |

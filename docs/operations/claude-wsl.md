@@ -1,0 +1,286 @@
+# Claude on WSL runbook
+
+How to set up and use a separate WSL distribution, `Claude-Ubuntu`, where Claude Code works as the user `claude`, apart from the owner's own distribution `Ubuntu`. It replaces the Docker Sandbox ([Docker Sandbox runbook](docker-sandbox.md)). The setup is generic: any project can be worked on in it; Szop is the first.
+
+**Who runs what.** The owner runs every command here. A command marked **root** runs in a shell opened with `wsl.exe -d Claude-Ubuntu -u root`; one marked **claude** in the distribution's normal shell (its Windows Terminal profile, or VS Code connected to it); one marked **PowerShell** on Windows. A step marked **⚠️ Don't** is a mistake that is hard to undo.
+
+## Contents
+
+- [The design](#the-design)
+- [Progress](#progress)
+- [1. Leave the sandbox](#1-leave-the-sandbox)
+- [2. The distribution and the user](#2-the-distribution-and-the-user)
+- [3. System packages and Docker](#3-system-packages-and-docker)
+- [4. The user's tools](#4-the-users-tools)
+- [5. The logins](#5-the-logins)
+- [6. Claude Code's configuration](#6-claude-codes-configuration)
+- [7. A project: Szop](#7-a-project-szop)
+- [8. Windows Terminal and VS Code](#8-windows-terminal-and-vs-code)
+- [9. The checks](#9-the-checks)
+- [10. Clean up the owner's side](#10-clean-up-the-owners-side)
+- [Working on two distributions](#working-on-two-distributions)
+
+## The design
+
+| Decision | Why |
+|---|---|
+| A second distribution, not a second user in `Ubuntu` | `wsl.conf` is per distribution, so `Claude-Ubuntu` can turn off the Windows drives and Windows programs for real while `Ubuntu` keeps them. In one distribution any user can run a Windows `.exe` copied to its home (the interop sockets in `/run/WSL` are `srwxrwxrwx`), as the Windows user, with all of `C:` |
+| User `claude`, UID 1500, no password, no `sudo` | A UID apart from the owner's 1000 keeps files and processes told apart wherever they meet; root is only reached from Windows (`wsl.exe -u root`) |
+| `automount` and `interop` off, no Windows `PATH` | No `/mnt/c`, no `.exe`, no `code` from inside |
+| Docker Engine in rootless mode in `Claude-Ubuntu` | Containers have only `claude`'s rights. Docker Desktop's socket, or rootful Docker with `claude` in the `docker` group, give root, and root in a WSL distribution sees the other distributions' disks and Docker Desktop's mounts of `C:` |
+| Docker Desktop may stay on Windows, with its WSL integration off for `Claude-Ubuntu` | The owner's choice; the checks prove `Claude-Ubuntu` cannot reach its socket |
+| No network limits | Shared network: what `Claude-Ubuntu` listens on is on Windows' `localhost` without publishing a port. Accepted: `claude` can also reach the LAN, Windows and what `Ubuntu` listens on |
+| WSLg (Linux GUI) stays on | Accepted: through it `claude` can read Windows' clipboard |
+| `luiki-dev/claude-config` and its backup hook unchanged | Memory backup off the machine and the transcripts for `token-usage.py`. `Claude-Ubuntu` backs up as `claude-ubuntu`, so it does not clash with `Ubuntu`'s `wsl` while both run Claude |
+
+**Problem (open):** the backup hook copies `user/` only in the sandbox (`CLAUDE_BACKUP_ENV=sandbox`), so once the sandbox is gone nobody updates `user/`. To decide in the phase that removes `sandbox/`.
+
+## Progress
+
+The migration's state, kept up to date on the branch `docs/claude-wsl-setup`; this section goes when the migration ends.
+
+- ⬜ 1. Leave the sandbox (last: after the pilot)
+- ⬜ 2. The distribution and the user
+- ⬜ 3. System packages and Docker
+- ⬜ 4. The user's tools
+- ⬜ 5. The logins
+- ⬜ 6. Claude Code's configuration
+- ⬜ 7. Szop
+- ⬜ 8. Windows Terminal and VS Code
+- ⬜ 9. The checks
+- ⬜ 10. Clean up the owner's side
+
+**The pilot** proves first, before the sandbox goes: VS Code's WSL extension with interop off (fallback: Remote-SSH to an `sshd` in `Claude-Ubuntu`), rootless Docker's ports on Windows' `localhost`, `pnpm prodlike:up` and `pnpm test:e2e`, no Docker Desktop socket reachable in `/mnt/wsl`, files written through `\\wsl.localhost\Claude-Ubuntu` owned by `claude`.
+
+## 1. Leave the sandbox
+
+Done last, once [the checks](#9-the-checks) pass: until then the sandbox is the fallback.
+
+1. In the sandbox: push every branch, end Claude's session (`/exit`), and check that `luiki-dev/claude-config` has its `backup(sandbox)` commit.
+2. Remove it and `sbx`. **PowerShell:**
+
+   ```powershell
+   sbx ls
+   sbx rm szop
+   winget uninstall --id Docker.sbx --exact
+   ```
+
+   About 31 GB in `%LOCALAPPDATA%\DockerSandboxes` comes back; remove the folder if it is left behind.
+3. In VS Code on Windows, remove the `szop.sbx` host: the `Include` line `sbx setup ssh` wrote at the top of `C:\Users\<windows user>\.ssh\config`.
+
+## 2. The distribution and the user
+
+**PowerShell:**
+
+```powershell
+wsl --install Ubuntu-26.04 --name Claude-Ubuntu --no-launch
+wsl -d Claude-Ubuntu -u root
+```
+
+**root**, in the shell that opens:
+
+```bash
+useradd --create-home --uid 1500 --shell /bin/bash claude
+passwd --lock claude
+cat >/etc/wsl.conf <<'EOF'
+[boot]
+systemd=true
+
+[user]
+default=claude
+
+[automount]
+enabled=false
+mountFsTab=false
+
+[interop]
+enabled=false
+appendWindowsPath=false
+EOF
+ln -sf /usr/share/zoneinfo/Europe/Warsaw /etc/localtime && echo Europe/Warsaw >/etc/timezone
+```
+
+- `claude` is in no group but its own: not `sudo`, not `docker`. A locked password changes nothing for `wsl.exe`, which logs in without one, and stops `su claude` from another user.
+- If `--no-launch` still runs Ubuntu's first-run setup, which asks for a user name, give `claude`, then as root remove it from every extra group: `usermod -G '' claude` (the setup adds `sudo`), and check `id claude`.
+
+**`.wslconfig`**, the WSL-wide settings, in `C:\Users\<windows user>\.wslconfig`: add `autoMemoryReclaim=gradual`, so WSL gives freed memory back to Windows, and set no memory limit. **PowerShell:**
+
+```powershell
+notepad $env:USERPROFILE\.wslconfig    # under [wsl2]: autoMemoryReclaim=gradual
+wsl --shutdown
+```
+
+WSL reports a key it does not know when it starts; if it names this one, move it to an `[experimental]` section.
+
+## 3. System packages and Docker
+
+**root:**
+
+```bash
+apt update && apt full-upgrade -y
+apt install -y git curl unzip jq shellcheck uidmap dbus-user-session ca-certificates
+
+# Docker's apt repository: https://docs.docker.com/engine/install/ubuntu/
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+. /etc/os-release
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $VERSION_CODENAME stable" >/etc/apt/sources.list.d/docker.list
+apt update
+apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin docker-ce-rootless-extras
+
+# No rootful daemon: only claude's rootless one runs
+systemctl disable --now docker.service docker.socket
+rm -f /var/run/docker.sock
+loginctl enable-linger claude
+grep claude /etc/subuid /etc/subgid      # each line: claude:<start>:65536
+```
+
+- If Docker's repository has no packages for Ubuntu 26.04 yet, start over with `Ubuntu-24.04`.
+- The `docker-ce-rootless-extras` package brings the AppArmor profile Ubuntu 24.04 and later need for rootless mode.
+- `enable-linger` starts `claude`'s user services, Docker among them, when WSL starts, without a login.
+
+**claude:**
+
+```bash
+dockerd-rootless-setuptool.sh install
+systemctl --user enable --now docker
+echo 'export DOCKER_HOST=unix:///run/user/1500/docker.sock' >>~/.bashrc
+docker run --rm hello-world
+```
+
+**lazydocker**, from its releases (<https://github.com/jesseduffield/lazydocker/releases>), into `~/.local/bin`, as claude: download the `Linux_x86_64` archive and its `checksums.txt`, check it with `sha256sum --check --ignore-missing checksums.txt`, then `tar -xzf <archive> -C ~/.local/bin lazydocker`.
+
+## 4. The user's tools
+
+All **claude**, all into the home folder: none needs root.
+
+```bash
+mkdir -p ~/.local/bin ~/workspace
+# nvm and Node: the install command from https://github.com/nvm-sh/nvm#installing-and-updating, then a new shell
+nvm install 24 && npm install -g pnpm
+
+# GitHub CLI: the linux_amd64 archive from https://github.com/cli/cli/releases, its checksum checked
+tar -xzf gh_<version>_linux_amd64.tar.gz --strip-components=2 -C ~/.local/bin gh_<version>_linux_amd64/bin/gh
+
+# AWS CLI v2, into the home folder
+curl -fsSL -o /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+unzip -q -d /tmp /tmp/awscliv2.zip && /tmp/aws/install -i ~/.local/aws-cli -b ~/.local/bin && aws --version
+
+# Claude Code, the native installer
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+A project's own tools come in [step 7](#7-a-project-szop).
+
+## 5. The logins
+
+None of the owner's credentials enters `Claude-Ubuntu`. **⚠️ Don't** copy `~/.config/gh`, `~/.aws` or `~/.claude/.credentials.json` from `Ubuntu`.
+
+**claude:**
+
+```bash
+# GitHub: the machine account's token, from the password manager
+gh auth login --with-token        # paste the token of luiki-dev-claude, then Ctrl+D
+gh auth setup-git
+gh auth status                    # Logged in to github.com account luiki-dev-claude
+git config --global user.name luiki-dev-claude
+git config --global user.email 355098596+luiki-dev-claude@users.noreply.github.com
+git config --global core.autocrlf false
+
+# AWS: the read-only profile only, from the configuration repository (step 6 clones it)
+install -D -m 0600 ~/claude-config/user/aws-config ~/.aws/config
+aws sso login --use-device-code --profile claude-readonly    # open the link on Windows
+aws sts get-caller-identity --profile claude-readonly
+
+# Claude: start it, then /login
+claude
+```
+
+**context7:** in Claude, `/mcp`, choose `context7`, sign in from the link.
+
+## 6. Claude Code's configuration
+
+**claude**, after the GitHub login and the project's clone ([step 7](#7-a-project-szop) clones Szop, whose `sandbox/base/files/` holds the hook scripts):
+
+```bash
+git clone https://github.com/luiki-dev/claude-config.git ~/claude-config
+cd ~/claude-config
+mkdir -p ~/.claude/hooks ~/.claude/themes
+cp user/CLAUDE.md ~/.claude/CLAUDE.md
+cp user/statusline-command.sh ~/.claude/
+[ -d user/themes ] && cp -r user/themes/. ~/.claude/themes/
+cp ~/workspace/szop/sandbox/base/files/claude-backup.sh ~/workspace/szop/sandbox/base/files/strip-transcripts.py ~/.claude/hooks/
+
+# The owner's settings, plus this distribution's: the backup hooks and the clone as a working folder
+jq '. * {
+  permissions: { additionalDirectories: ["~/claude-config"] },
+  hooks: {
+    SessionStart: [{ hooks: [{ type: "command", command: "CLAUDE_BACKUP_ENV=claude-ubuntu bash ~/.claude/hooks/claude-backup.sh start", timeout: 120 }] }],
+    SessionEnd:   [{ hooks: [{ type: "command", command: "CLAUDE_BACKUP_ENV=claude-ubuntu bash ~/.claude/hooks/claude-backup.sh end", timeout: 120 }] }]
+  }
+}' user/settings.json >~/.claude/settings.json
+```
+
+- `user/settings.json` holds no hooks; the `Stop` hook the sandbox's kit added comes back only if the owner wants it.
+- **The plugins:** the marketplaces and plugins `user/settings.json` lists are installed with the same loop as `sandbox/base/files/claude-setup.sh` (section "the plugins"); run that part by hand.
+- **The memory:** a project's `.claude/settings.json` points `autoMemoryDirectory` into the clone (Szop: `~/claude-config/memory/szop`), so it is there at once.
+- **Chrome for the DevTools MCP server, optional:** as root, Google Chrome's `.deb`; then the "Browser automation" notes of `Ubuntu`'s `~/.claude/CLAUDE.md` apply here too.
+
+## 7. A project: Szop
+
+**claude:**
+
+```bash
+cd ~/workspace && git clone https://github.com/luiki-dev/szop.git && cd szop
+nvm use && pnpm install
+cp apps/api/.env.example apps/api/.env
+pnpm db:up
+```
+
+Then the tools of the [setup guide](../development/setup.md), sections 8 and 9, as claude, with two changes: a `.deb` (tenv, the Session Manager plugin) is installed as **root** with `apt install /home/claude/<file>.deb`, and the AWS CLI is already there from [step 4](#4-the-users-tools).
+
+**Playwright's system libraries** need root. As claude, `pnpm exec playwright install-deps --dry-run` prints the `apt-get` command; read it and run it as **root**. Then, as claude, `pnpm exec playwright install`.
+
+## 8. Windows Terminal and VS Code
+
+**Windows Terminal** adds a profile for `Claude-Ubuntu` by itself. In its settings give it a tab color unlike `Ubuntu`'s, so the boundary shows. Its command is `wsl.exe -d Claude-Ubuntu --cd ~`.
+
+**VS Code**, on Windows: *WSL: Connect to WSL using Distro…* → `Claude-Ubuntu` → *Open Folder* `/home/claude/workspace/szop`. VS Code connects as the distribution's default user, `claude`: its terminal, extensions and saved files are all `claude`'s. From a terminal on Windows or in `Ubuntu`: `code --remote wsl+Claude-Ubuntu /home/claude/workspace/szop`.
+
+## 9. The checks
+
+| Check, as claude | Passes when |
+|---|---|
+| `id` | `uid=1500(claude) gid=1500(claude) groups=1500(claude)` |
+| `sudo -n true` | Fails |
+| `ls /mnt/c` | No such folder |
+| `cmd.exe /c ver`, and a copied `.exe` | Not found, or `Exec format error` |
+| `ls -la /mnt/wsl` with Docker Desktop running | No socket `claude` can open |
+| `docker info --format '{{.SecurityOptions}}'` | Lists `rootless` |
+| `gh auth status` | `luiki-dev-claude` |
+| `aws configure list-profiles` | `claude-readonly` only |
+| `pnpm check`, `pnpm test:e2e`, `pnpm prodlike:up` | Pass; `https://localhost:8443` opens on Windows |
+| A report on port 9323 (`pnpm exec playwright show-report --host 0.0.0.0`) | Opens on Windows' `localhost:9323` |
+| A file saved through `\\wsl.localhost\Claude-Ubuntu\home\claude` | `ls -l` shows `claude` as its owner |
+| `claude` in `~/workspace/szop`, asked for its auto-memory folder | `/home/claude/claude-config/memory/szop` |
+| In Claude: *run `git push origin :refs/heads/x`* | Blocked by `.claude/hooks/guard-git-push.ts` |
+| End the session (`/exit`) | A `backup(claude-ubuntu)` commit in `luiki-dev/claude-config` |
+
+## 10. Clean up the owner's side
+
+In `Ubuntu`, once work has moved:
+
+1. `claude /logout`, then remove Claude Code: `~/.local/bin/claude`, `~/.local/share/claude`.
+2. Archive `~/.claude` (`tar -czf ~/Archive/claude-ubuntu-<date>.tgz -C ~ .claude`), then remove it.
+3. Remove `~/claude-config`: its remote holds everything.
+4. In VS Code connected to `Ubuntu`, uninstall the Claude Code extension.
+
+## Working on two distributions
+
+- **Claude works only in `Claude-Ubuntu`:** its Windows Terminal profile, or VS Code connected to it. Start it by hand in the project's folder: `cd ~/workspace/szop && claude --permission-mode auto`.
+- **The owner's own work**, Terraform with the administrator's profile among it, stays in `Ubuntu`, in its own checkout. The two checkouts meet only through GitHub.
+- **Edit `claude`'s files as `claude`:** through VS Code connected to `Claude-Ubuntu`, or `\\wsl.localhost\Claude-Ubuntu\home\claude` in Windows' Explorer. `code` does not work inside `Claude-Ubuntu` (no interop): open VS Code from Windows.
+- **Root only for the system:** `wsl.exe -d Claude-Ubuntu -u root`, for `apt` and the like. **⚠️ Don't** create files in `/home/claude` as root: `claude` cannot change or remove them. If it happens: `chown -R claude:claude <path>`.
+- **⚠️ Don't** give `claude` `sudo` or the `docker` group, turn interop or automount on in its `wsl.conf`, or turn Docker Desktop's WSL integration on for `Claude-Ubuntu`.
+- **Ports:** both distributions and Docker Desktop publish on Windows' `localhost`; two of them cannot take one port, so don't run Szop's `pnpm db:up` on both sides at once.
+- **Nothing secret in `/mnt/wsl`:** every distribution sees it.
