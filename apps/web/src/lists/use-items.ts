@@ -229,8 +229,8 @@ export function useUpdateItem(listId: string, itemId: string) {
           ? {
               ...item,
               ...fields,
-              // Picking a unit clears the label, as the API does (UNT-1.3).
-              ...(fields.unitId ? { unitLabel: null } : {}),
+              // Sending a unit or "no unit" clears the label, as the API does (UNT-1.3).
+              ...(fields.unitId === undefined ? {} : { unitLabel: null }),
               // The browser's now stands in until the answer brings the server's.
               ...(checked === undefined
                 ? {}

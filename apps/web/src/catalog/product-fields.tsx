@@ -4,8 +4,9 @@
 // the error's message and what it shows. The Category field gives the focus
 // back to itself when the picker closes; as the category form's Parent it is
 // required, says "Top level" for none and can show an error.
-// Exports: `NameField`, `UnitField`, `PriceField` and `CategoryField`, for the
-// Edit item form and the product form; the category form uses `NameField` and
+// Exports: `NameField`, `UnitField` (with `labelOption`, its value for an
+// item's kept label), `PriceField` and `CategoryField`, for the Edit item form
+// and the product form; the category form uses `NameField` and
 // `CategoryField`. Name is required; the others are optional and say so in
 // their labels.
 
@@ -51,6 +52,9 @@ export function NameField({
   );
 }
 
+// The unit field's value for the item's kept label: no unit ID, the label stays.
+export const labelOption = "label";
+
 export function UnitField({
   id,
   registration,
@@ -61,14 +65,16 @@ export function UnitField({
   id: string;
   registration: UseFormRegisterReturn;
   units: CatalogUnit[];
-  // The name of a deleted unit, which an item keeps (UNT-1.3), shown until another is picked.
+  // The name of a deleted unit, which an item keeps (UNT-1.3): an option of
+  // its own, `labelOption`, under "No unit", which clears it.
   label?: string | null;
   error?: string;
 }) {
   return (
     <FormField label="Unit" htmlFor={id} optional error={error}>
       <select id={id} {...registration} className={fieldControl}>
-        <option value="">{label ?? "No unit"}</option>
+        <option value="">No unit</option>
+        {label && <option value={labelOption}>{label}</option>}
         {units.map((unit) => (
           <option key={unit.id} value={unit.id}>
             {unit.name}

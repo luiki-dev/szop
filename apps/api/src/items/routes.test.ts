@@ -15,8 +15,9 @@
 //   - NFR-4.10: another workspace's list, category, unit or item, and another
 //     list's item, are one 404
 //   - LIM-2.1: the API refuses a name over 100 and a note over 500
-//   - UNT-1.3: a unit on a PATCH or a create clears the label; null or no unit
-//     keeps it; a deleted unit's ID is 404 and the label stays
+//   - UNT-1.3: a unit on a PATCH or a create clears the label, and so does a
+//     PATCH's null; a create's null or no unit keeps it; a deleted unit's ID
+//     is 404 and the label stays
 //   - ACC-1.5: a guest's item with a default category and unit is saved
 //   - ITM-5.3: a batch answers in the request's order and a repeat keeps it
 //   - NFR-4.10: a batch with a foreign category, another list's ID or another
@@ -370,18 +371,22 @@ describe("the items routes", () => {
     expect(ok.statusCode).toBe(200);
   });
 
-  it("UNT-1.3: a unit on a PATCH or a create clears the label; null or no unit keeps it", async () => {
+  it("UNT-1.3: a unit on a PATCH or a create clears the label, and so does a PATCH's null; a create's null or no unit keeps it", async () => {
     const listId = await makeList(one);
     const id = randomUUID();
     const labelled = { id, name: "Eggs", unitId: null, unitLabel: "pack" };
     expect((await create(one, listId, labelled)).statusCode).toBe(201);
 
     const other = await update(one, listId, id, { note: "x" });
-    const cleared = await update(one, listId, id, { unitId: null });
     expect(other.json()).toMatchObject({ unitLabel: "pack" });
-    expect(cleared.json()).toMatchObject({ unitLabel: "pack" });
+    const cleared = await update(one, listId, id, { unitId: null });
+    expect(cleared.json()).toMatchObject({ unitId: null, unitLabel: null });
 
-    const picked = await update(one, listId, id, { unitId: litre?.id });
+    const relabelled = { ...labelled, id: randomUUID() };
+    expect((await create(one, listId, relabelled)).statusCode).toBe(201);
+    const picked = await update(one, listId, relabelled.id, {
+      unitId: litre?.id,
+    });
     expect(picked.json()).toMatchObject({ unitId: litre?.id, unitLabel: null });
 
     const created = await create(one, listId, {

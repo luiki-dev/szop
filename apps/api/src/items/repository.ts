@@ -199,8 +199,9 @@ export async function updateItem(
       .update(listItems)
       .set({
         ...changes,
-        // A picked unit replaces the label; a null or absent one keeps it.
-        ...(changes.unitId ? { unitLabel: null } : {}),
+        // A sent unit, or a sent "no unit" (null), replaces the label; an
+        // absent one keeps it (UNT-1.3).
+        ...(changes.unitId === undefined ? {} : { unitLabel: null }),
         ...(checked === undefined
           ? {}
           : { checkedAt: checked ? sql`now()` : null }),

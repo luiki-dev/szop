@@ -13,6 +13,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { Minus, Plus } from "lucide-react";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useForm, useWatch } from "react-hook-form";
 import {
   formatAmountInput,
@@ -41,6 +42,7 @@ import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import {
   CategoryField,
+  labelOption,
   NameField,
   PriceField,
   UnitField,
@@ -206,7 +208,9 @@ function EditForm({
   const quantity = parseAmount(quantityText, 3);
   const price = parseAmount(priceText, 2);
   const current = quantity.ok ? quantity.value : undefined;
-  const unitStep = stepOf(unitId === "" ? null : unitId, units);
+  // The unit picked: none for "No unit" and for the kept label.
+  const pickedUnit = unitId === "" || unitId === labelOption ? null : unitId;
+  const unitStep = stepOf(pickedUnit, units);
   const canIncrease =
     current !== undefined &&
     (current ?? 0) + unitStep <= itemLimits.quantity.max;
@@ -219,11 +223,10 @@ function EditForm({
   // write to it. Compared as numbers: 1.5 and 1.50 are the same; an unreadable
   // price counts as no change.
   const product = findProduct(catalog, nameText);
-  const newUnitId = unitId === "" ? null : unitId;
   const differs =
     product !== undefined &&
     price.ok &&
-    (price.value !== product.price || newUnitId !== product.unitId);
+    (price.value !== product.price || pickedUnit !== product.unitId);
   // Back to the catalog's values, or another product: the box unticks.
   if (tickedId !== null && !(differs && product.id === tickedId))
     setTickedId(null);
@@ -256,6 +259,9 @@ function EditForm({
         )}
         onSubmit={(event) => {
           void handleSubmit(async (values) => {
+            // The kept label sends no unit: the key goes, or the optimistic
+            // item would get an undefined unit.
+            if (values.unitId === undefined) delete values.unitId;
             // The catalog price goes only once the item's own save has succeeded.
             const saveCatalogPrice = () => {
               if (!ticked || !differs) return;
@@ -301,10 +307,15 @@ function EditForm({
                   list === undefined ||
                   list.items.some((i) => i.id === item.id)
                 ) {
-                  setValue("unitId", "");
-                  setDeletedUnit(
-                    units.find((unit) => unit.id === values.unitId)?.name ?? "",
-                  );
+                  // The server keeps the deleted unit's name as the label.
+                  const name = units.find(
+                    (unit) => unit.id === values.unitId,
+                  )?.name;
+                  // The label's option is drawn first, or the select could not take it.
+                  flushSync(() => {
+                    setDeletedUnit(name ?? "");
+                  });
+                  setValue("unitId", name ? labelOption : "");
                   return;
                 }
               }
@@ -382,7 +393,7 @@ function EditForm({
               },
             })}
             units={units}
-            label={unitId === "" ? deletedUnit || item.unitLabel : null}
+            label={deletedUnit || item.unitLabel}
             error={
               deletedUnit !== null
                 ? "This unit was deleted. Pick another or save without one."
@@ -414,7 +425,7 @@ function EditForm({
               !price.ok
                 ? "\u00a0"
                 : differs
-                  ? `${priceLine(product.price, product.unitId)} → ${priceLine(price.value, newUnitId)}`
+                  ? `${priceLine(product.price, product.unitId)} → ${priceLine(price.value, pickedUnit)}`
                   : "Same as in the catalog"
             }
           />

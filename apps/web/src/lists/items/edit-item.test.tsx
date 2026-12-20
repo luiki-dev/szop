@@ -3,8 +3,9 @@
 // Cases:
 // - EditItem:
 //   - ITM-6.1: every field is edited and saved
-//   - UNT-1.3: the unit field shows the label until another unit is picked,
-//     which clears it
+//   - UNT-1.3: the unit field shows the label until another unit is picked
+//   - UNT-1.3: an item with a label offers No unit above it; a save that keeps
+//     the label sends no unit, No unit sends none to clear it
 //   - UNT-1.3, Review Focus 4: an editor opened with the item's own unit keeps
 //     its edits when the save answers 404 for it
 //   - UNT-1.3: a save answering 404 closes the form when the item is gone from
@@ -191,7 +192,7 @@ describe("EditItem", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("UNT-1.3: the unit field shows the label until another unit is picked, which clears it", async () => {
+  it("UNT-1.3: the unit field shows the label until another unit is picked", async () => {
     setup({ ...bananas, unitLabel: "pack" });
     const unit = screen.getByLabelText("Unit (optional)");
 
@@ -199,7 +200,31 @@ describe("EditItem", () => {
     await userEvent.selectOptions(unit, "kg");
 
     expect(unit).toHaveDisplayValue("kg");
-    expect(screen.queryByRole("option", { name: "pack" })).toBeNull();
+  });
+
+  it("UNT-1.3: an item with a label offers No unit above it; a save that keeps the label sends no unit, No unit sends none to clear it", async () => {
+    const kept = setup({ ...bananas, unitLabel: "pack" });
+    const options = screen
+      .getAllByRole("option")
+      .map((option) => option.textContent);
+    expect(options.slice(0, 2)).toEqual(["No unit", "pack"]);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(kept.patches).toHaveLength(1);
+    });
+    expect(kept.patches[0]).not.toHaveProperty("unitId");
+    cleanup();
+
+    const cleared = setup({ ...bananas, unitLabel: "pack" });
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "No unit",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(cleared.patches).toHaveLength(1);
+    });
+    expect(cleared.patches[0]).toMatchObject({ unitId: null });
   });
 
   // A save answering 404 for a unit deleted meanwhile; the list still has (or
