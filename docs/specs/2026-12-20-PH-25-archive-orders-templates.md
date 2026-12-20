@@ -1,0 +1,431 @@
+# Archive, categories orders and templates (PH-25 + PH-54 + PH-28)
+
+The spec of one implementation for three roadmap phases: archiving and duplicating lists, saved orders of the categories given to lists, and templates that new lists start from; with them the menu's Server line, the global Handedness, the fade of dialogs and screens, and the blocked action button. The rules for this file are in [`CLAUDE.md`](CLAUDE.md).
+
+## Contents
+
+- [1. For the owner](#1-for-the-owner)
+- [2. Design](#2-design)
+- [3. Plan and progress](#3-plan-and-progress)
+- [4. Log](#4-log)
+
+## 1. For the owner
+
+### 1.1 Goal
+
+A finished list goes to the archive instead of the bin, stays there read-only, and comes back or is copied when it is needed again. Lists that recur live as templates, named and at hand, and a new list starts from one in a tap. Each list follows the walk of the store you shop in that day: you save the categories order under the store's name and give it to the list, and change it on the way.
+
+### 1.2 Scope
+
+1. **In:**
+   1. [PH-25](../roadmap.md#ph-25-archive-and-duplicate): the Archive page, archiving and unarchiving one list or several, an archived list read-only, duplicating any list through "New list".
+   2. [PH-54](../roadmap.md#ph-54-categories-order-schemes): saved orders in the category mode (save, save over, rename, delete, load into the current order with "Undo"), and a list's or template's "Categories order", one at a time or in bulk.
+   3. [PH-28](../roadmap.md#ph-28-templates): the Templates page, the template editor, "Save as template", "From template" on "New list", the template's name on the lists made from it, templates in the guest import.
+   4. Open points: [OP-047](https://github.com/luiki-dev/szop/issues/111) (duplicating, an archived list, templates against quotas), [OP-041](https://github.com/luiki-dev/szop/issues/100) (template items lose a deleted category), [OP-172](https://github.com/luiki-dev/szop/issues/525) (a guest's own products imported), [OP-176](https://github.com/luiki-dev/szop/issues/549) (fade), [OP-177](https://github.com/luiki-dev/szop/issues/550) (blocked action button); the bug [#551](https://github.com/luiki-dev/szop/issues/551).
+   5. The menu: one "Server" line with a dialog in place of today's status lines; "Checkboxes" becomes the global "Handedness", which also orders the selection's actions, and leaves the list's ⋮.
+2. **Out:** overwriting a template from a list; Handedness among the user settings ([OP-179](https://github.com/luiki-dev/szop/issues/555), for [PH-30](../roadmap.md#ph-30-settings-and-account-deletion)); sharing, which never covers templates ([PH-32](../roadmap.md#ph-32-sharing-lists)); keeping a guest's saved orders at login.
+
+### 1.3 Key decisions
+
+The numbers in brackets are the decisions of the brainstorm, in `.sessions/brainstorm/2026-12-20-archive-orders-templates/`. The pictures are in [the mockup](2026-12-20-PH-25-archive-orders-templates/mockups/archive-orders-templates.html) ([artifact](https://claude.ai/artifact/VLCrhaUaoHr9k9ybToiCRv)); "picture 2.3" is section 2's third picture.
+
+| # | Decision | Why | Rejected |
+|---|---|---|---|
+| 1 | Archive is a page of its own under Lists in the menu, most recently archived first, with the archive date (7) | History and tidying both want it out of the way but at hand | A filter on the lists page |
+| 2 | An archived list opens read-only as it was, with an "Archived" bar and Unarchive; its ⋮ offers only Duplicate, Save as template, Unarchive and Delete (2, 9, 33) | It is a record; what changes nothing on it still works | Editing an archived list |
+| 3 | Archive, Order… and Delete act on a selection of lists; Unarchive and Delete in the archive; duplicate one list at a time (5, 8) | Bulk where it saves taps, as Delete today | Bulk duplicate |
+| 4 | Duplicate and "From template" both go through "New list": a duplicate with the name filled in and selected, a template with the name left to you (10, 34) | One place to create a list; you name every list | A copy made at once named "Copy of …" |
+| 5 | A copy takes the items' name, quantity, unit, note, category and price, and the list's settings with its categories order; never the checked state (11) | Starts clean for the next shop | Copying checks |
+| 6 | Templates: a page under Setup, the editor is the list screen without checkboxes or shopping, names unique regardless of case, each row offers "New list" (12, 13, 29) | Recurring lists at hand, one editor to learn | Overwriting a template from a list |
+| 7 | A list keeps the template's name as it was, shown as "from: …" in its header and row, after the template is renamed or deleted too (3, 6, 14, 35) | A reminder of where it came from, not a link | Showing nothing; a live link |
+| 8 | A saved order is assigned to a list or template, from its ⋮ (one item opening a dialog) or from the selection; the header shows "order: …" (4, 15, 18, 39) | Switch store on the way | A submenu; a field in a form |
+| 9 | Loading a saved order into the current order stays, with "Undo" (17) | It is how a saved order is edited | Editing a saved order in place |
+| 10 | A guest's saved orders are lost at login and the question says so; imported lists and templates use the current order (19) | Saved orders point at the guest's categories, which do not come along | Matching them by name |
+| 11 | A guest's added products are copied at login, the account's product wins a clash of names; own products alone ask the question; over 2,000 products imports nothing (16) | Typed by hand, not to be lost | Losing them as today |
+| 12 | The menu's status becomes one "Server: ok / problem / down" line with a dot, opening a dialog with every detail and OK (23, 25) | The menu sheds the app's internals | Today's lines |
+| 13 | "Checkboxes" becomes the global "Handedness" in the menu; it places the checkboxes and orders the selection's actions, the most used under the thumb (37, 38) | One choice for one hand | A setting per list |
+| 14 | Dialogs, sheets, menus and screen changes fade in 200 ms, from one token; nothing moves under reduced motion (20, 32) | The jump is abrupt | 150 or 250 ms |
+| 15 | A blocked action button looks disabled but stays focusable and still moves the focus to the error (21) | The owner's look, and the reason stays reachable | A real `disabled`; no change |
+| 16 | Bug #551: an add after a remove waits for it, one queue of changes per list (22) | The room made by a remove lets the next add pass | Leaving it |
+
+### 1.4 Refinements against the conversation
+
+Not decided in the brainstorm; Claude's proposals, approved with part 1 or changed.
+
+1. **Templates are stored as lists of a kind "template"** in the lists' table. The items' addresses, the list screen, the copy of the import and losing a deleted category ([OP-041](https://github.com/luiki-dev/szop/issues/100)) then work for templates without new code. The cost: every query about lists must also say which kind it wants; the Review Focus tests that.
+2. **List rows show their counts,** "14 items · 3 checked", as the mockup draws them: today's rows do not have them, and the Templates page and the "From template" menu need the item count anyway.
+3. **Archive and unarchive offer "Undo" for 10 seconds** (picture 2.3); Delete asks first, as today.
+4. **An archived list keeps its categories order** and stays sorted as it was; it cannot be changed until it is unarchived.
+5. **A copy goes into the account's limits whole or not at all:** a duplicate or a list from a template at 200 lists adds nothing and shows the limit's message on "New list"; "Save as template" at 100 templates shows it in the dialog ([LIM-1.8](../requirements/LIM-limits.md#lim-1)).
+6. **The Server dialog closes with OK or Esc;** a tap outside does nothing, as in every house alert dialog (picture 1.4 says a tap closes it).
+7. **Categories the saved order did not know** (added after it was saved, or moved from another parent) go after the known ones of their level, in today's order.
+8. **New addresses and migration `0009`** (2.1, 2.3) are approved with this part, so they are not stops.
+
+### 1.5 Acceptance criteria
+
+1. **Whole:** [LST-2.2](../requirements/LST-shopping-lists.md#lst-2); [LST-3.1 to 3.4](../requirements/LST-shopping-lists.md#lst-3); [LST-4.1, 4.2](../requirements/LST-shopping-lists.md#lst-4); [LST-6.1](../requirements/LST-shopping-lists.md#lst-6); [TPL-1.1 to 1.5](../requirements/TPL-templates.md#tpl-1); [TPL-2.1, 2.2](../requirements/TPL-templates.md#tpl-2); [TPL-3.1 to 3.4](../requirements/TPL-templates.md#tpl-3); [CAT-4.1 to 4.6](../requirements/CAT-categories.md#cat-4); [ACC-4.1, 4.2, 4.7, 4.10, 4.11](../requirements/ACC-accounts-and-guest-mode.md#acc-4); [LIM-1.1 to 1.3, 1.8](../requirements/LIM-limits.md#lim-1); [APP-1.11](../requirements/APP-app-wide-behavior.md#app-1); [APR-2.1, 2.4](../requirements/APR-appearance.md#apr-2).
+2. **In part:** [CAT-3.3](../requirements/CAT-categories.md#cat-3) (the template items; the rest since PH-27); [LIM-2.1](../requirements/LIM-limits.md#lim-2) (template names).
+3. **Outside the requirements:** the fade ([OP-176](https://github.com/luiki-dev/szop/issues/549)); the blocked action button ([OP-177](https://github.com/luiki-dev/szop/issues/550)); bug [#551](https://github.com/luiki-dev/szop/issues/551).
+
+### 1.6 How the owner validates
+
+1. **Local, about 25 minutes:** select two lists and archive them, then "Undo"; archive one again, open it from Archive, see it read-only, unarchive it. Duplicate an archived list and check the copy is unchecked and active. Save a list as a template, open Templates, edit the template, start a "New list" from its row and see "from: …" on the list. In the category mode, save the current order as "Lidl", drag a category, save "Biedronka", load "Lidl" and "Undo"; give a list "Biedronka" from its ⋮ and three lists "Lidl" from the selection; delete "Lidl" and see the lists go back to the current order. Switch Handedness to Left and see the checkboxes and the selection's actions move. Open the Server dialog. Watch a dialog fade, then turn on reduced motion. As a guest, add a product and a template, log in to an existing account and import.
+2. **AWS:** the same short walk on a phone: archive, duplicate, a list from a template, a categories order from the ⋮.
+3. **Checked by hand:** [APR-2.4](../requirements/APR-appearance.md#apr-2) and the fade ([OP-176](https://github.com/luiki-dev/szop/issues/549)) on an Android phone, on AWS; the Server dialog and the blocked button with a screen reader, local.
+
+### 1.7 How it is built, time and risks
+
+1. **Method and models:** 18 tasks in four groups: the server (1 to 6), the web's shell and standard (7 to 9), the screens (10 to 15), the end (16 to 18). Subagents on Sonnet 5.5; Opus 5.5 for the migration (it changes the lists' table every screen reads) and for the guard of archived lists with the copies (they decide what a write may change). The whole-branch review on Opus 5.5.
+2. **Review level: `critical`,** because the data model changes: templates join the lists' table, and two new tables hold the saved orders.
+3. **Mutation testing: yes,** one narrow run on the archive guard, the copies, the saved orders' order and the import of templates and products (task 18).
+4. **Time:** 7 to 9 five-hour windows, over several days. When it runs late, the fade of screen changes is the first thing trimmed (dialogs, sheets and menus still fade), then the bulk "Order…".
+5. **Weekly limit:** at this pace it runs out on 2026-12-21: 85% is used and the build needs about 50%. The build stops there with the state in part 4 and resumes after 12:00 the next day (decision 1).
+6. **Risks:** a list query that forgets the kind would show templates among lists or count them against the 200 lists; the one queue per list for bug #551 must not undo another item's change on a failure.
+7. **Lenses:**
+   1. Does it need building: templates reuse the lists' table, addresses and screen; the fade uses Base UI's transition states and the browser's View Transitions, with no new dependency.
+   2. Cost: nothing on AWS.
+   3. Data migration: only additions; every existing list becomes an active list of the kind "list" with no categories order.
+   4. Future debt: Handedness moves to the user settings of [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) ([OP-179](https://github.com/luiki-dev/szop/issues/555)); sharing in PH-32 must refuse templates.
+
+## 2. Design
+
+### 2.1 Data model
+
+Migration `0009`, safe for the old version running beside it ([Drizzle](../development/tools/drizzle.md)): only additions, with defaults.
+
+1. **`lists`** gains:
+   1. `kind text not null default 'list'`, check `kind in ('list', 'template')`.
+   2. `archived_at timestamptz`, check `kind = 'list' or archived_at is null`.
+   3. `template_name text`, check length 1 to 100: the template's name at the copy.
+   4. `category_order_id uuid`, a foreign key `(workspace_id, category_order_id)` to `category_orders` that sets only `category_order_id` to null on delete, written by hand in the SQL as the existing set-null keys on `(workspace_id, …)` are.
+   5. A unique index `lists_workspace_id_template_name_key` on `(workspace_id, lower(name)) where kind = 'template'`.
+   6. The index `lists_workspace_id_created_at_idx` stays; the archive sorts in memory (at most 200 rows).
+2. **`category_orders`** `(workspace_id, id, name, created_at, updated_at)`: primary key `(workspace_id, id)`, the workspace's cascade, name length 1 to 100, unique index `category_orders_workspace_id_name_key` on `(workspace_id, lower(name))`. `id` comes from the browser, as for lists.
+3. **`category_order_positions`** `(workspace_id, order_id, category_id, position)`: primary key `(workspace_id, order_id, category_id)`, cascade from the order and from the category (a deleted category leaves the saved order), `position >= 0`.
+
+### 2.2 Shared contracts (`packages/shared`)
+
+- `listSchema` gains `kind: "list" | "template"`, `archivedAt: string (ISO) | null`, `templateName: string | null`, `categoryOrderId: uuid | null`, `itemCount`, `checkedCount` (integers ≥ 0).
+- `listWithItemsSchema` gains `categoryOrder: { id, name, positions: Record<uuid, number> } | null`.
+- `createListSchema` gains optional, at most one of: `sourceListId: uuid` (a duplicate), `templateId: uuid` (from a template); and optional `kind` (default `"list"`; `"template"` with neither source, or with `sourceListId` for "Save as template").
+- `updateListSchema` gains `categoryOrderId?: uuid | null`.
+- `listIdsSchema = { ids: uuid[] }`, 1 to 200, distinct: for `archive`, `unarchive` and `category-order` (with `categoryOrderId: uuid | null`).
+- `templateLimits = { perWorkspace: 100 }`; `categoryOrderLimits = { name: 100, perWorkspace: 100 }`.
+- `categoryOrderSchema = { id, name, listCount, templateCount }`; `createCategoryOrderSchema = { id: uuid, name }`; `updateCategoryOrderSchema = { name?, overwrite?: true }`, at least one; `categoryPositionsSchema = { positions: { id: uuid, position: int ≥ 0 }[] }`, 1 to 300, distinct IDs.
+- `withSavedOrder(categories, positions: Record<string, number> | null): CatalogCategory[]` in `catalog.ts`: each category's `position` becomes its saved position when it has one, else `1_000_000 + position`; `orderCategories` then does the rest. `levelPositions(categories): { id, position }[]` renumbers each level 0 to n−1 in `orderCategories`' order: the body of "Load".
+- `importSummarySchema` gains `templates: { id, name, itemCount }[]`, `ownOrderCount`; `importListsSchema` becomes `{ listIds: uuid[], templateIds: uuid[] }`, together at least one.
+- `api-error.ts`: `list_archived` (409).
+
+### 2.3 API
+
+Every address needs a session (401 [Unauthorized] without one) and stays within the caller's workspace; a foreign or missing ID is 404 [Not Found], as today.
+
+**The guard:** `requireListAccess` gains a mode. `"read"` (as today) for reads; `"write"` refuses an archived list with 409 `list_archived` "This list is archived. Unarchive it to change it."; every item route and `PATCH /api/lists/:id` use `"write"`, except a `PATCH` whose body is only `{ archived: false }`. The check `PATCH …/items` (checking several) and an item's `checkedAt` refuse a template with 404, so a template never holds a check.
+
+**The kind:** every list address that names an ID accepts both kinds, so the editor uses them. `GET /api/lists` answers both kinds and the web splits them. `checkListQuota` counts `kind = 'list'` only; `checkTemplateQuota` counts `kind = 'template'` with `templateLimits`.
+
+| Address | Does | Answers |
+|---|---|---|
+| `POST /api/lists` with `sourceListId` | copies the source's items (fields of 1.3 point 5) with new IDs in the source's order, its `sort_by_category`, `category_order_id`, and `template_name`; the source may be archived; `kind` "template" makes a template | 201, 404, 409 `quota_exceeded`, `name_taken` |
+| `POST /api/lists` with `templateId` | the same from a template, and `template_name` = the template's name | 201, 404, 409 `quota_exceeded` |
+| `PATCH /api/lists/:id` `{ archived }` | sets `archived_at` = now or null; on a template 404 | 200, 404 |
+| `POST /api/lists/archive`, `/unarchive` | the same for many in one `UPDATE`; IDs not found are skipped | 204 [No Content] |
+| `POST /api/lists/category-order` | sets `category_order_id` on the lists and templates given; refused when one is archived | 204, 404 for an unknown order, 409 `list_archived` |
+| `GET /api/catalog/orders` | the saved orders by name, with the counts of lists and templates using them | 200 |
+| `POST /api/catalog/orders` | saves every category's current position under the name; quota 100; a repeated ID answers the stored one | 201, 200, 409 `quota_exceeded`, `name_taken` |
+| `PATCH /api/catalog/orders/:id` | renames, and with `overwrite` replaces its positions with the current ones | 200, 404, 409 `name_taken` |
+| `DELETE /api/catalog/orders/:id` | deletes it; lists and templates fall back by the foreign key | 204, 404 |
+| `PUT /api/catalog/categories/positions` | under the tree lock, writes every position; the IDs must be exactly the workspace's categories | 204, 409 `order_stale` |
+
+- **Copies** run in one transaction, with the quota checked after the inserts as today, so a refused copy leaves nothing. The source is read with `"read"`. `name_taken` comes from the template index (23505 on `lists_workspace_id_template_name_key`), "A template with this name already exists."; a renamed template answers it too.
+- **Messages:** "You've reached the limit of 100 templates. Delete some to make room."; "You've reached the limit of 100 saved orders. Delete some to make room."; "A saved order named Lidl already exists."
+- **Import:** `readSummary` adds the templates and `ownOrderCount` (all of the guest's saved orders); the import copies the ticked lists and templates with `category_order_id` null, checks both quotas, and copies the guest's own products ([OP-172](https://github.com/luiki-dev/szop/issues/525)): those created or changed by the guest (the heuristic of `ownProductCount`) whose `lower(name)` the account lacks, with category and unit matched as items are; then `checkProductQuota`. A guest with own products and no lists or templates is asked too ([ACC-4.1](../requirements/ACC-accounts-and-guest-mode.md#acc-4)).
+
+### 2.4 Web: shared pieces
+
+1. **Bug #551:** every item change of a list shares the scope `list-<id>` (the sort's scope today), so an add waits for the remove before it; `othersWait` and the rollback keep acting on the changed item only.
+2. **The fade:** `--duration-fade: 200ms` in `index.css`; the Base UI parts of `alert-dialog`, `sheet`, `form-window` and `dropdown-menu` fade on `data-starting-style` / `data-ending-style` with it; a screen change runs in `document.startViewTransition` through React Router's `viewTransition` on links and `navigate`, with the same duration; all of it off under `prefers-reduced-motion: reduce`.
+3. **The blocked button:** `Button` gains `blocked?: boolean`: `aria-disabled="true"` and the disabled look, focusable, its click still runs (the form moves the focus to the error). `FormWindow`'s and the forms' action buttons pass it while a field shows an error. Section 6 of `visual-design.md` changes with it.
+4. **Handedness:** `checkbox-side.ts` and its control are renamed to handedness (stored value kept, so a saved choice survives); the control shows "Handedness", Left and Right, in the menu only. `SelectionBar` (`components/ui/selection-bar.tsx`, new): a full-width bar of equal actions given most used first, laid out reversed for Right.
+5. **Hooks:** `useArchiveLists`, `useCategoryOrders` and its mutations, `useAssignOrder`, `useLoadOrder` in the lists' and catalog's folders, after the pattern of `use-lists.ts`; archive, unarchive and assign write the lists' cache at once and put it back on a failure; Load sends the new positions and Undo the previous ones.
+6. **Routes:** `/archive` and `/templates` (lazy), `/templates/:id` (the editor, `ListScreen` with `kind` "template"), `/lists/new?from=<listId>` and `?template=<templateId>`.
+
+### 2.5 What the user sees
+
+The mockup's pictures are the reference. This adds what they cannot show.
+
+1. **Menu (1.1 to 1.4).** Order: Lists, Archive; Setup: Catalog, Units, Templates; Developer; at the bottom the account, the Server line, the color scheme, Handedness. The Server line: "Server: ok" (green), "Server: problem" (amber: the API answers, the database or Redis does not), "Server: down" (red), "Server: checking…" (grey) before the first answer; a button whose dialog lists API, Database, Version with the commit, and Schema version, as the menu shows them today.
+2. **Lists and Archive (2.1 to 2.6).** Rows: "14 items · 3 checked" ("· 3 checked" only above 0), then "from: …" and "order: …" when they apply. The selection bar's actions by Handedness (picture 2.2). Archive: "2 lists archived" with "Undo"; the focus goes to the page title. Archive rows: the archive date, "Archived 18 Dec" (with the year when not this year). Empty archive: picture 2.6.
+3. **Archived list (3.1, 3.2).** Read-only rows: a check mark or an empty place of its size; a tap does nothing; no add bar, no haul. Unarchive in the bar keeps the list open and editable, with the toast "List unarchived".
+4. **New list (4.1 to 4.4).** "From template" shows only when a template exists; a pick closes the menu and puts the focus in Name; the line under it: "«Weekly»: 17 items, order: Biedronka". Duplicate: the source's name selected; the line "Copy of «Weekly shop 4 Dec»: 17 items, all unchecked, with its settings."; no template field. A refusal of the quota shows in the form's red box.
+5. **Templates (5.1 to 5.6).** Rows sorted by `compareNames`, "42 items · order: Lidl", and a "New list" text button. "New template" asks for a name, then opens the editor. The editor: `ListScreen` without checkboxes, haul and the Archive, Duplicate and Save as template items; its ⋮ (picture 5.5). Save as template (5.6): the toast "Template «Weekly» saved" with "Open".
+6. **Categories order (6.1 to 6.6).** The dialog: radio group "Current order", then the saved orders by name; Apply; one list or several (no pick marked unless all share one); toast "Categories order set for 3 lists". The saved orders sheet in the category mode (6.4 to 6.6), with "Saved orders" in the tools row; Load: toast "Loaded «Lidl»" with "Undo" for 10 s.
+7. **Import (7.1).** Two groups, each with its "N of M ticked" and Select all / Deselect all; the line under them as picture 7.1 says.
+8. **Not drawn.** Offline: Archive, Unarchive, Order…, Apply, Load, the saves and "Create list" are disabled, as other writes are. A list deleted or archived in another tab while open: the next write answers 404 or 409 `list_archived`, the toast says it, and the list is read again.
+
+### 2.6 Tests
+
+As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPositions` as unit tests, with a fast-check property (any saved positions and categories give a permutation of the categories in which every child follows its parent); the API against PostgreSQL, the guard on every write route; the screens with MSW; three E2E files (archive and duplicate, templates, categories orders) on a phone and a desktop size, with axe on the new dialogs and pages; the import E2E extended.
+
+### 2.7 Living docs
+
+[`architecture.md`](../architecture/architecture.md) (lists of two kinds, the archive guard, saved orders), [`threat-model.md`](../architecture/threat-model.md) (the new addresses), [`visual-design.md`](../architecture/visual-design.md) (the fade token, the blocked button, `SelectionBar`, the Server line, the read-only rows), [`stack-overview.md`](../architecture/stack-overview.md) (View Transitions), [`vite.md`](../development/tools/vite.md) (the new chunks), the glossary ("saved order", "template" if missing).
+
+## 3. Plan and progress
+
+⬜ Waiting for the owner's approval of part 1.
+
+### 3.1 Review Focus
+
+1. A template never shows on Lists or Archive and never counts against the 200 lists; a list never counts against the 100 templates (tasks 3 and 4).
+2. Every item route and the list's `PATCH` refuse an archived list, and `{ archived: false }` alone passes (task 3).
+3. A duplicate at 199 lists of a list with 500 items passes; at 200 it adds nothing, no list and no items (task 3).
+4. A category deleted after an order was saved: loading the order still works and the category is gone from it; a category added later goes last on its level (tasks 1 and 5).
+5. An add right after a remove on a full list passes; a failed change of one item leaves another item's change in place (task 9).
+
+### 3.2 Rules for every task
+
+1. An implementer reads `CLAUDE.md` and its task's section, and runs `graphify query` before exploring code. A UI task also reads sections 6 and 7 of `visual-design.md` and looks at the mockup's pictures it names.
+2. Every step list ends with the same two steps, not repeated: the touched package's `typecheck`, `lint` and tests pass; commit and push, with the boxes ticked and part 4 updated.
+3. Test names start with the criterion's ID where one applies.
+
+### 3.3 Tasks
+
+### Task 1: the shared contracts
+
+- **Files:** Modify `packages/shared/src/{lists,catalog,import,api-error,index}.ts`, the fixtures with a list literal (`apps/web/src/test/`, `apps/api/src/test/`). Test `packages/shared/src/{lists,catalog,import}.test.ts`.
+- **Interfaces:** produces everything in 2.2; until task 2, the API answers the new list fields with their empty values so every package stays green.
+- **Steps:**
+  - [ ] `catalog.test.ts`, CAT-4.2: `withSavedOrder` puts saved categories by their saved positions and unknown ones after, in today's order; a null leaves the order; `levelPositions` gives 0 to n−1 per level. A fast-check property: the result of `orderCategories(withSavedOrder(…))` is a permutation where each child follows its parent.
+  - [ ] `lists.test.ts`: `createListSchema` refuses both `sourceListId` and `templateId`, and `kind` "template" with `templateId`; `listIdsSchema` refuses 0, 201 and a repeated ID.
+  - [ ] `import.test.ts`: `importListsSchema` refuses two empty arrays and takes templates alone.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.2; [CAT-4.2](../requirements/CAT-categories.md#cat-4).
+- **Decided before the start:**
+- **Record:**
+
+### Task 2: migration 0009 and the lists' new fields
+
+- **Files:** Modify `apps/api/src/db/schema.ts`, `apps/api/src/lists/repository.ts`. Create `apps/api/drizzle/0009_*.sql` (generated, then the hand-written set-null key). Test `apps/api/src/db/schema.test.ts`, `apps/api/src/db/migration-data.test.ts`, `apps/api/src/lists/repository.test.ts`.
+- **Interfaces:** produces the tables of 2.1; `listLists` and `findList` answer the fields of 2.2 with the counts.
+- **Steps:**
+  - [ ] Schema tests: the kind check, the archived check on a template, the unique template name (case-insensitive) beside a list of the same name, a deleted saved order nulls only `category_order_id`, a deleted category leaves the order's positions.
+  - [ ] A migration-data test: a list made before `0009` reads as kind "list", active, without order.
+  - [ ] Repository tests: `listLists` gives `itemCount` and `checkedCount`.
+- **Method and model:** subagent, Opus 5.5: it changes the table every screen reads.
+- **Read:** 2.1, 2.2; the migration rules in [Drizzle](../development/tools/drizzle.md).
+- **Decided before the start:**
+- **Record:**
+
+### Task 3: archive, the guard and the copies
+
+- **Files:** Modify `apps/api/src/access/workspace.ts`, `apps/api/src/lists/{repository,routes}.ts`, `apps/api/src/items/routes.ts`, `apps/api/src/limits/quotas.ts`. Test the same files' tests.
+- **Interfaces:** consumes task 2; produces the archive, copy and guard rows of 2.3.
+- **Steps:**
+  - [ ] LST-3.3: each item route and the list's `PATCH` on an archived list answer 409 `list_archived` and change nothing; `{ archived: false }` passes; LST-3.4: delete, duplicate and save as template of an archived list pass.
+  - [ ] LST-3.1, LST-3.2: one and many archived and unarchived; foreign IDs skipped; a template answers 404 to `{ archived }`.
+  - [ ] LST-4.1, LST-4.2, TPL-3.1, TPL-3.2: a duplicate and a list from a template copy the fields of 1.3 point 5, unchecked, in order, with settings and `template_name`; changing the copy leaves the source.
+  - [ ] LIM-1.1, LIM-1.8: at 200 lists a copy adds nothing; templates do not count; Review Focus 3.
+- **Method and model:** subagent, Opus 5.5: it decides what a write may change.
+- **Read:** 2.3 "The guard", "The kind", the table's first four rows, "Copies"; [LST-3](../requirements/LST-shopping-lists.md#lst-3), [LST-4](../requirements/LST-shopping-lists.md#lst-4), [LIM-1](../requirements/LIM-limits.md#lim-1).
+- **Decided before the start:**
+- **Record:**
+
+### Task 4: templates on the server
+
+- **Files:** Modify `apps/api/src/lists/routes.ts`, `apps/api/src/items/routes.ts`, `apps/api/src/limits/quotas.ts`, `apps/api/src/errors.ts` (the name taken). Test their tests.
+- **Interfaces:** consumes task 3; produces template creation, rename and quota.
+- **Steps:**
+  - [ ] TPL-1.1, TPL-1.2, LST-6.1: a template from scratch, and from a list (items unchecked, settings and order kept).
+  - [ ] TPL-1.5: "weekly" beside "Weekly" answers `name_taken`, on create and rename; a list may share a template's name.
+  - [ ] LIM-1.3: the 101st template is refused; LIM-1.2: 500 items on a template.
+  - [ ] TPL-2.1, CAT-3.3: items added, edited and removed on a template; checking one answers 404; a deleted category leaves template items uncategorized.
+  - [ ] Review Focus 1.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.3 "The kind", "Copies"; [TPL](../requirements/TPL-templates.md).
+- **Decided before the start:**
+- **Record:**
+
+### Task 5: saved orders on the server
+
+- **Files:** Create `apps/api/src/catalog/orders.ts`. Modify `apps/api/src/catalog/categories.ts` (positions), `apps/api/src/lists/{repository,routes}.ts` (`categoryOrder` in the list, `category-order`), `apps/api/src/app.ts`, `apps/api/src/limits/quotas.ts`. Test `apps/api/src/catalog/orders.test.ts` and the others.
+- **Interfaces:** consumes tasks 1 and 2; produces the saved orders' rows of 2.3.
+- **Steps:**
+  - [ ] CAT-4.1: save, save over (the positions replaced), rename; CAT-4.5: the 101st refused, "lidl" beside "Lidl" refused.
+  - [ ] CAT-4.2: positions written only when the IDs are exactly the categories, else `order_stale`.
+  - [ ] CAT-4.3: one and many assigned; an archived one refused; the list answers `categoryOrder` with its positions.
+  - [ ] CAT-4.4: deleting returns the lists and templates to null; the counts in `GET`.
+  - [ ] Review Focus 4.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.1 points 2 and 3, 2.3 the saved orders' rows; [CAT-4](../requirements/CAT-categories.md#cat-4).
+- **Decided before the start:**
+- **Record:**
+
+### Task 6: the import of templates and products
+
+- **Files:** Modify `apps/api/src/import/{repository,routes}.ts`. Test `apps/api/src/import/{import,routes}.test.ts`.
+- **Interfaces:** consumes tasks 2 and 4; produces the summary and import of 2.3 "Import".
+- **Steps:**
+  - [ ] ACC-4.1: own products alone ask; ACC-4.2, ACC-4.7: ticked lists and templates copied, unticked deleted.
+  - [ ] ACC-4.11: added products copied, the account's product kept on a clash; over 2,000 nothing imported (ACC-4.5).
+  - [ ] CAT-4.6: the copies have no order; `ownOrderCount` counted.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.3 "Import"; [ACC-4](../requirements/ACC-accounts-and-guest-mode.md#acc-4); [OP-172](https://github.com/luiki-dev/szop/issues/525).
+- **Decided before the start:**
+- **Record:**
+
+### Task 7: the menu, the Server line and Handedness
+
+- **Files:** Modify `apps/web/src/shell/{menu,api-status,checkbox-side,checkbox-side-control}.tsx`/`.ts` (renamed to `handedness`), `apps/web/src/lists/list-screen.tsx` (the ⋮ group removed). Create `apps/web/src/components/ui/selection-bar.tsx`. Test the files' tests.
+- **Interfaces:** produces `useHandedness()` and `SelectionBar({ actions })` for tasks 10 and 12.
+- **Steps:**
+  - [ ] APP-1.11: the four states of the line and the dialog's rows; OK and Esc close and the focus returns.
+  - [ ] APR-2.1: "Handedness" in the menu, none in the list's ⋮; an old stored choice still applies.
+  - [ ] APR-2.4: `SelectionBar` lays actions reversed for Right.
+  - [ ] The menu's order of 2.5 point 1, with Archive and Templates.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.4 point 4, 2.5 point 1; pictures 1.1 to 1.4, 2.2; [APP-1](../requirements/APP-app-wide-behavior.md#app-1), [APR-2](../requirements/APR-appearance.md#apr-2).
+- **Decided before the start:**
+- **Record:**
+
+### Task 8: the fade and the blocked button
+
+- **Files:** Modify `apps/web/src/index.css`, `apps/web/src/components/ui/{alert-dialog,sheet,form-window,dropdown-menu,button}.tsx`, the forms using `FormWindow`, `apps/web/src/design/design-page.tsx`, links and `navigate` calls between screens. Test `button.test.tsx`, `form-window.test.tsx`.
+- **Interfaces:** produces `Button`'s `blocked`.
+- **Steps:**
+  - [ ] The blocked button: `aria-disabled`, focusable, the click moves the focus to the error; a test per form kind.
+  - [ ] The token and the transitions; a test that reduced motion sets no transition (by the computed class).
+  - [ ] `/design` shows both.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.4 points 2 and 3; section 8 of the mockup; [OP-176](https://github.com/luiki-dev/szop/issues/549), [OP-177](https://github.com/luiki-dev/szop/issues/550).
+- **Decided before the start:**
+- **Record:**
+
+### Task 9: one queue of changes per list (bug #551)
+
+- **Files:** Modify `apps/web/src/lists/use-items.ts`. Test `apps/web/src/lists/use-items.test.tsx`.
+- **Steps:**
+  - [ ] LIM-3.1: a remove then an add on a full list: the add is sent after the remove's answer.
+  - [ ] A failed change of one item leaves another item's change on the screen (Review Focus 5).
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.4 point 1; [#551](https://github.com/luiki-dev/szop/issues/551).
+- **Decided before the start:**
+- **Record:**
+
+### Task 10: the lists page, the Archive and an archived list
+
+- **Files:** Modify `apps/web/src/lists/{lists-page,list-screen,list-page,use-lists}.tsx`/`.ts`, `apps/web/src/routes.tsx`, `apps/web/src/lists/items/item-cards.tsx`. Create `apps/web/src/lists/archive-page.tsx`, `apps/web/src/lists/use-archive.ts`. Test their tests.
+- **Interfaces:** consumes tasks 7 and 9.
+- **Steps:**
+  - [ ] LST-2.2: the archive's order and dates; the empty archive.
+  - [ ] LST-3.1, LST-3.2: archive and unarchive from the selection and from the list, with "Undo".
+  - [ ] LST-3.3: an archived list read-only (picture 3.1); its ⋮ (picture 3.2).
+  - [ ] The rows' counts and meta line (2.5 point 2).
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.5 points 2, 3, 8; pictures 2.1 to 2.6, 3.1, 3.2.
+- **Decided before the start:**
+- **Record:**
+
+### Task 11: New list, duplicate and Save as template
+
+- **Files:** Modify `apps/web/src/lists/{new-list-page,list-screen,use-lists}.tsx`/`.ts`. Create `apps/web/src/lists/save-template-dialog.tsx`. Test their tests.
+- **Steps:**
+  - [ ] LST-4.1: duplicate from an active and an archived list; the name selected; the line.
+  - [ ] TPL-3.1: "From template" (pictures 4.1 to 4.3), the focus to Name, hidden without templates.
+  - [ ] LST-6.1, TPL-1.5: Save as template with the name selected; a taken name's error; the toast with "Open".
+  - [ ] LIM-1.8: a copy refused by the quota shows the message.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.5 point 4, 5 (Save as template); pictures 4.1 to 4.4, 5.6.
+- **Decided before the start:**
+- **Record:**
+
+### Task 12: the Templates page and the editor
+
+- **Files:** Create `apps/web/src/templates/{templates-page,new-template}.tsx`. Modify `apps/web/src/lists/list-screen.tsx` (`kind`), `apps/web/src/routes.tsx`. Test their tests.
+- **Steps:**
+  - [ ] TPL-1.3: sorted by name, bulk delete asking first, "New list" opening picture 4.3; the empty page.
+  - [ ] TPL-1.1, TPL-2.1: a new template opens the editor; items edited without checkboxes or haul; its ⋮ (picture 5.5).
+  - [ ] TPL-3.4: "from: …" on a list's header and row, kept after the template is deleted.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.5 point 5; pictures 5.1 to 5.5.
+- **Decided before the start:**
+- **Record:**
+
+### Task 13: categories order on lists, and the saved orders sheet
+
+- **Files:** Create `apps/web/src/lists/categories-order-dialog.tsx`, `apps/web/src/catalog/{saved-orders,use-category-orders}.tsx`/`.ts`. Modify `apps/web/src/lists/{list-screen,lists-page}.tsx`, `apps/web/src/catalog/catalog-page.tsx`, the item order's call (`withSavedOrder`). Test their tests.
+- **Steps:**
+  - [ ] CAT-4.3: the dialog from the ⋮ (one) and the selection (many); the list re-sorts; the header's "order: …".
+  - [ ] CAT-4.1, CAT-4.4: save as, save over and delete with their questions and counts; a taken name with "Save over it instead".
+  - [ ] CAT-4.2: Load with "Undo"; offline disabled.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.4 point 5, 2.5 point 6; pictures 6.1 to 6.6.
+- **Decided before the start:**
+- **Record:**
+
+### Task 14: the import page
+
+- **Files:** Modify `apps/web/src/import/{import-page,use-import}.tsx`/`.ts`, `apps/web/src/import/use-import-redirect.ts`. Test their tests.
+- **Steps:**
+  - [ ] ACC-4.7: two groups with their counts and Select all.
+  - [ ] ACC-4.10, ACC-4.11: the line names products copied and what is lost; own products alone show only the line.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 2.5 point 7; picture 7.1.
+- **Decided before the start:**
+- **Record:**
+
+### Task 15: the end-to-end walks
+
+- **Files:** Create `e2e/tests/{archive,templates,categories-orders}.spec.ts`. Modify `e2e/tests/import.spec.ts`.
+- **Steps:**
+  - [ ] The walks of 1.6 point 1, on a phone and a desktop size, with axe on the new dialogs and pages.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 1.6, 2.6; [`testing.md`](../development/testing.md) E2E part.
+- **Decided before the start:**
+- **Record:**
+
+### Task 16: the living docs
+
+- **Files:** the documents of 2.7; `docs/requirements/` statuses.
+- **Steps:**
+  - [ ] Each document of 2.7 updated.
+- **Method and model:** native: it needs the whole build's decisions.
+- **Read:** 2.7; 4.1 and 4.2 of the log.
+- **Decided before the start:**
+- **Record:**
+
+### Task 17: the Handedness open point
+
+- **Files:** none in the repo.
+- **Steps:**
+  - [ ] Check that [OP-179](https://github.com/luiki-dev/szop/issues/555) still says what was built; correct it if not.
+- **Method and model:** native: one `gh` call.
+- **Read:** 1.2 point 2.
+- **Decided before the start:**
+- **Record:**
+
+### Task 18: mutation run
+
+- **Files:** mutate `apps/api/src/access/workspace.ts`, `apps/api/src/lists/{repository,routes}.ts`, `apps/api/src/catalog/orders.ts`, `apps/api/src/import/repository.ts`, `packages/shared/src/catalog.ts` (`withSavedOrder`, `levelPositions`); areas [LST](../requirements/LST-shopping-lists.md), [TPL](../requirements/TPL-templates.md), [CAT](../requirements/CAT-categories.md), [ACC](../requirements/ACC-accounts-and-guest-mode.md), [LIM](../requirements/LIM-limits.md).
+- **Steps:**
+  - [ ] `pnpm exec stryker run --mutate <files>`; each survivor triaged as [`testing.md`](../development/testing.md#mutation-testing) says.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** this section.
+- **Decided before the start:**
+- **Record:**
+
+## 4. Log
+
+Sections 4.1 to 4.3 are in [the log](2026-12-20-PH-25-archive-orders-templates/2026-12-20-PH-25-archive-orders-templates.log.md).
+
+### 4.4 Questions waiting for the owner
+
+None.
+
+### 4.5 The state at a limit stop
+
+None.
+
+### 4.6 The summary
+
+Written by `/finish-phase`.

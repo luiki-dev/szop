@@ -23,39 +23,39 @@ Create, rename and delete a list. Deleting requires confirmation.
 
 ## LST-2
 
-🎯 [MVP] · 🚧 In progress (2 of 3) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (2 of 3) · ✅ Criteria finalized ([PH-25](../roadmap.md#ph-25-archive-and-duplicate))
 
 View all active lists. View archived lists separately.
 
 | ID | Criterion | Status |
 |---|---|---|
 | LST-2.1 | The lists page, the home screen, shows every active list, newest first. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) |
-| LST-2.2 | Archived lists are on a page of their own, "Archive" in the menu. | ❔ Draft |
+| LST-2.2 | Archived lists are on a page of their own, "Archive" in the menu, most recently archived first, each with its archive date. | 🚧 [PH-25](../roadmap.md#ph-25-archive-and-duplicate) |
 | LST-2.3 | With no list yet, the lists page shows the raccoon and "Create your first list" and offers "New list". | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) |
 
 ## LST-3
 
-🎯 [MVP] · ❔ Draft (0 of 4) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (0 of 4) · ✅ Criteria finalized ([PH-25](../roadmap.md#ph-25-archive-and-duplicate))
 
 Archive and unarchive a list. An archived list is read-only until unarchived.
 
 | ID | Criterion | Status |
 |---|---|---|
-| LST-3.1 | The owner archives a list; it leaves the active lists and appears in the archive. | ❔ Draft |
-| LST-3.2 | The owner unarchives a list; it returns to the active lists. | ❔ Draft |
-| LST-3.3 | An archived list's name and items cannot be changed, added, checked or removed; the API answers such a change with 409. | ❔ Draft |
-| LST-3.4 | On an archived list, unarchiving, deleting, duplicating and saving as a template still work. | ❔ Draft · [OP-047](https://github.com/luiki-dev/szop/issues/111) |
+| LST-3.1 | The owner archives a list from its menu, or several from the selection on the lists page; they leave the active lists and appear in the archive, with "Undo" for 10 seconds. | 🚧 [PH-25](../roadmap.md#ph-25-archive-and-duplicate) |
+| LST-3.2 | The owner unarchives a list from the archived list, or several from the selection on the archive page; they return to the active lists. | 🚧 [PH-25](../roadmap.md#ph-25-archive-and-duplicate) |
+| LST-3.3 | An archived list's name, settings and items cannot be changed, added, checked or removed; the API answers such a change with 409. | 🚧 [PH-25](../roadmap.md#ph-25-archive-and-duplicate) |
+| LST-3.4 | On an archived list, unarchiving, deleting, duplicating and saving as a template still work. | 🚧 [PH-25](../roadmap.md#ph-25-archive-and-duplicate) · [OP-047](https://github.com/luiki-dev/szop/issues/111) |
 
 ## LST-4
 
-🎯 [MVP] · ❔ Draft (0 of 2) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (0 of 2) · ✅ Criteria finalized ([PH-25](../roadmap.md#ph-25-archive-and-duplicate))
 
 Duplicate a list. The items are copied and all start unchecked. Shares are not copied.
 
 | ID | Criterion | Status |
 |---|---|---|
-| LST-4.1 | The owner duplicates a list: the copy has every item, all unchecked. | ❔ Draft |
-| LST-4.2 | A duplicate has no shares. | ❔ Draft |
+| LST-4.1 | The owner duplicates an active or archived list through "New list", with the name filled in and selected: the copy is active and has every item, all unchecked, and the list's settings and categories order. | 🚧 [PH-25](../roadmap.md#ph-25-archive-and-duplicate) |
+| LST-4.2 | A duplicate has no shares. | 🚧 [PH-25](../roadmap.md#ph-25-archive-and-duplicate) |
 
 ## LST-5
 
@@ -70,10 +70,10 @@ Duplicate a list. The items are copied and all start unchecked. Shares are not c
 
 ## LST-6
 
-🎯 [MVP] · ❔ Draft (0 of 1) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (0 of 1) · ✅ Criteria finalized ([PH-28](../roadmap.md#ph-28-templates))
 
 "Save as template" creates a template from the list's items.
 
 | ID | Criterion | Status |
 |---|---|---|
-| LST-6.1 | "Save as template" creates a template with the list's items, without their checked state. | ❔ Draft |
+| LST-6.1 | "Save as template" asks for the template's name, filled in and selected, and creates a template with the list's items, without their checked state, and its categories order. | 🚧 [PH-28](../roadmap.md#ph-28-templates) |
