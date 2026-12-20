@@ -43,10 +43,10 @@ The migration's state, kept up to date on the branch `docs/claude-wsl-setup`; th
 - ✅ 3. System packages and Docker
 - ✅ 4. The user's tools
 - ✅ 5. The logins
-- ⬜ 6. Claude Code's configuration
-- ⬜ 7. Szop
-- ⬜ 8. Windows Terminal and VS Code
-- ⬜ 9. The checks
+- ✅ 6. Claude Code's configuration
+- ✅ 7. Szop
+- ✅ 8. Windows Terminal and VS Code
+- ✅ 9. The checks
 - ⬜ 10. Clean up the owner's side
 
 **The pilot** proves first, before the sandbox goes: VS Code over Remote-SSH (the WSL extension failed: it needs `/mnt/c`), rootless Docker's ports on Windows' `localhost`, `pnpm prodlike:up` and `pnpm test:e2e`, no Docker Desktop socket reachable in `/mnt/wsl` (failed: Docker Desktop goes, [step 3](#3-system-packages-and-docker)), files written from Windows owned by `claude` (through VS Code: `\\wsl.localhost\Claude-Ubuntu` answers only with `automount` on).
