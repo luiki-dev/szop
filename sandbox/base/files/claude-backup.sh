@@ -6,15 +6,15 @@
 #   claude-backup.sh start   pull what the other environment pushed
 #   claude-backup.sh end     copy, commit and push this environment's part
 #
-# `end` copies only named paths: the stripped transcripts, the usage log and, in
-# the sandbox only, user/ (the owner's settings without the kit's, the global
+# `end` copies only named paths: the stripped transcripts, the usage log and,
+# everywhere but the owner's own WSL (`wsl`), user/ (the owner's settings without the kit's, the global
 # CLAUDE.md, the status line and the custom themes). The memory is already in the clone
 # (autoMemoryDirectory). It never fails a session: it exits 0 and prints at most
 # one line, `claude-backup: …`. A conflict leaves this side's commit on a branch
 # conflict/<env>-<UTC timestamp> and the clone on the remote's main.
 #
 #   CLAUDE_CONFIG_REPO   the clone (default ~/claude-config)
-#   CLAUDE_BACKUP_ENV    wsl (default) or sandbox
+#   CLAUDE_BACKUP_ENV    wsl (default), sandbox or claude-ubuntu
 #   CLAUDE_KIT_SETTINGS  the kit's own settings.json, saved at creation
 #                        (default ~/.claude/kit-settings.json)
 set -uo pipefail
@@ -76,7 +76,8 @@ end() {
     { mkdir -p "$repo/usage-log" && cp "$claude/usage-log.csv" "$repo/usage-log/$env_name.csv"; } ||
       fail "the copy of the usage log" "cp failed"
   fi
-  [[ "$env_name" == sandbox ]] && copy_user
+  # The owner's own WSL never writes user/; Claude's environment (sandbox, claude-ubuntu) owns it.
+  [[ "$env_name" != wsl ]] && copy_user
 
   local paths=() p
   for p in memory transcripts usage-log user; do

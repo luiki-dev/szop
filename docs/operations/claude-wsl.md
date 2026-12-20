@@ -31,9 +31,7 @@ How to set up and use a separate WSL distribution, `Claude-Ubuntu`, where Claude
 | Docker Desktop may stay on Windows, with its WSL integration off for `Claude-Ubuntu` | The owner's choice; the checks prove `Claude-Ubuntu` cannot reach its socket |
 | No network limits | Shared network: what `Claude-Ubuntu` listens on is on Windows' `localhost` without publishing a port. Accepted: `claude` can also reach the LAN, Windows and what `Ubuntu` listens on |
 | WSLg (Linux GUI) stays on | Accepted: through it `claude` can read Windows' clipboard |
-| `luiki-dev/claude-config` and its backup hook unchanged | Memory backup off the machine and the transcripts for `token-usage.py`. `Claude-Ubuntu` backs up as `claude-ubuntu`, so it does not clash with `Ubuntu`'s `wsl` while both run Claude |
-
-**Problem (open):** the backup hook copies `user/` only in the sandbox (`CLAUDE_BACKUP_ENV=sandbox`), so once the sandbox is gone nobody updates `user/`. To decide in the phase that removes `sandbox/`.
+| `luiki-dev/claude-config` and its backup hook kept | Memory backup off the machine, the transcripts for `token-usage.py`, and the owner's Claude settings (`user/`: settings, global `CLAUDE.md`, status line, themes). `Claude-Ubuntu` backs up as `claude-ubuntu` and owns `user/`, as the sandbox did; the owner's `Ubuntu` backs up as `wsl` and never writes `user/` |
 
 ## Progress
 
@@ -206,7 +204,8 @@ claude
 git clone https://github.com/luiki-dev/claude-config.git ~/claude-config
 cd ~/claude-config
 mkdir -p ~/.claude/hooks ~/.claude/themes
-cp user/CLAUDE.md ~/.claude/CLAUDE.md
+cp user/CLAUDE.md ~/.claude/owner-CLAUDE.md
+printf '@~/.claude/owner-CLAUDE.md\n' >~/.claude/CLAUDE.md
 cp user/statusline-command.sh ~/.claude/
 [ -d user/themes ] && cp -r user/themes/. ~/.claude/themes/
 cp ~/workspace/szop/sandbox/base/files/claude-backup.sh ~/workspace/szop/sandbox/base/files/strip-transcripts.py ~/.claude/hooks/
@@ -221,10 +220,11 @@ jq '. * {
 }' user/settings.json >~/.claude/settings.json
 ```
 
+- **What travels back:** the backup hook copies `~/.claude/settings.json` (without `hooks`), `owner-CLAUDE.md`, `statusline-command.sh` and `themes/` to `user/` at every session's end. So the owner's global instructions go in `owner-CLAUDE.md`; `CLAUDE.md` holds only the import and notes for this machine, which stay here.
 - `user/settings.json` holds no hooks; the `Stop` hook the sandbox's kit added comes back only if the owner wants it.
 - **The plugins:** the marketplaces and plugins `user/settings.json` lists are installed with the same loop as `sandbox/base/files/claude-setup.sh` (section "the plugins"); run that part by hand.
 - **The memory:** a project's `.claude/settings.json` points `autoMemoryDirectory` into the clone (Szop: `~/claude-config/memory/szop`), so it is there at once.
-- **Chrome for the DevTools MCP server, optional:** as root, Google Chrome's `.deb`; then the "Browser automation" notes of `Ubuntu`'s `~/.claude/CLAUDE.md` apply here too.
+- **Chrome for the DevTools MCP server, optional:** as root, Google Chrome's `.deb`; then add the "Browser automation" notes of `Ubuntu`'s `~/.claude/CLAUDE.md` to this `~/.claude/CLAUDE.md`, under the import.
 
 ## 7. A project: Szop
 
