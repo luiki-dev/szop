@@ -83,6 +83,8 @@ const summary = {
   ownProductCount: 0,
   ownCategoryCount: 0,
   ownUnitCount: 0,
+  templates: [],
+  ownOrderCount: 0,
 } satisfies ImportSummary;
 
 const session = (isAnonymous = false) =>
@@ -184,6 +186,8 @@ describe("/import", () => {
       ownProductCount: 0,
       ownCategoryCount: 0,
       ownUnitCount: 0,
+      templates: [],
+      ownOrderCount: 0,
     });
 
     expect(await screen.findByText("3 items")).toBeInTheDocument();
@@ -360,7 +364,7 @@ describe("/import", () => {
     await user.click(importButton("Import 2 lists"));
 
     expect(await screen.findByText("2 lists imported")).toBeInTheDocument();
-    expect(body).toEqual({ listIds: [weekly, party] });
+    expect(body).toEqual({ listIds: [weekly, party], templateIds: [] });
     expect(router.state.location.pathname).toBe("/");
     expect(
       await screen.findByRole("heading", { level: 1, name: "Lists" }),
@@ -387,6 +391,8 @@ describe("/import", () => {
       ownProductCount: 0,
       ownCategoryCount: 0,
       ownUnitCount: 0,
+      templates: [],
+      ownOrderCount: 0,
     });
 
     expect(
@@ -919,6 +925,8 @@ describe("/import", () => {
       ownProductCount: 0,
       ownCategoryCount: 0,
       ownUnitCount: 0,
+      templates: [],
+      ownOrderCount: 0,
     });
     server.use(http.post("/api/import/discard", () => refuse(500)));
     await screen.findByText("1 of 1 ticked");

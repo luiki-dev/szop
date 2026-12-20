@@ -4,7 +4,8 @@
 // must name at least one field) and a new order of sibling categories, and
 // walks the categories in the order they are shown, parents before children.
 // Exports: the schemas and their types, `productLimits`, `categoryLimits`,
-// `unitLimits`, and `orderCategories` with `OrderedCategory`. The API checks
+// `unitLimits`, `orderCategories` with `OrderedCategory`, and
+// `withSavedOrder` and `levelPositions` for saved orders. The API checks
 // requests and answers with them, and the web application reads them.
 
 import { z } from "zod";
@@ -188,4 +189,35 @@ export function orderCategories(
   };
   walk(null, 0);
   return ordered;
+}
+
+// CAT-4.2: puts a saved order on the categories: a saved category takes its
+// saved position, the others go after them in today's order. A null leaves the
+// order as it is. Pass the result to `orderCategories`.
+export function withSavedOrder(
+  categories: readonly CatalogCategory[],
+  positions: Readonly<Record<string, number>> | null,
+): CatalogCategory[] {
+  if (positions === null) return [...categories];
+  return categories.map((c) => ({
+    ...c,
+    position: positions[c.id] ?? 1_000_000 + c.position,
+  }));
+}
+
+// Each level renumbered 0 to n-1 in `orderCategories`' order: what "Load"
+// sends to make a saved order the current one.
+export function levelPositions(
+  categories: readonly CatalogCategory[],
+): { id: string; position: number }[] {
+  const next = new Map<string | null, number>();
+  return orderCategories(categories).map(({ id, parentId }) => {
+    const level =
+      parentId !== null && categories.some((c) => c.id === parentId)
+        ? parentId
+        : null;
+    const position = next.get(level) ?? 0;
+    next.set(level, position + 1);
+    return { id, position };
+  });
 }

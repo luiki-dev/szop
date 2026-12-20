@@ -204,10 +204,10 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Files:** Create `packages/shared/src/templates.ts`. Modify `packages/shared/src/{lists,items,catalog,import,api-error,index}.ts`, the fixtures with a list literal (`apps/web/src/test/`, `apps/api/src/test/`). Test `packages/shared/src/{lists,templates,catalog,import}.test.ts`.
 - **Interfaces:** produces everything in 2.2; until task 2, the API answers the new list fields with their empty values so every package stays green.
 - **Steps:**
-  - [ ] `catalog.test.ts`, CAT-4.2: `withSavedOrder` puts saved categories by their saved positions and unknown ones after, in today's order; a null leaves the order; `levelPositions` gives 0 to n−1 per level. A fast-check property: the result of `orderCategories(withSavedOrder(…))` is a permutation where each child follows its parent.
-  - [ ] `lists.test.ts`: `createListSchema` refuses both `sourceListId` and `templateId`; `listIdsSchema` refuses 0, 101 and a repeated ID; `archiveListsSchema` refuses a date in the future.
-  - [ ] `templates.test.ts`: `templateItemSchema` has the list item's fields without `checkedAt`; `updateTemplateSchema` refuses an empty body.
-  - [ ] `import.test.ts`: `importListsSchema` takes two empty arrays and templates alone.
+  - [x] `catalog.test.ts`, CAT-4.2: `withSavedOrder` puts saved categories by their saved positions and unknown ones after, in today's order; a null leaves the order; `levelPositions` gives 0 to n−1 per level. A fast-check property: the result of `orderCategories(withSavedOrder(…))` is a permutation where each child follows its parent.
+  - [x] `lists.test.ts`: `createListSchema` refuses both `sourceListId` and `templateId`; `listIdsSchema` refuses 0, 101 and a repeated ID; `archiveListsSchema` refuses a date in the future.
+  - [x] `templates.test.ts`: `templateItemSchema` has the list item's fields without `checkedAt`; `updateTemplateSchema` refuses an empty body.
+  - [x] `import.test.ts`: `importListsSchema` takes two empty arrays and templates alone.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.2; [CAT-4.2](../requirements/CAT-categories.md#cat-4).
 - **Decided before the start:**

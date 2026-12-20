@@ -111,6 +111,8 @@ describe("the import routes", () => {
       ownProductCount: 0,
       ownCategoryCount: 0,
       ownUnitCount: 0,
+      templates: [],
+      ownOrderCount: 0,
     });
   });
 

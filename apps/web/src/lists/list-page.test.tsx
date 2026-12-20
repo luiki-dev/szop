@@ -139,7 +139,13 @@ const list = {
   name: "Weekly shop",
   sortByCategory: true,
   createdAt: "2026-10-30T12:00:00.000Z",
+  archivedAt: null,
+  templateName: null,
+  categoryOrderId: null,
+  itemCount: 0,
+  checkedCount: 0,
   items: [],
+  categoryOrder: null,
 };
 
 // `read` answers the list's GET; the route's loader sends it as the router

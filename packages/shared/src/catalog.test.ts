@@ -38,6 +38,11 @@
 //   - lists siblings by position, then by name
 //   - sets depth to the number of ancestors
 //   - gives the same output for two shuffles of the same forest
+// - CAT-4.2: withSavedOrder and levelPositions:
+//   - puts saved categories by their saved positions, unknown ones after
+//   - leaves the order on a null
+//   - levelPositions numbers each level 0 to n-1
+//   - property: a permutation where each child follows its parent
 
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -51,6 +56,8 @@ import {
   updateCategorySchema,
   updateProductSchema,
   updateUnitSchema,
+  levelPositions,
+  withSavedOrder,
   type CatalogCategory,
 } from "./catalog.ts";
 import { compareNames } from "./names.ts";
@@ -399,6 +406,63 @@ describe("ORD-2.1, ORD-3.1: orderCategories properties", () => {
         ),
         ([a, b]) => {
           expect(orderCategories(a)).toEqual(orderCategories(b));
+        },
+      ),
+    );
+  });
+});
+
+describe("CAT-4.2: withSavedOrder and levelPositions", () => {
+  const ids = (xs: readonly CatalogCategory[]) =>
+    orderCategories(xs).map((c) => c.id);
+
+  it("puts saved categories by their saved positions, unknown ones after", () => {
+    const xs = [cat("a", null, 0), cat("b", null, 1), cat("c", null, 2)];
+    // c is saved first, a second; b is unknown and goes after, in today's order.
+    expect(ids(withSavedOrder(xs, { c: 0, a: 1 }))).toEqual(["c", "a", "b"]);
+  });
+
+  it("keeps today's order among the unknown ones", () => {
+    const xs = [cat("a", null, 2), cat("b", null, 0), cat("c", null, 1)];
+    expect(ids(withSavedOrder(xs, { a: 0 }))).toEqual(["a", "b", "c"]);
+  });
+
+  it("leaves the order on a null", () => {
+    const xs = [cat("a", null, 1), cat("b", null, 0)];
+    expect(ids(withSavedOrder(xs, null))).toEqual(["b", "a"]);
+  });
+
+  it("levelPositions numbers each level 0 to n-1 in walking order", () => {
+    const xs = [
+      cat("a", null, 5),
+      cat("b", null, 9),
+      cat("a1", "a", 7),
+      cat("a2", "a", 3),
+    ];
+    expect(levelPositions(xs)).toEqual([
+      { id: "a", position: 0 },
+      { id: "a2", position: 0 },
+      { id: "a1", position: 1 },
+      { id: "b", position: 1 },
+    ]);
+  });
+
+  it("property: a permutation where each child follows its parent", () => {
+    fc.assert(
+      fc.property(
+        forest,
+        fc.dictionary(
+          fc.integer({ min: 0, max: 60 }).map((i) => `c${String(i)}`),
+          fc.nat({ max: 60 }),
+        ),
+        (xs, saved) => {
+          const out = ids(withSavedOrder(xs, saved));
+          expect([...out].sort()).toEqual(xs.map((c) => c.id).sort());
+          for (const c of xs) {
+            if (c.parentId !== null) {
+              expect(out.indexOf(c.parentId)).toBeLessThan(out.indexOf(c.id));
+            }
+          }
         },
       ),
     );

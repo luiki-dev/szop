@@ -49,6 +49,7 @@ export function useList(id: string, enabled = true) {
 function remember(queryClient: QueryClient, list: List) {
   queryClient.setQueryData<ListWithItems>(["lists", list.id], (old) => ({
     items: [],
+    categoryOrder: null,
     ...old,
     ...list,
   }));

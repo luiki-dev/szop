@@ -4,7 +4,7 @@
 // have distinct IDs. Tells the text of an item's unit.
 // Exports: the schemas to read, create (one or a batch), update, increase and
 // check (a batch) items, with their types, the checks of the name and the
-// note, `itemLimits` and `unitText`. The API's routes and the item screens use
+// note, `itemShape`, `itemFields`, `itemLimits` and `unitText`. The API's routes and the item screens use
 // them.
 
 import { z } from "zod";
@@ -36,7 +36,8 @@ const quantitySchema = z
   .max(itemLimits.quantity.max);
 const priceSchema = z.int().min(itemLimits.price.min).max(itemLimits.price.max);
 
-export const listItemSchema = z.object({
+// The fields of an item on a list and on a template.
+export const itemShape = {
   id: z.uuid(),
   name: z.string(),
   quantity: z.int().nullable(),
@@ -46,11 +47,15 @@ export const listItemSchema = z.object({
   price: z.int().nullable(),
   categoryId: z.uuid().nullable(),
   note: z.string().nullable(),
+};
+
+export const listItemSchema = z.object({
+  ...itemShape,
   checkedAt: z.iso.datetime().nullable(),
 });
 
 // The editable fields; null clears one.
-const fields = {
+export const itemFields = {
   name: itemNameSchema,
   quantity: quantitySchema.nullable().optional(),
   unitId: z.uuid().nullable().optional(),
@@ -63,7 +68,7 @@ const fields = {
 export const createItemSchema = z.object({
   // Lowercase, as the database gives an ID back: a capital would not match.
   id: z.uuid().toLowerCase(),
-  ...fields,
+  ...itemFields,
   // Absent is null: the API writes none.
   unitLabel: nameSchema("Enter a unit label.", itemLimits.unitLabel)
     .nullable()
@@ -73,7 +78,7 @@ export const createItemSchema = z.object({
 
 export const updateItemSchema = z
   .object({
-    ...fields,
+    ...itemFields,
     name: itemNameSchema.optional(),
     checked: z.boolean().optional(),
   })

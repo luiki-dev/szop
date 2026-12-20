@@ -38,6 +38,8 @@ const summary = {
   ownProductCount: 0,
   ownCategoryCount: 0,
   ownUnitCount: 0,
+  templates: [],
+  ownOrderCount: 0,
 } satisfies ImportSummary;
 
 // The session is a variable so a test can change who is signed in.

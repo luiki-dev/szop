@@ -627,7 +627,11 @@ async function postForCount(
 }
 
 export function importLists(listIds: string[]): Promise<number> {
-  return postForCount("/api/import", { listIds }, importedSchema);
+  return postForCount(
+    "/api/import",
+    { listIds, templateIds: [] },
+    importedSchema,
+  );
 }
 
 // `{}` and not nothing: the API refuses a JSON request with no body.

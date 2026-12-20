@@ -17,6 +17,12 @@ function toList(row: typeof lists.$inferSelect): List {
     name: row.name,
     sortByCategory: row.sortByCategory,
     createdAt: row.createdAt.toISOString(),
+    // Task 2 fills these in.
+    archivedAt: null,
+    templateName: null,
+    categoryOrderId: null,
+    itemCount: 0,
+    checkedCount: 0,
   };
 }
 

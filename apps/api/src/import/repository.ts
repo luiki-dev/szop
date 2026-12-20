@@ -134,6 +134,9 @@ export async function readSummary(
     ownProductCount: await ownCount(productsTable),
     ownCategoryCount: await ownCount(categoriesTable),
     ownUnitCount: await ownCount(unitsTable),
+    // Task 6 fills these in.
+    templates: [],
+    ownOrderCount: 0,
   };
 }
 

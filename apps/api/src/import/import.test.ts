@@ -92,7 +92,7 @@ describe("POST /api/import", () => {
       method,
       url: "/api/import",
       headers: { ...sameOrigin, ...(cookie ? { cookie } : {}) },
-      ...(payload ? { payload } : {}),
+      ...(payload ? { payload: { templateIds: [], ...payload } } : {}),
     });
 
   const run = async (...queries: ReturnType<typeof sql>[]) => {
@@ -313,7 +313,8 @@ describe("POST /api/import", () => {
     const [mine] = first.guest.listIds;
     const [other] = second.guest.listIds;
 
-    for (const listIds of [[], [mine, mine]]) {
+    // An empty choice is valid now (a guest with only own products).
+    for (const listIds of [[mine, mine]]) {
       const response = await request("POST", first.cookie, { listIds });
       expect(response.statusCode).toBe(400);
       expect(response.json()).toMatchObject({
@@ -664,7 +665,7 @@ describe("the import routes under load and refusal", () => {
 
   it.each([
     ["GET", "/api/import", undefined],
-    ["POST", "/api/import", { listIds: [randomUUID()] }],
+    ["POST", "/api/import", { listIds: [randomUUID()], templateIds: [] }],
     ["POST", "/api/import/discard", {}],
   ] as const)(
     "%s %s: a refusal stops the handler, so nothing is logged as a failure",
@@ -707,7 +708,11 @@ describe("the import routes under load and refusal", () => {
     new Promise((resolve) => setTimeout(resolve, ms));
 
   it.each([
-    ["an import", "/api/import", (ids: string[]) => ({ listIds: ids })],
+    [
+      "an import",
+      "/api/import",
+      (ids: string[]) => ({ listIds: ids, templateIds: [] }),
+    ],
     ["a discard", "/api/import/discard", () => ({})],
   ] as const)(
     "ACC-4.4: %s waits for the guest's row, and finds the guest gone when it is released",
@@ -756,6 +761,7 @@ describe("the import routes under load and refusal", () => {
 
     const answer = await call("POST", "/api/import", cookie, {
       listIds: guest.listIds,
+      templateIds: [],
     });
 
     expect(answer.statusCode).toBe(200);
@@ -794,7 +800,7 @@ describe("POST /api/import quotas", () => {
       method: "POST",
       url: "/api/import",
       headers: { ...sameOrigin, cookie },
-      payload: { listIds },
+      payload: { listIds, templateIds: [] },
     });
   const count = async (query: ReturnType<typeof sql>) =>
     Number((await database.db.execute<{ n: string }>(query)).rows[0]?.n);

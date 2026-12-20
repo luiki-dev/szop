@@ -113,7 +113,11 @@ export function listsRoutes(
         request.user,
         id.data,
       );
-      return { ...list, items: await listItemsOf(db, context, id.data) };
+      return {
+        ...list,
+        items: await listItemsOf(db, context, id.data),
+        categoryOrder: null,
+      };
     },
   );
 

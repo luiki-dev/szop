@@ -14,6 +14,11 @@
 //   - LST-1.8: names the duplicate rule in the error
 // - createListSchema:
 //   - LST-1.1: refuses an ID that is not a UUID
+//   - refuses both sourceListId and templateId
+// - listIdsSchema:
+//   - refuses 0, 101 and a repeated ID
+// - archiveListsSchema:
+//   - refuses a date in the future
 // - updateListSchema:
 //   - refuses an empty body
 //   - takes a name or the sort setting alone
@@ -24,6 +29,8 @@ import {
   updateListSchema,
   deleteListsSchema,
   listNameSchema,
+  listIdsSchema,
+  archiveListsSchema,
 } from "./lists.ts";
 
 describe("listNameSchema", () => {
@@ -106,6 +113,72 @@ describe("createListSchema", () => {
   it("LST-1.1: refuses an ID that is not a UUID", () => {
     expect(
       createListSchema.safeParse({ id: "not-a-uuid", name: "Weekly" }).success,
+    ).toBe(false);
+  });
+
+  it("refuses both sourceListId and templateId", () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    const base = { id, name: "Weekly" };
+    expect(
+      createListSchema.safeParse({ ...base, sourceListId: id }).success,
+    ).toBe(true);
+    expect(
+      createListSchema.safeParse({ ...base, templateId: id }).success,
+    ).toBe(true);
+    expect(
+      createListSchema.safeParse({ ...base, sourceListId: id, templateId: id })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe("listIdsSchema", () => {
+  const uuid = (i: number) =>
+    `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+  const many = (n: number) => Array.from({ length: n }, (_, i) => uuid(i));
+
+  it("refuses 0, 101 and a repeated ID; takes 1 and 100", () => {
+    expect(listIdsSchema.safeParse({ ids: [] }).success).toBe(false);
+    expect(listIdsSchema.safeParse({ ids: many(101) }).success).toBe(false);
+    expect(listIdsSchema.safeParse({ ids: [uuid(1), uuid(1)] }).success).toBe(
+      false,
+    );
+    expect(listIdsSchema.safeParse({ ids: many(1) }).success).toBe(true);
+    expect(listIdsSchema.safeParse({ ids: many(100) }).success).toBe(true);
+  });
+});
+
+describe("archiveListsSchema", () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+
+  it("refuses a date in the future, takes none and a past one", () => {
+    const future = new Date(Date.now() + 86_400_000).toISOString();
+    const past = new Date(Date.now() - 86_400_000).toISOString();
+    expect(
+      archiveListsSchema.safeParse({ lists: [{ id, archivedAt: future }] })
+        .success,
+    ).toBe(false);
+    expect(
+      archiveListsSchema.safeParse({ lists: [{ id, archivedAt: past }] })
+        .success,
+    ).toBe(true);
+    expect(archiveListsSchema.safeParse({ lists: [{ id }] }).success).toBe(
+      true,
+    );
+  });
+
+  it("refuses none, 101 and a repeated ID", () => {
+    const item = (i: number) => ({
+      id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+    });
+    expect(archiveListsSchema.safeParse({ lists: [] }).success).toBe(false);
+    expect(
+      archiveListsSchema.safeParse({
+        lists: Array.from({ length: 101 }, (_, i) => item(i)),
+      }).success,
+    ).toBe(false);
+    expect(
+      archiveListsSchema.safeParse({ lists: [item(1), item(1)] }).success,
     ).toBe(false);
   });
 });

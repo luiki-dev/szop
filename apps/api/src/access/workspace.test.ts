@@ -86,6 +86,11 @@ describe("the access layer", () => {
       name: "Mine",
       sortByCategory: true,
       createdAt: stored?.createdAt.toISOString(),
+      archivedAt: null,
+      templateName: null,
+      categoryOrderId: null,
+      itemCount: 0,
+      checkedCount: 0,
     });
     await ownWorkspace(database.db, other, testCatalog);
     await expect(

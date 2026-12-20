@@ -1049,6 +1049,8 @@ describe("the import calls", () => {
     ownProductCount: 0,
     ownCategoryCount: 0,
     ownUnitCount: 0,
+    templates: [],
+    ownOrderCount: 0,
   };
 
   it("getImportSummary answers null on 204 and the summary on 200", async () => {
@@ -1086,7 +1088,7 @@ describe("the import calls", () => {
     );
 
     await expect(importLists(["a", "b"])).resolves.toBe(2);
-    expect(body).toEqual({ listIds: ["a", "b"] });
+    expect(body).toEqual({ listIds: ["a", "b"], templateIds: [] });
   });
 
   it("discardGuestLists sends an empty object and answers the count", async () => {

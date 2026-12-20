@@ -113,6 +113,8 @@ describe("LoginPage", () => {
           ownProductCount: 0,
           ownCategoryCount: 0,
           ownUnitCount: 0,
+          templates: [],
+          ownOrderCount: 0,
         });
       }),
     );

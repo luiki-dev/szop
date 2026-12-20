@@ -46,7 +46,13 @@ const detail = (id: string, name: string) => ({
   name,
   sortByCategory: true,
   createdAt: "2026-10-30T12:00:00.000Z",
+  archivedAt: null,
+  templateName: null,
+  categoryOrderId: null,
+  itemCount: 0,
+  checkedCount: 0,
   items: [],
+  categoryOrder: null,
 });
 
 function start(path = "/") {
@@ -392,6 +398,8 @@ describe("route loaders", () => {
           ownProductCount: 0,
           ownCategoryCount: 0,
           ownUnitCount: 0,
+          templates: [],
+          ownOrderCount: 0,
         });
       }),
     );
