@@ -209,8 +209,10 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   - [ ] `templates.test.ts`: `templateItemSchema` has the list item's fields without `checkedAt`; `updateTemplateSchema` refuses an empty body.
   - [ ] `import.test.ts`: `importListsSchema` takes two empty arrays and templates alone.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.2; [CAT-4.2](../requirements/CAT-categories.md#cat-4).
+- **Read:** 3.2; 2.2; [CAT-4.2](../requirements/CAT-categories.md#cat-4).
 - **Decided before the start:**
+  1. To keep every package green, the task also touches the callers the new required fields break, and only to fill empty values: the API's list answers (`archivedAt: null`, `templateName: null`, `categoryOrderId: null`, `itemCount` and `checkedCount` 0 or counted if already at hand, `categoryOrder: null`), the import summary (`templates: []`, `ownOrderCount: 0`) and route (`templateIds` accepted and ignored), the web's import hook (`templateIds: []`). Tasks 2, 6 and 14 replace them.
+  2. `errors.ts`' pass-through of a route's own 4xx code is task 3's; this task adds only `list_archived` to `api-error.ts`.
 - **Record:**
 
 ### Task 2: migration 0009: lists' new fields, templates and saved orders
