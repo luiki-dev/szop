@@ -324,7 +324,9 @@ Add-Content $HOME\.ssh\config "`nHost claude-ubuntu`n  HostName 127.0.0.1`n  Por
 
 ```bash
 install -d -m 0700 ~/.ssh
-echo '<the line Get-Content printed>' >>~/.ssh/authorized_keys && chmod 0600 ~/.ssh/authorized_keys
+cat >>~/.ssh/authorized_keys     # paste the line Get-Content printed, Enter, then Ctrl+D
+chmod 0600 ~/.ssh/authorized_keys
+ssh-keygen -lf ~/.ssh/authorized_keys     # the same SHA256 as ssh-keygen -lf on Windows
 ```
 
 **PowerShell:** `ssh claude-ubuntu id` prints `uid=1500(claude)`, after accepting the host key once. Then in VS Code, with the Remote - SSH extension: *Remote-SSH: Connect to Host…* → `claude-ubuntu` → *Open Folder* `/home/claude/workspace/szop`. Its terminal, extensions and saved files are all `claude`'s.
