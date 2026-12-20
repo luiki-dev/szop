@@ -41,7 +41,7 @@ The migration's state, kept up to date on the branch `docs/claude-wsl-setup`; th
 - ✅ 2. The distribution and the user
 - ✅ 3. System packages and Docker
 - ✅ 4. The user's tools
-- ⬜ 5. The logins
+- ✅ 5. The logins
 - ⬜ 6. Claude Code's configuration
 - ⬜ 7. Szop
 - ⬜ 8. Windows Terminal and VS Code
@@ -217,7 +217,11 @@ git config --global user.name luiki-dev-claude
 git config --global user.email 355098596+luiki-dev-claude@users.noreply.github.com
 git config --global core.autocrlf false
 
-# AWS: the read-only profile only, from the configuration repository (step 6 clones it)
+# The clones: the configuration repository (AWS config here, step 6) and Szop (hook scripts in step 6, set up in step 7)
+git clone https://github.com/luiki-dev/claude-config.git ~/claude-config
+git clone https://github.com/luiki-dev/szop.git ~/workspace/szop
+
+# AWS: the read-only profile only, from the configuration repository
 install -D -m 0600 ~/claude-config/user/aws-config ~/.aws/config
 aws sso login --use-device-code --profile claude-readonly    # open the link on Windows
 aws sts get-caller-identity --profile claude-readonly
@@ -230,10 +234,9 @@ claude
 
 ## 6. Claude Code's configuration
 
-**claude**, after the GitHub login and the project's clone ([step 7](#7-a-project-szop) clones Szop, whose `sandbox/base/files/` holds the hook scripts):
+**claude**, after [step 5](#5-the-logins) cloned `claude-config` and Szop (whose `sandbox/base/files/` holds the hook scripts):
 
 ```bash
-git clone https://github.com/luiki-dev/claude-config.git ~/claude-config
 cd ~/claude-config
 mkdir -p ~/.claude/hooks ~/.claude/themes
 cp user/CLAUDE.md ~/.claude/owner-CLAUDE.md
@@ -263,7 +266,7 @@ jq '. * {
 **claude:**
 
 ```bash
-cd ~/workspace && git clone https://github.com/luiki-dev/szop.git && cd szop
+cd ~/workspace/szop               # cloned in step 5
 nvm use && pnpm install
 cp apps/api/.env.example apps/api/.env
 pnpm db:up
