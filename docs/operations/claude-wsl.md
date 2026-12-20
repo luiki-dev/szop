@@ -38,7 +38,7 @@ How to set up and use a separate WSL distribution, `Claude-Ubuntu`, where Claude
 The migration's state, kept up to date on the branch `docs/claude-wsl-setup`; this section goes when the migration ends.
 
 - ⬜ 1. Leave the sandbox (last: after the pilot)
-- ⬜ 2. The distribution and the user
+- 🚧 2. The distribution and the user: the user done (`id claude` as expected); `wsl.conf`, `.wslconfig` and the restart to go
 - ⬜ 3. System packages and Docker
 - ⬜ 4. The user's tools
 - ⬜ 5. The logins
@@ -75,11 +75,22 @@ wsl --install Ubuntu-26.04 --name Claude-Ubuntu --no-launch
 wsl -d Claude-Ubuntu -u root
 ```
 
-**root**, in the shell that opens:
+Even with `--no-launch` and `-u root`, the first start runs Ubuntu's first-run setup, which asks for a user (`Create a default Unix user account`) and a password. Give `claude` and any password: it is locked below. The setup gives the user UID 1000 and adds it to `sudo` and other groups, so the next commands fix that. When the setup ends in `claude`'s shell, `exit`, then stop the distribution, so no process of `claude` runs while its UID changes, and open it as root. **PowerShell:**
+
+```powershell
+wsl --terminate Claude-Ubuntu
+wsl -d Claude-Ubuntu -u root
+```
+
+**root:**
 
 ```bash
-useradd --create-home --uid 1500 --shell /bin/bash claude
+usermod -G '' claude                 # takes away sudo, adm and every other extra group
+groupmod -g 1500 claude
+usermod -u 1500 -g 1500 claude       # also gives /home/claude's files to the new UID
 passwd --lock claude
+id claude                            # uid=1500(claude) gid=1500(claude) groups=1500(claude)
+
 cat >/etc/wsl.conf <<'EOF'
 [boot]
 systemd=true
@@ -99,7 +110,7 @@ ln -sf /usr/share/zoneinfo/Europe/Warsaw /etc/localtime && echo Europe/Warsaw >/
 ```
 
 - `claude` is in no group but its own: not `sudo`, not `docker`. A locked password changes nothing for `wsl.exe`, which logs in without one, and stops `su claude` from another user.
-- If `--no-launch` still runs Ubuntu's first-run setup, which asks for a user name, give `claude`, then as root remove it from every extra group: `usermod -G '' claude` (the setup adds `sudo`), and check `id claude`.
+- Until the `wsl --shutdown` below, the root shell still starts in `/mnt/c/...` and Windows programs still run: the new `wsl.conf` applies from the next start.
 
 **`.wslconfig`**, the WSL-wide settings, in `C:\Users\<windows user>\.wslconfig`: add `autoMemoryReclaim=gradual`, so WSL gives freed memory back to Windows, and set no memory limit. **PowerShell:**
 
