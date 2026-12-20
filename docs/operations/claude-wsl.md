@@ -250,7 +250,7 @@ pnpm db:up
 
 Then the tools of the [setup guide](../development/setup.md), sections 8 and 9, as claude, with two changes: a `.deb` (tenv, the Session Manager plugin) is installed as **root** with `apt install /home/claude/<file>.deb`, and the AWS CLI is already there from [step 4](#4-the-users-tools).
 
-**Playwright's system libraries** need root. As claude, `pnpm exec playwright install-deps --dry-run` prints the `apt-get` command; read it and run it as **root**. Then, as claude, `pnpm exec playwright install`.
+**Playwright's system libraries** need root. As claude, `pnpm --filter @szop/e2e exec playwright install-deps --dry-run chromium firefox` prints the `apt-get` command; read it and run it as **root**. Then, as claude, `pnpm --filter @szop/e2e exec playwright install chromium firefox`. Playwright is a dependency of `e2e/` only, so it runs there, and only the two browsers the journeys use.
 
 ## 8. Windows Terminal and VS Code
 
