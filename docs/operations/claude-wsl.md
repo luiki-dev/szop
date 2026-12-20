@@ -39,7 +39,7 @@ The migration's state, kept up to date on the branch `docs/claude-wsl-setup`; th
 
 - ⬜ 1. Leave the sandbox (last: after the pilot)
 - ✅ 2. The distribution and the user
-- ⬜ 3. System packages and Docker
+- ✅ 3. System packages and Docker
 - ⬜ 4. The user's tools
 - ⬜ 5. The logins
 - ⬜ 6. Claude Code's configuration
@@ -177,7 +177,9 @@ All **claude**, all into the home folder: none needs root.
 
 ```bash
 mkdir -p ~/.local/bin ~/workspace
-# nvm and Node: the install command from https://github.com/nvm-sh/nvm#installing-and-updating, then a new shell
+# nvm (https://github.com/nvm-sh/nvm#installing-and-updating), then Node and pnpm
+curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash
+. ~/.nvm/nvm.sh                    # or open a new shell: the installer added nvm to ~/.bashrc
 nvm install 24 && npm install -g pnpm
 
 # GitHub CLI: the linux_amd64 archive from https://github.com/cli/cli/releases, its checksum checked
