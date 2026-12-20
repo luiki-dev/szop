@@ -49,7 +49,7 @@ The migration's state, kept up to date on the branch `docs/claude-wsl-setup`; th
 - ⬜ 9. The checks
 - ⬜ 10. Clean up the owner's side
 
-**The pilot** proves first, before the sandbox goes: VS Code's WSL extension with interop off (fallback: Remote-SSH to an `sshd` in `Claude-Ubuntu`), rootless Docker's ports on Windows' `localhost`, `pnpm prodlike:up` and `pnpm test:e2e`, no Docker Desktop socket reachable in `/mnt/wsl`, files written through `\\wsl.localhost\Claude-Ubuntu` owned by `claude`.
+**The pilot** proves first, before the sandbox goes: VS Code over Remote-SSH (the WSL extension failed: it needs `/mnt/c`), rootless Docker's ports on Windows' `localhost`, `pnpm prodlike:up` and `pnpm test:e2e`, no Docker Desktop socket reachable in `/mnt/wsl`, files written through `\\wsl.localhost\Claude-Ubuntu` owned by `claude`.
 
 ## 1. Leave the sandbox
 
@@ -294,7 +294,43 @@ pnpm --filter @szop/e2e exec playwright install chromium firefox
 
 **Windows Terminal** adds a profile for `Claude-Ubuntu` by itself. In its settings give it a tab color unlike `Ubuntu`'s, so the boundary shows. Its command is `wsl.exe -d Claude-Ubuntu --cd ~`.
 
-**VS Code**, on Windows: *WSL: Connect to WSL using Distro…* → `Claude-Ubuntu` → *Open Folder* `/home/claude/workspace/szop`. VS Code connects as the distribution's default user, `claude`: its terminal, extensions and saved files are all `claude`'s. From a terminal on Windows or in `Ubuntu`: `code --remote wsl+Claude-Ubuntu /home/claude/workspace/szop`.
+**VS Code** connects through Remote-SSH to an SSH server in `Claude-Ubuntu`. The WSL extension does not work here: it runs its own script and the VS Code Server it downloaded from `C:` (`/mnt/c/...`), which `Claude-Ubuntu` does not mount, and fails with "WSL Daemon exited with code 0".
+
+**root:** the SSH server on `127.0.0.1:2222` only (Windows' `localhost` reaches it; 22 stays free for `Ubuntu`), keys only, `claude` only:
+
+```bash
+apt install -y openssh-server
+cat >/etc/ssh/sshd_config.d/claude.conf <<'CONF'
+Port 2222
+ListenAddress 127.0.0.1
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+AllowUsers claude
+AllowAgentForwarding no
+CONF
+sshd -t && systemctl daemon-reload && systemctl enable ssh.socket && systemctl restart ssh.socket
+```
+
+**PowerShell:** a key for this connection only, then print its public half:
+
+```powershell
+ssh-keygen -t ed25519 -f $HOME\.ssh\claude-ubuntu -C "vscode to Claude-Ubuntu"
+Get-Content $HOME\.ssh\claude-ubuntu.pub
+Add-Content $HOME\.ssh\config "`nHost claude-ubuntu`n  HostName 127.0.0.1`n  Port 2222`n  User claude`n  IdentityFile ~/.ssh/claude-ubuntu`n  IdentitiesOnly yes`n"
+```
+
+**claude:** paste that public key:
+
+```bash
+install -d -m 0700 ~/.ssh
+echo '<the line Get-Content printed>' >>~/.ssh/authorized_keys && chmod 0600 ~/.ssh/authorized_keys
+```
+
+**PowerShell:** `ssh claude-ubuntu id` prints `uid=1500(claude)`, after accepting the host key once. Then in VS Code, with the Remote - SSH extension: *Remote-SSH: Connect to Host…* → `claude-ubuntu` → *Open Folder* `/home/claude/workspace/szop`. Its terminal, extensions and saved files are all `claude`'s.
+
+- The SSH server listens on the shared network's `127.0.0.1`, so `Ubuntu` reaches it too; only the key opens it.
+- **⚠️ Don't** turn `automount` back on to make the WSL extension work: that gives `claude` all of `C:`.
 
 ## 9. The checks
 
