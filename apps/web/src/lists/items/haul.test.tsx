@@ -54,6 +54,8 @@
 //     - sends one request, closes the drawer and says "3 items put back"
 //     - Undo sends only those items' former times, so an item checked
 //       meanwhile stays in the haul
+//     - Undo leaves out an item removed meanwhile, and brings the others back
+//       with no error toast
 //     - while the answer is on its way the items are already in the cards; a
 //       refusal puts them back in the haul with the error toast; an Undo
 //       tapped meanwhile is sent after the first request
@@ -876,6 +878,39 @@ describe("Haul: amounts and Put all back", () => {
       expect(
         screen.getByRole("button", { name: `Put ${later.name} back` }),
       ).toBeInTheDocument();
+    });
+
+    it("Undo leaves out an item removed meanwhile and brings the others back, with no error toast", async () => {
+      const shown = vi.spyOn(toasts.toastManager, "add");
+      const { batches, client } = batchSetup(checked());
+      await putAllBack();
+      await screen.findByRole("checkbox", { name: "Milk" });
+      await waitFor(() => {
+        expect(batches).toHaveLength(1);
+      });
+
+      // Removed on another device; the list's cache no longer holds it.
+      act(() => {
+        client.setQueryData(["lists", listId], (list: ListWithItems) => ({
+          ...list,
+          items: list.items.filter((item) => item.id !== milk.id),
+        }));
+      });
+      act(() => {
+        shown.mock.calls[0]?.[0].actionProps?.onClick?.({} as never);
+      });
+      await waitFor(() => {
+        expect(batches).toHaveLength(2);
+      });
+      expect(batches[1]?.items.map((one) => one.id).sort()).toEqual(
+        [bananas.id, bread.id].sort(),
+      );
+      expect(
+        await screen.findByRole("button", { name: "Put Bananas back" }),
+      ).toBeInTheDocument();
+      expect(shown.mock.calls.map(([t]) => t.description)).not.toContain(
+        "Undo wasn't saved. Check your connection and try again.",
+      );
     });
 
     describe("while the answer is on its way", () => {

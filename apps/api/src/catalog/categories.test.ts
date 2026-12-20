@@ -43,12 +43,14 @@
 //   - CAT-1.5: A under B and B under A at once leave no loop, 20 times
 //   - LIM-1.5: refuses a move whose parent grew deeper while it waited
 // - PUT /api/catalog/categories/order:
+//   - CAT-2.1: waits for the workspace lock
 //   - CAT-2.1: writes positions 0 to 4 and the catalog answers that order
 //   - CAT-2.1: orders the top level and reads upper-case IDs
 //   - CAT-2.1: refuses a missing, extra or foreign ID with 409 order_stale
 //   - CAT-2.1: answers 404 for a foreign parent and 401 without a session
 //   - refuses a body without IDs with 400
 // - DELETE /api/catalog/categories/:id:
+//   - CAT-3.1: waits for the workspace lock
 //   - CAT-3.1: deletes the subtree and answers 204
 //   - CAT-3.3: keeps the products and items with no category
 //   - CAT-3.1: finds an upper-case ID; answers 404 for a foreign category
@@ -140,6 +142,25 @@ describe("the category routes", () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     throw new Error("No transaction waited for the lock");
+  }
+
+  // A holder of the workspace lock keeps the call waiting until it commits.
+  async function waitsForTheLock(
+    guest: Guest,
+    call: () => Promise<{ statusCode: number }>,
+  ) {
+    let answered = false;
+    let pending: Promise<number> = Promise.resolve(0);
+    await database.db.transaction(async (tx) => {
+      await lockWorkspace(tx, guest.context.workspaceId);
+      pending = call().then((response) => {
+        answered = true;
+        return response.statusCode;
+      });
+      await waitForALockWait();
+      expect(answered).toBe(false);
+    });
+    return pending;
   }
 
   describe("POST", () => {
@@ -664,6 +685,12 @@ describe("the category routes", () => {
       return ids;
     };
 
+    it("CAT-2.1: waits for the workspace lock", async () => {
+      const ids = await five(a);
+
+      expect(await waitsForTheLock(a, () => order(a, milk, ids))).toBe(204);
+    });
+
     it("CAT-2.1: writes positions 0 to 4 and the catalog answers that order", async () => {
       const ids = await five(a);
       const reversed = ids.toReversed();
@@ -788,6 +815,10 @@ describe("the category routes", () => {
         categories: CatalogCategory[];
         products: { id: string; categoryId: string | null }[];
       }>();
+
+    it("CAT-3.1: waits for the workspace lock", async () => {
+      expect(await waitsForTheLock(a, () => remove(a, dairy))).toBe(204);
+    });
 
     it("CAT-3.1: deletes the subtree and answers 204", async () => {
       const skim = await idOf(create(a, "Skim", milk));

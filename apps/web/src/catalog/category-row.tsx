@@ -196,6 +196,7 @@ export function CategoryRow({
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
+          className="text-destructive data-highlighted:text-destructive"
           disabled={!online}
           onClick={() => {
             pending.current = () => {

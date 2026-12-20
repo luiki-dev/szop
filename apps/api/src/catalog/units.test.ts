@@ -8,6 +8,7 @@
 //     row
 //   - UNT-1.7: refuses "KG" beside "kg" with its message
 //   - LIM-1.6: refuses the 51st unit
+//   - LIM-1.6: waits for the workspace lock
 //   - refuses an empty name with 400
 //   - answers 401 without a session
 //   - UNT-1.7: a name taken by a write that commits meanwhile is 409
@@ -39,6 +40,7 @@ import { and, count, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
+import { lockWorkspace } from "./categories.ts";
 import { listItems, units } from "../db/schema.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
@@ -84,6 +86,25 @@ describe("the unit routes", () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     throw new Error("No transaction waited for the lock");
+  }
+
+  // A holder of the workspace lock keeps the call waiting until it commits.
+  async function waitsForTheLock(
+    guest: Guest,
+    call: () => Promise<{ statusCode: number }>,
+  ) {
+    let answered = false;
+    let pending: Promise<number> = Promise.resolve(0);
+    await database.db.transaction(async (tx) => {
+      await lockWorkspace(tx, guest.context.workspaceId);
+      pending = call().then((response) => {
+        answered = true;
+        return response.statusCode;
+      });
+      await waitForALockWait();
+      expect(answered).toBe(false);
+    });
+    return pending;
   }
 
   const create = (
@@ -219,6 +240,10 @@ describe("the unit routes", () => {
           "You have 50 units, the most a workspace can hold. Delete one to add another.",
       });
       expect(await rowCount(a)).toBe(50);
+    });
+
+    it("LIM-1.6: waits for the workspace lock", async () => {
+      expect(await waitsForTheLock(a, () => create(a, "crate"))).toBe(201);
     });
 
     it("refuses an empty name with 400", async () => {

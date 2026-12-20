@@ -1,13 +1,15 @@
 // Purpose: the haul: the tray with the checked items, and the drawer that shows
 // all of them.
 // Logic: puts the newest first, measures how many chips fit, counts k of n,
-// puts an item back or all of them (with an Undo), says the amounts, opens the
+// puts an item back or all of them (with an Undo that skips an item
+// removed meanwhile), says the amounts, opens the
 // drawer on a tap or a drag, opens an item's edit
 // over the drawer on a tap on its row, and folds to one line while an item is
 // being typed.
 // Exports: `Haul`, for the list page.
 
 import { Undo2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   formatPrice,
@@ -17,6 +19,7 @@ import {
   lineTotal,
   type Catalog,
   type ListItem,
+  type ListWithItems,
   unitText,
 } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
@@ -237,6 +240,7 @@ export function Haul({
   const measure = useRef<HTMLDivElement>(null);
   // How many chips fit; null until measured (then all are shown).
   const [fit, setFit] = useState<number | null>(null);
+  const queryClient = useQueryClient();
   const haul = haulItems(items);
   const [seen] = useState(() => new Set(haul.map((item) => item.id)));
   useEffect(() => {
@@ -299,7 +303,14 @@ export function Haul({
       actionProps: {
         children: "Undo",
         onClick: () => {
-          send(former, "Undo");
+          // An item removed meanwhile would fail the whole batch with 404.
+          const present = new Set(
+            queryClient
+              .getQueryData<ListWithItems>(["lists", listId])
+              ?.items.map((item) => item.id),
+          );
+          const kept = former.filter(({ id }) => present.has(id));
+          if (kept.length > 0) send(kept, "Undo");
           toastManager.close(toast);
         },
       },

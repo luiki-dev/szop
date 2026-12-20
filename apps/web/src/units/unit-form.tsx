@@ -192,7 +192,12 @@ export function UnitForm({
             }}
           />
         </FormField>
-        <FormField label="Step" htmlFor="unit-step" error={errors.step}>
+        <FormField
+          label="Step"
+          htmlFor="unit-step"
+          error={errors.step}
+          hint="− and + change a quantity by this much."
+        >
           <input
             id="unit-step"
             value={step}
@@ -210,11 +215,6 @@ export function UnitForm({
                 show("step", stepError(step));
             }}
           />
-          {!errors.step && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              − and + change a quantity by this much.
-            </p>
-          )}
         </FormField>
         <div className="mt-3 flex flex-col gap-3">
           {refused && <FormError>{refused}</FormError>}

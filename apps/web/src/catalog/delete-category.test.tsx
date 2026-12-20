@@ -14,6 +14,7 @@
 //   - CAT-3.1: a refused delete keeps the dialog open with the focus on Delete
 //     and says so in a toast
 //   - CAT-3.2: a failed usage count says so and keeps Delete disabled
+//   - CAT-3.2: Try again after a failed usage count loads it and enables Delete
 //   - CAT-2.3: Delete is disabled offline, also when the connection goes while
 //     the dialog is open
 //   - the focus after Cancel goes back to the opener
@@ -234,6 +235,23 @@ describe("DeleteCategoryDialog", () => {
       await screen.findByText("Couldn't count the items on your lists."),
     ).toBeInTheDocument();
     expect(deleteButton()).toBeDisabled();
+  });
+
+  it("CAT-3.2: Try again after a failed usage count loads it and enables Delete", async () => {
+    setup({ usageFails: true });
+    await screen.findByText("Couldn't count the items on your lists.");
+    server.use(
+      http.get("/api/catalog/categories/:id/usage", () =>
+        HttpResponse.json({ items: 2 }),
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => {
+      expect(deleteButton()).toBeEnabled();
+    });
+    expect(
+      screen.queryByText("Couldn't count the items on your lists."),
+    ).toBeNull();
   });
 
   it("Delete is disabled offline, also when the connection goes while the dialog is open", async () => {

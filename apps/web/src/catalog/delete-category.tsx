@@ -1,7 +1,8 @@
 // Purpose: asks before a category is deleted, and says what goes with it.
 // Logic: counts the subcategories and the catalog products below the
 // category once, when the dialog opens, and the items on the user's lists
-// from the usage address. Delete waits for that count and is off offline. A
+// from the usage address (a placeholder while it loads; a failure offers Try
+// again). Delete waits for that count and is off offline. A
 // clause whose count is 0 is left out. While the delete is on its way the
 // dialog cannot be closed. It closes when the server answers; a refusal
 // keeps it open with Delete back, and the hook tells the user. Without a live
@@ -25,6 +26,7 @@ import {
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useOnline } from "../shell/use-online.ts";
 import { pluralize } from "./tree.ts";
 import { useCategoryUsage, useRemoveCategory } from "./use-categories.ts";
@@ -101,10 +103,12 @@ export function DeleteCategoryDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>{`Delete category "${category.name}"?`}</AlertDialogTitle>
           {usage.data === undefined ? (
-            <span
-              aria-hidden="true"
-              className="block h-4 w-3/4 rounded-control bg-muted motion-safe:animate-pulse"
-            />
+            <Skeleton loading={usage.isPending}>
+              <span
+                aria-hidden="true"
+                className="block h-4 w-3/4 rounded-inner bg-hover motion-safe:animate-pulse"
+              />
+            </Skeleton>
           ) : (
             <AlertDialogDescription>
               {consequences(counts, usage.data)}
@@ -112,7 +116,17 @@ export function DeleteCategoryDialog({
           )}
         </AlertDialogHeader>
         {usage.isError ? (
-          <FormError>Couldn't count the items on your lists.</FormError>
+          <>
+            <FormError>Couldn't count the items on your lists.</FormError>
+            <Button
+              variant="outline"
+              onClick={() => {
+                void usage.refetch();
+              }}
+            >
+              Try again
+            </Button>
+          </>
         ) : null}
         <ActionRow
           cancel={

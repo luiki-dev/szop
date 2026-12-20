@@ -1,6 +1,7 @@
 // Purpose: a label and an error around any control of a form.
 // Logic: an optional field adds " (optional)" to its label's text, so the
-// accessible name carries it; the error's ID is the control's ID with
+// accessible name carries it; a hint (12 px, muted) shows while there is no
+// error; the error's ID is the control's ID with
 // "-error", for the control's `aria-describedby`.
 // Exports: `FormField`, `FieldRow` (fields side by side, their labels lined
 // up) and `fieldControl` (the class of a plain control), for the Edit item and
@@ -45,12 +46,14 @@ export function FormField({
   htmlFor,
   optional,
   error,
+  hint,
   children,
 }: {
   label: string;
   htmlFor: string;
   optional?: boolean;
   error?: string | undefined;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -65,6 +68,9 @@ export function FormField({
         )}
       </label>
       {children}
+      {hint && !error && (
+        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+      )}
       {error && (
         <p
           id={`${htmlFor}-error`}
