@@ -2,7 +2,7 @@
 
 How to set up and use a separate WSL distribution, `Claude-Ubuntu`, where Claude Code works as the user `claude`, apart from the owner's own distribution `Ubuntu`. It replaces the Docker Sandbox ([Docker Sandbox runbook](docker-sandbox.md)). The setup is generic: any project can be worked on in it; Szop is the first.
 
-**Who runs what.** The owner runs every command here. A command marked **root** runs in a shell opened with `wsl.exe -d Claude-Ubuntu -u root`; one marked **claude** in the distribution's normal shell (its Windows Terminal profile, or VS Code connected to it); one marked **PowerShell** on Windows. A step marked **⚠️ Don't** is a mistake that is hard to undo.
+**Who runs what.** The owner runs every command here. A command marked **root** runs in a shell opened with `wsl.exe -d Claude-Ubuntu -u root`; one marked **claude** in the distribution's normal shell (its Windows Terminal profile, or VS Code connected to it); one marked **PowerShell** on Windows; one marked **Ubuntu** in the owner's own distribution, with `sudo`. A step marked **⚠️ Don't** is a mistake that is hard to undo.
 
 ## Contents
 
@@ -29,7 +29,7 @@ How to set up and use a separate WSL distribution, `Claude-Ubuntu`, where Claude
 | User `claude`, UID 1500, no password, no `sudo` | A UID apart from the owner's 1000 keeps files and processes told apart wherever they meet; root is only reached from Windows (`wsl.exe -u root`) |
 | `automount` and `interop` off, no Windows `PATH` | No `/mnt/c`, no `.exe`, no `code` from inside |
 | Docker Engine in rootless mode in `Claude-Ubuntu` | Containers have only `claude`'s rights. Docker Desktop's socket, or rootful Docker with `claude` in the `docker` group, give root, and root in a WSL distribution sees the other distributions' disks and Docker Desktop's mounts of `C:` |
-| Docker Desktop may stay on Windows, with its WSL integration off for `Claude-Ubuntu` | The owner's choice; the checks prove `Claude-Ubuntu` cannot reach its socket |
+| No Docker Desktop: the owner's `Ubuntu` runs Docker Engine from apt too | Docker Desktop puts its sockets in `/mnt/wsl`, which every distribution sees, whatever its WSL integration says. Its `backend.sock` is open to every user (`srw-rw-rw-`): in the pilot `claude` read Docker Desktop's settings through it (`GET /app/settings`), and the same API changes them, such as exposing the Docker daemon on `localhost:2375` without TLS, which gives root in Docker Desktop's VM and all of `C:` |
 | No network limits | Shared network: what `Claude-Ubuntu` listens on is on Windows' `localhost` without publishing a port. Accepted: `claude` can also reach the LAN, Windows and what `Ubuntu` listens on |
 | WSLg (Linux GUI) stays on | Accepted: through it `claude` can read Windows' clipboard |
 | `luiki-dev/claude-config` and its backup hook kept | Memory backup off the machine, the transcripts for `token-usage.py`, and the owner's Claude settings (`user/`: settings, global `CLAUDE.md`, status line, themes). `Claude-Ubuntu` backs up as `claude-ubuntu` and owns `user/`, as the sandbox did; the owner's `Ubuntu` backs up as `wsl` and never writes `user/` |
@@ -49,7 +49,7 @@ The migration's state, kept up to date on the branch `docs/claude-wsl-setup`; th
 - ⬜ 9. The checks
 - ⬜ 10. Clean up the owner's side
 
-**The pilot** proves first, before the sandbox goes: VS Code over Remote-SSH (the WSL extension failed: it needs `/mnt/c`), rootless Docker's ports on Windows' `localhost`, `pnpm prodlike:up` and `pnpm test:e2e`, no Docker Desktop socket reachable in `/mnt/wsl`, files written through `\\wsl.localhost\Claude-Ubuntu` owned by `claude`.
+**The pilot** proves first, before the sandbox goes: VS Code over Remote-SSH (the WSL extension failed: it needs `/mnt/c`), rootless Docker's ports on Windows' `localhost`, `pnpm prodlike:up` and `pnpm test:e2e`, no Docker Desktop socket reachable in `/mnt/wsl` (failed: Docker Desktop goes, [step 3](#3-system-packages-and-docker)), files written through `\\wsl.localhost\Claude-Ubuntu` owned by `claude`.
 
 ## 1. Leave the sandbox
 
@@ -172,6 +172,28 @@ cd ~
 
 - `sha256sum --check` must print `OK`; anything else means stop. The checksum is the one in the release's `checksums.txt`.
 - `~/.local/bin` joins the `PATH` from the next shell (Ubuntu's `~/.profile` adds it when it exists); from then on `lazydocker` alone starts it.
+
+**Docker Desktop goes**, before [the checks](#9-the-checks). Its images, containers and volumes go with it, Szop's local database among them (`pnpm db:up` creates it again, empty). **PowerShell:**
+
+```powershell
+winget uninstall --id Docker.DockerDesktop --exact
+wsl --shutdown
+wsl -l -v                          # no docker-desktop distribution left
+```
+
+**Ubuntu:** Docker Engine from Docker's apt repository, as in `Claude-Ubuntu` but in the usual rootful mode, with the owner in the `docker` group (the owner has `sudo` anyway). First drop what Docker Desktop's integration left: its credential helper (`desktop.exe`) and its context.
+
+```bash
+[ -f ~/.docker/config.json ] && jq 'del(.credsStore, .currentContext)' ~/.docker/config.json >/tmp/docker-config.json && mv /tmp/docker-config.json ~/.docker/config.json
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+. /etc/os-release
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $VERSION_CODENAME stable" | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker "$USER"    # then open a new shell
+docker run --rm hello-world
+cd ~/workspace/szop && pnpm db:up
+```
 
 ## 4. The user's tools
 
@@ -297,7 +319,7 @@ pnpm --filter @szop/e2e exec playwright install chromium firefox
 
 **VS Code** connects through Remote-SSH to an SSH server in `Claude-Ubuntu`. The WSL extension does not work here: it runs its own script and the VS Code Server it downloaded from `C:` (`/mnt/c/...`), which `Claude-Ubuntu` does not mount, and fails with "WSL Daemon exited with code 0".
 
-**root:** the SSH server on `127.0.0.1:2201` only (Windows' `localhost` reaches it; the network is shared, so a port another distribution or Docker Desktop holds is taken: 22 and 2222 often are; `ss -ltn | grep :2201` must print nothing first), keys only, `claude` only:
+**root:** the SSH server on `127.0.0.1:2201` only (Windows' `localhost` reaches it; the network is shared, so a port another distribution holds is taken: 22 and 2222 often are; `ss -ltn | grep :2201` must print nothing first), keys only, `claude` only:
 
 ```bash
 apt install -y openssh-server
@@ -344,7 +366,7 @@ ssh-keygen -lf ~/.ssh/authorized_keys     # the same SHA256 as ssh-keygen -lf on
 | `sudo -n true` | Fails |
 | `ls /mnt/c` | Empty, or no such folder: nothing is mounted |
 | `cmd.exe /c ver`, and a copied `.exe` | Not found, or `Exec format error` |
-| `ls -la /mnt/wsl` with Docker Desktop running | No socket `claude` can open |
+| `ls /mnt/wsl; find /mnt/wsl -type s` | No `docker-desktop` folder, no socket |
 | `docker info --format '{{.SecurityOptions}}'` | Lists `rootless` |
 | `gh auth status` | `luiki-dev-claude` |
 | `aws configure list-profiles` | `claude-readonly` only |
@@ -370,8 +392,8 @@ In `Ubuntu`, once work has moved:
 - **The owner's own work**, Terraform with the administrator's profile among it, stays in `Ubuntu`, in its own checkout. The two checkouts meet only through GitHub.
 - **Edit `claude`'s files as `claude`:** through VS Code connected to `Claude-Ubuntu`, or `\\wsl.localhost\Claude-Ubuntu\home\claude` in Windows' Explorer. `code` does not work inside `Claude-Ubuntu` (no interop): open VS Code from Windows.
 - **Root only for the system:** `wsl.exe -d Claude-Ubuntu -u root`, for `apt` and the like. **⚠️ Don't** create files in `/home/claude` as root: `claude` cannot change or remove them. If it happens: `chown -R claude:claude <path>`.
-- **⚠️ Don't** give `claude` `sudo` or the `docker` group, turn interop or automount on in its `wsl.conf`, or turn Docker Desktop's WSL integration on for `Claude-Ubuntu`.
-- **Ports:** both distributions and Docker Desktop publish on Windows' `localhost`; two of them cannot take one port, so don't run Szop's `pnpm db:up` on both sides at once.
+- **⚠️ Don't** give `claude` `sudo` or the `docker` group, turn interop or automount on in its `wsl.conf`, or install Docker Desktop again: its API in `/mnt/wsl` reaches every distribution.
+- **Ports:** both distributions publish on Windows' `localhost`; two of them cannot take one port, so don't run Szop's `pnpm db:up` on both sides at once.
 - **Nothing secret in `/mnt/wsl`:** every distribution sees it.
 
 ## Keeping the tools current
