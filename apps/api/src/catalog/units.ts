@@ -73,6 +73,7 @@ export function unitRoutes(
     {
       schema: {
         body: createUnitSchema,
+        // Stryker disable next-line ObjectLiteral: the schema only documents and strips, and the handler returns exactly its fields
         response: { 200: catalogUnitSchema, 201: catalogUnitSchema },
       },
     },
@@ -177,12 +178,7 @@ export function unitRoutes(
         // The row first, locked: an item that picks this unit now waits for
         // the commit and then fails its foreign key, and one stored before
         // gets its label below.
-        await tx
-          // Stryker disable next-line ObjectLiteral: only the row's lock matters, not its columns
-          .select({ id: units.id })
-          .from(units)
-          .where(inWorkspace)
-          .for("update");
+        await tx.select().from(units).where(inWorkspace).for("update");
         // The label before the delete: the foreign key nulls the unit on it.
         await tx
           .update(listItems)

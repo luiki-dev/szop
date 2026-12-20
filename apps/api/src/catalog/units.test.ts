@@ -8,6 +8,7 @@
 //     row
 //   - UNT-1.7: refuses "KG" beside "kg" with its message
 //   - LIM-1.6: refuses the 51st unit
+//   - refuses an empty name with 400
 //   - answers 401 without a session
 //   - UNT-1.7: a name taken by a write that commits meanwhile is 409
 //     name_taken
@@ -15,6 +16,7 @@
 //   - UNT-1.2: renames a unit and changes its step
 //   - UNT-1.7: a name taken by a write that commits meanwhile is 409
 //     name_taken
+//   - refuses an empty name with 400
 //   - UNT-1.2: finds a unit by its upper-case ID
 //   - UNT-1.2: takes its own name in another case
 //   - UNT-1.2: a renamed unit writes no label on its items
@@ -219,6 +221,13 @@ describe("the unit routes", () => {
       expect(await rowCount(a)).toBe(50);
     });
 
+    it("refuses an empty name with 400", async () => {
+      const response = await create(a, "");
+
+      expect(response.statusCode).toBe(400);
+      expect(errorOf(response).code).toBe("invalid_input");
+    });
+
     it("answers 401 without a session", async () => {
       expect(
         (await unauthorized("POST", "/api/catalog/units")).statusCode,
@@ -284,6 +293,13 @@ describe("the unit routes", () => {
         code: "name_taken",
         message: "A unit named Box already exists.",
       });
+    });
+
+    it("refuses an empty name with 400", async () => {
+      const response = await change(a, litre, { name: "" });
+
+      expect(response.statusCode).toBe(400);
+      expect(errorOf(response).code).toBe("invalid_input");
     });
 
     it("UNT-1.2: finds a unit by its upper-case ID", async () => {
