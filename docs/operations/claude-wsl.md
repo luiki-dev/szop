@@ -157,7 +157,19 @@ echo 'export DOCKER_HOST=unix:///run/user/1500/docker.sock' >>~/.bashrc
 docker run --rm hello-world
 ```
 
-**lazydocker**, from its releases (<https://github.com/jesseduffield/lazydocker/releases>), into `~/.local/bin`, as claude: download the `Linux_x86_64` archive and its `checksums.txt`, check it with `sha256sum --check --ignore-missing checksums.txt`, then `tar -xzf <archive> -C ~/.local/bin lazydocker`.
+**lazydocker**, a terminal UI for Docker, from its releases (<https://github.com/jesseduffield/lazydocker/releases>). **claude:**
+
+```bash
+S=/tmp/claude-tools; mkdir -p "$S" ~/.local/bin; cd "$S"
+curl -fsSLO https://github.com/jesseduffield/lazydocker/releases/download/v0.25.2/lazydocker_0.25.2_Linux_x86_64.tar.gz
+echo "0d9dbfc26068b218e7ed84b104748cadc6e3cf733c0afd35465306fb39b9523c  lazydocker_0.25.2_Linux_x86_64.tar.gz" | sha256sum --check
+tar -xzf lazydocker_0.25.2_Linux_x86_64.tar.gz -C ~/.local/bin lazydocker
+~/.local/bin/lazydocker --version      # Version: 0.25.2
+cd ~
+```
+
+- `sha256sum --check` must print `OK`; anything else means stop. The checksum is the one in the release's `checksums.txt`.
+- `~/.local/bin` joins the `PATH` from the next shell (Ubuntu's `~/.profile` adds it when it exists); from then on `lazydocker` alone starts it.
 
 ## 4. The user's tools
 
