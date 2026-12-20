@@ -43,6 +43,11 @@
 //   - leaves the order on a null
 //   - levelPositions numbers each level 0 to n-1
 //   - property: a permutation where each child follows its parent
+// - CAT-4.4, CAT-4.5: saved order schemas:
+//   - updateCategoryOrderSchema refuses an empty body
+//   - createCategoryOrderSchema refuses a name over 100 characters
+//   - categoryPositionsSchema takes 1 to 300 entries and refuses 0, 301, a
+//     repeated ID and a negative position
 
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -56,7 +61,11 @@ import {
   updateCategorySchema,
   updateProductSchema,
   updateUnitSchema,
+  categoryOrderLimits,
+  categoryPositionsSchema,
+  createCategoryOrderSchema,
   levelPositions,
+  updateCategoryOrderSchema,
   withSavedOrder,
   type CatalogCategory,
 } from "./catalog.ts";
@@ -466,5 +475,58 @@ describe("CAT-4.2: withSavedOrder and levelPositions", () => {
         },
       ),
     );
+  });
+});
+
+describe("CAT-4.4, CAT-4.5: saved order schemas", () => {
+  const uuid = (i: number) =>
+    `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+  const entries = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ id: uuid(i), position: i }));
+
+  it("updateCategoryOrderSchema refuses an empty body, takes either field", () => {
+    expect(updateCategoryOrderSchema.safeParse({}).success).toBe(false);
+    expect(updateCategoryOrderSchema.safeParse({ name: "Shop" }).success).toBe(
+      true,
+    );
+    expect(
+      updateCategoryOrderSchema.safeParse({ overwrite: true }).success,
+    ).toBe(true);
+    expect(
+      updateCategoryOrderSchema.safeParse({ overwrite: false }).success,
+    ).toBe(false);
+  });
+
+  it("createCategoryOrderSchema refuses a name over the limit", () => {
+    const name = (n: number) => "a".repeat(n);
+    const id = uuid(1);
+    expect(categoryOrderLimits).toEqual({ name: 100, perWorkspace: 100 });
+    expect(
+      createCategoryOrderSchema.safeParse({ id, name: name(100) }).success,
+    ).toBe(true);
+    expect(
+      createCategoryOrderSchema.safeParse({ id, name: name(101) }).success,
+    ).toBe(false);
+  });
+
+  it("categoryPositionsSchema takes 1 to 300 entries", () => {
+    const parse = (positions: unknown) =>
+      categoryPositionsSchema.safeParse({ positions }).success;
+    expect(parse([])).toBe(false);
+    expect(parse(entries(1))).toBe(true);
+    expect(parse(entries(300))).toBe(true);
+    expect(parse(entries(301))).toBe(false);
+  });
+
+  it("categoryPositionsSchema refuses a repeated ID and a negative position", () => {
+    const parse = (positions: unknown) =>
+      categoryPositionsSchema.safeParse({ positions }).success;
+    expect(
+      parse([
+        { id: uuid(1), position: 0 },
+        { id: uuid(1), position: 1 },
+      ]),
+    ).toBe(false);
+    expect(parse([{ id: uuid(1), position: -1 }])).toBe(false);
   });
 });

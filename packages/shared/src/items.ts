@@ -4,8 +4,8 @@
 // have distinct IDs. Tells the text of an item's unit.
 // Exports: the schemas to read, create (one or a batch), update, increase and
 // check (a batch) items, with their types, the checks of the name and the
-// note, `itemShape`, `itemFields`, `itemLimits` and `unitText`. The API's routes and the item screens use
-// them.
+// note, `itemShape`, `itemFields`, `itemLimits` and `unitText`. The API's
+// routes and the item screens use them.
 
 import { z } from "zod";
 import { nameSchema } from "./names.ts";
