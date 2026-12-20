@@ -379,12 +379,18 @@ ssh-keygen -lf ~/.ssh/authorized_keys     # the same SHA256 as ssh-keygen -lf on
 
 ## 10. Clean up the owner's side
 
-In `Ubuntu`, once work has moved:
+In `Ubuntu`, once work has moved, from a shell with no Claude session running (this removes the Claude that runs there). **Ubuntu:**
 
-1. `claude /logout`, then remove Claude Code: `~/.local/bin/claude`, `~/.local/share/claude`.
-2. Archive `~/.claude` (`tar -czf ~/Archive/claude-ubuntu-<date>.tgz -C ~ .claude`), then remove it.
-3. Remove `~/claude-config`: its remote holds everything.
-4. In VS Code connected to `Ubuntu`, uninstall the Claude Code extension.
+```bash
+claude /logout
+rm -f ~/.local/bin/claude          # the launcher, a link into the next folder
+rm -rf ~/.local/share/claude       # the installed versions
+mkdir -p ~/Archive && tar -czf ~/Archive/claude-ubuntu-$(date +%F).tgz -C ~ .claude .claude.json
+rm -rf ~/.claude ~/.claude.json    # settings, memory links, transcripts; .claude.json holds the account and per-project state
+rm -rf ~/claude-config             # its remote holds everything
+```
+
+Then in VS Code connected to `Ubuntu`, uninstall the Claude Code extension.
 
 ## Working on two distributions
 
