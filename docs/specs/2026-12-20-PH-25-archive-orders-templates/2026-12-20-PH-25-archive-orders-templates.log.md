@@ -27,3 +27,6 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 12. Task 1, ⚪ Minor: **Problem:** an empty `listIds`, valid since 4.2 point 9, reaches `readGuestLists` unguarded in `apps/api/src/import/routes.ts`. ⏳ Carried to task 6, which rewrites the route.
 13. Task 1, ⚪ Minor: `levelPositions` scans the categories once per category (O(n²)). ✖️ Dropped: at most 300 categories, so the cost is negligible.
 14. Task 1, ⚪ Minor: **Problem:** the summary of `packages/shared/src/catalog.ts` does not mention the saved orders' schemas, against [`file-summaries.md`](../../../.claude/rules/file-summaries.md). ⏳ Carried to task 5.
+18. Task 2, ⚪ Minor: **Problem:** the "Hand-edited migrations" section of [`drizzle.md`](../../development/tools/drizzle.md) does not name `0009`'s four hand-written set-null keys, so a regeneration could drop them unnoticed by a reader. ⏳ Carried to task 16.
+19. Task 2, ⚪ Minor: **Problem:** the set-null key from `template_items` to `units` has no test; only the category key is covered. ⏳ Carried to task 4, which tests the template items.
+20. Task 2, ⚪ Minor: no index backs the reverse lookups of the new foreign keys (a deleted saved order or category). ✖️ Dropped: at most 100 saved orders, 300 categories and 200 lists per workspace, so the scans stay small.

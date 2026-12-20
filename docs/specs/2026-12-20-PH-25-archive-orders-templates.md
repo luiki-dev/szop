@@ -228,7 +228,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Decided before the start:**
   1. Task 1 left placeholder values in the API's list answers (its "Decided before the start", point 1): replace them with the columns and the counts; `categoryOrder` in `findList` stays `null` until task 5.
   2. `category_orders` is created before the foreign keys of `lists` and `templates` that point at it, in the same migration.
-- **Record:**
+- **Record:** 8f15fb68..1c4e1069; Opus 5.5; no fix round; ✅ approved. Findings: 4.3 points 18 to 20. Later tasks: task 4 tests the template items' unit key (point 19); task 16 updates `drizzle.md` (point 18); `updateList` answers through `findList` (4.1 point 16).
 
 ### Task 3: archive, the guard and the copies
 
@@ -241,8 +241,10 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   - [ ] LIM-1.1, LIM-1.8: at 200 lists a copy adds nothing; archived lists count; a repeated ID copies nothing twice; Review Focus 3.
   - [ ] Setting `categoryOrderId` to null and unarchiving are written (`IS DISTINCT FROM`).
 - **Method and model:** subagent, Opus 5.5: it decides what a write may change.
-- **Read:** 2.3 "The guard", "Two tables", the table's first five rows, "Copies"; [LST-3](../requirements/LST-shopping-lists.md#lst-3), [LST-4](../requirements/LST-shopping-lists.md#lst-4), [LIM-1](../requirements/LIM-limits.md#lim-1).
+- **Read:** 3.2; 2.3 "The guard", "Two tables", the table's first five rows, "Copies"; 2.2 the last bullet (`api-error.ts`); [LST-3](../requirements/LST-shopping-lists.md#lst-3), [LST-4](../requirements/LST-shopping-lists.md#lst-4), [LIM-1](../requirements/LIM-limits.md#lim-1); the log's 4.1 point 16.
 - **Decided before the start:**
+  1. `errors.ts`' pass-through of a route's own 4xx code (2.2, last bullet) is this task's: task 1 added only the `list_archived` code.
+  2. A copy from a template (`templateId`) needs the template tables only, which task 2 made; its route test inserts the template rows directly, since task 4 brings the template routes.
 - **Record:**
 
 ### Task 4: templates on the server
