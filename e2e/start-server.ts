@@ -113,6 +113,8 @@ const limits: Limits = {
   lists: 200,
   itemsPerList: 50,
   products: 2000,
+  categories: 300,
+  units: 50,
 };
 
 // The order of the spread is the rule: the shell's variables, then the API's

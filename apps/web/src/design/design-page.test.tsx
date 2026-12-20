@@ -55,6 +55,7 @@ describe("DesignPage", () => {
       "Forms",
       "Icons",
       "Shape",
+      "Dragging",
     ]) {
       expect(
         screen.getByRole("heading", { level: 2, name }),

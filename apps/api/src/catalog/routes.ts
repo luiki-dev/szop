@@ -1,8 +1,8 @@
 // Purpose: the routes of the catalog, under /api/catalog: read it, and create,
 // change and delete a product.
 // Logic: reading answers the user's own catalog with how often each product is
-// listed, or the default one when there is no workspace yet, and never creates
-// a workspace. Writing makes the workspace first, looks everything up inside
+// listed, or the default one (its units in name order) when there is no
+// workspace yet, and never creates a workspace. Writing makes the workspace first, looks everything up inside
 // it, checks the product quota in the same transaction and turns a taken name
 // into a 409 [Conflict] outside the transaction it ended.
 // Exports: `catalogRoutes`, the plugin registered by app.ts, and its options
@@ -11,6 +11,7 @@
 import {
   catalogProductSchema,
   catalogResponseSchema,
+  compareNames,
   createProductSchema,
   updateProductSchema,
   type Catalog,
@@ -56,6 +57,11 @@ export function catalogRoutes(
   // writes a 401 [Unauthorized].
   app.addHook("preHandler", sessionHook(auth, db));
   const typed = app.withTypeProvider<ZodTypeProvider>();
+  // A visitor's seed answers its units in the order `readCatalog` gives.
+  const seed = {
+    ...catalog,
+    units: catalog.units.toSorted((a, b) => compareNames(a.name, b.name)),
+  };
 
   // Read-only; it creates nothing and sets no cookie of its own, but a
   // refreshed session's Set-Cookie is passed on by `sessionHook`.
@@ -64,7 +70,7 @@ export function catalogRoutes(
     { schema: { response: { 200: catalogResponseSchema } } },
     async (request) => {
       const context = await findOwnWorkspace(db, request.user);
-      if (!context) return { ...catalog, timesListed: {} };
+      if (!context) return { ...seed, timesListed: {} };
       return {
         ...(await readCatalog(db, context)),
         timesListed: await readTimesListed(db, context),

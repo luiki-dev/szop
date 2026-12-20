@@ -2,8 +2,9 @@
 // Logic: the indent of each level, the buttons that open and close a category,
 // a product's price and unit (a button when it opens the product, or the
 // caller's own row), the highlight of what the search matched and, when the
-// caller counts selected products, a pill of them on each category. Which
-// categories are open is the view's state.
+// caller counts selected products, a pill of them on each category; in the
+// category mode, rows with no products, each level sortable by dragging.
+// Which categories are open is the view's state.
 // Exports:
 // - `CatalogTree`: the tree, for the catalog view.
 // - `indentOf`: the indent class of a level, for a caller's own product row.
@@ -13,8 +14,11 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import type { CatalogProduct } from "@szop/shared";
+import { CountPill } from "@/components/ui/drag.tsx";
 import { cn } from "@/lib/utils.ts";
+import { CategoryRow, type CategoryActions } from "./category-row.tsx";
 import { findMatch } from "./search.ts";
+import { SortableItem, SortableLevel } from "./sortable-level.tsx";
 import { pluralize, priceLabel, type CatalogNode } from "./tree.ts";
 
 // 20 px per level, as classes: the CSP blocks a style attribute, so a
@@ -52,6 +56,11 @@ interface TreeProps {
   // pill beside the count of a closed category, and the count in the button's
   // name; an open one shows its ticks.
   selectedIn?: (node: CatalogNode) => number;
+  // The category mode: rows of CategoryRow, subcategories only.
+  categoryMode?: boolean;
+  // The category mode's row menu, and the category shaded after it was saved.
+  categoryActions?: CategoryActions | undefined;
+  flashCategoryId?: string | undefined;
 }
 
 export function Highlighted({ text, query }: { text: string; query?: string }) {
@@ -78,18 +87,39 @@ function CategoryItem({
   onOpenProduct,
   flashId,
   selectedIn,
-}: Omit<TreeProps, "nodes"> & { node: CatalogNode }) {
+  categoryMode,
+  categoryActions,
+  flashCategoryId,
+  siblings,
+}: Omit<TreeProps, "nodes"> & {
+  node: CatalogNode;
+  siblings: readonly CatalogNode[];
+}) {
   const { category, depth } = node;
   const isOpen = open.has(category.id);
-  const hasRows = node.products.length > 0 || node.children.length > 0;
+  const hasRows =
+    (!categoryMode && node.products.length > 0) || node.children.length > 0;
   const panelId = `category-${category.id}`;
   const count = pluralize(node.productCount, "product", "products");
   const selected = selectedIn?.(node) ?? 0;
 
-  return (
-    <li
-      className={cn(depth === 0 && "overflow-hidden rounded-surface bg-card")}
-    >
+  const card = cn(depth === 0 && "overflow-hidden rounded-surface bg-card");
+  const row = (handle?: ReactNode) =>
+    categoryMode ? (
+      <CategoryRow
+        node={node}
+        isOpen={isOpen}
+        panelId={panelId}
+        indent={indentOf(depth)}
+        onToggle={() => {
+          onToggle(category.id);
+        }}
+        siblings={siblings}
+        actions={categoryActions}
+        flash={flashCategoryId === category.id}
+        handle={handle}
+      />
+    ) : (
       <button
         type="button"
         aria-expanded={isOpen}
@@ -133,13 +163,58 @@ function CategoryItem({
             {`${String(selected)} selected`}
           </span>
         )}
-        <span
-          aria-hidden="true"
-          className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold text-accent-foreground tabular-nums"
-        >
-          {node.productCount}
-        </span>
+        <CountPill>{node.productCount}</CountPill>
       </button>
+    );
+  const item = (child: CatalogNode, siblings: readonly CatalogNode[]) => (
+    <CategoryItem
+      key={child.category.id}
+      node={child}
+      open={open}
+      onToggle={onToggle}
+      unitNames={unitNames}
+      highlight={highlight}
+      renderProduct={renderProduct}
+      onOpenProduct={onOpenProduct}
+      flashId={flashId}
+      selectedIn={selectedIn}
+      categoryMode={categoryMode}
+      categoryActions={categoryActions}
+      flashCategoryId={flashCategoryId}
+      siblings={siblings}
+    />
+  );
+  const children = node.children.map((child) => item(child, node.children));
+
+  if (categoryMode) {
+    return (
+      <SortableItem node={node} className={card}>
+        {(handle) => (
+          <>
+            {row(handle)}
+            {isOpen && hasRows && (
+              <SortableLevel
+                parentId={category.id}
+                parentName={category.name}
+                nodes={node.children}
+                indent={indentOf(depth + 1)}
+                open={open}
+              >
+                {(shown) => (
+                  <ul id={panelId}>
+                    {shown.map((child) => item(child, shown))}
+                  </ul>
+                )}
+              </SortableLevel>
+            )}
+          </>
+        )}
+      </SortableItem>
+    );
+  }
+  return (
+    <li className={card}>
+      {row()}
       {isOpen && hasRows && (
         <ul id={panelId}>
           {node.products.map((product) => {
@@ -210,20 +285,7 @@ function CategoryItem({
               </li>
             );
           })}
-          {node.children.map((child) => (
-            <CategoryItem
-              key={child.category.id}
-              node={child}
-              open={open}
-              onToggle={onToggle}
-              unitNames={unitNames}
-              highlight={highlight}
-              renderProduct={renderProduct}
-              onOpenProduct={onOpenProduct}
-              flashId={flashId}
-              selectedIn={selectedIn}
-            />
-          ))}
+          {children}
         </ul>
       )}
     </li>
@@ -244,10 +306,13 @@ export function CatalogTree({
   onOpenProduct,
   flashId,
   selectedIn,
+  categoryMode,
+  categoryActions,
+  flashCategoryId,
 }: TreeProps) {
-  return (
+  const list = (level: readonly CatalogNode[]) => (
     <ul className="flex flex-col gap-3">
-      {nodes.map((node) => (
+      {level.map((node) => (
         <CategoryItem
           key={node.category.id}
           node={node}
@@ -259,8 +324,25 @@ export function CatalogTree({
           onOpenProduct={onOpenProduct}
           flashId={flashId}
           selectedIn={selectedIn}
+          categoryMode={categoryMode}
+          categoryActions={categoryActions}
+          flashCategoryId={flashCategoryId}
+          siblings={level}
         />
       ))}
     </ul>
+  );
+  return categoryMode ? (
+    <SortableLevel
+      parentId={null}
+      parentName={null}
+      nodes={nodes}
+      indent={indentOf(0)}
+      open={open}
+    >
+      {list}
+    </SortableLevel>
+  ) : (
+    list(nodes)
   );
 }

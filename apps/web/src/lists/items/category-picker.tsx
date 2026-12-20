@@ -1,7 +1,8 @@
 // Purpose: picks an item's category from the catalog's tree.
 // Logic: the search, which categories are open (those above the current one, or
 // above a match), and the choice. It is a sheet on a phone and fills the edit
-// dialog on a desktop.
+// dialog on a desktop. As a parent's picker (`topLevel`) it offers Top level
+// first and greys the categories it is told to as "This category".
 // Exports: `CategoryPicker`, for edit-item.tsx.
 
 import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
@@ -39,10 +40,12 @@ const fromSearch = (found: SearchNode): Row =>
 function Radio({
   checked,
   onPick,
+  disabled = false,
   children,
 }: {
   checked: boolean;
   onPick: () => void;
+  disabled?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -50,8 +53,9 @@ function Radio({
       type="button"
       role="radio"
       aria-checked={checked}
+      disabled={disabled}
       onClick={onPick}
-      className="flex min-h-13 min-w-0 flex-1 items-center gap-2 pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
+      className="flex min-h-13 min-w-0 flex-1 items-center gap-2 pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-50"
     >
       <span
         className={cn(
@@ -63,12 +67,18 @@ function Radio({
       >
         {children}
       </span>
-      <span
-        aria-hidden="true"
-        className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground"
-      >
-        {checked && <span className="size-3 rounded-full bg-primary" />}
-      </span>
+      {disabled ? (
+        <span className="shrink-0 text-sm text-muted-foreground">
+          This category
+        </span>
+      ) : (
+        <span
+          aria-hidden="true"
+          className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground"
+        >
+          {checked && <span className="size-3 rounded-full bg-primary" />}
+        </span>
+      )}
     </button>
   );
 }
@@ -81,6 +91,7 @@ function RowItem({
   onToggle,
   onPick,
   query,
+  disabledIds,
 }: {
   row: Row;
   depth: number;
@@ -89,6 +100,7 @@ function RowItem({
   onToggle: (id: string) => void;
   onPick: (id: string | null) => void;
   query: string;
+  disabledIds: ReadonlySet<string> | undefined;
 }) {
   const { category } = row;
   const isOpen = open.has(category.id);
@@ -124,6 +136,7 @@ function RowItem({
         )}
         <Radio
           checked={value === category.id}
+          disabled={disabledIds?.has(category.id) ?? false}
           onPick={() => {
             onPick(category.id);
           }}
@@ -143,6 +156,7 @@ function RowItem({
               onToggle={onToggle}
               onPick={onPick}
               query={query}
+              disabledIds={disabledIds}
             />
           ))}
         </ul>
@@ -159,12 +173,20 @@ export function CategoryPicker({
   value,
   onPick,
   onBack,
+  topLevel = false,
+  disabledIds,
 }: {
   catalog: Catalog;
   value: string | null;
   onPick: (categoryId: string | null) => void;
   onBack: () => void;
+  // The picker of a parent: "Top level" instead of "No category", and the
+  // title "Parent".
+  topLevel?: boolean;
+  // Categories that cannot be picked.
+  disabledIds?: ReadonlySet<string>;
 }) {
+  const title = topLevel ? "Parent" : "Category";
   const desktop = useMediaQuery(desktopQuery);
   const tree = useMemo(
     // Stryker disable next-line ArrayDeclaration: the picker reads categories only, so any products give the same tree
@@ -215,7 +237,7 @@ export function CategoryPicker({
           >
             <ArrowLeft aria-hidden="true" />
           </Button>
-          <h2 className="flex-1 text-lg font-bold">Category</h2>
+          <h2 className="flex-1 text-lg font-bold">{title}</h2>
         </div>
       )}
       <input
@@ -233,7 +255,7 @@ export function CategoryPicker({
       {/* Only the list scrolls, its thin bar inside the border (#417). */}
       <div
         role="radiogroup"
-        aria-label="Category"
+        aria-label={title}
         className="mt-3 flex min-h-0 flex-col"
       >
         <ul className="scrollbar-slim overflow-y-auto rounded-surface border border-border bg-card">
@@ -245,7 +267,7 @@ export function CategoryPicker({
                 onPick(null);
               }}
             >
-              <em>No category</em>
+              {topLevel ? "Top level" : <em>No category</em>}
             </Radio>
           </li>
           {rows.map((row) => (
@@ -258,6 +280,7 @@ export function CategoryPicker({
               onToggle={toggle}
               onPick={onPick}
               query={query}
+              disabledIds={disabledIds}
             />
           ))}
         </ul>
@@ -274,7 +297,7 @@ export function CategoryPicker({
         if (!next) onBack();
       }}
     >
-      <SheetContent title="Category" side="bottom" className="h-sheet-tall">
+      <SheetContent title={title} side="bottom" className="h-sheet-tall">
         {content}
       </SheetContent>
     </Sheet>

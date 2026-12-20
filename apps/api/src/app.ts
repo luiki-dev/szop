@@ -20,6 +20,8 @@ import { cappedSender } from "./email/capped.ts";
 import { createEmailSender, type EmailSender } from "./email/sender.ts";
 import { createAuth } from "./auth/auth.ts";
 import { authRoutes } from "./auth/routes.ts";
+import { categoryRoutes } from "./catalog/categories.ts";
+import { unitRoutes } from "./catalog/units.ts";
 import { catalogRoutes } from "./catalog/routes.ts";
 import type { Config } from "./config.ts";
 import type { Database } from "./db/database.ts";
@@ -174,6 +176,22 @@ export function buildApp({
   });
 
   app.register(catalogRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
+    limits: config.limits,
+  });
+
+  app.register(categoryRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
+    limits: config.limits,
+  });
+
+  app.register(unitRoutes, {
     prefix: "/api",
     db,
     auth,

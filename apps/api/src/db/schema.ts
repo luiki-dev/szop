@@ -112,6 +112,10 @@ export const units = pgTable(
       columns: [table.workspaceId],
       foreignColumns: [workspaces.id],
     }).onDelete("cascade"),
+    uniqueIndex("units_workspace_id_name_key").on(
+      table.workspaceId,
+      sql`lower(${table.name})`,
+    ),
     check(
       "units_name_check",
       sql`char_length(${table.name}) BETWEEN 1 AND 100`,
@@ -151,6 +155,12 @@ export const categories = pgTable(
       columns: [table.workspaceId, table.parentId],
       foreignColumns: [table.workspaceId, table.id],
     }).onDelete("cascade"),
+    // The top level counts as one parent: a null would never be equal.
+    uniqueIndex("categories_workspace_id_parent_id_name_key").on(
+      table.workspaceId,
+      sql`coalesce(${table.parentId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+      sql`lower(${table.name})`,
+    ),
     check(
       "categories_name_check",
       sql`char_length(${table.name}) BETWEEN 1 AND 100`,
@@ -220,6 +230,8 @@ export const listItems = pgTable(
     name: text("name").notNull(),
     quantity: integer("quantity"),
     unitId: uuid("unit_id"),
+    // The unit's name, kept when the unit is deleted or an import finds none.
+    unitLabel: text("unit_label"),
     price: integer("price"),
     categoryId: uuid("category_id"),
     note: text("note"),
@@ -264,6 +276,10 @@ export const listItems = pgTable(
     check(
       "list_items_name_check",
       sql`char_length(${table.name}) BETWEEN 1 AND 100`,
+    ),
+    check(
+      "list_items_unit_label_check",
+      sql`char_length(${table.unitLabel}) BETWEEN 1 AND 100`,
     ),
     check("list_items_note_check", sql`char_length(${table.note}) <= 500`),
     check(

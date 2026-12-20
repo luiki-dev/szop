@@ -22,5 +22,7 @@ it("has the spec's defaults", () => {
     lists: 200,
     itemsPerList: 500,
     products: 2000,
+    categories: 300,
+    units: 50,
   });
 });

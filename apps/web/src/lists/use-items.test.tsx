@@ -6,6 +6,8 @@
 // - the item hooks:
 //   - APP-7.1: an added item is in the list before the server answers
 //   - an answered add puts the server's item in the list
+//   - UNT-1.3: a change with no unit clears the label at once, one without
+//     the key keeps it
 //   - APP-7.2: a refused change goes back and says it wasn't saved
 //   - ITM-7.1: two changes of one item are sent in order and the screen ends in
 //     the last one
@@ -149,6 +151,37 @@ describe("the item hooks", () => {
     await waitFor(() => {
       expect(items()?.[0]?.name).toBe("Bananas!");
     });
+  });
+
+  it("UNT-1.3: a change with no unit clears the label at once, one without the key keeps it", async () => {
+    server.use(
+      withSession,
+      http.patch(itemPath(bananas.id), () => delay("infinite")),
+      http.patch(itemPath(milk.id), () => delay("infinite")),
+    );
+    const { wrapper, items } = setup(
+      listWith(
+        { ...bananas, unitLabel: "pack" },
+        { ...milk, unitLabel: "box" },
+      ),
+    );
+    const { result } = renderHook(
+      () => ({
+        cleared: useUpdateItem(listId, bananas.id),
+        kept: useUpdateItem(listId, milk.id),
+      }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.cleared.mutate({ unitId: null });
+      result.current.kept.mutate({ note: "two" });
+    });
+
+    await waitFor(() => {
+      expect(items()?.map((item) => item.note)).toEqual([bananas.note, "two"]);
+    });
+    expect(items()?.map((item) => item.unitLabel)).toEqual([null, "box"]);
   });
 
   it("APP-7.2: a refused change goes back and says it wasn't saved", async () => {

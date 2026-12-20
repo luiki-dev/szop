@@ -6,6 +6,8 @@
 //   - PRD-1.1: Add product opens with the focus in Name, Edit product does not
 //   - PRD-1.1: leaving an empty Name shows no error before Save, and clearing
 //     the name the form opened with does
+//   - APP-6.1: Unit, Price and Category say they are optional, and Name is
+//     required
 //   - PRD-1.1: adds a product with the name alone
 //   - PRD-1.1: adds a product with every field
 //   - LIM-2.2: refuses an empty name and a 101-character name before sending
@@ -86,10 +88,27 @@ describe("ProductForm", () => {
     expect(screen.getByLabelText("Name")).not.toHaveFocus();
   });
 
+  it("APP-6.1: Unit, Price and Category say they are optional, and Name is required", () => {
+    setup();
+
+    for (const name of ["Unit", "Price per unit", "Category"]) {
+      expect(screen.getByText(name).closest("label,span")).toHaveTextContent(
+        `${name} (optional)`,
+      );
+    }
+    expect(
+      screen.getByRole("button", { name: /^Category \(optional\)/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
+  });
+
   it("PRD-1.1: leaving an empty Name shows no error before Save, and clearing the name the form opened with does", async () => {
     setup();
     await userEvent.click(screen.getByLabelText("Name"));
-    await userEvent.click(screen.getByLabelText("Price per unit"));
+    await userEvent.click(screen.getByLabelText("Price per unit (optional)"));
     // The check of a left field is not instant: give it time to show.
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(screen.queryByText("Enter a name.")).not.toBeInTheDocument();
@@ -129,8 +148,14 @@ describe("ProductForm", () => {
     setup();
 
     await userEvent.type(screen.getByLabelText("Name"), "Rice drink");
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "l");
-    await userEvent.type(screen.getByLabelText("Price per unit"), "1,99");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "l",
+    );
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "1,99",
+    );
     await userEvent.click(screen.getByRole("button", { name: /Category/ }));
     await userEvent.click(
       screen.getByRole("button", { name: "Dairy & eggs, subcategories" }),
@@ -173,7 +198,10 @@ describe("ProductForm", () => {
     setup();
 
     await userEvent.type(screen.getByLabelText("Name"), "Rice drink");
-    await userEvent.type(screen.getByLabelText("Price per unit"), "abc");
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "abc",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(
@@ -220,7 +248,10 @@ describe("ProductForm", () => {
     const { onOpenChange } = setup();
 
     await userEvent.type(screen.getByLabelText("Name"), "Rice drink");
-    await userEvent.type(screen.getByLabelText("Price per unit"), "1.99");
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "1.99",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(
@@ -229,7 +260,9 @@ describe("ProductForm", () => {
       ),
     ).toBeVisible();
     expect(screen.getByLabelText("Name")).toHaveValue("Rice drink");
-    expect(screen.getByLabelText("Price per unit")).toHaveValue("1.99");
+    expect(screen.getByLabelText("Price per unit (optional)")).toHaveValue(
+      "1.99",
+    );
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
@@ -245,8 +278,14 @@ describe("ProductForm", () => {
     const { onSaved } = setup({ product: milk });
     expect(screen.getByRole("heading", { name: "Edit product" })).toBeVisible();
 
-    await userEvent.type(screen.getByLabelText("Price per unit"), "1.29");
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "No unit");
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "1.29",
+    );
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "No unit",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -303,11 +342,17 @@ describe("ProductForm", () => {
     const { onSaved } = setup();
 
     await userEvent.type(screen.getByLabelText("Name"), "Rice drink");
-    await userEvent.type(screen.getByLabelText("Price per unit"), "1.99");
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "1.99",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Not saved. Check your connection and try again.");
-    await userEvent.clear(screen.getByLabelText("Price per unit"));
-    await userEvent.type(screen.getByLabelText("Price per unit"), "2.49");
+    await userEvent.clear(screen.getByLabelText("Price per unit (optional)"));
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "2.49",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -377,10 +422,13 @@ describe("ProductForm", () => {
     );
     const { onSaved } = setup({ product: milk });
 
-    await userEvent.type(screen.getByLabelText("Price per unit"), "2");
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "2",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Not saved. Check your connection and try again.");
-    await userEvent.clear(screen.getByLabelText("Price per unit"));
+    await userEvent.clear(screen.getByLabelText("Price per unit (optional)"));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -446,7 +494,10 @@ describe("ProductForm", () => {
     );
     const { onOpenChange } = setup({ product: milk });
 
-    await userEvent.type(screen.getByLabelText("Price per unit"), "1.29");
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "1.29",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();

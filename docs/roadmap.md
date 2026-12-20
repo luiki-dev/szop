@@ -62,15 +62,18 @@ What is built in which order, and how far along it is. Each **phase** is a brain
   - [PH-26 Catalog and units](#ph-26-catalog-and-units)
   - [PH-51 Units](#ph-51-units)
   - [PH-27 Categories](#ph-27-categories)
+  - [PH-54 Categories order schemes](#ph-54-categories-order-schemes)
   - [PH-28 Templates](#ph-28-templates)
   - [PH-29 Password reset and change](#ph-29-password-reset-and-change)
   - [PH-30 Settings and account deletion](#ph-30-settings-and-account-deletion)
+  - [PH-52 Keyboard navigation on desktop](#ph-52-keyboard-navigation-on-desktop)
   - [PH-31 Automatic cleanup](#ph-31-automatic-cleanup)
 - [Stage 5: Later](#stage-5-later)
   - [PH-45 Internationalization](#ph-45-internationalization)
   - [PH-32 Sharing](#ph-32-sharing)
   - [PH-33 Live updates](#ph-33-live-updates)
   - [PH-38 Autoscaling](#ph-38-autoscaling)
+  - [PH-53 Categories and products icons](#ph-53-categories-and-products-icons)
 - [Candidates](#candidates)
 
 ## How it works
@@ -358,17 +361,19 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 | [PH-50 Visual design review and standardization](#ph-50-visual-design-review-and-standardization) | 🚧 In progress | [Spec](superpowers/specs/2026-12-05-PH-50-visual-design-standard-design.md) | [Plan](superpowers/plans/2026-12-05-PH-50-visual-design-standard.md) | [#497](https://github.com/luiki-dev/szop/pull/497) | [#478](https://github.com/luiki-dev/szop/issues/478) |
 | [PH-39 Redis in the stack](#ph-39-redis-in-the-stack) | 🚧 In progress | [Spec](specs/2026-12-12-PH-39-redis-and-limits.md) | — | [#518](https://github.com/luiki-dev/szop/pull/518) | [#235](https://github.com/luiki-dev/szop/issues/235) |
 | [PH-20 Quotas and rate limits](#ph-20-quotas-and-rate-limits) | 🚧 In progress | [Spec](specs/2026-12-12-PH-39-redis-and-limits.md) | — | [#518](https://github.com/luiki-dev/szop/pull/518) | [#49](https://github.com/luiki-dev/szop/issues/49) |
-| [PH-21 Shop in a store](#ph-21-shop-in-a-store) | ⬜ Not started | — | — | — | [#50](https://github.com/luiki-dev/szop/issues/50) |
+| [PH-21 Shop in a store](#ph-21-shop-in-a-store) | 🚧 In progress | [Spec](specs/2026-12-19-PH-27-categories-units-and-amounts.md) | — | [#548](https://github.com/luiki-dev/szop/pull/548) | [#50](https://github.com/luiki-dev/szop/issues/50) |
 | [PH-22 Offline state](#ph-22-offline-state) | ⬜ Not started | — | — | — | [#51](https://github.com/luiki-dev/szop/issues/51) |
 | [PH-23 Smart input](#ph-23-smart-input) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | [#529](https://github.com/luiki-dev/szop/pull/529) | [#52](https://github.com/luiki-dev/szop/issues/52) |
 | [PH-24 Catalog browser](#ph-24-catalog-browser) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | [#529](https://github.com/luiki-dev/szop/pull/529) | [#53](https://github.com/luiki-dev/szop/issues/53) |
 | [PH-25 Archive and duplicate](#ph-25-archive-and-duplicate) | ⬜ Not started | — | — | — | [#54](https://github.com/luiki-dev/szop/issues/54) |
 | [PH-26 Catalog and units](#ph-26-catalog-and-units) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | [#529](https://github.com/luiki-dev/szop/pull/529) | [#55](https://github.com/luiki-dev/szop/issues/55) |
-| [PH-51 Units](#ph-51-units) | ⬜ Not started | — | — | — | [#521](https://github.com/luiki-dev/szop/issues/521) |
-| [PH-27 Categories](#ph-27-categories) | ⬜ Not started | — | — | — | [#56](https://github.com/luiki-dev/szop/issues/56) |
+| [PH-51 Units](#ph-51-units) | 🚧 In progress | [Spec](specs/2026-12-19-PH-27-categories-units-and-amounts.md) | — | [#548](https://github.com/luiki-dev/szop/pull/548) | [#521](https://github.com/luiki-dev/szop/issues/521) |
+| [PH-27 Categories](#ph-27-categories) | 🚧 In progress | [Spec](specs/2026-12-19-PH-27-categories-units-and-amounts.md) | — | [#548](https://github.com/luiki-dev/szop/pull/548) | [#56](https://github.com/luiki-dev/szop/issues/56) |
+| [PH-54 Categories order schemes](#ph-54-categories-order-schemes) | ⬜ Not started | — | — | — | [#546](https://github.com/luiki-dev/szop/issues/546) |
 | [PH-28 Templates](#ph-28-templates) | ⬜ Not started | — | — | — | [#57](https://github.com/luiki-dev/szop/issues/57) |
 | [PH-29 Password reset and change](#ph-29-password-reset-and-change) | ⬜ Not started | — | — | — | [#58](https://github.com/luiki-dev/szop/issues/58) |
 | [PH-30 Settings and account deletion](#ph-30-settings-and-account-deletion) | ⬜ Not started | — | — | — | [#59](https://github.com/luiki-dev/szop/issues/59) |
+| [PH-52 Keyboard navigation on desktop](#ph-52-keyboard-navigation-on-desktop) | ⬜ Not started | — | — | — | [#538](https://github.com/luiki-dev/szop/issues/538) |
 | [PH-31 Automatic cleanup](#ph-31-automatic-cleanup) | ⬜ Not started | — | — | — | [#60](https://github.com/luiki-dev/szop/issues/60) |
 
 ### PH-14a Design system
@@ -611,11 +616,12 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 ### PH-21 Shop in a store
 
 - **Goal:** in the store, a user checks items off into the haul and sees in it the spent and remaining totals; afterwards, "Put all back" resets the list for next week.
-- **Delivers:** [ITM-8](requirements/ITM-list-items.md#itm-8) (the amounts in the haul), [ITM-1](requirements/ITM-list-items.md#itm-1) (the rest: ITM-1.3, the list owner's currency), [ORD-1](requirements/ORD-list-display-and-ordering.md#ord-1) (the rest: the amounts of ORD-1.5 and ORD-1.8, [ADR 0071](decisions/0071-list-items-phase-details.md#changes-to-the-roadmap)), [LST-5](requirements/LST-shopping-lists.md#lst-5); completes [UC-3](requirements/UC-use-cases.md#uc-3-shop-in-a-store) and [UC-4](requirements/UC-use-cases.md#uc-4-reuse-a-weekly-list).
+- **Delivers:** [ITM-8](requirements/ITM-list-items.md#itm-8) (the amounts in the haul), [ORD-1](requirements/ORD-list-display-and-ordering.md#ord-1) (the rest: the amounts of ORD-1.5 and ORD-1.8, [ADR 0071](decisions/0071-list-items-phase-details.md#changes-to-the-roadmap)), [LST-5](requirements/LST-shopping-lists.md#lst-5) ("Put all back" with "Undo"); completes [UC-3](requirements/UC-use-cases.md#uc-3-shop-in-a-store) and [UC-4](requirements/UC-use-cases.md#uc-4-reuse-a-weekly-list).
 - **Depends on:** —
 - **Owner steps:** none.
 - **Expected path:** full.
 - **Open points:** the sub-issues of [#50](https://github.com/luiki-dev/szop/issues/50).
+- **Bundled with:** [PH-51](#ph-51-units) and [PH-27](#ph-27-categories), in one spec and PR. The list owner's currency ([ITM-1](requirements/ITM-list-items.md#itm-1).3) moved to [PH-30](#ph-30-settings-and-account-deletion): the currency stays € until then.
 
 ### PH-22 Offline state
 
@@ -664,8 +670,8 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 
 ### PH-51 Units
 
-- **Goal:** a user adds, renames and deletes units, and sets the step by which − and + change a quantity in each.
-- **Delivers:** [UNT-1](requirements/UNT-units.md#unt-1) (the rest), [LIM-1](requirements/LIM-limits.md#lim-1) (part: units), [LIM-2](requirements/LIM-limits.md#lim-2) (part: unit names).
+- **Goal:** a user adds, renames and deletes units on a page of their own, and sets the step by which − and + change a quantity in each.
+- **Delivers:** [UNT-1](requirements/UNT-units.md#unt-1) (the rest), [ACC-4](requirements/ACC-accounts-and-guest-mode.md#acc-4) (part: ACC-4.10, own units), [LIM-1](requirements/LIM-limits.md#lim-1) (part: units), [LIM-2](requirements/LIM-limits.md#lim-2) (part: unit names).
 - **Depends on:** [PH-26](#ph-26-catalog-and-units), which adds the step to the units.
 - **Owner steps:** none.
 - **Expected path:** bounded, likely.
@@ -673,12 +679,23 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 
 ### PH-27 Categories
 
-- **Goal:** a user shapes their own category tree: creates, renames, moves, reorders and deletes categories, and every list re-sorts to match the store.
-- **Delivers:** [CAT-1](requirements/CAT-categories.md#cat-1), [CAT-2](requirements/CAT-categories.md#cat-2), [CAT-3](requirements/CAT-categories.md#cat-3), [LIM-1](requirements/LIM-limits.md#lim-1) (part: categories and their depth), [LIM-2](requirements/LIM-limits.md#lim-2) (part: category names); completes [UC-6](requirements/UC-use-cases.md#uc-6-match-the-store-layout).
+- **Goal:** a user shapes their own category tree in a category mode of the catalog: creates, renames, moves, reorders and deletes categories, and every list re-sorts to match the store.
+- **Delivers:** [CAT-1](requirements/CAT-categories.md#cat-1), [CAT-2](requirements/CAT-categories.md#cat-2), [CAT-3](requirements/CAT-categories.md#cat-3) (part: products and list items; template items in [PH-28](#ph-28-templates)), [ACC-4](requirements/ACC-accounts-and-guest-mode.md#acc-4) (part: ACC-4.10, own categories), [LIM-1](requirements/LIM-limits.md#lim-1) (part: categories and their depth), [LIM-2](requirements/LIM-limits.md#lim-2) (part: category names); completes [UC-6](requirements/UC-use-cases.md#uc-6-match-the-store-layout).
 - **Depends on:** —
 - **Owner steps:** none.
 - **Expected path:** full.
 - **Open points:** the sub-issues of [#56](https://github.com/luiki-dev/szop/issues/56).
+- **Also:** the marking of required fields in every form ([OP-171](https://github.com/luiki-dev/szop/issues/522)). The saved orders moved to [PH-54](#ph-54-categories-order-schemes).
+
+### PH-54 Categories order schemes
+
+- **Goal:** a user saves the order of the categories under a name ("Biedronka", "Lidl"), loads a saved order into the current one, and gives a list a saved order of its own.
+- **Delivers:** [CAT-4](requirements/CAT-categories.md#cat-4).
+- **Split from:** [PH-27](#ph-27-categories), whose brainstorm added the saved orders and then gave them a spec and PR of their own, to keep PH-27's size.
+- **Depends on:** [PH-27](#ph-27-categories): the category mode holds the "Saved orders" button.
+- **Owner steps:** none.
+- **Expected path:** full.
+- **Open points:** the sub-issues of [#546](https://github.com/luiki-dev/szop/issues/546).
 
 ### PH-28 Templates
 
@@ -701,11 +718,20 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 ### PH-30 Settings and account deletion
 
 - **Goal:** a user sets their display name and currency, and deletes their account with all its data after confirming their password.
-- **Delivers:** [ACC-5](requirements/ACC-accounts-and-guest-mode.md#acc-5), [ACC-6](requirements/ACC-accounts-and-guest-mode.md#acc-6); completes [UC-14](requirements/UC-use-cases.md#uc-14-delete-an-account) for the MVP ([PH-32](#ph-32-sharing) adds what happens to shared lists).
+- **Delivers:** [ACC-5](requirements/ACC-accounts-and-guest-mode.md#acc-5), [ITM-1](requirements/ITM-list-items.md#itm-1) (the rest: ITM-1.3, the list owner's currency, from [PH-21](#ph-21-shop-in-a-store)), [ACC-6](requirements/ACC-accounts-and-guest-mode.md#acc-6); completes [UC-14](requirements/UC-use-cases.md#uc-14-delete-an-account) for the MVP ([PH-32](#ph-32-sharing) adds what happens to shared lists).
 - **Depends on:** —
 - **Owner steps:** none.
 - **Expected path:** full.
 - **Open points:** the sub-issues of [#59](https://github.com/luiki-dev/szop/issues/59).
+
+### PH-52 Keyboard navigation on desktop
+
+- **Goal:** a user works the whole app on a desktop by keyboard alone: moves between items, opens, checks and leaves an item, switches between lists, the catalog and the other sections, and opens a list's menu.
+- **Delivers:** the keys for each action, set once for the whole app, and scenarios of moving through the app that test the coverage; the arrow keys and Space of [OP-141](https://github.com/luiki-dev/szop/issues/411), dropped in its favour.
+- **Depends on:** [PH-30](#ph-30-settings-and-account-deletion), so every screen exists.
+- **Owner steps:** none.
+- **Expected path:** full.
+- **Open points:** the sub-issues of [#538](https://github.com/luiki-dev/szop/issues/538).
 
 ### PH-31 Automatic cleanup
 
@@ -728,6 +754,7 @@ PH-32 and PH-33 are rough: each is split into smaller phases once the MVP is don
 | [PH-32 Sharing](#ph-32-sharing) | ⬜ Not started | — | — | — | [#61](https://github.com/luiki-dev/szop/issues/61) |
 | [PH-33 Live updates](#ph-33-live-updates) | ⬜ Not started | — | — | — | [#62](https://github.com/luiki-dev/szop/issues/62) |
 | [PH-38 Autoscaling](#ph-38-autoscaling) | ⬜ Not started | — | — | — | [#234](https://github.com/luiki-dev/szop/issues/234) |
+| [PH-53 Categories and products icons](#ph-53-categories-and-products-icons) | ⬜ Not started | — | — | — | [#539](https://github.com/luiki-dev/szop/issues/539) |
 
 ### PH-45 Internationalization
 
@@ -764,6 +791,15 @@ PH-32 and PH-33 are rough: each is split into smaller phases once the MVP is don
 - **Owner steps:** apply `infra/base` from the branch, and again from `main` after the merge; press `demo-up` on the branch, run the load test and watch the service scale out and back in, then press `demo-down`.
 - **Expected path:** full.
 - **Open points:** the sub-issues of [#234](https://github.com/luiki-dev/szop/issues/234).
+
+### PH-53 Categories and products icons
+
+- **Goal:** categories and products have icons, and a user changes the icon of any of them, picking from a catalog of icons or uploading their own.
+- **Delivers:** icons for the seed's categories and products; an icon catalog with the seed's icons and more general ones for own categories and products; uploading an own icon, resized and cropped to a set size when needed.
+- **Depends on:** [PH-27](#ph-27-categories).
+- **Owner steps:** none known yet.
+- **Expected path:** full.
+- **Open points:** the sub-issues of [#539](https://github.com/luiki-dev/szop/issues/539).
 
 ## Candidates
 

@@ -41,6 +41,7 @@ const item = (
   name,
   quantity: null,
   unitId: null,
+  unitLabel: null,
   price: null,
   categoryId,
   note: null,

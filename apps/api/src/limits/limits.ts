@@ -9,7 +9,12 @@
 // - `Limits`, `RateLimit`, `CounterName`: the types, for the limiter and the
 //   routes
 
-import { itemLimits, productLimits } from "@szop/shared";
+import {
+  categoryLimits,
+  itemLimits,
+  productLimits,
+  unitLimits,
+} from "@szop/shared";
 import { z } from "zod";
 
 const count = z.number().int().min(1);
@@ -27,17 +32,19 @@ const limitsSchema = z.strictObject({
   requests: rateLimit,
   // Every email the app sends, to anyone.
   emails: rateLimit,
-  // Quotas: per workspace (lists, products) and per list.
+  // Quotas: per workspace (lists, products, categories, units) and per list.
   lists: count,
   itemsPerList: count,
   products: count,
+  categories: count,
+  units: count,
 });
 
 export type RateLimit = z.infer<typeof rateLimit>;
 export type Limits = z.infer<typeof limitsSchema>;
 export type CounterName = Exclude<
   keyof Limits,
-  "lists" | "itemsPerList" | "products" | "emails"
+  "lists" | "itemsPerList" | "products" | "categories" | "units" | "emails"
 >;
 
 const hour = 60 * 60;
@@ -55,6 +62,8 @@ export const defaultLimits: Limits = {
   lists: 200,
   itemsPerList: itemLimits.perList,
   products: productLimits.perWorkspace,
+  categories: categoryLimits.perWorkspace,
+  units: unitLimits.perWorkspace,
 };
 
 // The LIMITS variable: JSON that replaces whole entries of the defaults.

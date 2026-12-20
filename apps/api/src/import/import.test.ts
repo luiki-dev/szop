@@ -6,6 +6,8 @@
 //   - ACC-4.2, ACC-4.3, ACC-4.6, ACC-4.7: importing two of three lists copies
 //     them with their items and fields, maps categories and units, and deletes
 //     the guest with the third
+//   - UNT-1.3: a guest item whose unit the account lacks arrives with the
+//     unit's name as its label
 //   - the import creates the account's workspace when it had none
 //   - ACC-4.4: after an import, GET answers 204 and a second POST 409
 //     nothing_to_import
@@ -122,6 +124,44 @@ describe("POST /api/import", () => {
       )
     )[0]?.id;
   }
+
+  it("UNT-1.3: a guest item whose unit the account lacks arrives with the unit's name as its label", async () => {
+    const { cookie, guest, account } = await guestThenAccount(
+      app,
+      database.db,
+      fake,
+      { itemCounts: [0] },
+    );
+    const guestWs = (await workspaceOf(guest.userId)) ?? "";
+    const accountWs = (await accountWorkspace(cookie, account.email)) ?? "";
+    const box = randomUUID();
+    await run(
+      sql`INSERT INTO units (workspace_id, id, name) VALUES (${guestWs}, ${box}, 'box')`,
+      sql`INSERT INTO list_items (workspace_id, id, list_id, name, unit_id)
+        VALUES (${guestWs}, ${randomUUID()}, ${guest.listIds[0]}, 'Tea', ${box}),
+          (${guestWs}, ${randomUUID()}, ${guest.listIds[0]}, 'Plain', NULL)`,
+      sql`INSERT INTO list_items (workspace_id, id, list_id, name, unit_label)
+        VALUES (${guestWs}, ${randomUUID()}, ${guest.listIds[0]}, 'Kept', 'pack')`,
+    );
+
+    const response = await request("POST", cookie, {
+      listIds: guest.listIds,
+    });
+
+    expect(response.statusCode).toBe(200);
+    const copied = await rows<{
+      name: string;
+      unit_id: string | null;
+      unit_label: string | null;
+    }>(
+      sql`SELECT name, unit_id, unit_label FROM list_items WHERE workspace_id = ${accountWs} ORDER BY name`,
+    );
+    expect(copied).toEqual([
+      { name: "Kept", unit_id: null, unit_label: "pack" },
+      { name: "Plain", unit_id: null, unit_label: null },
+      { name: "Tea", unit_id: null, unit_label: "box" },
+    ]);
+  });
 
   it("ACC-4.2, ACC-4.3, ACC-4.6, ACC-4.7: importing two of three lists copies them with their items and fields, maps categories and units, and deletes the guest with the third", async () => {
     const { cookie, guest, account } = await guestThenAccount(

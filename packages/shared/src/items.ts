@@ -1,9 +1,11 @@
 // Purpose: the shape and the limits of an item on a list.
-// Logic: checks the name, the note, the quantity and the price; a change must
-// name at least one field, and the items of a batch must have distinct IDs.
-// Exports: the schemas to read, create (one or a batch), update and increase
-// an item, with their types, the checks of the name and the note, and
-// `itemLimits`. The API's routes and the item form use them.
+// Logic: checks the name, the note, the quantity, the price and the unit
+// label; a change must name at least one field, and the items of a batch must
+// have distinct IDs. Tells the text of an item's unit.
+// Exports: the schemas to read, create (one or a batch), update, increase and
+// check (a batch) items, with their types, the checks of the name and the
+// note, `itemLimits` and `unitText`. The API's routes and the item screens use
+// them.
 
 import { z } from "zod";
 import { nameSchema } from "./names.ts";
@@ -14,6 +16,7 @@ export const itemLimits = {
   note: 500,
   quantity: { min: 1, max: 9_999_000 },
   price: { min: 0, max: 9_999_999 },
+  unitLabel: 100,
   // Items a list holds: the API's default quota, which LIMITS can override.
   perList: 500,
 } as const;
@@ -38,6 +41,8 @@ export const listItemSchema = z.object({
   name: z.string(),
   quantity: z.int().nullable(),
   unitId: z.uuid().nullable(),
+  // The name of a deleted unit, kept as text; the unit's name wins over it.
+  unitLabel: z.string().nullable(),
   price: z.int().nullable(),
   categoryId: z.uuid().nullable(),
   note: z.string().nullable(),
@@ -59,6 +64,10 @@ export const createItemSchema = z.object({
   // Lowercase, as the database gives an ID back: a capital would not match.
   id: z.uuid().toLowerCase(),
   ...fields,
+  // Absent is null: the API writes none.
+  unitLabel: nameSchema("Enter a unit label.", itemLimits.unitLabel)
+    .nullable()
+    .optional(),
   checkedAt: z.iso.datetime().nullable().optional(),
 });
 
@@ -82,6 +91,22 @@ export const createItemsSchema = z.object({
     }),
 });
 
+// "Put all back" and its Undo: each item's new checkedAt.
+export const checkItemsSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.uuid().toLowerCase(),
+        checkedAt: z.iso.datetime().nullable(),
+      }),
+    )
+    .min(1)
+    .max(itemLimits.perList)
+    .refine((items) => new Set(items.map((i) => i.id)).size === items.length, {
+      error: "Item IDs must be distinct",
+    }),
+});
+
 export const increaseItemSchema = z.object({ by: quantitySchema });
 
 export type ListItem = z.infer<typeof listItemSchema>;
@@ -89,3 +114,16 @@ export type CreateItem = z.infer<typeof createItemSchema>;
 export type UpdateItem = z.infer<typeof updateItemSchema>;
 export type CreateItems = z.infer<typeof createItemsSchema>;
 export type IncreaseItem = z.infer<typeof increaseItemSchema>;
+export type CheckItems = z.infer<typeof checkItemsSchema>;
+
+// unitNames: unit ID to name, from the catalog.
+export function unitText(
+  item: Pick<ListItem, "unitId" | "unitLabel">,
+  unitNames: ReadonlyMap<string, string>,
+): string {
+  return (
+    (item.unitId === null ? undefined : unitNames.get(item.unitId)) ??
+    item.unitLabel ??
+    ""
+  );
+}

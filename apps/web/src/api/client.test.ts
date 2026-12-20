@@ -1047,6 +1047,8 @@ describe("the import calls", () => {
     ],
     accountListCount: 1,
     ownProductCount: 0,
+    ownCategoryCount: 0,
+    ownUnitCount: 0,
   };
 
   it("getImportSummary answers null on 204 and the summary on 200", async () => {

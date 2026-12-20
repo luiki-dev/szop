@@ -12,8 +12,9 @@
 //   - ACC-4.7: a tap on a row's name toggles it
 //   - ACC-4.7: words the sentence for one account list, and for none
 //   - ACC-4.7: words the sentence for an account with no lists
-//   - ACC-4.10: warns about 1 and 2 own products
-//   - ACC-4.10: says nothing about products when the guest has none of its own
+//   - ACC-4.10: warns about the non-zero counts of own products, categories and
+//     units, in one sentence
+//   - ACC-4.10: says nothing when the guest has nothing of its own
 //   - ACC-4.7: keeps all three wordings in the DOM, the other two hidden from
 //     assistive technology
 //   - ACC-4.7: while importing, the button is busy with its label kept, ignores
@@ -80,6 +81,8 @@ const summary = {
   ],
   accountListCount: 5,
   ownProductCount: 0,
+  ownCategoryCount: 0,
+  ownUnitCount: 0,
 } satisfies ImportSummary;
 
 const session = (isAnonymous = false) =>
@@ -179,6 +182,8 @@ describe("/import", () => {
       ],
       accountListCount: 5,
       ownProductCount: 0,
+      ownCategoryCount: 0,
+      ownUnitCount: 0,
     });
 
     expect(await screen.findByText("3 items")).toBeInTheDocument();
@@ -243,17 +248,43 @@ describe("/import", () => {
   });
 
   it.each([
-    [1, "1 product you added or changed in this browser will be lost."],
-    [2, "2 products you added or changed in this browser will be lost."],
+    [1, 0, 0, "1 product you added or changed in this browser will be lost."],
+    [2, 0, 0, "2 products you added or changed in this browser will be lost."],
+    [0, 1, 0, "1 category you added or changed in this browser will be lost."],
+    [
+      0,
+      3,
+      0,
+      "3 categories you added or changed in this browser will be lost.",
+    ],
+    [0, 0, 1, "1 unit you added or changed in this browser will be lost."],
+    [0, 0, 2, "2 units you added or changed in this browser will be lost."],
+    [
+      2,
+      1,
+      1,
+      "2 products, 1 category and 1 unit you added or changed in this browser will be lost.",
+    ],
+    [
+      2,
+      0,
+      1,
+      "2 products and 1 unit you added or changed in this browser will be lost.",
+    ],
   ])(
-    "ACC-4.10: warns about %i own product(s)",
-    async (ownProductCount, line) => {
-      await open({ ...summary, ownProductCount });
+    "ACC-4.10: warns about %i product(s), %i categor(ies) and %i unit(s)",
+    async (ownProductCount, ownCategoryCount, ownUnitCount, line) => {
+      await open({
+        ...summary,
+        ownProductCount,
+        ownCategoryCount,
+        ownUnitCount,
+      });
       expect(await screen.findByText(line)).toBeInTheDocument();
     },
   );
 
-  it("ACC-4.10: says nothing about products when the guest has none of its own", async () => {
+  it("ACC-4.10: says nothing when the guest has nothing of its own", async () => {
     await open();
     await screen.findByText("3 of 3 ticked");
     expect(screen.queryByText(/in this browser will be lost/)).toBeNull();
@@ -354,6 +385,8 @@ describe("/import", () => {
       lists: [{ id: weekly, name: "Weekly shop", itemCount: 3 }],
       accountListCount: 0,
       ownProductCount: 0,
+      ownCategoryCount: 0,
+      ownUnitCount: 0,
     });
 
     expect(
@@ -884,6 +917,8 @@ describe("/import", () => {
       lists: [{ id: weekly, name: "Weekly shop", itemCount: 3 }],
       accountListCount: 0,
       ownProductCount: 0,
+      ownCategoryCount: 0,
+      ownUnitCount: 0,
     });
     server.use(http.post("/api/import/discard", () => refuse(500)));
     await screen.findByText("1 of 1 ticked");

@@ -2,11 +2,15 @@
 // price per unit and category.
 // Logic: none of them knows a form type: each takes the result of `register`,
 // the error's message and what it shows. The Category field gives the focus
-// back to itself when the picker closes.
-// Exports: `NameField`, `UnitField`, `PriceField` and `CategoryField`, for the
-// Edit item form and the product form.
+// back to itself when the picker closes; as the category form's Parent it is
+// required, says "Top level" for none and can show an error.
+// Exports: `NameField`, `UnitField` (with `labelOption`, its value for an
+// item's kept label), `PriceField` and `CategoryField`, for the Edit item form
+// and the product form; the category form uses `NameField` and
+// `CategoryField`. Name is required; the others are optional and say so in
+// their labels.
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, CircleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import {
@@ -16,6 +20,7 @@ import {
 } from "@szop/shared";
 import {
   FormField,
+  OptionalMark,
   fieldControl,
   noPasswordManager,
 } from "@/components/ui/form-field.tsx";
@@ -38,6 +43,7 @@ export function NameField({
         {...noPasswordManager}
         maxLength={itemLimits.name}
         autoComplete="off"
+        aria-required="true"
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
         className={fieldControl}
@@ -46,19 +52,29 @@ export function NameField({
   );
 }
 
+// The unit field's value for the item's kept label: no unit ID, the label stays.
+export const labelOption = "label";
+
 export function UnitField({
   id,
   registration,
   units,
+  label,
+  error,
 }: {
   id: string;
   registration: UseFormRegisterReturn;
   units: CatalogUnit[];
+  // The name of a deleted unit, which an item keeps (UNT-1.3): an option of
+  // its own, `labelOption`, under "No unit", which clears it.
+  label?: string | null;
+  error?: string;
 }) {
   return (
-    <FormField label="Unit" htmlFor={id}>
+    <FormField label="Unit" htmlFor={id} optional error={error}>
       <select id={id} {...registration} className={fieldControl}>
         <option value="">No unit</option>
+        {label && <option value={labelOption}>{label}</option>}
         {units.map((unit) => (
           <option key={unit.id} value={unit.id}>
             {unit.name}
@@ -83,7 +99,7 @@ export function PriceField({
   children?: React.ReactNode;
 }) {
   return (
-    <FormField label="Price per unit" htmlFor={id} error={error}>
+    <FormField label="Price per unit" htmlFor={id} error={error} optional>
       <div className="relative">
         <span
           aria-hidden="true"
@@ -107,17 +123,27 @@ export function PriceField({
   );
 }
 
-// The button that opens the picker; `picking` says the picker is open.
+// The button that opens the picker; `picking` says the picker is open. The
+// category form's Parent is the same field: a required one that says "Top
+// level" for none.
 export function CategoryField({
   id,
   category,
   picking,
   onOpen,
+  label = "Category",
+  empty = "No category",
+  optional = true,
+  error,
 }: {
   id: string;
   category: CatalogCategory | undefined;
   picking: boolean;
   onOpen: () => void;
+  label?: string;
+  empty?: string;
+  optional?: boolean;
+  error?: string | undefined;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   // Back from the picker: the focus returns to the Category field.
@@ -131,13 +157,15 @@ export function CategoryField({
   return (
     <div>
       <span id={`${id}-label`} className="mb-1 block text-sm font-semibold">
-        Category
+        {label} {optional && <OptionalMark />}
       </span>
       <button
         ref={button}
         type="button"
         aria-labelledby={`${id}-label ${id}-value`}
         onClick={onOpen}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
         className={cn(
           fieldControl,
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
@@ -147,12 +175,22 @@ export function CategoryField({
         <span
           id={`${id}-value`}
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-          className={cn(!category && "italic")}
+          className={cn(optional && !category && "italic")}
         >
-          {category?.name ?? "No category"}
+          {category?.name ?? empty}
         </span>
         <ChevronRight aria-hidden="true" className="size-5" />
       </button>
+      {error && (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="mt-1 flex items-start gap-1 text-sm font-semibold text-destructive-text"
+        >
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {error}
+        </p>
+      )}
     </div>
   );
 }

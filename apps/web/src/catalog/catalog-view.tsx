@@ -6,15 +6,22 @@
 // categories of a product just saved (and clears a search that would hide
 // it) and shades it for a moment, each time it is saved. A caller that
 // selects products passes the count in each category and in all, which the
-// tree and the counts line show.
+// tree and the counts line show. In the category mode it draws a
+// CategoryMode instead, with its own open set, the row menu's actions and the
+// category just saved, opened to and shaded.
 // Exports: `CatalogView`, for the catalog page and the add-items browser.
 
 import { ChevronsDownUp, ChevronsUpDown, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { CatalogProduct, CatalogResponse } from "@szop/shared";
+import type {
+  CatalogCategory,
+  CatalogProduct,
+  CatalogResponse,
+} from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
 import { useEntryState } from "../shell/use-entry-state.ts";
 import { CatalogTree } from "./catalog-tree.tsx";
+import type { CategoryActions } from "./category-row.tsx";
 import { searchTree, type SearchNode } from "./search.ts";
 import {
   allCategoryIds,
@@ -46,7 +53,140 @@ function containsProduct(nodes: CatalogNode[], id: string): boolean {
   );
 }
 
+function ExpandCollapse({
+  onExpand,
+  onCollapse,
+}: {
+  onExpand: () => void;
+  onCollapse: () => void;
+}) {
+  return (
+    <>
+      <Button
+        variant="outline"
+        aria-label="Expand all"
+        title="Expand all"
+        onClick={onExpand}
+      >
+        <ChevronsUpDown aria-hidden="true" />
+        <span className="hidden lg:inline">Expand all</span>
+      </Button>
+      <Button
+        variant="outline"
+        aria-label="Collapse all"
+        title="Collapse all"
+        onClick={onCollapse}
+      >
+        <ChevronsDownUp aria-hidden="true" />
+        <span className="hidden lg:inline">Collapse all</span>
+      </Button>
+    </>
+  );
+}
+
+const noUnits: ReadonlyMap<string, string> = new Map();
+
+// The category mode's body: the tools row and the categories alone. It keeps
+// its own open set, from the catalog's at the start, so leaving the mode finds
+// the catalog's open categories and search as they were.
+function CategoryMode({
+  nodes,
+  initialOpen,
+  catalog,
+  actions,
+  revealed,
+}: {
+  nodes: CatalogNode[];
+  initialOpen: string[];
+  catalog: CatalogResponse;
+  actions: CategoryActions | undefined;
+  revealed: CatalogCategory | undefined;
+}) {
+  const [openIds, setOpenIds] = useState(initialOpen);
+  const open = useMemo(() => new Set(openIds), [openIds]);
+  // A category just saved: its parents open, the page scrolls to it and it is
+  // shaded for two seconds (the product flash's pattern, below).
+  const [flash, setFlash] = useState<{ id: string }>();
+  const [seen, setSeen] = useState(revealed);
+  if (revealed !== seen) {
+    setSeen(revealed);
+    if (revealed) {
+      const parents = new Map(
+        catalog.categories.map((one) => [one.id, one.parentId]),
+      );
+      const ids: string[] = [];
+      for (
+        let at = parents.get(revealed.id) ?? null;
+        at !== null;
+        at = parents.get(at) ?? null
+      )
+        ids.push(at);
+      setOpenIds((previous) => [...new Set([...previous, ...ids])]);
+      setFlash({ id: revealed.id });
+    }
+  }
+  useEffect(() => {
+    if (!flash) return;
+    const row = document.querySelector(`[data-category-id="${flash.id}"]`);
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- jsdom has no scrollIntoView
+    row?.scrollIntoView?.({ block: "center" });
+    const timer = setTimeout(() => {
+      setFlash(undefined);
+    }, 2000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [flash]);
+  const categories = useMemo(
+    () => nodes.filter((node) => node.category.id !== "none"),
+    [nodes],
+  );
+  return (
+    <div className="flex flex-col gap-3">
+      {categories.length === 0 ? (
+        <section className="flex flex-col gap-1 rounded-surface bg-card p-4 text-card-foreground">
+          <p className="font-semibold">No categories yet</p>
+          <p className="text-muted-foreground">
+            Create categories in the order you walk through your store, and your
+            lists will follow it.
+          </p>
+        </section>
+      ) : (
+        <>
+          <div className="flex items-center justify-end gap-2">
+            <ExpandCollapse
+              onExpand={() => {
+                setOpenIds([...allCategoryIds(categories)]);
+              }}
+              onCollapse={() => {
+                setOpenIds([]);
+              }}
+            />
+          </div>
+          <CatalogTree
+            nodes={categories}
+            open={open}
+            onToggle={(id) => {
+              setOpenIds((previous) => {
+                const next = new Set(previous);
+                if (!next.delete(id)) next.add(id);
+                return [...next];
+              });
+            }}
+            unitNames={noUnits}
+            categoryMode
+            categoryActions={actions}
+            flashCategoryId={flash?.id}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
 interface ViewProps {
+  // The category mode instead of the browsing view.
+  categoryMode?: boolean;
   catalog: CatalogResponse;
   // How a product's row is drawn, with the level of its list; the tree's own
   // row when missing.
@@ -72,11 +212,16 @@ interface ViewProps {
   // the total, which the counts line adds ("· 5 selected").
   selectedIn?: (node: CatalogNode) => number;
   selectedCount?: number;
+  // The category mode's row menu, and the category just saved: its parents
+  // open, the page scrolls to it and it is shaded for about two seconds.
+  categoryActions?: CategoryActions;
+  revealedCategory?: CatalogCategory | undefined;
 }
 
 // Which categories are open lives in the history entry's memory
 // (useEntryState), as plain arrays, since it keeps JSON.
 export function CatalogView({
+  categoryMode = false,
   catalog,
   renderProduct,
   aside,
@@ -85,6 +230,8 @@ export function CatalogView({
   revealed,
   selectedIn,
   selectedCount = 0,
+  categoryActions,
+  revealedCategory,
 }: ViewProps) {
   const nodes = useMemo(() => buildCatalogTree(catalog), [catalog]);
   const unitNames = useMemo(
@@ -177,6 +324,17 @@ export function CatalogView({
     }
   }
 
+  if (categoryMode)
+    return (
+      <CategoryMode
+        nodes={nodes}
+        initialOpen={openIds}
+        catalog={catalog}
+        actions={categoryActions}
+        revealed={revealedCategory}
+      />
+    );
+
   return (
     <div className="flex flex-col gap-3">
       <div role="search" className="relative">
@@ -234,30 +392,14 @@ export function CatalogView({
         <div className="flex items-center gap-2">
           {aside}
           {!result && (
-            <>
-              <Button
-                variant="outline"
-                aria-label="Expand all"
-                title="Expand all"
-                onClick={() => {
-                  setOpenIds([...allCategoryIds(nodes)]);
-                }}
-              >
-                <ChevronsUpDown aria-hidden="true" />
-                <span className="hidden lg:inline">Expand all</span>
-              </Button>
-              <Button
-                variant="outline"
-                aria-label="Collapse all"
-                title="Collapse all"
-                onClick={() => {
-                  setOpenIds([]);
-                }}
-              >
-                <ChevronsDownUp aria-hidden="true" />
-                <span className="hidden lg:inline">Collapse all</span>
-              </Button>
-            </>
+            <ExpandCollapse
+              onExpand={() => {
+                setOpenIds([...allCategoryIds(nodes)]);
+              }}
+              onCollapse={() => {
+                setOpenIds([]);
+              }}
+            />
           )}
         </div>
       </div>
