@@ -1,41 +1,66 @@
 // Purpose: the database queries of the shopping lists.
-// Logic: every query is limited to the caller's workspace; creating a list
-// twice with one ID keeps the first, and a change writes only when something
-// differs.
+// Logic: every query is limited to the caller's workspace; a list comes with
+// its item and checked counts; creating a list twice with one ID keeps the
+// first, and a change writes only when something differs.
 // Exports: one function per query: `findList`, used by the access layer's
 // check, and `listLists`, `insertList`, `updateList`, `deleteList` and
 // `deleteLists`, used by the lists routes.
 
 import type { List, UpdateList } from "@szop/shared";
-import { and, desc, eq, inArray, ne, or } from "drizzle-orm";
+import { and, count, desc, eq, inArray, ne, or } from "drizzle-orm";
 import type { Executor, WorkspaceContext } from "../access/workspace.ts";
-import { lists } from "../db/schema.ts";
+import { listItems, lists } from "../db/schema.ts";
 
-function toList(row: typeof lists.$inferSelect): List {
+type Counts = { itemCount: number; checkedCount: number };
+
+function toList(
+  row: typeof lists.$inferSelect,
+  { itemCount, checkedCount }: Counts,
+): List {
   return {
     id: row.id,
     name: row.name,
     sortByCategory: row.sortByCategory,
     createdAt: row.createdAt.toISOString(),
-    // Task 2 fills these in.
-    archivedAt: null,
-    templateName: null,
-    categoryOrderId: null,
-    itemCount: 0,
-    checkedCount: 0,
+    archivedAt: row.archivedAt?.toISOString() ?? null,
+    templateName: row.templateName,
+    categoryOrderId: row.categoryOrderId,
+    itemCount,
+    checkedCount,
   };
+}
+
+// The lists with their counts; `where` narrows the workspace's lists further.
+async function selectLists(
+  db: Executor,
+  workspaceId: string,
+  where?: ReturnType<typeof eq>,
+): Promise<List[]> {
+  const rows = await db
+    .select({
+      list: lists,
+      itemCount: count(listItems.id),
+      checkedCount: count(listItems.checkedAt),
+    })
+    .from(lists)
+    .leftJoin(
+      listItems,
+      and(
+        eq(listItems.workspaceId, lists.workspaceId),
+        eq(listItems.listId, lists.id),
+      ),
+    )
+    .where(and(eq(lists.workspaceId, workspaceId), where))
+    .groupBy(lists.workspaceId, lists.id)
+    .orderBy(desc(lists.createdAt), desc(lists.id));
+  return rows.map(({ list, ...counts }) => toList(list, counts));
 }
 
 export async function listLists(
   db: Executor,
   { workspaceId }: WorkspaceContext,
 ): Promise<List[]> {
-  const rows = await db
-    .select()
-    .from(lists)
-    .where(eq(lists.workspaceId, workspaceId))
-    .orderBy(desc(lists.createdAt), desc(lists.id));
-  return rows.map(toList);
+  return selectLists(db, workspaceId);
 }
 
 export async function findList(
@@ -43,11 +68,8 @@ export async function findList(
   { workspaceId }: WorkspaceContext,
   id: string,
 ): Promise<List | null> {
-  const [row] = await db
-    .select()
-    .from(lists)
-    .where(and(eq(lists.workspaceId, workspaceId), eq(lists.id, id)));
-  return row ? toList(row) : null;
+  const [list] = await selectLists(db, workspaceId, eq(lists.id, id));
+  return list ?? null;
 }
 
 // A repeated ID keeps the stored list (a retried request is not an error).
@@ -64,7 +86,11 @@ export async function insertList(
     .onConflictDoNothing(onKeyConflict)
     .returning();
   const [row] = inserted;
-  if (row) return { list: toList(row), created: true };
+  if (row)
+    return {
+      list: toList(row, { itemCount: 0, checkedCount: 0 }),
+      created: true,
+    };
   const list = await findList(db, context, id);
   // Stryker disable next-line CallExpression,ConditionalExpression,StringLiteral: unreachable, the row exists after a conflict
   if (list === null) throw new Error("List vanished after a conflict");
@@ -78,7 +104,7 @@ export async function updateList(
   id: string,
   { name, sortByCategory }: UpdateList,
 ): Promise<List | null> {
-  const [row] = await db
+  await db
     .update(lists)
     .set({ name, sortByCategory })
     .where(
@@ -94,9 +120,9 @@ export async function updateList(
             : ne(lists.sortByCategory, sortByCategory),
         ),
       ),
-    )
-    .returning();
-  return row ? toList(row) : findList(db, context, id);
+    );
+  // Read back for the counts, whether or not a field changed.
+  return findList(db, context, id);
 }
 
 // Whether a row was deleted; a missing list is not an error here.

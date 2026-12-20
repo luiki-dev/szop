@@ -11,11 +11,14 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 5. A category moved to another parent keeps its saved rank among its new siblings: storing the parent with each saved position would cost a column and a comparison for a case the user rarely meets; if wrong, the moved category sits at an odd place until the order is saved again.
 6. `createListSchema`'s "at most one of `sourceListId`, `templateId`" is a `refine` on the object, so the schema is no longer a plain object (no `.extend` or `.omit` on it). `archiveListsSchema` compares each `archivedAt` with the clock at parse time, with no tolerance for a skewed client clock; a client sends a past time, so a small skew only matters for "now".
 7. `items.ts` exports `itemShape` (a list item's fields) and `itemFields` (the editable fields), so `templates.ts` builds `templateItemSchema` and `updateTemplateItemSchema` from the same fields; `createTemplateItemSchema` is `createItemSchema.omit({ checkedAt })`.
+15. `template_items` gets the index `template_items_workspace_id_template_id_idx`, which 2.1 does not name, as `list_items` has `list_items_workspace_id_list_id_idx`: a template's items are always read by their template.
+16. `updateList` reads the list back through `findList` after its update, so the answer carries the counts: one more query per change, on a small table.
 
 ## 4.2 Deviations
 
 8. `categoryOrderRefSchema` (`{ id, name, positions }`), which 2.2 gives inline for `listWithItemsSchema.categoryOrder`, is a named export of `lists.ts`, so `templateWithItemsSchema` reuses it ("as on a list").
 9. An empty `listIds` is valid now, as 2.2 says, so `import.test.ts` (API) no longer expects a 400 for it; its helpers add `templateIds: []`. The import route still reads `listIds` only; with an empty choice it is task 6's to handle.
+17. `category_order_positions` also has `created_at` and `updated_at`, which 2.1 does not list: every table has them ([ADR 0057](../../decisions/0057-guests-first-list-phase-details.md), decision 14) and `schema.test.ts` checks it. Its key `(workspace_id, order_id, category_id)` has no `id`, so the schema test's workspace-key check names that key for this table alone.
 
 ## 4.3 Findings
 

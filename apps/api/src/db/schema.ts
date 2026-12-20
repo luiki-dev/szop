@@ -2,9 +2,10 @@
 // Logic: only definitions, but they carry rules too: a row can refer only to
 // rows of its own workspace, and the limits of names, quantities and prices are
 // checked by the database.
-// Exports: the tables `workspaces`, `lists`, `units`, `categories`, `products`,
-// `listItems` and, from auth-schema.ts, Better Auth's. The repositories query
-// them and drizzle-kit generates the migrations from them.
+// Exports: the tables `workspaces`, `categoryOrders`, `lists`, `units`,
+// `categories`, `categoryOrderPositions`, `products`, `listItems`,
+// `templates`, `templateItems` and, from auth-schema.ts, Better Auth's. The
+// repositories query them and drizzle-kit generates the migrations from them.
 
 // The Drizzle schema: every table the API stores, which `pnpm db:generate`
 // turns into migrations in ../../drizzle/. Conventions: ADR 0057, decision 14.
@@ -53,7 +54,45 @@ export const workspaces = pgTable(
   ],
 );
 
+// A saved categories order. `id` has no default: the browser creates it.
+export const categoryOrders = pgTable(
+  "category_orders",
+  {
+    workspaceId: uuid("workspace_id").notNull(),
+    id: uuid("id").notNull(),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "category_orders_pkey",
+      columns: [table.workspaceId, table.id],
+    }),
+    foreignKey({
+      name: "category_orders_workspace_id_fkey",
+      columns: [table.workspaceId],
+      foreignColumns: [workspaces.id],
+    }).onDelete("cascade"),
+    uniqueIndex("category_orders_workspace_id_name_key").on(
+      table.workspaceId,
+      sql`lower(${table.name})`,
+    ),
+    check(
+      "category_orders_name_check",
+      sql`char_length(${table.name}) BETWEEN 1 AND 100`,
+    ),
+  ],
+);
+
 // `id` has no default: the browser creates it, so a retried request repeats it.
+// The reference to a saved order nulls only `category_order_id` on delete, by
+// a hand edit of the migration (docs/development/tools/drizzle.md).
 export const lists = pgTable(
   "lists",
   {
@@ -61,6 +100,10 @@ export const lists = pgTable(
     id: uuid("id").notNull(),
     name: text("name").notNull(),
     sortByCategory: boolean("sort_by_category").default(true).notNull(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    // The template's name at the copy.
+    templateName: text("template_name"),
+    categoryOrderId: uuid("category_order_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -76,6 +119,11 @@ export const lists = pgTable(
       columns: [table.workspaceId],
       foreignColumns: [workspaces.id],
     }).onDelete("cascade"),
+    foreignKey({
+      name: "lists_workspace_id_category_order_id_fkey",
+      columns: [table.workspaceId, table.categoryOrderId],
+      foreignColumns: [categoryOrders.workspaceId, categoryOrders.id],
+    }).onDelete("set null"),
     index("lists_workspace_id_created_at_idx").on(
       table.workspaceId,
       table.createdAt.desc(),
@@ -83,6 +131,10 @@ export const lists = pgTable(
     check(
       "lists_name_check",
       sql`char_length(${table.name}) BETWEEN 1 AND 100`,
+    ),
+    check(
+      "lists_template_name_check",
+      sql`char_length(${table.templateName}) BETWEEN 1 AND 100`,
     ),
   ],
 );
@@ -166,6 +218,49 @@ export const categories = pgTable(
       sql`char_length(${table.name}) BETWEEN 1 AND 100`,
     ),
     check("categories_position_check", sql`${table.position} >= 0`),
+  ],
+);
+
+// A category's place in a saved order; it leaves the order with the category.
+export const categoryOrderPositions = pgTable(
+  "category_order_positions",
+  {
+    workspaceId: uuid("workspace_id").notNull(),
+    orderId: uuid("order_id").notNull(),
+    categoryId: uuid("category_id").notNull(),
+    position: integer("position").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "category_order_positions_pkey",
+      columns: [table.workspaceId, table.orderId, table.categoryId],
+    }),
+    foreignKey({
+      name: "category_order_positions_workspace_id_fkey",
+      columns: [table.workspaceId],
+      foreignColumns: [workspaces.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "category_order_positions_workspace_id_order_id_fkey",
+      columns: [table.workspaceId, table.orderId],
+      foreignColumns: [categoryOrders.workspaceId, categoryOrders.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "category_order_positions_workspace_id_category_id_fkey",
+      columns: [table.workspaceId, table.categoryId],
+      foreignColumns: [categories.workspaceId, categories.id],
+    }).onDelete("cascade"),
+    check(
+      "category_order_positions_position_check",
+      sql`${table.position} >= 0`,
+    ),
   ],
 );
 
@@ -287,5 +382,120 @@ export const listItems = pgTable(
       sql`${table.quantity} BETWEEN 1 AND 9999000`,
     ),
     check("list_items_price_check", sql`${table.price} BETWEEN 0 AND 9999999`),
+  ],
+);
+
+// A list kept for reuse. `id` has no default: the browser creates it. The
+// reference to a saved order is as on `lists`.
+export const templates = pgTable(
+  "templates",
+  {
+    workspaceId: uuid("workspace_id").notNull(),
+    id: uuid("id").notNull(),
+    name: text("name").notNull(),
+    sortByCategory: boolean("sort_by_category").default(true).notNull(),
+    categoryOrderId: uuid("category_order_id"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "templates_pkey",
+      columns: [table.workspaceId, table.id],
+    }),
+    foreignKey({
+      name: "templates_workspace_id_fkey",
+      columns: [table.workspaceId],
+      foreignColumns: [workspaces.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "templates_workspace_id_category_order_id_fkey",
+      columns: [table.workspaceId, table.categoryOrderId],
+      foreignColumns: [categoryOrders.workspaceId, categoryOrders.id],
+    }).onDelete("set null"),
+    uniqueIndex("templates_workspace_id_name_key").on(
+      table.workspaceId,
+      sql`lower(${table.name})`,
+    ),
+    check(
+      "templates_name_check",
+      sql`char_length(${table.name}) BETWEEN 1 AND 100`,
+    ),
+  ],
+);
+
+// A template's item: `list_items`' columns and checks without the check mark.
+export const templateItems = pgTable(
+  "template_items",
+  {
+    workspaceId: uuid("workspace_id").notNull(),
+    id: uuid("id").notNull(),
+    templateId: uuid("template_id").notNull(),
+    name: text("name").notNull(),
+    quantity: integer("quantity"),
+    unitId: uuid("unit_id"),
+    unitLabel: text("unit_label"),
+    price: integer("price"),
+    categoryId: uuid("category_id"),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "template_items_pkey",
+      columns: [table.workspaceId, table.id],
+    }),
+    foreignKey({
+      name: "template_items_workspace_id_fkey",
+      columns: [table.workspaceId],
+      foreignColumns: [workspaces.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "template_items_workspace_id_template_id_fkey",
+      columns: [table.workspaceId, table.templateId],
+      foreignColumns: [templates.workspaceId, templates.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "template_items_workspace_id_unit_id_fkey",
+      columns: [table.workspaceId, table.unitId],
+      foreignColumns: [units.workspaceId, units.id],
+    }).onDelete("set null"),
+    foreignKey({
+      name: "template_items_workspace_id_category_id_fkey",
+      columns: [table.workspaceId, table.categoryId],
+      foreignColumns: [categories.workspaceId, categories.id],
+    }).onDelete("set null"),
+    index("template_items_workspace_id_template_id_idx").on(
+      table.workspaceId,
+      table.templateId,
+    ),
+    check(
+      "template_items_name_check",
+      sql`char_length(${table.name}) BETWEEN 1 AND 100`,
+    ),
+    check(
+      "template_items_unit_label_check",
+      sql`char_length(${table.unitLabel}) BETWEEN 1 AND 100`,
+    ),
+    check("template_items_note_check", sql`char_length(${table.note}) <= 500`),
+    check(
+      "template_items_quantity_check",
+      sql`${table.quantity} BETWEEN 1 AND 9999000`,
+    ),
+    check(
+      "template_items_price_check",
+      sql`${table.price} BETWEEN 0 AND 9999999`,
+    ),
   ],
 );

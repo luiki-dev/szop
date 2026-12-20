@@ -220,9 +220,9 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Files:** Modify `apps/api/src/db/schema.ts`, `apps/api/src/lists/repository.ts`. Create `apps/api/drizzle/0009_*.sql` (generated, then the hand-written set-null keys). Test `apps/api/src/db/schema.test.ts`, `apps/api/src/db/migration-data.test.ts`, `apps/api/src/lists/repository.test.ts`.
 - **Interfaces:** produces the tables of 2.1; `listLists` and `findList` answer the fields of 2.2 with the counts.
 - **Steps:**
-  - [ ] Schema tests: template names unique regardless of case, beside a list of the same name; a deleted template takes its items; a deleted saved order nulls only `category_order_id` on lists and templates; a deleted category nulls its template items' category and removes its saved positions.
-  - [ ] A migration-data test: a list made before `0009` reads as active, without order or template name.
-  - [ ] Repository tests: `listLists` gives `itemCount` and `checkedCount`.
+  - [x] Schema tests: template names unique regardless of case, beside a list of the same name; a deleted template takes its items; a deleted saved order nulls only `category_order_id` on lists and templates; a deleted category nulls its template items' category and removes its saved positions.
+  - [x] A migration-data test: a list made before `0009` reads as active, without order or template name.
+  - [x] Repository tests: `listLists` gives `itemCount` and `checkedCount`.
 - **Method and model:** subagent, Opus 5.5: it changes the table every screen reads and adds four.
 - **Read:** 3.2; 2.1, 2.2; the migration rules in [Drizzle](../development/tools/drizzle.md); the log's 4.1 points 2 and 7.
 - **Decided before the start:**
