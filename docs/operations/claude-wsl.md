@@ -19,6 +19,7 @@ How to set up and use a separate WSL distribution, `Claude-Ubuntu`, where Claude
 - [9. The checks](#9-the-checks)
 - [10. Clean up the owner's side](#10-clean-up-the-owners-side)
 - [Working on two distributions](#working-on-two-distributions)
+- [Keeping the tools current](#keeping-the-tools-current)
 
 ## The design
 
@@ -319,3 +320,33 @@ In `Ubuntu`, once work has moved:
 - **⚠️ Don't** give `claude` `sudo` or the `docker` group, turn interop or automount on in its `wsl.conf`, or turn Docker Desktop's WSL integration on for `Claude-Ubuntu`.
 - **Ports:** both distributions and Docker Desktop publish on Windows' `localhost`; two of them cannot take one port, so don't run Szop's `pnpm db:up` on both sides at once.
 - **Nothing secret in `/mnt/wsl`:** every distribution sees it.
+
+## Keeping the tools current
+
+Nothing here updates itself except Claude Code. **The routine, once a week** or when a tool says it is outdated: the system packages as **root**, then Claude Code as **claude**. The rest follows the table.
+
+```bash
+# root: the system, Docker, the GitHub CLI and Chrome (each from its apt repository)
+apt update && apt full-upgrade -y
+
+# claude: Docker's rootless daemon picks up the new binaries; Claude Code
+systemctl --user restart docker
+claude update
+```
+
+| Tool | How, as claude unless marked | When |
+|---|---|---|
+| WSL itself | **PowerShell:** `wsl --update`, then `wsl --shutdown` (updates both distributions' kernel) | Monthly, or when Windows says so |
+| System packages, Docker, `gh`, Chrome | **root:** `apt update && apt full-upgrade -y`; then `systemctl --user restart docker` | Weekly; `gh` names a new version a few hours before its apt repository has it |
+| Claude Code | Updates itself in the background; `claude update` at once, `claude doctor` when unsure | When the status line or `claude doctor` says so |
+| Claude's plugins | In Claude, `/plugin`, the marketplaces, update | When a plugin's notes ask for it |
+| Node | `nvm install 24 --reinstall-packages-from=current` (the newest 24.x, global pnpm brought along), then `nvm uninstall <old version>` | A Node security release, or `engines.node` changes |
+| pnpm | Global: `npm install -g pnpm`. In a project the version pinned in `package.json` (`packageManager`) runs, so its "update available" notice there is not for this machine: the pin changes in the repository | Rarely; the global one only starts the pinned one |
+| nvm | The install command of [step 4](#4-the-users-tools) with the version from nvm's README | Rarely |
+| AWS CLI | `curl -fsSL -o /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip && unzip -qo -d /tmp /tmp/awscliv2.zip && /tmp/aws/install -i ~/.local/aws-cli -b ~/.local/bin --update` | Monthly; it never says so itself |
+| Session Manager plugin | Its download and **root** `apt install /home/claude/session-manager-plugin.deb`, as in [step 7](#7-a-project-szop) | With the AWS CLI |
+| lazydocker | Pinned with its checksum in [step 3](#3-system-packages-and-docker): change the version and checksum there (from the release's `checksums.txt`), then run that block again | When a release matters |
+| A project's pinned tools (Szop: tenv, tflint, Trivy, uv, actionlint, zizmor) | Their versions live in the project's [setup guide](../development/setup.md), sections 8 and 9: run the changed block again after pulling `main` | When that guide's versions change |
+| Terraform | `tenv tf install` in the project | When `.terraform-version` changes |
+| graphify | `uv tool upgrade graphifyy` | When it says so |
+| Playwright's browsers | `pnpm --filter @szop/e2e exec playwright install chromium firefox` (and its `install-deps` as in [step 7](#7-a-project-szop)) | After `pnpm install` brings a new Playwright; the journeys fail with "Executable doesn't exist" until then |
