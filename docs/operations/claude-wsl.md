@@ -173,7 +173,7 @@ cd ~
 
 ## 4. The user's tools
 
-All **claude**, all into the home folder: none needs root.
+**claude**, into the home folder:
 
 ```bash
 mkdir -p ~/.local/bin ~/workspace
@@ -182,15 +182,22 @@ curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bas
 . ~/.nvm/nvm.sh                    # or open a new shell: the installer added nvm to ~/.bashrc
 nvm install 24 && npm install -g pnpm
 
-# GitHub CLI: the linux_amd64 archive from https://github.com/cli/cli/releases, its checksum checked
-tar -xzf gh_<version>_linux_amd64.tar.gz --strip-components=2 -C ~/.local/bin gh_<version>_linux_amd64/bin/gh
-
 # AWS CLI v2, into the home folder
 curl -fsSL -o /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
 unzip -q -d /tmp /tmp/awscliv2.zip && /tmp/aws/install -i ~/.local/aws-cli -b ~/.local/bin && aws --version
 
 # Claude Code, the native installer
 curl -fsSL https://claude.ai/install.sh | bash
+```
+
+**The GitHub CLI** comes from GitHub's apt repository (<https://github.com/cli/cli/blob/trunk/docs/install_linux.md#debian>), so `apt upgrade` keeps it current. **root:**
+
+```bash
+curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc/apt/keyrings/githubcli-archive-keyring.gpg
+chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" >/etc/apt/sources.list.d/github-cli.list
+apt update && apt install -y gh
+gh --version
 ```
 
 A project's own tools come in [step 7](#7-a-project-szop).
