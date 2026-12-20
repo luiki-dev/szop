@@ -245,7 +245,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Decided before the start:**
   1. `errors.ts`' pass-through of a route's own 4xx code (2.2, last bullet) is this task's: task 1 added only the `list_archived` code.
   2. A copy from a template (`templateId`) needs the template tables only, which task 2 made; its route test inserts the template rows directly, since task 4 brings the template routes.
-- **Record:**
+- **Record:** ca8ac7ac..f64d58b4; Opus 5.5; no fix round; ✅ approved. Findings: 4.3 points 30 and 31. Later tasks: task 4 tests "Save as template" of an archived list (point 31); an unknown `categoryOrderId` on a list's `PATCH` answers 404 (4.1 point 24).
 
 ### Task 4: templates on the server
 
@@ -259,8 +259,10 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   - [ ] TPL-1.3, TPL-3.3: the templates by name with their counts; one and several deleted.
   - [ ] Review Focus 1.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.1 points 2 and 3, 2.2 (`templates.ts`), 2.3 "Two tables", the template rows, "Copies"; [TPL](../requirements/TPL-templates.md).
+- **Read:** 3.2; 2.1 points 2 and 3, 2.2 (`templates.ts`), 2.3 "The guard" (its last sentence), "Two tables", the template rows, "Copies"; [TPL](../requirements/TPL-templates.md); [LST-3.4](../requirements/LST-shopping-lists.md#lst-3); the log's 4.1 point 24 and 4.3 points 19 and 31.
 - **Decided before the start:**
+  1. Two tests carried over: "Save as template" from an archived list passes (4.3 point 31, in the first step), and a deleted unit leaves its template items without a unit (4.3 point 19, in the fourth step).
+  2. A template's `PATCH` with an unknown or foreign `categoryOrderId` answers 404, as a list's does (4.1 point 24).
 - **Record:**
 
 ### Task 5: saved orders on the server
