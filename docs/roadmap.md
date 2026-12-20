@@ -365,13 +365,13 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 | [PH-22 Offline state](#ph-22-offline-state) | ⬜ Not started | — | — | — | [#51](https://github.com/luiki-dev/szop/issues/51) |
 | [PH-23 Smart input](#ph-23-smart-input) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | [#529](https://github.com/luiki-dev/szop/pull/529) | [#52](https://github.com/luiki-dev/szop/issues/52) |
 | [PH-24 Catalog browser](#ph-24-catalog-browser) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | [#529](https://github.com/luiki-dev/szop/pull/529) | [#53](https://github.com/luiki-dev/szop/issues/53) |
-| [PH-25 Archive and duplicate](#ph-25-archive-and-duplicate) | ⬜ Not started | — | — | — | [#54](https://github.com/luiki-dev/szop/issues/54) |
+| [PH-25 Archive and duplicate](#ph-25-archive-and-duplicate) | 🚧 In progress | — | — | — | [#54](https://github.com/luiki-dev/szop/issues/54) |
 | [PH-26 Catalog and units](#ph-26-catalog-and-units) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | [#529](https://github.com/luiki-dev/szop/pull/529) | [#55](https://github.com/luiki-dev/szop/issues/55) |
 | [PH-51 Units](#ph-51-units) | 🚧 In progress | [Spec](specs/2026-12-19-PH-27-categories-units-and-amounts.md) | — | [#548](https://github.com/luiki-dev/szop/pull/548) | [#521](https://github.com/luiki-dev/szop/issues/521) |
 | [PH-27 Categories](#ph-27-categories) | 🚧 In progress | [Spec](specs/2026-12-19-PH-27-categories-units-and-amounts.md) | — | [#548](https://github.com/luiki-dev/szop/pull/548) | [#56](https://github.com/luiki-dev/szop/issues/56) |
 | [PH-55 Remove the Docker Sandbox](#ph-55-remove-the-docker-sandbox) | ⬜ Not started | — | — | — | [#554](https://github.com/luiki-dev/szop/issues/554) |
-| [PH-54 Categories order schemes](#ph-54-categories-order-schemes) | ⬜ Not started | — | — | — | [#546](https://github.com/luiki-dev/szop/issues/546) |
-| [PH-28 Templates](#ph-28-templates) | ⬜ Not started | — | — | — | [#57](https://github.com/luiki-dev/szop/issues/57) |
+| [PH-54 Categories order schemes](#ph-54-categories-order-schemes) | 🚧 In progress | — | — | — | [#546](https://github.com/luiki-dev/szop/issues/546) |
+| [PH-28 Templates](#ph-28-templates) | 🚧 In progress | — | — | — | [#57](https://github.com/luiki-dev/szop/issues/57) |
 | [PH-29 Password reset and change](#ph-29-password-reset-and-change) | ⬜ Not started | — | — | — | [#58](https://github.com/luiki-dev/szop/issues/58) |
 | [PH-30 Settings and account deletion](#ph-30-settings-and-account-deletion) | ⬜ Not started | — | — | — | [#59](https://github.com/luiki-dev/szop/issues/59) |
 | [PH-52 Keyboard navigation on desktop](#ph-52-keyboard-navigation-on-desktop) | ⬜ Not started | — | — | — | [#538](https://github.com/luiki-dev/szop/issues/538) |
