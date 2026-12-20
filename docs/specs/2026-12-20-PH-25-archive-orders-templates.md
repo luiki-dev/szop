@@ -213,7 +213,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Decided before the start:**
   1. To keep every package green, the task also touches the callers the new required fields break, and only to fill empty values: the API's list answers (`archivedAt: null`, `templateName: null`, `categoryOrderId: null`, `itemCount` and `checkedCount` 0 or counted if already at hand, `categoryOrder: null`), the import summary (`templates: []`, `ownOrderCount: 0`) and route (`templateIds` accepted and ignored), the web's import hook (`templateIds: []`). Tasks 2, 6 and 14 replace them.
   2. `errors.ts`' pass-through of a route's own 4xx code is task 3's; this task adds only `list_archived` to `api-error.ts`.
-- **Record:**
+- **Record:** 5a9fa9aa..71dfda2b; Sonnet 5.5; one fix round (the saved orders' schemas were missing); ✅ approved. Findings: 4.3 points 10 to 14. Later tasks: the API's list answers carry placeholder values that task 2 replaces; task 5 corrects `catalog.ts`' summary (point 14); task 6 handles an empty `listIds` (point 12).
 
 ### Task 2: migration 0009: lists' new fields, templates and saved orders
 
@@ -224,8 +224,10 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   - [ ] A migration-data test: a list made before `0009` reads as active, without order or template name.
   - [ ] Repository tests: `listLists` gives `itemCount` and `checkedCount`.
 - **Method and model:** subagent, Opus 5.5: it changes the table every screen reads and adds four.
-- **Read:** 2.1, 2.2; the migration rules in [Drizzle](../development/tools/drizzle.md).
+- **Read:** 3.2; 2.1, 2.2; the migration rules in [Drizzle](../development/tools/drizzle.md); the log's 4.1 points 2 and 7.
 - **Decided before the start:**
+  1. Task 1 left placeholder values in the API's list answers (its "Decided before the start", point 1): replace them with the columns and the counts; `categoryOrder` in `findList` stays `null` until task 5.
+  2. `category_orders` is created before the foreign keys of `lists` and `templates` that point at it, in the same migration.
 - **Record:**
 
 ### Task 3: archive, the guard and the copies

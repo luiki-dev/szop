@@ -19,4 +19,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 
 ## 4.3 Findings
 
-None yet.
+10. Task 1, 🟠 Important: **Problem:** `categoryOrderSchema`, `createCategoryOrderSchema`, `updateCategoryOrderSchema`, `categoryPositionsSchema` and `categoryOrderLimits`, required by spec 2.2 and consumed by task 5, were missing, with no deviation logged. ✅ Fixed in 71dfda2b.
+11. Task 1, ⚪ Minor: the Exports summary line of `packages/shared/src/items.ts` was not wrapped as the others. ✅ Fixed in 71dfda2b.
+12. Task 1, ⚪ Minor: **Problem:** an empty `listIds`, valid since 4.2 point 9, reaches `readGuestLists` unguarded in `apps/api/src/import/routes.ts`. ⏳ Carried to task 6, which rewrites the route.
+13. Task 1, ⚪ Minor: `levelPositions` scans the categories once per category (O(n²)). ✖️ Dropped: at most 300 categories, so the cost is negligible.
+14. Task 1, ⚪ Minor: **Problem:** the summary of `packages/shared/src/catalog.ts` does not mention the saved orders' schemas, against [`file-summaries.md`](../../../.claude/rules/file-summaries.md). ⏳ Carried to task 5.
