@@ -456,6 +456,10 @@ describe("the saved orders routes", () => {
     for (const id of [randomUUID(), foreign]) {
       expect((await assign(one, [listId], id)).statusCode).toBe(404);
     }
+    // Even when none of the given lists exists.
+    expect((await assign(one, [randomUUID()], randomUUID())).statusCode).toBe(
+      404,
+    );
     expect((await readList(one, listId)).categoryOrderId).toBeNull();
   });
 

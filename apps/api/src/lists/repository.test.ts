@@ -230,4 +230,17 @@ describe("the lists repository", () => {
       setListsCategoryOrder(database.db, context, [id], "no-uuid"),
     ).rejects.toThrow();
   });
+
+  it("LST-3.1: a list archived while setListsCategoryOrder runs is refused, not changed", async () => {
+    const { context, id } = await oneList();
+    let result: Promise<string> = Promise.resolve("");
+    await database.db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT 1 FROM lists WHERE id = ${id} FOR UPDATE`);
+      result = setListsCategoryOrder(database.db, context, [id], null);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await tx.execute(sql`UPDATE lists SET archived_at = now()`);
+    });
+
+    expect(await result).toBe("archived");
+  });
 });

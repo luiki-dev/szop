@@ -30,7 +30,13 @@ import {
   type SQLWrapper,
 } from "drizzle-orm";
 import type { Executor, WorkspaceContext } from "../access/workspace.ts";
-import { listItems, lists, templateItems, templates } from "../db/schema.ts";
+import {
+  categoryOrders,
+  listItems,
+  lists,
+  templateItems,
+  templates,
+} from "../db/schema.ts";
 import { isForeignKeyViolation } from "../items/repository.ts";
 
 type Counts = { itemCount: number; checkedCount: number };
@@ -310,37 +316,41 @@ export async function archiveLists(
 
 // Sets the saved order of many lists, all or nothing: "archived" when one of
 // them is archived, "not_found" when the order is not the workspace's, else
-// "ok". Foreign and missing IDs match nothing.
+// "ok". Foreign and missing IDs match nothing. The check and the update run
+// in one transaction, with the lists locked, so a list archived meanwhile
+// is not changed.
 export async function setListsCategoryOrder(
   db: Executor,
   { workspaceId }: WorkspaceContext,
   ids: string[],
   categoryOrderId: string | null,
 ): Promise<"ok" | "archived" | "not_found"> {
-  // Stryker disable ObjectLiteral: only whether a row exists is read, not its columns
-  const [archived] = await db
-    .select({ id: lists.id })
-    .from(lists)
-    .where(
-      and(
-        eq(lists.workspaceId, workspaceId),
-        inArray(lists.id, ids),
-        isNotNull(lists.archivedAt),
-      ),
-    )
-    .limit(1);
-  // Stryker restore ObjectLiteral
-  if (archived) return "archived";
-  try {
-    await db
+  return db.transaction(async (tx) => {
+    const locked = await tx
+      .select({ archivedAt: lists.archivedAt })
+      .from(lists)
+      .where(and(eq(lists.workspaceId, workspaceId), inArray(lists.id, ids)))
+      .for("update");
+    if (locked.some((row) => row.archivedAt !== null)) return "archived";
+    if (categoryOrderId !== null) {
+      const [order] = await tx
+        // Stryker disable next-line ObjectLiteral: only whether a row exists is read
+        .select({ id: categoryOrders.id })
+        .from(categoryOrders)
+        .where(
+          and(
+            eq(categoryOrders.workspaceId, workspaceId),
+            eq(categoryOrders.id, categoryOrderId),
+          ),
+        );
+      if (!order) return "not_found";
+    }
+    await tx
       .update(lists)
       .set({ categoryOrderId })
       .where(and(eq(lists.workspaceId, workspaceId), inArray(lists.id, ids)));
-  } catch (error) {
-    if (isForeignKeyViolation(error)) return "not_found";
-    throw error;
-  }
-  return "ok";
+    return "ok";
+  });
 }
 
 // Active lists, foreign and missing IDs match nothing.
