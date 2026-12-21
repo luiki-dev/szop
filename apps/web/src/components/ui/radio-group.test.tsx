@@ -3,7 +3,7 @@
 // Cases:
 // - RadioGroup:
 //   - is a named group of radios, the chosen one checked, a pick reported
-//   - a row can carry a hint, and the group can start with none chosen
+//   - the group can start with none chosen
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -34,18 +34,17 @@ describe("RadioGroup", () => {
     expect(onValueChange).toHaveBeenCalledWith("b");
   });
 
-  it("a row can carry a hint, and the group can start with none chosen", () => {
+  it("the group can start with none chosen", () => {
     render(
       <RadioGroup
         label="Order"
         value={null}
         onValueChange={() => {}}
-        options={[{ value: "b", label: "Lidl", hint: "Used by 2 lists" }]}
+        options={[{ value: "b", label: "Lidl" }]}
       />,
     );
 
     const radio = screen.getByRole("radio", { name: "Lidl" });
     expect(radio).not.toBeChecked();
-    expect(radio).toHaveAccessibleDescription("Used by 2 lists");
   });
 });

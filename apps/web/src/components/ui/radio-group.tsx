@@ -1,6 +1,6 @@
 // Purpose: a group of radio buttons with labels, where the whole row can be
 // tapped.
-// Logic: none, besides tying each label and hint to its native input. Nothing
+// Logic: none, besides tying each label to its native input. Nothing
 // is chosen when `value` is null.
 // Exports: `RadioGroup`, for the categories order dialog.
 
@@ -22,7 +22,7 @@ export function RadioGroup({
   label: string;
   value: string | null;
   onValueChange: (value: string) => void;
-  options: { value: string; label: ReactNode; hint?: ReactNode }[];
+  options: { value: string; label: ReactNode }[];
   disabled?: boolean;
   className?: string;
 }) {
@@ -40,7 +40,6 @@ export function RadioGroup({
             type="radio"
             name={id}
             aria-labelledby={`${id}-${option.value}-label`}
-            aria-describedby={option.hint ? `${id}-${option.value}` : undefined}
             value={option.value}
             checked={value === option.value}
             disabled={disabled}
@@ -56,14 +55,6 @@ export function RadioGroup({
             >
               {option.label}
             </span>
-            {option.hint && (
-              <span
-                id={`${id}-${option.value}`}
-                className="block text-muted-foreground"
-              >
-                {option.hint}
-              </span>
-            )}
           </span>
         </label>
       ))}

@@ -254,8 +254,8 @@
   --color-backdrop: var(--backdrop);
 }
 
-/* A screen change runs in a view transition (React Router's `viewTransition`
-   on links and `navigate`): a cross-fade of the fade token's length, none under
+/* A screen change runs in a view transition (React's `<ViewTransition>` in the
+   app shell): a cross-fade of the fade token's length, none under
    reduced motion (OP-176). */
 ::view-transition-group(*),
 ::view-transition-old(*),
