@@ -146,7 +146,7 @@
   --destructive-foreground: var(--color-white);
   --warning: var(--color-amber-100);
   --warning-foreground: var(--color-amber-900);
-  --status-warning: var(--color-amber-600);
+  --status-warning: var(--color-amber-700);
   --haul: var(--color-gray-800);
   --haul-foreground: var(--color-white);
   --haul-muted: var(--color-fur);
