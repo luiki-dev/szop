@@ -281,7 +281,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   1. `GET /api/lists/:id` and `GET /api/templates/:id` both answer `categoryOrder` with its positions, replacing the `null` left by tasks 2 and 4 (4.1 points 19 and 34).
   2. The summary of `packages/shared/src/catalog.ts` is corrected to name the saved orders' schemas (4.3 point 14).
   3. The log's points are never renumbered: a new point takes the next free number and goes under its section, wherever that leaves it.
-- **Record:**
+- **Record:** ff2ce55b..86078eec; Sonnet 5.5; no fix round; ✅ approved. Findings: 4.3 points 48 to 54. Later tasks: the API answers `{ orders }` (4.1 point 42) and gains `setCategoryOrderSchema` (4.2 point 47), which task 13 uses.
 
 ### Task 6: the import of templates and products
 
@@ -292,8 +292,10 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   - [ ] ACC-4.11: added products copied, the account's product kept on a clash; over 2,000 nothing imported, lists and templates neither (ACC-4.5).
   - [ ] CAT-4.6: the copies have no order; `ownOrderCount` counted.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.2 (import), 2.3 "Two tables", "Import", 1.4 point 8; [ACC-4](../requirements/ACC-accounts-and-guest-mode.md#acc-4); [OP-172](https://github.com/luiki-dev/szop/issues/525).
+- **Read:** 3.2; 2.2 (import), 2.3 "Two tables", "Import", 1.4 point 8; [ACC-4](../requirements/ACC-accounts-and-guest-mode.md#acc-4); [OP-172](https://github.com/luiki-dev/szop/issues/525); the log's 4.2 point 9 and 4.3 point 12.
 - **Decided before the start:**
+  1. An empty `listIds` is valid (4.2 point 9) and imports no list: the import skips reading the guest's lists for it instead of passing an empty set to `readGuestLists` (4.3 point 12), with a test.
+  2. The log's points are never renumbered; new ones start at 55.
 - **Record:**
 
 ### Task 7: the menu, the Server line and Handedness

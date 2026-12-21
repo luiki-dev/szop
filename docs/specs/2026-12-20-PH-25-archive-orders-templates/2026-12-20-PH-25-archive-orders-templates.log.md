@@ -57,3 +57,10 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 39. Task 4, ⚪ Minor: two comments, in `apps/api/src/limits/quotas.ts` and `apps/api/src/catalog/repository.ts`, wrapped against the house style. ✅ Fixed in 92b735f6.
 40. Task 4, ⚪ Minor: the template quotas have no concurrency test. ✖️ Dropped: they follow the list quotas' pattern (checked after the inserts, in the same transaction), and their route tests cover the limit and the rollback.
 41. Task 4's fix round, ⚪ Minor: **Problem:** 92b735f6 renumbered the log's points, so the references to them (in this log and in the spec's Records) pointed at other points. ✅ Fixed in the commit that records task 4: the numbers are restored.
+48. Task 5, ⚪ Minor: **Problem:** the first save's test cannot tell a copy of the positions from zeros, since both fixture categories sit at position 0; a save that wrote zeros would pass. ⏳ To `/finish-phase`'s findings.
+49. Task 5, ⚪ Minor: **Problem:** the no-workspace branch of `POST /api/lists/category-order` (4.1 point 44) has no test. ⏳ To `/finish-phase`'s findings.
+50. Task 5, ⚪ Minor: **Problem:** `updated_at` set on an overwrite (4.1 point 45) has no test. ⏳ To `/finish-phase`'s findings.
+51. Task 5, ⚪ Minor: **Problem:** a repeated ID at a full quota has no test. ⏳ To `/finish-phase`'s findings.
+52. Task 5, ⚪ Minor: **Problem:** `setListsCategoryOrder` checks for archived lists and updates them in two statements outside a transaction, so a list archived in between gets the order. ✖️ Dropped: the same pattern and race as point 30, and the result (an order on an archived list) is harmless and kept on unarchive anyway.
+53. Task 5, ⚪ Minor: `nameTaken` uses a raw `sql` `lower()` fragment. ✖️ Dropped: it matches `storedNameOf`, one of the exceptions in [Drizzle](../../development/tools/drizzle.md#queries-the-builder-not-raw-sql) for a case-folded unique index.
+54. Task 5, ⚪ Minor: two summary lines, in `apps/api/src/lists/repository.ts` and `apps/api/src/limits/limits.ts`, run past the 80-column wrap. ⏳ To `/finish-phase`'s findings.
