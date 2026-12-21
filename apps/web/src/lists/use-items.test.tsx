@@ -1004,6 +1004,40 @@ describe("the item hooks, edge by edge", () => {
     expect(client.getQueryData<ListWithItems>(key)?.sortByCategory).toBe(true);
   });
 
+  it("ORD-1.1: an item's change waiting behind the sort change does not hold back the server's word on the sort", async () => {
+    server.use(
+      withSession,
+      http.patch(listPath, () =>
+        HttpResponse.json({ ...listWith(), sortByCategory: true }),
+      ),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { client, wrapper } = setup(listWith(bananas, milk));
+    const { result } = renderHook(
+      () => ({
+        sort: useSortByCategory(listId),
+        // An item's change: the list's scope, and the item's ID in its meta.
+        item: useMutation({
+          mutationFn: () => new Promise<void>(() => {}),
+          scope: { id: `list-${listId}` },
+          meta: { itemId: "an-item" },
+        }),
+      }),
+      { wrapper },
+    );
+    act(() => {
+      result.current.sort.mutate(false);
+    });
+    act(() => {
+      result.current.item.mutate();
+    });
+
+    await waitFor(() => {
+      expect(result.current.sort.isSuccess).toBe(true);
+    });
+    expect(client.getQueryData<ListWithItems>(key)?.sortByCategory).toBe(true);
+  });
+
   it("ORD-1.1: a sort change in flight in one list does not hold back another list's", async () => {
     const otherList = "other-list";
     const held = gate();

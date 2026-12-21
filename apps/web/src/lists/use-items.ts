@@ -1,5 +1,5 @@
 // Purpose: the React hooks that change the items of a list.
-// Logic: show the change at once, send it in order with the item's other
+// Logic: show the change at once, send it in order with the list's other
 // changes, and on a failure put the old value back and tell the user. An add
 // that fails takes the item's waiting updates with it, and one refused by the
 // quota all its waiting changes. The list is loaded again only when the last
