@@ -402,7 +402,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.5 point 7; picture 7.1; the log's point 55.
 - **Decided before the start:** (1) The import answer's `imported` counts lists plus templates (point 55). (2) New log points start at 158.
-- **Record:**
+- **Record:** fa7696d3..6cadd8f7 (e9d7b0c8, fix 6cadd8f7); Sonnet 5.5; one fix round; spec ✅, quality approved after the round. Calls alone in points 158 to 162; `importLists(listIds, templateIds)` matches task 6's `importListsSchema`. Findings 163 to 168. Later tasks: the import page's texts changed (the discard dialog names lists, templates and products; the import failure reads "The import failed. Nothing has changed."), so task 15's import walk uses them.
 
 ### Task 15: the end-to-end walks
 
@@ -410,9 +410,13 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Steps:**
   - [ ] The walks of 1.6 point 1, on a phone and a desktop size, with axe on the new dialogs and pages.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 1.6, 2.6; [`testing.md`](../development/testing.md) E2E part.
+- **Read:** 1.6, 2.6; [`testing.md`](../development/testing.md) E2E part; the log's points 69, 73, 76.
 - **Decided before the start:**
   1. Carried from task 7: regenerate the Playwright screenshot baselines (4.3 point 69); rename the shell test without APP-1.4 and prove the Database row (point 73); add the `status-warning` pair to `design.spec.ts`'s contrast pairs (point 76).
+  2. From task 13: `pnpm typecheck` fails in `e2e/start-server.ts`, whose limits object lacks `templates` and `categoryOrders`; add them.
+  3. From task 11: New list is now a form page, so the existing E2E specs that open `/lists/new` and look for "List name" and "Create" need the new labels.
+  4. Run the whole E2E suite, not only the new files, since tasks 10 to 14 changed the Lists, list, new list and import pages.
+  5. New log points start at 169.
 - **Record:**
 
 ### Task 16: the living docs

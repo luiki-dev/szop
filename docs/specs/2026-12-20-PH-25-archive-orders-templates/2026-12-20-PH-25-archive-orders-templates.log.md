@@ -171,3 +171,9 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 155. Task 13, ⚪ Minor: **Problem:** the Load and Undo test matches positions with `arrayContaining`, so extra or missing ones would pass. ⏳ To `/finish-phase`'s findings.
 156. Task 13, ⚪ Minor: **Problem:** `RadioGroup`'s `hint` prop has no caller, code nobody uses yet. ⏳ To `/finish-phase`'s findings.
 157. Task 13, ⚪ Minor: **Problem:** a line of the edited summary in `apps/api/src/catalog/orders.ts` is over-long against the file-summary format. ⏳ To `/finish-phase`'s findings.
+163. Task 14, 🟠 Important: **Problem:** with templates or own products only, the discard dialog and its toast read "Discard 0 lists?" and "0 lists discarded" (`import-page.tsx` passed `lists.length`), which tells the guest nothing will be lost. ✅ Fixed in 6cadd8f7: they name lists, templates and products.
+164. Task 14, ⚪ Minor: **Problem:** with own products and nothing ticked, the button read "Import 0 lists". ✅ Fixed in 6cadd8f7 ("Import 3 products"), with tests for the templates-only toast and the "data" headline.
+165. Task 14, ⚪ Minor: **Problem:** `use-import.test.tsx` called `mutate([] as never)`, the old argument shape. ✅ Fixed in 6cadd8f7.
+166. Task 14, ⚪ Minor: **Problem:** the failure text "The lists weren't imported." ignored templates and products. ✅ Fixed in 6cadd8f7.
+167. Task 14, ⚪ Minor: **Problem:** picture 7.1 shows the line "Tick what you want to keep, or discard it." in place of the hints; the page shows it only when nothing is ticked and keeps the account sentence (point 160). ⏳ To the owner's check at `/finish-phase`.
+168. Task 14, ⚪ Minor: the mix wording of the toast ("lists and templates") was questioned and found correct. ✖️ Dropped: no defect.
