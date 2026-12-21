@@ -513,7 +513,7 @@ Sections 4.1 to 4.3 are in [the log](2026-12-20-PH-25-archive-orders-templates/2
 - ⏳ [#560](https://github.com/luiki-dev/szop/issues/560) OP-181: flaky web unit tests seen once each (points 180, 227).
 - ⏳ [#561](https://github.com/luiki-dev/szop/issues/561) OP-182: the screenshot mask on `role=status` hides real content (point 214).
 - ⏳ [#562](https://github.com/luiki-dev/szop/issues/562) OP-183: mutation survivors in the shared catalog schemas (point 223).
-- ⏳ [#563](https://github.com/luiki-dev/szop/issues/563) bug: typing or tapping during a screen's cross-fade can be lost (point 202's root).
+- ⏳ [#563](https://github.com/luiki-dev/szop/issues/563) bug: typing or tapping during a screen's cross-fade can be lost (point 196).
 - ⏳ [#564](https://github.com/luiki-dev/szop/issues/564) bug: applying a categories order re-sorts only after a refetch (point 153).
 - ⏳ The three questions of 4.4 (points 167, 185, 85) wait for the owner.
 
