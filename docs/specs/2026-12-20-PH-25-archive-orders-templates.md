@@ -337,7 +337,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Read:** 3.2; 2.4 point 1; `use-items.ts` `othersWait` and the failed add's cleanup; [#551](https://github.com/luiki-dev/szop/issues/551).
 - **Decided before the start:**
   1. Nothing beyond the section; new log points start at 87.
-- **Record:**
+- **Record:** b9637b3a..236368aa; Sonnet 5.5; no fix round; ✅ approved. Findings: 4.3 points 90 to 92. Later tasks: a list's item changes and its sort run in one queue, and a mutation carries its item's ID in `meta` (4.1 points 87 and 88).
 
 ### Task 10: the lists page, the Archive and an archived list
 
@@ -349,8 +349,10 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   - [ ] LST-3.3: an archived list read-only (picture 3.1); its ⋮ (picture 3.2).
   - [ ] The rows' counts and meta line (2.5 point 2).
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.5 points 2, 3, 8; pictures 2.1 to 2.6, 3.1, 3.2.
+- **Read:** 3.2; 2.5 points 2, 3, 8; pictures 2.1 to 2.6, 3.1, 3.2; the log's 4.1 point 2.
 - **Decided before the start:**
+  1. The selection uses `SelectionBar` from `apps/web/src/components/ui/selection-bar.tsx` (task 7); the menu already links to `/archive`.
+  2. New log points start at 93.
 - **Record:**
 
 ### Task 11: New list, duplicate and Save as template

@@ -99,3 +99,6 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 84. Task 8, ⚪ Minor: **Problem:** visual-design.md says "a form's action button is blocked", while only the four forms in a dialog or sheet pass `blocked` (2.4 point 3, 4.2 point 81); the login, register and resend forms do not. ⏳ Task 16 narrows the wording to what 2.4 point 3 says.
 85. Task 8, ⚪ Minor: **Problem:** no test covers the view-transition CSS, the `<ViewTransition>` wrapper or the fade classes, since jsdom applies no CSS. ⏳ To `/finish-phase`: the screen-change fade joins the hand checks of 1.6.
 86. Task 8, ⚪ Minor: the haul's backdrop keeps 150 ms instead of the fade token. ✖️ Dropped: 2.4 point 2 names only the four house elements, and the backdrop is the haul's own (4.1 point 79).
+90. Task 9, ⚪ Minor: **Problem:** the summary of `apps/web/src/lists/items/use-items.ts` still says a change goes "in order with the item's other changes", where it now waits for the list's. ⏳ To `/finish-phase`'s findings.
+91. Task 9, ⚪ Minor: **Problem:** no test covers the `meta.itemId ?? scope` branch of `othersWait` for the sort, so a version keyed on the scope only would pass. ⏳ To `/finish-phase`'s findings.
+92. Task 9, ⚪ Minor: the E2E test at `e2e/tests/quotas.spec.ts:46` was not run; the unit test covers the cause. ⏳ Task 15 runs the whole E2E suite.
