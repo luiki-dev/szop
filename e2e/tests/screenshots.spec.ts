@@ -52,7 +52,7 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
 
   async function newList(page: Page, name: string, items: string[]) {
     await page.goto("/lists/new");
-    const field = page.getByRole("textbox", { name: "List name" });
+    const field = page.getByRole("textbox", { name: "Name" });
     await field.fill(name);
     await field.press("Enter");
     await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
@@ -91,7 +91,7 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     test(`list-${scheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await newList(page, "Weekend groceries", ["Bananas", "Milk", "Bread"]);
-      await page.getByRole("textbox", { name: "List name" }).blur();
+      await page.getByRole("textbox", { name: "Name" }).blur();
       await shot(page, `list-${scheme}`, page.getByText("Bananas"));
     });
 
@@ -382,10 +382,6 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
       return route.fallback();
     });
     await page.getByRole("button", { name: "Import 2 lists" }).click();
-    await shot(
-      page,
-      "import-failed",
-      page.getByText(/The lists weren't imported/),
-    );
+    await shot(page, "import-failed", page.getByText(/The import failed/));
   });
 });

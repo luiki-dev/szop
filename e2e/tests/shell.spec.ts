@@ -2,7 +2,7 @@
 // focus and toasts.
 //
 // Cases:
-// - APP-1.4: the shell shows the menu, the API's status and the pages
+// - the shell shows the menu, the Server dialog and the pages
 // - APR-1.4: the color scheme survives a reload and is set before the app runs
 // - APP-1.7: the content is at most 720 px wide on a wide screen
 // - NFR-2.3: every button and every link in the menu is at least 48 px high
@@ -26,7 +26,7 @@ import { expect, test } from "../support/test.ts";
 // The shell around every page (PH-14b). The menu's status replaces the
 // walking skeleton's health page as the one proof that the SPA, the API and
 // PostgreSQL talk to each other (OP-087).
-test("APP-1.4: the shell shows the menu, the API's status and the pages", async ({
+test("the shell shows the menu, the Server dialog and the pages", async ({
   page,
   isMobile,
 }) => {
@@ -38,8 +38,11 @@ test("APP-1.4: the shell shows the menu, the API's status and the pages", async 
   const menu = await openMenu(page, isMobile);
   await menu.getByRole("button", { name: "Server: ok" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Server" });
-  await expect(dialog).toContainText("Database");
-  await expect(dialog).toContainText("up");
+  // The Database row says "up": its term and its value are one pair.
+  await expect(dialog.getByText("Database", { exact: true })).toBeVisible();
+  await expect(
+    dialog.locator("div", { hasText: /^Databaseup$/ }),
+  ).toBeVisible();
   await dialog.getByRole("button", { name: "OK" }).click();
   await expectAccessible(page);
 

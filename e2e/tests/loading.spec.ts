@@ -22,7 +22,7 @@ test("NFR-3.4: a move from Lists to a list keeps Lists on screen", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "New list" }).click();
-  const field = page.getByRole("textbox", { name: "List name" });
+  const field = page.getByRole("textbox", { name: "Name" });
   await field.fill("Slow shop");
   await field.press("Enter");
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
@@ -97,7 +97,7 @@ test("NFR-3.4: creating the first list and going back shows no skeleton and no C
   await page.goto("/");
   await expect(page.getByText("Create your first list")).toBeVisible();
   await page.getByRole("link", { name: "New list" }).click();
-  const field = page.getByRole("textbox", { name: "List name" });
+  const field = page.getByRole("textbox", { name: "Name" });
   await field.fill("First list");
   await field.press("Enter");
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
@@ -147,7 +147,7 @@ test("NFR-3.4: a reload of a list shows the skeleton only past 300 ms", async ({
     return route.continue().catch(() => undefined);
   });
   await page.reload();
-  await expect(page.getByRole("textbox", { name: "List name" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue(
     "Weekend groceries",
   );
   expect((await flashes(page)).skeleton).toBe(false);
@@ -166,7 +166,7 @@ test("NFR-3.4: a reload of a list shows the skeleton only past 300 ms", async ({
   await expect(page.getByTestId("skeleton-card").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to lists" })).toBeVisible();
   release();
-  await expect(page.getByRole("textbox", { name: "List name" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue(
     "Weekend groceries",
   );
 });

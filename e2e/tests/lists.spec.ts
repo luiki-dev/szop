@@ -35,7 +35,7 @@ test("ACC-1.1, LST-1.1, LST-1.2, LST-1.5, LST-2.1, LST-2.3: a guest creates, ren
   await expectAccessible(page);
 
   await page.getByRole("link", { name: "New list" }).click();
-  const field = page.getByRole("textbox", { name: "List name" });
+  const field = page.getByRole("textbox", { name: "Name" });
   await expect(field).toBeFocused();
   await expectAccessible(page);
 
@@ -78,8 +78,8 @@ test("NFR-4.10, ACC-1.3, ACC-1.8: another visitor sees nothing, and clearing the
   expect(await context.cookies()).toEqual([]);
 
   await page.getByRole("link", { name: "New list" }).click();
-  await page.getByRole("textbox", { name: "List name" }).fill("Weekly shop");
-  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("textbox", { name: "Name" }).fill("Weekly shop");
+  await page.getByRole("button", { name: "Create list" }).click();
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
   const id = page.url().split("/").pop();
 
@@ -108,8 +108,8 @@ test("LST-1.3, APP-3.3: a guest deletes a list from its screen after a confirmat
 }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "New list" }).click();
-  await page.getByRole("textbox", { name: "List name" }).fill("Weekly shop");
-  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("textbox", { name: "Name" }).fill("Weekly shop");
+  await page.getByRole("button", { name: "Create list" }).click();
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
 
   await page.getByRole("button", { name: "List actions" }).click();
@@ -130,11 +130,11 @@ test("LST-1.3, APP-3.3: a guest deletes a list from its screen after a confirmat
 
 async function createList(page: import("@playwright/test").Page, name: string) {
   await page.getByRole("link", { name: "New list" }).click();
-  const field = page.getByRole("textbox", { name: "List name" });
+  const field = page.getByRole("textbox", { name: "Name" });
   // Typing before the field has the focus loses the Enter.
   await expect(field).toBeFocused();
   await field.fill(name);
-  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("button", { name: "Create list" }).click();
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
   await page.getByRole("link", { name: "Back to lists" }).click();
   await expect(page.getByText(name)).toBeVisible();
@@ -252,14 +252,12 @@ test("ACC-1.6: two fresh tabs that create a list at the same moment share one wo
   const pages = await Promise.all([context.newPage(), context.newPage()]);
   for (const [index, page] of pages.entries()) {
     await page.goto("/lists/new");
-    await page
-      .getByRole("textbox", { name: "List name" })
-      .fill(names[index] ?? "");
+    await page.getByRole("textbox", { name: "Name" }).fill(names[index] ?? "");
   }
 
   await Promise.all(
     pages.map((page) =>
-      page.getByRole("textbox", { name: "List name" }).press("Enter"),
+      page.getByRole("textbox", { name: "Name" }).press("Enter"),
     ),
   );
   for (const page of pages)
@@ -277,10 +275,13 @@ test("NET-1.8, OP-139: a rename on a held connection shows the new name at once,
   // Back must lead to a page of the app, so the journey starts on the lists.
   await page.goto("/");
   await page.getByRole("link", { name: "New list" }).click();
-  const field = page.getByRole("textbox", { name: "List name" });
+  const field = page.getByRole("textbox", { name: "Name" });
   await field.fill("Weekly shop");
   await field.press("Enter");
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
+  // The list's own fetch settles first: a rename sent while it is in flight
+  // waits for it.
+  await page.waitForLoadState("networkidle");
   const url = page.url();
 
   // A route that neither answers nor continues holds the request for good.

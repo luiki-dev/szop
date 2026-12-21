@@ -408,7 +408,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 
 - **Files:** Create `e2e/tests/{archive,templates,categories-orders}.spec.ts`. Modify `e2e/tests/import.spec.ts`.
 - **Steps:**
-  - [ ] The walks of 1.6 point 1, on a phone and a desktop size, with axe on the new dialogs and pages.
+  - [x] The walks of 1.6 point 1, on a phone and a desktop size, with axe on the new dialogs and pages.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 1.6, 2.6; [`testing.md`](../development/testing.md) E2E part; the log's points 69, 73, 76.
 - **Decided before the start:**
