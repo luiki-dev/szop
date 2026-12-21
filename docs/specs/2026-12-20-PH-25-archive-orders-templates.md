@@ -440,7 +440,7 @@ Added during the build after task 15's review (findings 181 to 186).
 
 - **Files:** the documents of 2.7; `docs/requirements/` statuses.
 - **Steps:**
-  - [ ] Each document of 2.7 updated.
+  - [x] Each document of 2.7 updated.
 - **Method and model:** native: it needs the whole build's decisions.
 - **Read:** 2.7; 4.1 and 4.2 of the log (read by the subagent, not the coordinator).
 - **Decided before the start:**

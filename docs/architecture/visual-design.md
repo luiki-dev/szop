@@ -129,7 +129,7 @@ The accent is **sage**; neutrals come from Tailwind's **`gray`**, and the light 
 | `--radius-sheet` (`rounded-sheet`) | 24 px for the top corners of every sheet and the haul |
 | Layers | The z scale `z-page` < `z-raised` < `z-overlay` < `z-toast`: a toast never shares a layer with a dialog |
 | Elevation | Flat; one shadow level, only for floating elements (dialogs, menus, toasts) |
-| Motion | 150–200 ms for checking items off; every dialog, sheet, menu and screen change fades in and out in `--duration-fade` (200 ms), the one token the house elements use; none when the system asks for reduced motion (`motion-safe:`, and no view transition) |
+| Motion | 150–200 ms for checking items off; every dialog, sheet, menu and screen change fades in and out in `--duration-fade` (200 ms), the one token the house elements use (the screen fade only when the path changes, not for a change inside one screen); none when the system asks for reduced motion (`motion-safe:`, and no view transition) |
 
 ## 4. Icons and brand
 
@@ -142,7 +142,7 @@ The accent is **sage**; neutrals come from Tailwind's **`gray`**, and the light 
 ## 5. Layout and navigation
 
 - **Mobile first.** Styles are written for the phone; wider screens add to them, using Tailwind's default breakpoints.
-- **The lists are the home screen.** Everything else (templates, archive, catalog, categories, units, settings) is in one menu: **a drawer opened from ☰ on phones, a permanent sidebar from `lg` (1024 px)**, with the setup screens grouped under their own heading.
+- **The lists are the home screen.** Everything else (templates, archive, catalog, categories, units, settings) is in one menu: **a drawer opened from ☰ on phones, a permanent sidebar from `lg` (1024 px)**, with the setup screens grouped under their own heading. The menu ends with the **Server line** (`shell/api-status.tsx`): a ghost button with a dot and a word ("Server: ok", "problem" in the `status-warning` amber, "down" in the destructive color), which opens a dialog with the API, Database, Redis, Version and Schema version rows; a polite live region announces a change of state.
 - **The shell as built** ([ADR 0049](../decisions/0049-app-shell-phase-details.md)): every page is a child of one layout route, `AppShell` in `apps/web/src/shell/`. On a phone, a header bar holds ☰ and the page's title, cut with "…" when too long; ☰ opens the menu as a modal drawer from the left (focus trapped, Esc or a tap on the dimmed page closes it, focus returns to ☰, following a link closes it). From `lg`, the menu is a sidebar and the title tops the content column. Only one of the two is rendered. The menu is one component (`shell/menu.tsx`): the logo and wordmark (a link to the lists page), **only the pages that exist** (today Lists, Catalog under "Setup" and Design system under "Developer"; each phase adds its own), and at the bottom the API's status and the color scheme control. Each route names its title in its `handle`, which the shell shows as the `h1` and in the tab ("Lists · Szop").
 - **Inside a list**, the menu gives way to a back arrow, and the add bar and the haul sit at the bottom ([below](#the-list-and-the-haul)).
 - **Desktop content is at most about 720 px wide**, so rows don't stretch across a wide screen.
@@ -201,6 +201,8 @@ From top to bottom, on a phone:
    - at the end, a **"Put all back"** button ([LST-5](../requirements/LST-shopping-lists.md#lst-5)), off offline: the drawer closes, every item returns to the list at once, and the toast "8 items put back" offers "Undo" for 10 seconds, which returns only those items to the haul.
 
 **Checking an item**: its row leaves its card and its chip appears first in the haul, in 150 to 200 ms, without motion when the system asks for reduced motion. Putting an item back reverses it: the item returns to its place in its card.
+
+**An archived list** ([LST-3](../requirements/LST-shopping-lists.md#lst-3)) is read-only: the cards stay as they stood, each item a line of text (`ArchivedItemCards`), a checked one with a check mark and the others with an empty place of the same width so every name starts at one spot; a tap does nothing, and there is no add bar and no haul. A bar says the list is archived and offers Unarchive.
 
 **Amounts.** Since [PH-21](../roadmap.md#ph-21-shop-in-a-store) the haul shows all three totals of [ITM-8](../requirements/ITM-list-items.md#itm-8):
 
@@ -292,9 +294,11 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 | `FieldRow` | Fields side by side (Quantity and Unit): each field takes three subgrid rows (label, control, error), so the labels share the tallest one's height and the controls start at the same top. |
 | `Checkbox` | The 24 px square in a 48 px row, for picking several things and for a form's yes/no. `end` is a text at the right, read with the label; `boxLast` puts the square at the right; `busy` ignores changes and keeps the focus while a request runs. |
 | `RadioGroup` | One choice among several, for a dialog (Categories order): a native radio in a 48 px row, drawn as a 24 px circle that shows a thick ring in the primary color when picked; an option's `hint` is read with it. No option picked is allowed (`value` null). A long list scrolls in a `max-h-options` box (40% of the screen's height). |
+| `SelectionBar` | The flat, full-width bar of a selection's actions at the bottom of the Lists, Archive and Templates pages: each action an icon over its label, equal widths, Delete in red text, the most used action under the thumb (listed in the order of use, reversed for Right [Handedness](../requirements/APR-appearance.md#apr-2)). |
 | `FormError` | The red box of a form or a dialog: [Error messages and toasts](#error-messages-and-toasts). |
 | `InfoLine` | A quiet line with an icon that says what a form will do (New list's "Copy of «…»: 17 items, all unchecked, with its settings."): 14 px muted text, a 16 px icon at its first line, no box. Its screenshot comes with the PH-25 end-to-end task. |
 | `LoadError` | The load-error card of lists, a list and the catalog. |
+| `RouteError` | The error element of the routes inside the shell (`shell/route-error.tsx`), for a page whose code could not be loaded: a centered "This page could not be loaded", a line that asks for the connection to be checked and a full-width Reload button. |
 | `CardPicture` | The 208 × 144 picture box: [Pictures](#pictures). |
 | `Sheet` | The one bottom sheet, for the item editor, the category picker, the haul drawer and the menu drawer: [Overlays and layers](#overlays-and-layers). The scrolling part of a bottom sheet (not of the side menu) is 4 px wider than the content at each side, so a field's focus ring is not cut. |
 | `FormWindow` | The window of a form: the sheet on a phone, the centered dialog from `lg`. Used by Edit item, Add product and Edit product; no field takes the focus on opening, except Name in Add product (`initialFocus`). `picking` says the category picker is open: in the desktop dialog the picker then takes the form's place. |

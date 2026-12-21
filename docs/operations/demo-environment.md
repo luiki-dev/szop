@@ -746,7 +746,7 @@ The page's dot is grey while no demo runs and green while one does: it asks `htt
 - the database: its security group and the one ingress rule on port 5432, a subnet group of the two private subnets, and the RDS instance `szop-demo` (PostgreSQL 18, `db.t4g.micro`, 20 GB);
 - the app: the tasks' security group with its three rules, the ECS cluster `szop-demo`, the task definitions `szop-demo-app` and `szop-demo-db-setup`, the target group `szop-demo-app` and the ECS service `szop-demo-app`.
 
-RDS also creates a secret in Secrets Manager for the database's master password. Terraform does not count it as a resource, and RDS deletes it with the instance. `https://szop.dzwoniec.com` then shows the app's status page: `API: ok`, `Database: up` and the schema version.
+RDS also creates a secret in Secrets Manager for the database's master password. Terraform does not count it as a resource, and RDS deletes it with the instance. `https://szop.dzwoniec.com` then shows the app, whose menu ends with the Server line; its dialog says `API: ok`, `Database: up`, `Redis: up` and the schema version.
 
 Before the first press, base must be applied with PH-12c's roles and policies ([The app's roles and database password](#the-apps-roles-and-database-password)), the `demo` environment must exist with you as its reviewer ([CI's roles and variables](#cis-roles-and-variables)), and the service-linked roles must exist ([Service-linked roles](#service-linked-roles)).
 
@@ -785,7 +785,7 @@ The load balancer's role, `AWSServiceRoleForElasticLoadBalancing`, has existed s
 
 **Check:** open both addresses in a browser.
 
-- `https://szop.dzwoniec.com` shows the status page: `API: ok`, `Database: up` and the schema version (`0000_init` today), with a valid certificate (the padlock; issued by Amazon).
+- `https://szop.dzwoniec.com` shows the app, and the Server line in its menu opens a dialog with `API: ok`, `Database: up`, `Redis: up` and the schema version (`0009_simple_harpoon` today), with a valid certificate (the padlock; issued by Amazon).
 - `http://szop.dzwoniec.com` redirects to the HTTPS address (a 301). From a terminal: `curl -sI http://szop.dzwoniec.com`, whose first line is `HTTP/1.1 301` and whose `location` header names the HTTPS address.
 
 The demo now exists until `demo-down` removes it ([Tearing down](#tearing-down)). Pressing `demo-up` again while it is up deploys the new commit on top: it pushes the new image, registers a new task definition revision and updates the service in place, and leaves the database alone. A redeploy keeps the demo up: ECS starts the two new tasks beside the two old ones and stops the old ones only once the new ones are healthy ([Watching a redeploy](#watching-a-redeploy)). Two presses never run at the same time (the second waits for the first). GitHub keeps only one waiting run per concurrency group, so a third press replaces a run that is still waiting: that run is cancelled.
