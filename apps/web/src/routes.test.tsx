@@ -327,7 +327,10 @@ describe("route loaders", () => {
     );
     stubMatchMedia({ [desktopQuery]: true });
     const router = start("/design");
-    const link = await screen.findByRole("link", { name: "Lists" });
+    // The page, so the first load is over: its fallback has the same links, and
+    // React replaces them with the shell's.
+    await screen.findByRole("heading", { name: "Colors" });
+    const link = screen.getByRole("link", { name: "Lists" });
     fireEvent.click(link);
 
     await waitFor(() => {

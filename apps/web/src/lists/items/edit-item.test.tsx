@@ -73,6 +73,8 @@
 //   - ITM-6.3: after a pointer opening the item gets the focus without the ring
 //   - ITM-6.3: Remove leaves the focus on the add bar after a keyboard opening,
 //     on the page after a pointer one
+//   - ITM-6.3: Remove pressed with the focus still on the item leaves it on the
+//     page, also while the item is still drawn
 //   - ITM-6.3: with the opener gone, the focus goes to the item's new row, also
 //     when it is drawn a frame later
 //   - ITM-6.3: a desktop dialog gives the focus back the same way
@@ -1114,6 +1116,24 @@ describe("EditItem, the focus after closing (#415)", () => {
     render(<Harness opener={again.row} />);
     await userEvent.click(screen.getByRole("button", { name: "Remove item" }));
     expect(again.main).toHaveFocus();
+  });
+
+  // Safari gives a pressed button no focus, so the item behind the sheet still
+  // has it, and the list may be drawn without the item only later.
+  it("ITM-6.3: Remove pressed with the focus still on the item leaves it on the page, also while the item is still drawn", async () => {
+    stubMatchMedia({ [desktopQuery]: false });
+    const { row, main } = page();
+    // In React's own root: React gives the focus back only to what is in it.
+    const { container } = render(<Harness opener={row} />);
+    container.append(row);
+    row.focus();
+
+    // fireEvent moves no focus, as in Safari.
+    fireEvent.click(screen.getByRole("button", { name: "Remove item" }));
+
+    await waitFor(() => {
+      expect(main).toHaveFocus();
+    });
   });
 
   it("ITM-6.3: with the opener gone, the focus goes to the item's new row, also when it is drawn a frame later", async () => {

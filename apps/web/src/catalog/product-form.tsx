@@ -176,7 +176,10 @@ export function ProductForm({
   const finalFocus = () => {
     refocus();
     requestAnimationFrame(() => {
-      if (document.activeElement === document.body) refocus();
+      const focused = document.activeElement;
+      // React gives the focus back to a removed product's row while it is still drawn.
+      if (focused === document.body || (removed.current && focused === opener))
+        refocus();
     });
     return false;
   };

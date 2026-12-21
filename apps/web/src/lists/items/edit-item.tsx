@@ -141,7 +141,10 @@ export function EditItem({
     refocus();
     // The list is drawn again after this: a row that held the focus is gone.
     requestAnimationFrame(() => {
-      if (document.activeElement === document.body) refocus();
+      const focused = document.activeElement;
+      // React gives the focus back to a removed item's row while it is still drawn.
+      if (focused === document.body || (removed.current && focused === opener))
+        refocus();
     });
     // Stryker disable next-line BooleanLiteral: `true` lets Base UI move the focus itself; whether the ring shows is the browser's focus-visible rule, which jsdom lacks (E2E "ITM-6.1: closing Edit item gives the focus back to the item, with a ring only when it was opened from the keyboard (#415)")
     return false;
