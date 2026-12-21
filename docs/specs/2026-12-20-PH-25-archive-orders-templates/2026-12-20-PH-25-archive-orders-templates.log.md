@@ -47,6 +47,9 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 94. Task 10: `ListsPage` and the Archive page share one component, `ListsView({ archived })`, instead of a second copy of the selection logic; `archive-page.tsx` only draws it. Starting a selection now navigates to the current path, not to `/`.
 95. Task 10: Archive and Unarchive live in `useArchiveLists` and `useUnarchiveLists`, which show their own toast ("2 lists archived", "List unarchived") with Undo for 10 s; an unarchive reads each list's `archivedAt` from the cache before it sends, so its Undo sends those dates.
 96. Task 10: a row's link keeps the list's name as its accessible name (`aria-labelledby`) and gives the meta line as its description, and the selection checkbox puts the meta line in its `hint`, so the names tests and screen readers use are unchanged.
+101. Task 10, fix round 1: Archive in an active list's ⋮ archives it and leaves it open, now read-only with the Unarchive bar and the Undo toast: the same as Unarchive keeps a list open (2.5 point 3), and the spec does not say it should close. Costs little if wrong: a `navigate("/")` in the hook's `onSuccess`.
+102. Task 10, fix round 1: offline, Archive and Unarchive are disabled with `useOnline` (selection bar, the archived list's bar, both menu items), as the catalog's writes are; the lists page's Delete stays enabled, as it was.
+103. Task 10, fix round 1: after Unarchive in the archived list's bar, the focus goes to the ⋮ button, which stays on screen; the title field would open a phone's keyboard. `apps/web/tsconfig.tsbuildinfo` is removed from git and `*.tsbuildinfo` ignored.
 
 ## 4.2 Deviations
 

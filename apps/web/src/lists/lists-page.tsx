@@ -40,6 +40,7 @@ import {
 import { BottomBar, useBarOffset } from "./list-screen.tsx";
 import { DeleteListsDialog } from "./delete-lists-dialog.tsx";
 import { usePendingTo } from "../shell/use-pending-to.ts";
+import { useOnline } from "../shell/use-online.ts";
 import { activeLists, archiveDate, archivedLists } from "./use-archive.ts";
 import { useArchiveLists, useLists, useUnarchiveLists } from "./use-lists.ts";
 import { useLongPress } from "./use-long-press.ts";
@@ -245,6 +246,7 @@ export function ListsPage() {
 export function ListsView({ archived }: { archived: boolean }) {
   const query = useLists();
   const archive = useArchiveLists();
+  const online = useOnline();
   const unarchive = useUnarchiveLists();
   const desktop = useMediaQuery(desktopQuery);
   const coarse = useMediaQuery(coarseQuery);
@@ -452,7 +454,7 @@ export function ListsView({ archived }: { archived: boolean }) {
               ? {
                   label: "Unarchive",
                   icon: ArchiveRestore,
-                  disabled: chosen.length === 0,
+                  disabled: !online || chosen.length === 0,
                   onClick: () => {
                     unarchive.mutate(
                       chosen.map((list) => list.id),
@@ -463,7 +465,7 @@ export function ListsView({ archived }: { archived: boolean }) {
               : {
                   label: "Archive",
                   icon: Archive,
-                  disabled: chosen.length === 0,
+                  disabled: !online || chosen.length === 0,
                   onClick: () => {
                     archive.mutate(
                       chosen.map((list) => list.id),

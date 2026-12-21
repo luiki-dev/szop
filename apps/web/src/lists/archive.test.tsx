@@ -11,14 +11,20 @@
 //   - LST-2.2: an empty archive says nothing is archived
 //   - LST-3.2: Unarchive in the selection sends the lists, and Undo archives
 //     them again at their earlier date
+//   - LST-2.2: a date of another year shows the year
+//   - Archive and Unarchive are disabled offline
 // - an archived list:
 //   - LST-3.3: is read-only: no add bar, no checkboxes, no title field
-//   - LST-3.2: Unarchive in its bar and its menu keeps it open, editable
+//   - LST-3.2: Unarchive in its bar keeps it open, and the focus goes to ⋮
+//   - Unarchive is disabled offline, in the bar and in the menu
+// - an active list:
+//   - LST-3.1: Archive in its menu archives it with Undo and it turns read-only
 
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { onlineManager } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { List } from "@szop/shared";
 import { renderApp } from "../test/render-app.tsx";
 import { bananas } from "../test/items.ts";
@@ -48,6 +54,16 @@ const archivedWeekend = make(2, "Weekend groceries", {
   archivedAt: "2026-12-19T10:00:00.000Z",
   itemCount: 2,
   templateName: "Weekly",
+});
+
+// The dates are compared with this year, so the clock is pinned.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-21T12:00:00Z"));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  onlineManager.setOnline(true);
 });
 
 // A server that keeps what the archive routes change.
@@ -144,6 +160,15 @@ describe("the Archive page", () => {
     expect(screen.queryByText("Party")).not.toBeInTheDocument();
   });
 
+  it("LST-2.2: a date of another year shows the year", async () => {
+    serve([{ ...archivedHardware, archivedAt: "2025-12-18T10:00:00.000Z" }]);
+    await renderApp("/archive");
+
+    expect(screen.getByRole("link")).toHaveTextContent(
+      "Archived 18 Dec 2025 ·",
+    );
+  });
+
   it("LST-2.2: an empty archive says nothing is archived", async () => {
     serve([party]);
     await renderApp("/archive");
@@ -236,6 +261,11 @@ describe("an archived list", () => {
     expect(
       await screen.findByRole("textbox", { name: "List name" }),
     ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "List actions" }),
+      ).toHaveFocus();
+    });
   });
 
   it("LST-3.2: its menu offers Unarchive and Delete only", async () => {
@@ -255,5 +285,93 @@ describe("an archived list", () => {
       screen.queryByRole("menuitem", { name: "Rename" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitemcheckbox")).not.toBeInTheDocument();
+  });
+});
+
+describe("Archive and Unarchive offline", () => {
+  it("disables the selection bar's Archive and Unarchive", async () => {
+    const user = userEvent.setup();
+    serve([party]);
+    await renderApp("/");
+    await user.click(screen.getByRole("button", { name: "Select" }));
+    await user.click(screen.getByRole("button", { name: "Select all" }));
+    expect(screen.getByRole("button", { name: "Archive" })).toBeEnabled();
+
+    act(() => {
+      onlineManager.setOnline(false);
+    });
+
+    expect(screen.getByRole("button", { name: "Archive" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
+  });
+
+  it("disables Unarchive on the Archive page and on an archived list", async () => {
+    const user = userEvent.setup();
+    serve([archivedHardware]);
+    server.use(
+      http.get(`/api/lists/${hardware.id}`, () =>
+        HttpResponse.json({
+          ...archivedHardware,
+          items: [],
+          categoryOrder: null,
+        }),
+      ),
+    );
+    const router = await renderApp("/archive");
+    await user.click(screen.getByRole("button", { name: "Select" }));
+    await user.click(screen.getByRole("button", { name: "Select all" }));
+    act(() => {
+      onlineManager.setOnline(false);
+    });
+    expect(screen.getByRole("button", { name: "Unarchive" })).toBeDisabled();
+
+    act(() => {
+      onlineManager.setOnline(true);
+    });
+    await act(() => router.navigate(`/lists/${hardware.id}`));
+    await screen.findByText("Archived 18 Dec · read-only");
+    act(() => {
+      onlineManager.setOnline(false);
+    });
+    expect(screen.getByRole("button", { name: "Unarchive" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "List actions" }));
+    expect(
+      await screen.findByRole("menuitem", { name: "Unarchive" }),
+    ).toHaveAttribute("aria-disabled", "true");
+  });
+});
+
+describe("an active list", () => {
+  it("LST-3.1: Archive in its menu archives it with Undo and it turns read-only", async () => {
+    const user = userEvent.setup();
+    const posts = serve([hardware]);
+    server.use(
+      http.get(`/api/lists/${hardware.id}`, () =>
+        HttpResponse.json({ ...hardware, items: [], categoryOrder: null }),
+      ),
+    );
+    await renderApp(`/lists/${hardware.id}`);
+
+    await user.click(
+      await screen.findByRole("button", { name: "List actions" }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Archive" }));
+
+    expect(await screen.findByText("List archived")).toBeInTheDocument();
+    expect(posts[0]).toEqual({
+      path: "archive",
+      body: { lists: [{ id: hardware.id }] },
+    });
+    expect(
+      await screen.findByText(/Archived 21 Dec · read-only/),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => {
+      expect(posts[1]).toEqual({
+        path: "unarchive",
+        body: { ids: [hardware.id] },
+      });
+    });
   });
 });

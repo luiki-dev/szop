@@ -1,4 +1,5 @@
-// What is tested: the Lists page: its states, and selecting lists to delete.
+// What is tested: the Lists page: its states, and selecting lists to archive
+// or delete (the actions are in the selection bar).
 //
 // Cases:
 // - ListsPage:

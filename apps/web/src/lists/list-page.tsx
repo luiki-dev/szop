@@ -53,8 +53,14 @@ import { UndoRemove } from "./items/undo-remove.tsx";
 import { EmptyList, ListHeader, TitleField } from "./list-screen.tsx";
 import { useKeyboardOpen } from "./items/use-keyboard-open.ts";
 import { useSortByCategory } from "./use-items.ts";
+import { useOnline } from "../shell/use-online.ts";
 import { archiveDate } from "./use-archive.ts";
-import { useList, useRenameList, useUnarchiveLists } from "./use-lists.ts";
+import {
+  useArchiveLists,
+  useList,
+  useRenameList,
+  useUnarchiveLists,
+} from "./use-lists.ts";
 
 // /lists/:id: the list's screen. The shell leaves its header and the tab's
 // title to this page.
@@ -89,6 +95,18 @@ export function ListPage() {
   const catalog = useCatalog();
   const rename = useRenameList(id);
   const unarchive = useUnarchiveLists();
+  const archive = useArchiveLists();
+  const online = useOnline();
+  // The bar's button unmounts when the list is unarchived: the focus goes to ⋮.
+  const unarchiveHere = () => {
+    unarchive.mutate([id], {
+      onSuccess: () => {
+        document
+          .querySelector<HTMLElement>('[aria-label="List actions"]')
+          ?.focus();
+      },
+    });
+  };
   const sort = useSortByCategory(id);
   const askQuantity = useAskQuantity();
   const navigate = useNavigate();
@@ -285,11 +303,7 @@ export function ListPage() {
               }}
             >
               {archivedAt !== null ? (
-                <DropdownMenuItem
-                  onClick={() => {
-                    unarchive.mutate([id]);
-                  }}
-                >
+                <DropdownMenuItem disabled={!online} onClick={unarchiveHere}>
                   <ArchiveRestore aria-hidden="true" />
                   Unarchive
                 </DropdownMenuItem>
@@ -321,6 +335,15 @@ export function ListPage() {
                     <Pencil aria-hidden="true" />
                     Rename
                   </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={!online}
+                    onClick={() => {
+                      archive.mutate([id]);
+                    }}
+                  >
+                    <Archive aria-hidden="true" />
+                    Archive
+                  </DropdownMenuItem>
                 </>
               )}
               <DropdownMenuItem
@@ -345,9 +368,8 @@ export function ListPage() {
           <Button
             variant="outline"
             size="row"
-            onClick={() => {
-              unarchive.mutate([id]);
-            }}
+            disabled={!online}
+            onClick={unarchiveHere}
           >
             Unarchive
           </Button>
