@@ -573,5 +573,24 @@ describe("the schema", () => {
       );
       expect(await rows(sql`SELECT 1 FROM category_orders`)).toHaveLength(1);
     });
+
+    it("deleting a unit clears its template items' unit", async () => {
+      await workspace();
+      const { db } = database;
+      const unit = id(8);
+      await db.execute(sql`
+        INSERT INTO units (workspace_id, id, name) VALUES (${ws}, ${unit}, 'kg')`);
+      await db.execute(sql`
+        INSERT INTO template_items (workspace_id, id, template_id, name, unit_id)
+        VALUES (${ws}, ${item}, ${template}, 'Milk', ${unit})`);
+
+      await db.execute(sql`DELETE FROM units`);
+
+      expect(
+        await rows(
+          sql`SELECT workspace_id AS w, unit_id AS u FROM template_items`,
+        ),
+      ).toEqual([{ w: ws, u: null }]);
+    });
   });
 });

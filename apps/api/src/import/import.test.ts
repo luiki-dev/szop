@@ -1112,7 +1112,7 @@ describe("POST /api/import templates and own products", () => {
     await run(
       sql`INSERT INTO products (workspace_id, id, name, category_id, unit_id, price) VALUES
         (${guestWs}, ${randomUUID()}, 'Oat drink', ${MILK}, ${LITRE}, 250)`,
-      sql`UPDATE products SET price = 999 WHERE workspace_id = ${guestWs} AND name = 'Salt'`,
+      sql`UPDATE products SET price = 999, name = 'SALT' WHERE workspace_id = ${guestWs} AND name = 'Salt'`,
       sql`UPDATE products SET price = 100 WHERE workspace_id = ${accountWs} AND name = 'Salt'`,
     );
 
