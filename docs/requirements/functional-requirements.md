@@ -212,7 +212,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
 | [APR-1](APR-appearance.md#apr-1) | 🎯 MVP | ✅ Done | 5 of 5 | ✅ Finalized |
-| [APR-2](APR-appearance.md#apr-2) | 🎯 MVP | 🚧 In progress | 3 of 4 | ✅ Finalized |
+| [APR-2](APR-appearance.md#apr-2) | 🎯 MVP | ✅ Done | 4 of 4 | ✅ Finalized |
 
 ### Language (LNG)
 
