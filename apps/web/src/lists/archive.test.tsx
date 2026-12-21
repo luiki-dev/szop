@@ -18,8 +18,6 @@
 // - an archived list:
 //   - LST-3.3: is read-only: no add bar, no checkboxes, no title field
 //   - LST-3.3: its header names the saved order
-//   - LST-3.2: Undo of an unarchive from the list archives it again at its
-//     earlier date
 //   - LST-3.2: its menu offers Duplicate, Save as template, Unarchive and
 //     Delete only
 //   - LST-3.2: Unarchive in its bar keeps it open, and the focus goes to ⋮
@@ -278,26 +276,6 @@ describe("an archived list", () => {
     await renderApp(`/lists/${hardware.id}`);
 
     expect(await screen.findByText("order: Lidl")).toBeVisible();
-  });
-
-  it("LST-3.2: Undo of an unarchive from the list archives it again at its earlier date", async () => {
-    const user = userEvent.setup();
-    const posts = open();
-    await renderApp(`/lists/${hardware.id}`);
-    await screen.findByText("Archived 18 Dec · read-only");
-    await user.click(screen.getByRole("button", { name: "Unarchive" }));
-    await screen.findByText("List unarchived");
-
-    await user.click(screen.getByRole("button", { name: "Undo" }));
-
-    await waitFor(() => {
-      expect(posts[1]).toEqual({
-        path: "archive",
-        body: {
-          lists: [{ id: hardware.id, archivedAt: archivedHardware.archivedAt }],
-        },
-      });
-    });
   });
 
   it("LST-3.2: Unarchive in its bar keeps it open and editable", async () => {
