@@ -311,7 +311,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Read:** 3.2; 2.4 point 4, 2.5 point 1; pictures 1.1 to 1.4, 2.2; [APP-1](../requirements/APP-app-wide-behavior.md#app-1), [APR-2](../requirements/APR-appearance.md#apr-2).
 - **Decided before the start:**
   1. Nothing beyond the section; the log's points are never renumbered, and new ones start at 60.
-- **Record:**
+- **Record:** 01a4424f..409ee07e; Sonnet 5.5; one fix round (a token for the problem dot, the selection bar as picture 2.2, the live region); ✅ approved. Findings: 4.3 points 68 to 77. Later tasks: the menu links to `/archive` and `/templates` before tasks 10 and 12 build them; tasks 15 and 16 carry points 69, 73, 75 and 76.
 
 ### Task 8: the fade and the blocked button
 
@@ -322,8 +322,9 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   - [ ] The token and the transitions; a test that reduced motion sets no transition (by the computed class).
   - [ ] `/design` shows both.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.4 points 2 and 3; section 8 of the mockup; [OP-176](https://github.com/luiki-dev/szop/issues/549), [OP-177](https://github.com/luiki-dev/szop/issues/550).
+- **Read:** 3.2; 2.4 points 2 and 3; section 8 of the mockup; [OP-176](https://github.com/luiki-dev/szop/issues/549), [OP-177](https://github.com/luiki-dev/szop/issues/550).
 - **Decided before the start:**
+  1. Nothing beyond the section; new log points start at 78.
 - **Record:**
 
 ### Task 9: one queue of changes per list (bug #551)
@@ -407,6 +408,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 1.6, 2.6; [`testing.md`](../development/testing.md) E2E part.
 - **Decided before the start:**
+  1. Carried from task 7: regenerate the Playwright screenshot baselines (4.3 point 69); rename the shell test without APP-1.4 and prove the Database row (point 73); add the `status-warning` pair to `design.spec.ts`'s contrast pairs (point 76).
 - **Record:**
 
 ### Task 16: the living docs
@@ -417,6 +419,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Method and model:** native: it needs the whole build's decisions.
 - **Read:** 2.7; 4.1 and 4.2 of the log.
 - **Decided before the start:**
+  1. Carried: `drizzle.md` names migration 0009's hand-written set-null keys (4.3 point 18); `setup.md` and `demo-environment.md` describe the Server line (point 75); `SelectionBar` joins visual-design.md section 6.
 - **Record:**
 
 ### Task 17: the Handedness open point
@@ -449,7 +452,7 @@ None.
 
 ### 4.5 The state at a limit stop
 
-- **2026-12-21, 01:22 CET:** the 5-hour window at 86%, too little for task 7 (web, several files) with its review. The last task done: task 6, recorded. The next step: dispatch task 7 from this commit, its Read and Decided already filled. The resume: 03:12 CET (the window resets at 03:10), by a one-shot task in the same session; if it did not survive, `/session-handoff resume feat/ph-25-archive-orders-templates`. The weekly limit is at 94%: at this pace it runs out during the web tasks, and the build then stops again until its reset.
+- **2026-12-21, 01:22 CET:** the 5-hour window at 86%, too little for task 7 (web, several files) with its review. The last task done: task 6, recorded. The next step: dispatch task 7 from this commit, its Read and Decided already filled. The resume: 03:12 CET (the window resets at 03:10), by a one-shot task in the same session; if it did not survive, `/session-handoff resume feat/ph-25-archive-orders-templates`. ✅ Resumed at 03:12 CET; task 7 dispatched from 01a4424f. The weekly limit is at 94%: at this pace it runs out during the web tasks, and the build then stops again until its reset.
 
 ### 4.6 The summary
 
