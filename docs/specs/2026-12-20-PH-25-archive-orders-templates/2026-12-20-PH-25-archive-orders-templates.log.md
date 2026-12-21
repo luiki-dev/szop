@@ -87,6 +87,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 134. Task 12: **Problem:** picture 5.5 shows "Categories order" in the template's ⋮ menu, and the dialog it opens is task 13's, so the menu has Sort by category, Rename and Delete only. ⏳ Task 13 adds the entry to the template's menu as well.
 135. Task 12, fix round 1: picture 5.1 shows Select in the page header at the right; the Templates page puts it in the card's top row beside the count, as the lists page does, so both pages behave alike. ✅ Kept, as a deviation from the picture.
 136. Task 12, fix round 1: spec 2.4 point 6 names a `useTemplate` hook; none was made, since the editor reads the template through `useList` with the owner key (point 129). ✅ Done.
+144. Task 13: 2.4's route table has no read of one saved order, but Load (CAT-4.2) needs an unassigned order's positions, which `GET /api/catalog/orders` does not carry. `GET /api/catalog/orders/:id` is added (`{ id, name, positions: [{ id, position }] }`, the shape the positions PUT takes; 404 for a missing or foreign order), with `categoryOrderPositionsSchema` in `packages/shared/src/catalog.ts` and tests in `orders.test.ts`. The coordinator ruled on it. ✅ Done.
 
 ## 4.3 Findings
 

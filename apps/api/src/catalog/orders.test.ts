@@ -17,11 +17,14 @@
 // - CAT-4.4: deleting returns lists and templates to null, and GET counts them
 // - Review Focus 4: a deleted category leaves the saved order, a later one is
 //   not in it
+// - CAT-4.2: GET one order answers its name and positions as the positions
+//   PUT takes them; a missing or foreign order is 404
 // - a foreign order is 404 and every address needs a session
 
 import { randomUUID } from "node:crypto";
 import {
   apiErrorSchema,
+  categoryOrderPositionsSchema,
   categoryOrderSchema,
   listWithItemsSchema,
   templateWithItemsSchema,
@@ -440,6 +443,35 @@ describe("the saved orders routes", () => {
     expect(positions).not.toHaveProperty(later);
   });
 
+  it("CAT-4.2: reads one order with its positions, 404 when missing or foreign", async () => {
+    const id = await saved(one, "Lidl");
+    const foreign = await saved(two);
+
+    const read = await one.inject({
+      method: "GET",
+      url: `/api/catalog/orders/${id}`,
+    });
+    expect(read.statusCode).toBe(200);
+    const body = categoryOrderPositionsSchema.parse(read.json());
+    expect(body.name).toBe("Lidl");
+    const current = await one.inject({
+      method: "GET",
+      url: "/api/catalog",
+    });
+    const categories = current.json<{ categories: { id: string }[] }>()
+      .categories;
+    expect(body.positions.map((p) => p.id).sort()).toEqual(
+      categories.map((c) => c.id).sort(),
+    );
+    for (const missing of [randomUUID(), foreign, "not-a-uuid"]) {
+      const response = await one.inject({
+        method: "GET",
+        url: `/api/catalog/orders/${missing}`,
+      });
+      expect(response.statusCode).toBe(404);
+    }
+  });
+
   it("a foreign order is 404 on rename and delete", async () => {
     const foreign = await saved(two);
 
@@ -458,6 +490,7 @@ describe("the saved orders routes", () => {
     const forms = [
       ["GET", "/api/catalog/orders"],
       ["POST", "/api/catalog/orders", { id, name: "x" }],
+      ["GET", `/api/catalog/orders/${id}`],
       ["PATCH", `/api/catalog/orders/${id}`, { name: "x" }],
       ["DELETE", `/api/catalog/orders/${id}`],
       ["PUT", "/api/catalog/categories/positions", position],

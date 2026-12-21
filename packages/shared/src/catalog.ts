@@ -239,6 +239,13 @@ export const categoryOrdersResponseSchema = z.object({
   orders: z.array(categoryOrderSchema),
 });
 
+// One saved order with its positions, as the positions PUT takes them.
+export const categoryOrderPositionsSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  positions: z.array(z.object({ id: z.uuid(), position: z.int().min(0) })),
+});
+
 export const createCategoryOrderSchema = z.object({
   id: z.uuid(),
   name: nameSchema("Enter a name.", categoryOrderLimits.name),
@@ -266,6 +273,9 @@ export const categoryPositionsSchema = z.object({
 
 export type CategoryOrdersResponse = z.infer<
   typeof categoryOrdersResponseSchema
+>;
+export type CategoryOrderPositions = z.infer<
+  typeof categoryOrderPositionsSchema
 >;
 export type CategoryOrder = z.infer<typeof categoryOrderSchema>;
 export type CreateCategoryOrder = z.infer<typeof createCategoryOrderSchema>;

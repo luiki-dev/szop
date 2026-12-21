@@ -1,5 +1,5 @@
 // Purpose: the routes of the saved orders of the categories, under
-// /api/catalog/orders: list, save, rename or save over, delete; and the read
+// /api/catalog/orders: list, read one with its positions, save, rename or save over, delete; and the read
 // of an order as a list or template shows it.
 // Logic: saving and saving over run under the workspace's tree lock, like
 // every category write, and copy each category's current position. A repeated
@@ -12,6 +12,7 @@
 // `findCategoryOrderRef`, which the lists and templates routes answer with.
 
 import {
+  categoryOrderPositionsSchema,
   categoryOrderSchema,
   categoryOrdersResponseSchema,
   compareNames,
@@ -180,6 +181,39 @@ export function categoryOrderRoutes(
       const context = await findOwnWorkspace(db, request.user);
       return {
         orders: context ? await readOrders(db, context.workspaceId) : [],
+      };
+    },
+  );
+
+  typed.get(
+    "/catalog/orders/:id",
+    // Stryker disable next-line ObjectLiteral: the response schema documents and strips; the handler already returns exactly its fields, so `{}` behaves the same
+    {
+      schema: {
+        params: idParams,
+        response: { 200: categoryOrderPositionsSchema },
+      },
+    },
+    async (request, reply) => {
+      if (request.user === null) return unauthorized(reply);
+      const id = z.uuid().safeParse(request.params.id);
+      // Stryker disable next-line ConditionalExpression: a malformed ID matches no order either, so the lookup answers 404 too
+      if (!id.success) return notFound(reply);
+      const context = await findOwnWorkspace(db, request.user);
+      if (context === null) return notFound(reply);
+      const order = await findCategoryOrderRef(
+        db,
+        context.workspaceId,
+        id.data,
+      );
+      if (order === null) return notFound(reply);
+      return {
+        id: order.id,
+        name: order.name,
+        positions: Object.entries(order.positions).map(([id, position]) => ({
+          id,
+          position,
+        })),
       };
     },
   );
