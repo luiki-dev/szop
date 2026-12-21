@@ -4,6 +4,8 @@
 // Cases:
 // - the lists page:
 //   - LST-2.1: leaves out archived lists and shows the counts and the template
+//   - LST-2.1: the count is singular for one item and leaves out checked at
+//     none
 //   - LST-3.1: Archive in the selection sends the lists, says so with Undo,
 //     and Undo unarchives them
 // - the Archive page:
@@ -15,6 +17,9 @@
 //   - Archive and Unarchive are disabled offline
 // - an archived list:
 //   - LST-3.3: is read-only: no add bar, no checkboxes, no title field
+//   - LST-3.3: its header names the saved order
+//   - LST-3.2: Undo of an unarchive from the list archives it again at its
+//     earlier date
 //   - LST-3.2: its menu offers Duplicate, Save as template, Unarchive and
 //     Delete only
 //   - LST-3.2: Unarchive in its bar keeps it open, and the focus goes to ⋮
@@ -102,6 +107,15 @@ function serve(initial: List[]) {
 }
 
 describe("the lists page", () => {
+  it("LST-2.1: a list's count is singular for one item and leaves out checked at none", async () => {
+    serve([{ ...party, itemCount: 1 }]);
+    await renderApp("/");
+
+    expect(screen.getByRole("link", { name: /Party/ })).toHaveTextContent(
+      /^Party1 item$/,
+    );
+  });
+
   it("LST-2.1: leaves out archived lists and shows the counts and the template", async () => {
     serve([
       { ...party, itemCount: 14, checkedCount: 3, templateName: "Weekly" },
@@ -212,7 +226,13 @@ describe("the Archive page", () => {
 });
 
 describe("an archived list", () => {
-  function open() {
+  function open(
+    categoryOrder: {
+      id: string;
+      name: string;
+      positions: Record<string, number>;
+    } | null = null,
+  ) {
     const posts = serve([archivedHardware]);
     server.use(
       http.get(`/api/lists/${hardware.id}`, () =>
@@ -226,7 +246,7 @@ describe("an archived list", () => {
               name: "Milk",
             },
           ],
-          categoryOrder: null,
+          categoryOrder,
         }),
       ),
     );
@@ -247,6 +267,37 @@ describe("an archived list", () => {
     expect(
       screen.getByRole("heading", { name: "Hardware store" }),
     ).toBeInTheDocument();
+  });
+
+  it("LST-3.3: its header names the saved order, beside the read-only line", async () => {
+    open({
+      id: "0198b000-0000-7000-8000-0000000000aa",
+      name: "Lidl",
+      positions: {},
+    });
+    await renderApp(`/lists/${hardware.id}`);
+
+    expect(await screen.findByText("order: Lidl")).toBeVisible();
+  });
+
+  it("LST-3.2: Undo of an unarchive from the list archives it again at its earlier date", async () => {
+    const user = userEvent.setup();
+    const posts = open();
+    await renderApp(`/lists/${hardware.id}`);
+    await screen.findByText("Archived 18 Dec · read-only");
+    await user.click(screen.getByRole("button", { name: "Unarchive" }));
+    await screen.findByText("List unarchived");
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+
+    await waitFor(() => {
+      expect(posts[1]).toEqual({
+        path: "archive",
+        body: {
+          lists: [{ id: hardware.id, archivedAt: archivedHardware.archivedAt }],
+        },
+      });
+    });
   });
 
   it("LST-3.2: Unarchive in its bar keeps it open and editable", async () => {
