@@ -488,4 +488,41 @@ Sections 4.1 to 4.3 are in [the log](2026-12-20-PH-25-archive-orders-templates/2
 
 ### 4.6 The summary
 
-Written by `/finish-phase`.
+**Delivered.** The archive (page, archive and unarchive with "Undo", read-only archived lists, duplicate through "New list"); saved categories orders (save, save over, rename, delete, load with "Undo", give to lists and templates, one or in bulk); templates (page, editor, "Save as template", "From template", "from: …" on lists, the guest import of templates and own products); the menu's Server line and global Handedness; the 200 ms fade and the blocked action button; one queue of changes per list (bug #551). Migration 0009 added the tables.
+
+**Decided alone** ([log 4.1](2026-12-20-PH-25-archive-orders-templates/2026-12-20-PH-25-archive-orders-templates.log.md)): archived lists count against the 200 and bulk archive skips templates (point 4); unknown categories rank after the known ones (point 3); a moved category keeps its rank (point 5); `POST /api/lists` inserts first and copies only when created, inside one transaction (point 22); `requireListAccess` takes a required `"read"` or `"write"` mode (point 26); the new `status-warning` token for the "problem" dot (point 65); `import` answers lists plus templates copied (point 55).
+
+**Deviations** ([log 4.2](2026-12-20-PH-25-archive-orders-templates/2026-12-20-PH-25-archive-orders-templates.log.md)): `category_order_positions` has timestamps (point 17); `FormWindow` holds no buttons, so only the four forms pass `blocked` (point 81); the template's header and Select sit as the lists page's (point 135); the line "Categories order: …" follows the pictures, not 2.5 (point 127); rows lost "order: …" until task 13 (point 97).
+
+**Significant changes:**
+
+1. `apps/api/src/templates/` (routes, repository): templates in tables of their own, with quotas.
+2. `apps/api/src/catalog/orders.ts`: saved orders, the rank of unknown categories, the workspace-scoped name check.
+3. `apps/api/src/lists/repository.ts`: archive with a guard, copies, `setListsCategoryOrder` in one transaction.
+4. `apps/api/src/import/repository.ts`: templates and own products in the guest import, whole or not at all.
+5. `apps/api/src/db/schema.ts` and `apps/api/drizzle/meta/0009_snapshot.json`: migration 0009.
+6. `apps/web/src/templates/template-page.tsx`: the editor, built on the list screen through an owner key `template/<id>`.
+7. `apps/web/src/catalog/saved-orders.tsx` and `use-category-orders.ts`: the saved orders sheet and its cache.
+8. `apps/web/src/lists/new-list-page.tsx`: "New list" with Duplicate and "From template".
+9. `apps/web/src/shell/api-status.tsx`: the Server line and dialog, offline shown as "down".
+10. `apps/web/src/shell/app-shell.tsx`: the fade through React's `<ViewTransition>` around the `Outlet`, only on a change of screen.
+
+**Findings** (114 points of [log 4.3](2026-12-20-PH-25-archive-orders-templates/2026-12-20-PH-25-archive-orders-templates.log.md)): ✅ 89 fixed or already closed, ⏳ 11 deferred, ✖️ 14 dropped (equivalent mutants, taste, accepted); the 4 other ⏳ points (176, 177, 181, 182, the budget and Back's scroll) were fixed in task 15a. The ⏳ ones:
+
+- ⏳ [#559](https://github.com/luiki-dev/szop/issues/559) OP-180: the template screen copies the list screen's code (point 142).
+- ⏳ [#560](https://github.com/luiki-dev/szop/issues/560) OP-181: flaky web unit tests seen once each (points 180, 227).
+- ⏳ [#561](https://github.com/luiki-dev/szop/issues/561) OP-182: the screenshot mask on `role=status` hides real content (point 214).
+- ⏳ [#562](https://github.com/luiki-dev/szop/issues/562) OP-183: mutation survivors in the shared catalog schemas (point 223).
+- ⏳ [#563](https://github.com/luiki-dev/szop/issues/563) bug: typing or tapping during a screen's cross-fade can be lost (point 202's root).
+- ⏳ [#564](https://github.com/luiki-dev/szop/issues/564) bug: applying a categories order re-sorts only after a refetch (point 153).
+- ⏳ The three questions of 4.4 (points 167, 185, 85) wait for the owner.
+
+The 🟠 Important ones fixed: schemas and limits of saved orders 71dfda2b (10); unit name on template items 92b735f6 (38); `status-warning`, selection bar and the mask's comment 409ee07e (68 to 70); archive offline and date tests 99ec1ee8 (105, 106); New list as pictures 4.1 to 4.4 e7f12a8d (124); Increase test 2069f816 (138); import wording 6cadd8f7 (163); lazy dialogs and chunk error d0cc577a (197); lost input at once 7bd2cbc3 (202); TPL-2.2 test 51115ae4 (211); stable Stryker dry run 26c67830 and b805347e (228, 229); the name check scoped to the workspace 624120f7 (230).
+
+**Hand checks of 1.6** (the owner runs them with `/demo-check`): the local walk of about 25 minutes (archive and "Undo", read-only archived list, duplicate, template round trip, saved orders, Handedness, Server dialog, fade, guest import); the same short walk on AWS on a phone; [APR-2.4](../requirements/APR-appearance.md#apr-2) and the fade on an Android phone, and the Server dialog and the blocked button with a screen reader.
+
+**Waiting for the owner** (4.4): ⬜ keep the import page's hint as built or follow picture 7.1 (point 167); ⬜ run `e2e-baselines` if CI's screenshots differ over the amber dot (point 185); ⬜ check the screen-change fade by hand, as jsdom cannot (point 85).
+
+**Checks on the final head** (aee482c9): ✅ `pnpm check` passed, 170 test files and 2666 tests; ✅ `pnpm test:e2e` passed, 390 passed and 60 skipped.
+
+**Weekly limit:** 🟢 on track, weekly use at 23%.
