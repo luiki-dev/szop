@@ -23,7 +23,7 @@ import {
   renameList,
   unarchiveLists,
 } from "../api/client.ts";
-import { showNotSaved, toastManager } from "../shell/toasts.tsx";
+import { showNotice, showNotSaved, toastManager } from "../shell/toasts.tsx";
 import { othersWait, refetchIfLast } from "./use-items.ts";
 
 // No retries: the error card's "Try again" is the retry. A failed create or
@@ -224,8 +224,9 @@ export function useArchiveLists() {
 }
 
 // Undo sends each list's earlier archive date, so it returns to its place in
-// the Archive (LST-3.2).
-export function useUnarchiveLists() {
+// the Archive (LST-3.2). Inside the list, `undo: false`: it stays open, so
+// there is nothing to undo (spec 1.4 point 3).
+export function useUnarchiveLists({ undo = true } = {}) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (ids: string[]) => unarchiveLists(ids),
@@ -248,6 +249,10 @@ export function useUnarchiveLists() {
         queryClient,
         ids.map((id) => ({ id, archivedAt: null })),
       );
+      if (!undo) {
+        showNotice(count(ids, "unarchived"));
+        return;
+      }
       showUndo(count(ids, "unarchived"), async () => {
         await archiveLists(earlier);
         markArchived(queryClient, earlier);

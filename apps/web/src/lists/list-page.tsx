@@ -110,7 +110,7 @@ export function ListPage() {
   const query = useList(id, valid);
   const catalog = useCatalog();
   const rename = useRenameList(id);
-  const unarchive = useUnarchiveLists();
+  const unarchive = useUnarchiveLists({ undo: false });
   const archive = useArchiveLists();
   const online = useOnline();
   // The bar's button unmounts when the list is unarchived: the focus goes to ⋮.

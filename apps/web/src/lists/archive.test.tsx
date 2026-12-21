@@ -20,7 +20,8 @@
 //   - LST-3.3: its header names the saved order
 //   - LST-3.2: its menu offers Duplicate, Save as template, Unarchive and
 //     Delete only
-//   - LST-3.2: Unarchive in its bar keeps it open, and the focus goes to ⋮
+//   - LST-3.2: Unarchive in its bar keeps it open, with no Undo, and the
+//     focus goes to ⋮
 //   - Unarchive is disabled offline, in the bar and in the menu
 // - an active list:
 //   - LST-3.1: Archive in its menu archives it, goes back to Lists, and Undo
@@ -278,7 +279,7 @@ describe("an archived list", () => {
     expect(await screen.findByText("order: Lidl")).toBeVisible();
   });
 
-  it("LST-3.2: Unarchive in its bar keeps it open and editable", async () => {
+  it("LST-3.2: Unarchive in its bar keeps it open and editable, with no Undo", async () => {
     const user = userEvent.setup();
     const posts = open();
     await renderApp(`/lists/${hardware.id}`);
@@ -287,6 +288,8 @@ describe("an archived list", () => {
     await user.click(screen.getByRole("button", { name: "Unarchive" }));
 
     expect(await screen.findByText("List unarchived")).toBeInTheDocument();
+    // Spec 1.4 point 3: the list stays open, so there is nothing to undo.
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     expect(posts[0]).toEqual({
       path: "unarchive",
       body: { ids: [hardware.id] },
