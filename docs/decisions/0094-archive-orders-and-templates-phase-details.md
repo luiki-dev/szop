@@ -2,6 +2,7 @@
 
 - **Status:** ✅ Accepted
 - **Date:** 2026-12-22
+- **Refines:** [ADR 0071](0071-list-items-phase-details.md), decision 2
 - **Settles:** the parts of [OP-047](https://github.com/luiki-dev/szop/issues/111) (duplicating, an archived list, templates against quotas), [OP-041](https://github.com/luiki-dev/szop/issues/100) (template items lose a deleted category), [OP-172](https://github.com/luiki-dev/szop/issues/525) (a guest's own products imported), [OP-176](https://github.com/luiki-dev/szop/issues/549) (fade) and [OP-177](https://github.com/luiki-dev/szop/issues/550) (blocked action button) that the bundle built, and bug [#551](https://github.com/luiki-dev/szop/issues/551)
 
 ## Context
