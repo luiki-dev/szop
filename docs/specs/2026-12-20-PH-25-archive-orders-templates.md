@@ -476,7 +476,9 @@ Sections 4.1 to 4.3 are in [the log](2026-12-20-PH-25-archive-orders-templates/2
 
 ### 4.4 Questions waiting for the owner
 
-None.
+1. **To decide:** picture 7.1 shows the line "Tick what you want to keep, or discard it." in place of the hints; the import page shows it only when nothing is ticked and keeps the account sentence (log point 167). Keep the page as built, or follow the picture?
+2. **To do (owner):** the `status-warning` fix (log point 185) may change the amber dot in CI's screenshot baselines; if CI's pictures differ, run the `e2e-baselines` workflow.
+3. **To do (owner):** the screen-change fade has no automated test (jsdom applies no CSS); check it by hand with the checks of 1.6 (log point 85).
 
 ### 4.5 The state at a limit stop
 
