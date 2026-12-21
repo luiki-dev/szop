@@ -265,22 +265,18 @@ describe("saved orders", () => {
     await userEvent.click(within(row).getByRole("button", { name: /^Load / }));
 
     expect(await screen.findByText("Loaded «Lidl»")).toBeInTheDocument();
-    expect(puts[0]?.positions).toEqual(
-      expect.arrayContaining([
-        { id: bakeryId, position: 0 },
-        { id: dairyId, position: 1 },
-      ]),
-    );
+    expect(puts[0]?.positions).toEqual([
+      { id: bakeryId, position: 0 },
+      { id: dairyId, position: 1 },
+    ]);
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => {
       expect(puts).toHaveLength(2);
     });
-    expect(puts[1]?.positions).toEqual(
-      expect.arrayContaining([
-        { id: dairyId, position: 0 },
-        { id: bakeryId, position: 1 },
-      ]),
-    );
+    expect(puts[1]?.positions).toEqual([
+      { id: dairyId, position: 0 },
+      { id: bakeryId, position: 1 },
+    ]);
   });
 
   it("CAT-4.2: a stale Undo says so", async () => {
