@@ -92,3 +92,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 75. Task 7, ⚪ Minor: **Problem:** `setup.md` and `demo-environment.md` still describe "API: ok", "Database: up" and "Checking the API…", and 2.7 does not list them. ⏳ Task 16.
 76. Task 7's fix round, ⚪ Minor: **Problem:** the new `status-warning` token is not among the contrast pairs of `e2e/tests/design.spec.ts`, which visual-design.md says a new pair joins; the dot is decoration, the words carry the state. ⏳ Task 15.
 77. Task 7's fix round, ⚪ Minor: the selection bar's wrapper keeps `gap-2 p-2`, which the mockup's bar does not have. ⏳ To `/finish-phase`'s findings.
+83. Task 8, ⚪ Minor: **Problem:** the comment at `apps/web/src/index.css:253` names React Router's `viewTransition`, which no code uses since 4.1 point 78. ⏳ Task 16.
+84. Task 8, ⚪ Minor: **Problem:** visual-design.md says "a form's action button is blocked", while only the four forms in a dialog or sheet pass `blocked` (2.4 point 3, 4.2 point 81); the login, register and resend forms do not. ⏳ Task 16 narrows the wording to what 2.4 point 3 says.
+85. Task 8, ⚪ Minor: **Problem:** no test covers the view-transition CSS, the `<ViewTransition>` wrapper or the fade classes, since jsdom applies no CSS. ⏳ To `/finish-phase`: the screen-change fade joins the hand checks of 1.6.
+86. Task 8, ⚪ Minor: the haul's backdrop keeps 150 ms instead of the fade token. ✖️ Dropped: 2.4 point 2 names only the four house elements, and the backdrop is the haul's own (4.1 point 79).

@@ -325,7 +325,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Read:** 3.2; 2.4 points 2 and 3; section 8 of the mockup; [OP-176](https://github.com/luiki-dev/szop/issues/549), [OP-177](https://github.com/luiki-dev/szop/issues/550).
 - **Decided before the start:**
   1. Nothing beyond the section; new log points start at 78.
-- **Record:**
+- **Record:** 16953835..7cf1c028; Sonnet 5.5; no fix round; ✅ approved. Findings: 4.3 points 83 to 86. Later tasks: the screen-change fade is React's `<ViewTransition>` around the shell's `<Outlet />` (4.1 point 78); a form in a dialog or sheet passes `blocked` to its action button; task 15 regenerates the `/design` baselines too; task 16 carries points 83 and 84.
 
 ### Task 9: one queue of changes per list (bug #551)
 
@@ -334,8 +334,9 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   - [ ] LIM-3.1: a remove then an add on a full list: the add is sent after the remove's answer.
   - [ ] A failed change of one item leaves another item's change on the screen (Review Focus 5).
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.4 point 1; `use-items.ts` `othersWait` and the failed add's cleanup; [#551](https://github.com/luiki-dev/szop/issues/551).
+- **Read:** 3.2; 2.4 point 1; `use-items.ts` `othersWait` and the failed add's cleanup; [#551](https://github.com/luiki-dev/szop/issues/551).
 - **Decided before the start:**
+  1. Nothing beyond the section; new log points start at 87.
 - **Record:**
 
 ### Task 10: the lists page, the Archive and an archived list
