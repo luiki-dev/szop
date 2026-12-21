@@ -430,7 +430,7 @@ Added during the build after task 15's review (findings 181 to 186).
   - [x] "Save as template" opened from a list's ⋮ focuses its name field; a unit or E2E test asserts it (finding 183).
   - [x] A rename typed during a list's first fetch is saved, or not: confirm it with a test; fix it if it loses the name (finding 186).
   - [x] The walks assert outcomes: after "Load Lidl" the categories' order changed; the Handedness item moved left; no selector bound to `[data-order]` or a `div` text (finding 184).
-  - [x] The whole E2E suite and `pnpm build` pass.
+  - [ ] The whole E2E suite and `pnpm build` pass.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** NFR-3.1 and APP-1.10 in `docs/requirements/`; the log's points 178, 180 and 181 to 186; `task-15-review.md` in `.sessions/sdd/2026-12-20-PH-25-archive-orders-templates/`.
 - **Decided before the start:** (1) The budget stays 200 KB (NFR-3.1); raising it is a stop. (2) Task 8's view transition stays; the fix makes it work with scroll restoration. (3) New log points start at 187.
