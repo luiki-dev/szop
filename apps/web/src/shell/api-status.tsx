@@ -28,7 +28,7 @@ function stateOf(query: Query): { words: string; dot: string } {
   // An "ok" answer means the database and Redis are up too.
   return query.data.status === "ok"
     ? { words: "ok", dot: "bg-primary" }
-    : { words: "problem", dot: "bg-warning-foreground" };
+    : { words: "problem", dot: "bg-status-warning" };
 }
 
 function Row({ name, children }: { name: string; children: string }) {
@@ -69,21 +69,24 @@ export function ApiStatus() {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        onClick={() => {
-          setOpen(true);
-        }}
-        className="w-full justify-start text-sm text-foreground"
-      >
-        <span
-          aria-hidden="true"
-          // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-          className={cn("size-2 rounded-full", dot)}
-        />
-        {`Server: ${words}`}
-        <Info aria-hidden="true" className="ml-auto" />
-      </Button>
+      {/* Polite live region: a change of state is announced. */}
+      <div aria-live="polite">
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setOpen(true);
+          }}
+          className="w-full justify-start text-sm text-foreground"
+        >
+          <span
+            aria-hidden="true"
+            // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
+            className={cn("size-2 rounded-full", dot)}
+          />
+          {`Server: ${words}`}
+          <Info aria-hidden="true" className="ml-auto" />
+        </Button>
+      </div>
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

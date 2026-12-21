@@ -4,7 +4,8 @@
 // - APR-2.4: lays the actions reversed for Right, as given for Left
 // - APR-2.4: follows a change of Handedness at once
 // - runs an action's click, and not a disabled one's
-// - marks a destructive action red
+// - marks a destructive action with red text, not a filled button
+// - stacks each action's icon over its label in a flat bar
 
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -59,10 +60,18 @@ describe("SelectionBar", () => {
     expect(off).not.toHaveBeenCalled();
   });
 
-  it("marks a destructive action red", () => {
+  it("marks a destructive action with red text, not a filled button", () => {
     render(<SelectionBar actions={actions()} />);
-    expect(screen.getByRole("button", { name: "Delete" })).toHaveClass(
-      "bg-destructive",
-    );
+    const del = screen.getByRole("button", { name: "Delete" });
+    expect(del).toHaveClass("text-destructive-text");
+    expect(del).not.toHaveClass("bg-destructive");
+  });
+
+  it("stacks each action's icon over its label in a flat bar", () => {
+    render(<SelectionBar actions={actions()} />);
+    const archive = screen.getByRole("button", { name: "Archive" });
+    expect(archive).toHaveClass("flex-col", "flex-1");
+    expect(archive.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    expect(archive).not.toHaveClass("border");
   });
 });

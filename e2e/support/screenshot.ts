@@ -14,9 +14,9 @@ export async function stablePage(page: Page) {
   await page.clock.setFixedTime(today);
 }
 
-// Whatever shows a date, an address the test did not pick, or the menu's API
-// status (its version and schema change with every release and migration):
-// boxes in both the baseline and the run.
+// Whatever shows a date, an address the test did not pick, or a status line
+// whose words change from run to run (a count, a wait message): boxes in both
+// the baseline and the run.
 export function masks(page: Page): Locator[] {
   return [
     page.locator("time"),

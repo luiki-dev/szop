@@ -8,6 +8,7 @@
 //     Redis is down
 //   - says "down" with a red dot when the request fails, the status is not 200
 //     or 503 [Service unavailable], or the body is not the expected one
+//   - is a polite live region, so a change of state is announced
 //   - opens a dialog with the API, the database, Redis, the version with the
 //     commit's first 7 characters and the schema version; the commit is left
 //     out when unknown, the schema version when the database is down
@@ -76,7 +77,14 @@ describe("APP-1.11: ApiStatus", () => {
     renderStatus();
 
     await screen.findByRole("button", { name: "Server: problem" });
-    expect(dot("problem")).toHaveClass("bg-warning-foreground");
+    expect(dot("problem")).toHaveClass("bg-status-warning");
+  });
+
+  it("announces the state through a polite live region", async () => {
+    renderStatus();
+
+    const button = await screen.findByRole("button", { name: "Server: ok" });
+    expect(button.parentElement).toHaveAttribute("aria-live", "polite");
   });
 
   it("says problem when only Redis is down", async () => {

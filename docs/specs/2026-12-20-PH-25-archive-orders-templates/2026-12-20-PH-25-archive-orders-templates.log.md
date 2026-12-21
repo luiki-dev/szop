@@ -35,6 +35,9 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 60. Task 7: the Server line is a house `Button` (ghost) that opens the house `AlertDialog` with OK; the dialog also lists Redis, which section 2.5 point 1 names. The "problem" dot has no amber token, so it uses `bg-warning-foreground` (amber 900 light, amber 200 dark), "checking…" uses `bg-muted-foreground`. **Problem if wrong:** the amber is darker than the mockup's.
 61. Task 7: the menu links to `/archive` and `/templates` as 2.5 point 1 orders, though the pages come with tasks 10 and 12; until then the links show the not-found page. **Problem if wrong:** a dead link on the branch before those tasks.
 62. Task 7: `SelectionBar` takes `actions: { label, icon, onClick, destructive?, disabled? }[]`, a `role="group"` named "Selection actions"; the DOM order is the visual order, so Tab follows the eye.
+65. Task 7, fix round 1: the "problem" dot takes a new role `status-warning` (`amber-600`, dark `amber-500`) in `index.css`, recorded in `visual-design.md`, in place of 60's `bg-warning-foreground`.
+66. Task 7, fix round 1: the Server line's live region is `aria-live="polite"` on a wrapper, not `role="status"`, because `e2e/support/screenshot.ts` masks every `[role="status"]` and would hide the line. That mask is not dead (the catalog's count, the login and verify pages use the role), so only its comment is corrected; the baselines stay for task 15.
+67. Task 7, fix round 1: `SelectionBar` follows picture 2.2 (flat bar, icon over label, Delete in red text `text-destructive-text`), as plain buttons in `selection-bar.tsx`; this supersedes the `Button`-based form of 62.
 
 ## 4.2 Deviations
 

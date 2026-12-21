@@ -101,6 +101,7 @@ The accent is **sage**; neutrals come from Tailwind's **`gray`**, and the light 
 | `haul-accent` | The progress fill, the focus ring inside the haul | `sage-300` | `sage-300` |
 | `destructive` / `destructive-foreground` | Deleting, and the text on it | `red-600` / `white` | `red-400` / `gray-950` |
 | `warning` / `warning-foreground` | The offline banner ([NET-1](../requirements/NET-connectivity.md#net-1)) and its text | `amber-100` / `amber-900` | `amber-950` / `amber-200` |
+| `status-warning` | The amber dot of the menu's Server line when it says "problem" ([APP-1](../requirements/APP-app-wide-behavior.md#app-1).11) | `amber-600` | `amber-500` |
 
 **The hover and pressed colors are tokens** (`primary-hover`, `hover`, `destructive-hover`), so no component mixes or fades a color of its own. The main button's hover darkens in light and lightens in dark: 6.4:1 and 8.4:1 against `primary-foreground`, where the earlier `primary/90` over the fur page was 4.46:1 in light ([#459](https://github.com/luiki-dev/szop/issues/459)). Every text pair and ring of these states is checked by the E2E contrast test ([NFR-2](../requirements/NFR-non-functional-requirements.md#nfr-2).9).
 

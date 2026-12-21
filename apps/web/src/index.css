@@ -139,6 +139,7 @@
   --destructive-foreground: var(--color-white);
   --warning: var(--color-amber-100);
   --warning-foreground: var(--color-amber-900);
+  --status-warning: var(--color-amber-600);
   --haul: var(--color-gray-800);
   --haul-foreground: var(--color-white);
   --haul-muted: var(--color-fur);
@@ -192,6 +193,7 @@
   --destructive-foreground: var(--color-gray-950);
   --warning: var(--color-amber-950);
   --warning-foreground: var(--color-amber-200);
+  --status-warning: var(--color-amber-500);
   /* The haul stays the darkest surface (ADR 0022, decision 8). */
   --haul: var(--color-gray-950);
   --haul-foreground: var(--color-white);
@@ -231,6 +233,7 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-status-warning: var(--status-warning);
   --color-haul: var(--haul);
   --color-haul-foreground: var(--haul-foreground);
   --color-haul-muted: var(--haul-muted);
