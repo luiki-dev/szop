@@ -434,7 +434,7 @@ Added during the build after task 15's review (findings 181 to 186).
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** NFR-3.1 and APP-1.10 in `docs/requirements/`; the log's points 178, 180 and 181 to 186; `task-15-review.md` in `.sessions/sdd/2026-12-20-PH-25-archive-orders-templates/`.
 - **Decided before the start:** (1) The budget stays 200 KB (NFR-3.1); raising it is a stop. (2) Task 8's view transition stays; the fix makes it work with scroll restoration. (3) New log points start at 187.
-- **Record:**
+- **Record:** fec7f031..0fcca681 (bb37c181 the lazy pages, d7d9c224 the walks and focus fix, d0cc577a and 878a2c23 round 1, 7bd2cbc3 round 2; spec commits 9d30f0c7, 1bd297be, 0fcca681); Sonnet 5.5, round 2 on Opus 5.5 for root-cause debugging of the view transition; two fix rounds; spec ✅, quality approved after round 2. First screen 195.6 KB of 200 KB, budget unchanged. Full E2E 390 passed, 0 failed (the implementer's run). Findings 197 to 203; points 187 to 196, 204, 205. Later tasks: the secondary pages and dialogs load on demand behind `RouteError`; the fade runs only on a change of screen (point 204), which the docs of task 16 must say; the click lost in the fade's first frame stays ⏳ to `/finish-phase` (point 196).
 
 ### Task 16: the living docs
 
@@ -442,9 +442,12 @@ Added during the build after task 15's review (findings 181 to 186).
 - **Steps:**
   - [ ] Each document of 2.7 updated.
 - **Method and model:** native: it needs the whole build's decisions.
-- **Read:** 2.7; 4.1 and 4.2 of the log.
+- **Read:** 2.7; 4.1 and 4.2 of the log (read by the subagent, not the coordinator).
 - **Decided before the start:**
   1. Carried: `drizzle.md` names migration 0009's hand-written set-null keys (4.3 point 18); `setup.md` and `demo-environment.md` describe the Server line (point 75); `SelectionBar` joins visual-design.md section 6.
+  2. From tasks 13 and 15a: `vite.md` names the on-demand chunks and the first-screen size (195.6 KB of 200 KB); visual-design.md section 6 has `RadioGroup`, `max-h-options` and `RouteError` if missing; wherever the fade is described, it runs only on a change of screen (point 204).
+  3. Run as a subagent on Sonnet 5.5, not natively (point 206).
+  4. New log points start at 207.
 - **Record:**
 
 ### Task 17: the Handedness open point
@@ -479,7 +482,7 @@ None.
 
 - **2026-12-21, 01:22 CET:** the 5-hour window at 86%, too little for task 7 (web, several files) with its review. The last task done: task 6, recorded. The next step: dispatch task 7 from this commit, its Read and Decided already filled. The resume: 03:12 CET (the window resets at 03:10), by a one-shot task in the same session; if it did not survive, `/session-handoff resume feat/ph-25-archive-orders-templates`. ✅ Resumed at 03:12 CET; task 7 dispatched from 01a4424f. The weekly limit is at 94%: at this pace it runs out during the web tasks, and the build then stops again until its reset.
 - **2026-12-21, about 07:45 CET:** the weekly limit ran out during task 11's review (the implementer's commit a36b7f52 was already pushed). The session stayed open and resumed by itself at 12:00 CET, the limit's reset; the review continued from where it stopped. 🟢 The weekly limit is new from 12:00.
-- **2026-12-21, 15:05 CET:** the 5-hour window at 83%, too little for task 15a's second fix round (a debugging round on Opus 5.5) with its re-review. The last step done: task 15a's round 1 (d0cc577a, 878a2c23, 1bd297be), re-reviewed; the full E2E suite is still red because a value typed on New list in the first ~200 ms is lost (findings 197 to 203). The next step: round 2 on Opus 5.5 with systematic debugging, to keep task 8's fade and stop the lost input; if only removing the fade fixes it, that changes part 1 and goes to the owner. The resume: 17:02 CET (the window resets at 17:00), by a one-shot task in the same session; if it did not survive, `/session-handoff resume feat/ph-25-archive-orders-templates`. 🟢 The weekly limit is at 11%.
+- **2026-12-21, 15:05 CET:** the 5-hour window at 83%, too little for task 15a's second fix round (a debugging round on Opus 5.5) with its re-review. The last step done: task 15a's round 1 (d0cc577a, 878a2c23, 1bd297be), re-reviewed; the full E2E suite is still red because a value typed on New list in the first ~200 ms is lost (findings 197 to 203). The next step: round 2 on Opus 5.5 with systematic debugging, to keep task 8's fade and stop the lost input; if only removing the fade fixes it, that changes part 1 and goes to the owner. The resume: 17:02 CET (the window resets at 17:00), by a one-shot task in the same session; if it did not survive, `/session-handoff resume feat/ph-25-archive-orders-templates`. 🟢 The weekly limit is at 11%. ✅ Resumed at 17:02 CET; round 2 dispatched from 6465f760.
 
 ### 4.6 The summary
 
