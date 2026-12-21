@@ -263,7 +263,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Decided before the start:**
   1. Two tests carried over: "Save as template" from an archived list passes (4.3 point 31, in the first step), and a deleted unit leaves its template items without a unit (4.3 point 19, in the fourth step).
   2. A template's `PATCH` with an unknown or foreign `categoryOrderId` answers 404, as a list's does (4.1 point 24).
-- **Record:**
+- **Record:** bce1e3bf..92b735f6; Sonnet 5.5; one fix round (a deleted unit's name on template items); ✅ approved. Findings: 4.3 points 38 to 41. Later tasks: task 5 fills `categoryOrder` in the template's answer too (4.1 point 34).
 
 ### Task 5: saved orders on the server
 
@@ -276,8 +276,11 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   - [ ] CAT-4.4: deleting returns the lists and templates to null; the counts in `GET`.
   - [ ] Review Focus 4.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.1 points 2 and 3, 2.3 the saved orders' rows; [CAT-4](../requirements/CAT-categories.md#cat-4).
+- **Read:** 3.2; 2.1 points 2 to 5, 2.2 (the saved orders' schemas, `withSavedOrder`), 2.3 the saved orders' rows; [CAT-4](../requirements/CAT-categories.md#cat-4); the log's 4.1 points 19 and 34, 4.3 point 14.
 - **Decided before the start:**
+  1. `GET /api/lists/:id` and `GET /api/templates/:id` both answer `categoryOrder` with its positions, replacing the `null` left by tasks 2 and 4 (4.1 points 19 and 34).
+  2. The summary of `packages/shared/src/catalog.ts` is corrected to name the saved orders' schemas (4.3 point 14).
+  3. The log's points are never renumbered: a new point takes the next free number and goes under its section, wherever that leaves it.
 - **Record:**
 
 ### Task 6: the import of templates and products
