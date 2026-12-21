@@ -288,9 +288,9 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Files:** Modify `apps/api/src/import/{repository,routes}.ts`. Test `apps/api/src/import/{import,routes}.test.ts`.
 - **Interfaces:** consumes tasks 2 and 4; produces the summary and import of 2.3 "Import".
 - **Steps:**
-  - [ ] ACC-4.1: own products alone ask, own saved orders alone do not; ACC-4.2, ACC-4.7: ticked lists and templates copied, unticked deleted; archived lists stay archived; a template's taken name gets " 2".
-  - [ ] ACC-4.11: added products copied, the account's product kept on a clash; over 2,000 nothing imported, lists and templates neither (ACC-4.5).
-  - [ ] CAT-4.6: the copies have no order; `ownOrderCount` counted.
+  - [x] ACC-4.1: own products alone ask, own saved orders alone do not; ACC-4.2, ACC-4.7: ticked lists and templates copied, unticked deleted; archived lists stay archived; a template's taken name gets " 2".
+  - [x] ACC-4.11: added products copied, the account's product kept on a clash; over 2,000 nothing imported, lists and templates neither (ACC-4.5).
+  - [x] CAT-4.6: the copies have no order; `ownOrderCount` counted.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.2 (import), 2.3 "Two tables", "Import", 1.4 point 8; [ACC-4](../requirements/ACC-accounts-and-guest-mode.md#acc-4); [OP-172](https://github.com/luiki-dev/szop/issues/525); the log's 4.2 point 9 and 4.3 point 12.
 - **Decided before the start:**

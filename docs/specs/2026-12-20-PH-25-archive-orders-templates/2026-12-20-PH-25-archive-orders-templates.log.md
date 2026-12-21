@@ -29,6 +29,9 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 44. `POST /api/lists/category-order` reads `setCategoryOrderSchema` (`{ ids, categoryOrderId: uuid | null }`), added to `packages/shared/src/lists.ts`: 2.2 named the body but task 1 left the schema out. With no workspace the call is 204 for a null order and 404 for any other.
 45. `PATCH /api/catalog/orders/:id` always sets `updated_at`, also for `overwrite` alone, so the order shows it was saved over.
 46. The summary of `packages/shared/src/catalog.ts` now names the saved orders (4.3 point 14, ✅ fixed in this commit).
+55. Task 6: `POST /api/import` answers `imported` = the lists copied plus the templates copied. 2.2 leaves `importedSchema` as it was, and a template-only import would otherwise answer 0. If wrong: the import page (task 14) words its result from a sum where it wanted lists only.
+56. Task 6: the refusals over the templates' and products' limits use the quota checks' own messages (the limit named, without "Nothing was imported"), a template's items are refused with a message like the lists' and are held to `limits.itemsPerList`, as the templates routes do. [ACC-4.5](../../requirements/ACC-accounts-and-guest-mode.md#acc-4) asks only that the limit be said. If wrong: a message reworded in task 14's text.
+57. Task 6: a renamed template's base name is cut so the name with " N" stays within 100 characters, since the `templates_name_check` would otherwise refuse the insert with a 500.
 
 ## 4.2 Deviations
 

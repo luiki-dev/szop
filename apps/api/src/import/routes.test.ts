@@ -15,6 +15,10 @@
 //   - ACC-4.10: ownCategoryCount and ownUnitCount, through the real routes:
 //     - a fresh copy counts 0 and 0
 //     - an added and a renamed category count 2, an added unit counts 1
+//   - ACC-4.1: the summary lists the guest's templates and counts its saved
+//     orders
+//   - ACC-4.1: a guest with only templates or only own products is asked; one
+//     with only saved orders is not
 //   - ACC-4.1: GET /api/import answers 204 for a guest without lists, a guest
 //     that never wrote, and a sign-in without a guest
 //   - ACC-4.1: GET /api/import answers 204 for a guest whose lists were all
@@ -113,6 +117,87 @@ describe("the import routes", () => {
       ownUnitCount: 0,
       templates: [],
       ownOrderCount: 0,
+    });
+  });
+
+  describe("ACC-4.1: templates, own products and saved orders", () => {
+    // A guest without lists whose workspace holds what `fill` puts there, and
+    // an account that signed in with its cookie.
+    async function guestWithout(
+      fill: (ws: string) => ReturnType<typeof sql>[],
+    ) {
+      const { cookie, guest } = await guestThenAccount(app, database.db, fake, {
+        itemCounts: [],
+      });
+      await app.inject({
+        method: "POST",
+        url: "/api/catalog/products",
+        headers: { ...sameOrigin, cookie: guest.cookie },
+        payload: { id: randomUUID(), name: "Oat drink" },
+      });
+      const ws = (
+        await database.db.execute<{ id: string }>(
+          sql`SELECT id FROM workspaces WHERE user_id = ${guest.userId}`,
+        )
+      ).rows[0]?.id;
+      await database.db.execute(
+        sql`DELETE FROM products WHERE workspace_id = ${ws}`,
+      );
+      for (const query of fill(ws ?? "")) await database.db.execute(query);
+      return get(cookie);
+    }
+
+    it("the summary lists the guest's templates, newest first, and counts its saved orders", async () => {
+      const [t1, t2] = [randomUUID(), randomUUID()];
+      const response = await guestWithout((ws) => [
+        sql`INSERT INTO templates (workspace_id, id, name, created_at) VALUES (${ws}, ${t1}, 'Old', '2026-01-01T10:00:00Z'), (${ws}, ${t2}, 'New', '2026-01-02T10:00:00Z')`,
+        sql`INSERT INTO template_items (workspace_id, id, template_id, name) VALUES (${ws}, ${randomUUID()}, ${t1}, 'a'), (${ws}, ${randomUUID()}, ${t1}, 'b')`,
+        sql`INSERT INTO category_orders (workspace_id, id, name) VALUES (${ws}, ${randomUUID()}, 'Lidl')`,
+      ]);
+
+      expect(response.statusCode).toBe(200);
+      expect(importSummarySchema.parse(response.json())).toMatchObject({
+        lists: [],
+        templates: [
+          { id: t2, name: "New", itemCount: 0 },
+          { id: t1, name: "Old", itemCount: 2 },
+        ],
+        ownOrderCount: 1,
+      });
+    });
+
+    it("a guest with only own products is asked", async () => {
+      const guestCookie = await signIn(app);
+      await app.inject({
+        method: "POST",
+        url: "/api/catalog/products",
+        headers: { ...sameOrigin, cookie: guestCookie },
+        payload: { id: randomUUID(), name: "Oat drink" },
+      });
+      const account = await verifiedAccount(app, fake);
+      const signedIn = await signInRequest(app, account, {
+        cookie: guestCookie,
+      });
+      const cookie = signedIn.cookies
+        .map((c) => `${c.name}=${c.value}`)
+        .join("; ");
+
+      const response = await get(cookie);
+
+      expect(response.statusCode).toBe(200);
+      expect(importSummarySchema.parse(response.json())).toMatchObject({
+        lists: [],
+        templates: [],
+        ownProductCount: 1,
+      });
+    });
+
+    it("a guest with only saved orders is not asked", async () => {
+      const response = await guestWithout((ws) => [
+        sql`INSERT INTO category_orders (workspace_id, id, name) VALUES (${ws}, ${randomUUID()}, 'Lidl')`,
+      ]);
+
+      expect(response.statusCode).toBe(204);
     });
   });
 
