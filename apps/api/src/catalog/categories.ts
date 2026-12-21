@@ -1,6 +1,6 @@
 // Purpose: the routes and queries of the category tree, under
 // /api/catalog/categories: create, rename, move, order and delete a category,
-// and count the items a delete would uncategorize.
+// and count the list and template items a delete would uncategorize.
 // Logic: every write makes the workspace, locks its row, reads the
 // workspace's categories and checks them with the rules of the shared tree,
 // so two writes of one workspace run one after the other and no two moves
@@ -32,7 +32,12 @@ import { ownWorkspace, type Executor } from "../access/workspace.ts";
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
-import { categories, listItems, workspaces } from "../db/schema.ts";
+import {
+  categories,
+  listItems,
+  templateItems,
+  workspaces,
+} from "../db/schema.ts";
 import { sendError } from "../errors.ts";
 import type { Limits } from "../limits/limits.ts";
 import { checkCategoryQuota } from "../limits/quotas.ts";
@@ -327,17 +332,27 @@ export function categoryRoutes(
         const { workspaceId } = await ownWorkspace(tx, request.user, catalog);
         const all = await readCategories(tx, workspaceId);
         if (!all.some((c) => c.id === id.data)) return null;
+        const subtree = [...subtreeOf(id.data, all)];
         const [row] = await tx
           .select({ n: count() })
           .from(listItems)
           .where(
             and(
               eq(listItems.workspaceId, workspaceId),
-              inArray(listItems.categoryId, [...subtreeOf(id.data, all)]),
+              inArray(listItems.categoryId, subtree),
+            ),
+          );
+        const [templateRow] = await tx
+          .select({ n: count() })
+          .from(templateItems)
+          .where(
+            and(
+              eq(templateItems.workspaceId, workspaceId),
+              inArray(templateItems.categoryId, subtree),
             ),
           );
         // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
-        return row?.n ?? 0;
+        return (row?.n ?? 0) + (templateRow?.n ?? 0);
       });
       return items === null ? notFound(reply) : { items };
     },

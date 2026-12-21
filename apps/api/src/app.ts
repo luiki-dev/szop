@@ -35,6 +35,7 @@ import { requestLimitPlugin } from "./limits/request-limit.ts";
 import { instanceId } from "./instance.ts";
 import { itemsRoutes } from "./items/routes.ts";
 import { listsRoutes } from "./lists/routes.ts";
+import { templatesRoutes } from "./templates/routes.ts";
 import { registrationRoutes } from "./registration/routes.ts";
 import { crossSite } from "./security/cross-site.ts";
 import { headers } from "./security/headers.ts";
@@ -200,6 +201,14 @@ export function buildApp({
   });
 
   app.register(listsRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
+    limits: config.limits,
+  });
+
+  app.register(templatesRoutes, {
     prefix: "/api",
     db,
     auth,

@@ -252,12 +252,12 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Files:** Create `apps/api/src/templates/{repository,routes}.ts`, `apps/api/src/access/template.ts` (or beside `requireListAccess` in `workspace.ts`). Modify `apps/api/src/app.ts`, `apps/api/src/limits/quotas.ts`, `apps/api/src/errors.ts` (the name taken), `apps/api/src/catalog/categories.ts` (the delete question's count). Test `apps/api/src/templates/{repository,routes}.test.ts` and the others'.
 - **Interfaces:** consumes tasks 1 to 3; produces the template rows of 2.3 for tasks 6, 11 and 12.
 - **Steps:**
-  - [ ] TPL-1.1, TPL-1.2, LST-6.1: a template from scratch, and from an active or archived list (items unchecked, sort and order kept, no template name).
-  - [ ] TPL-1.5: "weekly" beside "Weekly" answers `name_taken`, on create and rename; a list may share a template's name.
-  - [ ] LIM-1.3: the 101st template is refused; LIM-1.2: the 501st item of a template is refused.
-  - [ ] TPL-2.1, CAT-3.3: items added, added several, edited and removed on a template; a deleted category leaves template items uncategorized and the delete question counts them.
-  - [ ] TPL-1.3, TPL-3.3: the templates by name with their counts; one and several deleted.
-  - [ ] Review Focus 1.
+  - [x] TPL-1.1, TPL-1.2, LST-6.1: a template from scratch, and from an active or archived list (items unchecked, sort and order kept, no template name).
+  - [x] TPL-1.5: "weekly" beside "Weekly" answers `name_taken`, on create and rename; a list may share a template's name.
+  - [x] LIM-1.3: the 101st template is refused; LIM-1.2: the 501st item of a template is refused.
+  - [x] TPL-2.1, CAT-3.3: items added, added several, edited and removed on a template; a deleted category leaves template items uncategorized and the delete question counts them.
+  - [x] TPL-1.3, TPL-3.3: the templates by name with their counts; one and several deleted.
+  - [x] Review Focus 1.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.1 points 2 and 3, 2.2 (`templates.ts`), 2.3 "The guard" (its last sentence), "Two tables", the template rows, "Copies"; [TPL](../requirements/TPL-templates.md); [LST-3.4](../requirements/LST-shopping-lists.md#lst-3); the log's 4.1 point 24 and 4.3 points 19 and 31.
 - **Decided before the start:**

@@ -1,11 +1,12 @@
-// Purpose: limits how many lists, products, categories and units a workspace
-// and how many items a list may hold.
+// Purpose: limits how many lists, templates, products, categories and units a
+// workspace and how many items a list or template may hold.
 // Logic: runs after the insert, in the same transaction, with the parent row
 // locked, so that two inserts at once cannot both pass; throws when the count
 // is over the limit.
-// Exports: `checkListQuota` (lists and import routes), `checkProductQuota`,
-// `checkCategoryQuota` and `checkUnitQuota` (catalog routes), `checkItemQuota`
-// (items routes) and the error `QuotaExceeded`, which errors.ts turns into a
+// Exports: `checkListQuota` (lists and import routes), `checkTemplateQuota`
+// (templates routes), `checkProductQuota`, `checkCategoryQuota` and
+// `checkUnitQuota` (catalog routes), `checkItemQuota` (items routes),
+// `checkTemplateItemQuota` (templates routes) and the error `QuotaExceeded`, which errors.ts turns into a
 // 409 [Conflict].
 
 import { and, count, eq } from "drizzle-orm";
@@ -15,6 +16,8 @@ import {
   listItems,
   lists,
   products,
+  templateItems,
+  templates,
   units,
   workspaces,
 } from "../db/schema.ts";
@@ -43,6 +46,55 @@ export async function checkListQuota(
     .select({ n: count() })
     .from(lists)
     .where(eq(lists.workspaceId, workspaceId));
+  // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
+  const n = row?.n ?? 0;
+  if (n > max) throw new QuotaExceeded(message(n));
+}
+
+export async function checkTemplateQuota(
+  tx: Executor,
+  workspaceId: string,
+  max: number,
+): Promise<void> {
+  await tx
+    .select()
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId))
+    .for("no key update");
+  const [row] = await tx
+    .select({ n: count() })
+    .from(templates)
+    .where(eq(templates.workspaceId, workspaceId));
+  // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
+  const n = row?.n ?? 0;
+  if (n > max) {
+    throw new QuotaExceeded(
+      `You've reached the limit of ${String(max)} templates. Delete some to make room.`,
+    );
+  }
+}
+
+export async function checkTemplateItemQuota(
+  tx: Executor,
+  template: { workspaceId: string; id: string },
+  max: number,
+  message: (count: number) => string = () =>
+    `You've reached the limit of ${String(max)} items on this template. Delete some to make room.`,
+): Promise<void> {
+  const inTemplate = and(
+    eq(templates.workspaceId, template.workspaceId),
+    eq(templates.id, template.id),
+  );
+  await tx.select().from(templates).where(inTemplate).for("no key update");
+  const [row] = await tx
+    .select({ n: count() })
+    .from(templateItems)
+    .where(
+      and(
+        eq(templateItems.workspaceId, template.workspaceId),
+        eq(templateItems.templateId, template.id),
+      ),
+    );
   // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
   const n = row?.n ?? 0;
   if (n > max) throw new QuotaExceeded(message(n));

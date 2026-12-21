@@ -97,6 +97,8 @@ export {
   createTemplateSchema,
   updateTemplateSchema,
   createTemplateItemSchema,
+  createTemplateItemsSchema,
+  templatesResponseSchema,
   updateTemplateItemSchema,
   deleteTemplatesSchema,
   templateLimits,

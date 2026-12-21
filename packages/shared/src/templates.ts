@@ -2,13 +2,14 @@
 // Logic: a template's item is a list item without checkedAt; a change must name
 // at least one field.
 // Exports: the schemas to read, create, change and delete templates and their
-// items, with their types, and `templateLimits`. The API's routes and the
-// template screens use them.
+// items (one or several), with their types, and `templateLimits`. The API's
+// routes and the template screens use them.
 
 import { z } from "zod";
 import {
   createItemSchema,
   itemFields,
+  itemLimits,
   itemNameSchema,
   itemShape,
 } from "./items.ts";
@@ -63,6 +64,21 @@ export const updateTemplateItemSchema = z
   .refine((body) => Object.keys(body).length > 0, {
     error: "Send at least one field",
   });
+
+// Several at once, all or nothing, as for a list.
+export const createTemplateItemsSchema = z.object({
+  items: z
+    .array(createTemplateItemSchema)
+    .min(1)
+    .max(itemLimits.perList)
+    .refine((items) => new Set(items.map((i) => i.id)).size === items.length, {
+      error: "Item IDs must be distinct",
+    }),
+});
+
+export const templatesResponseSchema = z.object({
+  templates: z.array(templateSchema),
+});
 
 export const deleteTemplatesSchema = deleteListsSchema;
 

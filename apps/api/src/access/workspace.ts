@@ -4,7 +4,8 @@
 // own copy of the catalog; that creation answers 401 [Unauthorized] without a
 // user. The check of a list answers 404 [Not found] when the list is missing or
 // someone else's, or when there is no user; for a write, it answers an archived
-// list with 409 [Conflict] list_archived.
+// list with 409 [Conflict] list_archived. The check of a template answers the
+// same 404.
 // Exports:
 // - `Executor`: the database or an open transaction, taken by every repository
 // - `WorkspaceContext`: the user with their workspace, which the repositories
@@ -12,14 +13,16 @@
 // - `findOwnWorkspace`, `ownWorkspace`: look the workspace up, or also create
 //   it; used by the catalog, lists and import code
 // - `requireListAccess`: the check before every read or write of one list
+// - `requireTemplateAccess`: the same check for one template
 
-import type { Catalog, List } from "@szop/shared";
+import type { Catalog, List, Template } from "@szop/shared";
 import { eq } from "drizzle-orm";
 import { insertCatalog } from "../catalog/repository.ts";
 import { workspaces } from "../db/schema.ts";
 import type { Database } from "../db/database.ts";
 import { ClientError } from "../errors.ts";
 import { findList } from "../lists/repository.ts";
+import { findTemplate } from "../templates/repository.ts";
 import type { SessionUser } from "../auth/session.ts";
 
 // The database or a transaction on it.
@@ -103,4 +106,17 @@ export async function requireListAccess(
     );
   }
   return { context, list };
+}
+
+// A missing or foreign template is one 404, as for a list.
+export async function requireTemplateAccess(
+  db: Executor,
+  user: Pick<SessionUser, "id"> | null,
+  templateId: string,
+): Promise<{ context: WorkspaceContext; template: Template }> {
+  const context = await findOwnWorkspace(db, user);
+  if (context === null) throw httpError(404, "Not found");
+  const template = await findTemplate(db, context, templateId);
+  if (template === null) throw httpError(404, "Not found");
+  return { context, template };
 }

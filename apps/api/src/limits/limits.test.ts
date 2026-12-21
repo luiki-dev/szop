@@ -20,6 +20,7 @@ it("has the spec's defaults", () => {
     requests: { max: 300, seconds: 60 },
     emails: { max: 150, seconds: 86400 },
     lists: 200,
+    templates: 100,
     itemsPerList: 500,
     products: 2000,
     categories: 300,

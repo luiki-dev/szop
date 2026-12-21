@@ -20,6 +20,10 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 25. `PATCH { archived: true }` on an archived list is a write, so 409 `list_archived`; `updateList` also archives with `coalesce(archived_at, now())`, so a date is never re-stamped even past the guard.
 26. `requireListAccess`'s mode is a required parameter, so every caller chooses `"read"` or `"write"`.
 27. the item routes keep checking access before their write's transaction, as today: a list archived between the check and the write takes that one write. Moving the check into each transaction would touch every route for a window of milliseconds; if wrong, an item changes on a list archived at the same instant.
+32. `GET /api/templates` answers `{ templates }` (`templatesResponseSchema`), without the lists' `hasWorkspace`, and 401 [Unauthorized] without a session, as 2.3 says of every address; a user with no workspace gets an empty list and no workspace is made. Task 11 and 12 read this shape.
+33. `Limits` gains `templates` (default `templateLimits.perWorkspace`, 100), so `LIMITS` and the tests can lower it as they do `lists`; a template's items use `itemsPerList`, the same 500 ([LIM-1.2](../../requirements/LIM-limits.md#lim-1)).
+34. `GET /api/templates/:id` answers `categoryOrder: null`, as `GET /api/lists/:id` does until the saved orders come in task 5.
+35. A deleted unit leaves its template items with `unit_id` null by the foreign key alone, and no label: the unit route writes the unit's name onto list items only, and 4.3 point 19 asks for "without a unit". **Problem if wrong:** a template item loses the text of a deleted unit; to do then: write the label on `template_items` in the unit route.
 
 ## 4.2 Deviations
 
@@ -28,6 +32,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 17. `category_order_positions` also has `created_at` and `updated_at`, which 2.1 does not list: every table has them ([ADR 0057](../../decisions/0057-guests-first-list-phase-details.md), decision 14) and `schema.test.ts` checks it. Its key `(workspace_id, order_id, category_id)` has no `id`, so the schema test's workspace-key check names that key for this table alone.
 28. LST-3.4's "save as template" of an archived list is not tested in task 3: the template routes come in task 4, whose TPL-1.2 step covers an archived source.
 29. `quotas.ts` is not changed: `checkListQuota` already counts every list, archived ones included (LIM-1.1), and a copy needs no item check, since its source holds at most the item limit.
+36. `packages/shared/src/templates.ts` gains `createTemplateItemsSchema` (the batch, as `createItemsSchema` without the check) and `templatesResponseSchema`, which task 1 left out (2.2 names the item create schemas but not the batch or the list's answer).
+37. `errors.ts` is not changed: `ClientError` already passes a route's own code through, and a taken name is answered by the templates routes from `isNameTaken`, which now knows `templates_workspace_id_name_key`. `quotas.ts` gains `checkTemplateQuota` and `checkTemplateItemQuota`, which 2.3 names and task 3 did not need.
 
 ## 4.3 Findings
 

@@ -7,7 +7,8 @@
 // Exports: one function per query: `findList`, used by the access layer's
 // check, and `listLists`, `insertList`, `copyIntoList`, `updateList`,
 // `archiveLists`, `unarchiveLists`, `deleteList` and `deleteLists`, used by
-// the lists routes.
+// the lists routes; `copiedFields` and `differs`, shared with the templates
+// repository.
 
 import {
   type ArchiveLists,
@@ -119,7 +120,9 @@ export async function insertList(
 }
 
 // The fields a copy takes from an item (spec 1.3, point 5): never the check.
-const copiedFields = (table: typeof listItems | typeof templateItems) => ({
+export const copiedFields = (
+  table: typeof listItems | typeof templateItems,
+) => ({
   name: table.name,
   quantity: table.quantity,
   unitId: table.unitId,
@@ -223,7 +226,7 @@ export async function copyIntoList(
 }
 
 // `IS DISTINCT FROM`, so setting a field to null counts as a change.
-const differs = (column: SQLWrapper, value: unknown) =>
+export const differs = (column: SQLWrapper, value: unknown) =>
   value === undefined ? undefined : sql`${column} IS DISTINCT FROM ${value}`;
 
 // Writes nothing, so updated_at stays, when no field changes. Archiving keeps
