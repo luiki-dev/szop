@@ -23,6 +23,7 @@ export const server = setupServer(
   // The home screen asks for the lists; a test that cares overrides this.
   http.get("/api/lists", () => HttpResponse.json({ lists: [] })),
   // The New list page asks for the templates; a test that cares overrides this.
+  http.get("/api/catalog/orders", () => HttpResponse.json({ orders: [] })),
   http.get("/api/templates", () => HttpResponse.json({ templates: [] })),
   // The registration pages ask whether an account is signed in already.
   http.get("/api/auth/get-session", () => HttpResponse.json(null)),

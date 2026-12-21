@@ -33,7 +33,7 @@
 //   - NET-1.5: an idle New list page with lists in the cache renders and does
 //     not take them for an applied create
 //   - LST-1.9: the field keeps its border when the focus leaves it
-//   - LST-1.9: on a desktop Create stands in the field's row
+//   - LST-1.9: on a desktop Create list stands in the form, under the fields
 //   - LST-1.9: on a phone Create is pinned at the bottom
 // - NewListPage from a template or a copy:
 //   - TPL-3.1: no From template field without templates
@@ -43,6 +43,12 @@
 //   - LST-4.1: a duplicate has its source's name selected, the line and no
 //     template field, and Create sends the source
 //   - LIM-1.8: a copy the quota refuses shows the server's text
+//   - TPL-3.1: the form is Name, From template (optional) and Create list
+//   - TPL-3.1: a template without an order says only its items
+//   - LST-4.1: the copy line sits in the form
+//   - LST-4.1: a copy of a missing list, or of a non-ID, shows the missing-list
+//     card
+//   - LST-4.1: what was typed before the source arrives stays
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -136,7 +142,7 @@ function setup(
     answer: (code: number) => {
       status = code;
     },
-    field: () => screen.getByRole("textbox", { name: "List name" }),
+    field: () => screen.getByRole("textbox", { name: "Name" }),
   };
 }
 
@@ -341,7 +347,7 @@ describe("NewListPage", () => {
   it("LST-1.9: Create makes the list, as Enter does", async () => {
     const user = userEvent.setup();
     const { router, posts, field } = setup();
-    const create = screen.getByRole("button", { name: "Create" });
+    const create = screen.getByRole("button", { name: "Create list" });
 
     expect(create).toBeDisabled();
     await user.type(field(), "Weekly shop");
@@ -363,7 +369,7 @@ describe("NewListPage", () => {
 
     await user.type(field(), "   ");
 
-    expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create list" })).toBeDisabled();
   });
 
   it("LST-1.9: Create is disabled while the create is in flight", async () => {
@@ -394,15 +400,14 @@ describe("NewListPage", () => {
     );
 
     await user.type(field(), "Weekly shop");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create list" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Create" })).toHaveAttribute(
-        "aria-busy",
-        "true",
-      );
+      expect(
+        screen.getByRole("button", { name: "Create list" }),
+      ).toHaveAttribute("aria-busy", "true");
     });
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create list" }));
     expect(posts).toHaveLength(1);
     release();
   });
@@ -435,12 +440,11 @@ describe("NewListPage", () => {
     );
 
     await user.type(field(), "Weekly shop");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create list" }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Create" })).toHaveAttribute(
-        "aria-busy",
-        "true",
-      );
+      expect(
+        screen.getByRole("button", { name: "Create list" }),
+      ).toHaveAttribute("aria-busy", "true");
     });
 
     expect(screen.getByRole("link", { name: "Back to lists" })).toHaveAttribute(
@@ -465,10 +469,10 @@ describe("NewListPage", () => {
     answer(500);
 
     await user.type(field(), "Weekly shop");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create list" }));
     await screen.findByRole("alert");
     answer(201);
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create list" }));
 
     await waitFor(() => {
       expect(posts).toHaveLength(2);
@@ -514,8 +518,8 @@ describe("NewListPage", () => {
     expect(box).toHaveClass("border-destructive");
     expect(field()).toHaveValue("Weekly shop");
     expect(field()).toHaveAttribute("aria-describedby", box.id);
-    // Right under the field: the phone's Create bar and its spacer come after.
-    expect(box.parentElement?.previousElementSibling).toBe(field());
+    // In the form, after the field and above Create list.
+    expect(field().closest("form")).toContainElement(box);
     expect(router.state.location.pathname).toBe("/lists/new");
   });
 
@@ -629,7 +633,7 @@ describe("NewListPage", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Not saved.");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Create" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Create list" })).toBeEnabled();
     });
     // The refetch must have answered before the page is checked.
     await waitFor(() => {
@@ -642,7 +646,7 @@ describe("NewListPage", () => {
   it("NET-1.5: an idle New list page with lists in the cache renders and does not take them for an applied create", () => {
     setup(threeLists);
 
-    expect(screen.getByRole("textbox", { name: "List name" })).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Name" })).toBeVisible();
   });
 
   it("LST-1.9: the field keeps its border when the focus leaves it", async () => {
@@ -657,12 +661,12 @@ describe("NewListPage", () => {
     expect(field()).not.toHaveClass("underline");
   });
 
-  it("LST-1.9: on a desktop Create stands in the field's row", () => {
+  it("LST-1.9: on a desktop Create list stands in the form, under the fields", () => {
     stubMatchMedia({ [desktopQuery]: true });
     const { field } = setup();
 
-    expect(screen.getByRole("button", { name: "Create" }).parentElement).toBe(
-      field().parentElement,
+    expect(field().closest("form")).toContainElement(
+      screen.getByRole("button", { name: "Create list" }),
     );
   });
 
@@ -670,25 +674,38 @@ describe("NewListPage", () => {
     setup();
 
     expect(
-      screen.getByRole("button", { name: "Create" }).parentElement,
+      screen.getByRole("button", { name: "Create list" }).parentElement,
     ).toHaveClass("fixed", "bottom-0");
   });
 });
 
+const orderId = "0198a000-0000-7000-8000-0000000000d1";
 const weekly = {
   id: "0198a000-0000-7000-8000-0000000000b1",
   name: "Weekly",
   sortByCategory: true,
-  categoryOrderId: null,
+  categoryOrderId: orderId,
   itemCount: 17,
   createdAt: "2026-12-01T12:00:00.000Z",
 };
-const party = { ...weekly, id: weekly.id.replace("b1", "b2"), name: "Party" };
+const party = {
+  ...weekly,
+  id: weekly.id.replace("b1", "b2"),
+  name: "Party",
+  categoryOrderId: null,
+};
 const sourceId = "0198a000-0000-7000-8000-0000000000c1";
 
 const withTemplates = () => [
   http.get("/api/templates", () =>
     HttpResponse.json({ templates: [party, weekly] }),
+  ),
+  http.get("/api/catalog/orders", () =>
+    HttpResponse.json({
+      orders: [
+        { id: orderId, name: "Biedronka", listCount: 0, templateCount: 1 },
+      ],
+    }),
   ),
 ];
 
@@ -737,7 +754,7 @@ describe("NewListPage from a template or a copy", () => {
       (await screen.findAllByRole("menuitemradio")).map(
         (item) => item.textContent,
       ),
-    ).toEqual(["None", "Party · 17 items", "Weekly · 17 items"]);
+    ).toEqual(["None", "Party · 17 items", "Weekly · 17 items · Biedronka"]);
     await user.click(
       await screen.findByRole("menuitemradio", { name: /Weekly/ }),
     );
@@ -747,7 +764,9 @@ describe("NewListPage from a template or a copy", () => {
       expect(field()).toHaveFocus();
     });
     expect(trigger).toHaveTextContent("Weekly");
-    expect(screen.getByText("«Weekly»: 17 items")).toBeInTheDocument();
+    expect(
+      screen.getByText("17 items, unchecked · Categories order: Biedronka"),
+    ).toBeInTheDocument();
     await user.type(field(), "Weekly shop 21 Dec{Enter}");
     await waitFor(() => {
       expect(posts).toHaveLength(1);
@@ -772,7 +791,7 @@ describe("NewListPage from a template or a copy", () => {
     await user.click(
       await screen.findByRole("menuitemradio", { name: "None" }),
     );
-    expect(screen.queryByText(/«Weekly»/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Categories order/)).not.toBeInTheDocument();
     await user.type(field(), "Plain{Enter}");
 
     await waitFor(() => {
@@ -823,7 +842,7 @@ describe("NewListPage from a template or a copy", () => {
       expect(field()).toHaveValue("Weekly shop 4 Dec");
     });
 
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create list" }));
 
     await waitFor(() => {
       expect(posts).toHaveLength(1);
@@ -851,5 +870,96 @@ describe("NewListPage from a template or a copy", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(text);
     expect(field()).toHaveValue("Weekly shop 4 Dec");
+  });
+
+  it("TPL-3.1: the form is Name, From template (optional) and Create list, as pictures 4.1 to 4.4 show", async () => {
+    setup([], "/lists/new", withTemplates());
+
+    const trigger = await screen.findByRole("button", {
+      name: "From template (optional)",
+    });
+    expect(trigger).toHaveTextContent("None");
+    expect(screen.getByRole("textbox", { name: "Name" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Create list" })).toBeVisible();
+    expect(screen.queryByText(/Categories order/)).not.toBeInTheDocument();
+  });
+
+  it("TPL-3.1: a template without an order says only its items under the field", async () => {
+    setup([], `/lists/new?template=${party.id}`, withTemplates());
+
+    await screen.findByRole("button", { name: /From template/ });
+
+    expect(await screen.findByText("17 items, unchecked")).toBeInTheDocument();
+  });
+
+  it("LST-4.1: the copy line sits in the form with the pictures' wording and no template field", async () => {
+    const { field } = setup([], `/lists/new?from=${sourceId}`, withSource());
+
+    await waitFor(() => {
+      expect(field()).toHaveValue("Weekly shop 4 Dec");
+    });
+    expect(field().closest("form")).toContainElement(
+      screen.getByText(
+        "Copy of «Weekly shop 4 Dec»: 17 items, all unchecked, with its settings.",
+      ),
+    );
+  });
+
+  it("LST-4.1: a copy of a list that is not there shows the missing-list card, not a plain New list", async () => {
+    setup([], `/lists/new?from=${sourceId}`, [
+      http.get(`/api/lists/${sourceId}`, () =>
+        HttpResponse.json(
+          { error: { code: "not_found", message: "Not found" } },
+          { status: 404 },
+        ),
+      ),
+    ]);
+
+    expect(
+      await screen.findByText("This list doesn't exist or was deleted."),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("textbox", { name: "Name" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("LST-4.1: a copy of something that is not a list ID never reaches the API", async () => {
+    setup([], "/lists/new?from=nope");
+
+    expect(
+      await screen.findByText("This list doesn't exist or was deleted."),
+    ).toBeVisible();
+  });
+
+  it("LST-4.1: what was typed before the source arrives stays", async () => {
+    const user = userEvent.setup();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { field } = setup([], `/lists/new?from=${sourceId}`, [
+      http.get(`/api/lists/${sourceId}`, async () => {
+        await gate;
+        return HttpResponse.json({
+          id: sourceId,
+          name: "Weekly shop 4 Dec",
+          sortByCategory: true,
+          createdAt: "2026-12-04T12:00:00.000Z",
+          archivedAt: null,
+          templateName: null,
+          categoryOrderId: null,
+          itemCount: 17,
+          checkedCount: 5,
+          items: [],
+          categoryOrder: null,
+        });
+      }),
+    ]);
+
+    await user.type(field(), "Mine");
+    release();
+    await screen.findByText(/Copy of «Weekly shop 4 Dec»/);
+
+    expect(field()).toHaveValue("Mine");
   });
 });

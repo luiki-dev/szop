@@ -14,7 +14,6 @@
 import { ArrowDown, ArrowLeft, CircleAlert } from "lucide-react";
 import {
   useCallback,
-  useEffect,
   useId,
   useRef,
   useState,
@@ -26,10 +25,8 @@ import { Link } from "react-router";
 import { listNameSchema } from "@szop/shared";
 import logo from "@/brand/logo.svg";
 import raccoon from "@/brand/raccoon.svg";
-import { Button, buttonVariants } from "@/components/ui/button.tsx";
-import { FormError } from "@/components/ui/form-error.tsx";
+import { buttonVariants } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
-import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
 
 // The bar's real height goes to --bar-offset, which index.css turns into the
 // page's scroll padding: Tab never leaves the focused row under the bar. Not
@@ -123,30 +120,19 @@ export function ListHeader({
 // The list's name: at rest it reads as the title, with a dotted underline as
 // the only hint that it can be edited; focused it becomes a field. Enter
 // saves, Esc puts the old name back, and, with saveOnBlur, so does leaving
-// the field; Enter also leaves it (#416). An empty name is never saved. With create, the list does not
-// exist yet: the field stays a bordered field, and a Create button does what
-// Enter does (pinned at the bottom on a phone, beside the field on a desktop).
+// the field; Enter also leaves it (#416). An empty name is never saved.
 export function TitleField({
   initial,
   autoFocus,
   saveOnBlur,
-  create,
-  selectOnMount,
   inputRef,
-  pending = false,
-  error,
   onSave,
   onCancel,
 }: {
   initial: string;
   autoFocus?: boolean;
   saveOnBlur?: boolean;
-  create?: boolean;
-  // The name given beforehand is selected, so typing replaces it (a duplicate).
-  selectOnMount?: boolean;
   inputRef?: RefObject<HTMLInputElement | null>;
-  pending?: boolean;
-  error?: string;
   onSave: (name: string) => void;
   onCancel: () => void;
 }) {
@@ -154,7 +140,6 @@ export function TitleField({
   const [seen, setSeen] = useState(initial);
   const [focused, setFocused] = useState(false);
   const [tooLong, setTooLong] = useState<string>();
-  const desktop = useMediaQuery(desktopQuery);
   const ownRef = useRef<HTMLInputElement>(null);
   const field = inputRef ?? ownRef;
   // Stryker disable next-line BooleanLiteral: onFocus resets it before any blur can happen, so the initial value is never read
@@ -168,7 +153,6 @@ export function TitleField({
   }
 
   function commit() {
-    if (pending) return;
     const parsed = listNameSchema.safeParse(value);
     if (!parsed.success) {
       if (value.trim() === "") setValue(initial);
@@ -179,41 +163,16 @@ export function TitleField({
       return;
     }
     setTooLong(undefined);
-    // A new list is saved as it stands, also with the name it was given.
-    if (create || parsed.data !== initial) onSave(parsed.data);
+    if (parsed.data !== initial) onSave(parsed.data);
   }
 
-  useEffect(() => {
-    if (selectOnMount) field.current?.select();
-    // Stryker disable next-line ArrayDeclaration: the dependency list of a run-once effect; a constant item behaves the same
-  }, [selectOnMount, field]);
-
-  const valid = listNameSchema.safeParse(value);
-  // With create, the reason Create is disabled shows as soon as it is typed.
-  const live =
-    create && value.trim() !== "" && !valid.success
-      ? // Stryker disable next-line OptionalChaining: a failed parse has at least one issue
-        valid.error.issues[0]?.message
-      : undefined;
-  const message = tooLong ?? live ?? error;
+  const message = tooLong;
   const errorId = useId();
-  const createButton = create && (
-    <Button
-      disabled={!valid.success}
-      busy={pending}
-      // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-      className={desktop ? "shrink-0" : "w-full"}
-      onClick={commit}
-    >
-      Create
-    </Button>
-  );
   const input = (
     <input
       ref={field}
       value={value}
       autoFocus={autoFocus}
-      readOnly={pending}
       maxLength={100}
       placeholder="List name"
       aria-label="List name"
@@ -222,10 +181,8 @@ export function TitleField({
       className={cn(
         // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
         "h-12 w-full truncate rounded-control px-2 text-xl font-extrabold outline-none focus:ring-3 focus:ring-ring",
-        create
-          ? "border-2 border-input bg-card"
-          : // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-            "bg-transparent underline decoration-input decoration-dotted decoration-2 underline-offset-2 placeholder:underline placeholder:decoration-input placeholder:decoration-dotted placeholder:decoration-2 placeholder:underline-offset-2 focus:bg-card focus:no-underline focus:placeholder:no-underline",
+        // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
+        "bg-transparent underline decoration-input decoration-dotted decoration-2 underline-offset-2 placeholder:underline placeholder:decoration-input placeholder:decoration-dotted placeholder:decoration-2 placeholder:underline-offset-2 focus:bg-card focus:no-underline focus:placeholder:no-underline",
       )}
       onChange={(event) => {
         setValue(event.target.value);
@@ -241,7 +198,7 @@ export function TitleField({
           if (saveOnBlur) field.current?.blur();
           else commit();
         }
-        if (event.key === "Escape" && !pending) {
+        if (event.key === "Escape") {
           cancelled.current = true;
           setValue(initial);
           setTooLong(undefined);
@@ -256,38 +213,17 @@ export function TitleField({
   );
   return (
     <>
-      {create && desktop ? (
-        <div className="flex gap-2">
-          {input}
-          {createButton}
-        </div>
-      ) : (
-        input
+      {input}
+      {message && (
+        <p
+          id={errorId}
+          role="alert"
+          className="flex items-start gap-1 px-2 pt-1 text-sm font-semibold text-destructive-text"
+        >
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {message}
+        </p>
       )}
-      {/* The refusal of a send is the red box; a typing error stays a line. */}
-      {message && message === error ? (
-        <div className="mt-3">
-          <FormError id={errorId} focus={false}>
-            {message}
-          </FormError>
-        </div>
-      ) : (
-        message && (
-          <p
-            id={errorId}
-            role="alert"
-            className="flex items-start gap-1 px-2 pt-1 text-sm font-semibold text-destructive-text"
-          >
-            <CircleAlert
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0"
-            />
-            {message}
-          </p>
-        )
-      )}
-      {/* After the message: the bar's spacer would push it down the screen. */}
-      {create && !desktop && <BottomBar>{createButton}</BottomBar>}
     </>
   );
 }

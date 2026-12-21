@@ -1,5 +1,5 @@
 // Purpose: all the other calls to the API: health, catalog, categories, units,
-// products, lists, templates, items and the import.
+// products, lists, templates, saved orders, items and the import.
 // Logic: gives up after 10 seconds and turns a failed answer into one kind of
 // error. When a write to lists, items or products gets a 401 [Unauthorized],
 // it signs in as a guest, once for all tabs, and repeats the call; a guest
@@ -16,6 +16,7 @@ import {
   catalogCategorySchema,
   catalogProductSchema,
   catalogUnitSchema,
+  categoryOrdersResponseSchema,
   catalogResponseSchema,
   discardedSchema,
   healthSchema,
@@ -431,6 +432,18 @@ export async function unarchiveLists(ids: string[]): Promise<void> {
     path,
     await withSession((signal) => send("POST", path, { ids }, signal)),
   );
+}
+
+export async function getCategoryOrders() {
+  const path = "/api/catalog/orders";
+  const response = await fetch(path, { signal: deadline() });
+  if (!response.ok) throw await failure("GET", path, response);
+  const body: unknown = await response.json().catch(unreadable);
+  const orders = categoryOrdersResponseSchema.safeParse(body);
+  if (!orders.success) {
+    throw new Error("The saved orders came in a shape this page does not know");
+  }
+  return orders.data.orders;
 }
 
 export async function getTemplates(): Promise<Template[]> {

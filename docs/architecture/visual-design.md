@@ -292,6 +292,7 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 | `FieldRow` | Fields side by side (Quantity and Unit): each field takes three subgrid rows (label, control, error), so the labels share the tallest one's height and the controls start at the same top. |
 | `Checkbox` | The 24 px square in a 48 px row, for picking several things and for a form's yes/no. `end` is a text at the right, read with the label; `boxLast` puts the square at the right; `busy` ignores changes and keeps the focus while a request runs. |
 | `FormError` | The red box of a form or a dialog: [Error messages and toasts](#error-messages-and-toasts). |
+| `InfoLine` | A quiet line with an icon that says what a form will do (New list's "Copy of «…»: 17 items, all unchecked, with its settings."): 14 px muted text, a 16 px icon at its first line, no box. Its screenshot comes with the PH-25 end-to-end task. |
 | `LoadError` | The load-error card of lists, a list and the catalog. |
 | `CardPicture` | The 208 × 144 picture box: [Pictures](#pictures). |
 | `Sheet` | The one bottom sheet, for the item editor, the category picker, the haul drawer and the menu drawer: [Overlays and layers](#overlays-and-layers). The scrolling part of a bottom sheet (not of the side menu) is 4 px wider than the content at each side, so a field's focus ring is not cut. |

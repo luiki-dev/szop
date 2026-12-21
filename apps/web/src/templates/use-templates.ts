@@ -1,13 +1,18 @@
-// Purpose: the React hooks that load and create templates.
+// Purpose: the React hooks that load and create templates, and that load the
+// saved orders their names come from.
 // Logic: a created template joins the cached overview and shows a toast with
 // Open, which goes to the template's editor.
-// Exports: `useTemplates` and `useCreateTemplate`, used by the New list page
-// and the Save as template dialog.
+// Exports: `useTemplates`, `useCreateTemplate` and `useCategoryOrders`, used
+// by the New list page and the Save as template dialog.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import type { Template } from "@szop/shared";
-import { createTemplate, getTemplates } from "../api/client.ts";
+import {
+  createTemplate,
+  getCategoryOrders,
+  getTemplates,
+} from "../api/client.ts";
 import { toastManager } from "../shell/toasts.tsx";
 
 // No retries, as for the lists: a failed load hides what depends on it.
@@ -50,5 +55,16 @@ export function useCreateTemplate() {
         },
       });
     },
+  });
+}
+
+// The saved orders, for their names: a template carries only the ID of its
+// order. No retries, as for the templates.
+export function useCategoryOrders(enabled = true) {
+  return useQuery({
+    queryKey: ["category-orders"],
+    queryFn: getCategoryOrders,
+    enabled,
+    retry: false,
   });
 }
