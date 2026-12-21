@@ -464,7 +464,7 @@ Added during the build after task 15's review (findings 181 to 186).
 
 - **Files:** mutate `apps/api/src/access/workspace.ts`, `apps/api/src/lists/{repository,routes}.ts`, `apps/api/src/catalog/orders.ts`, `apps/api/src/import/repository.ts`, `packages/shared/src/catalog.ts` (`withSavedOrder`, `levelPositions`); areas [LST](../requirements/LST-shopping-lists.md), [TPL](../requirements/TPL-templates.md), [CAT](../requirements/CAT-categories.md), [ACC](../requirements/ACC-accounts-and-guest-mode.md), [LIM](../requirements/LIM-limits.md).
 - **Steps:**
-  - [ ] `pnpm exec stryker run --mutate <files>`; each survivor triaged as [`testing.md`](../development/testing.md#mutation-testing) says.
+  - [x] `pnpm exec stryker run --mutate <files>`; each survivor triaged as [`testing.md`](../development/testing.md#mutation-testing) says.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** this section; [`testing.md`](../development/testing.md#mutation-testing), the mutation testing part; the requirements of the areas it names, by ID as a survivor needs them.
 - **Decided before the start:** (1) Run on the files the section names only; a survivor's expected value comes from the requirement, the spec or an ADR, never from what the code returns. (2) A survivor no source decides gets the requirements' answer, written under 4.1; only one where the answer changes what the user sees is asked. (3) New log points start at 215.
