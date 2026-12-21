@@ -132,3 +132,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 111. Task 10, ⚪ Minor: **Problem:** `apps/web/tsconfig.tsbuildinfo`, a build artifact, was committed. ✅ Removed and `*.tsbuildinfo` ignored in 99ec1ee8.
 112. Task 10, ⚪ Minor: **Problem:** no test covers "checked" left out at 0, the singular "1 item", the archived header's "order: …" or Undo of an unarchive from the archived list. ⏳ To `/finish-phase`'s findings.
 113. Task 10, 🔴 Critical (re-review of round 1): **Problem:** Archive from a list's ⋮ kept the list open, against 2.5 point 3 ("goes back to Lists"), and its test locked that in. ✅ Fixed in 3c60c851; point 101 corrected.
+124. Task 11, 🟠 Important: **Problem:** New list kept today's title-field screen instead of pictures 4.1 to 4.4, an approved design the build cannot drop alone (point 120). ✅ Fixed in e7f12a8d, with the new `InfoLine`.
+125. Task 11, ⚪ Minor: **Problem:** the template picker had no "order: …" (point 119), though task 5's endpoint gives the names. ✅ Fixed in e7f12a8d through `useCategoryOrders`.
+126. Task 11, ⚪ Minor: **Problem:** a `?from=` naming a missing list silently opened a plain New list, and the Name field's remount could drop typed text. ✅ Fixed in e7f12a8d.
+127. Task 11, ⚪ Minor: **Problem:** spec 2.5 point 4 words the line "order: …", while pictures 4.2 and 4.3, which the code follows, say "Categories order: …". ⏳ To `/finish-phase`, to align the spec's text with the pictures.
+128. Task 11, ⚪ Minor: the reordered list ⋮ menu and the `api/client.ts` additions (point 114) were checked against pictures 5.5 and 3.2 and the neighbouring functions. ✖️ No change needed.

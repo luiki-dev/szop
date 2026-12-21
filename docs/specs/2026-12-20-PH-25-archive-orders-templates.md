@@ -366,7 +366,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.5 points 4, 5 (Save as template) and 8; pictures 4.1 to 4.4, 5.6; the log's points 98, 101, 102.
 - **Decided before the start:** (1) The ⋮ menus live in `apps/web/src/lists/list-page.tsx`; the archived list's ⋮ gains Duplicate and Save as template there (point 98). (2) New log points start at 114.
-- **Record:**
+- **Record:** 222a0e7f..e7f12a8d (a36b7f52, fix e7f12a8d); Sonnet 5.5; one fix round; spec ✅, quality approved. Findings 124 to 128; left: the wording of 2.5 point 4 (point 127) to `/finish-phase`. Later tasks: New list is the form page of pictures 4.1 to 4.4 with the new `InfoLine` (`components/ui/info-line.tsx`); `useCategoryOrders` already exists in `apps/web/src/templates/use-templates.ts` (with `getCategoryOrders` in `api/client.ts`), and task 13 moves or reuses it rather than writing a second one; Save as template's "Open" goes to `/templates/<id>`, which task 12 builds; the e2e specs on `/lists/new` still look for "List name" and "Create" (task 15).
 
 ### Task 12: the Templates page and the editor
 
@@ -376,8 +376,8 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   - [ ] TPL-1.1, TPL-2.1: a new template opens the editor; items edited without checkboxes or haul; its ⋮ (picture 5.5).
   - [ ] TPL-3.4: "from: …" on a list's header and row, kept after the template is deleted.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.4 point 6, 2.5 point 5; pictures 5.1 to 5.5.
-- **Decided before the start:**
+- **Read:** 2.4 point 6, 2.5 point 5; pictures 5.1 to 5.5; the log's points 114 to 123.
+- **Decided before the start:** (1) `use-templates.ts` already has `useTemplates`, `useCreateTemplate` and `useCategoryOrders` (task 11); "Open" in Save as template's toast goes to `/templates/<id>`, the editor's route. (2) The template's "order: …" comes from `useCategoryOrders`, as in the New list picker. (3) New log points start at 129.
 - **Record:**
 
 ### Task 13: categories order on lists, and the saved orders sheet
@@ -456,6 +456,7 @@ None.
 ### 4.5 The state at a limit stop
 
 - **2026-12-21, 01:22 CET:** the 5-hour window at 86%, too little for task 7 (web, several files) with its review. The last task done: task 6, recorded. The next step: dispatch task 7 from this commit, its Read and Decided already filled. The resume: 03:12 CET (the window resets at 03:10), by a one-shot task in the same session; if it did not survive, `/session-handoff resume feat/ph-25-archive-orders-templates`. ✅ Resumed at 03:12 CET; task 7 dispatched from 01a4424f. The weekly limit is at 94%: at this pace it runs out during the web tasks, and the build then stops again until its reset.
+- **2026-12-21, about 07:45 CET:** the weekly limit ran out during task 11's review (the implementer's commit a36b7f52 was already pushed). The session stayed open and resumed by itself at 12:00 CET, the limit's reset; the review continued from where it stopped. 🟢 The weekly limit is new from 12:00.
 
 ### 4.6 The summary
 
