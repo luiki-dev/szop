@@ -36,9 +36,11 @@ test("APP-1.4: the shell shows the menu, the API's status and the pages", async 
   ).toBeVisible();
 
   const menu = await openMenu(page, isMobile);
-  const status = menu.getByRole("status");
-  await expect(status).toContainText("API: ok");
-  await expect(status).toContainText("Database: up");
+  await menu.getByRole("button", { name: "Server: ok" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Server" });
+  await expect(dialog).toContainText("Database");
+  await expect(dialog).toContainText("up");
+  await dialog.getByRole("button", { name: "OK" }).click();
   await expectAccessible(page);
 
   await menu.getByRole("link", { name: "Design system" }).click();

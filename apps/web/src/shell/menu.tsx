@@ -4,6 +4,8 @@
 // Exports: `Menu`, for app-shell.tsx.
 
 import {
+  Archive,
+  FileText,
   List,
   ListTree,
   LoaderCircle,
@@ -17,7 +19,7 @@ import { cn } from "@/lib/utils.ts";
 import { usePendingTo } from "./use-pending-to.ts";
 import { AccountBox } from "./account-box.tsx";
 import { ApiStatus } from "./api-status.tsx";
-import { CheckboxSideControl } from "./checkbox-side-control.tsx";
+import { HandednessControl } from "./handedness-control.tsx";
 import { ColorSchemeControl } from "./color-scheme-control.tsx";
 
 function MenuLink({
@@ -77,6 +79,14 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
         <li>
           <MenuLink to="/" icon={List} label="Lists" onNavigate={onNavigate} />
         </li>
+        <li>
+          <MenuLink
+            to="/archive"
+            icon={Archive}
+            label="Archive"
+            onNavigate={onNavigate}
+          />
+        </li>
       </ul>
       <div>
         <p className="px-3 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -99,6 +109,14 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
               onNavigate={onNavigate}
             />
           </li>
+          <li>
+            <MenuLink
+              to="/templates"
+              icon={FileText}
+              label="Templates"
+              onNavigate={onNavigate}
+            />
+          </li>
         </ul>
       </div>
       <div>
@@ -118,11 +136,9 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
       </div>
       <div className="mt-auto flex flex-col gap-3 border-t border-border pt-3">
         <AccountBox onNavigate={onNavigate} />
-        <div className="px-3">
-          <ApiStatus />
-        </div>
+        <ApiStatus />
         <ColorSchemeControl />
-        <CheckboxSideControl />
+        <HandednessControl />
       </div>
     </div>
   );

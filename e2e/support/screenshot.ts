@@ -38,9 +38,8 @@ export async function shot(
   extraMasks: Locator[] = [],
 ) {
   await expect(ready).toBeVisible();
-  // The menu's status shows one line while it loads and four after, which
-  // moves the controls below it.
-  await expect(page.getByText("Checking the API…")).toHaveCount(0);
+  // The menu's Server line changes its word once the health check answers.
+  await expect(page.getByText("Server: checking…")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(`${name}.png`, {
     mask: [...masks(page), ...extraMasks],

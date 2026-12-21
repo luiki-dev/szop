@@ -32,6 +32,9 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 55. Task 6: `POST /api/import` answers `imported` = the lists copied plus the templates copied. 2.2 leaves `importedSchema` as it was, and a template-only import would otherwise answer 0. If wrong: the import page (task 14) words its result from a sum where it wanted lists only.
 56. Task 6: the refusals over the templates' and products' limits use the quota checks' own messages (the limit named, without "Nothing was imported"), a template's items are refused with a message like the lists' and are held to `limits.itemsPerList`, as the templates routes do. [ACC-4.5](../../requirements/ACC-accounts-and-guest-mode.md#acc-4) asks only that the limit be said. If wrong: a message reworded in task 14's text.
 57. Task 6: a renamed template's base name is cut so the name with " N" stays within 100 characters, since the `templates_name_check` would otherwise refuse the insert with a 500.
+60. Task 7: the Server line is a house `Button` (ghost) that opens the house `AlertDialog` with OK; the dialog also lists Redis, which section 2.5 point 1 names. The "problem" dot has no amber token, so it uses `bg-warning-foreground` (amber 900 light, amber 200 dark), "checking…" uses `bg-muted-foreground`. **Problem if wrong:** the amber is darker than the mockup's.
+61. Task 7: the menu links to `/archive` and `/templates` as 2.5 point 1 orders, though the pages come with tasks 10 and 12; until then the links show the not-found page. **Problem if wrong:** a dead link on the branch before those tasks.
+62. Task 7: `SelectionBar` takes `actions: { label, icon, onClick, destructive?, disabled? }[]`, a `role="group"` named "Selection actions"; the DOM order is the visual order, so Tab follows the eye.
 
 ## 4.2 Deviations
 
@@ -43,6 +46,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 36. `packages/shared/src/templates.ts` gains `createTemplateItemsSchema` (the batch, as `createItemsSchema` without the check) and `templatesResponseSchema`, which task 1 left out (2.2 names the item create schemas but not the batch or the list's answer).
 37. `errors.ts` is not changed: `ClientError` already passes a route's own code through, and a taken name is answered by the templates routes from `isNameTaken`, which now knows `templates_workspace_id_name_key`. `quotas.ts` gains `checkTemplateQuota` and `checkTemplateItemQuota`, which 2.3 names and task 3 did not need.
 47. The saved orders' routes have the session hook as `preHandler`, as the category routes do, so a bad body is 400 before a missing session is 401; the 401 test sends valid bodies.
+63. Task 7: `RowPicture` stays exported from `handedness-control.tsx` (its test uses it) though the list's ⋮ no longer does.
+64. Task 7: the `SelectionBar`'s code and its tests were written together, so its RED run was not made apart; the web tests of the line, the control and the menu were red first. The two e2e files (`shell.spec.ts`, `support/screenshot.ts`) follow the new Server line but were not run.
 
 ## 4.3 Findings
 

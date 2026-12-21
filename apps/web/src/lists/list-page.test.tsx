@@ -32,8 +32,8 @@
 //   - keeps the tab's title Szop until the list is loaded
 //   - LST-1.2: closing the list's menu without Rename returns focus to the menu
 //     button, also after a Rename
-//   - APR-2.1, APR-2.2, APR-2.3: the list's menu offers Checkboxes Left and
-//     Right; a tap picks the side, closes the menu and moves the rows
+//   - APR-2.1: the list's menu has no Handedness group, and a stored Left
+//     still moves the rows
 //   - LST-1.2: Esc in the title leaves the field
 //   - LST-1.2: a name of spaces is not saved and the old one returns
 //   - LIM-2.2: the list name takes no character past 100
@@ -129,7 +129,7 @@ import { coarseQuery } from "../shell/use-media-query.ts";
 import { createRoutes } from "../routes.tsx";
 import { ListPage } from "./list-page.tsx";
 import { server } from "../test/server.ts";
-import { checkboxSideKey, storeCheckboxSide } from "../shell/checkbox-side.ts";
+import { storeHandedness } from "../shell/handedness.ts";
 import { askQuantityKey, storeAskQuantity } from "../shell/ask-quantity.ts";
 import { forgetCreated, isCreated, markCreated } from "./created-list.ts";
 
@@ -180,7 +180,7 @@ function setup(items: ListItem[] = [], read?: Parameters<typeof http.get>[1]) {
 }
 
 afterEach(() => {
-  storeCheckboxSide("right");
+  storeHandedness("right");
   storeAskQuantity(true);
 });
 
@@ -523,37 +523,22 @@ describe("ListPage", () => {
     });
   });
 
-  it("APR-2.1, APR-2.2, APR-2.3: the list's menu offers Checkboxes Left and Right; a tap picks the side, closes the menu and moves the rows", async () => {
+  it("APR-2.1: the list's menu has no Handedness group, and a stored Left still moves the rows", async () => {
     const user = userEvent.setup();
+    storeHandedness("left");
     setup([bananas]);
     await field();
-    const trigger = screen.getByRole("button", { name: "List actions" });
-    const row = async () => {
-      const box = await screen.findByRole("checkbox", { name: "Bananas" });
-      const name = screen.getByText("Bananas");
-      return box.compareDocumentPosition(name) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-        ? "left"
-        : "right";
-    };
-    expect(await row()).toBe("right");
-
-    await user.click(trigger);
+    const box = await screen.findByRole("checkbox", { name: "Bananas" });
     expect(
-      await screen.findByRole("group", { name: "Checkboxes" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("menuitemradio", { name: "Right" })).toBeChecked();
-    await user.click(screen.getByRole("menuitemradio", { name: "Left" }));
-    await waitFor(() => {
-      expect(screen.queryByRole("menu")).toBeNull();
-    });
-    expect(localStorage.getItem(checkboxSideKey)).toBe("left");
-    expect(await row()).toBe("left");
+      box.compareDocumentPosition(screen.getByText("Bananas")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
-    await user.click(trigger);
-    expect(
-      await screen.findByRole("menuitemradio", { name: "Left" }),
-    ).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "List actions" }));
+    await screen.findByRole("menuitemcheckbox", { name: "Sort by category" });
+    expect(screen.queryByRole("group", { name: "Checkboxes" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Handedness" })).toBeNull();
+    expect(screen.queryByRole("menuitemradio")).toBeNull();
   });
 
   it("LST-1.2: Esc in the title leaves the field", async () => {

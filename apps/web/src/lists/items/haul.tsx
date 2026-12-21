@@ -27,7 +27,7 @@ import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
 import { EditItem } from "./edit-item.tsx";
 import { useCheckItems } from "./use-check-items.ts";
 import { useUpdateItem } from "../use-items.ts";
-import { useCheckboxSide } from "../../shell/checkbox-side.ts";
+import { useHandedness } from "../../shell/handedness.ts";
 import { useOnline } from "../../shell/use-online.ts";
 import { showNotSaved, toastManager } from "../../shell/toasts.tsx";
 import { fitChips } from "./fit-chips.ts";
@@ -96,7 +96,7 @@ function DrawerRow({
   onEdit: (item: ListItem, keyboard: boolean, opener: HTMLElement) => void;
 }) {
   const putBack = usePutBack(listId, item);
-  const left = useCheckboxSide() === "left";
+  const left = useHandedness() === "left";
   const total = lineTotal(item);
   const undo = (
     <button

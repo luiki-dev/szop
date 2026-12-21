@@ -27,6 +27,9 @@
 //     not text, or one that is not an object
 // - Menu:
 //   - APP-1.3: marks only the current page's link as active
+//   - APP-1.11, APR-2.1: lists Lists and Archive, Setup with Catalog, Units
+//     and Templates, Developer, then the Server line, the color scheme and
+//     Handedness
 // - NavigationBar:
 //   - NFR-3.4: the bar shows only after 300 ms of a pending move
 // - AppShellFallback:
@@ -331,6 +334,33 @@ describe("Menu", () => {
     expect(within(menu).getByRole("link", { name: "Lists" })).not.toHaveClass(
       "bg-accent",
     );
+  });
+
+  it("APP-1.11, APR-2.1: lists Lists and Archive, Setup, Developer, then the Server line and Handedness", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    await renderApp("/design");
+
+    const menu = screen.getByRole("navigation", { name: "Menu" });
+    const links = within(menu)
+      .getAllByRole("link")
+      .map((link) => link.textContent);
+    // After these come the guest's account links.
+    expect(links.slice(0, 7)).toEqual([
+      "szop",
+      "Lists",
+      "Archive",
+      "Catalog",
+      "Units",
+      "Templates",
+      "Design system",
+    ]);
+    expect(
+      await within(menu).findByRole("button", { name: "Server: ok" }),
+    ).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("radiogroup", { name: "Handedness" }),
+    ).toBeInTheDocument();
+    expect(within(menu).queryByText("Checkboxes")).toBeNull();
   });
 });
 

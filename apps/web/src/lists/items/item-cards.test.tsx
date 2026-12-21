@@ -27,7 +27,7 @@ import { itemCards, orderCategories, type ListItem } from "@szop/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { smallCatalog } from "../../test/catalog.ts";
 import { bananas as bananasItem, milk as milkItem } from "../../test/items.ts";
-import { storeCheckboxSide } from "../../shell/checkbox-side.ts";
+import { storeHandedness } from "../../shell/handedness.ts";
 import { ItemCards } from "./item-cards.tsx";
 import { ItemRow } from "./item-row.tsx";
 
@@ -146,7 +146,7 @@ describe("ItemCards", () => {
 
 describe("the checkboxes' side", () => {
   afterEach(() => {
-    storeCheckboxSide("right");
+    storeHandedness("right");
   });
   const order = () =>
     screen
@@ -167,7 +167,7 @@ describe("the checkboxes' side", () => {
     );
 
     act(() => {
-      storeCheckboxSide("left");
+      storeHandedness("left");
     });
 
     expect(order()).toEqual(["INPUT"]);

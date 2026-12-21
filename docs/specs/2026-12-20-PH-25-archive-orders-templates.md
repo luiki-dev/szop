@@ -303,10 +303,10 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Files:** Modify `apps/web/src/shell/{menu,api-status,checkbox-side,checkbox-side-control}.tsx`/`.ts` (renamed to `handedness`), `apps/web/src/lists/{list-screen,list-page}.tsx` (the ⋮ group removed), `apps/web/src/lists/items/{haul,item-row}.tsx` (the import renamed). Create `apps/web/src/components/ui/selection-bar.tsx`. Test the files' tests.
 - **Interfaces:** produces `useHandedness()` and `SelectionBar({ actions })` for tasks 10 and 12.
 - **Steps:**
-  - [ ] APP-1.11: the four states of the line and the dialog's rows; OK and Esc close and the focus returns.
-  - [ ] APR-2.1: "Handedness" in the menu, none in the list's ⋮; an old stored choice still applies.
-  - [ ] APR-2.4: `SelectionBar` lays actions reversed for Right.
-  - [ ] The menu's order of 2.5 point 1, with Archive and Templates.
+  - [x] APP-1.11: the four states of the line and the dialog's rows; OK and Esc close and the focus returns.
+  - [x] APR-2.1: "Handedness" in the menu, none in the list's ⋮; an old stored choice still applies.
+  - [x] APR-2.4: `SelectionBar` lays actions reversed for Right.
+  - [x] The menu's order of 2.5 point 1, with Archive and Templates.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.4 point 4, 2.5 point 1; pictures 1.1 to 1.4, 2.2; [APP-1](../requirements/APP-app-wide-behavior.md#app-1), [APR-2](../requirements/APR-appearance.md#apr-2).
 - **Decided before the start:**

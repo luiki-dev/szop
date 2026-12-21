@@ -1,7 +1,7 @@
 // Purpose: the page at /lists/:id, the screen of one list.
 // Logic: puts the parts together (the title, the menu, the item cards, the add
 // bar, the haul, the edit sheet, the Undo toast) and holds their shared state.
-// It renames and deletes the list, switches the sorting, the checkboxes' side
+// It renames and deletes the list, switches the sorting
 // and the quantity question, shows a missing list or a failed load, dims the
 // screen while a phone's keyboard is open, and after a create focuses the add
 // field once and forgets the mark for it (created-list.ts).
@@ -24,18 +24,12 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
-import { storeCheckboxSide, useCheckboxSide } from "../shell/checkbox-side.ts";
 import { storeAskQuantity, useAskQuantity } from "../shell/ask-quantity.ts";
 import { forgetCreated, isCreated } from "./created-list.ts";
-import { RowPicture } from "../shell/checkbox-side-control.tsx";
 import { useCatalog } from "../catalog/use-catalog.ts";
 import { ApiRequestError } from "../api/client.ts";
 import { NotFound } from "../not-found/not-found.tsx";
@@ -86,7 +80,6 @@ export function ListPage() {
   const catalog = useCatalog();
   const rename = useRenameList(id);
   const sort = useSortByCategory(id);
-  const checkboxSide = useCheckboxSide();
   const askQuantity = useAskQuantity();
   const navigate = useNavigate();
   // Set by the mount effect below: a read during render could run before the
@@ -282,29 +275,6 @@ export function ListPage() {
               >
                 Ask for quantity
               </DropdownMenuCheckboxItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Checkboxes</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={checkboxSide}
-                  onValueChange={(side: unknown) => {
-                    // Stryker disable next-line ConditionalExpression: the group offers only these two values; the check narrows the type
-                    // Stryker disable next-line EqualityOperator: the group offers only these two values; the check narrows the type
-                    // Stryker disable next-line StringLiteral: the group offers only these two values; the check narrows the type
-                    if (side === "left" || side === "right")
-                      storeCheckboxSide(side);
-                  }}
-                >
-                  {(["left", "right"] as const).map((side) => (
-                    <DropdownMenuRadioItem key={side} value={side}>
-                      {side === "left" ? "Left" : "Right"}
-                      <span className="ml-auto">
-                        <RowPicture side={side} />
-                      </span>
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => {
