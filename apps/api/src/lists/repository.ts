@@ -7,8 +7,8 @@
 // Exports: one function per query: `findList`, used by the access layer's
 // check, and `listLists`, `insertList`, `copyIntoList`, `updateList`,
 // `archiveLists`, `unarchiveLists`, `setListsCategoryOrder`, `deleteList` and
-// `deleteLists`, used by the lists routes; `copiedFields` and `differs`, shared with the templates
-// repository.
+// `deleteLists`, used by the lists routes; `copiedFields` and `differs`,
+// shared with the templates repository.
 
 import {
   type ArchiveLists,

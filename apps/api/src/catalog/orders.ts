@@ -1,6 +1,6 @@
 // Purpose: the routes of the saved orders of the categories, under
-// /api/catalog/orders: list, read one with its positions, save, rename or save over, delete; and the read
-// of an order as a list or template shows it.
+// /api/catalog/orders: list, read one with its positions, save, rename or save
+// over, delete; and the read of an order as a list or template shows it.
 // Logic: saving and saving over run under the workspace's tree lock, like
 // every category write, and copy each category's current position. A repeated
 // ID answers the stored order; a name another order has, in any letter case,
