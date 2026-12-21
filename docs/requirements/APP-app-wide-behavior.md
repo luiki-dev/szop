@@ -6,7 +6,7 @@ These are general rules ([ADR 0051](../decisions/0051-acceptance-criteria.md), d
 
 ## APP-1
 
-🎯 [MVP] · 🚧 In progress (9 of 10) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (10 of 10) · ❔ Criteria not finalized
 
 Every page sits in one app shell, with one menu that leads to every destination. The lists are the home screen.
 
@@ -22,7 +22,7 @@ Every page sits in one app shell, with one menu that leads to every destination.
 | APP-1.8 | On a phone, a screen's main action (such as "New list" or the add bar) is pinned at the bottom, and a sticky bar never covers the focused element. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) ("New list") · [PH-17](../roadmap.md#ph-17-list-items) (the add bar) |
 | APP-1.9 | The setup pages (catalog, categories, units, settings) sit under a heading of their own in the menu, apart from the lists, templates and archive. | ✅ [PH-15a](../roadmap.md#ph-15a-seed-catalog-read-only) |
 | APP-1.10 | A page opened from the menu or a link starts at the top; Back and Forward return to where the page was scrolled. | ✅ [PH-15a](../roadmap.md#ph-15a-seed-catalog-read-only) · the catalog's expansion and search since [PH-26](../roadmap.md#ph-26-catalog-and-units) |
-| APP-1.11 | The bottom of the menu has one line, "Server: ok", "problem", "down" or "checking…" with a colored dot; it opens a dialog with the API, the database, Redis, the version with its commit and the schema version, closed with OK or Esc, and it recovers when they come back. | 🚧 [PH-28](../roadmap.md#ph-28-templates) |
+| APP-1.11 | The bottom of the menu has one line, "Server: ok", "problem", "down" or "checking…" with a colored dot; it opens a dialog with the API, the database, Redis, the version with its commit and the schema version, closed with OK or Esc, and it recovers when they come back. | ✅ [PH-28](../roadmap.md#ph-28-templates) |
 
 ## APP-2
 
