@@ -271,7 +271,7 @@ It answers `{"status":"ok","database":{"status":"up","schemaVersion":"0000_init"
 - **`API: ok`, `Database: up`, `Redis: up` and a `Schema version`** (the name of the latest migration, `0009_simple_harpoon` today): the whole chain works, from the page through the API to PostgreSQL.
 - **`Server: problem`, with `API: reachable` and `Database: down`:** the API answers, but cannot reach PostgreSQL. Start it with `pnpm db:up`; the next time the browser tab regains focus (or on a reload) the page updates.
 - **`Server: down`, with `API: can't be reached`:** the page got no usable answer. Either the API is not running (Vite's proxy then answers `502` with an empty body, which the page treats as a failure), or `PORT` in `apps/api/.env` is not 3000: the proxy's target is the constant `http://127.0.0.1:3000` in `apps/web/vite.config.ts`, not a setting.
-- **`Checking the API…`** shows briefly while the request is in flight.
+- **`Server: checking…`** shows briefly while the request is in flight.
 
 Any other address, such as `/nowhere`, shows React Router's default error screen: only `/` exists so far.
 

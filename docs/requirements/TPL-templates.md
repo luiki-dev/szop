@@ -18,14 +18,14 @@ Create a template from scratch, or from a list ([LST-6](LST-shopping-lists.md#ls
 
 ## TPL-2
 
-🎯 [MVP] · 🚧 In progress (1 of 2) · ✅ Criteria finalized ([PH-28](../roadmap.md#ph-28-templates))
+🎯 [MVP] · ✅ Done (2 of 2) · ✅ Criteria finalized ([PH-28](../roadmap.md#ph-28-templates))
 
 Edit a template's name and items, the same way as a list but without checking items off.
 
 | ID | Criterion | Status |
 |---|---|---|
 | TPL-2.1 | A user renames a template, and adds, edits and removes its items as on a list, without checking them off. | ✅ [PH-28](../roadmap.md#ph-28-templates) |
-| TPL-2.2 | A template has the optional "Categories order" ([CAT-4](CAT-categories.md#cat-4)), which lists made from it take. | 🚧 [PH-28](../roadmap.md#ph-28-templates) · no test yet |
+| TPL-2.2 | A template has the optional "Categories order" ([CAT-4](CAT-categories.md#cat-4)), which lists made from it take. | ✅ [PH-28](../roadmap.md#ph-28-templates) |
 
 ## TPL-3
 

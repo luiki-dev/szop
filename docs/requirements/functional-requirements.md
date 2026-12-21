@@ -172,7 +172,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
 | [TPL-1](TPL-templates.md#tpl-1) | 🎯 MVP | ✅ Done | 5 of 5 | ✅ Finalized |
-| [TPL-2](TPL-templates.md#tpl-2) | 🎯 MVP | 🚧 In progress | 1 of 2 | ✅ Finalized |
+| [TPL-2](TPL-templates.md#tpl-2) | 🎯 MVP | ✅ Done | 2 of 2 | ✅ Finalized |
 | [TPL-3](TPL-templates.md#tpl-3) | 🎯 MVP | ✅ Done | 4 of 4 | ✅ Finalized |
 
 ### Sharing (SHR)

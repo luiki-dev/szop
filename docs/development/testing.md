@@ -298,8 +298,13 @@ it("says the database is down when the API reports it", async () => {
 
   renderStatus(); // <ApiStatus /> in its own QueryClientProvider
 
-  expect(await screen.findByText("API: reachable")).toBeInTheDocument();
-  expect(screen.getByText("Database: down")).toBeInTheDocument();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Server: problem" }),
+  );
+  const dialog = within(screen.getByRole("alertdialog"));
+  expect(dialog.getByText("Database").nextElementSibling).toHaveTextContent(
+    "down",
+  );
 });
 ```
 
@@ -348,7 +353,7 @@ import { expectAccessible } from "../support/accessibility.ts";
 import { openMenu } from "../support/menu.ts";
 import { expect, test } from "../support/test.ts";
 
-test("the shell shows the menu, the API's status and the pages", async ({
+test("the shell shows the menu, the Server dialog and the pages", async ({
   page,
   isMobile,
 }) => {
@@ -358,9 +363,14 @@ test("the shell shows the menu, the API's status and the pages", async ({
   ).toBeVisible();
 
   const menu = await openMenu(page, isMobile);
-  const status = menu.getByRole("status");
-  await expect(status).toContainText("API: ok");
-  await expect(status).toContainText("Database: up");
+  await menu.getByRole("button", { name: "Server: ok" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Server" });
+  await expect(
+    dialog
+      .getByText("Database", { exact: true })
+      .locator("xpath=following-sibling::dd[1]"),
+  ).toHaveText("up");
+  await dialog.getByRole("button", { name: "OK" }).click();
   await expectAccessible(page);
   // … then it follows "Design system" through the menu.
 });
