@@ -1065,7 +1065,7 @@ describe("archive, the guard and the copies", () => {
     expect(await count("lists")).toBe(before);
   });
 
-  it("TPL-3.1, TPL-3.2: a list from a template copies its items with the template's name; a change to the list leaves the template", async () => {
+  it("TPL-2.2, TPL-3.1, TPL-3.2: a list from a template copies its items with the template's name; a change to the list leaves the template", async () => {
     const templateId = randomUUID();
     const orderId = await newOrder(one);
     const { workspaceId } = one.context;
