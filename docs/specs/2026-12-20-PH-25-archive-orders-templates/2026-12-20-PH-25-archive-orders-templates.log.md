@@ -205,3 +205,10 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 184. Task 15, ⚪ Minor: **Problem:** some walk assertions check too little: after "Load Lidl" only the toast; the Handedness item only "x changed"; selectors bound to `[data-order]` and a `div` text. ⏳ To task 15a.
 185. Task 15, ⚪ Minor: the `status-warning` fix (2df35a30) is correct and documented; CI's screenshot baselines may differ at the amber dot. ⏳ To the owner: the `e2e-baselines` workflow if CI's pictures differ.
 186. Task 15, ⚪ Minor: **Problem:** a rename typed during a list's first fetch may send nothing (point 178), which could lose the name on a slow connection; not confirmed. ⏳ To task 15a.
+197. Task 15a, 🟠 Important: **Problem:** the two Lists dialogs were lazy but mounted at once, with no error state, so a chunk failing after a deploy broke the Lists page. ✅ Fixed in d0cc577a: mounted on first use, `RouteError` behind the lazy routes, with a test of a failing chunk.
+198. Task 15a, ⚪ Minor: **Problem:** `/lists/new`, `/design` and New template had no pending state. ✅ Fixed in d0cc577a.
+199. Task 15a, ⚪ Minor: **Problem:** the focus E2E was not shown to fail without its fix. ✅ Shown in round 1 (point 194); Categories order and Delete assertions are guards.
+200. Task 15a, ⚪ Minor: **Problem:** the first rename test's title said "first fetch" but tests a refetch. ✅ Fixed in 878a2c23.
+201. Task 15a, ⚪ Minor: **Problem:** the click lost during the 200 ms cross-fade was stated, not tested or logged. ✅ Logged as point 196.
+202. Task 15a, 🟠 Important: **Problem:** the full E2E suite is red: on New list a value typed in the first ~200 ms is lost (16 of 120 runs on the head, 0 of 180 without task 8's `ViewTransition`), so autofill or a quick paste loses the name. ⏳ To task 15a's round 2.
+203. Task 15a, ⚪ Minor: **Problem:** d7d9c224 is typed `test(e2e)` but carries app fixes in `list-page.tsx` and `saved-orders.tsx`, so the release notes will not show them. ✖️ Dropped: history is not rewritten on a pushed branch, and the PR's one line in the notes covers the phase.
