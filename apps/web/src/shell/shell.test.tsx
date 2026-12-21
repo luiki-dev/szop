@@ -125,7 +125,7 @@ describe("AppShell", () => {
     fireEvent.click(screen.getByRole("link", { name: "Design system" }));
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Design system" }),
+      await screen.findByRole("heading", { level: 1, name: "Design system" }),
     ).toBeInTheDocument();
     expect(document.title).toBe("Design system · Szop");
     expect(screen.getByRole("link", { name: "Design system" })).toHaveAttribute(

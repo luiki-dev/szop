@@ -71,7 +71,7 @@ import { server } from "../test/server.ts";
 
 // Starts on the lists page and goes to /lists/new, so "back" has somewhere
 // to land. Every request the page makes is recorded.
-function setup(
+async function setup(
   cachedLists: typeof threeLists = [],
   entry = "/lists/new",
   // Handlers that go before the page's own: the first match answers.
@@ -136,6 +136,13 @@ function setup(
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  // The page is its own chunk (NFR-3.1): wait for it before the test acts.
+  await waitFor(() => {
+    expect(
+      screen.queryByRole("textbox") ??
+        screen.queryByText("This list doesn't exist or was deleted."),
+    ).not.toBeNull();
+  });
   return {
     router,
     posts,
@@ -147,10 +154,12 @@ function setup(
 }
 
 describe("NewListPage", () => {
-  it("LST-1.5: focuses the empty List name field and offers no list actions", () => {
-    const { field } = setup();
+  it("LST-1.5: focuses the empty List name field and offers no list actions", async () => {
+    const { field } = await setup();
 
-    expect(field()).toHaveFocus();
+    await waitFor(() => {
+      expect(field()).toHaveFocus();
+    });
     expect(field()).toHaveAttribute("placeholder", "List name");
     expect(
       screen.queryByRole("button", { name: "List actions" }),
@@ -163,7 +172,7 @@ describe("NewListPage", () => {
 
   it("LST-1.1, LST-1.5: Enter creates the list and replaces the address", async () => {
     const user = userEvent.setup();
-    const { router, posts } = setup();
+    const { router, posts } = await setup();
 
     await user.type(screen.getByRole("textbox"), "Weekly shop{Enter}");
 
@@ -184,7 +193,7 @@ describe("NewListPage", () => {
 
   it("LST-1.10: after Create the add field has the focus", async () => {
     const user = userEvent.setup();
-    const { router, field } = setup();
+    const { router, field } = await setup();
 
     await user.type(field(), "Weekly shop{Enter}");
 
@@ -199,7 +208,7 @@ describe("NewListPage", () => {
 
   it("LST-1.10: Back right after Create leads to the lists and stays there", async () => {
     const user = userEvent.setup();
-    const { router, field } = setup();
+    const { router, field } = await setup();
 
     await user.type(field(), "Weekly shop{Enter}");
     await waitFor(() => {
@@ -213,7 +222,7 @@ describe("NewListPage", () => {
 
   it("LST-1.5: Esc goes back to the lists page and sends nothing", async () => {
     const user = userEvent.setup();
-    const { router, posts } = setup();
+    const { router, posts } = await setup();
 
     await user.type(screen.getByRole("textbox"), "Draft{Escape}");
 
@@ -225,7 +234,7 @@ describe("NewListPage", () => {
 
   it.each(["", "   "])("LST-1.5: Enter with %j sends nothing", async (text) => {
     const user = userEvent.setup();
-    const { router, posts } = setup();
+    const { router, posts } = await setup();
 
     await user.type(screen.getByRole("textbox"), `${text}{Enter}`);
 
@@ -235,7 +244,7 @@ describe("NewListPage", () => {
 
   it("LST-1.5: the back link with an empty name goes to the lists page", async () => {
     const user = userEvent.setup();
-    const { router, posts } = setup();
+    const { router, posts } = await setup();
 
     await user.click(screen.getByRole("link", { name: "Back to lists" }));
 
@@ -245,7 +254,7 @@ describe("NewListPage", () => {
 
   it("LIM-2.2: the list name takes no character past 100", async () => {
     const user = userEvent.setup();
-    const { posts, field } = setup();
+    const { posts, field } = await setup();
 
     await user.type(field(), "a".repeat(101));
 
@@ -257,7 +266,7 @@ describe("NewListPage", () => {
 
   it("LST-1.9: shows the error of a name with a control character, and clearing the field removes it", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
 
     await user.type(field(), "a");
     fireEvent.change(field(), { target: { value: "a\u0007b" } });
@@ -274,7 +283,7 @@ describe("NewListPage", () => {
 
   it("LST-1.5: a name of spaces shows no reason while it is typed", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
 
     await user.type(field(), "   ");
 
@@ -284,7 +293,7 @@ describe("NewListPage", () => {
 
   it("NET-1.7: after a failed create the name stays and Create sends it again", async () => {
     const user = userEvent.setup();
-    const { router, posts, answer, field } = setup();
+    const { router, posts, answer, field } = await setup();
     answer(500);
 
     await user.type(field(), "Weekly shop{Enter}");
@@ -313,7 +322,7 @@ describe("NewListPage", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const { posts, field } = setup();
+    const { posts, field } = await setup();
     server.use(
       http.post("/api/lists", async ({ request }) => {
         const body = (await request.json()) as { id: string; name: string };
@@ -346,7 +355,7 @@ describe("NewListPage", () => {
 
   it("LST-1.9: Create makes the list, as Enter does", async () => {
     const user = userEvent.setup();
-    const { router, posts, field } = setup();
+    const { router, posts, field } = await setup();
     const create = screen.getByRole("button", { name: "Create list" });
 
     expect(create).toBeDisabled();
@@ -365,7 +374,7 @@ describe("NewListPage", () => {
 
   it("LST-1.9: Create is disabled for a name of spaces", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
 
     await user.type(field(), "   ");
 
@@ -378,7 +387,7 @@ describe("NewListPage", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const { posts, field } = setup();
+    const { posts, field } = await setup();
     server.use(
       http.post("/api/lists", async ({ request }) => {
         posts.push((await request.json()) as { id: string; name: string });
@@ -418,7 +427,7 @@ describe("NewListPage", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const { router, field } = setup();
+    const { router, field } = await setup();
     server.use(
       http.post("/api/lists", async ({ request }) => {
         const body = (await request.json()) as { id: string; name: string };
@@ -465,7 +474,7 @@ describe("NewListPage", () => {
 
   it("NET-1.6: Create after a failed Create sends the same ID", async () => {
     const user = userEvent.setup();
-    const { posts, answer, field } = setup();
+    const { posts, answer, field } = await setup();
     answer(500);
 
     await user.type(field(), "Weekly shop");
@@ -482,7 +491,7 @@ describe("NewListPage", () => {
 
   it("NET-1.7: a refusal with its own message shows that message", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
     server.use(
       http.post("/api/lists", () =>
         HttpResponse.json(
@@ -499,7 +508,7 @@ describe("NewListPage", () => {
 
   it("LIM-3.1: a 409 shows the server's text in the red box and the name stays", async () => {
     const user = userEvent.setup();
-    const { router, field } = setup();
+    const { router, field } = await setup();
     const text =
       "You've reached the limit of 200 lists. Delete some to make room.";
     server.use(
@@ -525,7 +534,7 @@ describe("NewListPage", () => {
 
   it("LIM-3.1: a 429 shows the server's text in the red box and the name stays", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
     const text = "Too many changes at once. Try again in a minute.";
     server.use(
       http.post("/api/lists", () =>
@@ -544,7 +553,7 @@ describe("NewListPage", () => {
 
   it("LIM-3.1: a 503 says the screen's own text", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
     server.use(
       http.post("/api/lists", () =>
         HttpResponse.json(
@@ -563,7 +572,7 @@ describe("NewListPage", () => {
 
   it("NET-1.5: the network error is in the same red box", async () => {
     const user = userEvent.setup();
-    const { field, answer } = setup();
+    const { field, answer } = await setup();
     answer(500);
 
     await user.type(field(), "Weekly shop{Enter}");
@@ -573,7 +582,7 @@ describe("NewListPage", () => {
 
   it("NET-1.5: a create whose answer was lost opens the new list, its add field focused (LST-1.10)", async () => {
     const user = userEvent.setup();
-    const { router, field } = setup();
+    const { router, field } = await setup();
     let created: { id: string; name: string } | undefined;
     server.use(
       http.post("/api/lists", async ({ request }) => {
@@ -619,7 +628,7 @@ describe("NewListPage", () => {
 
   it("NET-1.5: a failed create stays on the page when the server does not hold the list", async () => {
     const user = userEvent.setup();
-    const { router, field } = setup();
+    const { router, field } = await setup();
     let reads = 0;
     server.use(
       http.post("/api/lists", () => HttpResponse.error()),
@@ -643,15 +652,15 @@ describe("NewListPage", () => {
     expect(router.state.location.pathname).toBe("/lists/new");
   });
 
-  it("NET-1.5: an idle New list page with lists in the cache renders and does not take them for an applied create", () => {
-    setup(threeLists);
+  it("NET-1.5: an idle New list page with lists in the cache renders and does not take them for an applied create", async () => {
+    await setup(threeLists);
 
     expect(screen.getByRole("textbox", { name: "Name" })).toBeVisible();
   });
 
   it("LST-1.9: the field keeps its border when the focus leaves it", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
 
     await user.type(field(), "Weekly shop");
     await user.tab();
@@ -661,17 +670,17 @@ describe("NewListPage", () => {
     expect(field()).not.toHaveClass("underline");
   });
 
-  it("LST-1.9: on a desktop Create list stands in the form, under the fields", () => {
+  it("LST-1.9: on a desktop Create list stands in the form, under the fields", async () => {
     stubMatchMedia({ [desktopQuery]: true });
-    const { field } = setup();
+    const { field } = await setup();
 
     expect(field().closest("form")).toContainElement(
       screen.getByRole("button", { name: "Create list" }),
     );
   });
 
-  it("LST-1.9: on a phone Create is pinned at the bottom", () => {
-    setup();
+  it("LST-1.9: on a phone Create is pinned at the bottom", async () => {
+    await setup();
 
     expect(
       screen.getByRole("button", { name: "Create list" }).parentElement,
@@ -731,7 +740,7 @@ function withSource() {
 
 describe("NewListPage from a template or a copy", () => {
   it("TPL-3.1: no From template field without templates", async () => {
-    const { field } = setup();
+    const { field } = await setup();
     await waitFor(() => {
       expect(field()).toHaveFocus();
     });
@@ -743,7 +752,7 @@ describe("NewListPage from a template or a copy", () => {
 
   it("TPL-3.1: a pick closes the menu, focuses Name, says what the list gets and Create sends the template", async () => {
     const user = userEvent.setup();
-    const { field, posts } = setup([], "/lists/new", withTemplates());
+    const { field, posts } = await setup([], "/lists/new", withTemplates());
     const trigger = await screen.findByRole("button", {
       name: /From template/,
     });
@@ -777,7 +786,7 @@ describe("NewListPage from a template or a copy", () => {
 
   it("TPL-3.1: None takes the template back", async () => {
     const user = userEvent.setup();
-    const { field, posts } = setup(
+    const { field, posts } = await setup(
       [],
       `/lists/new?template=${weekly.id}`,
       withTemplates(),
@@ -802,7 +811,7 @@ describe("NewListPage from a template or a copy", () => {
 
   it("LST-4.1: a duplicate has its source's name selected, the line and no template field, and Create sends the source", async () => {
     const user = userEvent.setup();
-    const { field, posts } = setup([], `/lists/new?from=${sourceId}`, [
+    const { field, posts } = await setup([], `/lists/new?from=${sourceId}`, [
       ...withTemplates(),
       ...withSource(),
     ]);
@@ -833,7 +842,7 @@ describe("NewListPage from a template or a copy", () => {
 
   it("LST-4.1: Create with the name unchanged still makes the copy", async () => {
     const user = userEvent.setup();
-    const { field, posts } = setup(
+    const { field, posts } = await setup(
       [],
       `/lists/new?from=${sourceId}`,
       withSource(),
@@ -852,7 +861,11 @@ describe("NewListPage from a template or a copy", () => {
 
   it("LIM-1.8: a copy the quota refuses shows the server's text", async () => {
     const user = userEvent.setup();
-    const { field } = setup([], `/lists/new?from=${sourceId}`, withSource());
+    const { field } = await setup(
+      [],
+      `/lists/new?from=${sourceId}`,
+      withSource(),
+    );
     const text = "A copy would pass the limit of 5,000 items. Delete some.";
     server.use(
       http.post("/api/lists", () =>
@@ -873,7 +886,7 @@ describe("NewListPage from a template or a copy", () => {
   });
 
   it("TPL-3.1: the form is Name, From template (optional) and Create list, as pictures 4.1 to 4.4 show", async () => {
-    setup([], "/lists/new", withTemplates());
+    await setup([], "/lists/new", withTemplates());
 
     const trigger = await screen.findByRole("button", {
       name: "From template (optional)",
@@ -885,7 +898,7 @@ describe("NewListPage from a template or a copy", () => {
   });
 
   it("TPL-3.1: a template without an order says only its items under the field", async () => {
-    setup([], `/lists/new?template=${party.id}`, withTemplates());
+    await setup([], `/lists/new?template=${party.id}`, withTemplates());
 
     await screen.findByRole("button", { name: /From template/ });
 
@@ -893,7 +906,11 @@ describe("NewListPage from a template or a copy", () => {
   });
 
   it("LST-4.1: the copy line sits in the form with the pictures' wording and no template field", async () => {
-    const { field } = setup([], `/lists/new?from=${sourceId}`, withSource());
+    const { field } = await setup(
+      [],
+      `/lists/new?from=${sourceId}`,
+      withSource(),
+    );
 
     await waitFor(() => {
       expect(field()).toHaveValue("Weekly shop 4 Dec");
@@ -906,7 +923,7 @@ describe("NewListPage from a template or a copy", () => {
   });
 
   it("LST-4.1: a copy of a list that is not there shows the missing-list card, not a plain New list", async () => {
-    setup([], `/lists/new?from=${sourceId}`, [
+    await setup([], `/lists/new?from=${sourceId}`, [
       http.get(`/api/lists/${sourceId}`, () =>
         HttpResponse.json(
           { error: { code: "not_found", message: "Not found" } },
@@ -924,7 +941,7 @@ describe("NewListPage from a template or a copy", () => {
   });
 
   it("LST-4.1: a copy of something that is not a list ID never reaches the API", async () => {
-    setup([], "/lists/new?from=nope");
+    await setup([], "/lists/new?from=nope");
 
     expect(
       await screen.findByText("This list doesn't exist or was deleted."),
@@ -937,7 +954,7 @@ describe("NewListPage from a template or a copy", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const { field } = setup([], `/lists/new?from=${sourceId}`, [
+    const { field } = await setup([], `/lists/new?from=${sourceId}`, [
       http.get(`/api/lists/${sourceId}`, async () => {
         await gate;
         return HttpResponse.json({

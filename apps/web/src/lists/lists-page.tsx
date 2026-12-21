@@ -24,7 +24,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { List } from "@szop/shared";
 import raccoon from "@/brand/raccoon.svg";
@@ -42,13 +42,22 @@ import {
 } from "../shell/use-media-query.ts";
 import { BottomBar, useBarOffset } from "./list-screen.tsx";
 import { useCategoryOrders } from "../catalog/use-category-orders.ts";
-import { CategoriesOrderDialog } from "./categories-order-dialog.tsx";
-import { DeleteListsDialog } from "./delete-lists-dialog.tsx";
 import { usePendingTo } from "../shell/use-pending-to.ts";
 import { useOnline } from "../shell/use-online.ts";
 import { activeLists, archiveDate, archivedLists } from "./use-archive.ts";
 import { useArchiveLists, useLists, useUnarchiveLists } from "./use-lists.ts";
 import { useLongPress } from "./use-long-press.ts";
+
+// The two dialogs open on demand, so they stay out of the first screen's
+// chunks (NFR-3.1); the page mounts them at once, so they are loaded by the
+// time a person selects.
+const CategoriesOrderDialog = lazy(async () => ({
+  default: (await import("./categories-order-dialog.tsx"))
+    .CategoriesOrderDialog,
+}));
+const DeleteListsDialog = lazy(async () => ({
+  default: (await import("./delete-lists-dialog.tsx")).DeleteListsDialog,
+}));
 
 // On a phone the link fills a bar at the bottom of the screen, within the
 // thumb's reach; on a desktop the shell shows it beside the h1.
@@ -518,28 +527,30 @@ export function ListsView({ archived }: { archived: boolean }) {
         />
       )}
       {!desktop && !selecting && !archived && <NewListLink sticky />}
-      <CategoriesOrderDialog
-        owners={chosen.map((list) => list.id)}
-        pick={
-          chosen.every(
-            (list) => list.categoryOrderId === chosen[0]?.categoryOrderId,
-          )
-            ? (chosen[0]?.categoryOrderId ?? null)
-            : undefined
-        }
-        open={ordering}
-        onOpenChange={setOrdering}
-        onApplied={done}
-      />
-      <DeleteListsDialog
-        lists={confirming}
-        open={asking}
-        onOpenChange={setAsking}
-        onDeleted={() => {
-          refocus.current = true;
-          stop();
-        }}
-      />
+      <Suspense fallback={null}>
+        <CategoriesOrderDialog
+          owners={chosen.map((list) => list.id)}
+          pick={
+            chosen.every(
+              (list) => list.categoryOrderId === chosen[0]?.categoryOrderId,
+            )
+              ? (chosen[0]?.categoryOrderId ?? null)
+              : undefined
+          }
+          open={ordering}
+          onOpenChange={setOrdering}
+          onApplied={done}
+        />
+        <DeleteListsDialog
+          lists={confirming}
+          open={asking}
+          onOpenChange={setAsking}
+          onDeleted={() => {
+            refocus.current = true;
+            stop();
+          }}
+        />
+      </Suspense>
     </>
   );
 }

@@ -3,13 +3,15 @@
 // cache before the page opens and never throws; on the first load it also holds
 // the page until the skeleton has been up for its minimum time. A list's screen
 // and the registration pages, the catalog, the units and the add-from-catalog
-// page, and a template's editor, are loaded as separate chunks.
+// page, a template's editor, and the Archive, Templates, New list, Import and
+// Design pages are loaded as separate chunks, which keeps the entry within the
+// first-screen budget (NFR-3.1).
 // Exports:
 // - `createRoutes`: makes the table, for app.tsx and for the tests' renderApp.
 // - `RouteHandle`: what a route tells the shell about its page (title, own
 //   header, button in the header, skeleton), for app-shell.tsx.
 
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import type { LoaderFunctionArgs, RouteObject } from "react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { listSchema, templateSchema } from "@szop/shared";
@@ -23,13 +25,7 @@ import {
   templateOwner,
 } from "./api/client.ts";
 import { CatalogSkeleton } from "./catalog/catalog-skeleton.tsx";
-import { DesignPage } from "./design/design-page.tsx";
-import { ImportPage } from "./import/import-page.tsx";
-import { ArchivePage } from "./lists/archive-page.tsx";
 import { ListsPage, ListsSkeleton, NewListLink } from "./lists/lists-page.tsx";
-import { NewListPage } from "./lists/new-list-page.tsx";
-import { NewTemplateButton } from "./templates/new-template.tsx";
-import { TemplatesPage } from "./templates/templates-page.tsx";
 import { NotFound } from "./not-found/not-found.tsx";
 import { AppShell, AppShellFallback } from "./shell/app-shell.tsx";
 import {
@@ -90,6 +86,11 @@ const makePrefetch = (queryClient: QueryClient, ended: () => boolean) => {
     };
 };
 
+// Only the Templates page needs this button and its dialog, so they load with it.
+const NewTemplateButton = lazy(async () => ({
+  default: (await import("./templates/new-template.tsx")).NewTemplateButton,
+}));
+
 const session = (): Query => [["session"], getSession];
 const catalog = (): Query => [["catalog"], getCatalog];
 
@@ -132,7 +133,9 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
         },
         {
           path: "archive",
-          element: <ArchivePage />,
+          lazy: async () => ({
+            Component: (await import("./lists/archive-page.tsx")).ArchivePage,
+          }),
           shouldRevalidate: samePage,
           loader: prefetch(() => [["lists"], getLists]),
           handle: {
@@ -142,12 +145,19 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
         },
         {
           path: "templates",
-          element: <TemplatesPage />,
+          lazy: async () => ({
+            Component: (await import("./templates/templates-page.tsx"))
+              .TemplatesPage,
+          }),
           shouldRevalidate: samePage,
           loader: prefetch(() => [["templates"], getTemplates]),
           handle: {
             title: "Templates",
-            action: <NewTemplateButton />,
+            action: (
+              <Suspense fallback={null}>
+                <NewTemplateButton />
+              </Suspense>
+            ),
             skeleton: <ListsSkeleton />,
           } satisfies RouteHandle,
         },
@@ -172,7 +182,9 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
         },
         {
           path: "lists/new",
-          element: <NewListPage />,
+          lazy: async () => ({
+            Component: (await import("./lists/new-list-page.tsx")).NewListPage,
+          }),
           handle: { header: "list" } satisfies RouteHandle,
         },
         {
@@ -272,7 +284,9 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
         },
         {
           path: "import",
-          element: <ImportPage />,
+          lazy: async () => ({
+            Component: (await import("./import/import-page.tsx")).ImportPage,
+          }),
           shouldRevalidate: samePage,
           loader: prefetch(() => [["import"], getImportSummary]),
           handle: {
@@ -306,7 +320,9 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
         },
         {
           path: "design",
-          element: <DesignPage />,
+          lazy: async () => ({
+            Component: (await import("./design/design-page.tsx")).DesignPage,
+          }),
           handle: { title: "Design system" } satisfies RouteHandle,
         },
         {
