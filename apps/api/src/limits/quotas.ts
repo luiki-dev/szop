@@ -6,8 +6,8 @@
 // Exports: `checkListQuota` (lists and import routes), `checkTemplateQuota`
 // (templates routes), `checkProductQuota`, `checkCategoryQuota` and
 // `checkUnitQuota` (catalog routes), `checkItemQuota` (items routes),
-// `checkTemplateItemQuota` (templates routes) and the error `QuotaExceeded`, which errors.ts turns into a
-// 409 [Conflict].
+// `checkTemplateItemQuota` (templates routes) and the error `QuotaExceeded`,
+// which errors.ts turns into a 409 [Conflict].
 
 import { and, count, eq } from "drizzle-orm";
 import type { Executor } from "../access/workspace.ts";

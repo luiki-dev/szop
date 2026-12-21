@@ -823,7 +823,7 @@ describe("the templates routes", () => {
       ).toBeNull();
     });
 
-    it("a deleted unit leaves its template items without a unit", async () => {
+    it("a deleted unit leaves its template items without a unit, keeping its name as the label", async () => {
       const id = await makeTemplate(one);
       await addItem(one, id, { name: "Milk", unitId: litre?.id });
       const removed = await remove(one, `/api/catalog/units/${litreId}`);
@@ -831,6 +831,7 @@ describe("the templates routes", () => {
       expect((await read(one, id)).items[0]).toMatchObject({
         name: "Milk",
         unitId: null,
+        unitLabel: litre?.name,
       });
     });
   });
