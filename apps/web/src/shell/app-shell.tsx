@@ -3,7 +3,7 @@
 // the page's title from its route, a place in the desktop header for the
 // page's own button (and a tinted title row for a page's mode), the redirect to /import, no leaving the page
 // while a change is being saved, the page's question before it is left, the
-// scroll position and the toasts.
+// scroll position, the toasts and the fade between screens.
 // Exports:
 // - `AppShell`: the frame, for the routes.
 // - `AppShellFallback`: the frame with the page's skeleton, shown on the first
@@ -16,6 +16,7 @@ import {
   useMemo,
   useRef,
   useState,
+  ViewTransition,
   type ReactNode,
 } from "react";
 import {
@@ -274,7 +275,10 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
       }
     >
       <LeaveQuestionContext value={question}>
-        <Outlet />
+        {/* A screen change cross-fades (OP-176): React Router wraps its updates in a transition, which wakes this boundary. */}
+        <ViewTransition>
+          <Outlet />
+        </ViewTransition>
       </LeaveQuestionContext>
     </Frame>
   );

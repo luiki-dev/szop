@@ -129,7 +129,7 @@ The accent is **sage**; neutrals come from Tailwind's **`gray`**, and the light 
 | `--radius-sheet` (`rounded-sheet`) | 24 px for the top corners of every sheet and the haul |
 | Layers | The z scale `z-page` < `z-raised` < `z-overlay` < `z-toast`: a toast never shares a layer with a dialog |
 | Elevation | Flat; one shadow level, only for floating elements (dialogs, menus, toasts) |
-| Motion | 150–200 ms for checking items off and opening dialogs; none when the system asks for reduced motion (`motion-safe:`) |
+| Motion | 150–200 ms for checking items off; every dialog, sheet, menu and screen change fades in and out in `--duration-fade` (200 ms), the one token the house elements use; none when the system asks for reduced motion (`motion-safe:`, and no view transition) |
 
 ## 4. Icons and brand
 
@@ -283,7 +283,7 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 
 | Element | What it is, and when it is used |
 |---|---|
-| `Button` | Every button. Its busy state (P3): full color, label kept, a spinner, clicks ignored, `aria-busy`, width unchanged. On a full-width button the spinner stands before the label; on a button of its own width it replaces the label, which stays in the layout but invisible. Only for an action that waits on the network: opening a sheet or a menu needs none. |
+| `Button` | Every button. Its busy state (P3): full color, label kept, a spinner, clicks ignored, `aria-busy`, width unchanged. On a full-width button the spinner stands before the label; on a button of its own width it replaces the label, which stays in the layout but invisible. Only for an action that waits on the network: opening a sheet or a menu needs none. Its blocked state (`blocked`): while an error blocks a form's action, the button looks disabled (`aria-disabled`, half opacity) but stays focusable and its click still runs, so the form moves the focus to the error ([Forms and focus](#forms-and-focus)). |
 | `TextAction` | A link or a button that reads as a link: [Text actions](#text-actions). |
 | `ActionRow` | The buttons of a form or an overlay: [Action rows](#action-rows). |
 | `Card` | The page card of login, register, sent, resend, verify, `/import` and the load-error card: [Cards, forms and checkboxes](#cards-forms-and-checkboxes). |
@@ -475,6 +475,7 @@ Decision 17:
 
 - **Labels are always visible**, never placeholder-only. The one exception is the list's add bar, which works like a search field: its accessible name says which list it adds to, and its button says "Add" ([ADR 0022](../decisions/0022-ring-tail-redesign.md), decision 13). **The catalog's search field is the second exception**: a placeholder and the accessible name "Search the catalog", a magnifier icon and a clear button ([ADR 0050](../decisions/0050-seed-catalog-phase-details.md), decision 10). **The list's name field is the third**: the placeholder and accessible name "List name", since a label would push the header down. Errors appear under their field, in words, checked when leaving the field and on submit.
 - **Optional fields say so:** a form with both kinds marks the optional ones with " (optional)" in the label (`FormField`'s `optional`, in the muted text color, part of the label's text so the accessible name carries it) and the required ones with `aria-required="true"`. A form whose fields are all required (login, register, resend) marks nothing. Two or more fields in a line use `FieldRow`.
+- **A form's action button is `blocked` while a field shows an error:** it looks disabled but stays in the tab order, and a click moves the focus to the first field with an error, which tells a screen reader user what is wrong. A `disabled` button would be skipped by Tab and say nothing about why.
 - **A visible focus ring** (`ring`) on everything focusable. Dialogs and drawers trap focus and return it when closed (Base UI does this). **The ring is drawn in the `ring` color on links as on buttons**, so the menu's links draw it too ([NFR-2](../requirements/NFR-non-functional-requirements.md#nfr-2).8).
 
 ### The confirmation dialog

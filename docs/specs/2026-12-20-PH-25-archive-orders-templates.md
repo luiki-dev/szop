@@ -318,9 +318,9 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Files:** Modify `apps/web/src/index.css`, `apps/web/src/components/ui/{alert-dialog,sheet,form-window,dropdown-menu,button}.tsx`, the forms using `FormWindow`, `apps/web/src/design/design-page.tsx`, links and `navigate` calls between screens. Test `button.test.tsx`, `form-window.test.tsx`.
 - **Interfaces:** produces `Button`'s `blocked`.
 - **Steps:**
-  - [ ] The blocked button: `aria-disabled`, focusable, the click moves the focus to the error; a test per form kind.
-  - [ ] The token and the transitions; a test that reduced motion sets no transition (by the computed class).
-  - [ ] `/design` shows both.
+  - [x] The blocked button: `aria-disabled`, focusable, the click moves the focus to the error; a test per form kind.
+  - [x] The token and the transitions; a test that reduced motion sets no transition (by the computed class).
+  - [x] `/design` shows both.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.4 points 2 and 3; section 8 of the mockup; [OP-176](https://github.com/luiki-dev/szop/issues/549), [OP-177](https://github.com/luiki-dev/szop/issues/550).
 - **Decided before the start:**

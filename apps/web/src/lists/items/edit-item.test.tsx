@@ -76,6 +76,8 @@
 //   - ITM-6.3: with the opener gone, the focus goes to the item's new row, also
 //     when it is drawn a frame later
 //   - ITM-6.3: a desktop dialog gives the focus back the same way
+//   - OP-177: while an error blocks Save it is aria-disabled, and a click
+//     moves the focus to the field with the error
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -968,6 +970,18 @@ describe("EditItem", () => {
       screen.getByRole("dialog", { name: "Edit item" }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveValue("Bananas");
+  });
+
+  it("OP-177: while an error blocks Save it is aria-disabled, and a click moves the focus to the field with the error", async () => {
+    setup();
+    await userEvent.clear(screen.getByLabelText("Name"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Enter a name.");
+    const blocked = screen.getByRole("button", { name: "Save" });
+    expect(blocked).toHaveAttribute("aria-disabled", "true");
+
+    await userEvent.click(blocked);
+    expect(screen.getByLabelText("Name")).toHaveFocus();
   });
 });
 

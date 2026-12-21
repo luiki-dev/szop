@@ -201,6 +201,7 @@ export function DesignPage() {
           <Button variant="ghost">Ghost</Button>
           <Button variant="destructive">Delete</Button>
           <Button data-focused="">Focused</Button>
+          <Button blocked>Blocked</Button>
         </div>
       </Section>
 

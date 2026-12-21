@@ -38,6 +38,9 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 65. Task 7, fix round 1: the "problem" dot takes a new role `status-warning` (`amber-600`, dark `amber-500`) in `index.css`, recorded in `visual-design.md`, in place of 60's `bg-warning-foreground`.
 66. Task 7, fix round 1: the Server line's live region is `aria-live="polite"` on a wrapper, not `role="status"`, because `e2e/support/screenshot.ts` masks every `[role="status"]` and would hide the line. That mask is not dead (the catalog's count, the login and verify pages use the role), so only its comment is corrected; the baselines stay for task 15.
 67. Task 7, fix round 1: `SelectionBar` follows picture 2.2 (flat bar, icon over label, Delete in red text `text-destructive-text`), as plain buttons in `selection-bar.tsx`; this supersedes the `Button`-based form of 62.
+78. Task 8: the fade of a screen change uses React's `<ViewTransition>` around the shell's `<Outlet />` (once, in `app-shell.tsx`), not React Router's `viewTransition` on links and `navigate`, which 8.5 deprecates and the lint rule `no-deprecated` refuses. React Router wraps its updates in a transition, so every link and `navigate` fades with no edit; the browser's cross-fade takes `--duration-fade` and `animation: none` under reduced motion, both in `index.css`. Costs if wrong: the fade of a screen change is not seen in jsdom, so only the hand check on a browser shows it.
+79. Task 8: the fade token is `--duration-fade: 200ms` in the `@theme`, used as `motion-safe:duration-(--duration-fade)` (Tailwind has no duration namespace, so the variable form) by `alert-dialog` (was 100 ms), `dropdown-menu` (100 ms), `form-window` (backdrop 200 ms, and the desktop dialog now fades too, it had no transition) and `sheet` (200 ms). The haul's backdrop in `list-page.tsx` (150 ms) is not a house element and stays.
+80. Task 8: a form is `blocked` while `errors` holds any field (react-hook-form's `Object.keys(errors).length > 0`; the unit form's own `errors.name || errors.step`). The click still submits, which re-validates and moves the focus to the first error; the unit form validates by hand, so it now focuses the first field with an error itself.
 
 ## 4.2 Deviations
 
@@ -51,6 +54,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 47. The saved orders' routes have the session hook as `preHandler`, as the category routes do, so a bad body is 400 before a missing session is 401; the 401 test sends valid bodies.
 63. Task 7: `RowPicture` stays exported from `handedness-control.tsx` (its test uses it) though the list's ⋮ no longer does.
 64. Task 7: the `SelectionBar`'s code and its tests were written together, so its RED run was not made apart; the web tests of the line, the control and the menu were red first. The two e2e files (`shell.spec.ts`, `support/screenshot.ts`) follow the new Server line but were not run.
+81. Task 8: 2.4 point 3 says `FormWindow`'s action buttons pass `blocked`, but `FormWindow` holds none (the forms' `Button`s are its children), so only the four forms (Edit item, Add product and Edit product, Add and Edit unit, Add and Edit category) pass it. The test per form kind sits in each form's test file.
+82. Task 8: the "no transition under reduced motion" test checks the class names (every `transition` and `duration` class is `motion-safe:`), as the step says, in `form-window.test.tsx`; the other house elements follow the same classes and are not tested apart.
 
 ## 4.3 Findings
 

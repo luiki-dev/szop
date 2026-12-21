@@ -451,7 +451,11 @@ function EditForm({
         <div className="mt-3">
           <ActionRow
             primary={
-              <Button type="submit" busy={update.isPending}>
+              <Button
+                type="submit"
+                busy={update.isPending}
+                blocked={Object.keys(errors).length > 0}
+              >
                 Save
               </Button>
             }

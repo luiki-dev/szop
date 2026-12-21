@@ -46,7 +46,7 @@ function SheetContent({
       data-slot="sheet-content"
       className={cn(
         // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-        "fixed z-overlay flex flex-col text-card-foreground shadow-lg outline-none motion-safe:duration-200",
+        "fixed z-overlay flex flex-col text-card-foreground shadow-lg outline-none motion-safe:duration-(--duration-fade)",
         bottom
           ? // transform, not translate: Base UI's inline transform while swiping
             // replaces it rather than doubling it (#404), so the centering is a
@@ -114,7 +114,7 @@ function SheetContent({
       <SheetPrimitive.Backdrop
         forceRender
         data-slot="sheet-overlay"
-        className="fixed inset-0 z-overlay bg-backdrop data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-200"
+        className="fixed inset-0 z-overlay bg-backdrop data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-(--duration-fade)"
       />
       {/* Without the viewport, Base UI handles no swipe (#404). */}
       {bottom ? (

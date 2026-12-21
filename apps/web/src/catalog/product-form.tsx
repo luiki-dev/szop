@@ -242,7 +242,11 @@ export function ProductForm({
           {refused && <FormError>{refused}</FormError>}
           <ActionRow
             primary={
-              <Button type="submit" busy={save.isPending}>
+              <Button
+                type="submit"
+                busy={save.isPending}
+                blocked={Object.keys(errors).length > 0}
+              >
                 Save
               </Button>
             }

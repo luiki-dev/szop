@@ -38,6 +38,9 @@
   --container-chip: 12ch;
 
   --shadow-bar: 0 -4px 12px rgb(0 0 0 / 0.08);
+  /* The fade of every dialog, sheet, menu and screen change (OP-176); none
+     under reduced motion, where the classes using it are `motion-safe:`. */
+  --duration-fade: 200ms;
   --animate-chip-in: chip-in 180ms ease-out;
   --animate-bar-slide: bar-slide 1.2s ease-in-out infinite;
   /* `transition-shade`: a row's shade alone, not its colors on a theme change. */
@@ -245,6 +248,22 @@
   --color-destructive-text: var(--destructive-text);
   --color-destructive-surface: var(--destructive-surface);
   --color-backdrop: var(--backdrop);
+}
+
+/* A screen change runs in a view transition (React Router's `viewTransition`
+   on links and `navigate`): a cross-fade of the fade token's length, none under
+   reduced motion (OP-176). */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--duration-fade);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
 }
 
 @layer base {

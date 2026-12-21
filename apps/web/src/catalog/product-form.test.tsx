@@ -24,6 +24,8 @@
 //   - after a lost answer, an edit sent again sends every field
 //   - while a save is on its way nothing closes the window, Cancel and Remove
 //     product are off, and a refusal after that is still shown
+//   - OP-177: while an error blocks Save it is aria-disabled, and a click
+//     moves the focus to the field with the error
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -511,5 +513,16 @@ describe("ProductForm", () => {
     answer();
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("OP-177: while an error blocks Save it is aria-disabled, and a click moves the focus to the field with the error", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Enter a name.");
+    const blocked = screen.getByRole("button", { name: "Save" });
+    expect(blocked).toHaveAttribute("aria-disabled", "true");
+
+    await userEvent.click(blocked);
+    expect(screen.getByLabelText(/^Name/)).toHaveFocus();
   });
 });
