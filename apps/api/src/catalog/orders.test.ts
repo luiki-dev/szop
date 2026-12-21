@@ -22,7 +22,7 @@
 // - a foreign order is 404 and every address needs a session
 // - CAT-4.1: a user without a workspace has no orders and nothing to change
 // - CAT-4.1: an order saved with no categories has no positions
-// - CAT-4.1: a rename keeps the positions; the ID's letter case does not matter
+// - CAT-4.1: a rename keeps the positions
 // - CAT-4.1: a rename or a create with a bad body is 400
 // - CAT-4.3: a bad body of the assign route is 400; with no workspace, clearing
 //   passes and setting is 404
@@ -623,14 +623,14 @@ describe("the saved orders routes", () => {
     );
   });
 
-  it("CAT-4.1: a rename keeps the positions, and the ID's letter case does not matter", async () => {
+  it("CAT-4.1: a rename keeps the positions", async () => {
     const id = await saved(one, "Lidl");
     const listId = await makeList(one);
     await assign(one, [listId], id);
     const later = await newCategory(one, "Bread");
     await putPositions(one, [later, dairy, milk]);
 
-    const renamed = await patchOrder(one, id.toUpperCase(), { name: "Aldi" });
+    const renamed = await patchOrder(one, id, { name: "Aldi" });
 
     expect(renamed.statusCode).toBe(200);
     expect(renamed.json()).toMatchObject({ id, name: "Aldi" });

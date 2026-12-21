@@ -342,7 +342,7 @@ async function nameTaken(
     reply,
     409,
     "name_taken",
-    // Stryker disable next-line OptionalChaining: the row is there unless the other order was deleted between the failed write and this read
+    // Stryker disable next-line OptionalChaining: unreachable without a race, the other order deleted between the failed write and this read; the mutant would then throw a 500 instead of using the typed name
     `A saved order named ${row?.name ?? name} already exists.`,
   );
 }

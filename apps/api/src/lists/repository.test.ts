@@ -210,7 +210,7 @@ describe("the lists repository", () => {
     expect(back?.archivedAt).toBeNull();
   });
 
-  it("an unknown saved order is null on updateList and not_found on setListsCategoryOrder; any other error is thrown", async () => {
+  it("CAT-4.3: an unknown saved order is null on updateList and not_found on setListsCategoryOrder; any other error is thrown", async () => {
     const { context, id } = await oneList();
     const unknown = randomUUID();
 

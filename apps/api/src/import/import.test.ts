@@ -1239,6 +1239,7 @@ describe("POST /api/import templates and own products", () => {
     });
   });
 
+  // 1001 is one more than the import's 1000-row chunk (import/repository.ts); the result is the requirement's, so a chunk change must move this number.
   it("ACC-4.2: a template of 1001 items is copied whole", async () => {
     await app.close();
     build({ itemsPerList: 2000 });
@@ -1260,6 +1261,7 @@ describe("POST /api/import templates and own products", () => {
     ).toEqual([{ n: 1001 }]);
   });
 
+  // 1001 is one more than the import's 1000-row chunk (import/repository.ts); the result is the requirement's, so a chunk change must move this number.
   it("ACC-4.11: 1001 own products are copied whole", async () => {
     await app.close();
     build({ products: 3000 });

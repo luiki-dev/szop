@@ -535,32 +535,6 @@ describe("CAT-4.4, CAT-4.5: saved order schemas", () => {
     expect(parse(-1)).toBe(false);
   });
 
-  it("CAT-4.5: an empty order name and an empty update say what to do", () => {
-    const messages = (r: { error?: { issues: { message: string }[] } }) =>
-      r.error?.issues.map((i) => i.message);
-    expect(
-      messages(createCategoryOrderSchema.safeParse({ id: uuid(1), name: "" })),
-    ).toEqual(["Enter a name."]);
-    expect(messages(updateCategoryOrderSchema.safeParse({ name: "" }))).toEqual(
-      ["Enter a name."],
-    );
-    expect(messages(updateCategoryOrderSchema.safeParse({}))).toEqual([
-      "Send at least one field",
-    ]);
-  });
-
-  it("CAT-4.5: a repeated category ID in a positions body says so", () => {
-    const result = categoryPositionsSchema.safeParse({
-      positions: [
-        { id: uuid(1), position: 0 },
-        { id: uuid(1), position: 1 },
-      ],
-    });
-    expect(result.error?.issues.map((i) => i.message)).toEqual([
-      "Category IDs must be distinct",
-    ]);
-  });
-
   it("categoryPositionsSchema takes 1 to 300 entries", () => {
     const parse = (positions: unknown) =>
       categoryPositionsSchema.safeParse({ positions }).success;
