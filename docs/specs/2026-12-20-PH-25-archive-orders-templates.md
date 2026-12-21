@@ -417,6 +417,23 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   3. From task 11: New list is now a form page, so the existing E2E specs that open `/lists/new` and look for "List name" and "Create" need the new labels.
   4. Run the whole E2E suite, not only the new files, since tasks 10 to 14 changed the Lists, list, new list and import pages.
   5. New log points start at 169.
+- **Record:** 731ffcbe..7fc1cd11 (2df35a30 the `status-warning` fix, 7fc1cd11 the walks); Sonnet 5.5; no fix round: the review's two Important findings come from earlier tasks' code, so they go to the added task 15a with the minors (findings 181 to 186). Spec ✅. The screenshot baselines were not regenerated: the local runs passed and `gh workflow run` is the owner's; if CI's pictures differ, the owner runs `e2e-baselines` (4.4). The full E2E suite was not re-run after the last flake fixes: task 15a runs it.
+
+### Task 15a: the first-screen budget, Back's scroll and the review's minors
+
+Added during the build after task 15's review (findings 181 to 186).
+
+- **Files:** Modify `apps/web/src/` where the causes are; `e2e/tests/{shell,archive,templates,categories-orders}.spec.ts`.
+- **Steps:**
+  - [ ] NFR-3.1: `pnpm build` passes the first-screen budget of 200 KB, without raising it: move what the first screen does not need out of its chunk (finding 181). If no cut reaches 200 KB, stop with BLOCKED and the measured sizes: moving the budget is the owner's call.
+  - [ ] APP-1.10: Back lands on the scroll position it left; `shell.spec.ts`'s Back-scroll test passes on 5 runs in a row, with task 8's transition kept (finding 182).
+  - [ ] "Save as template" opened from a list's ⋮ focuses its name field; a unit or E2E test asserts it (finding 183).
+  - [ ] A rename typed during a list's first fetch is saved, or not: confirm it with a test; fix it if it loses the name (finding 186).
+  - [ ] The walks assert outcomes: after "Load Lidl" the categories' order changed; the Handedness item moved left; no selector bound to `[data-order]` or a `div` text (finding 184).
+  - [ ] The whole E2E suite and `pnpm build` pass.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** NFR-3.1 and APP-1.10 in `docs/requirements/`; the log's points 178, 180 and 181 to 186; `task-15-review.md` in `.sessions/sdd/2026-12-20-PH-25-archive-orders-templates/`.
+- **Decided before the start:** (1) The budget stays 200 KB (NFR-3.1); raising it is a stop. (2) Task 8's view transition stays; the fix makes it work with scroll restoration. (3) New log points start at 187.
 - **Record:**
 
 ### Task 16: the living docs
