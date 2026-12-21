@@ -42,12 +42,16 @@
 //   - puts saved categories by their saved positions, unknown ones after
 //   - leaves the order on a null
 //   - levelPositions numbers each level 0 to n-1
+//   - levelPositions numbers a category whose parent is missing in the top
+//     level
 //   - property: a permutation where each child follows its parent
 // - CAT-4.4, CAT-4.5: saved order schemas:
 //   - updateCategoryOrderSchema refuses an empty body
 //   - createCategoryOrderSchema refuses a name over 100 characters
 //   - categoryPositionsSchema takes 1 to 300 entries and refuses 0, 301, a
 //     repeated ID and a negative position
+//   - CAT-4.2: categoryOrderPositionsSchema takes positions from 0 up, as the
+//     positions PUT does
 
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -62,6 +66,7 @@ import {
   updateProductSchema,
   updateUnitSchema,
   categoryOrderLimits,
+  categoryOrderPositionsSchema,
   categoryPositionsSchema,
   createCategoryOrderSchema,
   levelPositions,
@@ -456,6 +461,15 @@ describe("CAT-4.2: withSavedOrder and levelPositions", () => {
     ]);
   });
 
+  it("levelPositions numbers a category whose parent is missing in the top level", () => {
+    const xs = [cat("a", null, 0), cat("o", "gone", 1), cat("a1", "a", 0)];
+    expect(levelPositions(xs)).toEqual([
+      { id: "a", position: 0 },
+      { id: "a1", position: 0 },
+      { id: "o", position: 1 },
+    ]);
+  });
+
   it("property: a permutation where each child follows its parent", () => {
     fc.assert(
       fc.property(
@@ -507,6 +521,44 @@ describe("CAT-4.4, CAT-4.5: saved order schemas", () => {
     expect(
       createCategoryOrderSchema.safeParse({ id, name: name(101) }).success,
     ).toBe(false);
+  });
+
+  it("CAT-4.2: categoryOrderPositionsSchema takes positions from 0 up, as the positions PUT does", () => {
+    const parse = (position: number) =>
+      categoryOrderPositionsSchema.safeParse({
+        id: uuid(1),
+        name: "Lidl",
+        positions: [{ id: uuid(2), position }],
+      }).success;
+    expect(parse(0)).toBe(true);
+    expect(parse(7)).toBe(true);
+    expect(parse(-1)).toBe(false);
+  });
+
+  it("CAT-4.5: an empty order name and an empty update say what to do", () => {
+    const messages = (r: { error?: { issues: { message: string }[] } }) =>
+      r.error?.issues.map((i) => i.message);
+    expect(
+      messages(createCategoryOrderSchema.safeParse({ id: uuid(1), name: "" })),
+    ).toEqual(["Enter a name."]);
+    expect(messages(updateCategoryOrderSchema.safeParse({ name: "" }))).toEqual(
+      ["Enter a name."],
+    );
+    expect(messages(updateCategoryOrderSchema.safeParse({}))).toEqual([
+      "Send at least one field",
+    ]);
+  });
+
+  it("CAT-4.5: a repeated category ID in a positions body says so", () => {
+    const result = categoryPositionsSchema.safeParse({
+      positions: [
+        { id: uuid(1), position: 0 },
+        { id: uuid(1), position: 1 },
+      ],
+    });
+    expect(result.error?.issues.map((i) => i.message)).toEqual([
+      "Category IDs must be distinct",
+    ]);
   });
 
   it("categoryPositionsSchema takes 1 to 300 entries", () => {

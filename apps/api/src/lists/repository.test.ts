@@ -8,7 +8,12 @@
 //   - LST-1.8: a failure after deleteLists in a transaction leaves every list
 //   - LST-1.2: updateList writes only when a field it was given changes
 //   - listLists and findList give each list's item and checked counts
+//   - LST-3.1, LST-3.2: updateList's archived flag archives, keeps the date of
+//     an archived list, unarchives, and writes nothing when nothing changes
+//   - updateList and setListsCategoryOrder answer null or "not_found" only for
+//     an unknown order and throw any other error
 
+import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { ownWorkspace } from "../access/workspace.ts";
@@ -21,6 +26,7 @@ import {
   findList,
   insertList,
   listLists,
+  setListsCategoryOrder,
   updateList,
 } from "./repository.ts";
 
@@ -153,5 +159,75 @@ describe("the lists repository", () => {
       templateName: null,
       categoryOrderId: null,
     });
+  });
+
+  async function oneList() {
+    const user = { id: "00000000-0000-4000-8000-000000000001" };
+    await database.db.execute(
+      sql`INSERT INTO users (id, name, email, email_verified) VALUES (${user.id}, 'g', 'g@x.test', false)`,
+    );
+    const context = await ownWorkspace(database.db, user, testCatalog);
+    const id = "00000000-0000-4000-8000-000000000002";
+    await insertList(database.db, context, { id, name: "A" });
+    return { context, id };
+  }
+
+  it("LST-3.1, LST-3.2: updateList's archived flag archives, keeps the date of an archived list, unarchives, and writes nothing when nothing changes", async () => {
+    const { context, id } = await oneList();
+    const stamp = async () =>
+      (
+        await database.db.execute<{ u: string; a: string | null }>(
+          sql`SELECT extract(epoch FROM updated_at)::text AS u, archived_at::text AS a FROM lists`,
+        )
+      ).rows[0];
+    const start = await stamp();
+
+    // Unarchiving a list that is not archived changes nothing.
+    await updateList(database.db, context, id, { archived: false });
+    expect(await stamp()).toEqual(start);
+
+    const archived = await updateList(database.db, context, id, {
+      archived: true,
+    });
+    expect(archived?.archivedAt).not.toBeNull();
+    const first = await stamp();
+    expect(Number(first?.u)).toBeGreaterThan(Number(start?.u));
+
+    // Archiving again, and the same name, change nothing: the date stays.
+    await updateList(database.db, context, id, { archived: true });
+    await updateList(database.db, context, id, { name: "A" });
+    expect(await stamp()).toEqual(first);
+
+    // Another field changes while the list stays archived.
+    await updateList(database.db, context, id, { sortByCategory: false });
+    const sorted = await stamp();
+    expect(sorted?.a).toBe(first?.a);
+    expect(Number(sorted?.u)).toBeGreaterThan(Number(first?.u));
+
+    const back = await updateList(database.db, context, id, {
+      archived: false,
+    });
+    expect(back?.archivedAt).toBeNull();
+  });
+
+  it("an unknown saved order is null on updateList and not_found on setListsCategoryOrder; any other error is thrown", async () => {
+    const { context, id } = await oneList();
+    const unknown = randomUUID();
+
+    expect(
+      await updateList(database.db, context, id, { categoryOrderId: unknown }),
+    ).toBeNull();
+    expect(
+      await setListsCategoryOrder(database.db, context, [id], unknown),
+    ).toBe("not_found");
+    expect(await setListsCategoryOrder(database.db, context, [id], null)).toBe(
+      "ok",
+    );
+    await expect(
+      updateList(database.db, context, id, { categoryOrderId: "no-uuid" }),
+    ).rejects.toThrow();
+    await expect(
+      setListsCategoryOrder(database.db, context, [id], "no-uuid"),
+    ).rejects.toThrow();
   });
 });

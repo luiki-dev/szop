@@ -10,16 +10,19 @@
 //   - NFR-4.10: requireListAccess rejects 404 for a foreign and a missing list
 //   - LST-3.3: requireListAccess "write" rejects an archived list with 409
 //     list_archived; "read" passes it
+//   - TPL-1.4: requireTemplateAccess is one 404 "Not found" for a missing
+//     workspace, a missing template and a foreign template
 
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { lists } from "../db/schema.ts";
+import { lists, templates } from "../db/schema.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { useTestDatabase } from "../test/database.ts";
 import {
   findOwnWorkspace,
   ownWorkspace,
   requireListAccess,
+  requireTemplateAccess,
 } from "./workspace.ts";
 
 const idOf = (n: number) => `00000000-0000-4000-8000-00000000000${String(n)}`;
@@ -124,5 +127,30 @@ describe("the access layer", () => {
     });
     const access = await requireListAccess(database.db, owner, idOf(5), "read");
     expect(access.list.archivedAt).not.toBeNull();
+  });
+
+  it('TPL-1.4: requireTemplateAccess is one 404 "Not found" for no workspace, a missing and a foreign template', async () => {
+    const owner = await newUser(1);
+    const other = await newUser(2);
+    const { workspaceId } = await ownWorkspace(database.db, owner, testCatalog);
+    await database.db
+      .insert(templates)
+      .values({ workspaceId, id: idOf(5), name: "Mine" });
+
+    const access = await requireTemplateAccess(database.db, owner, idOf(5));
+    expect(access.context.workspaceId).toBe(workspaceId);
+    expect(access.template.name).toBe("Mine");
+    const notFound = { statusCode: 404, message: "Not found" };
+    // No workspace yet.
+    await expect(
+      requireTemplateAccess(database.db, other, idOf(5)),
+    ).rejects.toMatchObject(notFound);
+    await ownWorkspace(database.db, other, testCatalog);
+    await expect(
+      requireTemplateAccess(database.db, other, idOf(5)),
+    ).rejects.toMatchObject(notFound);
+    await expect(
+      requireTemplateAccess(database.db, owner, idOf(6)),
+    ).rejects.toMatchObject(notFound);
   });
 });

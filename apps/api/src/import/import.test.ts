@@ -50,6 +50,9 @@
 //   - ACC-4.5: over the products or templates limit, or a template over the
 //     items limit, nothing is imported and the guest stays
 //   - another guest's template is refused with 400
+//   - ACC-4.4: a guest with one list and one template, no products, is asked
+//   - ACC-4.2: a template of 1001 items is copied whole
+//   - ACC-4.11: 1001 own products are copied whole
 // - POST /api/import quotas:
 //   - ACC-4.5: an import that would pass the lists limit is refused with 409,
 //     copies nothing and keeps the guest; fewer lists then pass
@@ -1216,5 +1219,63 @@ describe("POST /api/import templates and own products", () => {
     const response = await post(cookie, [], [randomUUID()]);
 
     expect(response.statusCode).toBe(400);
+  });
+
+  it("ACC-4.4: a guest with one list and one template and no own product is asked what to import", async () => {
+    const { cookie, guestWs } = await setup([0]);
+    await run(template(guestWs, randomUUID(), "Weekly"));
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/import",
+      headers: { ...sameOrigin, cookie },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      lists: [expect.anything()],
+      templates: [expect.anything()],
+      ownProductCount: 0,
+    });
+  });
+
+  it("ACC-4.2: a template of 1001 items is copied whole", async () => {
+    await app.close();
+    build({ itemsPerList: 2000 });
+    const { cookie, guestWs, accountWs } = await setup();
+    const t = randomUUID();
+    await run(
+      template(guestWs, t, "Big"),
+      sql`INSERT INTO template_items (workspace_id, id, template_id, name)
+        SELECT ${guestWs}, gen_random_uuid(), ${t}, 'Item ' || n FROM generate_series(1, 1001) n`,
+    );
+
+    const response = await post(cookie, [], [t]);
+
+    expect(response.statusCode).toBe(200);
+    expect(
+      await rows(
+        sql`SELECT count(*)::int AS n FROM template_items WHERE workspace_id = ${accountWs}`,
+      ),
+    ).toEqual([{ n: 1001 }]);
+  });
+
+  it("ACC-4.11: 1001 own products are copied whole", async () => {
+    await app.close();
+    build({ products: 3000 });
+    const { cookie, guestWs, accountWs } = await setup();
+    await run(
+      sql`INSERT INTO products (workspace_id, id, name)
+        SELECT ${guestWs}, gen_random_uuid(), 'Own ' || n FROM generate_series(1, 1001) n`,
+    );
+
+    const response = await post(cookie, [], []);
+
+    expect(response.statusCode).toBe(200);
+    expect(
+      await rows(
+        sql`SELECT count(*)::int AS n FROM products WHERE workspace_id = ${accountWs} AND name LIKE 'Own %'`,
+      ),
+    ).toEqual([{ n: 1001 }]);
   });
 });

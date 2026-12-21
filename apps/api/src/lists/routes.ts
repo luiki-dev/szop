@@ -135,6 +135,7 @@ export function listsRoutes(
         db,
         request.user,
         id.data,
+        // Stryker disable next-line StringLiteral: only "write" is checked against the mode, so any other string reads the same
         "read",
       );
       return {
@@ -171,7 +172,10 @@ export function listsRoutes(
         db,
         request.user,
         id.data,
-        onlyUnarchive ? "read" : "write",
+        onlyUnarchive
+          ? // Stryker disable next-line StringLiteral: only "write" is checked against the mode, so any other string reads the same
+            "read"
+          : "write",
       );
       const list = await updateList(db, context, id.data, request.body);
       return list ?? notFound(reply);
@@ -191,6 +195,7 @@ export function listsRoutes(
         db,
         request.user,
         id.data,
+        // Stryker disable next-line StringLiteral: only "write" is checked against the mode, so any other string reads the same
         "read",
       );
       return (await deleteList(db, context, id.data))

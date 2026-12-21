@@ -52,6 +52,7 @@
 //     missing IDs are skipped
 //   - LST-3.1: an archive with archivedAt keeps the date given; an archived
 //     list is never re-stamped
+//   - LST-3.1: an archive of several lists keeps each one's own date given
 //   - the archive routes are 401 without a session, 400 for a bad body, and
 //     make no workspace
 //   - LST-4.1, LST-4.2: a duplicate copies the items' fields, unchecked, in
@@ -65,6 +66,10 @@
 //     archived ones included, it adds nothing
 //   - PATCH sets categoryOrderId and clears it with null; an unknown order is
 //     404
+//   - LST-4.1, TPL-3.1: a duplicate or a list from a template that is missing
+//     answers the 404 body
+//   - LST-4.1: a duplicate of an empty list has no items; an item added right
+//     after a duplicate sorts after the copied ones
 
 import { randomUUID } from "node:crypto";
 import {
@@ -980,6 +985,26 @@ describe("archive, the guard and the copies", () => {
     expect((await read(one, b)).archivedAt).toBe(stamped);
   });
 
+  it("LST-3.1: an archive of several lists keeps each one's own date given", async () => {
+    const [a, b, c] = [
+      await makeList(one),
+      await makeList(one),
+      await makeList(one),
+    ];
+    const dates = ["2026-11-02T10:20:30.000Z", "2026-11-03T11:21:31.000Z"];
+
+    const response = await archive(one, [
+      { id: a, archivedAt: dates[0] },
+      { id: b, archivedAt: dates[1] },
+      { id: c },
+    ]);
+
+    expect(response.statusCode).toBe(204);
+    expect((await read(one, a)).archivedAt).toBe(dates[0]);
+    expect((await read(one, b)).archivedAt).toBe(dates[1]);
+    expect((await read(one, c)).archivedAt).not.toBeNull();
+  });
+
   it("the archive routes are 401 without a session, 400 for a bad body, and make no workspace", async () => {
     for (const [url, payload] of [
       ["/api/lists/archive", { lists: [{ id: randomUUID() }] }],
@@ -1061,8 +1086,54 @@ describe("archive, the guard and the copies", () => {
         payload: { id: randomUUID(), name: "Copy", sourceListId },
       });
       expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual({
+        error: { code: "not_found", message: "Not found" },
+      });
     }
     expect(await count("lists")).toBe(before);
+  });
+
+  it("LST-4.1, TPL-3.1: a list from a missing template is 404 with the body of any other 404", async () => {
+    const response = await one.inject({
+      method: "POST",
+      url: "/api/lists",
+      payload: { id: randomUUID(), name: "Copy", templateId: randomUUID() },
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
+      error: { code: "not_found", message: "Not found" },
+    });
+  });
+
+  it("LST-4.1: a duplicate of an empty list has no items; an item added right after a duplicate sorts after the copied ones", async () => {
+    const empty = await makeList(one);
+    const emptyCopy = await one.inject({
+      method: "POST",
+      url: "/api/lists",
+      payload: { id: randomUUID(), name: "Copy", sourceListId: empty },
+    });
+    expect(emptyCopy.statusCode).toBe(201);
+    expect(emptyCopy.json()).toMatchObject({ itemCount: 0 });
+
+    const source = await makeList(one);
+    // Enough items that a copy ending in the future would pass the next add.
+    const names = Array.from({ length: 150 }, (_, i) => `Item ${String(i)}`);
+    for (const name of names) {
+      await addItem(one, source, { name });
+    }
+    const copyId = randomUUID();
+    await one.inject({
+      method: "POST",
+      url: "/api/lists",
+      payload: { id: copyId, name: "Copy", sourceListId: source },
+    });
+    await addItem(one, copyId, { name: "Last" });
+
+    expect((await read(one, copyId)).items.map((i) => i.name)).toEqual([
+      ...names,
+      "Last",
+    ]);
   });
 
   it("TPL-2.2, TPL-3.1, TPL-3.2: a list from a template copies its items with the template's name; a change to the list leaves the template", async () => {

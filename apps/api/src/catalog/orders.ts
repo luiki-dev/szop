@@ -136,6 +136,7 @@ export async function findCategoryOrderRef(
   workspaceId: string,
   orderId: string | null,
 ): Promise<CategoryOrderRef | null> {
+  // Stryker disable next-line ConditionalExpression: the lookup of `id = NULL` finds nothing and answers null too; the guard only saves the query
   if (orderId === null) return null;
   const [order] = await db
     .select({ id: categoryOrders.id, name: categoryOrders.name })
@@ -187,10 +188,12 @@ export function categoryOrderRoutes(
 
   typed.get(
     "/catalog/orders/:id",
-    // Stryker disable next-line ObjectLiteral: the response schema documents and strips; the handler already returns exactly its fields, so `{}` behaves the same
+    // Stryker disable next-line ObjectLiteral: the options only describe the schema; without them the handler answers the same
     {
+      // Stryker disable next-line ObjectLiteral: a path parameter is always a string and the response schema only strips what the handler already leaves out, so `{}` behaves the same
       schema: {
         params: idParams,
+        // Stryker disable next-line ObjectLiteral: the response schema documents and strips; the handler already returns exactly its fields, so `{}` behaves the same
         response: { 200: categoryOrderPositionsSchema },
       },
     },
@@ -228,6 +231,7 @@ export function categoryOrderRoutes(
       },
     },
     async (request, reply) => {
+      // Stryker disable next-line ConditionalExpression: ownWorkspace answers a missing user with the same 401, so the guard only saves the transaction
       if (request.user === null) return unauthorized(reply);
       const { id, name } = request.body;
       try {
@@ -263,6 +267,7 @@ export function categoryOrderRoutes(
     },
     async (request, reply) => {
       if (request.user === null) return unauthorized(reply);
+      // Stryker disable next-line MethodExpression: Postgres reads a uuid in either case, so upper-casing finds the same row
       const id = z.uuid().toLowerCase().safeParse(request.params.id);
       // Stryker disable next-line ConditionalExpression: a malformed ID matches no order either, so the lookup answers 404 too
       if (!id.success) return notFound(reply);
@@ -337,6 +342,7 @@ async function nameTaken(
     reply,
     409,
     "name_taken",
+    // Stryker disable next-line OptionalChaining: the row is there unless the other order was deleted between the failed write and this read
     `A saved order named ${row?.name ?? name} already exists.`,
   );
 }

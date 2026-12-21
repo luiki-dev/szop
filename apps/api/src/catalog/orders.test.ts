@@ -20,6 +20,12 @@
 // - CAT-4.2: GET one order answers its name and positions as the positions
 //   PUT takes them; a missing or foreign order is 404
 // - a foreign order is 404 and every address needs a session
+// - CAT-4.1: a user without a workspace has no orders and nothing to change
+// - CAT-4.1: an order saved with no categories has no positions
+// - CAT-4.1: a rename keeps the positions; the ID's letter case does not matter
+// - CAT-4.1: a rename or a create with a bad body is 400
+// - CAT-4.3: a bad body of the assign route is 400; with no workspace, clearing
+//   passes and setting is 404
 
 import { randomUUID } from "node:crypto";
 import {
@@ -33,7 +39,7 @@ import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
-import { sameOrigin } from "../test/auth.ts";
+import { sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
@@ -387,8 +393,50 @@ describe("the saved orders routes", () => {
     const response = await assign(one, [active, archived], id);
 
     expect(response.statusCode).toBe(409);
-    expect(errorOf(response).code).toBe("list_archived");
+    expect(errorOf(response)).toEqual({
+      code: "list_archived",
+      message: "This list is archived. Unarchive it to change it.",
+    });
     expect((await readList(one, active)).categoryOrderId).toBeNull();
+  });
+
+  it("CAT-4.3: a body with no IDs, a repeated ID or an order that is no UUID is 400", async () => {
+    const id = randomUUID();
+    const listId = await makeList(one);
+
+    for (const payload of [
+      { ids: [], categoryOrderId: null },
+      { ids: [listId, listId], categoryOrderId: null },
+      { ids: [listId], categoryOrderId: "lidl" },
+      { ids: [listId] },
+    ]) {
+      const response = await one.inject({
+        method: "POST",
+        url: "/api/lists/category-order",
+        payload,
+      });
+      expect(response.statusCode).toBe(400);
+    }
+    expect((await readList(one, listId)).categoryOrderId).not.toBe(id);
+  });
+
+  it("CAT-4.3: a user without a workspace clears an order with 204 and cannot set one", async () => {
+    const cookie = await signIn(app);
+    const set = (categoryOrderId: string | null) =>
+      app.inject({
+        method: "POST",
+        url: "/api/lists/category-order",
+        headers: { ...sameOrigin, cookie },
+        payload: { ids: [randomUUID()], categoryOrderId },
+      });
+
+    expect((await set(null)).statusCode).toBe(204);
+    const refused = await set(randomUUID());
+    expect(refused.statusCode).toBe(404);
+    expect(errorOf(refused)).toEqual({
+      code: "not_found",
+      message: "Not found",
+    });
   });
 
   it("CAT-4.3: an unknown or foreign order is 404 and changes nothing", async () => {
@@ -469,6 +517,10 @@ describe("the saved orders routes", () => {
         url: `/api/catalog/orders/${missing}`,
       });
       expect(response.statusCode).toBe(404);
+      expect(errorOf(response)).toEqual({
+        code: "not_found",
+        message: "Not found",
+      });
     }
   });
 
@@ -514,7 +566,87 @@ describe("the saved orders routes", () => {
         payload,
       });
       expect(response.statusCode).toBe(401);
+      expect(errorOf(response)).toEqual({
+        code: "unauthorized",
+        message: "Sign-in required",
+      });
     }
     expect((await save(one, "")).statusCode).toBe(400);
+  });
+
+  it("CAT-4.1: a user without a workspace has no orders and nothing to read, rename or delete", async () => {
+    const cookie = await signIn(app);
+    const as = (method: "GET" | "PATCH" | "DELETE", url: string) =>
+      app.inject({
+        method,
+        url,
+        headers:
+          method === "PATCH"
+            ? { ...sameOrigin, cookie }
+            : {
+                "sec-fetch-site": sameOrigin["sec-fetch-site"],
+                origin: sameOrigin.origin,
+                cookie,
+              },
+        ...(method === "PATCH" ? { payload: { name: "X" } } : {}),
+      });
+    const url = `/api/catalog/orders/${randomUUID()}`;
+
+    const all = await as("GET", "/api/catalog/orders");
+    expect(all.statusCode).toBe(200);
+    expect(all.json()).toEqual({ orders: [] });
+    for (const method of ["GET", "PATCH", "DELETE"] as const) {
+      const response = await as(method, url);
+      expect(response.statusCode).toBe(404);
+      expect(errorOf(response)).toEqual({
+        code: "not_found",
+        message: "Not found",
+      });
+    }
+  });
+
+  it("CAT-4.1: an order saved with no categories answers 201 and has no positions", async () => {
+    await database.db.execute(
+      sql`DELETE FROM categories WHERE workspace_id = ${one.context.workspaceId}`,
+    );
+
+    const id = randomUUID();
+    const response = await save(one, "Empty", id);
+
+    expect(response.statusCode).toBe(201);
+    const read = await one.inject({
+      method: "GET",
+      url: `/api/catalog/orders/${id}`,
+    });
+    expect(categoryOrderPositionsSchema.parse(read.json()).positions).toEqual(
+      [],
+    );
+  });
+
+  it("CAT-4.1: a rename keeps the positions, and the ID's letter case does not matter", async () => {
+    const id = await saved(one, "Lidl");
+    const listId = await makeList(one);
+    await assign(one, [listId], id);
+    const later = await newCategory(one, "Bread");
+    await putPositions(one, [later, dairy, milk]);
+
+    const renamed = await patchOrder(one, id.toUpperCase(), { name: "Aldi" });
+
+    expect(renamed.statusCode).toBe(200);
+    expect(renamed.json()).toMatchObject({ id, name: "Aldi" });
+    expect((await readList(one, listId)).categoryOrder?.positions).toEqual({
+      [dairy]: 0,
+      [milk]: 0,
+    });
+  });
+
+  it("CAT-4.1: a rename with no field, an empty name or overwrite false is 400", async () => {
+    const id = await saved(one, "Lidl");
+
+    for (const payload of [{}, { name: "" }, { overwrite: false }]) {
+      const response = await patchOrder(one, id, payload);
+      expect(response.statusCode).toBe(400);
+    }
+    expect((await orders(one)).map((o) => o.name)).toEqual(["Lidl"]);
   });
 });

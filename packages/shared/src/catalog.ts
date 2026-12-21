@@ -215,10 +215,7 @@ export function levelPositions(
 ): { id: string; position: number }[] {
   const next = new Map<string | null, number>();
   return orderCategories(categories).map(({ id, parentId }) => {
-    const level =
-      parentId !== null && categories.some((c) => c.id === parentId)
-        ? parentId
-        : null;
+    const level = categories.some((c) => c.id === parentId) ? parentId : null;
     const position = next.get(level) ?? 0;
     next.set(level, position + 1);
     return { id, position };

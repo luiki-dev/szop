@@ -317,6 +317,7 @@ export async function setListsCategoryOrder(
   ids: string[],
   categoryOrderId: string | null,
 ): Promise<"ok" | "archived" | "not_found"> {
+  // Stryker disable ObjectLiteral: only whether a row exists is read, not its columns
   const [archived] = await db
     .select({ id: lists.id })
     .from(lists)
@@ -328,6 +329,7 @@ export async function setListsCategoryOrder(
       ),
     )
     .limit(1);
+  // Stryker restore ObjectLiteral
   if (archived) return "archived";
   try {
     await db
