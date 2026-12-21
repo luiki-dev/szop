@@ -25,7 +25,7 @@ import {
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { healthyBody, server } from "../test/server.ts";
 import { ApiStatus } from "./api-status.tsx";
 
@@ -62,6 +62,10 @@ const row = (name: string) =>
   within(screen.getByRole("alertdialog")).getByText(name).nextElementSibling;
 
 describe("APP-1.11: ApiStatus", () => {
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
   it("says checking… with a grey dot, then ok with a green one", async () => {
     renderStatus();
 
@@ -254,6 +258,5 @@ describe("APP-1.11: ApiStatus", () => {
 
     expect(dot("down")).toHaveClass("bg-destructive");
     expect(row("API")).toHaveTextContent("can't be reached");
-    onlineManager.setOnline(true);
   });
 });

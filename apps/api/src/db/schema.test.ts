@@ -34,6 +34,7 @@
 //       templates
 //     - deleting a category clears its template items' category and removes
 //       its saved positions
+//     - deleting a unit clears its template items' unit
 
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";

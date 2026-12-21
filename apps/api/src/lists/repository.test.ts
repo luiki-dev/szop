@@ -12,6 +12,8 @@
 //     an archived list, unarchives, and writes nothing when nothing changes
 //   - updateList and setListsCategoryOrder answer null or "not_found" only for
 //     an unknown order and throw any other error
+//   - LST-3.1: a list archived while setListsCategoryOrder runs is refused
+//   - CAT-4.3: an order deleted while setListsCategoryOrder runs is not_found
 
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
@@ -242,5 +244,29 @@ describe("the lists repository", () => {
     });
 
     expect(await result).toBe("archived");
+  });
+
+  it("CAT-4.3: an order deleted while setListsCategoryOrder runs is not_found", async () => {
+    const { context, id } = await oneList();
+    const order = randomUUID();
+    await database.db.execute(
+      sql`INSERT INTO category_orders (workspace_id, id, name) VALUES (${context.workspaceId}, ${order}, 'Lidl')`,
+    );
+    let result: Promise<string> = Promise.resolve("");
+    await database.db.transaction(async (tx) => {
+      await tx.execute(sql`DELETE FROM category_orders WHERE id = ${order}`);
+      result = setListsCategoryOrder(database.db, context, [id], order);
+      // The call waits for the delete to end: it cannot see the order yet.
+      for (let i = 0; i < 200; i++) {
+        const waiting = await database.db.execute<{ n: number }>(
+          sql`SELECT count(*)::int AS n FROM pg_stat_activity
+            WHERE wait_event_type = 'Lock' AND datname = current_database()`,
+        );
+        if ((waiting.rows[0]?.n ?? 0) > 0) break;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    });
+
+    expect(await result).toBe("not_found");
   });
 });

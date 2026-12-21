@@ -342,7 +342,9 @@ export async function setListsCategoryOrder(
             eq(categoryOrders.workspaceId, workspaceId),
             eq(categoryOrders.id, categoryOrderId),
           ),
-        );
+        )
+        // A delete of the order waits for this transaction (or this waits for it).
+        .for("share");
       if (!order) return "not_found";
     }
     await tx

@@ -23,6 +23,10 @@
 // - CAT-4.1: a user without a workspace has no orders and nothing to change
 // - CAT-4.1: an order saved with no categories has no positions
 // - CAT-4.1: a rename keeps the positions
+// - CAT-4.1: saving over sets updated_at
+// - CAT-4.5: a name another workspace holds in another letter case is not
+//   quoted; a repeated ID at the full quota answers the stored order
+// - CAT-4.3: an unknown order is 404 even when no given list exists
 // - CAT-4.1: a rename or a create with a bad body is 400
 // - CAT-4.3: a bad body of the assign route is 400; with no workspace, clearing
 //   passes and setting is 404

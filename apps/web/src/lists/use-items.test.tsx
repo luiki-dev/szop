@@ -42,6 +42,8 @@
 //     not undo the second
 //   - ORD-1.1: the server's word on the sort setting wins, whatever else is in
 //     flight elsewhere
+//   - ORD-1.1: an item's change waiting behind the sort change does not hold
+//     back the server's word on the sort
 //   - ORD-1.1: a sort change in flight in one list does not hold back another
 //     list's
 //   - a change touches only its own list: other queries run on and the list is
