@@ -391,7 +391,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.4 point 5, 2.5 points 6 and 8; pictures 5.5, 6.1 to 6.6; the log's points 97, 129, 134.
 - **Decided before the start:** (1) `useCategoryOrders` and `getCategoryOrders` already exist (task 11, in `apps/web/src/templates/use-templates.ts` and `api/client.ts`): move the hook into `apps/web/src/catalog/use-category-orders.ts` and point its callers there, rather than writing a second one. (2) The active list's header already shows "order: …" (task 12); keep it and add the rows' (point 97). (3) A template's order is set through the template's own update route from task 4; the editor's owner key is `template/<id>` (point 129). (4) New log points start at 144.
-- **Record:**
+- **Record:** 4584247b..040a888a (96a1d5fb API, 040a888a web); Sonnet 5.5; no fix round; spec ✅, quality approved. The implementer stopped once on a gap: Load needs a saved order's positions, so the coordinator ruled the new `GET /api/catalog/orders/:id` (point 144), workspace-scoped and tested for a foreign workspace. Findings 153 to 157, all minor. Later tasks: `pnpm typecheck` fails in `e2e/start-server.ts`, whose limits lack `templates` and `categoryOrders` (task 15); the new `RadioGroup` and `max-h-options` are house elements (points 145, 147).
 
 ### Task 14: the import page
 
@@ -400,8 +400,8 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   - [ ] ACC-4.7: two groups with their counts and Select all.
   - [ ] ACC-4.10, ACC-4.11: the line names products copied and what is lost; own products alone show only the line.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.5 point 7; picture 7.1.
-- **Decided before the start:**
+- **Read:** 2.5 point 7; picture 7.1; the log's point 55.
+- **Decided before the start:** (1) The import answer's `imported` counts lists plus templates (point 55). (2) New log points start at 158.
 - **Record:**
 
 ### Task 15: the end-to-end walks

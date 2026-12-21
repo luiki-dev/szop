@@ -161,3 +161,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 141. Task 12, ⚪ Minor: **Problem:** `save-as-template.test.tsx` asserted on the error text of a route it did not serve; the Templates page's "New list" links all had one name. ✅ Fixed in 2069f816.
 142. Task 12, ⚪ Minor: **Problem:** `template-page.tsx` copies list-page code and imports `useToastOffset` from `list-page.tsx`, so the two screens can drift. ⏳ To `/finish-phase`'s findings.
 143. Task 12, ⚪ Minor: **Problem:** picture 5.1's Select placement and the dropped `useTemplate` hook were not logged. ✅ Logged as points 135 and 136 in 2069f816.
+153. Task 13, ⚪ Minor: **Problem:** Apply re-sorts the list after the refetch, not at once as picture 6.2 shows (point 146); the wait is one request. ⏳ To `/finish-phase`'s findings.
+154. Task 13, ⚪ Minor: **Problem:** the API test of `GET /api/catalog/orders/:id` checks the positions' IDs, not their values, so a wrong position would pass. ⏳ To `/finish-phase`'s findings.
+155. Task 13, ⚪ Minor: **Problem:** the Load and Undo test matches positions with `arrayContaining`, so extra or missing ones would pass. ⏳ To `/finish-phase`'s findings.
+156. Task 13, ⚪ Minor: **Problem:** `RadioGroup`'s `hint` prop has no caller, code nobody uses yet. ⏳ To `/finish-phase`'s findings.
+157. Task 13, ⚪ Minor: **Problem:** a line of the edited summary in `apps/api/src/catalog/orders.ts` is over-long against the file-summary format. ⏳ To `/finish-phase`'s findings.
