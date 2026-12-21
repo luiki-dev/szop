@@ -136,8 +136,17 @@ describe("Save as template", () => {
     const user = userEvent.setup();
     const posts = serve();
     server.use(
-      http.get("/api/templates/:id", () =>
-        HttpResponse.json({}, { status: 500 }),
+      http.get("/api/templates/:id", ({ params }) =>
+        HttpResponse.json({
+          id: String(params.id),
+          name: "Weekly",
+          sortByCategory: true,
+          categoryOrderId: null,
+          itemCount: 0,
+          createdAt: "2026-12-18T12:00:00.000Z",
+          items: [],
+          categoryOrder: null,
+        }),
       ),
     );
     const router = await renderApp(`/lists/${id}`);
@@ -153,7 +162,7 @@ describe("Save as template", () => {
       );
     });
     // The editor's own request ends inside the test.
-    await screen.findByText("The template could not be loaded.");
+    await screen.findByRole("textbox", { name: "Template name" });
   });
 
   it("TPL-1.5: a taken name shows under the field and the dialog stays", async () => {

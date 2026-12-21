@@ -118,6 +118,7 @@ function TemplateRow({
           </Link>
           <TextAction
             to={`/lists/new?template=${template.id}`}
+            aria-label={`New list from ${template.name}`}
             className="px-2"
           >
             <Plus aria-hidden="true" className="mr-1 size-4" />

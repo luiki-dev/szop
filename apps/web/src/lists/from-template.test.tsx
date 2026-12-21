@@ -14,9 +14,11 @@ import { threeLists } from "../test/lists.ts";
 import { server } from "../test/server.ts";
 
 describe("from: …", () => {
+  // The template is gone (the Templates page lists none) and the name stays.
   const serve = () => {
     const [party] = threeLists;
     server.use(
+      http.get("/api/templates", () => HttpResponse.json({ templates: [] })),
       http.get("/api/lists", () =>
         HttpResponse.json({
           lists: [{ ...party, name: "Party", templateName: "Weekly" }],
@@ -32,7 +34,7 @@ describe("from: …", () => {
     );
   };
 
-  it("TPL-3.4: shows on the list's row", async () => {
+  it("TPL-3.4: shows on the list's row after the template is deleted", async () => {
     serve();
     await renderApp("/");
     expect(
@@ -40,7 +42,7 @@ describe("from: …", () => {
     ).toHaveTextContent("from: Weekly");
   });
 
-  it("TPL-3.4: shows on the list's header", async () => {
+  it("TPL-3.4: shows on the list's header after the template is deleted", async () => {
     serve();
     await renderApp(`/lists/${listId}`);
     expect(await screen.findByText("from: Weekly")).toBeInTheDocument();

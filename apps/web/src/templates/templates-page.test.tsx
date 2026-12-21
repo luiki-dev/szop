@@ -74,7 +74,9 @@ describe("the Templates page", () => {
     serve([weekly]);
     const router = await renderApp("/templates");
 
-    await user.click(screen.getByRole("link", { name: /New list/ }));
+    await user.click(
+      screen.getByRole("link", { name: "New list from Weekly" }),
+    );
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/lists/new");
@@ -92,7 +94,7 @@ describe("the Templates page", () => {
     );
     const router = await renderApp("/templates");
 
-    await user.click(screen.getByRole("link", { name: /Weekly/ }));
+    await user.click(screen.getByRole("link", { name: /^Weekly/ }));
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/templates/${weekly.id}`);

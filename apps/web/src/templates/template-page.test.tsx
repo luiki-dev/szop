@@ -5,6 +5,9 @@
 // - TPL-2.1: shows the items with no checkboxes, no haul and no catalog link,
 //   and "order: …" under the name; the back arrow goes to Templates
 // - TPL-2.1: an item added in the add bar is sent to the template's items
+// - TPL-2.1: Increase on an item already there sends its new quantity to the
+//   template's item (a template has no increase route)
+// - TPL-2.1: back to Templates shows the rows as the server now has them
 // - TPL-2.1: an item's edit sheet sends the change to the template's item
 // - TPL-1.4: Rename in ⋮ sends the new name, Sort by category sends the
 //   setting; the menu has no Duplicate, Archive or Ask for quantity
@@ -136,6 +139,49 @@ describe("the template editor", () => {
         body: { name: "Rolls" },
       });
     });
+  });
+
+  it("TPL-2.1: Increase sends the new quantity to the template's item", async () => {
+    const user = userEvent.setup();
+    const sent = serve();
+    await renderApp(`/templates/${id}`);
+
+    await user.type(
+      await screen.findByRole("combobox", { name: "Add an item to Weekly" }),
+      "Bread{Enter}",
+    );
+    await user.click(await screen.findByRole("button", { name: /^Increase/ }));
+
+    await waitFor(() => {
+      expect(sent).toContainEqual({
+        method: "PATCH",
+        path: "item",
+        body: { quantity: 2000 },
+      });
+    });
+  });
+
+  it("TPL-2.1: back to Templates shows the template as the server now has it", async () => {
+    const user = userEvent.setup();
+    serve();
+    let reads = 0;
+    server.use(
+      http.get("/api/templates", () => {
+        reads += 1;
+        const name = reads === 1 ? "Weekly" : "Weekly shop";
+        return HttpResponse.json({ templates: [{ ...template, name }] });
+      }),
+    );
+    await renderApp("/templates");
+    await user.click(await screen.findByRole("link", { name: /^Weekly/ }));
+    await user.click(
+      await screen.findByRole("link", { name: "Back to templates" }),
+    );
+
+    // The page asks again on mounting, so the cached name does not stay.
+    expect(
+      await screen.findByRole("link", { name: /^Weekly shop/ }),
+    ).toBeVisible();
   });
 
   it("TPL-2.1: editing an item sends the change to the template's item", async () => {
