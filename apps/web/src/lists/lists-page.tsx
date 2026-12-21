@@ -49,8 +49,8 @@ import { useArchiveLists, useLists, useUnarchiveLists } from "./use-lists.ts";
 import { useLongPress } from "./use-long-press.ts";
 
 // The two dialogs open on demand, so they stay out of the first screen's
-// chunks (NFR-3.1); the page mounts them at once, so they are loaded by the
-// time a person selects.
+// chunks (NFR-3.1); each is mounted at its first opening, so a chunk that
+// fails cannot break the page before then.
 const CategoriesOrderDialog = lazy(async () => ({
   default: (await import("./categories-order-dialog.tsx"))
     .CategoriesOrderDialog,
@@ -281,6 +281,10 @@ export function ListsView({ archived }: { archived: boolean }) {
   const [confirming, setConfirming] = useState<Pick<List, "id" | "name">[]>([]);
   const [asking, setAsking] = useState(false);
   const [ordering, setOrdering] = useState(false);
+  const [orderingUsed, setOrderingUsed] = useState(false);
+  const [askingUsed, setAskingUsed] = useState(false);
+  if (ordering && !orderingUsed) setOrderingUsed(true);
+  if (asking && !askingUsed) setAskingUsed(true);
   const orders = useCategoryOrders();
   const orderNames = new Map(
     (orders.data ?? []).map((order) => [order.id, order.name]),
@@ -528,28 +532,32 @@ export function ListsView({ archived }: { archived: boolean }) {
       )}
       {!desktop && !selecting && !archived && <NewListLink sticky />}
       <Suspense fallback={null}>
-        <CategoriesOrderDialog
-          owners={chosen.map((list) => list.id)}
-          pick={
-            chosen.every(
-              (list) => list.categoryOrderId === chosen[0]?.categoryOrderId,
-            )
-              ? (chosen[0]?.categoryOrderId ?? null)
-              : undefined
-          }
-          open={ordering}
-          onOpenChange={setOrdering}
-          onApplied={done}
-        />
-        <DeleteListsDialog
-          lists={confirming}
-          open={asking}
-          onOpenChange={setAsking}
-          onDeleted={() => {
-            refocus.current = true;
-            stop();
-          }}
-        />
+        {orderingUsed && (
+          <CategoriesOrderDialog
+            owners={chosen.map((list) => list.id)}
+            pick={
+              chosen.every(
+                (list) => list.categoryOrderId === chosen[0]?.categoryOrderId,
+              )
+                ? (chosen[0]?.categoryOrderId ?? null)
+                : undefined
+            }
+            open={ordering}
+            onOpenChange={setOrdering}
+            onApplied={done}
+          />
+        )}
+        {askingUsed && (
+          <DeleteListsDialog
+            lists={confirming}
+            open={asking}
+            onOpenChange={setAsking}
+            onDeleted={() => {
+              refocus.current = true;
+              stop();
+            }}
+          />
+        )}
       </Suspense>
     </>
   );

@@ -26,6 +26,9 @@ import {
 } from "./api/client.ts";
 import { CatalogSkeleton } from "./catalog/catalog-skeleton.tsx";
 import { ListsPage, ListsSkeleton, NewListLink } from "./lists/lists-page.tsx";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button.tsx";
+import { RouteError } from "./shell/route-error.tsx";
 import { NotFound } from "./not-found/not-found.tsx";
 import { AppShell, AppShellFallback } from "./shell/app-shell.tsx";
 import {
@@ -121,214 +124,241 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       HydrateFallback: AppShellFallback,
       children: [
         {
-          index: true,
-          element: <ListsPage />,
-          shouldRevalidate: samePage,
-          loader: prefetch(() => [["lists"], getLists]),
-          handle: {
-            title: "Lists",
-            action: <NewListLink />,
-            skeleton: <ListsSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "archive",
-          lazy: async () => ({
-            Component: (await import("./lists/archive-page.tsx")).ArchivePage,
-          }),
-          shouldRevalidate: samePage,
-          loader: prefetch(() => [["lists"], getLists]),
-          handle: {
-            title: "Archive",
-            skeleton: <ListsSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "templates",
-          lazy: async () => ({
-            Component: (await import("./templates/templates-page.tsx"))
-              .TemplatesPage,
-          }),
-          shouldRevalidate: samePage,
-          loader: prefetch(() => [["templates"], getTemplates]),
-          handle: {
-            title: "Templates",
-            action: (
-              <Suspense fallback={null}>
-                <NewTemplateButton />
-              </Suspense>
-            ),
-            skeleton: <ListsSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "templates/:id",
-          lazy: async () => ({
-            Component: (await import("./templates/template-page.tsx"))
-              .TemplatePage,
-          }),
-          shouldRevalidate: samePage,
-          loader: prefetch(({ params }) => {
-            // Stryker disable next-line StringLiteral: the route always has an id; the fallback only satisfies the type
-            const id = params.id ?? "";
-            return templateSchema.shape.id.safeParse(id).success
-              ? [["lists", templateOwner(id)], () => getList(templateOwner(id))]
-              : null;
-          }, catalog),
-          handle: {
-            header: "list",
-            skeleton: <ItemCardsSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "lists/new",
-          lazy: async () => ({
-            Component: (await import("./lists/new-list-page.tsx")).NewListPage,
-          }),
-          handle: { header: "list" } satisfies RouteHandle,
-        },
-        {
-          path: "lists/:id",
-          lazy: async () => ({
-            Component: (await import("./lists/list-page.tsx")).ListPage,
-          }),
-          shouldRevalidate: samePage,
-          loader: prefetch(
-            // An address that is not a list ID never reaches the API.
-            ({ params }) => {
-              // Stryker disable next-line StringLiteral: the route always has an id; the fallback only satisfies the type
-              const id = params.id ?? "";
-              return listSchema.shape.id.safeParse(id).success
-                ? [["lists", id], () => getList(id)]
-                : null;
+          // A page whose chunk fails to load shows the error inside the shell.
+          errorElement: <RouteError />,
+          children: [
+            {
+              index: true,
+              element: <ListsPage />,
+              shouldRevalidate: samePage,
+              loader: prefetch(() => [["lists"], getLists]),
+              handle: {
+                title: "Lists",
+                action: <NewListLink />,
+                skeleton: <ListsSkeleton />,
+              } satisfies RouteHandle,
             },
-            catalog,
-          ),
-          handle: {
-            header: "list",
-            skeleton: <ItemCardsSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "lists/:id/add",
-          lazy: async () => ({
-            Component: (await import("./lists/browser/browser-page.tsx"))
-              .BrowserPage,
-          }),
-          shouldRevalidate: samePage,
-          loader: prefetch(({ params }) => {
-            // Stryker disable next-line StringLiteral: the route always has an id; the fallback only satisfies the type
-            const id = params.id ?? "";
-            return listSchema.shape.id.safeParse(id).success
-              ? [["lists", id], () => getList(id)]
-              : null;
-          }, catalog),
-          handle: {
-            header: "list",
-            skeleton: <CatalogSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "register",
-          lazy: async () => ({
-            Component: (await registration()).RegisterPage,
-          }),
-          shouldRevalidate: samePage,
-          loader: prefetch(session),
-          handle: {
-            title: "Create account",
-            skeleton: <CardSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "register/sent",
-          lazy: async () => ({
-            Component: (await registration()).SentPage,
-          }),
-          handle: {
-            title: "Check your inbox",
-            skeleton: <CardSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "register/resend",
-          lazy: async () => ({
-            Component: (await registration()).ResendPage,
-          }),
-          handle: {
-            title: "Send a new link",
-            skeleton: <CardSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "verify",
-          lazy: async () => ({
-            Component: (await registration()).VerifyPage,
-          }),
-          handle: {
-            title: "Confirm your address",
-            skeleton: <CardSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "login",
-          lazy: async () => ({
-            Component: (await registration()).LoginPage,
-          }),
-          shouldRevalidate: samePage,
-          loader: prefetch(session),
-          handle: {
-            title: "Log in",
-            skeleton: <CardSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "import",
-          lazy: async () => ({
-            Component: (await import("./import/import-page.tsx")).ImportPage,
-          }),
-          shouldRevalidate: samePage,
-          loader: prefetch(() => [["import"], getImportSummary]),
-          handle: {
-            title: "Lists in this browser",
-            skeleton: <CardSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "catalog",
-          lazy: async () => ({
-            Component: (await import("./catalog/catalog-page.tsx")).CatalogPage,
-          }),
-          shouldRevalidate: samePage,
-          loader: prefetch(catalog),
-          handle: {
-            title: "Catalog",
-            skeleton: <CatalogSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "units",
-          lazy: async () => ({
-            Component: (await import("./units/units-page.tsx")).UnitsPage,
-          }),
-          shouldRevalidate: samePage,
-          loader: prefetch(catalog),
-          handle: {
-            title: "Units",
-            skeleton: <CatalogSkeleton />,
-          } satisfies RouteHandle,
-        },
-        {
-          path: "design",
-          lazy: async () => ({
-            Component: (await import("./design/design-page.tsx")).DesignPage,
-          }),
-          handle: { title: "Design system" } satisfies RouteHandle,
-        },
-        {
-          path: "*",
-          element: <NotFound message="This page doesn't exist." />,
-          handle: { title: "Not found" } satisfies RouteHandle,
+            {
+              path: "archive",
+              lazy: async () => ({
+                Component: (await import("./lists/archive-page.tsx"))
+                  .ArchivePage,
+              }),
+              shouldRevalidate: samePage,
+              loader: prefetch(() => [["lists"], getLists]),
+              handle: {
+                title: "Archive",
+                skeleton: <ListsSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "templates",
+              lazy: async () => ({
+                Component: (await import("./templates/templates-page.tsx"))
+                  .TemplatesPage,
+              }),
+              shouldRevalidate: samePage,
+              loader: prefetch(() => [["templates"], getTemplates]),
+              handle: {
+                title: "Templates",
+                action: (
+                  <Suspense
+                    fallback={
+                      <Button disabled>
+                        <Plus aria-hidden="true" />
+                        New template
+                      </Button>
+                    }
+                  >
+                    <NewTemplateButton />
+                  </Suspense>
+                ),
+                skeleton: <ListsSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "templates/:id",
+              lazy: async () => ({
+                Component: (await import("./templates/template-page.tsx"))
+                  .TemplatePage,
+              }),
+              shouldRevalidate: samePage,
+              loader: prefetch(({ params }) => {
+                // Stryker disable next-line StringLiteral: the route always has an id; the fallback only satisfies the type
+                const id = params.id ?? "";
+                return templateSchema.shape.id.safeParse(id).success
+                  ? [
+                      ["lists", templateOwner(id)],
+                      () => getList(templateOwner(id)),
+                    ]
+                  : null;
+              }, catalog),
+              handle: {
+                header: "list",
+                skeleton: <ItemCardsSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "lists/new",
+              lazy: async () => ({
+                Component: (await import("./lists/new-list-page.tsx"))
+                  .NewListPage,
+              }),
+              handle: {
+                header: "list",
+                skeleton: <ItemCardsSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "lists/:id",
+              lazy: async () => ({
+                Component: (await import("./lists/list-page.tsx")).ListPage,
+              }),
+              shouldRevalidate: samePage,
+              loader: prefetch(
+                // An address that is not a list ID never reaches the API.
+                ({ params }) => {
+                  // Stryker disable next-line StringLiteral: the route always has an id; the fallback only satisfies the type
+                  const id = params.id ?? "";
+                  return listSchema.shape.id.safeParse(id).success
+                    ? [["lists", id], () => getList(id)]
+                    : null;
+                },
+                catalog,
+              ),
+              handle: {
+                header: "list",
+                skeleton: <ItemCardsSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "lists/:id/add",
+              lazy: async () => ({
+                Component: (await import("./lists/browser/browser-page.tsx"))
+                  .BrowserPage,
+              }),
+              shouldRevalidate: samePage,
+              loader: prefetch(({ params }) => {
+                // Stryker disable next-line StringLiteral: the route always has an id; the fallback only satisfies the type
+                const id = params.id ?? "";
+                return listSchema.shape.id.safeParse(id).success
+                  ? [["lists", id], () => getList(id)]
+                  : null;
+              }, catalog),
+              handle: {
+                header: "list",
+                skeleton: <CatalogSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "register",
+              lazy: async () => ({
+                Component: (await registration()).RegisterPage,
+              }),
+              shouldRevalidate: samePage,
+              loader: prefetch(session),
+              handle: {
+                title: "Create account",
+                skeleton: <CardSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "register/sent",
+              lazy: async () => ({
+                Component: (await registration()).SentPage,
+              }),
+              handle: {
+                title: "Check your inbox",
+                skeleton: <CardSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "register/resend",
+              lazy: async () => ({
+                Component: (await registration()).ResendPage,
+              }),
+              handle: {
+                title: "Send a new link",
+                skeleton: <CardSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "verify",
+              lazy: async () => ({
+                Component: (await registration()).VerifyPage,
+              }),
+              handle: {
+                title: "Confirm your address",
+                skeleton: <CardSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "login",
+              lazy: async () => ({
+                Component: (await registration()).LoginPage,
+              }),
+              shouldRevalidate: samePage,
+              loader: prefetch(session),
+              handle: {
+                title: "Log in",
+                skeleton: <CardSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "import",
+              lazy: async () => ({
+                Component: (await import("./import/import-page.tsx"))
+                  .ImportPage,
+              }),
+              shouldRevalidate: samePage,
+              loader: prefetch(() => [["import"], getImportSummary]),
+              handle: {
+                title: "Lists in this browser",
+                skeleton: <CardSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "catalog",
+              lazy: async () => ({
+                Component: (await import("./catalog/catalog-page.tsx"))
+                  .CatalogPage,
+              }),
+              shouldRevalidate: samePage,
+              loader: prefetch(catalog),
+              handle: {
+                title: "Catalog",
+                skeleton: <CatalogSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "units",
+              lazy: async () => ({
+                Component: (await import("./units/units-page.tsx")).UnitsPage,
+              }),
+              shouldRevalidate: samePage,
+              loader: prefetch(catalog),
+              handle: {
+                title: "Units",
+                skeleton: <CatalogSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "design",
+              lazy: async () => ({
+                Component: (await import("./design/design-page.tsx"))
+                  .DesignPage,
+              }),
+              handle: {
+                title: "Design system",
+                skeleton: <CardSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "*",
+              element: <NotFound message="This page doesn't exist." />,
+              handle: { title: "Not found" } satisfies RouteHandle,
+            },
+          ],
         },
       ],
     },
