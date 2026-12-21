@@ -468,7 +468,7 @@ Added during the build after task 15's review (findings 181 to 186).
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** this section; [`testing.md`](../development/testing.md#mutation-testing), the mutation testing part; the requirements of the areas it names, by ID as a survivor needs them.
 - **Decided before the start:** (1) Run on the files the section names only; a survivor's expected value comes from the requirement, the spec or an ADR, never from what the code returns. (2) A survivor no source decides gets the requirements' answer, written under 4.1; only one where the answer changes what the user sees is asked. (3) New log points start at 215.
-- **Record:**
+- **Record:** 5744aaf8..541cfd20 (93caabab, 9c04a478; round 1 b805347e; round 2 26c67830, 541cfd20); Sonnet 5.5, round 2 on a fresh Opus 5.5 agent (the dry-run failure needed debugging, point 224); two fix rounds; spec ✅ and quality approved after round 2. Scores: the five API files 100 %, `packages/shared/src/catalog.ts` 98.58 % (two survivors no source decides, point 215). Points 215 to 227; findings 228 to 229. For `/finish-phase`: point 227 (two web test failures seen once each, ⏳) and the Remove focus fix in 26c67830, which predates the branch.
 
 ## 4. Log
 
