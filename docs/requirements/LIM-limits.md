@@ -39,7 +39,7 @@ Text lengths: names (list, item, product, category, template, unit) at most 100 
 
 | ID | Criterion | Status |
 |---|---|---|
-| LIM-2.1 | A list, item, product, category, template or unit name is at most 100 characters; an item's note is at most 500. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) (list names) · [PH-17](../roadmap.md#ph-17-list-items) (item names and notes) · product names since [PH-26](../roadmap.md#ph-26-catalog-and-units) · category names since [PH-27](../roadmap.md#ph-27-categories) · unit names since [PH-51](../roadmap.md#ph-51-units) |
+| LIM-2.1 | A list, item, product, category, template or unit name is at most 100 characters; an item's note is at most 500. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) (list names) · [PH-17](../roadmap.md#ph-17-list-items) (item names and notes) · product names since [PH-26](../roadmap.md#ph-26-catalog-and-units) · category names since [PH-27](../roadmap.md#ph-27-categories) · unit names since [PH-51](../roadmap.md#ph-51-units) · template names since [PH-28](../roadmap.md#ph-28-templates) |
 | LIM-2.2 | A form refuses a text over its limit before sending it, with the same limit the API applies. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) (list names) · [PH-17](../roadmap.md#ph-17-list-items) (item names and notes) · product names since [PH-26](../roadmap.md#ph-26-catalog-and-units) · category names since [PH-27](../roadmap.md#ph-27-categories) · unit names since [PH-51](../roadmap.md#ph-51-units) |
 
 ## LIM-3
