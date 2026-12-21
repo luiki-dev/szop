@@ -5,9 +5,17 @@
 // and the quantity question, shows a missing list or a failed load, dims the
 // screen while a phone's keyboard is open, and after a create focuses the add
 // field once and forgets the mark for it (created-list.ts).
+// An archived list (LST-3.3) is read-only: a bar says so and offers Unarchive,
+// its items are text, and its menu has only Unarchive and Delete.
 // Exports: `ListPage`, which the routes load as a separate chunk.
 
-import { MoreVertical, Pencil, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  MoreVertical,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -39,13 +47,14 @@ import { Haul } from "./items/haul.tsx";
 import { EditItem } from "./items/edit-item.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
-import { ItemCards } from "./items/item-cards.tsx";
+import { ArchivedItemCards, ItemCards } from "./items/item-cards.tsx";
 import { ItemCardsSkeleton } from "./items/item-cards-skeleton.tsx";
 import { UndoRemove } from "./items/undo-remove.tsx";
 import { EmptyList, ListHeader, TitleField } from "./list-screen.tsx";
 import { useKeyboardOpen } from "./items/use-keyboard-open.ts";
 import { useSortByCategory } from "./use-items.ts";
-import { useList, useRenameList } from "./use-lists.ts";
+import { archiveDate } from "./use-archive.ts";
+import { useList, useRenameList, useUnarchiveLists } from "./use-lists.ts";
 
 // /lists/:id: the list's screen. The shell leaves its header and the tab's
 // title to this page.
@@ -79,6 +88,7 @@ export function ListPage() {
   const query = useList(id, valid);
   const catalog = useCatalog();
   const rename = useRenameList(id);
+  const unarchive = useUnarchiveLists();
   const sort = useSortByCategory(id);
   const askQuantity = useAskQuantity();
   const navigate = useNavigate();
@@ -122,6 +132,7 @@ export function ListPage() {
   const input = useRef<HTMLInputElement>(null);
   const renaming = useRef(false);
   const name = query.data?.name;
+  const archivedAt = query.data?.archivedAt ?? null;
 
   useEffect(() => {
     document.title = name ? `${name} · Szop` : "Szop";
@@ -210,22 +221,37 @@ export function ListPage() {
       <h1 className="sr-only">{name}</h1>
       <ListHeader
         field={
-          <TitleField
-            // A new field per rename: a failure that comes back before a
-            // render would leave initial looking unchanged and the typed name
-            // in place of the old one.
-            key={rename.submittedAt}
-            initial={name}
-            saveOnBlur
-            inputRef={input}
-            onSave={(next) => {
-              rename.mutate(next);
-            }}
-            onCancel={() => {
-              // Stryker disable next-line OptionalChaining: the ref is set while the field is mounted
-              input.current?.blur();
-            }}
-          />
+          archivedAt !== null && query.data ? (
+            <div className="min-w-0 px-2 py-1">
+              <p className="h-8 truncate text-xl font-extrabold">{name}</p>
+              <p className="truncate text-sm text-muted-foreground">
+                {[
+                  query.data.templateName && `from: ${query.data.templateName}`,
+                  query.data.categoryOrder &&
+                    `order: ${query.data.categoryOrder.name}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
+          ) : (
+            <TitleField
+              // A new field per rename: a failure that comes back before a
+              // render would leave initial looking unchanged and the typed name
+              // in place of the old one.
+              key={rename.submittedAt}
+              initial={name}
+              saveOnBlur
+              inputRef={input}
+              onSave={(next) => {
+                rename.mutate(next);
+              }}
+              onCancel={() => {
+                // Stryker disable next-line OptionalChaining: the ref is set while the field is mounted
+                input.current?.blur();
+              }}
+            />
+          )
         }
         menu={
           // The dialog opens once the menu has closed and given the focus back
@@ -258,32 +284,45 @@ export function ListPage() {
                 return input.current;
               }}
             >
-              <DropdownMenuCheckboxItem
-                // Stryker disable next-line BooleanLiteral: the screen is drawn only once the list is in, so the default is never read
-                checked={query.data?.sortByCategory ?? true}
-                onCheckedChange={(checked) => {
-                  sort.mutate(checked);
-                }}
-              >
-                Sort by category
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={askQuantity}
-                onCheckedChange={(checked) => {
-                  storeAskQuantity(checked);
-                }}
-              >
-                Ask for quantity
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => {
-                  renaming.current = true;
-                }}
-              >
-                <Pencil aria-hidden="true" />
-                Rename
-              </DropdownMenuItem>
+              {archivedAt !== null ? (
+                <DropdownMenuItem
+                  onClick={() => {
+                    unarchive.mutate([id]);
+                  }}
+                >
+                  <ArchiveRestore aria-hidden="true" />
+                  Unarchive
+                </DropdownMenuItem>
+              ) : (
+                <>
+                  <DropdownMenuCheckboxItem
+                    // Stryker disable next-line BooleanLiteral: the screen is drawn only once the list is in, so the default is never read
+                    checked={query.data?.sortByCategory ?? true}
+                    onCheckedChange={(checked) => {
+                      sort.mutate(checked);
+                    }}
+                  >
+                    Sort by category
+                  </DropdownMenuCheckboxItem>
+                  <DropdownMenuCheckboxItem
+                    checked={askQuantity}
+                    onCheckedChange={(checked) => {
+                      storeAskQuantity(checked);
+                    }}
+                  >
+                    Ask for quantity
+                  </DropdownMenuCheckboxItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => {
+                      renaming.current = true;
+                    }}
+                  >
+                    <Pencil aria-hidden="true" />
+                    Rename
+                  </DropdownMenuItem>
+                </>
+              )}
               <DropdownMenuItem
                 className="text-destructive data-highlighted:text-destructive"
                 onClick={() => {
@@ -297,10 +336,40 @@ export function ListPage() {
           </DropdownMenu>
         }
       />
+      {archivedAt !== null && (
+        <div className="mt-4 flex min-h-14 items-center gap-3 rounded-surface bg-card px-4 text-card-foreground">
+          <Archive aria-hidden="true" className="size-5 shrink-0" />
+          <span className="min-w-0 flex-1 font-semibold">
+            Archived {archiveDate(archivedAt)} · read-only
+          </span>
+          <Button
+            variant="outline"
+            size="row"
+            onClick={() => {
+              unarchive.mutate([id]);
+            }}
+          >
+            Unarchive
+          </Button>
+        </div>
+      )}
       {!query.data || !catalog.data ? (
         <Skeleton loading>
           <ItemCardsSkeleton />
         </Skeleton>
+      ) : archivedAt !== null ? (
+        query.data.items.length === 0 ? (
+          <p className="mt-16 text-center text-xl font-semibold text-muted-foreground">
+            Nothing on this list
+          </p>
+        ) : (
+          <ArchivedItemCards
+            items={query.data.items}
+            categories={catalog.data.categories}
+            units={catalog.data.units}
+            sortByCategory={query.data.sortByCategory}
+          />
+        )
       ) : query.data.items.length === 0 ? (
         <EmptyList />
       ) : (
@@ -332,29 +401,31 @@ export function ListPage() {
         }`}
       />
       {/* The add bar and the haul under it stay at the bottom of the column. */}
-      <div
-        ref={bottomBlock}
-        data-bottom-block
-        className="sticky bottom-0 z-raised -mx-4 mt-auto -mb-6 md:-mx-6"
-      >
-        <AddBar
-          key={id}
-          listId={id}
-          listName={name}
-          catalog={catalog.data}
-          items={query.data?.items}
-          onFocusChange={setBarFocused}
-        />
-        {query.data && catalog.data && (
-          <Haul
+      {archivedAt === null && (
+        <div
+          ref={bottomBlock}
+          data-bottom-block
+          className="sticky bottom-0 z-raised -mx-4 mt-auto -mb-6 md:-mx-6"
+        >
+          <AddBar
+            key={id}
             listId={id}
-            items={query.data.items}
+            listName={name}
             catalog={catalog.data}
-            folded={barFocused && keyboardOpen}
-            onRemoved={onRemoved}
+            items={query.data?.items}
+            onFocusChange={setBarFocused}
           />
-        )}
-      </div>
+          {query.data && catalog.data && (
+            <Haul
+              listId={id}
+              items={query.data.items}
+              catalog={catalog.data}
+              folded={barFocused && keyboardOpen}
+              onRemoved={onRemoved}
+            />
+          )}
+        </div>
+      )}
       {editing && catalog.data && (
         <EditItem
           key={editing.item.id}

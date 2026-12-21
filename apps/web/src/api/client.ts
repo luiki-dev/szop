@@ -409,6 +409,26 @@ export async function deleteLists(ids: string[]): Promise<void> {
   );
 }
 
+export async function archiveLists(
+  lists: { id: string; archivedAt?: string }[],
+): Promise<void> {
+  const path = "/api/lists/archive";
+  await expectNoContent(
+    "POST",
+    path,
+    await withSession((signal) => send("POST", path, { lists }, signal)),
+  );
+}
+
+export async function unarchiveLists(ids: string[]): Promise<void> {
+  const path = "/api/lists/unarchive";
+  await expectNoContent(
+    "POST",
+    path,
+    await withSession((signal) => send("POST", path, { ids }, signal)),
+  );
+}
+
 async function readProduct(
   method: string,
   path: string,

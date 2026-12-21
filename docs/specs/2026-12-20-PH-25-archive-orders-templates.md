@@ -344,10 +344,10 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Files:** Modify `apps/web/src/lists/{lists-page,list-screen,list-page,use-lists}.tsx`/`.ts`, `apps/web/src/routes.tsx`, `apps/web/src/lists/items/item-cards.tsx`. Create `apps/web/src/lists/archive-page.tsx`, `apps/web/src/lists/use-archive.ts`. Test their tests.
 - **Interfaces:** consumes tasks 7 and 9.
 - **Steps:**
-  - [ ] LST-2.2: the archive's order and dates; the empty archive.
-  - [ ] LST-3.1, LST-3.2: archive and unarchive from the selection and from the list, with "Undo"; undoing an unarchive sends the lists' earlier `archivedAt`, so they return to their places in Archive.
-  - [ ] LST-3.3: an archived list read-only (picture 3.1); its ⋮ (picture 3.2).
-  - [ ] The rows' counts and meta line (2.5 point 2).
+  - [x] LST-2.2: the archive's order and dates; the empty archive.
+  - [x] LST-3.1, LST-3.2: archive and unarchive from the selection and from the list, with "Undo"; undoing an unarchive sends the lists' earlier `archivedAt`, so they return to their places in Archive.
+  - [x] LST-3.3: an archived list read-only (picture 3.1); its ⋮ (picture 3.2).
+  - [x] The rows' counts and meta line (2.5 point 2).
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.5 points 2, 3, 8; pictures 2.1 to 2.6, 3.1, 3.2; the log's 4.1 point 2.
 - **Decided before the start:**

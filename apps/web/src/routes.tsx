@@ -23,6 +23,7 @@ import {
 import { CatalogSkeleton } from "./catalog/catalog-skeleton.tsx";
 import { DesignPage } from "./design/design-page.tsx";
 import { ImportPage } from "./import/import-page.tsx";
+import { ArchivePage } from "./lists/archive-page.tsx";
 import { ListsPage, ListsSkeleton, NewListLink } from "./lists/lists-page.tsx";
 import { NewListPage } from "./lists/new-list-page.tsx";
 import { NotFound } from "./not-found/not-found.tsx";
@@ -122,6 +123,16 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           handle: {
             title: "Lists",
             action: <NewListLink />,
+            skeleton: <ListsSkeleton />,
+          } satisfies RouteHandle,
+        },
+        {
+          path: "archive",
+          element: <ArchivePage />,
+          shouldRevalidate: samePage,
+          loader: prefetch(() => [["lists"], getLists]),
+          handle: {
+            title: "Archive",
             skeleton: <ListsSkeleton />,
           } satisfies RouteHandle,
         },

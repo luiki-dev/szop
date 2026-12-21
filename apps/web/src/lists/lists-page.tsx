@@ -1,16 +1,27 @@
-// Purpose: the home page, with all the lists.
-// Logic: the empty, loading and error states, and selecting lists to delete:
+// Purpose: the home page with the active lists, and the Archive page, which
+// shows the same panel for the archived ones.
+// Logic: the empty, loading and error states, each row's counts and meta
+// line, and selecting lists to delete or archive (unarchive in the Archive):
 // started by a button or a long press, kept in the browser's history so that
-// Back ends it, with Select all and the focus moved after a delete.
+// Back ends it, with Select all and the focus moved after the action.
 // Exports:
 // - `ListsPage`: the page, for the routes.
+// - `ListsView`: the panel for either page; the Archive page draws it.
 // - `ListsSkeleton`: its loading state, for the routes.
 // - `NewListLink`: the New list link of the page's header, for the routes.
 // - `isSelecting`: whether a history entry's state means selecting; exported
 //   for the tests.
 
-import { ChevronRight, LoaderCircle, Plus, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import {
+  Archive,
+  ArchiveRestore,
+  ChevronRight,
+  LoaderCircle,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { List } from "@szop/shared";
 import raccoon from "@/brand/raccoon.svg";
@@ -19,16 +30,18 @@ import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
+import { SelectionBar } from "@/components/ui/selection-bar.tsx";
 import { cn } from "@/lib/utils.ts";
 import {
   coarseQuery,
   desktopQuery,
   useMediaQuery,
 } from "../shell/use-media-query.ts";
-import { BottomBar } from "./list-screen.tsx";
+import { BottomBar, useBarOffset } from "./list-screen.tsx";
 import { DeleteListsDialog } from "./delete-lists-dialog.tsx";
 import { usePendingTo } from "../shell/use-pending-to.ts";
-import { useLists } from "./use-lists.ts";
+import { activeLists, archiveDate, archivedLists } from "./use-archive.ts";
+import { useArchiveLists, useLists, useUnarchiveLists } from "./use-lists.ts";
 import { useLongPress } from "./use-long-press.ts";
 
 // On a phone the link fills a bar at the bottom of the screen, within the
@@ -87,10 +100,48 @@ export function isSelecting(state: unknown): boolean {
   );
 }
 
+// "14 items · 3 checked", then "from: …"; in the Archive the date leads.
+// "order: …" waits for the saved orders' names (they come with the order's
+// dialog).
+function metaLine(list: List, archived: boolean) {
+  return [
+    archived && list.archivedAt && `Archived ${archiveDate(list.archivedAt)}`,
+    `${String(list.itemCount)} ${list.itemCount === 1 ? "item" : "items"}`,
+    list.checkedCount > 0 && `${String(list.checkedCount)} checked`,
+    list.templateName && `from: ${list.templateName}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+// The selection's actions, pinned at the bottom of the screen.
+function SelectionActions({
+  actions,
+}: {
+  actions: Parameters<typeof SelectionBar>[0]["actions"];
+}) {
+  const barRef = useBarOffset();
+  return (
+    <>
+      <div className="h-20" />
+      <div
+        ref={barRef}
+        data-pinned-bar
+        className="fixed inset-x-0 bottom-0 z-raised"
+      >
+        <div className="mx-auto max-w-column">
+          <SelectionBar actions={actions} />
+        </div>
+      </div>
+    </>
+  );
+}
+
 // A list's row: a link, or while selecting a label around a checkbox, so a
 // tap anywhere on it toggles. On a touch screen a long press starts selecting.
 function ListRow({
   list,
+  archived,
   selecting,
   checked,
   coarse,
@@ -98,6 +149,7 @@ function ListRow({
   onToggle,
 }: {
   list: List;
+  archived: boolean;
   selecting: boolean;
   checked: boolean;
   coarse: boolean;
@@ -106,6 +158,7 @@ function ListRow({
 }) {
   const press = useLongPress(onLongPress, { disabled: selecting });
   const busy = usePendingTo(`/lists/${list.id}`);
+  const id = useId();
   const row =
     // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
     "flex min-h-14 min-w-0 items-center px-4 font-semibold text-card-foreground outline-none";
@@ -125,6 +178,11 @@ function ListRow({
           checked={checked}
           onCheckedChange={onToggle}
           label={<span className="block truncate">{list.name}</span>}
+          hint={
+            <span className="block truncate font-normal">
+              {metaLine(list, archived)}
+            </span>
+          }
           className={cn(
             row,
             // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
@@ -135,6 +193,8 @@ function ListRow({
         <Link
           to={`/lists/${list.id}`}
           aria-busy={busy || undefined}
+          aria-labelledby={`${id}-name`}
+          aria-describedby={`${id}-meta`}
           className={cn(
             row,
             // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
@@ -148,7 +208,17 @@ function ListRow({
             "select-none no-callout",
           )}
         >
-          <span className="truncate">{list.name}</span>
+          <span className="min-w-0 py-2">
+            <span id={`${id}-name`} className="block truncate">
+              {list.name}
+            </span>
+            <span
+              id={`${id}-meta`}
+              className="block truncate text-sm font-normal text-muted-foreground"
+            >
+              {metaLine(list, archived)}
+            </span>
+          </span>
           {busy ? (
             <LoaderCircle
               aria-hidden="true"
@@ -169,7 +239,13 @@ function ListRow({
 // The lists page at /: the home screen. The shell gives it its title and,
 // on a desktop, the New list link.
 export function ListsPage() {
+  return <ListsView archived={false} />;
+}
+
+export function ListsView({ archived }: { archived: boolean }) {
   const query = useLists();
+  const archive = useArchiveLists();
+  const unarchive = useUnarchiveLists();
   const desktop = useMediaQuery(desktopQuery);
   const coarse = useMediaQuery(coarseQuery);
   const navigate = useNavigate();
@@ -242,22 +318,28 @@ export function ListsPage() {
             void query.refetch();
           }}
         />
-        {!desktop && <NewListLink sticky />}
+        {!desktop && !archived && <NewListLink sticky />}
       </>
     );
   }
 
-  const lists = query.data;
+  const lists =
+    query.data && (archived ? archivedLists : activeLists)(query.data);
   // A selected list that a refetch dropped is not counted.
   // Stryker disable next-line ArrayDeclaration: a non-list entry is filtered out the same as no entry
   const chosen = (lists ?? []).filter((list) => selected.has(list.id));
   const allChosen = lists !== undefined && chosen.length === lists.length;
   const start = (id?: string) => {
-    void navigate("/", { state: { selecting: true } });
+    void navigate(loc.pathname, { state: { selecting: true } });
     if (id) {
       setSelected(new Set([id]));
       setByLongPress(true);
     }
+  };
+  // After an archive the opener is gone: selecting ends, focus to the title.
+  const done = () => {
+    refocus.current = true;
+    stop();
   };
   const toggle = (id: string) => {
     const next = new Set(chosen.map((list) => list.id));
@@ -281,8 +363,13 @@ export function ListsPage() {
             className="opacity-55 grayscale"
           />
           <p className="text-xl font-semibold text-muted-foreground">
-            Create your first list
+            {archived ? "Nothing archived yet" : "Create your first list"}
           </p>
+          {archived && (
+            <p className="text-muted-foreground">
+              Archive a list from its menu or from Select.
+            </p>
+          )}
         </div>
       ) : (
         <div className="flex min-w-0 flex-col divide-y divide-border overflow-hidden rounded-surface bg-card">
@@ -318,17 +405,6 @@ export function ListsPage() {
               >
                 {allChosen ? "Deselect all" : "Select all"}
               </TextAction>
-              <Button
-                variant="destructive"
-                size="row"
-                disabled={chosen.length === 0}
-                onClick={() => {
-                  setConfirming(chosen);
-                  setAsking(true);
-                }}
-              >
-                Delete
-              </Button>
             </div>
           ) : (
             <div className="flex min-h-14 items-center justify-between px-4">
@@ -354,6 +430,7 @@ export function ListsPage() {
               <ListRow
                 key={list.id}
                 list={list}
+                archived={archived}
                 selecting={selecting}
                 checked={selected.has(list.id)}
                 coarse={coarse}
@@ -368,7 +445,46 @@ export function ListsPage() {
           </ul>
         </div>
       )}
-      {!desktop && !selecting && <NewListLink sticky />}
+      {selecting && (
+        <SelectionActions
+          actions={[
+            archived
+              ? {
+                  label: "Unarchive",
+                  icon: ArchiveRestore,
+                  disabled: chosen.length === 0,
+                  onClick: () => {
+                    unarchive.mutate(
+                      chosen.map((list) => list.id),
+                      { onSuccess: done },
+                    );
+                  },
+                }
+              : {
+                  label: "Archive",
+                  icon: Archive,
+                  disabled: chosen.length === 0,
+                  onClick: () => {
+                    archive.mutate(
+                      chosen.map((list) => list.id),
+                      { onSuccess: done },
+                    );
+                  },
+                },
+            {
+              label: "Delete",
+              icon: Trash2,
+              destructive: true,
+              disabled: chosen.length === 0,
+              onClick: () => {
+                setConfirming(chosen);
+                setAsking(true);
+              },
+            },
+          ]}
+        />
+      )}
+      {!desktop && !selecting && !archived && <NewListLink sticky />}
       <DeleteListsDialog
         lists={confirming}
         open={asking}
