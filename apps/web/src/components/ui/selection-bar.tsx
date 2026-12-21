@@ -24,7 +24,7 @@ export function SelectionBar({ actions }: { actions: SelectionAction[] }) {
     <div
       role="group"
       aria-label="Selection actions"
-      className="flex gap-2 border-t border-border bg-card p-2"
+      className="flex border-t border-border bg-card"
     >
       {shown.map(({ label, icon: Icon, onClick, destructive, disabled }) => (
         <button

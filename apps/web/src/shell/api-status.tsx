@@ -84,7 +84,7 @@ export function ApiStatus() {
           onClick={() => {
             setOpen(true);
           }}
-          className="w-full justify-start text-sm text-foreground"
+          className="w-full justify-start px-3 text-sm text-foreground"
         >
           <span
             aria-hidden="true"
