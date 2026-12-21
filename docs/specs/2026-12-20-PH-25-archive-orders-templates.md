@@ -331,8 +331,8 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 
 - **Files:** Modify `apps/web/src/lists/use-items.ts`. Test `apps/web/src/lists/use-items.test.tsx`.
 - **Steps:**
-  - [ ] LIM-3.1: a remove then an add on a full list: the add is sent after the remove's answer.
-  - [ ] A failed change of one item leaves another item's change on the screen (Review Focus 5).
+  - [x] LIM-3.1: a remove then an add on a full list: the add is sent after the remove's answer.
+  - [x] A failed change of one item leaves another item's change on the screen (Review Focus 5).
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.4 point 1; `use-items.ts` `othersWait` and the failed add's cleanup; [#551](https://github.com/luiki-dev/szop/issues/551).
 - **Decided before the start:**
