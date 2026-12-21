@@ -296,7 +296,7 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Decided before the start:**
   1. An empty `listIds` is valid (4.2 point 9) and imports no list: the import skips reading the guest's lists for it instead of passing an empty set to `readGuestLists` (4.3 point 12), with a test.
   2. The log's points are never renumbered; new ones start at 55.
-- **Record:**
+- **Record:** a181903c..9319892f; Sonnet 5.5; no fix round; ✅ approved. Findings: 4.3 points 58 and 59. Later tasks: task 14 words its result from `imported`, which counts lists and templates (4.1 point 55).
 
 ### Task 7: the menu, the Server line and Handedness
 
@@ -308,8 +308,9 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
   - [ ] APR-2.4: `SelectionBar` lays actions reversed for Right.
   - [ ] The menu's order of 2.5 point 1, with Archive and Templates.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.4 point 4, 2.5 point 1; pictures 1.1 to 1.4, 2.2; [APP-1](../requirements/APP-app-wide-behavior.md#app-1), [APR-2](../requirements/APR-appearance.md#apr-2).
+- **Read:** 3.2; 2.4 point 4, 2.5 point 1; pictures 1.1 to 1.4, 2.2; [APP-1](../requirements/APP-app-wide-behavior.md#app-1), [APR-2](../requirements/APR-appearance.md#apr-2).
 - **Decided before the start:**
+  1. Nothing beyond the section; the log's points are never renumbered, and new ones start at 60.
 - **Record:**
 
 ### Task 8: the fade and the blocked button
@@ -448,7 +449,7 @@ None.
 
 ### 4.5 The state at a limit stop
 
-None.
+- **2026-12-21, 01:22 CET:** the 5-hour window at 86%, too little for task 7 (web, several files) with its review. The last task done: task 6, recorded. The next step: dispatch task 7 from this commit, its Read and Decided already filled. The resume: 03:12 CET (the window resets at 03:10), by a one-shot task in the same session; if it did not survive, `/session-handoff resume feat/ph-25-archive-orders-templates`. The weekly limit is at 94%: at this pace it runs out during the web tasks, and the build then stops again until its reset.
 
 ### 4.6 The summary
 
