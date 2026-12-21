@@ -18,7 +18,9 @@
 //   - LST-3.2: Unarchive in its bar keeps it open, and the focus goes to ⋮
 //   - Unarchive is disabled offline, in the bar and in the menu
 // - an active list:
-//   - LST-3.1: Archive in its menu archives it with Undo and it turns read-only
+//   - LST-3.1: Archive in its menu archives it, goes back to Lists, and Undo
+//     restores it
+//   - Archive in its menu is disabled offline
 
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -342,7 +344,7 @@ describe("Archive and Unarchive offline", () => {
 });
 
 describe("an active list", () => {
-  it("LST-3.1: Archive in its menu archives it with Undo and it turns read-only", async () => {
+  it("LST-3.1: Archive in its menu archives it, goes back to Lists, and Undo restores it", async () => {
     const user = userEvent.setup();
     const posts = serve([hardware]);
     server.use(
@@ -363,8 +365,8 @@ describe("an active list", () => {
       body: { lists: [{ id: hardware.id }] },
     });
     expect(
-      await screen.findByText(/Archived 21 Dec · read-only/),
-    ).toBeVisible();
+      await screen.findByRole("heading", { name: "Lists" }),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => {
@@ -373,5 +375,27 @@ describe("an active list", () => {
         body: { ids: [hardware.id] },
       });
     });
+  });
+
+  it("disables Archive in its menu offline", async () => {
+    const user = userEvent.setup();
+    serve([hardware]);
+    server.use(
+      http.get(`/api/lists/${hardware.id}`, () =>
+        HttpResponse.json({ ...hardware, items: [], categoryOrder: null }),
+      ),
+    );
+    await renderApp(`/lists/${hardware.id}`);
+    act(() => {
+      onlineManager.setOnline(false);
+    });
+
+    await user.click(
+      await screen.findByRole("button", { name: "List actions" }),
+    );
+
+    expect(
+      await screen.findByRole("menuitem", { name: "Archive" }),
+    ).toHaveAttribute("aria-disabled", "true");
   });
 });

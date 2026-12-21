@@ -338,7 +338,11 @@ export function ListPage() {
                   <DropdownMenuItem
                     disabled={!online}
                     onClick={() => {
-                      archive.mutate([id]);
+                      archive.mutate([id], {
+                        onSuccess: () => {
+                          void navigate("/");
+                        },
+                      });
                     }}
                   >
                     <Archive aria-hidden="true" />
