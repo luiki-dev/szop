@@ -1,7 +1,7 @@
 // Purpose: the Server line at the bottom of the menu, and its dialog.
 // Logic: turns the health check's answer into one state (ok, problem, down or
-// checking…) and, in the dialog, into the details: the API, the database,
-// Redis, the version and the schema version.
+// checking…; a device that is offline is down) and, in the dialog, into the
+// details: the API, the database, Redis, the version and the schema version.
 // Exports: `ApiStatus`, for menu.tsx.
 
 import { Info } from "lucide-react";
@@ -17,11 +17,17 @@ import {
 } from "@/components/ui/alert-dialog.tsx";
 import { cn } from "@/lib/utils.ts";
 import { useHealth } from "./use-health.ts";
+import { useOnline } from "./use-online.ts";
 
 type Query = ReturnType<typeof useHealth>;
 
 // Decoration: the words carry the state, the dot only repeats it.
-function stateOf(query: Query): { words: string; dot: string } {
+function stateOf(
+  query: Query,
+  online: boolean,
+): { words: string; dot: string } {
+  // Offline, the check is paused and would show "checking…" for ever.
+  if (!online) return { words: "down", dot: "bg-destructive" };
   if (query.isPending)
     return { words: "checking…", dot: "bg-muted-foreground" };
   if (query.isError) return { words: "down", dot: "bg-destructive" };
@@ -40,7 +46,8 @@ function Row({ name, children }: { name: string; children: string }) {
   );
 }
 
-function Details({ query }: { query: Query }) {
+function Details({ query, online }: { query: Query; online: boolean }) {
+  if (!online) return <Row name="API">can't be reached</Row>;
   if (query.isPending) return <Row name="API">checking…</Row>;
   if (query.isError) return <Row name="API">can't be reached</Row>;
   const { status, database, redis, version, commit } = query.data;
@@ -65,7 +72,8 @@ function Details({ query }: { query: Query }) {
 export function ApiStatus() {
   const query = useHealth();
   const [open, setOpen] = useState(false);
-  const { words, dot } = stateOf(query);
+  const online = useOnline();
+  const { words, dot } = stateOf(query, online);
 
   return (
     <>
@@ -93,7 +101,7 @@ export function ApiStatus() {
             <AlertDialogTitle>Server</AlertDialogTitle>
           </AlertDialogHeader>
           <dl className="grid gap-2 text-sm">
-            <Details query={query} />
+            <Details query={query} online={online} />
           </dl>
           <AlertDialogFooter>
             <AlertDialogCancel variant="default">OK</AlertDialogCancel>

@@ -14,9 +14,14 @@
 //     out when unknown, the schema version when the database is down
 //   - OK and Esc close the dialog and return the focus to the line
 //   - recovers when the API comes back
+//   - says "down" and "can't be reached" when the device is offline
 
 import type { Health } from "@szop/shared";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -234,5 +239,16 @@ describe("APP-1.11: ApiStatus", () => {
     expect(
       await screen.findByRole("button", { name: "Server: ok" }),
     ).toBeInTheDocument();
+  });
+
+  it("says down when the device is offline, though the check is paused", async () => {
+    onlineManager.setOnline(false);
+    renderStatus();
+
+    await userEvent.click(line("down"));
+
+    expect(dot("down")).toHaveClass("bg-destructive");
+    expect(row("API")).toHaveTextContent("can't be reached");
+    onlineManager.setOnline(true);
   });
 });
