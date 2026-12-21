@@ -136,6 +136,9 @@ export function ListPage() {
   const askDelete = useRef(false);
   const askTemplate = useRef(false);
   const askOrder = useRef(false);
+  // Set when a dialog opens from the menu: the menu's focus return, which
+  // comes after, must not take the focus from the dialog's field.
+  const handedOver = useRef(false);
   const [ordering, setOrdering] = useState(false);
   const bottomBlock = useToastOffset();
   const [barFocused, setBarFocused] = useState(false);
@@ -306,11 +309,14 @@ export function ListPage() {
           )
         }
         menu={
-          // The dialog opens once the menu has closed and given the focus back
-          // to ⋮; opened sooner, that return takes the focus from Cancel.
+          // The dialog opens once the menu has closed; the menu's focus return
+          // comes after that and is skipped (`handedOver`), or it would take the
+          // focus from the dialog's field or Cancel.
           <DropdownMenu
             onOpenChangeComplete={(open) => {
               if (open) return;
+              handedOver.current =
+                askTemplate.current || askOrder.current || askDelete.current;
               if (askTemplate.current) {
                 askTemplate.current = false;
                 setSavingTemplate(true);
@@ -337,6 +343,10 @@ export function ListPage() {
             {/* After Rename, focus goes to the title; otherwise back to ⋮. */}
             <DropdownMenuContent
               finalFocus={() => {
+                if (handedOver.current) {
+                  handedOver.current = false;
+                  return false;
+                }
                 if (!renaming.current) return true;
                 renaming.current = false;
                 // Stryker disable next-line OptionalChaining: the ref is set while the field is mounted

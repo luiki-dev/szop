@@ -262,7 +262,7 @@ describe("saved orders", () => {
     const sheet = await openSheet();
     const row = within(sheet).getByText("Lidl").closest("div[data-order]");
     if (!(row instanceof HTMLElement)) throw new Error("no row");
-    await userEvent.click(within(row).getByRole("button", { name: "Load" }));
+    await userEvent.click(within(row).getByRole("button", { name: /^Load / }));
 
     expect(await screen.findByText("Loaded «Lidl»")).toBeInTheDocument();
     expect(puts[0]?.positions).toEqual(
@@ -309,7 +309,7 @@ describe("saved orders", () => {
     const sheet = await openSheet();
     const row = within(sheet).getByText("Lidl").closest("div[data-order]");
     if (!(row instanceof HTMLElement)) throw new Error("no row");
-    await userEvent.click(within(row).getByRole("button", { name: "Load" }));
+    await userEvent.click(within(row).getByRole("button", { name: /^Load / }));
     await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
 
     expect(
@@ -326,7 +326,7 @@ describe("saved orders", () => {
 
     await waitFor(() => {
       expect(
-        within(sheet).getAllByRole("button", { name: "Load" })[0],
+        within(sheet).getAllByRole("button", { name: /^Load / })[0],
       ).toBeDisabled();
     });
     expect(

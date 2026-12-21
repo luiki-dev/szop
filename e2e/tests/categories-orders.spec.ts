@@ -96,13 +96,12 @@ test("CAT-4.1, CAT-4.2, CAT-4.3, CAT-4.4: a guest saves, loads, gives and delete
 
   // Load "Lidl", then Undo brings "Biedronka"'s back.
   await page.getByRole("button", { name: "Saved orders" }).click();
-  await page
-    .locator("[data-order]", { hasText: "Lidl" })
-    .getByRole("button", { name: "Load" })
-    .click();
+  await page.getByRole("button", { name: "Load Lidl" }).click();
   await expect(page.getByText("Loaded «Lidl»")).toBeVisible();
-  await page.getByRole("button", { name: "Undo" }).click();
+  // Lidl's order has Dairy & eggs below Bakery, not second.
   await page.keyboard.press("Escape");
+  await expect(top.nth(1)).not.toHaveAccessibleName("Move Dairy & eggs");
+  await page.getByRole("button", { name: "Undo" }).click();
   await expect(top.nth(1)).toHaveAccessibleName("Move Dairy & eggs");
 
   // A list gets "Biedronka" from its menu.
@@ -173,5 +172,5 @@ test("APR-2: Handedness Left moves a list's checkbox and the selection's actions
   await page.getByRole("button", { name: "Select" }).click();
   expect((await remove.boundingBox())?.x).toBeGreaterThan(actionsRight?.x ?? 0);
   await page.goto(url);
-  expect((await item.boundingBox())?.x).not.toBe(itemRight?.x);
+  expect((await item.boundingBox())?.x).toBeLessThan(itemRight?.x ?? 0);
 });

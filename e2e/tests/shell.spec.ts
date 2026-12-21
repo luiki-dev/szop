@@ -38,11 +38,12 @@ test("the shell shows the menu, the Server dialog and the pages", async ({
   const menu = await openMenu(page, isMobile);
   await menu.getByRole("button", { name: "Server: ok" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Server" });
-  // The Database row says "up": its term and its value are one pair.
-  await expect(dialog.getByText("Database", { exact: true })).toBeVisible();
+  // The Database row says "up": its term and its value are the second pair.
   await expect(
-    dialog.locator("div", { hasText: /^Databaseup$/ }),
-  ).toBeVisible();
+    dialog
+      .getByText("Database", { exact: true })
+      .locator("xpath=following-sibling::dd[1]"),
+  ).toHaveText("up");
   await dialog.getByRole("button", { name: "OK" }).click();
   await expectAccessible(page);
 
@@ -334,6 +335,12 @@ test("APP-1.10: a page opened from the menu starts at the top; Back returns to w
   // one whose height does not depend on data or on what was opened, so its
   // position can be restored.
   const scrolled = await scrollToBottom();
+  // A click during the screen's cross-fade lands on the transition's overlay,
+  // so Playwright scrolls the page and retries: the position it left would
+  // not be the one measured. A person's click would be lost, not scrolled.
+  await page.evaluate(() =>
+    Promise.allSettled(document.getAnimations().map((a) => a.finished)),
+  );
   await page.getByRole("link", { name: "Catalog" }).click();
   await expect(heading("Catalog")).toBeVisible();
   await page.goBack();

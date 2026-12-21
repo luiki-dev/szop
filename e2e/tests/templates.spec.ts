@@ -32,6 +32,7 @@ test("TPL-1.5, TPL-2.1, TPL-3.4: a guest saves a list as a template, edits it an
   await page.getByRole("button", { name: "List actions" }).click();
   await page.getByRole("menuitem", { name: "Save as template" }).click();
   const name = page.getByRole("textbox", { name: "Template name" });
+  await expect(name).toBeFocused();
   await expect(
     page.getByText(
       "2 items, without their checked state, and the list's categories order.",

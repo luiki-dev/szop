@@ -349,7 +349,7 @@ function OrderRow({
         variant="outline"
         busy={load.isPending}
         disabled={!online}
-        aria-label="Load"
+        aria-label={`Load ${order.name}`}
         onClick={() => {
           load.mutate({ id: order.id, name: order.name });
         }}

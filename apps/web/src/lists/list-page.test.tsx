@@ -27,6 +27,9 @@
 //   - NET-1.4: a catalog refetch that fails keeps the list on the screen
 //   - NFR-3.4: while the list loads the screen is a bare header, titled Szop,
 //     with no add bar
+//   - LST-1.2: a rename typed while the list's first fetch is in flight is not
+//     possible (no title field yet), and one typed while a refetch of a cached
+//     list is in flight is saved
 //   - ORD-1.9: the haul line is not shown while an item is unchecked
 //   - APP-1.6: a list that fails to load still has a way back
 //   - keeps the tab's title Szop until the list is loaded
@@ -450,6 +453,66 @@ describe("ListPage", () => {
     expect(document.title).toBe("Szop");
     expect(
       screen.queryByRole("combobox", { name: /Add an item/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("LST-1.2: a rename typed while the list's first fetch is in flight is not possible, and one typed during a refetch is saved", async () => {
+    const user = userEvent.setup();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const patches: { name: string }[] = [];
+    server.use(
+      http.get(`/api/lists/${id}`, async () => {
+        await gate;
+        return HttpResponse.json(list);
+      }),
+      http.patch(`/api/lists/${id}`, async ({ request }) => {
+        const body = (await request.json()) as { name: string };
+        patches.push(body);
+        return HttpResponse.json({ ...list, name: body.name });
+      }),
+    );
+    // Only the page, with no loader: its own request is the one that waits.
+    const router = createMemoryRouter(
+      [{ path: "/lists/:id", element: <ListPage /> }],
+      { initialEntries: [`/lists/${id}`] },
+    );
+    const queryClient = new QueryClient();
+    // A cached list from the lists page: the page mounts with a refetch
+    // in flight and a title field at once.
+    queryClient.setQueryData(["lists", id], list);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    await user.clear(await field());
+    await user.type(await field(), "Party{Enter}");
+
+    await waitFor(() => {
+      expect(patches).toEqual([{ name: "Party" }]);
+    });
+    release();
+  });
+
+  it("LST-1.2: without a cached list the title field is not there until the list is", async () => {
+    server.use(http.get(`/api/lists/${id}`, () => delay("infinite")));
+    const router = createMemoryRouter(
+      [{ path: "/lists/:id", element: <ListPage /> }],
+      { initialEntries: [`/lists/${id}`] },
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    await screen.findByRole("heading", { level: 1, name: "List" });
+    expect(
+      screen.queryByRole("textbox", { name: "List name" }),
     ).not.toBeInTheDocument();
   });
 
