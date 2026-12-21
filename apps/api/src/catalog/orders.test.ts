@@ -193,6 +193,8 @@ describe("the saved orders routes", () => {
 
   it("CAT-4.1: saves every position under the name and answers the counts", async () => {
     const id = randomUUID();
+    // Distinct positions, so a copy cannot be told from zeros.
+    await putPositions(one, [milk, dairy]);
     const response = await save(one, "Lidl", id);
 
     expect(response.statusCode).toBe(201);
@@ -205,8 +207,8 @@ describe("the saved orders routes", () => {
     const listId = await makeList(one);
     await assign(one, [listId], id);
     expect((await readList(one, listId)).categoryOrder?.positions).toEqual({
-      [dairy]: 0,
       [milk]: 0,
+      [dairy]: 1,
     });
   });
 
@@ -318,6 +320,18 @@ describe("the saved orders routes", () => {
       },
     });
     expect(await orders(one)).toHaveLength(2);
+  });
+
+  it("CAT-4.5: a repeated ID at the full quota answers the stored order", async () => {
+    await app.close();
+    app = build({ categoryOrders: 1 });
+    [one] = await twoWorkspaces(app, database.db, testCatalog);
+    const id = await saved(one, "A");
+
+    const again = await save(one, "B", id);
+
+    expect(again.statusCode).toBe(200);
+    expect(again.json()).toMatchObject({ id, name: "A" });
   });
 
   it("CAT-4.2: PUT positions writes the positions when the IDs are exactly the categories", async () => {
@@ -526,6 +540,12 @@ describe("the saved orders routes", () => {
     expect(body.positions.map((p) => p.id).sort()).toEqual(
       categories.map((c) => c.id).sort(),
     );
+    expect(
+      Object.fromEntries(body.positions.map((p) => [p.id, p.position])),
+    ).toEqual({
+      [dairy]: 0,
+      [milk]: 0,
+    });
     for (const missing of [randomUUID(), foreign, "not-a-uuid"]) {
       const response = await one.inject({
         method: "GET",
@@ -653,6 +673,22 @@ describe("the saved orders routes", () => {
       [dairy]: 0,
       [milk]: 0,
     });
+  });
+
+  it("CAT-4.1: saving over sets updated_at, and the order shows when it was saved", async () => {
+    const id = await saved(one);
+    const stamp = async () =>
+      (
+        await database.db.execute<{ u: string }>(
+          sql`SELECT updated_at::text AS u FROM category_orders WHERE id = ${id}`,
+        )
+      ).rows[0]?.u;
+    const before = await stamp();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    await patchOrder(one, id, { overwrite: true });
+
+    expect(await stamp()).not.toBe(before);
   });
 
   it("CAT-4.1: a rename with no field, an empty name or overwrite false is 400", async () => {
