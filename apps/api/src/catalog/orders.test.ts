@@ -289,6 +289,17 @@ describe("the saved orders routes", () => {
     expect(id).not.toBe(other);
   });
 
+  it("CAT-4.5: a name another workspace holds in another letter case is not quoted", async () => {
+    await saved(two, "LIDL");
+    await saved(one, "Lidl");
+
+    const clash = await save(one, "lidl");
+
+    expect(errorOf(clash).message).toBe(
+      "A saved order named Lidl already exists.",
+    );
+  });
+
   it("CAT-4.5: the order over the limit is refused with the message and leaves none", async () => {
     await app.close();
     app = build({ categoryOrders: 2 });

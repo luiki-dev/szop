@@ -250,7 +250,7 @@ export function categoryOrderRoutes(
         });
         return await reply.code(created ? 201 : 200).send(order);
       } catch (error) {
-        return await nameTaken(db, error, reply, name);
+        return await nameTaken(db, request.user, error, reply, name);
       }
     },
   );
@@ -294,7 +294,7 @@ export function categoryOrderRoutes(
         });
         return order ?? (await notFound(reply));
       } catch (error) {
-        return await nameTaken(db, error, reply, name);
+        return await nameTaken(db, request.user, error, reply, name);
       }
     },
   );
@@ -327,6 +327,7 @@ export function categoryOrderRoutes(
 // The stored name is the one in the message: "lidl" beside "Lidl" names "Lidl".
 async function nameTaken(
   db: Database,
+  user: Parameters<typeof findOwnWorkspace>[1],
   error: unknown,
   reply: FastifyReply,
   name: string | undefined,
@@ -334,10 +335,18 @@ async function nameTaken(
   if (!isNameTaken(error)) throw error;
   // Stryker disable next-line ConditionalExpression: a taken name comes only from the insert or the rename, which carry a name
   if (name === undefined) throw error;
+  const context = await findOwnWorkspace(db, user);
+  // Stryker disable next-line ConditionalExpression: a taken name means the workspace holds an order, so it exists
+  if (context === null) throw error;
   const [row] = await db
     .select({ name: categoryOrders.name })
     .from(categoryOrders)
-    .where(sql`lower(${categoryOrders.name}) = lower(${name})`);
+    .where(
+      and(
+        eq(categoryOrders.workspaceId, context.workspaceId),
+        sql`lower(${categoryOrders.name}) = lower(${name})`,
+      ),
+    );
   return sendError(
     reply,
     409,
