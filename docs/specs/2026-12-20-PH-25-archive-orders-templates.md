@@ -359,10 +359,10 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 
 - **Files:** Modify `apps/web/src/lists/{new-list-page,list-screen,list-page,use-lists}.tsx`/`.ts`. Create `apps/web/src/lists/save-template-dialog.tsx`, `apps/web/src/templates/use-templates.ts` (`useTemplates`, `useCreateTemplate`; task 12 adds the rest). Test their tests.
 - **Steps:**
-  - [ ] LST-4.1: duplicate from an active and an archived list; the name selected; the line.
-  - [ ] TPL-3.1: "From template" (pictures 4.1 to 4.3), the focus to Name, hidden without templates.
-  - [ ] LST-6.1, TPL-1.5: Save as template with the name selected; a taken name's error; the toast with "Open".
-  - [ ] LIM-1.8: a copy refused by the quota shows the message.
+  - [x] LST-4.1: duplicate from an active and an archived list; the name selected; the line.
+  - [x] TPL-3.1: "From template" (pictures 4.1 to 4.3), the focus to Name, hidden without templates.
+  - [x] LST-6.1, TPL-1.5: Save as template with the name selected; a taken name's error; the toast with "Open".
+  - [x] LIM-1.8: a copy refused by the quota shows the message.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.5 points 4, 5 (Save as template) and 8; pictures 4.1 to 4.4, 5.6; the log's points 98, 101, 102.
 - **Decided before the start:** (1) The ⋮ menus live in `apps/web/src/lists/list-page.tsx`; the archived list's ⋮ gains Duplicate and Save as template there (point 98). (2) New log points start at 114.

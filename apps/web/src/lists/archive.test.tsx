@@ -15,6 +15,8 @@
 //   - Archive and Unarchive are disabled offline
 // - an archived list:
 //   - LST-3.3: is read-only: no add bar, no checkboxes, no title field
+//   - LST-3.2: its menu offers Duplicate, Save as template, Unarchive and
+//     Delete only
 //   - LST-3.2: Unarchive in its bar keeps it open, and the focus goes to ⋮
 //   - Unarchive is disabled offline, in the bar and in the menu
 // - an active list:
@@ -270,7 +272,7 @@ describe("an archived list", () => {
     });
   });
 
-  it("LST-3.2: its menu offers Unarchive and Delete only", async () => {
+  it("LST-3.2: its menu offers Duplicate, Save as template, Unarchive and Delete only", async () => {
     const user = userEvent.setup();
     open();
     await renderApp(`/lists/${hardware.id}`);
@@ -279,13 +281,10 @@ describe("an archived list", () => {
       await screen.findByRole("button", { name: "List actions" }),
     );
 
+    await screen.findByRole("menuitem", { name: "Unarchive" });
     expect(
-      await screen.findByRole("menuitem", { name: "Unarchive" }),
-    ).toBeVisible();
-    expect(screen.getByRole("menuitem", { name: "Delete" })).toBeVisible();
-    expect(
-      screen.queryByRole("menuitem", { name: "Rename" }),
-    ).not.toBeInTheDocument();
+      screen.getAllByRole("menuitem").map((item) => item.textContent),
+    ).toEqual(["Duplicate", "Save as template", "Unarchive", "Delete"]);
     expect(screen.queryByRole("menuitemcheckbox")).not.toBeInTheDocument();
   });
 });

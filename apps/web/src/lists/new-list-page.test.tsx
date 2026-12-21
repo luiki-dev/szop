@@ -35,6 +35,14 @@
 //   - LST-1.9: the field keeps its border when the focus leaves it
 //   - LST-1.9: on a desktop Create stands in the field's row
 //   - LST-1.9: on a phone Create is pinned at the bottom
+// - NewListPage from a template or a copy:
+//   - TPL-3.1: no From template field without templates
+//   - TPL-3.1: a pick closes the menu, focuses Name, says what the list gets
+//     and Create sends the template
+//   - TPL-3.1: None takes the template back
+//   - LST-4.1: a duplicate has its source's name selected, the line and no
+//     template field, and Create sends the source
+//   - LIM-1.8: a copy the quota refuses shows the server's text
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -45,7 +53,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse, type RequestHandler } from "msw";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
@@ -57,13 +65,23 @@ import { server } from "../test/server.ts";
 
 // Starts on the lists page and goes to /lists/new, so "back" has somewhere
 // to land. Every request the page makes is recorded.
-function setup(cachedLists: typeof threeLists = []) {
-  const posts: { id: string; name: string }[] = [];
+function setup(
+  cachedLists: typeof threeLists = [],
+  entry = "/lists/new",
+  // Handlers that go before the page's own: the first match answers.
+  extra: RequestHandler[] = [],
+) {
+  const posts: {
+    id: string;
+    name: string;
+    templateId?: string;
+    sourceListId?: string;
+  }[] = [];
   let status = 201;
   server.use(
     http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
     http.post("/api/lists", async ({ request }) => {
-      const body = (await request.json()) as { id: string; name: string };
+      const body = (await request.json()) as (typeof posts)[number];
       posts.push(body);
       return status === 201
         ? HttpResponse.json(
@@ -100,9 +118,10 @@ function setup(cachedLists: typeof threeLists = []) {
       }),
     ),
   );
+  server.use(...extra);
   const queryClient = new QueryClient();
   const router = createMemoryRouter(createRoutes(queryClient), {
-    initialEntries: ["/", "/lists/new"],
+    initialEntries: ["/", entry],
     initialIndex: 1,
   });
   if (cachedLists.length > 0) queryClient.setQueryData(["lists"], cachedLists);
@@ -653,5 +672,184 @@ describe("NewListPage", () => {
     expect(
       screen.getByRole("button", { name: "Create" }).parentElement,
     ).toHaveClass("fixed", "bottom-0");
+  });
+});
+
+const weekly = {
+  id: "0198a000-0000-7000-8000-0000000000b1",
+  name: "Weekly",
+  sortByCategory: true,
+  categoryOrderId: null,
+  itemCount: 17,
+  createdAt: "2026-12-01T12:00:00.000Z",
+};
+const party = { ...weekly, id: weekly.id.replace("b1", "b2"), name: "Party" };
+const sourceId = "0198a000-0000-7000-8000-0000000000c1";
+
+const withTemplates = () => [
+  http.get("/api/templates", () =>
+    HttpResponse.json({ templates: [party, weekly] }),
+  ),
+];
+
+function withSource() {
+  return [
+    http.get(`/api/lists/${sourceId}`, () =>
+      HttpResponse.json({
+        id: sourceId,
+        name: "Weekly shop 4 Dec",
+        sortByCategory: true,
+        createdAt: "2026-12-04T12:00:00.000Z",
+        archivedAt: "2026-12-10T12:00:00.000Z",
+        templateName: null,
+        categoryOrderId: null,
+        itemCount: 17,
+        checkedCount: 5,
+        items: [],
+        categoryOrder: null,
+      }),
+    ),
+  ];
+}
+
+describe("NewListPage from a template or a copy", () => {
+  it("TPL-3.1: no From template field without templates", async () => {
+    const { field } = setup();
+    await waitFor(() => {
+      expect(field()).toHaveFocus();
+    });
+
+    expect(
+      screen.queryByRole("button", { name: /From template/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("TPL-3.1: a pick closes the menu, focuses Name, says what the list gets and Create sends the template", async () => {
+    const user = userEvent.setup();
+    const { field, posts } = setup([], "/lists/new", withTemplates());
+    const trigger = await screen.findByRole("button", {
+      name: /From template/,
+    });
+    expect(trigger).toHaveTextContent("None");
+
+    await user.click(trigger);
+    expect(
+      (await screen.findAllByRole("menuitemradio")).map(
+        (item) => item.textContent,
+      ),
+    ).toEqual(["None", "Party · 17 items", "Weekly · 17 items"]);
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: /Weekly/ }),
+    );
+
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(field()).toHaveFocus();
+    });
+    expect(trigger).toHaveTextContent("Weekly");
+    expect(screen.getByText("«Weekly»: 17 items")).toBeInTheDocument();
+    await user.type(field(), "Weekly shop 21 Dec{Enter}");
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    expect(posts[0]?.templateId).toBe(weekly.id);
+    expect(posts[0]?.sourceListId).toBeUndefined();
+  });
+
+  it("TPL-3.1: None takes the template back", async () => {
+    const user = userEvent.setup();
+    const { field, posts } = setup(
+      [],
+      `/lists/new?template=${weekly.id}`,
+      withTemplates(),
+    );
+    const trigger = await screen.findByRole("button", {
+      name: /From template/,
+    });
+    expect(trigger).toHaveTextContent("Weekly");
+
+    await user.click(trigger);
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "None" }),
+    );
+    expect(screen.queryByText(/«Weekly»/)).not.toBeInTheDocument();
+    await user.type(field(), "Plain{Enter}");
+
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    expect(posts[0]?.templateId).toBeUndefined();
+  });
+
+  it("LST-4.1: a duplicate has its source's name selected, the line and no template field, and Create sends the source", async () => {
+    const user = userEvent.setup();
+    const { field, posts } = setup([], `/lists/new?from=${sourceId}`, [
+      ...withTemplates(),
+      ...withSource(),
+    ]);
+
+    await waitFor(() => {
+      expect(field()).toHaveValue("Weekly shop 4 Dec");
+    });
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveProperty("selectionStart", 0);
+    expect(field()).toHaveProperty("selectionEnd", 17);
+    expect(
+      screen.getByText(
+        "Copy of «Weekly shop 4 Dec»: 17 items, all unchecked, with its settings.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /From template/ }),
+    ).not.toBeInTheDocument();
+
+    await user.keyboard("Weekly shop 21 Dec{Enter}");
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    expect(posts[0]?.name).toBe("Weekly shop 21 Dec");
+    expect(posts[0]?.sourceListId).toBe(sourceId);
+    expect(posts[0]?.templateId).toBeUndefined();
+  });
+
+  it("LST-4.1: Create with the name unchanged still makes the copy", async () => {
+    const user = userEvent.setup();
+    const { field, posts } = setup(
+      [],
+      `/lists/new?from=${sourceId}`,
+      withSource(),
+    );
+    await waitFor(() => {
+      expect(field()).toHaveValue("Weekly shop 4 Dec");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Create" }));
+
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    expect(posts[0]?.name).toBe("Weekly shop 4 Dec");
+  });
+
+  it("LIM-1.8: a copy the quota refuses shows the server's text", async () => {
+    const user = userEvent.setup();
+    const { field } = setup([], `/lists/new?from=${sourceId}`, withSource());
+    const text = "A copy would pass the limit of 5,000 items. Delete some.";
+    server.use(
+      http.post("/api/lists", () =>
+        HttpResponse.json(
+          { error: { code: "quota_exceeded", message: text } },
+          { status: 409 },
+        ),
+      ),
+    );
+    await waitFor(() => {
+      expect(field()).toHaveValue("Weekly shop 4 Dec");
+    });
+
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(field()).toHaveValue("Weekly shop 4 Dec");
   });
 });

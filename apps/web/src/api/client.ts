@@ -1,5 +1,5 @@
 // Purpose: all the other calls to the API: health, catalog, categories, units,
-// products, lists, items and the import.
+// products, lists, templates, items and the import.
 // Logic: gives up after 10 seconds and turns a failed answer into one kind of
 // error. When a write to lists, items or products gets a 401 [Unauthorized],
 // it signs in as a guest, once for all tabs, and repeats the call; a guest
@@ -25,6 +25,8 @@ import {
   listSchema,
   listsResponseSchema,
   listWithItemsSchema,
+  templateSchema,
+  templatesResponseSchema,
   type CatalogCategory,
   type CatalogProduct,
   type CatalogResponse,
@@ -35,6 +37,7 @@ import {
   type CreateItems,
   type CreateList,
   type CreateProduct,
+  type CreateTemplate,
   type CreateUnit,
   type Health,
   type ImportSummary,
@@ -43,6 +46,7 @@ import {
   type ListWithItems,
   type UpdateItem,
   type OrderCategories,
+  type Template,
   type UpdateCategory,
   type UpdateList,
   type UpdateProduct,
@@ -427,6 +431,33 @@ export async function unarchiveLists(ids: string[]): Promise<void> {
     path,
     await withSession((signal) => send("POST", path, { ids }, signal)),
   );
+}
+
+export async function getTemplates(): Promise<Template[]> {
+  const path = "/api/templates";
+  const response = await fetch(path, { signal: deadline() });
+  if (!response.ok) throw await failure("GET", path, response);
+  const body: unknown = await response.json().catch(unreadable);
+  const templates = templatesResponseSchema.safeParse(body);
+  if (!templates.success) {
+    throw new Error("The templates came in a shape this page does not know");
+  }
+  return templates.data.templates;
+}
+
+export async function createTemplate(body: CreateTemplate): Promise<Template> {
+  const path = "/api/templates";
+  const response = await withSession((signal) =>
+    send("POST", path, body, signal),
+  );
+  if (!response.ok) throw await failure("POST", path, response);
+  const answer = templateSchema.safeParse(
+    await response.json().catch(unreadable),
+  );
+  if (!answer.success) {
+    throw new Error("The template came in a shape this page does not know");
+  }
+  return answer.data;
 }
 
 async function readProduct(

@@ -14,6 +14,7 @@
 import { ArrowDown, ArrowLeft, CircleAlert } from "lucide-react";
 import {
   useCallback,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -130,6 +131,7 @@ export function TitleField({
   autoFocus,
   saveOnBlur,
   create,
+  selectOnMount,
   inputRef,
   pending = false,
   error,
@@ -140,6 +142,8 @@ export function TitleField({
   autoFocus?: boolean;
   saveOnBlur?: boolean;
   create?: boolean;
+  // The name given beforehand is selected, so typing replaces it (a duplicate).
+  selectOnMount?: boolean;
   inputRef?: RefObject<HTMLInputElement | null>;
   pending?: boolean;
   error?: string;
@@ -175,8 +179,14 @@ export function TitleField({
       return;
     }
     setTooLong(undefined);
-    if (parsed.data !== initial) onSave(parsed.data);
+    // A new list is saved as it stands, also with the name it was given.
+    if (create || parsed.data !== initial) onSave(parsed.data);
   }
+
+  useEffect(() => {
+    if (selectOnMount) field.current?.select();
+    // Stryker disable next-line ArrayDeclaration: the dependency list of a run-once effect; a constant item behaves the same
+  }, [selectOnMount, field]);
 
   const valid = listNameSchema.safeParse(value);
   // With create, the reason Create is disabled shows as soon as it is typed.

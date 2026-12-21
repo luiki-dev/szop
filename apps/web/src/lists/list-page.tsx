@@ -6,12 +6,16 @@
 // screen while a phone's keyboard is open, and after a create focuses the add
 // field once and forgets the mark for it (created-list.ts).
 // An archived list (LST-3.3) is read-only: a bar says so and offers Unarchive,
-// its items are text, and its menu has only Unarchive and Delete.
+// its items are text, and its menu has Duplicate, Save as template, Unarchive
+// and Delete. Duplicate opens New list with this list as the source; Save as
+// template opens its dialog.
 // Exports: `ListPage`, which the routes load as a separate chunk.
 
 import {
   Archive,
   ArchiveRestore,
+  Copy,
+  FilePlus,
   MoreVertical,
   Pencil,
   Trash2,
@@ -42,6 +46,7 @@ import { useCatalog } from "../catalog/use-catalog.ts";
 import { ApiRequestError } from "../api/client.ts";
 import { NotFound } from "../not-found/not-found.tsx";
 import { DeleteListsDialog } from "./delete-lists-dialog.tsx";
+import { SaveTemplateDialog } from "./save-template-dialog.tsx";
 import { AddBar } from "./items/add-bar.tsx";
 import { Haul } from "./items/haul.tsx";
 import { EditItem } from "./items/edit-item.tsx";
@@ -114,9 +119,11 @@ export function ListPage() {
   // page this one replaces has forgotten its mark.
   const focusDue = useRef(false);
   const [deleting, setDeleting] = useState(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
   const queryClient = useQueryClient();
   const deleted = useRef(false);
   const askDelete = useRef(false);
+  const askTemplate = useRef(false);
   const bottomBlock = useToastOffset();
   const [barFocused, setBarFocused] = useState(false);
   const keyboardOpen = useKeyboardOpen();
@@ -276,8 +283,12 @@ export function ListPage() {
           // to ⋮; opened sooner, that return takes the focus from Cancel.
           <DropdownMenu
             onOpenChangeComplete={(open) => {
-              if (open || !askDelete.current) return;
-              setDeleting(true);
+              if (open) return;
+              if (askTemplate.current) {
+                askTemplate.current = false;
+                setSavingTemplate(true);
+              }
+              if (askDelete.current) setDeleting(true);
             }}
           >
             <DropdownMenuTrigger
@@ -303,10 +314,28 @@ export function ListPage() {
               }}
             >
               {archivedAt !== null ? (
-                <DropdownMenuItem disabled={!online} onClick={unarchiveHere}>
-                  <ArchiveRestore aria-hidden="true" />
-                  Unarchive
-                </DropdownMenuItem>
+                <>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      void navigate(`/lists/new?from=${id}`);
+                    }}
+                  >
+                    <Copy aria-hidden="true" />
+                    Duplicate
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      askTemplate.current = true;
+                    }}
+                  >
+                    <FilePlus aria-hidden="true" />
+                    Save as template
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={!online} onClick={unarchiveHere}>
+                    <ArchiveRestore aria-hidden="true" />
+                    Unarchive
+                  </DropdownMenuItem>
+                </>
               ) : (
                 <>
                   <DropdownMenuCheckboxItem
@@ -329,11 +358,19 @@ export function ListPage() {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={() => {
-                      renaming.current = true;
+                      void navigate(`/lists/new?from=${id}`);
                     }}
                   >
-                    <Pencil aria-hidden="true" />
-                    Rename
+                    <Copy aria-hidden="true" />
+                    Duplicate
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      askTemplate.current = true;
+                    }}
+                  >
+                    <FilePlus aria-hidden="true" />
+                    Save as template
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={!online}
@@ -347,6 +384,14 @@ export function ListPage() {
                   >
                     <Archive aria-hidden="true" />
                     Archive
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      renaming.current = true;
+                    }}
+                  >
+                    <Pencil aria-hidden="true" />
+                    Rename
                   </DropdownMenuItem>
                 </>
               )}
@@ -472,6 +517,13 @@ export function ListPage() {
       {removed && (
         <UndoRemove key={removed.n} listId={id} item={removed.item} />
       )}
+      <SaveTemplateDialog
+        listId={id}
+        listName={name}
+        itemCount={query.data?.itemCount ?? 0}
+        open={savingTemplate}
+        onOpenChange={setSavingTemplate}
+      />
       <DeleteListsDialog
         lists={[{ id, name }]}
         open={deleting}

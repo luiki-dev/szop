@@ -50,6 +50,11 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 101. Task 10, fix round 1: Archive in an active list's ⋮ archives it and goes back to Lists, with the Undo toast, as spec 2.5 point 3 says ("Archiving from a list's ⋮ goes back to Lists").
 102. Task 10, fix round 1: offline, Archive and Unarchive are disabled with `useOnline` (selection bar, the archived list's bar, both menu items), as the catalog's writes are; the lists page's Delete stays enabled, as it was.
 103. Task 10, fix round 1: after Unarchive in the archived list's bar, the focus goes to the ⋮ button, which stays on screen; the title field would open a phone's keyboard. `apps/web/tsconfig.tsbuildinfo` is removed from git and `*.tsbuildinfo` ignored.
+114. Task 11: `getTemplates` and `createTemplate` went into `apps/web/src/api/client.ts` (the task's Files omit it), as `useTemplates` and `useCreateTemplate` need them; task 12 adds the rest there.
+115. Task 11: `test/server.ts` answers `GET /api/templates` with no templates by default, as the New list page asks for them on every open; a test that cares overrides it.
+116. Task 11: Duplicate opens `/lists/new?from=<list id>`, and a template is picked with `?template=<id>`, which task 12's "New list" button uses. The list's ⋮ follows picture 5.5's order: Duplicate and Save as template after the settings, then Archive, Rename, Delete (Rename moves below Archive).
+117. Task 11: `TitleField` gained `selectOnMount`, and with `create` it saves the name as it stands (before, a name equal to `initial` was not sent), so a copy can be made without retyping.
+118. Task 11: Save as template is a `FormWindow` with its own `useCreateTemplate`; Save is disabled offline (2.5 point 8). The hint counts the list's items from its `itemCount`.
 
 ## 4.2 Deviations
 
@@ -69,6 +74,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 97. Task 10: a row's meta line has no "order: …" part: a list row carries only `categoryOrderId`, and the saved orders' names arrive with task 13's `use-category-orders`. An archived list's header does show "order: …", from the list's own `categoryOrder`. Task 13 adds it to the rows.
 98. Task 10: an archived list's ⋮ menu has Unarchive and Delete only; picture 3.2 also shows Duplicate and Save as template, which come with tasks 11 and 12. Those tasks add them to this menu.
 99. Task 10: the lists page's header row lost its Delete button: Delete is now in the `SelectionBar` with Archive (picture 2.2), pinned at the bottom. Order… joins it in task 13. The selection header keeps "N of M selected" and Select all (picture 2.2's "All" checkbox is not drawn), as the spec's 2.5 point 2 says "the selection header as today".
+119. Task 11: **Problem:** the templates' answer holds only `categoryOrderId`, not the saved order's name, so the From template rows and the line under a pick cannot say "order: Biedronka" as pictures 4.2 and 4.3 and 2.5 point 4 do. ✅ They show the count only ("Weekly · 17 items", "«Weekly»: 17 items"). To do: tasks 12 and 13, which bring the saved orders, add the name.
+120. Task 11: New list keeps today's screen (the name as the title field with its Create button) and adds the From template field and the line below it, not the mockup's form page with a "Name" label and "Create list". The line is plain muted text, without the copy icon and the box of picture 4.4, and a pick's line follows 2.5 point 4's wording, not picture 4.3's "18 items, unchecked · Categories order: …".
 
 ## 4.3 Findings
 
