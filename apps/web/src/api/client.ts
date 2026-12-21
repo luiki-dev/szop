@@ -18,6 +18,8 @@ import {
   catalogCategorySchema,
   catalogProductSchema,
   catalogUnitSchema,
+  categoryOrderPositionsSchema,
+  categoryOrderSchema,
   categoryOrdersResponseSchema,
   catalogResponseSchema,
   discardedSchema,
@@ -36,8 +38,12 @@ import {
   type CatalogProduct,
   type CatalogResponse,
   type CatalogUnit,
+  type CategoryOrder,
+  type CategoryOrderPositions,
+  type CategoryPositions,
   type CheckItems,
   type CreateCategory,
+  type CreateCategoryOrder,
   type CreateItem,
   type CreateItems,
   type CreateList,
@@ -53,6 +59,7 @@ import {
   type OrderCategories,
   type Template,
   type UpdateCategory,
+  type UpdateCategoryOrder,
   type UpdateList,
   type UpdateProduct,
   type UpdateUnit,
@@ -486,6 +493,85 @@ export async function getCategoryOrders() {
     throw new Error("The saved orders came in a shape this page does not know");
   }
   return orders.data.orders;
+}
+
+const orderPath = (id: string) =>
+  `/api/catalog/orders/${encodeURIComponent(id)}`;
+
+// One saved order with its positions: what Load puts into the current order.
+export async function getCategoryOrder(
+  id: string,
+): Promise<CategoryOrderPositions> {
+  const path = orderPath(id);
+  return readAnswer(
+    "GET",
+    path,
+    await fetch(path, { signal: deadline() }),
+    categoryOrderPositionsSchema,
+  );
+}
+
+export async function createCategoryOrder(
+  body: CreateCategoryOrder,
+): Promise<CategoryOrder> {
+  const path = "/api/catalog/orders";
+  return readAnswer(
+    "POST",
+    path,
+    await withSession((signal) => send("POST", path, body, signal)),
+    categoryOrderSchema,
+  );
+}
+
+// A rename, or `overwrite`: the current order replaces the saved one.
+export async function updateCategoryOrder(
+  id: string,
+  changes: UpdateCategoryOrder,
+): Promise<CategoryOrder> {
+  const path = orderPath(id);
+  return readAnswer(
+    "PATCH",
+    path,
+    await withSession((signal) => send("PATCH", path, changes, signal)),
+    categoryOrderSchema,
+  );
+}
+
+export async function deleteCategoryOrder(id: string): Promise<void> {
+  const path = orderPath(id);
+  await expectNoContent(
+    "DELETE",
+    path,
+    await withSession((signal) => send("DELETE", path, undefined, signal)),
+  );
+}
+
+// Sets every category's position at once; 409 order_stale when the categories
+// are not exactly the ones the server holds.
+export async function putCategoryPositions(
+  body: CategoryPositions,
+): Promise<void> {
+  const path = "/api/catalog/categories/positions";
+  await expectNoContent(
+    "PUT",
+    path,
+    await withSession((signal) => send("PUT", path, body, signal)),
+  );
+}
+
+// One saved order (or none, null) on many lists at once.
+export async function setListsCategoryOrder(
+  ids: string[],
+  categoryOrderId: string | null,
+): Promise<void> {
+  const path = "/api/lists/category-order";
+  await expectNoContent(
+    "POST",
+    path,
+    await withSession((signal) =>
+      send("POST", path, { ids, categoryOrderId }, signal),
+    ),
+  );
 }
 
 export async function getTemplates(): Promise<Template[]> {

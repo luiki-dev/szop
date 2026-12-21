@@ -8,7 +8,8 @@
 // selects products passes the count in each category and in all, which the
 // tree and the counts line show. In the category mode it draws a
 // CategoryMode instead, with its own open set, the row menu's actions and the
-// category just saved, opened to and shaded.
+// category just saved, opened to and shaded; its tools row holds the Saved
+// orders button.
 // Exports: `CatalogView`, for the catalog page and the add-items browser.
 
 import { ChevronsDownUp, ChevronsUpDown, Plus, Search, X } from "lucide-react";
@@ -22,6 +23,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { useEntryState } from "../shell/use-entry-state.ts";
 import { CatalogTree } from "./catalog-tree.tsx";
 import type { CategoryActions } from "./category-row.tsx";
+import { SavedOrders } from "./saved-orders.tsx";
 import { searchTree, type SearchNode } from "./search.ts";
 import {
   allCategoryIds,
@@ -153,7 +155,8 @@ function CategoryMode({
         </section>
       ) : (
         <>
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <SavedOrders />
             <ExpandCollapse
               onExpand={() => {
                 setOpenIds([...allCategoryIds(categories)]);

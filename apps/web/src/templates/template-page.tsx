@@ -3,10 +3,11 @@
 // haul, no catalog button. It reuses the list's hooks and parts through the
 // owner key "template/<id>" (api/client.ts sends those calls to
 // /api/templates). Under the name a line gives the saved order's name, if any.
-// The ⋮ menu has Sort by category, Rename and Delete, which asks first.
+// The ⋮ menu has Sort by category, Categories order (CAT-4.3, which also
+// decides the cards' order), Rename and Delete, which asks first.
 // Exports: `TemplatePage`, which the routes load as a separate chunk.
 
-import { MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { ListOrdered, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router";
@@ -14,6 +15,7 @@ import {
   itemCards,
   orderCategories,
   templateSchema,
+  withSavedOrder,
   type ListItem,
 } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
@@ -38,6 +40,7 @@ import { useToastOffset } from "../lists/list-page.tsx";
 import { useSortByCategory } from "../lists/use-items.ts";
 import { useList, useRenameList } from "../lists/use-lists.ts";
 import { NotFound } from "../not-found/not-found.tsx";
+import { CategoriesOrderDialog } from "../lists/categories-order-dialog.tsx";
 import { DeleteTemplatesDialog } from "./delete-templates-dialog.tsx";
 
 const back = { to: "/templates", label: "Back to templates" };
@@ -56,6 +59,8 @@ export function TemplatePage() {
   const input = useRef<HTMLInputElement>(null);
   const renaming = useRef(false);
   const askDelete = useRef(false);
+  const askOrder = useRef(false);
+  const [ordering, setOrdering] = useState(false);
   const deleted = useRef(false);
   const [deleting, setDeleting] = useState(false);
   const [barFocused, setBarFocused] = useState(false);
@@ -125,7 +130,12 @@ export function TemplatePage() {
     query.data && catalog.data
       ? itemCards(
           query.data.items,
-          orderCategories(catalog.data.categories),
+          orderCategories(
+            withSavedOrder(
+              catalog.data.categories,
+              query.data.categoryOrder?.positions ?? null,
+            ),
+          ),
           query.data.sortByCategory,
         )
       : [];
@@ -162,7 +172,12 @@ export function TemplatePage() {
           // The dialog opens once the menu has closed and given the focus back.
           <DropdownMenu
             onOpenChangeComplete={(open) => {
-              if (!open && askDelete.current) setDeleting(true);
+              if (open) return;
+              if (askOrder.current) {
+                askOrder.current = false;
+                setOrdering(true);
+              }
+              if (askDelete.current) setDeleting(true);
             }}
           >
             <DropdownMenuTrigger
@@ -193,6 +208,19 @@ export function TemplatePage() {
               >
                 Sort by category
               </DropdownMenuCheckboxItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  askOrder.current = true;
+                }}
+              >
+                <ListOrdered aria-hidden="true" />
+                <span className="flex flex-col">
+                  Categories order
+                  <small className="font-normal text-muted-foreground">
+                    {order ?? "Current order"}
+                  </small>
+                </span>
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
                   renaming.current = true;
@@ -267,6 +295,12 @@ export function TemplatePage() {
           catalog={catalog.data}
         />
       )}
+      <CategoriesOrderDialog
+        owners={[owner]}
+        pick={query.data?.categoryOrderId ?? null}
+        open={ordering}
+        onOpenChange={setOrdering}
+      />
       <DeleteTemplatesDialog
         templates={[{ id, name }]}
         open={deleting}

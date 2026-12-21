@@ -1,11 +1,10 @@
-// Purpose: the React hooks that load, create and delete templates, and that
-// load the saved orders their names come from.
+// Purpose: the React hooks that load, create and delete templates.
 // Logic: a created template joins the cached overview and, unless the caller
 // opens it at once, shows a toast with Open, which goes to the template's
 // editor. Deleted templates leave the cache at once.
-// Exports: `useTemplates`, `useCreateTemplate`, `useDeleteTemplates` and
-// `useCategoryOrders`, used by the New list page, the Save as template
-// dialog, the Templates page and the editor.
+// Exports: `useTemplates`, `useCreateTemplate` and `useDeleteTemplates`, used
+// by the New list page, the Save as template dialog, the Templates page and
+// the editor.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
@@ -13,7 +12,6 @@ import type { Template } from "@szop/shared";
 import {
   createTemplate,
   deleteTemplates,
-  getCategoryOrders,
   getTemplates,
 } from "../api/client.ts";
 import { toastManager } from "../shell/toasts.tsx";
@@ -76,16 +74,5 @@ export function useDeleteTemplates() {
       );
       void queryClient.invalidateQueries({ queryKey: ["templates"] });
     },
-  });
-}
-
-// The saved orders, for their names: a template carries only the ID of its
-// order. No retries, as for the templates.
-export function useCategoryOrders(enabled = true) {
-  return useQuery({
-    queryKey: ["category-orders"],
-    queryFn: getCategoryOrders,
-    enabled,
-    retry: false,
   });
 }

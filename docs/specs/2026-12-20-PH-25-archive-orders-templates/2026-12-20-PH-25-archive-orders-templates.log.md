@@ -88,6 +88,14 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 135. Task 12, fix round 1: picture 5.1 shows Select in the page header at the right; the Templates page puts it in the card's top row beside the count, as the lists page does, so both pages behave alike. ✅ Kept, as a deviation from the picture.
 136. Task 12, fix round 1: spec 2.4 point 6 names a `useTemplate` hook; none was made, since the editor reads the template through `useList` with the owner key (point 129). ✅ Done.
 144. Task 13: 2.4's route table has no read of one saved order, but Load (CAT-4.2) needs an unassigned order's positions, which `GET /api/catalog/orders` does not carry. `GET /api/catalog/orders/:id` is added (`{ id, name, positions: [{ id, position }] }`, the shape the positions PUT takes; 404 for a missing or foreign order), with `categoryOrderPositionsSchema` in `packages/shared/src/catalog.ts` and tests in `orders.test.ts`. The coordinator ruled on it. ✅ Done.
+145. **A single Apply shows no toast; many lists do.** The dialog closes on a single list or template, and the page shows the new order; only the selection says "Categories order set for N lists", as it changes lists the user no longer sees. (4.2: the spec's CAT-4.3 steps name the toast only for the selection.)
+146. **An Apply does not re-sort at once.** The chosen order's positions are not on the client (the lists' answer carries only the list's own), so Apply invalidates the lists, the templates and the orders, and the re-sort follows the refetch. Load, which knows the positions, writes them into the cache at once.
+147. **Order… is not in the Archive's selection, and Categories order is not in an archived list's ⋮.** An archived list is read-only (point 97's rows only show its order). Picture 6.4 draws the Lists page only.
+148. **A new house element: `RadioGroup`, and `max-h-options`.** No radio existed; the dialog needed one, so it lives in `components/ui/` and is in the element table of `visual-design.md`. The dialog's list of orders scrolls in a box capped at 40% of the screen, a new utility in `index.css` since the lint forbids arbitrary values.
+149. **An unused saved order reads "Not used"** in the sheet, where the picture shows only used ones.
+150. **The sheet closes when a dialog opens (Save as, Save over, Rename, Delete); Load leaves it open.** Two windows never stack (the product form's rule). The Undo toast of a Load shows over the open sheet.
+151. **"Save over it instead" opens the Save over question,** not an immediate overwrite: it overwrites a different order than the one the user was typing, so it says how many lists and templates change.
+152. **The template editor and the Archive's cards sort by the saved order too** (`withSavedOrder` in both), so one list of categories decides every screen.
 
 ## 4.3 Findings
 

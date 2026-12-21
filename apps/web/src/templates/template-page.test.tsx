@@ -206,7 +206,7 @@ describe("the template editor", () => {
     });
   });
 
-  it("TPL-1.4: ⋮ has Sort by category, Rename and Delete only", async () => {
+  it("TPL-1.4: ⋮ has Sort by category, Categories order, Rename and Delete only", async () => {
     const user = userEvent.setup();
     serve();
     await renderApp(`/templates/${id}`);
@@ -216,7 +216,7 @@ describe("the template editor", () => {
     await screen.findByRole("menuitem", { name: "Rename" });
     expect(
       screen.getAllByRole("menuitem").map((entry) => entry.textContent),
-    ).toEqual(["Rename", "Delete"]);
+    ).toEqual(["Categories orderBiedronka", "Rename", "Delete"]);
     expect(
       screen.getByRole("menuitemcheckbox", { name: "Sort by category" }),
     ).toBeChecked();

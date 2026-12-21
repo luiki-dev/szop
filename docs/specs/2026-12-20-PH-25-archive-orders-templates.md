@@ -384,10 +384,10 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 
 - **Files:** Create `apps/web/src/lists/categories-order-dialog.tsx`, `apps/web/src/catalog/{saved-orders,use-category-orders}.tsx`/`.ts`. Modify `apps/web/src/lists/{list-screen,list-page,lists-page}.tsx`, `apps/web/src/templates/{template-page,use-templates}.tsx`/`.ts`, `apps/web/src/catalog/catalog-page.tsx`, the item order's call (`withSavedOrder`). Test their tests.
 - **Steps:**
-  - [ ] CAT-4.3: the dialog from the ⋮ (one) and the selection (many); the list re-sorts; the header's "order: …"; the rows' "order: …" on Lists and Archive (log point 97).
-  - [ ] CAT-4.3 on a template: "Categories order" in the template's ⋮ (picture 5.5, log point 134), the same dialog for one template.
-  - [ ] CAT-4.1, CAT-4.4: save as, save over and delete with their questions and counts; a taken name with "Save over it instead".
-  - [ ] CAT-4.2: Load with "Undo"; offline disabled.
+  - [x] CAT-4.3: the dialog from the ⋮ (one) and the selection (many); the list re-sorts; the header's "order: …"; the rows' "order: …" on Lists and Archive (log point 97).
+  - [x] CAT-4.3 on a template: "Categories order" in the template's ⋮ (picture 5.5, log point 134), the same dialog for one template.
+  - [x] CAT-4.1, CAT-4.4: save as, save over and delete with their questions and counts; a taken name with "Save over it instead".
+  - [x] CAT-4.2: Load with "Undo"; offline disabled.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.4 point 5, 2.5 points 6 and 8; pictures 5.5, 6.1 to 6.6; the log's points 97, 129, 134.
 - **Decided before the start:** (1) `useCategoryOrders` and `getCategoryOrders` already exist (task 11, in `apps/web/src/templates/use-templates.ts` and `api/client.ts`): move the hook into `apps/web/src/catalog/use-category-orders.ts` and point its callers there, rather than writing a second one. (2) The active list's header already shows "order: …" (task 12); keep it and add the rows' (point 97). (3) A template's order is set through the template's own update route from task 4; the editor's owner key is `template/<id>` (point 129). (4) New log points start at 144.

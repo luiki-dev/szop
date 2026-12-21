@@ -33,7 +33,8 @@ import {
 import { usePendingTo } from "../shell/use-pending-to.ts";
 import { DeleteTemplatesDialog } from "./delete-templates-dialog.tsx";
 import { NewTemplateButton } from "./new-template.tsx";
-import { useCategoryOrders, useTemplates } from "./use-templates.ts";
+import { useCategoryOrders } from "../catalog/use-category-orders.ts";
+import { useTemplates } from "./use-templates.ts";
 
 // "42 items · order: Biedronka".
 function metaLine(template: Template, orderName: string | undefined) {

@@ -81,6 +81,10 @@
 @utility h-sheet-mid {
   height: 75dvh;
 }
+/* The options of a long radio group scroll inside their dialog. */
+@utility max-h-options {
+  max-height: 40dvh;
+}
 /* The menu's width: 280 px, or 85% of a narrow screen. */
 @utility w-menu {
   width: 280px;

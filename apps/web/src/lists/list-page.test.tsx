@@ -1250,7 +1250,14 @@ describe("ListPage", () => {
       ]);
       expect(sortItem()).toBeChecked();
       expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(
-        ["Duplicate", "Save as template", "Archive", "Rename", "Delete"],
+        [
+          "Categories orderCurrent order",
+          "Duplicate",
+          "Save as template",
+          "Archive",
+          "Rename",
+          "Delete",
+        ],
       );
     });
 

@@ -35,7 +35,8 @@ import { ApiRequestError, notSaved, refusalText } from "../api/client.ts";
 import { useCreateList, useList, useLists } from "./use-lists.ts";
 import { NotFound } from "../not-found/not-found.tsx";
 import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
-import { useCategoryOrders, useTemplates } from "../templates/use-templates.ts";
+import { useCategoryOrders } from "../catalog/use-category-orders.ts";
+import { useTemplates } from "../templates/use-templates.ts";
 import { markCreated } from "./created-list.ts";
 
 function setTitle() {

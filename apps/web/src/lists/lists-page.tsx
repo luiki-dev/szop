@@ -1,7 +1,8 @@
 // Purpose: the home page with the active lists, and the Archive page, which
 // shows the same panel for the archived ones.
 // Logic: the empty, loading and error states, each row's counts and meta
-// line, and selecting lists to delete or archive (unarchive in the Archive):
+// line (with the saved order's name), and selecting lists to delete, archive or
+// give a categories order (unarchive in the Archive):
 // started by a button or a long press, kept in the browser's history so that
 // Back ends it, with Select all and the focus moved after the action.
 // Exports:
@@ -17,6 +18,7 @@ import {
   Archive,
   ArchiveRestore,
   ChevronRight,
+  ListOrdered,
   LoaderCircle,
   Plus,
   Trash2,
@@ -39,6 +41,8 @@ import {
   useMediaQuery,
 } from "../shell/use-media-query.ts";
 import { BottomBar, useBarOffset } from "./list-screen.tsx";
+import { useCategoryOrders } from "../catalog/use-category-orders.ts";
+import { CategoriesOrderDialog } from "./categories-order-dialog.tsx";
 import { DeleteListsDialog } from "./delete-lists-dialog.tsx";
 import { usePendingTo } from "../shell/use-pending-to.ts";
 import { useOnline } from "../shell/use-online.ts";
@@ -102,15 +106,21 @@ export function isSelecting(state: unknown): boolean {
   );
 }
 
-// "14 items · 3 checked", then "from: …"; in the Archive the date leads.
-// "order: …" waits for the saved orders' names (they come with the order's
-// dialog).
-function metaLine(list: List, archived: boolean) {
+// "14 items · 3 checked", then "from: …" and "order: …" (the saved order's name,
+// once the names are in); in the Archive the date leads.
+function metaLine(
+  list: List,
+  archived: boolean,
+  orderNames: ReadonlyMap<string, string>,
+) {
   return [
     archived && list.archivedAt && `Archived ${archiveDate(list.archivedAt)}`,
     `${String(list.itemCount)} ${list.itemCount === 1 ? "item" : "items"}`,
     list.checkedCount > 0 && `${String(list.checkedCount)} checked`,
     list.templateName && `from: ${list.templateName}`,
+    list.categoryOrderId &&
+      orderNames.has(list.categoryOrderId) &&
+      `order: ${orderNames.get(list.categoryOrderId) ?? ""}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -144,6 +154,7 @@ export function SelectionActions({
 function ListRow({
   list,
   archived,
+  orderNames,
   selecting,
   checked,
   coarse,
@@ -152,6 +163,7 @@ function ListRow({
 }: {
   list: List;
   archived: boolean;
+  orderNames: ReadonlyMap<string, string>;
   selecting: boolean;
   checked: boolean;
   coarse: boolean;
@@ -182,7 +194,7 @@ function ListRow({
           label={<span className="block truncate">{list.name}</span>}
           hint={
             <span className="block truncate font-normal">
-              {metaLine(list, archived)}
+              {metaLine(list, archived, orderNames)}
             </span>
           }
           className={cn(
@@ -218,7 +230,7 @@ function ListRow({
               id={`${id}-meta`}
               className="block truncate text-sm font-normal text-muted-foreground"
             >
-              {metaLine(list, archived)}
+              {metaLine(list, archived, orderNames)}
             </span>
           </span>
           {busy ? (
@@ -259,6 +271,11 @@ export function ListsView({ archived }: { archived: boolean }) {
   // Stryker disable next-line ArrayDeclaration: confirming is set before the dialog opens
   const [confirming, setConfirming] = useState<Pick<List, "id" | "name">[]>([]);
   const [asking, setAsking] = useState(false);
+  const [ordering, setOrdering] = useState(false);
+  const orders = useCategoryOrders();
+  const orderNames = new Map(
+    (orders.data ?? []).map((order) => [order.id, order.name]),
+  );
 
   // One Back per selecting: a repeated Esc or a double tap must not leave the page.
   // Stryker disable next-line BooleanLiteral: the effect on [selecting] resets it on mount
@@ -434,6 +451,7 @@ export function ListsView({ archived }: { archived: boolean }) {
                 key={list.id}
                 list={list}
                 archived={archived}
+                orderNames={orderNames}
                 selecting={selecting}
                 checked={selected.has(list.id)}
                 coarse={coarse}
@@ -474,6 +492,18 @@ export function ListsView({ archived }: { archived: boolean }) {
                     );
                   },
                 },
+            ...(archived
+              ? []
+              : [
+                  {
+                    label: "Order…",
+                    icon: ListOrdered,
+                    disabled: !online || chosen.length === 0,
+                    onClick: () => {
+                      setOrdering(true);
+                    },
+                  },
+                ]),
             {
               label: "Delete",
               icon: Trash2,
@@ -488,6 +518,19 @@ export function ListsView({ archived }: { archived: boolean }) {
         />
       )}
       {!desktop && !selecting && !archived && <NewListLink sticky />}
+      <CategoriesOrderDialog
+        owners={chosen.map((list) => list.id)}
+        pick={
+          chosen.every(
+            (list) => list.categoryOrderId === chosen[0]?.categoryOrderId,
+          )
+            ? (chosen[0]?.categoryOrderId ?? null)
+            : undefined
+        }
+        open={ordering}
+        onOpenChange={setOrdering}
+        onApplied={done}
+      />
       <DeleteListsDialog
         lists={confirming}
         open={asking}

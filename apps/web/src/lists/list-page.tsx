@@ -9,7 +9,9 @@
 // its items are text, and its menu has Duplicate, Save as template, Unarchive
 // and Delete. Duplicate opens New list with this list as the source; Save as
 // template opens its dialog. Under the name a line gives "from: …" (kept after
-// the template is deleted) and "order: …" (TPL-3.4).
+// the template is deleted) and "order: …" (TPL-3.4). The list's saved
+// order, when it has one, decides the cards' order, and its menu's Categories
+// order opens the dialog that picks it (CAT-4.3).
 // Exports: `ListPage`, which the routes load as a separate chunk, and
 // `useToastOffset`, which the template editor shares.
 
@@ -18,6 +20,7 @@ import {
   ArchiveRestore,
   Copy,
   FilePlus,
+  ListOrdered,
   MoreVertical,
   Pencil,
   Trash2,
@@ -31,7 +34,12 @@ import {
 } from "react";
 import type { ListItem } from "@szop/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { itemCards, listSchema, orderCategories } from "@szop/shared";
+import {
+  itemCards,
+  listSchema,
+  orderCategories,
+  withSavedOrder,
+} from "@szop/shared";
 import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -48,6 +56,7 @@ import { useCatalog } from "../catalog/use-catalog.ts";
 import { ApiRequestError } from "../api/client.ts";
 import { NotFound } from "../not-found/not-found.tsx";
 import { DeleteListsDialog } from "./delete-lists-dialog.tsx";
+import { CategoriesOrderDialog } from "./categories-order-dialog.tsx";
 import { SaveTemplateDialog } from "./save-template-dialog.tsx";
 import { AddBar } from "./items/add-bar.tsx";
 import { Haul } from "./items/haul.tsx";
@@ -126,6 +135,8 @@ export function ListPage() {
   const deleted = useRef(false);
   const askDelete = useRef(false);
   const askTemplate = useRef(false);
+  const askOrder = useRef(false);
+  const [ordering, setOrdering] = useState(false);
   const bottomBlock = useToastOffset();
   const [barFocused, setBarFocused] = useState(false);
   const keyboardOpen = useKeyboardOpen();
@@ -233,11 +244,16 @@ export function ListPage() {
     );
   }
 
+  // CAT-4.3: the list's saved order, when it has one, decides the cards' order.
+  const categories = withSavedOrder(
+    catalog.data?.categories ?? [],
+    query.data?.categoryOrder?.positions ?? null,
+  );
   const cards =
     query.data && catalog.data
       ? itemCards(
           query.data.items,
-          orderCategories(catalog.data.categories),
+          orderCategories(categories),
           query.data.sortByCategory,
         )
       : // Stryker disable next-line ArrayDeclaration: the cards are drawn only once both answers are in
@@ -298,6 +314,10 @@ export function ListPage() {
               if (askTemplate.current) {
                 askTemplate.current = false;
                 setSavingTemplate(true);
+              }
+              if (askOrder.current) {
+                askOrder.current = false;
+                setOrdering(true);
               }
               if (askDelete.current) setDeleting(true);
             }}
@@ -366,6 +386,19 @@ export function ListPage() {
                   >
                     Ask for quantity
                   </DropdownMenuCheckboxItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      askOrder.current = true;
+                    }}
+                  >
+                    <ListOrdered aria-hidden="true" />
+                    <span className="flex flex-col">
+                      Categories order
+                      <small className="font-normal text-muted-foreground">
+                        {query.data?.categoryOrder?.name ?? "Current order"}
+                      </small>
+                    </span>
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={() => {
@@ -447,7 +480,7 @@ export function ListPage() {
         ) : (
           <ArchivedItemCards
             items={query.data.items}
-            categories={catalog.data.categories}
+            categories={categories}
             units={catalog.data.units}
             sortByCategory={query.data.sortByCategory}
           />
@@ -534,6 +567,12 @@ export function ListPage() {
         itemCount={query.data?.itemCount ?? 0}
         open={savingTemplate}
         onOpenChange={setSavingTemplate}
+      />
+      <CategoriesOrderDialog
+        owners={[id]}
+        pick={query.data?.categoryOrderId ?? null}
+        open={ordering}
+        onOpenChange={setOrdering}
       />
       <DeleteListsDialog
         lists={[{ id, name }]}
