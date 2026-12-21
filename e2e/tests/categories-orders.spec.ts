@@ -108,6 +108,9 @@ test("CAT-4.1, CAT-4.2, CAT-4.3, CAT-4.4: a guest saves, loads, gives and delete
   await page.goto(first);
   await page.getByRole("button", { name: "List actions" }).click();
   await page.getByRole("menuitem", { name: "Categories order" }).click();
+  // The menu does not take the focus back from the dialog.
+  await expect(page.getByRole("radio", { name: "Biedronka" })).toBeVisible();
+  if (!isMobile) await expect(page.getByRole("dialog")).toBeFocused();
   await expectAccessible(page);
   await page.getByRole("radio", { name: "Biedronka" }).click();
   await page.getByRole("button", { name: "Apply" }).click();

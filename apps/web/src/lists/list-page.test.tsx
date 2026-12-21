@@ -27,9 +27,10 @@
 //   - NET-1.4: a catalog refetch that fails keeps the list on the screen
 //   - NFR-3.4: while the list loads the screen is a bare header, titled Szop,
 //     with no add bar
-//   - LST-1.2: a rename typed while the list's first fetch is in flight is not
-//     possible (no title field yet), and one typed while a refetch of a cached
-//     list is in flight is saved
+//   - LST-1.2: a rename typed while a refetch of a cached list is in flight is
+//     saved
+//   - LST-1.2: without a cached list the title field is not there until the
+//     list is
 //   - ORD-1.9: the haul line is not shown while an item is unchecked
 //   - APP-1.6: a list that fails to load still has a way back
 //   - keeps the tab's title Szop until the list is loaded
@@ -456,7 +457,7 @@ describe("ListPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("LST-1.2: a rename typed while the list's first fetch is in flight is not possible, and one typed during a refetch is saved", async () => {
+  it("LST-1.2: a rename typed while a refetch of a cached list is in flight is saved", async () => {
     const user = userEvent.setup();
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
