@@ -112,3 +112,13 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 90. Task 9, ⚪ Minor: **Problem:** the summary of `apps/web/src/lists/items/use-items.ts` still says a change goes "in order with the item's other changes", where it now waits for the list's. ⏳ To `/finish-phase`'s findings.
 91. Task 9, ⚪ Minor: **Problem:** no test covers the `meta.itemId ?? scope` branch of `othersWait` for the sort, so a version keyed on the scope only would pass. ⏳ To `/finish-phase`'s findings.
 92. Task 9, ⚪ Minor: the E2E test at `e2e/tests/quotas.spec.ts:46` was not run; the unit test covers the cause. ⏳ Task 15 runs the whole E2E suite.
+104. Task 10, 🔴 Critical: **Problem:** an active list's ⋮ had no Archive, which [LST-3.1](../../requirements/LST-lists.md#lst-3) and step 2 ask for and no later task owned. ✅ Fixed in 99ec1ee8 and 3c60c851.
+105. Task 10, 🟠 Important: **Problem:** the archive date tests used the real clock and would fail from 2027; the year branch had no test. ✅ Fixed in 99ec1ee8.
+106. Task 10, 🟠 Important: **Problem:** Archive and Unarchive were not disabled offline as 2.5 point 8 says. ✅ Fixed in 99ec1ee8 (point 102); Delete stays as before.
+107. Task 10, 🟠 Important: **Problem:** the rows' "order: …" (point 97) was in no later task's steps. ✅ Added to task 13's steps in the record commit of task 10.
+108. Task 10, ⚪ Minor: **Problem:** focus was lost after Unarchive in the archived list's bar. ✅ Fixed in 99ec1ee8 (focus to the ⋮ button).
+109. Task 10, ⚪ Minor: **Problem:** task 11's Files omitted `list-page.tsx`, where the ⋮ menus live. ✅ Added in the record commit of task 10, and to task 13's.
+110. Task 10, ⚪ Minor: **Problem:** the summary of `lists-page.test.tsx` still spoke of selecting lists to delete only. ✅ Fixed in 99ec1ee8.
+111. Task 10, ⚪ Minor: **Problem:** `apps/web/tsconfig.tsbuildinfo`, a build artifact, was committed. ✅ Removed and `*.tsbuildinfo` ignored in 99ec1ee8.
+112. Task 10, ⚪ Minor: **Problem:** no test covers "checked" left out at 0, the singular "1 item", the archived header's "order: …" or Undo of an unarchive from the archived list. ⏳ To `/finish-phase`'s findings.
+113. Task 10, 🔴 Critical (re-review of round 1): **Problem:** Archive from a list's ⋮ kept the list open, against 2.5 point 3 ("goes back to Lists"), and its test locked that in. ✅ Fixed in 3c60c851; point 101 corrected.

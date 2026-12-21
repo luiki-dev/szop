@@ -353,19 +353,19 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Decided before the start:**
   1. The selection uses `SelectionBar` from `apps/web/src/components/ui/selection-bar.tsx` (task 7); the menu already links to `/archive`.
   2. New log points start at 93.
-- **Record:**
+- **Record:** e5b07844..3c60c851 (a22613f1, fixes 99ec1ee8 and 3c60c851); Sonnet 5.5; two fix rounds; spec ✅, quality approved. Findings 104 to 113; left: thin assertions (point 112) to `/finish-phase`. Later tasks: `ListsView({ archived })` serves Lists and Archive (point 94); Archive from a list's ⋮ goes back to `/` with Undo, and Archive and Unarchive are disabled offline through `useOnline` (points 101, 102); task 11 adds Duplicate and Save as template to the archived list's ⋮ in `list-page.tsx` (point 98); task 13 draws the rows' "order: …" (point 97).
 
 ### Task 11: New list, duplicate and Save as template
 
-- **Files:** Modify `apps/web/src/lists/{new-list-page,list-screen,use-lists}.tsx`/`.ts`. Create `apps/web/src/lists/save-template-dialog.tsx`, `apps/web/src/templates/use-templates.ts` (`useTemplates`, `useCreateTemplate`; task 12 adds the rest). Test their tests.
+- **Files:** Modify `apps/web/src/lists/{new-list-page,list-screen,list-page,use-lists}.tsx`/`.ts`. Create `apps/web/src/lists/save-template-dialog.tsx`, `apps/web/src/templates/use-templates.ts` (`useTemplates`, `useCreateTemplate`; task 12 adds the rest). Test their tests.
 - **Steps:**
   - [ ] LST-4.1: duplicate from an active and an archived list; the name selected; the line.
   - [ ] TPL-3.1: "From template" (pictures 4.1 to 4.3), the focus to Name, hidden without templates.
   - [ ] LST-6.1, TPL-1.5: Save as template with the name selected; a taken name's error; the toast with "Open".
   - [ ] LIM-1.8: a copy refused by the quota shows the message.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.5 point 4, 5 (Save as template); pictures 4.1 to 4.4, 5.6.
-- **Decided before the start:**
+- **Read:** 2.5 points 4, 5 (Save as template) and 8; pictures 4.1 to 4.4, 5.6; the log's points 98, 101, 102.
+- **Decided before the start:** (1) The ⋮ menus live in `apps/web/src/lists/list-page.tsx`; the archived list's ⋮ gains Duplicate and Save as template there (point 98). (2) New log points start at 114.
 - **Record:**
 
 ### Task 12: the Templates page and the editor
@@ -382,9 +382,9 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 
 ### Task 13: categories order on lists, and the saved orders sheet
 
-- **Files:** Create `apps/web/src/lists/categories-order-dialog.tsx`, `apps/web/src/catalog/{saved-orders,use-category-orders}.tsx`/`.ts`. Modify `apps/web/src/lists/{list-screen,lists-page}.tsx`, `apps/web/src/catalog/catalog-page.tsx`, the item order's call (`withSavedOrder`). Test their tests.
+- **Files:** Create `apps/web/src/lists/categories-order-dialog.tsx`, `apps/web/src/catalog/{saved-orders,use-category-orders}.tsx`/`.ts`. Modify `apps/web/src/lists/{list-screen,list-page,lists-page}.tsx`, `apps/web/src/catalog/catalog-page.tsx`, the item order's call (`withSavedOrder`). Test their tests.
 - **Steps:**
-  - [ ] CAT-4.3: the dialog from the ⋮ (one) and the selection (many); the list re-sorts; the header's "order: …".
+  - [ ] CAT-4.3: the dialog from the ⋮ (one) and the selection (many); the list re-sorts; the header's "order: …"; the rows' "order: …" on Lists and Archive (log point 97).
   - [ ] CAT-4.1, CAT-4.4: save as, save over and delete with their questions and counts; a taken name with "Save over it instead".
   - [ ] CAT-4.2: Load with "Undo"; offline disabled.
 - **Method and model:** subagent, Sonnet 5.5.
