@@ -104,7 +104,12 @@ describe("APP-1.11: ApiStatus", () => {
 
     renderStatus();
 
-    await screen.findByRole("button", { name: "Server: problem" });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Server: problem" }),
+    );
+
+    expect(row("Redis")).toHaveTextContent("down");
+    expect(row("Database")).toHaveTextContent("up");
   });
 
   it("says down with a red dot when the request fails", async () => {

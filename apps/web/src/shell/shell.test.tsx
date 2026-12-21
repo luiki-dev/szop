@@ -33,7 +33,7 @@
 //   - APP-1.3: marks only the current page's link as active
 //   - APP-1.11, APR-2.1: lists Lists and Archive, Setup with Catalog, Units
 //     and Templates, Developer, then the Server line, the color scheme and
-//     Handedness
+//     Handedness, the bottom group in that order
 // - NavigationBar:
 //   - NFR-3.4: the bar shows only after 300 ms of a pending move
 // - AppShellFallback:
@@ -404,12 +404,29 @@ describe("Menu", () => {
       "Templates",
       "Design system",
     ]);
+    const server = await within(menu).findByRole("button", {
+      name: "Server: ok",
+    });
+    const handedness = within(menu).getByRole("radiogroup", {
+      name: "Handedness",
+    });
+    const [scheme] = within(menu)
+      .getAllByRole("radiogroup")
+      .filter((group) => group !== handedness);
+    // The bottom group's order: the Server line, the color scheme, Handedness.
+    const follows = (a: Element, b: Element | undefined) =>
+      Boolean(
+        b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    expect(follows(server, scheme)).toBe(true);
+    expect(follows(scheme as Element, handedness)).toBe(true);
+    // The two groups come in this order too.
     expect(
-      await within(menu).findByRole("button", { name: "Server: ok" }),
-    ).toBeInTheDocument();
-    expect(
-      within(menu).getByRole("radiogroup", { name: "Handedness" }),
-    ).toBeInTheDocument();
+      follows(
+        within(menu).getByText("Setup"),
+        within(menu).getByText("Developer"),
+      ),
+    ).toBe(true);
     expect(within(menu).queryByText("Checkboxes")).toBeNull();
   });
 });

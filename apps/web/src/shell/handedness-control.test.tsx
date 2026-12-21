@@ -1,4 +1,5 @@
-// What is tested: the setting for the checkboxes' side.
+// What is tested: the menu's Handedness setting, Left or Right, and the
+// picture of a row beside it.
 //
 // Cases:
 // - HandednessControl:
