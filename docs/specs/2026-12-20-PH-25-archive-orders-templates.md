@@ -372,9 +372,9 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 
 - **Files:** Create `apps/web/src/templates/{templates-page,template-page,new-template,use-template-items}.tsx`/`.ts`. Modify `apps/web/src/templates/use-templates.ts` (rename, delete, `useTemplate`). Modify `apps/web/src/lists/list-screen.tsx` (its parts shared), `apps/web/src/routes.tsx`. Test their tests.
 - **Steps:**
-  - [ ] TPL-1.3: sorted by name, bulk delete asking first, "New list" opening picture 4.3; the empty page.
-  - [ ] TPL-1.1, TPL-2.1: a new template opens the editor; items edited without checkboxes or haul; its ⋮ (picture 5.5).
-  - [ ] TPL-3.4: "from: …" on a list's header and row, kept after the template is deleted.
+  - [x] TPL-1.3: sorted by name, bulk delete asking first, "New list" opening picture 4.3; the empty page.
+  - [x] TPL-1.1, TPL-2.1: a new template opens the editor; items edited without checkboxes or haul; its ⋮ (picture 5.5).
+  - [x] TPL-3.4: "from: …" on a list's header and row, kept after the template is deleted.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.4 point 6, 2.5 point 5; pictures 5.1 to 5.5; the log's points 114 to 123.
 - **Decided before the start:** (1) `use-templates.ts` already has `useTemplates`, `useCreateTemplate` and `useCategoryOrders` (task 11); "Open" in Save as template's toast goes to `/templates/<id>`, the editor's route. (2) The template's "order: …" comes from `useCategoryOrders`, as in the New list picker. (3) New log points start at 129.

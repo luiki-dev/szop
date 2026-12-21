@@ -4,7 +4,9 @@
 // error. When a write to lists, items or products gets a 401 [Unauthorized],
 // it signs in as a guest, once for all tabs, and repeats the call; a guest
 // that has become an account is sent to the login page. Reads and the import
-// do not sign in.
+// do not sign in. A "template/<id>" in the place of a list's ID (`templateOwner`)
+// sends the list, item and rename calls to /api/templates and gives the
+// answers a list's shape, so the template editor reuses the list's hooks.
 // Exports: one function per call, used by the query hooks and the router, and
 // helpers: for sending (`send`, `deadline`, `failure`, `guestSignIn`, used by
 // auth.ts) and for telling the user about an error (`ApiRequestError`,
@@ -26,8 +28,10 @@ import {
   listSchema,
   listsResponseSchema,
   listWithItemsSchema,
+  templateItemSchema,
   templateSchema,
   templatesResponseSchema,
+  templateWithItemsSchema,
   type CatalogCategory,
   type CatalogProduct,
   type CatalogResponse,
@@ -253,6 +257,13 @@ async function readList(
 ): Promise<List> {
   if (!response.ok) throw await failure(method, path, response);
   const body: unknown = await response.json().catch(unreadable);
+  if (path.startsWith("/api/templates/")) {
+    const template = templateSchema.safeParse(body);
+    if (!template.success) {
+      throw new Error("The list came in a shape this page does not know");
+    }
+    return asList(template.data);
+  }
   const list = listSchema.safeParse(body);
   if (!list.success) {
     throw new Error("The list came in a shape this page does not know");
@@ -272,13 +283,43 @@ export async function getLists(): Promise<List[]> {
   return lists.data.lists;
 }
 
+// A template's editor shares the list screen's hooks and parts, with the owner
+// "template/<id>" in the place of a list's ID: its calls go to /api/templates
+// and its answers become a list's shape (never archived, nothing checked).
+const templateOwnerPrefix = "template/";
+export const templateOwner = (id: string) => `${templateOwnerPrefix}${id}`;
+export const isTemplateOwner = (owner: string) =>
+  owner.startsWith(templateOwnerPrefix);
+const ownerPath = (owner: string) =>
+  isTemplateOwner(owner)
+    ? `/api/templates/${encodeURIComponent(owner.slice(templateOwnerPrefix.length))}`
+    : `/api/lists/${encodeURIComponent(owner)}`;
+// The ID is the owner key, so the list hooks cache it where they look.
+const asList = (template: Template): List => ({
+  ...template,
+  id: templateOwner(template.id),
+  archivedAt: null,
+  templateName: null,
+  checkedCount: 0,
+});
+
 export async function getList(id: string): Promise<ListWithItems> {
-  const path = `/api/lists/${encodeURIComponent(id)}`;
+  const path = ownerPath(id);
   const response = await fetch(path, { signal: deadline() });
   if (!response.ok) throw await failure("GET", path, response);
-  const list = listWithItemsSchema.safeParse(
-    await response.json().catch(unreadable),
-  );
+  const body: unknown = await response.json().catch(unreadable);
+  if (isTemplateOwner(id)) {
+    const template = templateWithItemsSchema.safeParse(body);
+    if (!template.success) {
+      throw new Error("The list came in a shape this page does not know");
+    }
+    return {
+      ...asList(template.data),
+      items: template.data.items.map((item) => ({ ...item, checkedAt: null })),
+      categoryOrder: template.data.categoryOrder,
+    };
+  }
+  const list = listWithItemsSchema.safeParse(body);
   if (!list.success) {
     throw new Error("The list came in a shape this page does not know");
   }
@@ -298,7 +339,7 @@ export async function updateList(
   id: string,
   changes: UpdateList,
 ): Promise<List> {
-  const path = `/api/lists/${encodeURIComponent(id)}`;
+  const path = ownerPath(id);
   return readList(
     "PATCH",
     path,
@@ -316,17 +357,18 @@ async function readItem(
   response: Response,
 ): Promise<ListItem> {
   if (!response.ok) throw await failure(method, path, response);
-  const item = listItemSchema.safeParse(
-    await response.json().catch(unreadable),
-  );
-  if (!item.success) {
+  const body: unknown = await response.json().catch(unreadable);
+  const item = path.startsWith("/api/templates/")
+    ? templateItemSchema.transform((one) => ({ ...one, checkedAt: null }))
+    : listItemSchema;
+  const parsed = item.safeParse(body);
+  if (!parsed.success) {
     throw new Error("The item came in a shape this page does not know");
   }
-  return item.data;
+  return parsed.data;
 }
 
-const itemsPath = (listId: string) =>
-  `/api/lists/${encodeURIComponent(listId)}/items`;
+const itemsPath = (listId: string) => `${ownerPath(listId)}/items`;
 
 export async function createItem(
   listId: string,
@@ -471,6 +513,15 @@ export async function createTemplate(body: CreateTemplate): Promise<Template> {
     throw new Error("The template came in a shape this page does not know");
   }
   return answer.data;
+}
+
+export async function deleteTemplates(ids: string[]): Promise<void> {
+  const path = "/api/templates/delete";
+  await expectNoContent(
+    "POST",
+    path,
+    await withSession((signal) => send("POST", path, { ids }, signal)),
+  );
 }
 
 async function readProduct(

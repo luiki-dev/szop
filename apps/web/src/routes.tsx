@@ -3,7 +3,7 @@
 // cache before the page opens and never throws; on the first load it also holds
 // the page until the skeleton has been up for its minimum time. A list's screen
 // and the registration pages, the catalog, the units and the add-from-catalog
-// page are loaded as separate chunks.
+// page, and a template's editor, are loaded as separate chunks.
 // Exports:
 // - `createRoutes`: makes the table, for app.tsx and for the tests' renderApp.
 // - `RouteHandle`: what a route tells the shell about its page (title, own
@@ -12,13 +12,15 @@
 import type { ReactNode } from "react";
 import type { LoaderFunctionArgs, RouteObject } from "react-router";
 import type { QueryClient } from "@tanstack/react-query";
-import { listSchema } from "@szop/shared";
+import { listSchema, templateSchema } from "@szop/shared";
 import { getSession } from "./api/auth.ts";
 import {
   getCatalog,
   getImportSummary,
   getList,
   getLists,
+  getTemplates,
+  templateOwner,
 } from "./api/client.ts";
 import { CatalogSkeleton } from "./catalog/catalog-skeleton.tsx";
 import { DesignPage } from "./design/design-page.tsx";
@@ -26,6 +28,8 @@ import { ImportPage } from "./import/import-page.tsx";
 import { ArchivePage } from "./lists/archive-page.tsx";
 import { ListsPage, ListsSkeleton, NewListLink } from "./lists/lists-page.tsx";
 import { NewListPage } from "./lists/new-list-page.tsx";
+import { NewTemplateButton } from "./templates/new-template.tsx";
+import { TemplatesPage } from "./templates/templates-page.tsx";
 import { NotFound } from "./not-found/not-found.tsx";
 import { AppShell, AppShellFallback } from "./shell/app-shell.tsx";
 import {
@@ -134,6 +138,36 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           handle: {
             title: "Archive",
             skeleton: <ListsSkeleton />,
+          } satisfies RouteHandle,
+        },
+        {
+          path: "templates",
+          element: <TemplatesPage />,
+          shouldRevalidate: samePage,
+          loader: prefetch(() => [["templates"], getTemplates]),
+          handle: {
+            title: "Templates",
+            action: <NewTemplateButton />,
+            skeleton: <ListsSkeleton />,
+          } satisfies RouteHandle,
+        },
+        {
+          path: "templates/:id",
+          lazy: async () => ({
+            Component: (await import("./templates/template-page.tsx"))
+              .TemplatePage,
+          }),
+          shouldRevalidate: samePage,
+          loader: prefetch(({ params }) => {
+            // Stryker disable next-line StringLiteral: the route always has an id; the fallback only satisfies the type
+            const id = params.id ?? "";
+            return templateSchema.shape.id.safeParse(id).success
+              ? [["lists", templateOwner(id)], () => getList(templateOwner(id))]
+              : null;
+          }, catalog),
+          handle: {
+            header: "list",
+            skeleton: <ItemCardsSkeleton />,
           } satisfies RouteHandle,
         },
         {

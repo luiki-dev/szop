@@ -2,7 +2,10 @@
 // one when the sorting is off.
 // Logic: each card's name and count, and the unit's text for each item.
 // An archived list's cards show every item, checked or not, as text.
-// Exports: `ItemCards` and `ArchivedItemCards`, for the list page.
+// A template's cards (`template`) have no checkbox and no count: its items are
+// never checked.
+// Exports: `ItemCards` and `ArchivedItemCards`, for the list page; `ItemCards`
+// also for the template editor.
 
 import { Check } from "lucide-react";
 import {
@@ -25,11 +28,13 @@ export function ItemCards({
   listId,
   cards,
   units,
+  template = false,
   onEdit,
 }: {
   listId: string;
   cards: ItemCard[];
   units: readonly CatalogUnit[];
+  template?: boolean;
   onEdit: (item: ListItem, keyboard: boolean, opener: HTMLElement) => void;
 }) {
   const unitNames = new Map(units.map((unit) => [unit.id, unit.name]));
@@ -48,9 +53,11 @@ export function ItemCards({
               <h2 className="font-bold italic">No category</h2>
             )}
             {card.kind === "all" && <span />}
-            <span className="text-muted-foreground">
-              {card.items.length} left
-            </span>
+            {!template && (
+              <span className="text-muted-foreground">
+                {card.items.length} left
+              </span>
+            )}
           </header>
           <ul>
             {card.items.map((item) => (
@@ -61,7 +68,11 @@ export function ItemCards({
                 onEdit={(keyboard, opener) => {
                   onEdit(item, keyboard, opener);
                 }}
-                checkbox={<ItemCheckbox listId={listId} item={item} />}
+                checkbox={
+                  template ? undefined : (
+                    <ItemCheckbox listId={listId} item={item} />
+                  )
+                }
               />
             ))}
           </ul>

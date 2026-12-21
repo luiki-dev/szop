@@ -12,8 +12,10 @@
 // saved before Add. It also tells the page when the name's field, the
 // question, the offer or the quantity's field has the focus, and waits for the
 // end of a tap before it says the focus is gone.
-// Exports: `AddBar`, for the list page.
+// The catalog button is left out for a template (the browser adds to lists).
+// Exports: `AddBar`, for the list page and the template editor.
 
+import { isTemplateOwner } from "../../api/client.ts";
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import {
   useEffect,
@@ -800,28 +802,34 @@ export function AddBar({
               />
             )}
             <div className="flex gap-2">
-              <Link
-                ref={catalogLink}
-                // The link is part of the bar: passing it is not leaving.
-                onFocus={() => {
-                  reportFocus(true);
-                }}
-                onBlur={(event) => {
-                  if (
-                    event.relatedTarget !== field.current &&
-                    !aboveField.current?.contains(event.relatedTarget) &&
-                    !formOpen.current
-                  )
-                    reportFocus(false);
-                }}
-                to={`/lists/${listId}/add`}
-                state={{ fromList: true }}
-                aria-label="Add from the catalog"
-                title="Add from the catalog"
-                className={buttonVariants({ variant: "outline", size: "icon" })}
-              >
-                <ListTree aria-hidden="true" />
-              </Link>
+              {/* The catalog browser adds to lists, not to templates. */}
+              {!isTemplateOwner(listId) && (
+                <Link
+                  ref={catalogLink}
+                  // The link is part of the bar: passing it is not leaving.
+                  onFocus={() => {
+                    reportFocus(true);
+                  }}
+                  onBlur={(event) => {
+                    if (
+                      event.relatedTarget !== field.current &&
+                      !aboveField.current?.contains(event.relatedTarget) &&
+                      !formOpen.current
+                    )
+                      reportFocus(false);
+                  }}
+                  to={`/lists/${listId}/add`}
+                  state={{ fromList: true }}
+                  aria-label="Add from the catalog"
+                  title="Add from the catalog"
+                  className={buttonVariants({
+                    variant: "outline",
+                    size: "icon",
+                  })}
+                >
+                  <ListTree aria-hidden="true" />
+                </Link>
+              )}
               <Autocomplete.Input
                 ref={field}
                 name="item"

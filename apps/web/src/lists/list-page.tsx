@@ -8,8 +8,10 @@
 // An archived list (LST-3.3) is read-only: a bar says so and offers Unarchive,
 // its items are text, and its menu has Duplicate, Save as template, Unarchive
 // and Delete. Duplicate opens New list with this list as the source; Save as
-// template opens its dialog.
-// Exports: `ListPage`, which the routes load as a separate chunk.
+// template opens its dialog. Under the name a line gives "from: …" (kept after
+// the template is deleted) and "order: …" (TPL-3.4).
+// Exports: `ListPage`, which the routes load as a separate chunk, and
+// `useToastOffset`, which the template editor shares.
 
 import {
   Archive,
@@ -72,7 +74,7 @@ import {
 // The bottom block's (add bar and haul) height goes to the toast region, so
 // toasts sit just above it (#414).
 
-function useToastOffset() {
+export function useToastOffset() {
   return useCallback(
     (block: HTMLElement | null) => {
       if (!block || typeof ResizeObserver === "undefined") return;
@@ -241,41 +243,50 @@ export function ListPage() {
       : // Stryker disable next-line ArrayDeclaration: the cards are drawn only once both answers are in
         [];
 
+  // "from: …" stays after the template is deleted: the name is kept as text.
+  const meta = [
+    query.data?.templateName && `from: ${query.data.templateName}`,
+    query.data?.categoryOrder && `order: ${query.data.categoryOrder.name}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <>
       <h1 className="sr-only">{name}</h1>
       <ListHeader
         field={
-          archivedAt !== null && query.data ? (
+          archivedAt !== null ? (
             <div className="min-w-0 px-2 py-1">
               <p className="h-8 truncate text-xl font-extrabold">{name}</p>
-              <p className="truncate text-sm text-muted-foreground">
-                {[
-                  query.data.templateName && `from: ${query.data.templateName}`,
-                  query.data.categoryOrder &&
-                    `order: ${query.data.categoryOrder.name}`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
+              {meta && (
+                <p className="truncate text-sm text-muted-foreground">{meta}</p>
+              )}
             </div>
           ) : (
-            <TitleField
-              // A new field per rename: a failure that comes back before a
-              // render would leave initial looking unchanged and the typed name
-              // in place of the old one.
-              key={rename.submittedAt}
-              initial={name}
-              saveOnBlur
-              inputRef={input}
-              onSave={(next) => {
-                rename.mutate(next);
-              }}
-              onCancel={() => {
-                // Stryker disable next-line OptionalChaining: the ref is set while the field is mounted
-                input.current?.blur();
-              }}
-            />
+            <>
+              <TitleField
+                // A new field per rename: a failure that comes back before a
+                // render would leave initial looking unchanged and the typed name
+                // in place of the old one.
+                key={rename.submittedAt}
+                initial={name}
+                saveOnBlur
+                inputRef={input}
+                onSave={(next) => {
+                  rename.mutate(next);
+                }}
+                onCancel={() => {
+                  // Stryker disable next-line OptionalChaining: the ref is set while the field is mounted
+                  input.current?.blur();
+                }}
+              />
+              {meta && (
+                <p className="truncate px-2 text-sm text-muted-foreground">
+                  {meta}
+                </p>
+              )}
+            </>
           )
         }
         menu={

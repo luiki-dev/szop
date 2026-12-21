@@ -5,7 +5,8 @@
 // quota all its waiting changes. The list is loaded again only when the last
 // change has finished.
 // `useAddItems` is the exception: the catalog browser's batch waits for the
-// answer and then writes the answered items into the list.
+// answer and then writes the answered items into the list. A template has no
+// increase route: its Increase sends the quantity the screen already shows.
 // Exports:
 // - `useAddItem`, `useUpdateItem`, `useIncreaseItem`, `useRemoveItem`,
 //   `useRestoreItem`: one change each, for the parts of the list page
@@ -34,6 +35,7 @@ import {
   createItems,
   deleteItem,
   increaseItem,
+  isTemplateOwner,
   updateItem,
   updateList,
 } from "../api/client.ts";
@@ -249,9 +251,19 @@ export function useUpdateItem(listId: string, itemId: string) {
 
 // The step is sent, not the new total, so two increases at once both count.
 export function useIncreaseItem(listId: string, itemId: string) {
+  const queryClient = useQueryClient();
   return useItemMutation<number, ListItem>(listId, itemId, {
     kind: "update",
-    send: (by) => increaseItem(listId, itemId, by),
+    // A template has no increase route: it sends the quantity the screen
+    // already shows, which also covers two increases at once.
+    send: (by) =>
+      isTemplateOwner(listId)
+        ? updateItem(listId, itemId, {
+            quantity: queryClient
+              .getQueryData<ListWithItems>(listKey(listId))
+              ?.items.find((item) => item.id === itemId)?.quantity,
+          })
+        : increaseItem(listId, itemId, by),
     apply: (items, by) =>
       items.map((item) =>
         item.id === itemId

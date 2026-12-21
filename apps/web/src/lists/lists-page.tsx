@@ -9,6 +9,7 @@
 // - `ListsView`: the panel for either page; the Archive page draws it.
 // - `ListsSkeleton`: its loading state, for the routes.
 // - `NewListLink`: the New list link of the page's header, for the routes.
+// - `SelectionActions`: the selection's bar, also for the templates page.
 // - `isSelecting`: whether a history entry's state means selecting; exported
 //   for the tests.
 
@@ -116,7 +117,7 @@ function metaLine(list: List, archived: boolean) {
 }
 
 // The selection's actions, pinned at the bottom of the screen.
-function SelectionActions({
+export function SelectionActions({
   actions,
 }: {
   actions: Parameters<typeof SelectionBar>[0]["actions"];

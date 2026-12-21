@@ -3,9 +3,9 @@
 // field, and Escape brings the old name back. The other parts are layout.
 // Exports:
 // - `TitleField`: the list's name as an editable title.
-// - `ListHeader`: the header with the back link, also for the shell's first
-//   frame.
-// - `EmptyList`: what a list without items shows.
+// - `ListHeader`: the header with the back link (to the lists page, or the
+//   one `back` names), also for the shell's first frame.
+// - `EmptyList`: what a list or a template without items shows.
 // - `BottomBar`: the bar pinned at the bottom on a phone, also for the lists
 //   page.
 // - `useBarOffset`: the ref callback that keeps scrolling a focused element
@@ -78,9 +78,11 @@ export function BottomBar({
 export function ListHeader({
   field,
   menu,
+  back = { to: "/", label: "Back to lists" },
 }: {
   field: ReactNode;
   menu?: ReactNode;
+  back?: { to: string; label: string };
 }) {
   // While a change is in flight ← looks and acts disabled; it stays a link, so
   // it keeps its place in the tab order.
@@ -88,8 +90,8 @@ export function ListHeader({
   return (
     <header className="-ml-2 flex items-start gap-3 pt-2 md:-ml-4 lg:ml-0 lg:pt-0">
       <Link
-        to="/"
-        aria-label="Back to lists"
+        to={back.to}
+        aria-label={back.label}
         {...(busy ? { "aria-disabled": true } : {})}
         onClick={(event) => {
           if (busy) event.preventDefault();
@@ -123,6 +125,7 @@ export function ListHeader({
 // the field; Enter also leaves it (#416). An empty name is never saved.
 export function TitleField({
   initial,
+  label = "List name",
   autoFocus,
   saveOnBlur,
   inputRef,
@@ -130,6 +133,7 @@ export function TitleField({
   onCancel,
 }: {
   initial: string;
+  label?: string;
   autoFocus?: boolean;
   saveOnBlur?: boolean;
   inputRef?: RefObject<HTMLInputElement | null>;
@@ -174,8 +178,8 @@ export function TitleField({
       value={value}
       autoFocus={autoFocus}
       maxLength={100}
-      placeholder="List name"
-      aria-label="List name"
+      placeholder={label}
+      aria-label={label}
       aria-invalid={message ? true : undefined}
       aria-describedby={message ? errorId : undefined}
       className={cn(
@@ -232,11 +236,11 @@ export function TitleField({
 // down, so the add bar does not cover it; from lg, from under
 // the sidebar's right edge (the sidebar is w-64 and paints over it). Only the
 // top of its head shows, down to just below the eyes.
-export function EmptyList() {
+export function EmptyList({ noun = "list" }: { noun?: string }) {
   return (
     <>
       <p className="mt-16 text-center text-xl font-semibold text-muted-foreground">
-        Nothing on this list yet
+        Nothing on this {noun} yet
       </p>
       <ArrowDown
         aria-hidden="true"

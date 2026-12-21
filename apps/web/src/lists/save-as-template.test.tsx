@@ -152,6 +152,8 @@ describe("Save as template", () => {
         `/templates/${posts[0]?.id ?? ""}`,
       );
     });
+    // The editor's own request ends inside the test.
+    await screen.findByText("The template could not be loaded.");
   });
 
   it("TPL-1.5: a taken name shows under the field and the dialog stays", async () => {
