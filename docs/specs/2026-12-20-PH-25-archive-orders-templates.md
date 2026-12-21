@@ -448,17 +448,17 @@ Added during the build after task 15's review (findings 181 to 186).
   2. From tasks 13 and 15a: `vite.md` names the on-demand chunks and the first-screen size (195.6 KB of 200 KB); visual-design.md section 6 has `RadioGroup`, `max-h-options` and `RouteError` if missing; wherever the fade is described, it runs only on a change of screen (point 204).
   3. Run as a subagent on Sonnet 5.5, not natively (point 206).
   4. New log points start at 207.
-- **Record:**
+- **Record:** 6bb9927e..1bed0415 (420eda57, 8d413886; fix 51115ae4, 1bed0415); Sonnet 5.5 as a subagent (point 206); one fix round; spec ✅, quality approved after the round. Points 207 to 210; findings 211 to 214. Left 🚧 on purpose: APR-2.4 waits for the Android hand check; CAT-3 and APP-1 are not finalized.
 
 ### Task 17: the Handedness open point
 
 - **Files:** none in the repo.
 - **Steps:**
-  - [ ] Check that [OP-179](https://github.com/luiki-dev/szop/issues/555) still says what was built; correct it if not.
+  - [x] Check that [OP-179](https://github.com/luiki-dev/szop/issues/555) still says what was built; correct it if not.
 - **Method and model:** native: one `gh` call.
 - **Read:** 1.2 point 2.
 - **Decided before the start:**
-- **Record:**
+- **Record:** No commit; the coordinator, natively. [OP-179](https://github.com/luiki-dev/szop/issues/555) still says what was built: "Handedness" in the app menu (`apps/web/src/shell/menu.tsx`), kept per device in `localStorage` (`apps/web/src/shell/handedness.ts`). No change to the issue.
 
 ### Task 18: mutation run
 
@@ -466,8 +466,8 @@ Added during the build after task 15's review (findings 181 to 186).
 - **Steps:**
   - [ ] `pnpm exec stryker run --mutate <files>`; each survivor triaged as [`testing.md`](../development/testing.md#mutation-testing) says.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** this section.
-- **Decided before the start:**
+- **Read:** this section; [`testing.md`](../development/testing.md#mutation-testing), the mutation testing part; the requirements of the areas it names, by ID as a survivor needs them.
+- **Decided before the start:** (1) Run on the files the section names only; a survivor's expected value comes from the requirement, the spec or an ADR, never from what the code returns. (2) A survivor no source decides gets the requirements' answer, written under 4.1; only one where the answer changes what the user sees is asked. (3) New log points start at 215.
 - **Record:**
 
 ## 4. Log
