@@ -17,6 +17,8 @@
 //   where it was scrolled
 // - APP-3.1: a toast is centered on the content column, on a phone and a
 //   desktop (#465)
+// - a page that has just loaded keeps what is typed into it at once, and
+//   starts no fade of its own
 
 import { expectAccessible } from "../support/accessibility.ts";
 import { contrastRatio, readRoleColors } from "../support/contrast.ts";
@@ -393,4 +395,37 @@ test("APP-3.1: a toast is centered on the content column, on a phone and a deskt
       )
       .toBeLessThanOrEqual(2);
   }
+});
+
+// React ignores every event while it prepares a view transition, so a fade
+// that the router's own update starts on a page that just appeared (its
+// scroll restoration) dropped a value typed at once (finding 202). Only a
+// change of screen fades.
+test("a page that has just loaded keeps what is typed into it at once, and starts no fade of its own", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const fades = { count: 0 };
+    Object.assign(window, { fades });
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (...args) => {
+      fades.count += 1;
+      return start(...args);
+    };
+  });
+  // A load after another in the same tab: the router then has scroll
+  // positions saved, which it restores in an update of its own.
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Lists" })).toBeVisible();
+  await page.goto("/lists/new");
+  const name = page.getByRole("textbox", { name: "Name" });
+  await name.fill("Groceries");
+  // A lost value shows only once the update that dropped it is drawn: wait
+  // past the router's update and a 200 ms fade.
+  await page.waitForTimeout(1000);
+  await expect(name).toHaveValue("Groceries");
+  const fades = await page.evaluate(
+    () => (window as unknown as { fades: { count: number } }).fades.count,
+  );
+  expect(fades).toBe(0);
 });

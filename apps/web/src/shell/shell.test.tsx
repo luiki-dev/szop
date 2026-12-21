@@ -13,6 +13,10 @@
 //   - APP-1.2: swaps the drawer for the sidebar when the screen grows past lg
 //   - APP-1.2: keeps the page mounted when the screen crosses lg
 //   - APP-2.2: cuts a long title and keeps ☰ whole
+// - AppShell fade:
+//   - fades a change of screen only: the router's own updates on the same
+//     page (its scroll on load, a move's pending state) start no view
+//     transition
 // - AppShell title:
 //   - APP-2.1: is just Szop when no route names a title
 //   - APP-2.1: the page's main and the title's h1 take focus by script only
@@ -218,6 +222,52 @@ describe("AppShell", () => {
     expect(screen.getByRole("button", { name: "Open menu" })).toHaveClass(
       "shrink-0",
     );
+  });
+});
+
+// The browser's View Transitions, which jsdom lacks: each call runs React's
+// update at once and is counted.
+function stubViewTransitions() {
+  const start = vi.fn((options: { update: () => unknown }) => {
+    const done = Promise.resolve(options.update()).then(() => undefined);
+    return {
+      ready: done,
+      finished: done,
+      updateCallbackDone: done,
+      skipTransition: () => undefined,
+    };
+  });
+  Object.assign(document, {
+    startViewTransition: start,
+    fonts: { status: "loaded", ready: Promise.resolve() },
+  });
+  document.documentElement.getAnimations = () => [];
+  return start;
+}
+
+describe("AppShell fade", () => {
+  // React ignores every event while a view transition is being prepared
+  // (finding 202), so one that changes nothing on the screen must not start.
+  it("fades a change of screen only: the router's own updates on the same page (its scroll on load, a move's pending state) start no view transition", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    const start = stubViewTransitions();
+    try {
+      // The router restores the scroll in a transition of its own on load.
+      await renderApp();
+      expect(start).not.toHaveBeenCalled();
+
+      // A move first marks the link as pending, on the same page, in a
+      // transition too; only the new screen fades.
+      fireEvent.click(screen.getByRole("link", { name: "Design system" }));
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Design system" }),
+      ).toBeInTheDocument();
+      expect(start).toHaveBeenCalledOnce();
+    } finally {
+      Reflect.deleteProperty(document, "startViewTransition");
+      Reflect.deleteProperty(document, "fonts");
+      Reflect.deleteProperty(document.documentElement, "getAnimations");
+    }
   });
 });
 

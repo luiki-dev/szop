@@ -13,6 +13,7 @@ import { Menu as MenuIcon } from "lucide-react";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -23,6 +24,7 @@ import {
   Outlet,
   ScrollRestoration,
   useBlocker,
+  useLocation,
   useMatches,
 } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -262,6 +264,17 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
     () => ({ want, saving: isSaving, blocker }),
     [want, isSaving, blocker],
   );
+  // Only a change of screen fades. The router also updates in transitions
+  // on the same page (its scroll restoration after a load, a move's pending
+  // state), and React ignores every event while it prepares a view
+  // transition, so such a fade could drop what was just typed (finding 202).
+  const { pathname } = useLocation();
+  const shownPath = useRef(pathname);
+  useLayoutEffect(() => {
+    shownPath.current = pathname;
+  }, [pathname]);
+  // eslint-disable-next-line react-hooks/refs -- the path last drawn, set after each commit, so a render left unfinished does not change it
+  const fade = shownPath.current === pathname ? "none" : "auto";
 
   return (
     <Frame
@@ -276,7 +289,7 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
     >
       <LeaveQuestionContext value={question}>
         {/* A screen change cross-fades (OP-176): React Router wraps its updates in a transition, which wakes this boundary. */}
-        <ViewTransition>
+        <ViewTransition update={fade}>
           <Outlet />
         </ViewTransition>
       </LeaveQuestionContext>
