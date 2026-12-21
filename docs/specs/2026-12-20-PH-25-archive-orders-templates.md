@@ -378,18 +378,19 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.4 point 6, 2.5 point 5; pictures 5.1 to 5.5; the log's points 114 to 123.
 - **Decided before the start:** (1) `use-templates.ts` already has `useTemplates`, `useCreateTemplate` and `useCategoryOrders` (task 11); "Open" in Save as template's toast goes to `/templates/<id>`, the editor's route. (2) The template's "order: …" comes from `useCategoryOrders`, as in the New list picker. (3) New log points start at 129.
-- **Record:**
+- **Record:** 450116a2..2069f816 (052d06bb, fix 2069f816); Sonnet 5.5; one fix round; spec ✅, quality approved. Findings 137 to 143; left: the copied list-page code in `template-page.tsx` (point 142) to `/finish-phase`. Later tasks: the editor reuses the list item hooks through the owner key `template/<id>` (point 129); a template's ⋮ still lacks "Categories order" (picture 5.5), now task 13's step; the active list's header already draws "order: …" (task 13 keeps it and adds the rows').
 
 ### Task 13: categories order on lists, and the saved orders sheet
 
-- **Files:** Create `apps/web/src/lists/categories-order-dialog.tsx`, `apps/web/src/catalog/{saved-orders,use-category-orders}.tsx`/`.ts`. Modify `apps/web/src/lists/{list-screen,list-page,lists-page}.tsx`, `apps/web/src/catalog/catalog-page.tsx`, the item order's call (`withSavedOrder`). Test their tests.
+- **Files:** Create `apps/web/src/lists/categories-order-dialog.tsx`, `apps/web/src/catalog/{saved-orders,use-category-orders}.tsx`/`.ts`. Modify `apps/web/src/lists/{list-screen,list-page,lists-page}.tsx`, `apps/web/src/templates/{template-page,use-templates}.tsx`/`.ts`, `apps/web/src/catalog/catalog-page.tsx`, the item order's call (`withSavedOrder`). Test their tests.
 - **Steps:**
   - [ ] CAT-4.3: the dialog from the ⋮ (one) and the selection (many); the list re-sorts; the header's "order: …"; the rows' "order: …" on Lists and Archive (log point 97).
+  - [ ] CAT-4.3 on a template: "Categories order" in the template's ⋮ (picture 5.5, log point 134), the same dialog for one template.
   - [ ] CAT-4.1, CAT-4.4: save as, save over and delete with their questions and counts; a taken name with "Save over it instead".
   - [ ] CAT-4.2: Load with "Undo"; offline disabled.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 2.4 point 5, 2.5 point 6; pictures 6.1 to 6.6.
-- **Decided before the start:**
+- **Read:** 2.4 point 5, 2.5 points 6 and 8; pictures 5.5, 6.1 to 6.6; the log's points 97, 129, 134.
+- **Decided before the start:** (1) `useCategoryOrders` and `getCategoryOrders` already exist (task 11, in `apps/web/src/templates/use-templates.ts` and `api/client.ts`): move the hook into `apps/web/src/catalog/use-category-orders.ts` and point its callers there, rather than writing a second one. (2) The active list's header already shows "order: …" (task 12); keep it and add the rows' (point 97). (3) A template's order is set through the template's own update route from task 4; the editor's owner key is `template/<id>` (point 129). (4) New log points start at 144.
 - **Record:**
 
 ### Task 14: the import page

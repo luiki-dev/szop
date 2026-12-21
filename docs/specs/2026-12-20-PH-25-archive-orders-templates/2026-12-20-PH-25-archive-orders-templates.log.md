@@ -145,3 +145,10 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 126. Task 11, ⚪ Minor: **Problem:** a `?from=` naming a missing list silently opened a plain New list, and the Name field's remount could drop typed text. ✅ Fixed in e7f12a8d.
 127. Task 11, ⚪ Minor: **Problem:** spec 2.5 point 4 words the line "order: …", while pictures 4.2 and 4.3, which the code follows, say "Categories order: …". ⏳ To `/finish-phase`, to align the spec's text with the pictures.
 128. Task 11, ⚪ Minor: the reordered list ⋮ menu and the `api/client.ts` additions (point 114) were checked against pictures 5.5 and 3.2 and the neighbouring functions. ✖️ No change needed.
+137. Task 12, 🟠 Important: **Problem:** "Categories order" in the template's ⋮ (picture 5.5) had no owner: point 134 sent it to task 13, whose section named lists only. ✅ Added to task 13's Files and steps in the record commit of task 12.
+138. Task 12, 🟠 Important: **Problem:** the template's Increase path (`useIncreaseItem` → PATCH, point 130) had no test. ✅ Fixed in 2069f816.
+139. Task 12, ⚪ Minor: **Problem:** no test showed TPL-3.4's "from: …" kept after the template is deleted. ✅ Fixed in 2069f816.
+140. Task 12, ⚪ Minor: **Problem:** edits in the editor might leave the Templates page stale. ✖️ Dropped: the page's query refetches on mount (default `staleTime` 0), and a test in 2069f816 shows the new name on the way back.
+141. Task 12, ⚪ Minor: **Problem:** `save-as-template.test.tsx` asserted on the error text of a route it did not serve; the Templates page's "New list" links all had one name. ✅ Fixed in 2069f816.
+142. Task 12, ⚪ Minor: **Problem:** `template-page.tsx` copies list-page code and imports `useToastOffset` from `list-page.tsx`, so the two screens can drift. ⏳ To `/finish-phase`'s findings.
+143. Task 12, ⚪ Minor: **Problem:** picture 5.1's Select placement and the dropped `useTemplate` hook were not logged. ✅ Logged as points 135 and 136 in 2069f816.
