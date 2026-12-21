@@ -270,11 +270,11 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 - **Files:** Create `apps/api/src/catalog/orders.ts`. Modify `apps/api/src/catalog/categories.ts` (positions), `apps/api/src/lists/{repository,routes}.ts` (`categoryOrder` in the list, `category-order`), `apps/api/src/app.ts`, `apps/api/src/limits/quotas.ts`. Test `apps/api/src/catalog/orders.test.ts` and the others.
 - **Interfaces:** consumes tasks 1 and 2; produces the saved orders' rows of 2.3.
 - **Steps:**
-  - [ ] CAT-4.1: save, save over (the positions replaced), rename, under `lockWorkspace`; CAT-4.5: the 101st refused, "lidl" beside "Lidl" refused.
-  - [ ] CAT-4.2: positions written only when the IDs are exactly the categories, else `order_stale`.
-  - [ ] CAT-4.3: one and many assigned; an archived one refused; the list answers `categoryOrder` with its positions.
-  - [ ] CAT-4.4: deleting returns the lists and templates to null; the counts in `GET`.
-  - [ ] Review Focus 4.
+  - [x] CAT-4.1: save, save over (the positions replaced), rename, under `lockWorkspace`; CAT-4.5: the 101st refused, "lidl" beside "Lidl" refused.
+  - [x] CAT-4.2: positions written only when the IDs are exactly the categories, else `order_stale`.
+  - [x] CAT-4.3: one and many assigned; an archived one refused; the list answers `categoryOrder` with its positions.
+  - [x] CAT-4.4: deleting returns the lists and templates to null; the counts in `GET`.
+  - [x] Review Focus 4.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.1 points 2 to 5, 2.2 (the saved orders' schemas, `withSavedOrder`), 2.3 the saved orders' rows; [CAT-4](../requirements/CAT-categories.md#cat-4); the log's 4.1 points 19 and 34, 4.3 point 14.
 - **Decided before the start:**

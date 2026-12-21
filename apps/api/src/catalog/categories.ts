@@ -7,13 +7,15 @@
 // make a loop. A repeated ID answers the stored category. A new category or a
 // moved one goes to the end of its level. A taken name, a sixth level, a move
 // inside itself and a full quota are 409 [Conflict]. An order must list the
-// parent's children exactly, else 409 order_stale. A delete takes the subtree
+// parent's children exactly, and the positions of a saved order every
+// category, else 409 order_stale. A delete takes the subtree
 // with it; the usage count is a read and takes no lock.
 // Exports: `categoryRoutes`, the plugin registered by app.ts, and
 // `lockWorkspace`, the lock every category write takes first.
 
 import {
   catalogCategorySchema,
+  categoryPositionsSchema,
   createCategorySchema,
   createRefusal,
   moveRefusal,
@@ -280,15 +282,40 @@ export function categoryRoutes(
         }
       });
       if (result === "not_found") return notFound(reply);
-      if (result === "order_stale") {
-        return sendError(
-          reply,
-          409,
-          "order_stale",
-          "The categories changed meanwhile. Try again.",
-        );
-      }
+      if (result === "order_stale") return orderStale(reply);
       return reply.code(204).send();
+    },
+  );
+
+  // Every position at once, for loading a saved order (CAT-4.2).
+  typed.put(
+    "/catalog/categories/positions",
+    { schema: { body: categoryPositionsSchema } },
+    async (request, reply) => {
+      const { positions } = request.body;
+      const stale = await db.transaction(async (tx) => {
+        const { workspaceId } = await ownWorkspace(tx, request.user, catalog);
+        await lockWorkspace(tx, workspaceId);
+        const all = await readCategories(tx, workspaceId);
+        const given = new Set(positions.map((p) => p.id));
+        if (all.length !== given.size || !all.every((c) => given.has(c.id)))
+          return true;
+        // shortcut: one update per category, at most 300; upgrade to one
+        // statement if loading an order shows up as slow.
+        for (const { id, position } of positions) {
+          await tx
+            .update(categories)
+            .set({ position })
+            .where(
+              and(
+                eq(categories.workspaceId, workspaceId),
+                eq(categories.id, id),
+              ),
+            );
+        }
+        return false;
+      });
+      return stale ? orderStale(reply) : reply.code(204).send();
     },
   );
 
@@ -377,6 +404,15 @@ export function categoryRoutes(
 
 function refused(reply: FastifyReply, { refusal, message }: Refused) {
   return sendError(reply, 409, refusal, message);
+}
+
+function orderStale(reply: FastifyReply) {
+  return sendError(
+    reply,
+    409,
+    "order_stale",
+    "The categories changed meanwhile. Try again.",
+  );
 }
 
 function notFound(reply: FastifyReply) {

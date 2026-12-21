@@ -5,7 +5,7 @@
 // reading one gives a 404 [Not found]; the first list creates the workspace;
 // creating copies the source and checks the quota in the same transaction; a
 // change to an archived list is 409 [Conflict] list_archived, except
-// unarchiving it.
+// unarchiving it. Setting a saved order on several lists is all or nothing.
 // Exports: `listsRoutes`, the plugin registered by app.ts, and its options
 // `ListsRoutesOptions`.
 
@@ -18,6 +18,7 @@ import {
   listSchema,
   listsResponseSchema,
   listWithItemsSchema,
+  setCategoryOrderSchema,
   updateListSchema,
 } from "@szop/shared";
 import type { FastifyInstance } from "fastify";
@@ -30,6 +31,7 @@ import {
 } from "../access/workspace.ts";
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
+import { findCategoryOrderRef } from "../catalog/orders.ts";
 import type { Database } from "../db/database.ts";
 import { ClientError, sendError } from "../errors.ts";
 import { checkListQuota } from "../limits/quotas.ts";
@@ -42,6 +44,7 @@ import {
   deleteLists,
   insertList,
   listLists,
+  setListsCategoryOrder,
   unarchiveLists,
   updateList,
 } from "./repository.ts";
@@ -137,7 +140,11 @@ export function listsRoutes(
       return {
         ...list,
         items: await listItemsOf(db, context, id.data),
-        categoryOrder: null,
+        categoryOrder: await findCategoryOrderRef(
+          db,
+          context.workspaceId,
+          list.categoryOrderId,
+        ),
       };
     },
   );
@@ -225,6 +232,31 @@ export function listsRoutes(
       const context = await findOwnWorkspace(db, request.user);
       if (context) await unarchiveLists(db, context, request.body.ids);
       return reply.code(204).send();
+    },
+  );
+
+  typed.post(
+    "/lists/category-order",
+    { schema: { body: setCategoryOrderSchema } },
+    async (request, reply) => {
+      if (request.user === null) return unauthorized(reply);
+      const { ids, categoryOrderId } = request.body;
+      const context = await findOwnWorkspace(db, request.user);
+      // Without a workspace there is no order to set and no list to change.
+      const result = context
+        ? await setListsCategoryOrder(db, context, ids, categoryOrderId)
+        : categoryOrderId === null
+          ? "ok"
+          : "not_found";
+      if (result === "archived") {
+        return sendError(
+          reply,
+          409,
+          "list_archived",
+          "This list is archived. Unarchive it to change it.",
+        );
+      }
+      return result === "ok" ? reply.code(204).send() : notFound(reply);
     },
   );
 }

@@ -26,10 +26,12 @@ export {
   levelPositions,
   categoryOrderLimits,
   categoryOrderSchema,
+  categoryOrdersResponseSchema,
   createCategoryOrderSchema,
   updateCategoryOrderSchema,
   categoryPositionsSchema,
   type CategoryOrder,
+  type CategoryOrdersResponse,
   type CreateCategoryOrder,
   type UpdateCategoryOrder,
   type CategoryPositions,
@@ -60,6 +62,7 @@ export {
   deleteListsSchema,
   listIdsSchema,
   archiveListsSchema,
+  setCategoryOrderSchema,
   categoryOrderRefSchema,
   type List,
   type ListWithItems,
@@ -68,6 +71,7 @@ export {
   type DeleteLists,
   type ListIds,
   type ArchiveLists,
+  type SetCategoryOrder,
   type CategoryOrderRef,
 } from "./lists.ts";
 export {

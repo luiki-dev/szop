@@ -24,6 +24,11 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 33. `Limits` gains `templates` (default `templateLimits.perWorkspace`, 100), so `LIMITS` and the tests can lower it as they do `lists`; a template's items use `itemsPerList`, the same 500 ([LIM-1.2](../../requirements/LIM-limits.md#lim-1)).
 34. `GET /api/templates/:id` answers `categoryOrder: null`, as `GET /api/lists/:id` does until the saved orders come in task 5.
 35. A deleted unit leaves its template items with `unit_id` null and the unit's name in `unit_label`, as on list items: the unit route writes the name onto `template_items` too, before the delete, and 4.3 point 19 asks for "without a unit", which this satisfies. **Problem if wrong:** a template item loses the text of a deleted unit.
+42. `GET /api/catalog/orders` answers `{ orders }` (`categoryOrdersResponseSchema`), as `GET /api/templates` answers `{ templates }`; the schema is added to `packages/shared/src/catalog.ts`. Tasks 11 and 13 read this shape.
+43. `Limits` gains `categoryOrders` (default `categoryOrderLimits.perWorkspace`, 100) and `checkCategoryOrderQuota` is added, as for templates (point 33), so the tests can lower it.
+44. `POST /api/lists/category-order` reads `setCategoryOrderSchema` (`{ ids, categoryOrderId: uuid | null }`), added to `packages/shared/src/lists.ts`: 2.2 named the body but task 1 left the schema out. With no workspace the call is 204 for a null order and 404 for any other.
+45. `PATCH /api/catalog/orders/:id` always sets `updated_at`, also for `overwrite` alone, so the order shows it was saved over.
+46. The summary of `packages/shared/src/catalog.ts` now names the saved orders (4.3 point 14, ✅ fixed in this commit).
 
 ## 4.2 Deviations
 
@@ -34,6 +39,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 29. `quotas.ts` is not changed: `checkListQuota` already counts every list, archived ones included (LIM-1.1), and a copy needs no item check, since its source holds at most the item limit.
 36. `packages/shared/src/templates.ts` gains `createTemplateItemsSchema` (the batch, as `createItemsSchema` without the check) and `templatesResponseSchema`, which task 1 left out (2.2 names the item create schemas but not the batch or the list's answer).
 37. `errors.ts` is not changed: `ClientError` already passes a route's own code through, and a taken name is answered by the templates routes from `isNameTaken`, which now knows `templates_workspace_id_name_key`. `quotas.ts` gains `checkTemplateQuota` and `checkTemplateItemQuota`, which 2.3 names and task 3 did not need.
+47. The saved orders' routes have the session hook as `preHandler`, as the category routes do, so a bad body is 400 before a missing session is 401; the 401 test sends valid bodies.
 
 ## 4.3 Findings
 

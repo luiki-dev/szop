@@ -1,8 +1,10 @@
 // Purpose: the shape of the catalog (categories, products, units) between the
 // API and the browser.
 // Logic: checks a product, a category or a unit to create or change (a change
-// must name at least one field) and a new order of sibling categories, and
-// walks the categories in the order they are shown, parents before children.
+// must name at least one field), a new order of sibling categories and a saved
+// order of the categories (its name, its positions), and walks the categories
+// in the order they are shown, parents before children; a saved order's
+// positions replace the current ones, and a level is renumbered.
 // Exports: the schemas and their types, `productLimits`, `categoryLimits`,
 // `unitLimits`, `orderCategories` with `OrderedCategory`, and
 // `withSavedOrder`, `levelPositions`, `categoryOrderLimits` and the saved
@@ -233,6 +235,10 @@ export const categoryOrderSchema = z.object({
   templateCount: z.int().min(0),
 });
 
+export const categoryOrdersResponseSchema = z.object({
+  orders: z.array(categoryOrderSchema),
+});
+
 export const createCategoryOrderSchema = z.object({
   id: z.uuid(),
   name: nameSchema("Enter a name.", categoryOrderLimits.name),
@@ -258,6 +264,9 @@ export const categoryPositionsSchema = z.object({
     }),
 });
 
+export type CategoryOrdersResponse = z.infer<
+  typeof categoryOrdersResponseSchema
+>;
 export type CategoryOrder = z.infer<typeof categoryOrderSchema>;
 export type CreateCategoryOrder = z.infer<typeof createCategoryOrderSchema>;
 export type UpdateCategoryOrder = z.infer<typeof updateCategoryOrderSchema>;

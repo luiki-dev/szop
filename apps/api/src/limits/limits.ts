@@ -11,6 +11,7 @@
 
 import {
   categoryLimits,
+  categoryOrderLimits,
   itemLimits,
   productLimits,
   templateLimits,
@@ -33,10 +34,11 @@ const limitsSchema = z.strictObject({
   requests: rateLimit,
   // Every email the app sends, to anyone.
   emails: rateLimit,
-  // Quotas: per workspace (lists, templates, products, categories, units) and
+  // Quotas: per workspace (lists, templates, saved orders, products, categories, units) and
   // per list or template.
   lists: count,
   templates: count,
+  categoryOrders: count,
   itemsPerList: count,
   products: count,
   categories: count,
@@ -49,6 +51,7 @@ export type CounterName = Exclude<
   keyof Limits,
   | "lists"
   | "templates"
+  | "categoryOrders"
   | "itemsPerList"
   | "products"
   | "categories"
@@ -70,6 +73,7 @@ export const defaultLimits: Limits = {
   emails: { max: 150, seconds: 24 * hour },
   lists: 200,
   templates: templateLimits.perWorkspace,
+  categoryOrders: categoryOrderLimits.perWorkspace,
   itemsPerList: itemLimits.perList,
   products: productLimits.perWorkspace,
   categories: categoryLimits.perWorkspace,

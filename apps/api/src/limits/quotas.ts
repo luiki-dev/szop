@@ -1,18 +1,20 @@
-// Purpose: limits how many lists, templates, products, categories and units a
-// workspace and how many items a list or template may hold.
+// Purpose: limits how many lists, templates, saved orders, products, categories
+// and units a workspace and how many items a list or template may hold.
 // Logic: runs after the insert, in the same transaction, with the parent row
 // locked, so that two inserts at once cannot both pass; throws when the count
 // is over the limit.
 // Exports: `checkListQuota` (lists and import routes), `checkTemplateQuota`
-// (templates routes), `checkProductQuota`, `checkCategoryQuota` and
-// `checkUnitQuota` (catalog routes), `checkItemQuota` (items routes),
-// `checkTemplateItemQuota` (templates routes) and the error `QuotaExceeded`,
-// which errors.ts turns into a 409 [Conflict].
+// (templates routes), `checkCategoryOrderQuota` (saved orders routes),
+// `checkProductQuota`, `checkCategoryQuota` and `checkUnitQuota` (catalog
+// routes), `checkItemQuota` (items routes), `checkTemplateItemQuota`
+// (templates routes) and the error `QuotaExceeded`, which errors.ts turns into
+// a 409 [Conflict].
 
 import { and, count, eq } from "drizzle-orm";
 import type { Executor } from "../access/workspace.ts";
 import {
   categories,
+  categoryOrders,
   listItems,
   lists,
   products,
@@ -70,6 +72,29 @@ export async function checkTemplateQuota(
   if (n > max) {
     throw new QuotaExceeded(
       `You've reached the limit of ${String(max)} templates. Delete some to make room.`,
+    );
+  }
+}
+
+export async function checkCategoryOrderQuota(
+  tx: Executor,
+  workspaceId: string,
+  max: number,
+): Promise<void> {
+  await tx
+    .select()
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId))
+    .for("no key update");
+  const [row] = await tx
+    .select({ n: count() })
+    .from(categoryOrders)
+    .where(eq(categoryOrders.workspaceId, workspaceId));
+  // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
+  const n = row?.n ?? 0;
+  if (n > max) {
+    throw new QuotaExceeded(
+      `You've reached the limit of ${String(max)} saved orders. Delete some to make room.`,
     );
   }
 }

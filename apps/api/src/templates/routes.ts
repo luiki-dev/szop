@@ -34,6 +34,7 @@ import {
 } from "../access/workspace.ts";
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
+import { findCategoryOrderRef } from "../catalog/orders.ts";
 import { isNameTaken } from "../catalog/repository.ts";
 import type { Database } from "../db/database.ts";
 import { ClientError, sendError } from "../errors.ts";
@@ -145,7 +146,11 @@ export function templatesRoutes(
       return {
         ...template,
         items: await templateItemsOf(db, context, id.data),
-        categoryOrder: null,
+        categoryOrder: await findCategoryOrderRef(
+          db,
+          context.workspaceId,
+          template.categoryOrderId,
+        ),
       };
     },
   );

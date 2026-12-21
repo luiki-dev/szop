@@ -80,6 +80,12 @@ export const deleteListsSchema = z.object({ ids: distinctIds });
 // For unarchive and category-order (with categoryOrderId, null for none).
 export const listIdsSchema = z.object({ ids: distinctIds });
 
+// categoryOrderId: the saved order to set, null for none.
+export const setCategoryOrderSchema = z.object({
+  ids: distinctIds,
+  categoryOrderId: z.uuid().nullable(),
+});
+
 export const archiveListsSchema = z.object({
   lists: z
     .array(
@@ -106,5 +112,6 @@ export type CreateList = z.infer<typeof createListSchema>;
 export type UpdateList = z.infer<typeof updateListSchema>;
 export type DeleteLists = z.infer<typeof deleteListsSchema>;
 export type ListIds = z.infer<typeof listIdsSchema>;
+export type SetCategoryOrder = z.infer<typeof setCategoryOrderSchema>;
 export type ArchiveLists = z.infer<typeof archiveListsSchema>;
 export type CategoryOrderRef = z.infer<typeof categoryOrderRefSchema>;

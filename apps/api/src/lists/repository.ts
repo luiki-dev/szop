@@ -6,8 +6,8 @@
 // template: its settings and its items, unchecked, in the source's order.
 // Exports: one function per query: `findList`, used by the access layer's
 // check, and `listLists`, `insertList`, `copyIntoList`, `updateList`,
-// `archiveLists`, `unarchiveLists`, `deleteList` and `deleteLists`, used by
-// the lists routes; `copiedFields` and `differs`, shared with the templates
+// `archiveLists`, `unarchiveLists`, `setListsCategoryOrder`, `deleteList` and
+// `deleteLists`, used by the lists routes; `copiedFields` and `differs`, shared with the templates
 // repository.
 
 import {
@@ -306,6 +306,39 @@ export async function archiveLists(
         isNull(lists.archivedAt),
       ),
     );
+}
+
+// Sets the saved order of many lists, all or nothing: "archived" when one of
+// them is archived, "not_found" when the order is not the workspace's, else
+// "ok". Foreign and missing IDs match nothing.
+export async function setListsCategoryOrder(
+  db: Executor,
+  { workspaceId }: WorkspaceContext,
+  ids: string[],
+  categoryOrderId: string | null,
+): Promise<"ok" | "archived" | "not_found"> {
+  const [archived] = await db
+    .select({ id: lists.id })
+    .from(lists)
+    .where(
+      and(
+        eq(lists.workspaceId, workspaceId),
+        inArray(lists.id, ids),
+        isNotNull(lists.archivedAt),
+      ),
+    )
+    .limit(1);
+  if (archived) return "archived";
+  try {
+    await db
+      .update(lists)
+      .set({ categoryOrderId })
+      .where(and(eq(lists.workspaceId, workspaceId), inArray(lists.id, ids)));
+  } catch (error) {
+    if (isForeignKeyViolation(error)) return "not_found";
+    throw error;
+  }
+  return "ok";
 }
 
 // Active lists, foreign and missing IDs match nothing.
