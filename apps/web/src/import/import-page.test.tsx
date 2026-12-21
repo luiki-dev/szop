@@ -367,6 +367,84 @@ describe("/import", () => {
     expect(body).toEqual({ listIds: [weekly, party], templateIds: [tWeekly] });
   });
 
+  it("ACC-4.7: a guest with templates only: headline, toasts and dialog name templates", async () => {
+    const user = userEvent.setup();
+    await open({ ...withTemplates, lists: [] });
+    expect(
+      await screen.findByText(
+        "This browser has 2 templates from before you logged in.",
+      ),
+    ).toBeInTheDocument();
+    server.use(
+      http.post("/api/import", () => HttpResponse.json({ imported: 2 })),
+      http.post("/api/import/discard", () =>
+        HttpResponse.json({ discarded: 2 }),
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    expect(
+      screen.getByRole("alertdialog", { name: "Discard 2 templates?" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(
+      await screen.findByText("2 templates discarded"),
+    ).toBeInTheDocument();
+  });
+
+  it("ACC-4.7: a template-only import says templates", async () => {
+    const user = userEvent.setup();
+    await open({ ...withTemplates, lists: [] });
+    server.use(
+      http.post("/api/import", () => HttpResponse.json({ imported: 2 })),
+    );
+    await screen.findByText("2 of 2 ticked");
+    await user.click(importButton("Import 2 templates"));
+    expect(await screen.findByText("2 templates imported")).toBeInTheDocument();
+  });
+
+  it("ACC-4.11: own products alone: the headline says data, the button names the products, Discard names them", async () => {
+    const user = userEvent.setup();
+    await open({ ...summary, lists: [], ownProductCount: 3 });
+    expect(
+      await screen.findByText(
+        "This browser has data from before you logged in.",
+      ),
+    ).toBeInTheDocument();
+    expect(importButton("Import 3 products")).toBeEnabled();
+    server.use(
+      http.post("/api/import/discard", () =>
+        HttpResponse.json({ discarded: 0 }),
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    expect(
+      screen.getByRole("alertdialog", { name: "Discard your own products?" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(await screen.findByText("Products discarded")).toBeInTheDocument();
+  });
+
+  it("ACC-4.7: a mix of lists and templates discarded says lists and templates", async () => {
+    const user = userEvent.setup();
+    await open(withTemplates);
+    server.use(
+      http.post("/api/import/discard", () =>
+        HttpResponse.json({ discarded: 5 }),
+      ),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    expect(
+      screen.getByRole("alertdialog", {
+        name: "Discard 3 lists and 2 templates?",
+      }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(
+      await screen.findByText("5 lists and templates discarded"),
+    ).toBeInTheDocument();
+  });
+
   it("ACC-4.11: a guest with only own products sees no groups and can import", async () => {
     const user = userEvent.setup();
     await open({ ...summary, lists: [], ownProductCount: 3 });
@@ -381,7 +459,7 @@ describe("/import", () => {
       }),
     );
 
-    await user.click(importButton("Import"));
+    await user.click(importButton("Import 3 products"));
 
     expect(await screen.findByText("Products imported")).toBeInTheDocument();
     expect(body).toEqual({ listIds: [], templateIds: [] });
@@ -557,7 +635,7 @@ describe("/import", () => {
       "a 503 (no text of its own)",
       503,
       "service_unavailable",
-      "The lists weren't imported. Nothing has changed. Check your connection and try again.",
+      "The import failed. Nothing has changed. Check your connection and try again.",
     ],
   ])("LIM-4.8: %s on Import shows its text", async (_, status, code, shown) => {
     const user = userEvent.setup();
@@ -594,7 +672,7 @@ describe("/import", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
-      "The lists weren't imported. Nothing has changed. Check your connection and try again.",
+      "The import failed. Nothing has changed. Check your connection and try again.",
     );
     expect(alert).toHaveFocus();
     expect(alert).toHaveAttribute("tabindex", "-1");
@@ -742,7 +820,7 @@ describe("/import", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
-      /^The lists weren't imported\. Nothing has changed\.$/,
+      /^The import failed\. Nothing has changed\.$/,
     );
   });
 

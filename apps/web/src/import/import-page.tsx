@@ -31,8 +31,25 @@ const plural = (count: number, one: string, many: string) =>
 const items = (count: number) =>
   count === 0 ? "No items" : plural(count, "item", "items");
 
+// What a count of lists plus templates was, worded by what the request held; 0 is the own products alone.
+const outcome = (
+  count: number,
+  hasLists: boolean,
+  hasTemplates: boolean,
+  done: string,
+) =>
+  `${
+    count === 0
+      ? "Products"
+      : !hasTemplates
+        ? plural(count, "list", "lists")
+        : !hasLists
+          ? plural(count, "template", "templates")
+          : `${String(count)} lists and templates`
+  } ${done}`;
+
 const notImported = (error: Error) =>
-  `The lists weren't imported. Nothing has changed.${notSaved(error) ? " Check your connection and try again." : ""}`;
+  `The import failed. Nothing has changed.${notSaved(error) ? " Check your connection and try again." : ""}`;
 
 // /import (ACC-4.7): the guest's lists and templates in two groups, each row
 // with a checkbox, ticked at first (an ID is unique across both).
@@ -94,13 +111,15 @@ export function ImportPage() {
   const importText =
     importLabel.length > 0
       ? importLabel.join(" and ")
-      : total === 0
-        ? ""
-        : plural(
-            0,
-            lists.length > 0 ? "list" : "template",
-            lists.length > 0 ? "lists" : "templates",
-          );
+      : ownProductCount > 0
+        ? plural(ownProductCount, "product", "products")
+        : total === 0
+          ? ""
+          : plural(
+              0,
+              lists.length > 0 ? "list" : "template",
+              lists.length > 0 ? "lists" : "templates",
+            );
 
   const submit = () => {
     setFailed(null);
@@ -114,15 +133,12 @@ export function ImportPage() {
         // `imported` counts lists plus templates, so a mix says "lists and templates"; 0 is the own products alone.
         onSuccess: (imported) => {
           showNotice(
-            imported === 0
-              ? "Products imported"
-              : `${
-                  tickedTemplates.length === 0
-                    ? plural(imported, "list", "lists")
-                    : count === 0
-                      ? plural(imported, "template", "templates")
-                      : `${String(imported)} lists and templates`
-                } imported`,
+            outcome(
+              imported,
+              count > 0,
+              tickedTemplates.length > 0,
+              "imported",
+            ),
           );
         },
         // A 409 answers the question: the hook has cleared it, and the page
@@ -137,7 +153,14 @@ export function ImportPage() {
   const discard = () => {
     discarding.mutate(undefined, {
       onSuccess: (discarded) => {
-        showNotice(`${plural(discarded, "list", "lists")} discarded`);
+        showNotice(
+          outcome(
+            discarded,
+            lists.length > 0,
+            templates.length > 0,
+            "discarded",
+          ),
+        );
       },
     });
   };
@@ -309,7 +332,9 @@ export function ImportPage() {
           />
         </div>
         <DiscardDialog
-          count={lists.length}
+          lists={lists.length}
+          templates={templates.length}
+          products={ownProductCount > 0}
           open={asking}
           pending={discarding.isPending}
           error={discarding.error ?? undefined}
