@@ -63,6 +63,9 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 131. Task 12: the add bar's catalog button is left out in the editor, since the catalog browser adds to lists only. ✅ Done.
 132. Task 12: New template is its own small dialog (`new-template.tsx`), with `useCreateTemplate(false)` so no "saved" toast shows: the editor opens at once. A single delete from the editor uses the bulk call `POST /api/templates/delete`, so one `DeleteTemplatesDialog` serves both screens. ✅ Done.
 133. Task 12: `TemplateRow` keeps the row's link and the "New list" link side by side, and the lists page's `SelectionActions` is exported for the Templates page. The active list's header shows the "from: … · order: …" line under its name (TPL-3.4); `ListHeader` takes a `back` and `TitleField` a `label`. ✅ Done.
+158. Task 14: a group with no rows is not drawn, and a guest with only own products gets the headline "This browser has data from before you logged in." (the picture's text for that case is only the line "Your 3 own products come along."). If wrong: the owner wants no headline there.
+159. Task 14: the toast after Import words the sum `imported` (point 55) by what was ticked: "2 lists imported", "1 template imported", "4 lists and templates imported" for a mix, and "Products imported" when it is 0 (own products alone). If wrong: the owner wants the two counts apart.
+160. Task 14: picture 7.1's line "Tick what you want to keep, or discard it." replaces the none-ticked hint only; the account's-lists sentence and the "unticked … deleted" line stay as before for ticked lists (the picture shows only the hint). The "lost" line names only the categories, units and saved orders that exist, without counts, as drawn. The Discard dialog (outside this task's files) still says "lists".
 
 ## 4.2 Deviations
 
@@ -96,6 +99,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-20-PH-25-archive-orders-templates.m
 150. **The sheet closes when a dialog opens (Save as, Save over, Rename, Delete); Load leaves it open.** Two windows never stack (the product form's rule). The Undo toast of a Load shows over the open sheet.
 151. **"Save over it instead" opens the Save over question,** not an immediate overwrite: it overwrites a different order than the one the user was typing, so it says how many lists and templates change.
 152. **The template editor and the Archive's cards sort by the saved order too** (`withSavedOrder` in both), so one list of categories decides every screen.
+161. Task 14: `importLists` in `apps/web/src/api/client.ts` (not in the task's Files) takes `(listIds, templateIds)`, and its test follows, since the page must send the ticked templates.
 
 ## 4.3 Findings
 

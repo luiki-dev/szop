@@ -827,12 +827,11 @@ async function postForCount(
     : answer.data.discarded;
 }
 
-export function importLists(listIds: string[]): Promise<number> {
-  return postForCount(
-    "/api/import",
-    { listIds, templateIds: [] },
-    importedSchema,
-  );
+export function importLists(
+  listIds: string[],
+  templateIds: string[],
+): Promise<number> {
+  return postForCount("/api/import", { listIds, templateIds }, importedSchema);
 }
 
 // `{}` and not nothing: the API refuses a JSON request with no body.

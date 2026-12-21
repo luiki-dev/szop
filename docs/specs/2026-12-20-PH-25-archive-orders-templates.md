@@ -397,8 +397,8 @@ As [`testing.md`](../development/testing.md) says: `withSavedOrder` and `levelPo
 
 - **Files:** Modify `apps/web/src/import/{import-page,use-import}.tsx`/`.ts`, `apps/web/src/import/use-import-redirect.ts`. Test their tests.
 - **Steps:**
-  - [ ] ACC-4.7: two groups with their counts and Select all.
-  - [ ] ACC-4.10, ACC-4.11: the line names products copied and what is lost; own products alone show only the line.
+  - [x] ACC-4.7: two groups with their counts and Select all.
+  - [x] ACC-4.10, ACC-4.11: the line names products copied and what is lost; own products alone show only the line.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 2.5 point 7; picture 7.1; the log's point 55.
 - **Decided before the start:** (1) The import answer's `imported` counts lists plus templates (point 55). (2) New log points start at 158.
