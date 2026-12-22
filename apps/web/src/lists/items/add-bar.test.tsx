@@ -332,8 +332,12 @@ describe("AddBar", () => {
   it("ITM-2.3: whitespace adds nothing and shows no message", async () => {
     const { posts, field } = setup();
 
+    const add = screen.getByRole("button", { name: "Add" });
+    expect(add).toBeDisabled();
     await userEvent.type(field(), "   {Enter}");
-    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(add).toBeDisabled();
+    // A press on the disabled button keeps the phone's keyboard open.
+    expect(fireEvent.mouseDown(add.parentElement ?? add)).toBe(false);
 
     expect(posts).toHaveLength(0);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

@@ -889,16 +889,22 @@ export function AddBar({
                 className="h-12 min-w-0 flex-1 rounded-control border-2 border-input bg-card px-3 outline-none focus:ring-3 focus:ring-ring"
               />
               {/* Pressing Add must not take the focus from the field: on a phone the
-          keyboard stays open. */}
-              <Button
-                type="submit"
-                className="h-12 px-5"
+          keyboard stays open. On the wrapper, since a disabled button, as after
+          an add, gets no press. */}
+              <span
+                className="flex"
                 onMouseDown={(event) => {
                   event.preventDefault();
                 }}
               >
-                Add
-              </Button>
+                <Button
+                  type="submit"
+                  className="h-12 px-5"
+                  disabled={!itemNameSchema.safeParse(text).success}
+                >
+                  Add
+                </Button>
+              </span>
             </div>
           </Autocomplete.Root>
         </form>
