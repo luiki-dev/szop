@@ -1,6 +1,6 @@
 // Purpose: the Vitest project of the web application's tests.
-// Logic: none; it sets a simulated browser (jsdom), the import aliases and the
-// setup file.
+// Logic: none; it sets a simulated browser (jsdom), the import aliases, the
+// time limit and the setup file.
 // Exports: the config, as the default export that the root vitest.config.ts
 // picks up.
 
@@ -28,6 +28,9 @@ export default defineProject({
     name: "web",
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
+    // A loaded machine runs a test several times slower, and a limit that is
+    // never reached costs nothing.
+    testTimeout: 20_000,
     setupFiles: ["src/test/setup.ts"],
   },
 });

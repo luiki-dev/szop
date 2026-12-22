@@ -1,14 +1,19 @@
 // Purpose: runs before every web test file.
 // Logic: starts the fake API, which fails a test on a request nobody expected,
-// cleans up after each test, and fills in what jsdom lacks.
+// cleans up after each test, fills in what jsdom lacks, and lengthens the wait
+// of `findBy…` and `waitFor`.
 // Exports: nothing; Vitest runs it (see vitest.config.ts).
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
 import { resetOrigin } from "../registration/use-cancel.ts";
 import { stubMatchMedia } from "./match-media.ts";
 import { server } from "./server.ts";
+
+// 1 s by default, too short on a loaded machine. Only a wait that would have
+// failed gets longer.
+configure({ asyncUtilTimeout: 5000 });
 
 // jsdom does not implement scrolling and prints "Not implemented" for it.
 window.scrollTo = () => undefined;

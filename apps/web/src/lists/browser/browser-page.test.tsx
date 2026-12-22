@@ -377,7 +377,7 @@ describe("the catalog browser", () => {
       await screen.findByText(/A list holds at most 500 items/),
     ).toBeInTheDocument();
     expect(posted).toHaveLength(0);
-  }, 20000);
+  });
 
   it("goes back in history after adding, with the products in the list and no question", async () => {
     const user = userEvent.setup();

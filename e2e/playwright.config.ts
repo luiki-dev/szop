@@ -19,6 +19,9 @@ export default defineConfig({
   // Each test starts in a fresh browser context, a fresh guest, so the tests
   // run in parallel (ADR 0007, decision 15).
   fullyParallel: true,
+  // Half the cores, the default, opens too many browsers at once on a machine
+  // with many cores: a test failed at 8 and none at 4. CI keeps the default.
+  workers: ci ? undefined : 4,
   // A forgotten test.only would pass CI while running one test.
   forbidOnly: ci,
   // In CI, one retry tells a flaky test from a broken one, and a test that

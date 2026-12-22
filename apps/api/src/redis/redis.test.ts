@@ -101,7 +101,7 @@ describe("createRedis", () => {
 
     await expect(withDeadline(redis.ping())).resolves.toBe("PONG");
     expect(logs).toEqual([]);
-  }, 10_000);
+  });
 
   it("logs the loss once, not at every retry", async () => {
     client({ port: await closedPort() });

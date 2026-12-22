@@ -730,13 +730,7 @@ describe("EditItem", () => {
     });
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(
-      await screen.findAllByText(
-        /Milk's catalog price wasn't saved/,
-        undefined,
-        {
-          timeout: 3000,
-        },
-      ),
+      await screen.findAllByText(/Milk's catalog price wasn't saved/),
     ).not.toHaveLength(0);
     expect(patches).toHaveLength(1);
   });

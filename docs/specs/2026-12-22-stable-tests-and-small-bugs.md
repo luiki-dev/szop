@@ -155,9 +155,10 @@ Part 1 approved by the owner on 2026-12-22. Order: tasks 1, 2, 3, 5, 4, then 6 t
 ### Task 2: the settings
 
 - **Files:** Modify `vitest.config.ts`, `apps/web/src/test/setup.ts`, `apps/api/vitest.config.ts`, `apps/web/vitest.config.ts`, `e2e/playwright.config.ts` as 2.1 says.
-- [ ] Set the values of 2.1; one full run idle and one under load; note times and failures in the log; commit.
-- [ ] E2E: measure 4 and 8 workers, one full run each; keep the higher that is green; commit.
+- [x] Set the values of 2.1; one full run idle and one under load; note times and failures in the log; commit.
+- [x] E2E: measure 4 and 8 workers, one full run each; keep the higher that is green; commit.
 - **Method and model:** native: it needs the machine to itself.
+- **Record:** the commit "test: longer limits and four E2E workers"; Opus 5.6; no fix round; ✅ the results are in 4.3 point 1. Task 3: two failures are left, both in `list-page.test.tsx`. Task 4: `items.spec.ts:581` failed in Firefox at 8 workers.
 
 ### Task 3: the unit tests that still fail
 
