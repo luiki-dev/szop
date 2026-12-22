@@ -124,7 +124,7 @@ An E2E test that must wait for a save waits for its response (`page.waitForRespo
 
 ## 3. Plan and progress
 
-Part 1 waits for the owner's approval.
+Part 1 approved by the owner on 2026-12-22. Order: tasks 1, 2, 3, 5, 4, then 6 to 12.
 
 ### 3.1 Review Focus
 
