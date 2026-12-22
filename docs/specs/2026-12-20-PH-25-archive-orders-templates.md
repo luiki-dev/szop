@@ -477,7 +477,7 @@ Sections 4.1 to 4.3 are in [the log](2026-12-20-PH-25-archive-orders-templates/2
 ### 4.4 Questions waiting for the owner
 
 1. ✅ Decided by the owner on 2026-12-22: the import page follows picture 7.1 (log points 167 and 243).
-2. **To do (owner):** run the `e2e-baselines` workflow again after the fixes of log points 241 to 243; the first run (51007052972) is committed.
+2. ✅ Done: the owner ran `e2e-baselines` again after the fixes of log points 241 to 243 (run 51031275794), and its 9 changed pictures are committed.
 3. **To do (owner):** the screen-change fade has no automated test (jsdom applies no CSS); check it by hand with the checks of 1.6 (log point 85).
 
 ### 4.5 The state at a limit stop
@@ -521,7 +521,7 @@ The 🟠 Important ones fixed: schemas and limits of saved orders 71dfda2b (10);
 
 **Hand checks of 1.6** (the owner runs them with `/demo-check`): the local walk of about 25 minutes (archive and "Undo", read-only archived list, duplicate, template round trip, saved orders, Handedness, Server dialog, fade, guest import); the same short walk on AWS on a phone; [APR-2.4](../requirements/APR-appearance.md#apr-2) and the fade on an Android phone, and the Server dialog and the blocked button with a screen reader.
 
-**Waiting for the owner** (4.4): ✅ the import page follows picture 7.1 (point 243); ⬜ run `e2e-baselines` again after the fixes of points 241 to 243; ⬜ check the screen-change fade by hand, as jsdom cannot (point 85).
+**Waiting for the owner** (4.4): ✅ the import page follows picture 7.1 (point 243); ✅ `e2e-baselines` ran again after the fixes of points 241 to 243; ⬜ check the screen-change fade by hand, as jsdom cannot (point 85).
 
 **Checks on the final head** (aee482c9): ✅ `pnpm check` passed, 170 test files and 2666 tests; ✅ `pnpm test:e2e` passed, 390 passed and 60 skipped.
 
