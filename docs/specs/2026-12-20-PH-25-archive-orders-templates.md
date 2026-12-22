@@ -476,8 +476,8 @@ Sections 4.1 to 4.3 are in [the log](2026-12-20-PH-25-archive-orders-templates/2
 
 ### 4.4 Questions waiting for the owner
 
-1. **To decide:** picture 7.1 shows the line "Tick what you want to keep, or discard it." in place of the hints; the import page shows it only when nothing is ticked and keeps the account sentence (log point 167). Keep the page as built, or follow the picture?
-2. **To do (owner):** the `status-warning` fix (log point 185) may change the amber dot in CI's screenshot baselines; if CI's pictures differ, run the `e2e-baselines` workflow.
+1. ✅ Decided by the owner on 2026-12-22: the import page follows picture 7.1 (log points 167 and 243).
+2. **To do (owner):** run the `e2e-baselines` workflow again after the fixes of log points 241 to 243; the first run (51007052972) is committed.
 3. **To do (owner):** the screen-change fade has no automated test (jsdom applies no CSS); check it by hand with the checks of 1.6 (log point 85).
 
 ### 4.5 The state at a limit stop
@@ -515,13 +515,13 @@ Sections 4.1 to 4.3 are in [the log](2026-12-20-PH-25-archive-orders-templates/2
 - ⏳ [#562](https://github.com/luiki-dev/szop/issues/562) OP-183: mutation survivors in the shared catalog schemas (point 223).
 - ⏳ [#563](https://github.com/luiki-dev/szop/issues/563) bug: typing or tapping during a screen's cross-fade can be lost (point 196).
 - ⏳ [#564](https://github.com/luiki-dev/szop/issues/564) bug: applying a categories order re-sorts only after a refetch (point 153).
-- ⏳ The three questions of 4.4 (points 167, 185, 85) wait for the owner.
+- ⏳ Two points of 4.4 (185, 85) wait for the owner; 167 is decided (point 243).
 
 The 🟠 Important ones fixed: schemas and limits of saved orders 71dfda2b (10); unit name on template items 92b735f6 (38); `status-warning`, selection bar and the mask's comment 409ee07e (68 to 70); archive offline and date tests 99ec1ee8 (105, 106); New list as pictures 4.1 to 4.4 e7f12a8d (124); Increase test 2069f816 (138); import wording 6cadd8f7 (163); lazy dialogs and chunk error d0cc577a (197); lost input at once 7bd2cbc3 (202); TPL-2.2 test 51115ae4 (211); stable Stryker dry run 26c67830 and b805347e (228, 229); the name check scoped to the workspace 624120f7 (230).
 
 **Hand checks of 1.6** (the owner runs them with `/demo-check`): the local walk of about 25 minutes (archive and "Undo", read-only archived list, duplicate, template round trip, saved orders, Handedness, Server dialog, fade, guest import); the same short walk on AWS on a phone; [APR-2.4](../requirements/APR-appearance.md#apr-2) and the fade on an Android phone, and the Server dialog and the blocked button with a screen reader.
 
-**Waiting for the owner** (4.4): ⬜ keep the import page's hint as built or follow picture 7.1 (point 167); ⬜ run `e2e-baselines` if CI's screenshots differ over the amber dot (point 185); ⬜ check the screen-change fade by hand, as jsdom cannot (point 85).
+**Waiting for the owner** (4.4): ✅ the import page follows picture 7.1 (point 243); ⬜ run `e2e-baselines` again after the fixes of points 241 to 243; ⬜ check the screen-change fade by hand, as jsdom cannot (point 85).
 
 **Checks on the final head** (aee482c9): ✅ `pnpm check` passed, 170 test files and 2666 tests; ✅ `pnpm test:e2e` passed, 390 passed and 60 skipped.
 
