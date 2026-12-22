@@ -44,7 +44,7 @@ export async function addItem(add: Locator, name: string) {
 
 export async function listWith(page: Page, count: number) {
   await page.goto("/lists/new");
-  const name = page.getByRole("textbox", { name: "List name" });
+  const name = page.getByRole("textbox", { name: "Name" });
   await name.fill("Weekend groceries");
   await name.press("Enter");
   const add = page.getByRole("combobox", {
@@ -72,7 +72,7 @@ export async function openKeyboard(page: Page) {
 // A guest's list, named "Weekend groceries", opened on its page.
 export async function guestList(page: Page) {
   await page.goto("/lists/new");
-  const name = page.getByRole("textbox", { name: "List name" });
+  const name = page.getByRole("textbox", { name: "Name" });
   await name.fill("Weekend groceries");
   await name.press("Enter");
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);

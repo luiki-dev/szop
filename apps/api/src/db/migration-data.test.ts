@@ -7,6 +7,7 @@
 //     and unique name
 //   - categories and units made before 0008 get names unique per parent and
 //     per workspace, and items a null unit label
+//   - a list made before 0009 reads as active, without order or template name
 
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -175,6 +176,36 @@ describe("a migration applied to existing data", () => {
       );
       expect(items.rows).toEqual([
         { name: "Apples", unit_id: id(20), unit_label: null },
+      ]);
+    } finally {
+      await db.$client.end();
+    }
+  });
+
+  it("a list made before 0009 reads as active, without order or template name", async () => {
+    const db = await migratedDatabase(
+      testDatabaseName(`m${String(process.env.VITEST_POOL_ID)}`),
+      "0008_nebulous_nebula",
+    );
+    const id = (n: number) =>
+      `01900000-0000-7000-8000-${String(n).padStart(12, "0")}`;
+    try {
+      await db.execute(sql`
+        INSERT INTO users (id, name, email)
+        VALUES (${id(1)}, 'Guest', 'g@example.com')`);
+      await db.execute(
+        sql`INSERT INTO workspaces (id, user_id) VALUES (${id(2)}, ${id(1)})`,
+      );
+      await db.execute(sql`
+        INSERT INTO lists (workspace_id, id, name) VALUES (${id(2)}, ${id(3)}, 'Groceries')`);
+
+      await runMigrations(db);
+
+      const result = await db.execute(sql`
+        SELECT name, archived_at AS a, template_name AS t, category_order_id AS o
+        FROM lists`);
+      expect(result.rows).toEqual([
+        { name: "Groceries", a: null, t: null, o: null },
       ]);
     } finally {
       await db.$client.end();

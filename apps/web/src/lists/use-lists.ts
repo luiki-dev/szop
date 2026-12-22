@@ -2,7 +2,8 @@
 // Logic: keep the cached overview and the cached single lists in step after
 // each change.
 // Exports: `useLists`, `useList`, `useCreateList`, `useRenameList`,
-// `useDeleteLists`, used by the list pages and dialogs.
+// `useDeleteLists`, `useArchiveLists`, `useUnarchiveLists`, used by the list
+// pages and dialogs.
 
 import {
   useMutation,
@@ -13,14 +14,16 @@ import {
 import type { List, ListWithItems } from "@szop/shared";
 import {
   ApiRequestError,
+  archiveLists,
   createList,
   deleteList,
   deleteLists,
   getList,
   getLists,
   renameList,
+  unarchiveLists,
 } from "../api/client.ts";
-import { showNotSaved } from "../shell/toasts.tsx";
+import { showNotice, showNotSaved, toastManager } from "../shell/toasts.tsx";
 import { othersWait, refetchIfLast } from "./use-items.ts";
 
 // No retries: the error card's "Try again" is the retry. A failed create or
@@ -49,6 +52,7 @@ export function useList(id: string, enabled = true) {
 function remember(queryClient: QueryClient, list: List) {
   queryClient.setQueryData<ListWithItems>(["lists", list.id], (old) => ({
     items: [],
+    categoryOrder: null,
     ...old,
     ...list,
   }));
@@ -153,6 +157,109 @@ export function useDeleteLists() {
         lists?.filter((list) => !ids.includes(list.id)),
       );
       void queryClient.invalidateQueries({ queryKey: ["lists"], exact: true });
+    },
+  });
+}
+
+type Archived = { id: string; archivedAt: string | null };
+
+// The lists' new archive state, in the overview and in each list's own entry.
+function markArchived(queryClient: QueryClient, changes: Archived[]) {
+  queryClient.setQueryData<List[]>(["lists"], (lists) =>
+    lists?.map((list) => {
+      const change = changes.find((one) => one.id === list.id);
+      return change ? { ...list, archivedAt: change.archivedAt } : list;
+    }),
+  );
+  for (const { id, archivedAt } of changes)
+    queryClient.setQueryData<ListWithItems>(
+      ["lists", id],
+      (list) => list && { ...list, archivedAt },
+    );
+  void queryClient.invalidateQueries({ queryKey: ["lists"], exact: true });
+}
+
+// A toast with Undo for 10 seconds (LST-3.1); a failed Undo says so.
+function showUndo(description: string, undo: () => Promise<void>) {
+  const id = toastManager.add({
+    description,
+    actionProps: {
+      children: "Undo",
+      onClick: () => {
+        toastManager.close(id);
+        undo().catch((error: unknown) => {
+          showNotSaved("Undo", error);
+        });
+      },
+    },
+  });
+}
+
+const count = (ids: unknown[], what: string) =>
+  ids.length === 1 ? `List ${what}` : `${String(ids.length)} lists ${what}`;
+
+export function useArchiveLists() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => archiveLists(ids.map((id) => ({ id }))),
+    // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
+    networkMode: "always",
+    onSuccess: (_, ids) => {
+      markArchived(
+        queryClient,
+        ids.map((id) => ({ id, archivedAt: new Date().toISOString() })),
+      );
+      showUndo(count(ids, "archived"), async () => {
+        await unarchiveLists(ids);
+        markArchived(
+          queryClient,
+          ids.map((id) => ({ id, archivedAt: null })),
+        );
+      });
+    },
+    onError: (error) => {
+      showNotSaved("Archive", error);
+    },
+  });
+}
+
+// Undo sends each list's earlier archive date, so it returns to its place in
+// the Archive (LST-3.2). Inside the list, `undo: false`: it stays open, so
+// there is nothing to undo (spec 1.4 point 3).
+export function useUnarchiveLists({ undo = true } = {}) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => unarchiveLists(ids),
+    // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
+    networkMode: "always",
+    onMutate: (ids) => {
+      const overview = queryClient.getQueryData<List[]>(["lists"]) ?? [];
+      const earlier: { id: string; archivedAt: string }[] = [];
+      for (const id of ids) {
+        const archivedAt = (
+          overview.find((list) => list.id === id) ??
+          queryClient.getQueryData<ListWithItems>(["lists", id])
+        )?.archivedAt;
+        if (archivedAt) earlier.push({ id, archivedAt });
+      }
+      return { earlier };
+    },
+    onSuccess: (_, ids, { earlier }) => {
+      markArchived(
+        queryClient,
+        ids.map((id) => ({ id, archivedAt: null })),
+      );
+      if (!undo) {
+        showNotice(count(ids, "unarchived"));
+        return;
+      }
+      showUndo(count(ids, "unarchived"), async () => {
+        await archiveLists(earlier);
+        markArchived(queryClient, earlier);
+      });
+    },
+    onError: (error) => {
+      showNotSaved("Unarchive", error);
     },
   });
 }

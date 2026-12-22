@@ -64,6 +64,13 @@
       "when": 1797696779757,
       "tag": "0008_nebulous_nebula",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797810056409,
+      "tag": "0009_simple_harpoon",
+      "breakpoints": true
     }
   ]
 }

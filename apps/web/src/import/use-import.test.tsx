@@ -52,7 +52,11 @@ describe("the import and discard mutations", () => {
         { wrapper },
       );
 
-      result.current.mutate([] as never);
+      // The two hooks take different variables: the cast is for the union.
+      (result.current as { mutate: (v: unknown) => void }).mutate({
+        listIds: [],
+        templateIds: [],
+      });
 
       await waitFor(() => {
         expect(queryClient.getQueryState(["lists"])?.isInvalidated).toBe(true);
@@ -83,7 +87,11 @@ describe("the import and discard mutations", () => {
         { wrapper },
       );
 
-      result.current.mutate([] as never);
+      // The two hooks take different variables: the cast is for the union.
+      (result.current as { mutate: (v: unknown) => void }).mutate({
+        listIds: [],
+        templateIds: [],
+      });
 
       await waitFor(() => {
         expect(queryClient.getQueryData(["lists"])).toEqual(threeLists);
@@ -102,7 +110,7 @@ describe("the import and discard mutations", () => {
     );
     const { result } = renderHook(() => useImportLists(), { wrapper });
 
-    result.current.mutate([] as never);
+    result.current.mutate({ listIds: [], templateIds: [] });
 
     await waitFor(() => {
       expect(queryClient.getQueryData(["import"])).toBeNull();

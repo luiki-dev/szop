@@ -32,6 +32,8 @@ Drizzle is a TypeScript object–relational mapper (ORM) that stays close to SQL
 
 `foreignKey()` cannot write `ON DELETE SET NULL (column)` (PostgreSQL 15 and newer), which a composite reference needs so that deleting its target does not null `workspace_id`. `0002_tough_ultron.sql` adds the column list by hand to `products_workspace_id_category_id_fkey` and `products_workspace_id_unit_id_fkey`. The migration check still passes, because `db:generate` compares the schema with the snapshot in `meta/`, not with the SQL. Keep the edit if either constraint is ever regenerated; the delete test in `apps/api/src/db/schema.test.ts` fails if a later `db:generate` loses the column list.
 
+`0009_simple_harpoon.sql` carries the same hand edit on four constraints: `template_items_workspace_id_unit_id_fkey`, `template_items_workspace_id_category_id_fkey`, `templates_workspace_id_category_order_id_fkey` and `lists_workspace_id_category_order_id_fkey` all end in `ON DELETE set null (column)`, so that deleting a unit, a category or a saved order clears only that column and never `workspace_id`.
+
 `0007_superb_echo.sql` has two edits: the `UPDATE` at its end, which gives the seed's units their steps, and `units` altered before `products`, the order in which `insertCatalog` writes them, so that the two cannot deadlock. Keep both if the migration is regenerated; `apps/api/src/db/migration-data.test.ts` fails without the `UPDATE`, but no test notices the order.
 
 ## Queries: the builder, not raw SQL

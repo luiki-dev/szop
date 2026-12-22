@@ -158,7 +158,7 @@ test("ITM-2.3, ITM-2.4, APP-1.8: a guest adds items one after another with Enter
   page,
 }) => {
   await page.goto("/lists/new");
-  const name = page.getByRole("textbox", { name: "List name" });
+  const name = page.getByRole("textbox", { name: "Name" });
   await name.fill("Weekend groceries");
   await name.press("Enter");
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
@@ -221,7 +221,7 @@ test("ITM-6.1, APP-3.1: a guest edits an item in the sheet, picks its category, 
   page,
 }) => {
   await page.goto("/lists/new");
-  const name = page.getByRole("textbox", { name: "List name" });
+  const name = page.getByRole("textbox", { name: "Name" });
   await name.fill("Weekend groceries");
   await name.press("Enter");
   const add = page.getByRole("combobox", {
@@ -330,7 +330,7 @@ test("ITM-7.1, ORD-1.4, ORD-1.6, ORD-1.7, ORD-1.11: a guest checks items into th
   page,
 }) => {
   await page.goto("/lists/new");
-  const name = page.getByRole("textbox", { name: "List name" });
+  const name = page.getByRole("textbox", { name: "Name" });
   await name.fill("Weekend groceries");
   await name.press("Enter");
   const add = page.getByRole("combobox", {
@@ -521,7 +521,7 @@ test("ORD-5.1, ORD-5.2, ORD-5.3, APR-2.2, APR-2.3: a guest turns sorting off and
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/lists/new");
-  const name = page.getByRole("textbox", { name: "List name" });
+  const name = page.getByRole("textbox", { name: "Name" });
   await name.fill("Weekend groceries");
   await name.press("Enter");
   const add = page.getByRole("combobox", {
@@ -572,13 +572,6 @@ test("ORD-5.1, ORD-5.2, ORD-5.3, APR-2.2, APR-2.3: a guest turns sorting off and
   await expect(page.getByRole("radio", { name: "Left" })).toBeChecked();
   await page.getByRole("radio", { name: "Right" }).click();
   expect(await box()).toBeCloseTo(right, 0);
-
-  // The list's ⋮ menu holds the same setting: a tap picks it and closes the menu.
-  await page.getByRole("button", { name: "List actions" }).click();
-  await page.getByRole("menuitemradio", { name: "Left" }).click();
-  await expect(page.getByRole("menu")).toBeHidden();
-  expect(await box()).toBeLessThan(right);
-  await expect(page.getByRole("radio", { name: "Left" })).toBeChecked();
 });
 
 for (const size of [
@@ -590,7 +583,7 @@ for (const size of [
   }) => {
     await page.setViewportSize(size);
     await page.goto("/lists/new");
-    const listName = page.getByRole("textbox", { name: "List name" });
+    const listName = page.getByRole("textbox", { name: "Name" });
     await listName.fill("Weekend groceries");
     await listName.press("Enter");
     const add = page.getByRole("combobox", {

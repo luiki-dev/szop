@@ -166,6 +166,7 @@ describe("the lists hooks", () => {
       ...party,
       name: "Fresh",
       items: [],
+      categoryOrder: null,
     });
   });
 

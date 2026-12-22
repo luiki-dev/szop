@@ -38,6 +38,20 @@
 //   - lists siblings by position, then by name
 //   - sets depth to the number of ancestors
 //   - gives the same output for two shuffles of the same forest
+// - CAT-4.2: withSavedOrder and levelPositions:
+//   - puts saved categories by their saved positions, unknown ones after
+//   - leaves the order on a null
+//   - levelPositions numbers each level 0 to n-1
+//   - levelPositions numbers a category whose parent is missing in the top
+//     level
+//   - property: a permutation where each child follows its parent
+// - CAT-4.4, CAT-4.5: saved order schemas:
+//   - updateCategoryOrderSchema refuses an empty body
+//   - createCategoryOrderSchema refuses a name over 100 characters
+//   - categoryPositionsSchema takes 1 to 300 entries and refuses 0, 301, a
+//     repeated ID and a negative position
+//   - CAT-4.2: categoryOrderPositionsSchema takes positions from 0 up, as the
+//     positions PUT does
 
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -51,6 +65,13 @@ import {
   updateCategorySchema,
   updateProductSchema,
   updateUnitSchema,
+  categoryOrderLimits,
+  categoryOrderPositionsSchema,
+  categoryPositionsSchema,
+  createCategoryOrderSchema,
+  levelPositions,
+  updateCategoryOrderSchema,
+  withSavedOrder,
   type CatalogCategory,
 } from "./catalog.ts";
 import { compareNames } from "./names.ts";
@@ -402,5 +423,136 @@ describe("ORD-2.1, ORD-3.1: orderCategories properties", () => {
         },
       ),
     );
+  });
+});
+
+describe("CAT-4.2: withSavedOrder and levelPositions", () => {
+  const ids = (xs: readonly CatalogCategory[]) =>
+    orderCategories(xs).map((c) => c.id);
+
+  it("puts saved categories by their saved positions, unknown ones after", () => {
+    const xs = [cat("a", null, 0), cat("b", null, 1), cat("c", null, 2)];
+    // c is saved first, a second; b is unknown and goes after, in today's order.
+    expect(ids(withSavedOrder(xs, { c: 0, a: 1 }))).toEqual(["c", "a", "b"]);
+  });
+
+  it("keeps today's order among the unknown ones", () => {
+    const xs = [cat("a", null, 2), cat("b", null, 0), cat("c", null, 1)];
+    expect(ids(withSavedOrder(xs, { a: 0 }))).toEqual(["a", "b", "c"]);
+  });
+
+  it("leaves the order on a null", () => {
+    const xs = [cat("a", null, 1), cat("b", null, 0)];
+    expect(ids(withSavedOrder(xs, null))).toEqual(["b", "a"]);
+  });
+
+  it("levelPositions numbers each level 0 to n-1 in walking order", () => {
+    const xs = [
+      cat("a", null, 5),
+      cat("b", null, 9),
+      cat("a1", "a", 7),
+      cat("a2", "a", 3),
+    ];
+    expect(levelPositions(xs)).toEqual([
+      { id: "a", position: 0 },
+      { id: "a2", position: 0 },
+      { id: "a1", position: 1 },
+      { id: "b", position: 1 },
+    ]);
+  });
+
+  it("levelPositions numbers a category whose parent is missing in the top level", () => {
+    const xs = [cat("a", null, 0), cat("o", "gone", 1), cat("a1", "a", 0)];
+    expect(levelPositions(xs)).toEqual([
+      { id: "a", position: 0 },
+      { id: "a1", position: 0 },
+      { id: "o", position: 1 },
+    ]);
+  });
+
+  it("property: a permutation where each child follows its parent", () => {
+    fc.assert(
+      fc.property(
+        forest,
+        fc.dictionary(
+          fc.integer({ min: 0, max: 60 }).map((i) => `c${String(i)}`),
+          fc.nat({ max: 60 }),
+        ),
+        (xs, saved) => {
+          const out = ids(withSavedOrder(xs, saved));
+          expect([...out].sort()).toEqual(xs.map((c) => c.id).sort());
+          for (const c of xs) {
+            if (c.parentId !== null) {
+              expect(out.indexOf(c.parentId)).toBeLessThan(out.indexOf(c.id));
+            }
+          }
+        },
+      ),
+    );
+  });
+});
+
+describe("CAT-4.4, CAT-4.5: saved order schemas", () => {
+  const uuid = (i: number) =>
+    `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+  const entries = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ id: uuid(i), position: i }));
+
+  it("updateCategoryOrderSchema refuses an empty body, takes either field", () => {
+    expect(updateCategoryOrderSchema.safeParse({}).success).toBe(false);
+    expect(updateCategoryOrderSchema.safeParse({ name: "Shop" }).success).toBe(
+      true,
+    );
+    expect(
+      updateCategoryOrderSchema.safeParse({ overwrite: true }).success,
+    ).toBe(true);
+    expect(
+      updateCategoryOrderSchema.safeParse({ overwrite: false }).success,
+    ).toBe(false);
+  });
+
+  it("createCategoryOrderSchema refuses a name over the limit", () => {
+    const name = (n: number) => "a".repeat(n);
+    const id = uuid(1);
+    expect(categoryOrderLimits).toEqual({ name: 100, perWorkspace: 100 });
+    expect(
+      createCategoryOrderSchema.safeParse({ id, name: name(100) }).success,
+    ).toBe(true);
+    expect(
+      createCategoryOrderSchema.safeParse({ id, name: name(101) }).success,
+    ).toBe(false);
+  });
+
+  it("CAT-4.2: categoryOrderPositionsSchema takes positions from 0 up, as the positions PUT does", () => {
+    const parse = (position: number) =>
+      categoryOrderPositionsSchema.safeParse({
+        id: uuid(1),
+        name: "Lidl",
+        positions: [{ id: uuid(2), position }],
+      }).success;
+    expect(parse(0)).toBe(true);
+    expect(parse(7)).toBe(true);
+    expect(parse(-1)).toBe(false);
+  });
+
+  it("categoryPositionsSchema takes 1 to 300 entries", () => {
+    const parse = (positions: unknown) =>
+      categoryPositionsSchema.safeParse({ positions }).success;
+    expect(parse([])).toBe(false);
+    expect(parse(entries(1))).toBe(true);
+    expect(parse(entries(300))).toBe(true);
+    expect(parse(entries(301))).toBe(false);
+  });
+
+  it("categoryPositionsSchema refuses a repeated ID and a negative position", () => {
+    const parse = (positions: unknown) =>
+      categoryPositionsSchema.safeParse({ positions }).success;
+    expect(
+      parse([
+        { id: uuid(1), position: 0 },
+        { id: uuid(1), position: 1 },
+      ]),
+    ).toBe(false);
+    expect(parse([{ id: uuid(1), position: -1 }])).toBe(false);
   });
 });

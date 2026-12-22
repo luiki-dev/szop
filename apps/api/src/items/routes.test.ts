@@ -50,6 +50,8 @@
 //     session before its body is parsed
 //   - every item write, the batch and the increase included, is 401 without
 //     a session
+//   - LST-3.3: every item route on an archived list is 409 list_archived and
+//     changes nothing
 // - the items quota:
 //   - LIM-1.2: refuses the item over the limit with 409 and no row; a retry
 //     passes; a deletion makes room; another list is not affected
@@ -877,6 +879,53 @@ describe("the items routes", () => {
         error: { code: "unauthorized", message: "Sign-in required" },
       });
     }
+  });
+
+  it("LST-3.3: every item route on an archived list is 409 list_archived and changes nothing", async () => {
+    const listId = await makeList(one);
+    const id = randomUUID();
+    expect((await create(one, listId, { id, name: "Milk" })).statusCode).toBe(
+      201,
+    );
+    await database.db.execute(
+      sql`UPDATE lists SET archived_at = now() WHERE id = ${listId}`,
+    );
+    const before = await database.db.execute(
+      sql`SELECT * FROM list_items ORDER BY id`,
+    );
+    const responses = [
+      await create(one, listId, { id: randomUUID(), name: "Bread" }),
+      await one.inject({
+        method: "POST",
+        url: `/api/lists/${listId}/items/batch`,
+        payload: { items: [{ id: randomUUID(), name: "Jam" }] },
+      }),
+      await one.inject({
+        method: "PATCH",
+        url: `/api/lists/${listId}/items`,
+        payload: { items: [{ id, checkedAt: new Date().toISOString() }] },
+      }),
+      await one.inject({
+        method: "POST",
+        url: `/api/lists/${listId}/items/${id}/increase`,
+        payload: { by: 1000 },
+      }),
+      await update(one, listId, id, { name: "Oat milk" }),
+      await remove(one, listId, id),
+    ];
+    for (const response of responses) {
+      expect(response.statusCode).toBe(409);
+      expect(response.json()).toEqual({
+        error: {
+          code: "list_archived",
+          message: "This list is archived. Unarchive it to change it.",
+        },
+      });
+    }
+    const after = await database.db.execute(
+      sql`SELECT * FROM list_items ORDER BY id`,
+    );
+    expect(after.rows).toEqual(before.rows);
   });
 });
 

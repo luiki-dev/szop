@@ -19,9 +19,9 @@ Nothing is configured in a file of its own. `apps/web/src/test/setup.ts`, listed
 
 ## Everyday use
 
-- **Find by role first:** `screen.getByRole("status")`. Then by label (`getByLabelText`) or text (`getByText`). Never by test ID: a user cannot see one, and a role or text that is hard to find says the page is hard to use.
+- **Find by role first:** `screen.getByRole("button", { name: "Server: ok" })`. Then by label (`getByLabelText`) or text (`getByText`). Never by test ID: a user cannot see one, and a role or text that is hard to find says the page is hard to use.
 - **`getBy`, `findBy`, `queryBy`:** `getBy…` finds the element now and throws if it is missing. `findBy…` waits, up to a timeout, for it to appear: use it for anything that shows after a request. `queryBy…` returns `null` when the element is absent, so use it to check that something is not there.
-- **Assert what the user sees:** `expect(screen.getByRole("status")).toHaveTextContent("Checking the API…")`.
+- **Assert what the user sees:** `expect(screen.getByRole("button", { name: "Server: checking…" })).toBeVisible()`.
 - **Reading a failure:** the error prints the page's markup as it was and, for `getByRole`, the roles it found, which shows what the query missed.
 - **`@testing-library/user-event`,** which simulates typing and clicking, is not installed yet. Nothing in the app takes input; it joins with the first interaction ([OP-080](https://github.com/luiki-dev/szop/issues/104)).
 

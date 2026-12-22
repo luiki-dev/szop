@@ -176,7 +176,10 @@ export function ProductForm({
   const finalFocus = () => {
     refocus();
     requestAnimationFrame(() => {
-      if (document.activeElement === document.body) refocus();
+      const focused = document.activeElement;
+      // React gives the focus back to a removed product's row while it is still drawn.
+      if (focused === document.body || (removed.current && focused === opener))
+        refocus();
     });
     return false;
   };
@@ -242,7 +245,11 @@ export function ProductForm({
           {refused && <FormError>{refused}</FormError>}
           <ActionRow
             primary={
-              <Button type="submit" busy={save.isPending}>
+              <Button
+                type="submit"
+                busy={save.isPending}
+                blocked={Object.keys(errors).length > 0}
+              >
                 Save
               </Button>
             }
