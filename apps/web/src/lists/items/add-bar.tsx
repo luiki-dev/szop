@@ -9,7 +9,8 @@
 // lacks is added, it offers to save it to the catalog, and a saved product's
 // category, unit and price go to the item. A button beside the field opens the
 // catalog browser; text typed in the field is dropped then, since nothing is
-// saved before Add. It also tells the page when the name's field, the
+// saved before Add; while a change is being saved the button looks and acts
+// disabled. It also tells the page when the name's field, the
 // question, the offer or the quantity's field has the focus, and waits for the
 // end of a tap before it says the focus is gone.
 // The catalog button is left out for a template (the browser adds to lists).
@@ -45,6 +46,7 @@ import {
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { ListTree } from "lucide-react";
 import { Link } from "react-router";
+import { useIsMutating } from "@tanstack/react-query";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { FormField, noPasswordManager } from "@/components/ui/form-field.tsx";
@@ -458,6 +460,8 @@ export function AddBar({
   };
   const aboveField = useRef<HTMLDivElement>(null);
   const catalogLink = useRef<HTMLAnchorElement>(null);
+  // The shell holds every navigation then, so the link says so, as ← does.
+  const busy = useIsMutating() > 0;
   // The name's field, the question or the quantity's field has the focus.
   const [focused, setFocused] = useState(false);
   // Esc closed the suggestions; the next change of the text opens them.
@@ -820,6 +824,10 @@ export function AddBar({
                   }}
                   to={`/lists/${listId}/add`}
                   state={{ fromList: true }}
+                  aria-disabled={busy || undefined}
+                  onClick={(event) => {
+                    if (busy) event.preventDefault();
+                  }}
                   aria-label="Add from the catalog"
                   title="Add from the catalog"
                   className={buttonVariants({

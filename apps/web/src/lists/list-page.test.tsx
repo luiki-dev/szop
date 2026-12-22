@@ -77,6 +77,8 @@
 //     - NET-1.8: while a rename is saved, the screen cannot be left
 //     - NET-1.8: the back link does not navigate while a rename is saved,
 //       without the shell's blocker
+//     - NET-1.8: "Add from the catalog" looks disabled and does not navigate
+//       while a change is saved, without the shell's blocker
 //     - NET-1.8: Enter twice, or Enter and then leaving the field, while a
 //       rename is saved sends one request
 //   - the sort setting:
@@ -1253,6 +1255,45 @@ describe("ListPage", () => {
       await waitFor(() => {
         expect(back).not.toHaveAttribute("aria-disabled");
       });
+    });
+
+    it('NET-1.8: "Add from the catalog" looks disabled and does not navigate while a change is saved, without the shell\'s blocker', async () => {
+      const user = userEvent.setup();
+      // Only the page: nothing but the link itself can hold the screen.
+      const router = createMemoryRouter(
+        [
+          { path: "/lists/:id", element: <ListPage /> },
+          { path: "/lists/:id/add", element: <p>Browser</p> },
+        ],
+        { initialEntries: [`/lists/${id}`] },
+      );
+      server.use(
+        http.get(`/api/lists/${id}`, () => HttpResponse.json(list)),
+        http.get("/api/auth/get-session", () =>
+          HttpResponse.json({ ok: true }),
+        ),
+      );
+      const { answer } = held();
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>,
+      );
+
+      await user.type(await field(), " 2{Enter}");
+      const link = screen.getByRole("link", { name: "Add from the catalog" });
+      await waitFor(() => {
+        expect(link).toHaveAttribute("aria-disabled", "true");
+      });
+      await user.click(link);
+      expect(router.state.location.pathname).toBe(`/lists/${id}`);
+
+      answer();
+      await waitFor(() => {
+        expect(link).not.toHaveAttribute("aria-disabled");
+      });
+      await user.click(link);
+      expect(await screen.findByText("Browser")).toBeInTheDocument();
     });
 
     it("NET-1.8: Enter twice, or Enter and then leaving the field, while a rename is saved sends one request", async () => {
