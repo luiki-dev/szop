@@ -1,0 +1,235 @@
+# Stable tests and small bugs
+
+The spec of one bundle outside the roadmap's phases: tests that fail without a fault in the code, locally and in CI, and nine open points and bugs around them. The rules for this file are in [`CLAUDE.md`](CLAUDE.md).
+
+## Contents
+
+- [1. For the owner](#1-for-the-owner)
+- [2. Design](#2-design)
+- [3. Plan and progress](#3-plan-and-progress)
+- [4. Log](#4-log)
+
+## 1. For the owner
+
+### 1.1 Goal
+
+A red run means a fault in the code. Today it often means a busy machine: you wait for CI and then for its repeat, and a phase takes longer because Claude chases failures that are not there. Along the way, a few small bugs you marked as next.
+
+### 1.2 Scope
+
+1. **In:**
+   1. **Tests:** [#515](https://github.com/luiki-dev/szop/issues/515), [OP-181](https://github.com/luiki-dev/szop/issues/560), the CI failures since 2026-12-13 that no issue holds (2.2), and the settings at which the tests pass on a loaded machine.
+   2. **Bugs:** [#563](https://github.com/luiki-dev/szop/issues/563) (a tap or key lost during the fade), [#564](https://github.com/luiki-dev/szop/issues/564) (the list re-sorts late after Apply), [#547](https://github.com/luiki-dev/szop/issues/547) (the wrong "This unit was deleted"), [#383](https://github.com/luiki-dev/szop/issues/383) (an address like `/v1.2` shows raw JSON), [#387](https://github.com/luiki-dev/szop/issues/387) (the first screen's picture comes late).
+   3. **Open points:** [OP-182](https://github.com/luiki-dev/szop/issues/561) (the screenshot mask hides real content), [OP-119](https://github.com/luiki-dev/szop/issues/328) (a command for one API test file).
+   4. **A new bug, found while measuring for this spec:** the same product sent twice at once can answer "already in the catalog" to one of the two (1.4 point 1).
+2. **Out:** [#528](https://github.com/luiki-dev/szop/issues/528), [#501](https://github.com/luiki-dev/szop/issues/501), [#463](https://github.com/luiki-dev/szop/issues/463); splitting the web bundle.
+
+### 1.3 Key decisions
+
+The numbers in brackets are the decisions in `.sessions/brainstorm/2026-12-22-stable-tests/`.
+
+| # | Decision | Why | Rejected |
+|---|---|---|---|
+| 1 | One branch, one PR (1, 2) | The bugs and the flaky tests touch the same screens | A PR per issue |
+| 2 | Both are fixed: the settings, and each test or code with a race of its own (4, 5) | Longer limits alone would hide a real race; fixing tests alone would leave the busy machine | More retries in CI |
+| 3 | "Stable" is a fixed number of green full runs under load (6), see 1.4 point 2 | A number can be checked | "Looks fine for a while" |
+| 4 | A failure nobody can reproduce goes on a list of potential troublemakers; when it comes back, you and Claude decide: rewrite or delete (7) | No time spent on guesses | Deleting at once |
+| 5 | The first screen's picture is only loaded earlier and measured again; above 2.5 s the issue stays open with the new numbers (3) | A bundle split is a phase of its own | Splitting it now |
+
+### 1.4 Refinements against the conversation
+
+1. **The double-send bug joins the scope.** `PRD-1.1: two creates with the same ID at once` failed on an idle machine. **Problem:** two identical requests at once, such as a retry after a lost answer, should answer 201 [Created] and 200 [OK]; the API sometimes answers 409 [Conflict] to the second, so the user reads that their own product is taken. Templates are created by the same pattern and get the same check.
+2. **The number:** 5 full runs of `pnpm test` in a row under load (one busy process per core), 3 without it, and 3 full E2E runs, all green. Each repaired test also runs 20 times alone. A red run is examined, fixed, and the count starts again.
+3. **The edit form tells three cases apart (no mockup: no new element, only text):**
+   1. A deleted unit: as today.
+   2. A deleted category: the same kind of message at the category field, "This category was deleted. Pick another or save without one." Today it wrongly blames the unit.
+   3. The item, its list or its template is gone: the form closes, as it does today for a removed item.
+4. **Apply in "Categories order" (no mockup):** the button stays busy until the list is sorted, then the dialog closes over the list in its new order. If the new list cannot be loaded, the dialog closes anyway, since the order is saved.
+5. **The list of potential troublemakers** is a section of [`testing.md`](../development/testing.md): test, date, error, run.
+
+### 1.5 Acceptance criteria
+
+1. **Whole:** none is new. These are met again where a bug broke them: [APP-5.1](../requirements/APP-app-wide-behavior.md#app-5), [UNT-1.3](../requirements/UNT-units.md#unt-1), [CAT-4.3](../requirements/CAT-categories.md#cat-4), [PRD-1.1](../requirements/PRD-catalog.md#prd-1).
+2. **In part:** [NFR-3.3](../requirements/NFR-non-functional-requirements.md#nfr-3), measured again; it may stay above 2.5 s.
+3. **Outside the requirements:** 1.4 point 2; every key and tap during the fade reaches the new screen.
+
+### 1.6 How the owner validates
+
+1. **One click before the end:** when Claude asks, on GitHub: *Actions*, *e2e-baselines*, *Run workflow*, with this branch under "Use workflow from". Claude may not start workflows. Claude then checks each picture and commits the changed ones.
+2. **Local, about 5 minutes:** open `/v1.2` and see "Nothing here"; give a list another categories order and see it sorted as the dialog closes; open New list and type at once.
+3. **AWS:** nothing.
+4. **Checked by hand:** typing and tapping right after a change of screen, on an Android phone, local or at the next demo.
+
+### 1.7 How it is built, time and risks
+
+1. **Method and models:** 12 tasks. The settings, the flaky tests and the runs natively, on the main session's model: they share one machine, and a subagent's own test runs would disturb the measurements. The bugs (tasks 5 to 9) by subagents on Sonnet 5.5, one at a time.
+2. **Review level: `standard`:** no data model, no security; two new error codes and a changed way of answering addresses.
+3. **Mutation testing: no.**
+4. **Limits:** 🟢 on track: 27% of the week is used. When it runs late, the first thing trimmed is #387.
+5. **Risks:** longer limits make a truly failing test report later, by seconds. Fewer parallel processes make an idle run slower; so they are only cut if 2.1's longer limits are not enough. Some failures may never be reproduced and only reach the list.
+6. **Lenses:** nothing to buy or add as a dependency; no AWS cost; no data migration; future debt: the list of troublemakers must be read when a test fails, so the testing guide says so.
+
+## 2. Design
+
+### 2.1 The settings
+
+Measured on 2026-12-22, on 16 cores with 15 GB of memory; "under load" is 16 busy processes beside the tests:
+
+| Run | Settings | Time | Failed |
+|---|---|---|---|
+| Full, idle | today's | 69 s | 1 (the double send, a real bug) |
+| Full, under load | today's | 114 s | 11: 3 `api`, 8 `web` |
+| `api` and `web` side by side, under load | the longer limits below | 106 s, 97 s | 2: `sign-in.test.ts` (its own bound of 890 s, got 888), `browser-page.test.tsx` (over 20 s) |
+
+One run each, so task 11 is the proof, not this table.
+
+1. **Testing Library:** `configure({ asyncUtilTimeout: 5000 })` in `apps/web/src/test/setup.ts`; the default is 1000 ms. It only lengthens a wait that would have failed.
+2. **Vitest:** `testTimeout: 20_000` for `api` and `web`, `hookTimeout: 30_000` for `api`; the defaults are 5 s and 10 s. A test with a limit of its own keeps it only where it is longer.
+3. **Vitest's workers:** unchanged, since the longer limits were enough. A cap is tried only if task 2's runs under load still fail on time.
+4. **Playwright:** `workers: 4` locally if 8 (half the cores, the default) is not green; CI keeps its own number. The limits of a test (30 s) and of `expect` (5 s) stay until task 4 shows one is the cause.
+
+### 2.2 The failing tests and what is known
+
+| Test | Seen | Known or suspected |
+|---|---|---|
+| `catalog-page.test.tsx` PRD-1.2, PRD-1.3 focus after Cancel and Save | CI `main` 12-16 (line 721), 12-20 (line 758, focus on `<main>`) | Fails at 1.3 s: the 1000 ms limit, or a real focus race; find which |
+| `browser-page.test.tsx` "refuses more ticks than a list holds…" | CI 12-14, local under load at 20 s | 501 rows; make the test smaller, not only its limit longer |
+| `add-bar.test.tsx` ITM-4.3, APP-6.1 Esc | #515 | 300 ms waits against a 500 ms timer |
+| `undo-remove.test.tsx` ITM-7.3, `login-page.test.tsx` ACC-3.11, `routes.test.tsx`, `categories-order` CAT-4.3, `list-page` ITM-7.3, browser ITM-5.1/5.2 | #515, OP-181 | The 1000 ms limit |
+| `templates-page.test.tsx` TPL-1.3 | OP-181 | A request of the test before it arrives late |
+| API `sign-in.test.ts` LIM-4.3, `items/routes.test.ts` LIM-1.8 | Local under load | Vitest's 5 s limit; `sign-in` also expects over 890 s of a 900 s lock after 20 slow tries: the bound must follow the time the tries took |
+| API `catalog/routes.test.ts` PRD-1.1 two creates | Local, idle | A real bug (2.3) |
+| `quotas.spec.ts:46` | CI 12-20 | Enter is pressed before the removal is saved, so the list is still full |
+| `items.spec.ts:578` | CI 12-14 | Reload before the last save ended |
+| `categories.spec.ts:43` Firefox | CI 12-20 | axe `target-size` on "Collapse all"; a moment of the layout or a real overlap |
+| `loading.spec.ts` 112, 136; `categories.spec.ts:85`; `items.spec.ts` 464, 581 (Firefox); APP-3.1 "Open menu" | #515, OP-181 | Too many browsers at once; the click may be bug #563 |
+
+An E2E test that must wait for a save waits for its response (`page.waitForResponse`, begun before the action), never for a fixed time.
+
+### 2.3 The bugs
+
+1. **Double send:** `insertProduct` skips only a conflict on the key, so a second insert with the same ID can hit the name's unique index first and throws 23505. On a taken name, the route looks the ID up in the caller's workspace, after the failed transaction: found means 200 with the stored row, else 409 `name_taken` as today. The same in `POST /api/templates`. Units, categories and saved orders lock the workspace first and are safe.
+2. **#547:** the item updates of lists and templates answer 404 with `unit_not_found` or `category_not_found` when the foreign key `…_unit_id_fkey` or `…_category_id_fkey` refuses them; any other 404 stays `not_found`. Status codes do not change. The codes join the list in `packages/shared/src/api-error.ts`. `EditItem` branches on `ApiRequestError.code` and no longer reads the list again.
+3. **#564:** the mutation's `onSuccess` in `useAssignOrder` returns the invalidation of `lists` and `templates`, so it stays pending until they are read; a failed read does not fail it. The other users of `refreshUsers` do not change.
+4. **#563:** first a failing E2E test that clicks and types during the fade. Then the smallest fix that passes it: `pointer-events: none` on `::view-transition` for clicks. A key lost between `startViewTransition` and its callback is React's; if CSS cannot reach it, the fade of a change of screen is left out where the new screen focuses a field, and the log says so.
+5. **#383:** a GET or HEAD outside `/api` whose `Accept` header names `text/html` gets `index.html` for an unknown address, also with a dot in its last segment. Without it, a missing file still answers the JSON 404 [Not found]. `/assets/` never gets `index.html`.
+6. **#387:** the raccoon is preloaded from `index.html` through Vite's own handling of the hashed name, if the measurement gains from it; measured before and after, three runs each.
+7. **OP-182:** the `[role="status"]` mask goes; what differs between two runs is masked by a narrower locator.
+8. **OP-119:** `apps/api/package.json` and `apps/web/package.json` get no script. The root's `pnpm test <part of the path>` already runs one file; the documents that tell an implementer how to run a test name it.
+
+### 2.4 Living docs
+
+`testing.md` (settings, the list, the mask), `tools/playwright.md`, `tools/vitest.md`, `visual-design.md` when the fade changes, `CLAUDE.md` of this folder (the one-file command). One ADR for the settings and the meaning of "stable", written by `/finish-phase`.
+
+## 3. Plan and progress
+
+Part 1 waits for the owner's approval.
+
+### 3.1 Review Focus
+
+1. A product sent twice at once where the second has another name: 200 with the stored one (task 1).
+2. A same-ID product in another user's workspace: still 409 or 201 by the caller's own data, nothing of theirs shown (task 1).
+3. A deleted category and a deleted unit in one save: one message, the form stays (task 7).
+4. Apply when the reload of the list fails: the dialog closes, no "not saved" toast (task 6).
+5. A missing `/assets/x.js` asked for with `Accept: text/html`: JSON 404, never the page (task 8).
+
+### 3.2 Rules for every task
+
+- Run one file with `pnpm test <part of the path>`; the whole suite only in tasks 2 and 11.
+- A flaky test is reproduced before it is changed: alone 20 times under load. Not reproduced: no change to it, a row in the list.
+- No test is skipped, deleted or given a retry.
+- `docs/requirements/` gets no change of status: the criteria stay ✅.
+
+### 3.3 Tasks
+
+### Task 1: the same product or template sent twice at once
+
+- **Files:** Modify `apps/api/src/catalog/routes.ts`, `apps/api/src/templates/routes.ts`; Test `apps/api/src/catalog/routes.test.ts`, `apps/api/src/templates/routes.test.ts`.
+- **Interfaces:** none new; the answers of 2.3 point 1.
+- [ ] Tests that force it: 20 rounds of two creates with the same ID and name give `[200, 201]` and one row; run, see it fail.
+- [ ] The lookup by ID on a taken name; the tests of Review Focus 1 and 2; run, see it pass; commit.
+- **Method and model:** native, the main model: the cause is already in hand.
+
+### Task 2: the settings
+
+- **Files:** Modify `vitest.config.ts`, `apps/web/src/test/setup.ts`, `apps/api/vitest.config.ts`, `apps/web/vitest.config.ts`, `e2e/playwright.config.ts` as 2.1 says.
+- [ ] Set the values of 2.1; one full run idle and one under load; note times and failures in the log; commit.
+- [ ] E2E: measure 4 and 8 workers, one full run each; keep the higher that is green; commit.
+- **Method and model:** native: it needs the machine to itself.
+
+### Task 3: the unit tests that still fail
+
+- **Files:** Modify the tests of 2.2 that fail after task 2, and the code where the race is real.
+- [ ] Each row of 2.2 for `api` and `web`: 20 runs alone under load; the cause; the fix; 20 green runs; a commit per cause.
+- [ ] `browser-page.test.tsx` "refuses more ticks…": under 5 s idle, with the same assertion.
+- **Method and model:** native, as task 2.
+
+### Task 4: the E2E tests
+
+- **Files:** Modify `e2e/tests/quotas.spec.ts`, `items.spec.ts`, `categories.spec.ts`, `loading.spec.ts`, and the code where the race is real.
+- [ ] Each row of 2.2 for E2E with `--repeat-each=20`; the cause; the fix; 20 green runs; a commit per cause.
+- **Method and model:** native, as task 2.
+
+### Task 5: taps and keys during the fade (#563)
+
+- **Files:** Modify `apps/web/src/index.css`, if needed `apps/web/src/shell/app-shell.tsx`; Test `e2e/tests/shell.spec.ts`.
+- [ ] The failing test: a click and a typed word right after a change of screen, `--repeat-each=20`; the fix of 2.3 point 4; 20 green runs; commit.
+- **Method and model:** subagent, Sonnet 5.5.
+
+### Task 6: Apply closes over the sorted list (#564)
+
+- **Files:** Modify `apps/web/src/catalog/use-category-orders.ts`; Test the dialog's test file.
+- [ ] Tests: with the list's answer held back, Apply is busy and the dialog open; after it, closed and sorted; Review Focus 4. Fail, fix, pass, commit.
+- **Method and model:** subagent, Sonnet 5.5.
+
+### Task 7: which thing was deleted (#547)
+
+- **Files:** Modify `packages/shared/src/api-error.ts`, `apps/api/src/items/repository.ts`, `items/routes.ts`, `apps/api/src/templates/repository.ts`, `templates/routes.ts`, `apps/web/src/lists/items/edit-item.tsx`; Test their test files.
+- **Interfaces:** the codes `unit_not_found`, `category_not_found` (404).
+- [ ] API tests: a deleted unit, a deleted category, a missing item, for lists and templates. Fail, fix, pass, commit.
+- [ ] Web tests: the three cases of 1.4 point 3 and Review Focus 3; the helper `refused` answers with a code. Fail, fix, pass, commit.
+- **Method and model:** subagent, Sonnet 5.5.
+
+### Task 8: an address with a dot (#383)
+
+- **Files:** Modify `apps/api/src/web/routes.ts`; Test `apps/api/src/web/*.test.ts`.
+- [ ] Tests: `/v1.2` and `/foo.bar` with `Accept: text/html` give the page; `/foo.png` with `image/*` and Review Focus 5 give the JSON 404. Fail, fix, pass, commit.
+- **Method and model:** subagent, Sonnet 5.5.
+
+### Task 9: the first screen's picture (#387)
+
+- **Files:** Modify `apps/web/index.html` or `apps/web/vite.config.ts`.
+- [ ] Three Lighthouse runs before, the preload, three after, on `pnpm check:prodlike --keep`; keep it only if the median falls; the numbers go to the log; commit.
+- **Method and model:** subagent, Sonnet 5.5.
+
+### Task 10: the mask, the one-file command and the docs
+
+- **Files:** Modify `e2e/support/screenshot.ts`, `docs/development/testing.md`, `docs/development/tools/playwright.md`, `docs/development/tools/vitest.md`, `docs/specs/CLAUDE.md`.
+- [ ] The mask; the docs of 2.4 with the list of potential troublemakers; commit.
+- **Method and model:** native: small.
+
+### Task 11: the proof
+
+- [ ] The runs of 1.4 point 2 on the final code; dates, times and results in the log; commit.
+- **Method and model:** native: it needs the machine to itself.
+
+### Task 12: the baselines
+
+- [ ] Ask the owner for the click of 1.6 point 1; download `screenshot-baselines`; look at every picture; commit only the changed ones; the PR's E2E is green.
+- **Method and model:** native: it waits for the owner.
+
+## 4. Log
+
+Sections 4.1 to 4.3 are in [the log file](2026-12-22-stable-tests-and-small-bugs/2026-12-22-stable-tests-and-small-bugs.log.md).
+
+### 4.4 Questions waiting for the owner
+
+None.
+
+### 4.5 The state at a limit stop
+
+None.
+
+### 4.6 The summary
+
+Written by `/finish-phase`.
