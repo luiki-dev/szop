@@ -40,6 +40,8 @@
 // - AppShellFallback:
 //   - NFR-3.4: its placeholder is the deepest one a route gives, past a route
 //     that gives none
+//   - APP-1.1: the menu opened or closed while the first page loads stays so
+//     when the page comes, and does not open again after a desktop's width
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -60,6 +62,7 @@ import { server } from "../test/server.ts";
 import { AppShell, AppShellFallback } from "./app-shell.tsx";
 import { createRoutes } from "../routes.tsx";
 import { stubMatchMedia } from "../test/match-media.ts";
+import { renderApp as renderHeld } from "../test/render-app.tsx";
 import { desktopQuery, reducedMotionQuery } from "./use-media-query.ts";
 
 // The real route table; the menu's status asks the API, which MSW answers
@@ -512,4 +515,44 @@ describe("AppShellFallback", () => {
       vi.useRealTimers();
     }
   });
+
+  it.each([true, false])(
+    "APP-1.1: the menu left open (%s) while the first page loads stays so when the page comes",
+    async (left) => {
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.use(
+        http.get("/api/lists", async () => {
+          await gate;
+          return HttpResponse.json({ lists: [] });
+        }),
+      );
+      const media = stubMatchMedia();
+      await renderHeld("/", [], true);
+      const menu = openMenu();
+      if (!left) {
+        fireEvent.click(
+          within(menu).getByRole("button", { name: "Close menu" }),
+        );
+      }
+
+      release();
+      await screen.findByText("Create your first list");
+
+      const drawer = () => screen.queryByRole("dialog", { name: "Menu" });
+      if (left) expect(drawer()).toBeInTheDocument();
+      else expect(drawer()).toBeNull();
+
+      // Past lg and back: the drawer does not open by itself.
+      act(() => {
+        media.set(desktopQuery, true);
+      });
+      act(() => {
+        media.set(desktopQuery, false);
+      });
+      expect(drawer()).toBeNull();
+    },
+  );
 });

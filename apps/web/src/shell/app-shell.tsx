@@ -74,6 +74,14 @@ function useRouteHandle(): RouteHandle {
   };
 }
 
+// The router swaps the first load's frame for the shell's own, a new one, so
+// the menu's open state is handed over: a menu opened while the page loads
+// must not close when the page comes.
+interface FirstLoadMenu {
+  menuLeftOpen?: () => boolean;
+  onMenuOpenChange?: (open: boolean) => void;
+}
+
 // The phone's header bar: ☰ and the page's title, with the menu in a
 // drawer. Its open state lives here, so it goes when the screen grows past
 // lg and the drawer never reopens by itself when it shrinks again.
@@ -81,16 +89,22 @@ function PhoneHeader({
   title,
   mode,
   slotRef,
+  menuLeftOpen,
+  onMenuOpenChange,
 }: {
   title: string | undefined;
   // The page's mode: the row is tinted, says the mode and has no ☰.
   mode: string | null;
   slotRef: (element: HTMLElement | null) => void;
-}) {
-  const [menuOpen, setMenuOpen] = useState(false);
+} & FirstLoadMenu) {
+  const [menuOpen, setMenuOpen] = useState(() => menuLeftOpen?.() ?? false);
+  const changeMenu = (open: boolean) => {
+    setMenuOpen(open);
+    onMenuOpenChange?.(open);
+  };
 
   return (
-    <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+    <Sheet open={menuOpen} onOpenChange={changeMenu}>
       <header
         className={cn(
           "flex items-center gap-2 px-2 pt-2",
@@ -127,7 +141,7 @@ function PhoneHeader({
         <nav aria-label="Menu" className="h-full overflow-y-auto">
           <Menu
             onNavigate={() => {
-              setMenuOpen(false);
+              changeMenu(false);
             }}
           />
         </nav>
@@ -146,10 +160,11 @@ function PhoneHeader({
 function Frame({
   children,
   after,
+  ...menu
 }: {
   children: ReactNode;
   after?: ReactNode;
-}) {
+} & FirstLoadMenu) {
   const desktop = useMediaQuery(desktopQuery);
   const { title, header, action } = useRouteHandle();
   // The desktop header's place for a page's own button (see header-slot.ts).
@@ -172,7 +187,9 @@ function Frame({
           </nav>
         </aside>
       ) : (
-        !header && <PhoneHeader title={title} mode={mode} slotRef={setSlot} />
+        !header && (
+          <PhoneHeader title={title} mode={mode} slotRef={setSlot} {...menu} />
+        )
       )}
       <main
         // Focusable by script only: the place the focus falls back to when
@@ -229,7 +246,10 @@ function Frame({
 }
 
 // The app shell around every page (ADR 0013, decision 17; ADR 0049).
-export function AppShell({ onMounted }: { onMounted?: () => void }) {
+export function AppShell({
+  onMounted,
+  menuLeftOpen,
+}: { onMounted?: () => void } & Pick<FirstLoadMenu, "menuLeftOpen">) {
   useRememberOrigin();
   useImportRedirect();
 
@@ -286,6 +306,7 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
 
   return (
     <Frame
+      {...(menuLeftOpen && { menuLeftOpen })}
       after={
         <>
           <NavigationBar />
@@ -308,10 +329,12 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
 // What the router draws while the app's first page loads: the frame and the
 // title at once, then the page's placeholder, which shows only if the load
 // is slow (NFR-3.4). A list has its own header, so it gets its bare one.
-export function AppShellFallback() {
+export function AppShellFallback(
+  props: Pick<FirstLoadMenu, "onMenuOpenChange">,
+) {
   const { header, skeleton } = useRouteHandle();
   return (
-    <Frame>
+    <Frame {...props}>
       {header && <ListHeader field={null} />}
       <Skeleton loading>{skeleton}</Skeleton>
     </Frame>
