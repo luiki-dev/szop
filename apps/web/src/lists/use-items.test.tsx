@@ -11,6 +11,7 @@
 //   - APP-7.2: a refused change goes back and says it wasn't saved
 //   - ITM-7.1: two changes of one item are sent in order and the screen ends in
 //     the last one
+//   - LIM-3.1: on a full list, an add is sent only after a remove's answer
 //   - a failed change of one item leaves another item's change as it is
 //   - a failed update with a remove of the same item queued ends with the item
 //     gone
@@ -40,7 +41,9 @@
 //   - ORD-1.1: two sort changes are sent in order, and the first answer does
 //     not undo the second
 //   - ORD-1.1: the server's word on the sort setting wins, whatever else is in
-//     flight
+//     flight elsewhere
+//   - ORD-1.1: an item's change waiting behind the sort change does not hold
+//     back the server's word on the sort
 //   - ORD-1.1: a sort change in flight in one list does not hold back another
 //     list's
 //   - a change touches only its own list: other queries run on and the list is
@@ -281,19 +284,66 @@ describe("the item hooks", () => {
     expect(items()?.[0]?.name).toBe("Second");
   });
 
+  it("LIM-3.1: on a full list, an add is sent only after a remove's answer", async () => {
+    const answer = gate();
+    const sent: string[] = [];
+    server.use(
+      withSession,
+      http.delete(itemPath(milk.id), async () => {
+        sent.push("remove");
+        await answer.opened;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.post(`${listPath}/items`, () => {
+        sent.push("add");
+        return HttpResponse.json(bananas, { status: 201 });
+      }),
+      http.get(listPath, () => HttpResponse.json(listWith(bananas))),
+    );
+    const full = Array.from({ length: itemLimits.perList }, (_, i) => ({
+      ...milk,
+      id:
+        i === 0
+          ? milk.id
+          : `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+    }));
+    const { wrapper } = setup(listWith(...full));
+    const { result } = renderHook(
+      () => ({
+        remove: useRemoveItem(listId, milk.id),
+        add: useAddItem(listId, bananas.id),
+      }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.remove.mutate();
+      result.current.add.mutate({ name: "Bananas" });
+    });
+    await waitFor(() => {
+      expect(sent).toEqual(["remove"]);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sent).toEqual(["remove"]);
+
+    answer.open();
+
+    await waitFor(() => {
+      expect(sent).toEqual(["remove", "add"]);
+    });
+  });
+
   it("a failed change of one item leaves another item's change as it is", async () => {
     const oatMilk = { ...milk, name: "Oat milk" };
     const answer = gate();
     let refetched = 0;
     server.use(
       withSession,
-      http.patch(itemPath(bananas.id), () =>
-        HttpResponse.json({ error: { message: "x" } }, { status: 500 }),
-      ),
-      http.patch(itemPath(milk.id), async () => {
+      http.patch(itemPath(bananas.id), async () => {
         await answer.opened;
-        return HttpResponse.json(oatMilk);
+        return HttpResponse.json({ error: { message: "x" } }, { status: 500 });
       }),
+      http.patch(itemPath(milk.id), () => HttpResponse.json(oatMilk)),
       http.get(listPath, () => {
         refetched += 1;
         return HttpResponse.json(listWith(bananas, oatMilk));
@@ -308,24 +358,27 @@ describe("the item hooks", () => {
       }),
       { wrapper },
     );
+    const byId = (id: string): ListItem | undefined =>
+      items()?.find((item) => item.id === id);
 
+    // One queue per list: the second change waits behind the first.
     act(() => {
-      result.current.b.mutate({ name: "Oat milk" });
       result.current.a.mutate({ name: "Plantains" });
+      result.current.b.mutate({ name: "Oat milk" });
     });
+    await waitFor(() => {
+      expect(byId(bananas.id)?.name).toBe("Plantains");
+    });
+    expect(byId(milk.id)?.name).toBe("Oat milk");
+
+    answer.open();
     await waitFor(() => {
       expect(result.current.a.isError).toBe(true);
     });
 
-    const byId = (id: string): ListItem | undefined =>
-      items()?.find((item) => item.id === id);
+    // The first change went back; the second kept its state.
     expect(byId(bananas.id)?.name).toBe("Bananas");
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(refetched).toBe(0);
     expect(byId(milk.id)?.name).toBe("Oat milk");
-
-    answer.open();
-
     await waitFor(() => {
       expect(refetched).toBe(1);
     });
@@ -919,20 +972,18 @@ describe("the item hooks, edge by edge", () => {
     expect(sorted()).toBe(true);
   });
 
-  it("ORD-1.1: the server's word on the sort setting wins, whatever else is in flight", async () => {
+  it("ORD-1.1: the server's word on the sort setting wins, whatever else is in flight elsewhere", async () => {
     server.use(
       withSession,
       http.patch(listPath, () =>
         HttpResponse.json({ ...listWith(), sortByCategory: true }),
       ),
-      http.patch(itemPath(milk.id), () => delay("infinite")),
       http.get(listPath, () => delay("infinite")),
     );
     const { client, wrapper } = setup(listWith(bananas, milk));
     const { result } = renderHook(
       () => ({
         sort: useSortByCategory(listId),
-        update: useUpdateItem(listId, milk.id),
         // A change with no scope and no key, like another screen's.
         other: useMutation({ mutationFn: () => new Promise<void>(() => {}) }),
       }),
@@ -940,14 +991,47 @@ describe("the item hooks, edge by edge", () => {
     );
     act(() => {
       result.current.other.mutate();
-      result.current.update.mutate({ name: "Oat milk" });
     });
     await waitFor(() => {
-      expect(client.isMutating()).toBe(2);
+      expect(client.isMutating()).toBe(1);
     });
 
     act(() => {
       result.current.sort.mutate(false);
+    });
+
+    await waitFor(() => {
+      expect(result.current.sort.isSuccess).toBe(true);
+    });
+    expect(client.getQueryData<ListWithItems>(key)?.sortByCategory).toBe(true);
+  });
+
+  it("ORD-1.1: an item's change waiting behind the sort change does not hold back the server's word on the sort", async () => {
+    server.use(
+      withSession,
+      http.patch(listPath, () =>
+        HttpResponse.json({ ...listWith(), sortByCategory: true }),
+      ),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { client, wrapper } = setup(listWith(bananas, milk));
+    const { result } = renderHook(
+      () => ({
+        sort: useSortByCategory(listId),
+        // An item's change: the list's scope, and the item's ID in its meta.
+        item: useMutation({
+          mutationFn: () => new Promise<void>(() => {}),
+          scope: { id: `list-${listId}` },
+          meta: { itemId: "an-item" },
+        }),
+      }),
+      { wrapper },
+    );
+    act(() => {
+      result.current.sort.mutate(false);
+    });
+    act(() => {
+      result.current.item.mutate();
     });
 
     await waitFor(() => {

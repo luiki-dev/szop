@@ -1,19 +1,21 @@
 // Purpose: the routes and queries of the category tree, under
 // /api/catalog/categories: create, rename, move, order and delete a category,
-// and count the items a delete would uncategorize.
+// and count the list and template items a delete would uncategorize.
 // Logic: every write makes the workspace, locks its row, reads the
 // workspace's categories and checks them with the rules of the shared tree,
 // so two writes of one workspace run one after the other and no two moves
 // make a loop. A repeated ID answers the stored category. A new category or a
 // moved one goes to the end of its level. A taken name, a sixth level, a move
 // inside itself and a full quota are 409 [Conflict]. An order must list the
-// parent's children exactly, else 409 order_stale. A delete takes the subtree
+// parent's children exactly, and the positions of a saved order every
+// category, else 409 order_stale. A delete takes the subtree
 // with it; the usage count is a read and takes no lock.
 // Exports: `categoryRoutes`, the plugin registered by app.ts, and
 // `lockWorkspace`, the lock every category write takes first.
 
 import {
   catalogCategorySchema,
+  categoryPositionsSchema,
   createCategorySchema,
   createRefusal,
   moveRefusal,
@@ -32,7 +34,12 @@ import { ownWorkspace, type Executor } from "../access/workspace.ts";
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
-import { categories, listItems, workspaces } from "../db/schema.ts";
+import {
+  categories,
+  listItems,
+  templateItems,
+  workspaces,
+} from "../db/schema.ts";
 import { sendError } from "../errors.ts";
 import type { Limits } from "../limits/limits.ts";
 import { checkCategoryQuota } from "../limits/quotas.ts";
@@ -275,15 +282,40 @@ export function categoryRoutes(
         }
       });
       if (result === "not_found") return notFound(reply);
-      if (result === "order_stale") {
-        return sendError(
-          reply,
-          409,
-          "order_stale",
-          "The categories changed meanwhile. Try again.",
-        );
-      }
+      if (result === "order_stale") return orderStale(reply);
       return reply.code(204).send();
+    },
+  );
+
+  // Every position at once, for loading a saved order (CAT-4.2).
+  typed.put(
+    "/catalog/categories/positions",
+    { schema: { body: categoryPositionsSchema } },
+    async (request, reply) => {
+      const { positions } = request.body;
+      const stale = await db.transaction(async (tx) => {
+        const { workspaceId } = await ownWorkspace(tx, request.user, catalog);
+        await lockWorkspace(tx, workspaceId);
+        const all = await readCategories(tx, workspaceId);
+        const given = new Set(positions.map((p) => p.id));
+        if (all.length !== given.size || !all.every((c) => given.has(c.id)))
+          return true;
+        // shortcut: one update per category, at most 300; upgrade to one
+        // statement if loading an order shows up as slow.
+        for (const { id, position } of positions) {
+          await tx
+            .update(categories)
+            .set({ position })
+            .where(
+              and(
+                eq(categories.workspaceId, workspaceId),
+                eq(categories.id, id),
+              ),
+            );
+        }
+        return false;
+      });
+      return stale ? orderStale(reply) : reply.code(204).send();
     },
   );
 
@@ -327,17 +359,27 @@ export function categoryRoutes(
         const { workspaceId } = await ownWorkspace(tx, request.user, catalog);
         const all = await readCategories(tx, workspaceId);
         if (!all.some((c) => c.id === id.data)) return null;
+        const subtree = [...subtreeOf(id.data, all)];
         const [row] = await tx
           .select({ n: count() })
           .from(listItems)
           .where(
             and(
               eq(listItems.workspaceId, workspaceId),
-              inArray(listItems.categoryId, [...subtreeOf(id.data, all)]),
+              inArray(listItems.categoryId, subtree),
+            ),
+          );
+        const [templateRow] = await tx
+          .select({ n: count() })
+          .from(templateItems)
+          .where(
+            and(
+              eq(templateItems.workspaceId, workspaceId),
+              inArray(templateItems.categoryId, subtree),
             ),
           );
         // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
-        return row?.n ?? 0;
+        return (row?.n ?? 0) + (templateRow?.n ?? 0);
       });
       return items === null ? notFound(reply) : { items };
     },
@@ -362,6 +404,15 @@ export function categoryRoutes(
 
 function refused(reply: FastifyReply, { refusal, message }: Refused) {
   return sendError(reply, 409, refusal, message);
+}
+
+function orderStale(reply: FastifyReply) {
+  return sendError(
+    reply,
+    409,
+    "order_stale",
+    "The categories changed meanwhile. Try again.",
+  );
 }
 
 function notFound(reply: FastifyReply) {

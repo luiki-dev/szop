@@ -9,7 +9,7 @@
 //   - deletes a user's workspace and lists with the user
 //   - defaults workspaces.id and users.id to uuidv7()
 //   - gives every workspace-owned table a NOT NULL workspace_id that references
-//     workspaces and starts its key
+//     workspaces and starts its key (the saved positions' key has no id)
 //   - keeps every reference to a workspace-owned table inside the workspace
 //   - the catalog tables:
 //     - refuses a reference to a row of another workspace
@@ -26,6 +26,15 @@
 //     - ITM-1.2: refuses a quantity or price outside its range
 //     - NFR-4.10: an item cannot point at another workspace's list, category or
 //       unit
+//   - templates and saved orders:
+//     - keeps template names unique regardless of case, beside a list of the
+//       same name
+//     - deletes a template's items with the template
+//     - deleting a saved order clears only category_order_id on lists and
+//       templates
+//     - deleting a category clears its template items' category and removes
+//       its saved positions
+//     - deleting a unit clears its template items' unit
 
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -45,10 +54,14 @@ describe("the schema", () => {
     expect(tables.map((r) => r.t).sort()).toEqual([
       "accounts",
       "categories",
+      "category_order_positions",
+      "category_orders",
       "list_items",
       "lists",
       "products",
       "sessions",
+      "template_items",
+      "templates",
       "units",
       "users",
       "verifications",
@@ -141,9 +154,14 @@ describe("the schema", () => {
                ) AS cols
         FROM pg_constraint k
         WHERE k.contype IN ('p', 'u') AND k.conrelid = ${`public.${t}`}::regclass`);
+      // A saved position has no ID of its own: its order and category are it.
+      const key =
+        t === "category_order_positions"
+          ? "workspace_id,order_id,category_id"
+          : "workspace_id,id";
       expect(
-        keys.some((r) => r.cols === "workspace_id,id"),
-        t + " key (workspace_id, id)",
+        keys.some((r) => r.cols === key),
+        t + " key (" + key + ")",
       ).toBe(true);
     }
     const others = await rows(sql`
@@ -455,6 +473,125 @@ describe("the schema", () => {
         await code(sql`INSERT INTO list_items (workspace_id, id, list_id, name, unit_id)
           VALUES (${ws(1)}, ${item}, ${list}, 'Milk', ${unit2})`),
       ).toBe("23503");
+    });
+  });
+
+  describe("templates and saved orders", () => {
+    const user = "01900000-0000-7000-8000-000000000101";
+    const ws = "01900000-0000-7000-8000-000000000201";
+    const id = (n: number) =>
+      "01900000-0000-7000-8000-0000000005" + String(n).padStart(2, "0");
+    const [list, template, order, cat, item] = [1, 2, 3, 4, 5].map(id) as [
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
+
+    async function workspace() {
+      const { db } = database;
+      await db.execute(sql`
+        INSERT INTO users (id, name, email) VALUES (${user}, 'U', 'u@example.com')`);
+      await db.execute(
+        sql`INSERT INTO workspaces (id, user_id) VALUES (${ws}, ${user})`,
+      );
+      await db.execute(sql`
+        INSERT INTO categories (workspace_id, id, position, name) VALUES (${ws}, ${cat}, 0, 'C')`);
+      await db.execute(sql`
+        INSERT INTO category_orders (workspace_id, id, name) VALUES (${ws}, ${order}, 'Lidl')`);
+      await db.execute(sql`
+        INSERT INTO lists (workspace_id, id, name, category_order_id)
+        VALUES (${ws}, ${list}, 'Weekly', ${order})`);
+      await db.execute(sql`
+        INSERT INTO templates (workspace_id, id, name, category_order_id)
+        VALUES (${ws}, ${template}, 'Weekly', ${order})`);
+    }
+
+    it("keeps template names unique regardless of case, beside a list of the same name", async () => {
+      await workspace();
+      await expect(
+        database.db.execute(sql`
+          INSERT INTO templates (workspace_id, id, name) VALUES (${ws}, ${id(6)}, 'WEEKLY')`),
+      ).rejects.toMatchObject({
+        cause: { code: "23505", constraint: "templates_workspace_id_name_key" },
+      });
+      await expect(
+        database.db.execute(sql`
+          INSERT INTO category_orders (workspace_id, id, name) VALUES (${ws}, ${id(7)}, 'LIDL')`),
+      ).rejects.toMatchObject({
+        cause: {
+          code: "23505",
+          constraint: "category_orders_workspace_id_name_key",
+        },
+      });
+    });
+
+    it("deletes a template's items with the template", async () => {
+      await workspace();
+      await database.db.execute(sql`
+        INSERT INTO template_items (workspace_id, id, template_id, name)
+        VALUES (${ws}, ${item}, ${template}, 'Milk')`);
+
+      await database.db.execute(sql`DELETE FROM templates`);
+
+      expect(await rows(sql`SELECT 1 FROM template_items`)).toEqual([]);
+    });
+
+    it("deleting a saved order clears only category_order_id on lists and templates", async () => {
+      await workspace();
+
+      await database.db.execute(sql`DELETE FROM category_orders`);
+
+      for (const t of ["lists", "templates"]) {
+        expect(
+          await rows(
+            sql`SELECT workspace_id AS w, id, category_order_id AS o FROM ${sql.identifier(t)}`,
+          ),
+        ).toEqual([{ w: ws, id: t === "lists" ? list : template, o: null }]);
+      }
+    });
+
+    it("deleting a category clears its template items' category and removes its saved positions", async () => {
+      await workspace();
+      const { db } = database;
+      await db.execute(sql`
+        INSERT INTO template_items (workspace_id, id, template_id, name, category_id)
+        VALUES (${ws}, ${item}, ${template}, 'Milk', ${cat})`);
+      await db.execute(sql`
+        INSERT INTO category_order_positions (workspace_id, order_id, category_id, position)
+        VALUES (${ws}, ${order}, ${cat}, 0)`);
+
+      await db.execute(sql`DELETE FROM categories`);
+
+      expect(
+        await rows(
+          sql`SELECT workspace_id AS w, template_id AS t, category_id AS c FROM template_items`,
+        ),
+      ).toEqual([{ w: ws, t: template, c: null }]);
+      expect(await rows(sql`SELECT 1 FROM category_order_positions`)).toEqual(
+        [],
+      );
+      expect(await rows(sql`SELECT 1 FROM category_orders`)).toHaveLength(1);
+    });
+
+    it("deleting a unit clears its template items' unit", async () => {
+      await workspace();
+      const { db } = database;
+      const unit = id(8);
+      await db.execute(sql`
+        INSERT INTO units (workspace_id, id, name) VALUES (${ws}, ${unit}, 'kg')`);
+      await db.execute(sql`
+        INSERT INTO template_items (workspace_id, id, template_id, name, unit_id)
+        VALUES (${ws}, ${item}, ${template}, 'Milk', ${unit})`);
+
+      await db.execute(sql`DELETE FROM units`);
+
+      expect(
+        await rows(
+          sql`SELECT workspace_id AS w, unit_id AS u FROM template_items`,
+        ),
+      ).toEqual([{ w: ws, u: null }]);
     });
   });
 });

@@ -29,13 +29,22 @@ export async function expectAccessible(
       // finished promise; it is no longer running either. The app switches
       // the scheme in a matchMedia listener (ADR 0049), which the browser
       // calls before the next frame, so the transitions start only then:
-      // wait for that frame before collecting them.
+      // wait for that frame before collecting them. A dialog that has just
+      // opened may still wait, transparent, for its fade to start (Base UI's
+      // data-starting-style), so repeat until nothing waits or runs.
       await page.evaluate(async () => {
-        await new Promise(requestAnimationFrame);
-        await Promise.all(
+        do {
+          await new Promise(requestAnimationFrame);
+          await Promise.all(
+            document
+              .getAnimations()
+              .map((animation) => animation.finished.catch(() => undefined)),
+          );
+        } while (
+          document.querySelector("[data-starting-style]") !== null ||
           document
             .getAnimations()
-            .map((animation) => animation.finished.catch(() => undefined)),
+            .some(({ playState }) => playState === "running")
         );
       });
       const results = await new AxeBuilder({ page })

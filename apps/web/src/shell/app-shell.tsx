@@ -3,7 +3,7 @@
 // the page's title from its route, a place in the desktop header for the
 // page's own button (and a tinted title row for a page's mode), the redirect to /import, no leaving the page
 // while a change is being saved, the page's question before it is left, the
-// scroll position and the toasts.
+// scroll position, the toasts and the fade between screens.
 // Exports:
 // - `AppShell`: the frame, for the routes.
 // - `AppShellFallback`: the frame with the page's skeleton, shown on the first
@@ -13,15 +13,18 @@ import { Menu as MenuIcon } from "lucide-react";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  ViewTransition,
   type ReactNode,
 } from "react";
 import {
   Outlet,
   ScrollRestoration,
   useBlocker,
+  useLocation,
   useMatches,
 } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -261,6 +264,17 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
     () => ({ want, saving: isSaving, blocker }),
     [want, isSaving, blocker],
   );
+  // Only a change of screen fades. The router also updates in transitions
+  // on the same page (its scroll restoration after a load, a move's pending
+  // state), and React ignores every event while it prepares a view
+  // transition, so such a fade could drop what was just typed (finding 202).
+  const { pathname } = useLocation();
+  const shownPath = useRef(pathname);
+  useLayoutEffect(() => {
+    shownPath.current = pathname;
+  }, [pathname]);
+  // eslint-disable-next-line react-hooks/refs -- the path last drawn, set after each commit, so a render left unfinished does not change it
+  const fade = shownPath.current === pathname ? "none" : "auto";
 
   return (
     <Frame
@@ -274,7 +288,10 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
       }
     >
       <LeaveQuestionContext value={question}>
-        <Outlet />
+        {/* A screen change cross-fades (OP-176): React Router wraps its updates in a transition, which wakes this boundary. index.css makes the whole screen fade as one picture. */}
+        <ViewTransition update={fade}>
+          <Outlet />
+        </ViewTransition>
       </LeaveQuestionContext>
     </Frame>
   );

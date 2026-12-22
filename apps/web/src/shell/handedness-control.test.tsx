@@ -1,38 +1,39 @@
-// What is tested: the setting for the checkboxes' side.
+// What is tested: the menu's Handedness setting, Left or Right, and the
+// picture of a row beside it.
 //
 // Cases:
-// - CheckboxSideControl:
+// - HandednessControl:
 //   - APR-2.1: offers Left and Right, with Right chosen by default
 //   - APR-2.3: stores Left when chosen and starts from it
 //   - APR-2: the row picture puts its circle at the side the checkboxes take
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { checkboxSideKey, storeCheckboxSide } from "./checkbox-side.ts";
-import { CheckboxSideControl, RowPicture } from "./checkbox-side-control.tsx";
+import { handednessKey, storeHandedness } from "./handedness.ts";
+import { HandednessControl, RowPicture } from "./handedness-control.tsx";
 
 afterEach(() => {
-  storeCheckboxSide("right");
+  storeHandedness("right");
 });
 
-describe("CheckboxSideControl", () => {
+describe("HandednessControl", () => {
   it("APR-2.1: offers Left and Right, with Right chosen by default", () => {
-    render(<CheckboxSideControl />);
+    render(<HandednessControl />);
 
     expect(
-      screen.getByRole("radiogroup", { name: "Checkboxes" }),
+      screen.getByRole("radiogroup", { name: "Handedness" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Right" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Left" })).not.toBeChecked();
   });
 
   it("APR-2.3: stores Left when chosen and starts from it", () => {
-    const { unmount } = render(<CheckboxSideControl />);
+    const { unmount } = render(<HandednessControl />);
     fireEvent.click(screen.getByRole("radio", { name: "Left" }));
-    expect(localStorage.getItem(checkboxSideKey)).toBe("left");
+    expect(localStorage.getItem(handednessKey)).toBe("left");
     unmount();
 
-    render(<CheckboxSideControl />);
+    render(<HandednessControl />);
     expect(screen.getByRole("radio", { name: "Left" })).toBeChecked();
   });
 

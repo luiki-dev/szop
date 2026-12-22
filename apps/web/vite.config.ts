@@ -114,6 +114,10 @@ export default defineConfig({
               name: "zod",
               test: /node_modules[\\/]\.pnpm[\\/]zod@|src[\\/]zod-config\.ts/,
             },
+            // What the first screen imports in one chunk. Left apart, every
+            // module it shares with a lazy page became a file of its own: 21
+            // scripts in place of 7, and a 0.5 s later first screen.
+            { name: "initial", tags: ["$initial"] },
           ],
         },
       },

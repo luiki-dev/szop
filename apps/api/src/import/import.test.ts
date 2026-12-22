@@ -36,6 +36,23 @@
 //     guest gone when it is released
 //   - GET /api/import reads without waiting for a lock on the guest
 //   - ACC-4.2: a guest list of exactly 2000 items is copied whole
+// - POST /api/import templates and own products:
+//   - ACC-4.2, ACC-4.7, CAT-4.6: ticked templates are copied with their items
+//     and no saved order, unticked ones are deleted with the guest
+//   - ACC-4.2: an empty listIds imports the ticked templates alone
+//   - ACC-4.2: an archived list stays archived, keeps its template's name and
+//     has no saved order
+//   - ACC-4.2: a template whose name the account has gets " 2" or the next
+//     free number
+//   - ACC-4.11: own products the account lacks are copied, matched; on a clash
+//     the account's stays
+//   - ACC-4.11: untouched seed products are not copied
+//   - ACC-4.5: over the products or templates limit, or a template over the
+//     items limit, nothing is imported and the guest stays
+//   - another guest's template is refused with 400
+//   - ACC-4.4: a guest with one list and one template, no products, is asked
+//   - ACC-4.2: a template of 1001 items is copied whole
+//   - ACC-4.11: 1001 own products are copied whole
 // - POST /api/import quotas:
 //   - ACC-4.5: an import that would pass the lists limit is refused with 409,
 //     copies nothing and keeps the guest; fewer lists then pass
@@ -49,6 +66,7 @@ import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
+import type { Limits } from "../limits/limits.ts";
 import { sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
@@ -92,7 +110,7 @@ describe("POST /api/import", () => {
       method,
       url: "/api/import",
       headers: { ...sameOrigin, ...(cookie ? { cookie } : {}) },
-      ...(payload ? { payload } : {}),
+      ...(payload ? { payload: { templateIds: [], ...payload } } : {}),
     });
 
   const run = async (...queries: ReturnType<typeof sql>[]) => {
@@ -313,7 +331,8 @@ describe("POST /api/import", () => {
     const [mine] = first.guest.listIds;
     const [other] = second.guest.listIds;
 
-    for (const listIds of [[], [mine, mine]]) {
+    // An empty choice is valid now (a guest with only own products).
+    for (const listIds of [[mine, mine]]) {
       const response = await request("POST", first.cookie, { listIds });
       expect(response.statusCode).toBe(400);
       expect(response.json()).toMatchObject({
@@ -664,7 +683,7 @@ describe("the import routes under load and refusal", () => {
 
   it.each([
     ["GET", "/api/import", undefined],
-    ["POST", "/api/import", { listIds: [randomUUID()] }],
+    ["POST", "/api/import", { listIds: [randomUUID()], templateIds: [] }],
     ["POST", "/api/import/discard", {}],
   ] as const)(
     "%s %s: a refusal stops the handler, so nothing is logged as a failure",
@@ -707,7 +726,11 @@ describe("the import routes under load and refusal", () => {
     new Promise((resolve) => setTimeout(resolve, ms));
 
   it.each([
-    ["an import", "/api/import", (ids: string[]) => ({ listIds: ids })],
+    [
+      "an import",
+      "/api/import",
+      (ids: string[]) => ({ listIds: ids, templateIds: [] }),
+    ],
     ["a discard", "/api/import/discard", () => ({})],
   ] as const)(
     "ACC-4.4: %s waits for the guest's row, and finds the guest gone when it is released",
@@ -756,6 +779,7 @@ describe("the import routes under load and refusal", () => {
 
     const answer = await call("POST", "/api/import", cookie, {
       listIds: guest.listIds,
+      templateIds: [],
     });
 
     expect(answer.statusCode).toBe(200);
@@ -794,7 +818,7 @@ describe("POST /api/import quotas", () => {
       method: "POST",
       url: "/api/import",
       headers: { ...sameOrigin, cookie },
-      payload: { listIds },
+      payload: { listIds, templateIds: [] },
     });
   const count = async (query: ReturnType<typeof sql>) =>
     Number((await database.db.execute<{ n: string }>(query)).rows[0]?.n);
@@ -899,5 +923,361 @@ describe("POST /api/import quotas", () => {
 
     const fewer = await post(cookie, [guest.listIds[1] ?? ""]);
     expect(fewer.statusCode).toBe(200);
+  });
+});
+
+describe("POST /api/import templates and own products", () => {
+  const database = useTestDatabase();
+
+  let app: FastifyInstance;
+  let fake: ReturnType<typeof fakeEmail>;
+
+  const build = (limits: Partial<Limits> = {}) => {
+    app = buildApp({
+      config: testConfig({ limits }),
+      db: database.db,
+      catalog: testCatalog,
+      email: fake.sender,
+      breachFetch: () => Promise.resolve(new Response("")),
+      redis: testRedis(),
+    });
+  };
+
+  beforeEach(() => {
+    fake = fakeEmail();
+    build();
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const run = async (...queries: ReturnType<typeof sql>[]) => {
+    for (const query of queries) await database.db.execute(query);
+  };
+  const rows = async <T extends Record<string, unknown>>(
+    query: ReturnType<typeof sql>,
+  ) => (await database.db.execute<T>(query)).rows;
+  const post = (cookie: string, listIds: string[], templateIds: string[]) =>
+    app.inject({
+      method: "POST",
+      url: "/api/import",
+      headers: { ...sameOrigin, cookie },
+      payload: { listIds, templateIds },
+    });
+  const workspaceOf = async (userId: string) =>
+    (
+      await rows<{ id: string }>(
+        sql`SELECT id FROM workspaces WHERE user_id = ${userId}`,
+      )
+    )[0]?.id ?? "";
+
+  // A guest (with `itemCounts` lists) and an account that has a workspace.
+  async function setup(itemCounts: number[] = [0]) {
+    const context = await guestThenAccount(app, database.db, fake, {
+      itemCounts,
+    });
+    const accountId = (
+      await rows<{ id: string }>(
+        sql`SELECT id FROM users WHERE email = ${context.account.email}`,
+      )
+    )[0]?.id;
+    await app.inject({
+      method: "POST",
+      url: "/api/lists",
+      headers: { ...sameOrigin, cookie: context.cookie },
+      payload: { id: randomUUID(), name: "Mine" },
+    });
+    return {
+      ...context,
+      guestWs: await workspaceOf(context.guest.userId),
+      accountWs: await workspaceOf(accountId ?? ""),
+    };
+  }
+
+  const template = (ws: string, id: string, name: string) =>
+    sql`INSERT INTO templates (workspace_id, id, name, sort_by_category) VALUES (${ws}, ${id}, ${name}, false)`;
+  const templateItem = (ws: string, templateId: string, name: string) =>
+    sql`INSERT INTO template_items (workspace_id, id, template_id, name, quantity, price, note, category_id, unit_id)
+      VALUES (${ws}, ${randomUUID()}, ${templateId}, ${name}, 2500, 199, 'a note', ${MILK}, ${LITRE})`;
+
+  it("ACC-4.2, ACC-4.7, CAT-4.6: ticked templates are copied with their items and no saved order, unticked ones are deleted with the guest", async () => {
+    const { cookie, guest, guestWs, accountWs } = await setup();
+    const [t1, t2] = [randomUUID(), randomUUID()];
+    const order = randomUUID();
+    await run(
+      sql`INSERT INTO category_orders (workspace_id, id, name) VALUES (${guestWs}, ${order}, 'Lidl')`,
+      template(guestWs, t1, "Weekly"),
+      template(guestWs, t2, "Left behind"),
+      sql`UPDATE templates SET category_order_id = ${order} WHERE id = ${t1}`,
+      templateItem(guestWs, t1, "Milky"),
+      templateItem(guestWs, t2, "Gone"),
+    );
+
+    const response = await post(cookie, [], [t1]);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ imported: 1 });
+    expect(
+      await rows(
+        sql`SELECT t.name, t.sort_by_category AS sort, t.category_order_id AS ord, i.name AS item, i.quantity, i.price, i.note, i.category_id, i.unit_id
+          FROM templates t JOIN template_items i ON i.workspace_id = t.workspace_id AND i.template_id = t.id
+          WHERE t.workspace_id = ${accountWs}`,
+      ),
+    ).toEqual([
+      {
+        name: "Weekly",
+        sort: false,
+        ord: null,
+        item: "Milky",
+        quantity: 2500,
+        price: 199,
+        note: "a note",
+        category_id: MILK,
+        unit_id: LITRE,
+      },
+    ]);
+    expect(
+      await rows(sql`SELECT 1 FROM users WHERE id = ${guest.userId}`),
+    ).toEqual([]);
+    expect(await rows(sql`SELECT 1 FROM templates WHERE id = ${t2}`)).toEqual(
+      [],
+    );
+  });
+
+  it("ACC-4.2: an empty listIds imports the ticked templates alone and no list", async () => {
+    const { cookie, guestWs, accountWs } = await setup([1]);
+    const t = randomUUID();
+    await run(template(guestWs, t, "Weekly"));
+
+    const response = await post(cookie, [], [t]);
+
+    expect(response.statusCode).toBe(200);
+    expect(
+      await rows(sql`SELECT name FROM lists WHERE workspace_id = ${accountWs}`),
+    ).toEqual([{ name: "Mine" }]);
+  });
+
+  it("ACC-4.2: an archived list stays archived, keeps its template's name, and has no saved order", async () => {
+    const { cookie, guest, guestWs, accountWs } = await setup();
+    const order = randomUUID();
+    await run(
+      sql`INSERT INTO category_orders (workspace_id, id, name) VALUES (${guestWs}, ${order}, 'Lidl')`,
+      sql`UPDATE lists SET archived_at = '2026-02-01T10:00:00Z', template_name = 'Weekly', category_order_id = ${order} WHERE workspace_id = ${guestWs}`,
+    );
+
+    const response = await post(cookie, guest.listIds, []);
+
+    expect(response.statusCode).toBe(200);
+    expect(
+      await rows(
+        sql`SELECT archived_at::text AS archived, template_name AS tpl, category_order_id AS ord FROM lists WHERE workspace_id = ${accountWs} AND name = 'Guest list 0'`,
+      ),
+    ).toEqual([
+      {
+        archived: expect.stringContaining("2026-02-01") as string,
+        tpl: "Weekly",
+        ord: null,
+      },
+    ]);
+  });
+
+  it("ACC-4.2: a template whose name the account has gets ' 2', or the next free number", async () => {
+    const { cookie, guestWs, accountWs } = await setup();
+    const [a, b] = [randomUUID(), randomUUID()];
+    await run(
+      template(guestWs, a, "Weekly"),
+      template(guestWs, b, "Party"),
+      template(accountWs, randomUUID(), "weekly"),
+      template(accountWs, randomUUID(), "Party"),
+      template(accountWs, randomUUID(), "Party 2"),
+    );
+
+    const response = await post(cookie, [], [a, b]);
+
+    expect(response.statusCode).toBe(200);
+    expect(
+      (
+        await rows<{ name: string }>(
+          sql`SELECT name FROM templates WHERE workspace_id = ${accountWs}`,
+        )
+      )
+        .map((r) => r.name)
+        .sort(),
+    ).toEqual(["Party", "Party 2", "Party 3", "Weekly 2", "weekly"].sort());
+  });
+
+  it("ACC-4.11: own products the account lacks are copied with category and unit matched; on a clash the account's stays", async () => {
+    const { cookie, guestWs, accountWs } = await setup();
+    await run(
+      sql`INSERT INTO products (workspace_id, id, name, category_id, unit_id, price) VALUES
+        (${guestWs}, ${randomUUID()}, 'Oat drink', ${MILK}, ${LITRE}, 250)`,
+      sql`UPDATE products SET price = 999, name = 'SALT' WHERE workspace_id = ${guestWs} AND name = 'Salt'`,
+      sql`UPDATE products SET price = 100 WHERE workspace_id = ${accountWs} AND name = 'Salt'`,
+    );
+
+    const response = await post(cookie, [], []);
+
+    expect(response.statusCode).toBe(200);
+    expect(
+      await rows(
+        sql`SELECT name, category_id, unit_id, price FROM products WHERE workspace_id = ${accountWs} AND lower(name) IN ('oat drink', 'salt') ORDER BY name`,
+      ),
+    ).toEqual([
+      { name: "Oat drink", category_id: MILK, unit_id: LITRE, price: 250 },
+      { name: "Salt", category_id: null, unit_id: null, price: 100 },
+    ]);
+  });
+
+  it("ACC-4.11: a guest's untouched seed products are not copied", async () => {
+    const { cookie, guest, accountWs } = await setup();
+    await run(
+      sql`UPDATE products SET name = 'Gone' WHERE workspace_id = ${accountWs} AND name = 'Salt'`,
+    );
+
+    await post(cookie, guest.listIds, []);
+
+    expect(
+      await rows(
+        sql`SELECT name FROM products WHERE workspace_id = ${accountWs} AND lower(name) = 'salt'`,
+      ),
+    ).toEqual([]);
+  });
+
+  it("ACC-4.5: over the products limit nothing is imported, lists and templates neither, and the guest stays; fewer products then pass", async () => {
+    await app.close();
+    build({ products: 3 });
+    const { cookie, guest, guestWs, accountWs } = await setup();
+    const t = randomUUID();
+    await run(
+      template(guestWs, t, "Weekly"),
+      sql`INSERT INTO products (workspace_id, id, name) VALUES (${guestWs}, ${randomUUID()}, 'One'), (${guestWs}, ${randomUUID()}, 'Two')`,
+    );
+
+    const refused = await post(cookie, guest.listIds, [t]);
+
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({
+      error: { code: "quota_exceeded", message: someText },
+    });
+    expect(
+      await rows(sql`SELECT 1 FROM users WHERE id = ${guest.userId}`),
+    ).toHaveLength(1);
+    expect(
+      await rows(sql`SELECT 1 FROM lists WHERE workspace_id = ${accountWs}`),
+    ).toHaveLength(1);
+    expect(
+      await rows(
+        sql`SELECT 1 FROM templates WHERE workspace_id = ${accountWs}`,
+      ),
+    ).toEqual([]);
+
+    await run(sql`DELETE FROM products WHERE name = 'Two'`);
+    expect((await post(cookie, guest.listIds, [t])).statusCode).toBe(200);
+  });
+
+  it("ACC-4.5: over the templates limit nothing is imported", async () => {
+    await app.close();
+    build({ templates: 1 });
+    const { cookie, guest, guestWs } = await setup();
+    const [a, b] = [randomUUID(), randomUUID()];
+    await run(template(guestWs, a, "A"), template(guestWs, b, "B"));
+
+    const refused = await post(cookie, [], [a, b]);
+
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({ error: { code: "quota_exceeded" } });
+    expect(
+      await rows(sql`SELECT 1 FROM users WHERE id = ${guest.userId}`),
+    ).toHaveLength(1);
+    expect((await post(cookie, [], [a])).statusCode).toBe(200);
+  });
+
+  it("LIM-1.2: a template over the items limit refuses the import with 409 and keeps the guest", async () => {
+    await app.close();
+    build({ itemsPerList: 1 });
+    const { cookie, guest, guestWs } = await setup();
+    const t = randomUUID();
+    await run(
+      template(guestWs, t, "Big"),
+      templateItem(guestWs, t, "a"),
+      templateItem(guestWs, t, "b"),
+    );
+
+    const refused = await post(cookie, [], [t]);
+
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({ error: { code: "quota_exceeded" } });
+    expect(
+      await rows(sql`SELECT 1 FROM users WHERE id = ${guest.userId}`),
+    ).toHaveLength(1);
+  });
+
+  it("POST /api/import refuses another guest's template with 400", async () => {
+    const { cookie } = await setup();
+
+    const response = await post(cookie, [], [randomUUID()]);
+
+    expect(response.statusCode).toBe(400);
+  });
+
+  it("ACC-4.4: a guest with one list and one template and no own product is asked what to import", async () => {
+    const { cookie, guestWs } = await setup([0]);
+    await run(template(guestWs, randomUUID(), "Weekly"));
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/import",
+      headers: { ...sameOrigin, cookie },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      lists: [expect.anything()],
+      templates: [expect.anything()],
+      ownProductCount: 0,
+    });
+  });
+
+  // 1001 is one more than the import's 1000-row chunk (import/repository.ts); the result is the requirement's, so a chunk change must move this number.
+  it("ACC-4.2: a template of 1001 items is copied whole", async () => {
+    await app.close();
+    build({ itemsPerList: 2000 });
+    const { cookie, guestWs, accountWs } = await setup();
+    const t = randomUUID();
+    await run(
+      template(guestWs, t, "Big"),
+      sql`INSERT INTO template_items (workspace_id, id, template_id, name)
+        SELECT ${guestWs}, gen_random_uuid(), ${t}, 'Item ' || n FROM generate_series(1, 1001) n`,
+    );
+
+    const response = await post(cookie, [], [t]);
+
+    expect(response.statusCode).toBe(200);
+    expect(
+      await rows(
+        sql`SELECT count(*)::int AS n FROM template_items WHERE workspace_id = ${accountWs}`,
+      ),
+    ).toEqual([{ n: 1001 }]);
+  });
+
+  // 1001 is one more than the import's 1000-row chunk (import/repository.ts); the result is the requirement's, so a chunk change must move this number.
+  it("ACC-4.11: 1001 own products are copied whole", async () => {
+    await app.close();
+    build({ products: 3000 });
+    const { cookie, guestWs, accountWs } = await setup();
+    await run(
+      sql`INSERT INTO products (workspace_id, id, name)
+        SELECT ${guestWs}, gen_random_uuid(), 'Own ' || n FROM generate_series(1, 1001) n`,
+    );
+
+    const response = await post(cookie, [], []);
+
+    expect(response.statusCode).toBe(200);
+    expect(
+      await rows(
+        sql`SELECT count(*)::int AS n FROM products WHERE workspace_id = ${accountWs} AND name LIKE 'Own %'`,
+      ),
+    ).toEqual([{ n: 1001 }]);
   });
 });

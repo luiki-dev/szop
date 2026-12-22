@@ -38,3 +38,6 @@ reports/
 
 # graphify's code map, built on each machine (ADR 0056)
 graphify-out/
+
+# TypeScript's incremental build info
+*.tsbuildinfo

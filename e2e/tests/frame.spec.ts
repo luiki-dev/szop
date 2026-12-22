@@ -38,7 +38,7 @@ async function frame(
   // Wait for the page's data, so a long page has its scrollbar.
   await page.waitForLoadState("networkidle");
   const title = listScreen
-    ? page.getByRole("textbox", { name: "List name" })
+    ? page.getByRole("textbox", { name: "Name" })
     : page.getByRole("heading", { level: 1 });
   const titleBox = await box(title);
   const padding = listScreen
@@ -66,7 +66,7 @@ test("every page's title row stands at the same place", async ({
   isMobile,
 }) => {
   await page.goto("/lists/new");
-  const field = page.getByRole("textbox", { name: "List name" });
+  const field = page.getByRole("textbox", { name: "Name" });
   await field.fill("Weekly shop");
   await field.press("Enter");
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
@@ -104,6 +104,11 @@ test("LST-1.9, OP-132: on a desktop the empty list's raccoon peeks in from under
 }) => {
   test.skip(isMobile, "a phone shows the raccoon at the left edge");
   await page.goto("/lists/new");
+  await page.getByRole("textbox", { name: "Name" }).fill("Weekly shop");
+  await page.getByRole("button", { name: "Create list" }).click();
+  await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
+  // The list is in, so the raccoon is where it stays.
+  await page.waitForLoadState("networkidle");
   const raccoon = page.locator('img[width="200"]');
   const aside = page.locator("aside");
   const [r, a] = await Promise.all([

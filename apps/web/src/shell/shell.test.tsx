@@ -13,6 +13,10 @@
 //   - APP-1.2: swaps the drawer for the sidebar when the screen grows past lg
 //   - APP-1.2: keeps the page mounted when the screen crosses lg
 //   - APP-2.2: cuts a long title and keeps ☰ whole
+// - AppShell fade:
+//   - fades a change of screen only: the router's own updates on the same
+//     page (its scroll on load, a move's pending state) start no view
+//     transition
 // - AppShell title:
 //   - APP-2.1: is just Szop when no route names a title
 //   - APP-2.1: the page's main and the title's h1 take focus by script only
@@ -27,6 +31,9 @@
 //     not text, or one that is not an object
 // - Menu:
 //   - APP-1.3: marks only the current page's link as active
+//   - APP-1.11, APR-2.1: lists Lists and Archive, Setup with Catalog, Units
+//     and Templates, Developer, then the Server line, the color scheme and
+//     Handedness, the bottom group in that order
 // - NavigationBar:
 //   - NFR-3.4: the bar shows only after 300 ms of a pending move
 // - AppShellFallback:
@@ -122,7 +129,7 @@ describe("AppShell", () => {
     fireEvent.click(screen.getByRole("link", { name: "Design system" }));
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Design system" }),
+      await screen.findByRole("heading", { level: 1, name: "Design system" }),
     ).toBeInTheDocument();
     expect(document.title).toBe("Design system · Szop");
     expect(screen.getByRole("link", { name: "Design system" })).toHaveAttribute(
@@ -215,6 +222,52 @@ describe("AppShell", () => {
     expect(screen.getByRole("button", { name: "Open menu" })).toHaveClass(
       "shrink-0",
     );
+  });
+});
+
+// The browser's View Transitions, which jsdom lacks: each call runs React's
+// update at once and is counted.
+function stubViewTransitions() {
+  const start = vi.fn((options: { update: () => unknown }) => {
+    const done = Promise.resolve(options.update()).then(() => undefined);
+    return {
+      ready: done,
+      finished: done,
+      updateCallbackDone: done,
+      skipTransition: () => undefined,
+    };
+  });
+  Object.assign(document, {
+    startViewTransition: start,
+    fonts: { status: "loaded", ready: Promise.resolve() },
+  });
+  document.documentElement.getAnimations = () => [];
+  return start;
+}
+
+describe("AppShell fade", () => {
+  // React ignores every event while a view transition is being prepared
+  // (finding 202), so one that changes nothing on the screen must not start.
+  it("fades a change of screen only: the router's own updates on the same page (its scroll on load, a move's pending state) start no view transition", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    const start = stubViewTransitions();
+    try {
+      // The router restores the scroll in a transition of its own on load.
+      await renderApp();
+      expect(start).not.toHaveBeenCalled();
+
+      // A move first marks the link as pending, on the same page, in a
+      // transition too; only the new screen fades.
+      fireEvent.click(screen.getByRole("link", { name: "Design system" }));
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Design system" }),
+      ).toBeInTheDocument();
+      expect(start).toHaveBeenCalledOnce();
+    } finally {
+      Reflect.deleteProperty(document, "startViewTransition");
+      Reflect.deleteProperty(document, "fonts");
+      Reflect.deleteProperty(document.documentElement, "getAnimations");
+    }
   });
 });
 
@@ -331,6 +384,50 @@ describe("Menu", () => {
     expect(within(menu).getByRole("link", { name: "Lists" })).not.toHaveClass(
       "bg-accent",
     );
+  });
+
+  it("APP-1.11, APR-2.1: lists Lists and Archive, Setup, Developer, then the Server line and Handedness", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    await renderApp("/design");
+
+    const menu = screen.getByRole("navigation", { name: "Menu" });
+    const links = within(menu)
+      .getAllByRole("link")
+      .map((link) => link.textContent);
+    // After these come the guest's account links.
+    expect(links.slice(0, 7)).toEqual([
+      "szop",
+      "Lists",
+      "Archive",
+      "Catalog",
+      "Units",
+      "Templates",
+      "Design system",
+    ]);
+    const server = await within(menu).findByRole("button", {
+      name: "Server: ok",
+    });
+    const handedness = within(menu).getByRole("radiogroup", {
+      name: "Handedness",
+    });
+    const [scheme] = within(menu)
+      .getAllByRole("radiogroup")
+      .filter((group) => group !== handedness);
+    // The bottom group's order: the Server line, the color scheme, Handedness.
+    const follows = (a: Element, b: Element | undefined) =>
+      Boolean(
+        b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    expect(follows(server, scheme)).toBe(true);
+    expect(follows(scheme as Element, handedness)).toBe(true);
+    // The two groups come in this order too.
+    expect(
+      follows(
+        within(menu).getByText("Setup"),
+        within(menu).getByText("Developer"),
+      ),
+    ).toBe(true);
+    expect(within(menu).queryByText("Checkboxes")).toBeNull();
   });
 });
 

@@ -18,12 +18,16 @@
 //   - PRD-1.2: sends only the fields that changed
 //   - PRD-1.2: closes without a request when nothing changed
 //   - PRD-1.3: removes the product and tells the caller
+//   - PRD-1.3: Remove product pressed with the focus still on the row leaves it
+//     on the page, also while the row is still drawn
 //   - PRD-1.7: starts with the category it is given, and Cancel saves nothing
 //   - after a lost answer, a corrected create sends the difference as a change
 //   - after a lost answer, a corrected create shows a refusal of the change
 //   - after a lost answer, an edit sent again sends every field
 //   - while a save is on its way nothing closes the window, Cancel and Remove
 //     product are off, and a refusal after that is still shown
+//   - OP-177: while an error blocks Save it is aria-disabled, and a click
+//     moves the focus to the field with the error
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -36,6 +40,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { CatalogProduct } from "@szop/shared";
 import { smallCatalog } from "../test/catalog.ts";
@@ -464,6 +469,56 @@ describe("ProductForm", () => {
     });
   });
 
+  // Safari gives a pressed button no focus, so the row behind the sheet still
+  // has it, and the list may be drawn without the row only later.
+  it("PRD-1.3: Remove product pressed with the focus still on the row leaves it on the page, also while the row is still drawn", async () => {
+    server.use(
+      http.delete(
+        "/api/catalog/products/p3",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    const client = new QueryClient();
+    client.setQueryData(["catalog"], smallCatalog);
+    function Page() {
+      const [opener, setOpener] = useState<HTMLElement | null>(null);
+      return (
+        <main tabIndex={-1}>
+          <button
+            onClick={(event) => {
+              setOpener(event.currentTarget);
+            }}
+          >
+            Milk
+          </button>
+          {opener && (
+            <ProductForm
+              product={milk}
+              opener={opener}
+              onSaved={() => undefined}
+              onOpenChange={() => {
+                setOpener(null);
+              }}
+            />
+          )}
+        </main>
+      );
+    }
+    render(
+      <QueryClientProvider client={client}>
+        <Page />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Milk" }));
+
+    // fireEvent moves no focus, as in Safari.
+    fireEvent.click(screen.getByRole("button", { name: "Remove product" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("main")).toHaveFocus();
+    });
+  });
+
   it("PRD-1.7: starts with the category it is given, and Cancel saves nothing", async () => {
     const sent = serveCreate();
     const { onSaved, onOpenChange } = setup({ initialCategoryId: "c4" });
@@ -511,5 +566,16 @@ describe("ProductForm", () => {
     answer();
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("OP-177: while an error blocks Save it is aria-disabled, and a click moves the focus to the field with the error", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Enter a name.");
+    const blocked = screen.getByRole("button", { name: "Save" });
+    expect(blocked).toHaveAttribute("aria-disabled", "true");
+
+    await userEvent.click(blocked);
+    expect(screen.getByLabelText(/^Name/)).toHaveFocus();
   });
 });

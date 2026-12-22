@@ -46,7 +46,13 @@ const detail = (id: string, name: string) => ({
   name,
   sortByCategory: true,
   createdAt: "2026-10-30T12:00:00.000Z",
+  archivedAt: null,
+  templateName: null,
+  categoryOrderId: null,
+  itemCount: 0,
+  checkedCount: 0,
   items: [],
+  categoryOrder: null,
 });
 
 function start(path = "/") {
@@ -321,7 +327,10 @@ describe("route loaders", () => {
     );
     stubMatchMedia({ [desktopQuery]: true });
     const router = start("/design");
-    const link = await screen.findByRole("link", { name: "Lists" });
+    // The page, so the first load is over: its fallback has the same links, and
+    // React replaces them with the shell's.
+    await screen.findByRole("heading", { name: "Colors" });
+    const link = screen.getByRole("link", { name: "Lists" });
     fireEvent.click(link);
 
     await waitFor(() => {
@@ -388,10 +397,11 @@ describe("route loaders", () => {
         await gate;
         return HttpResponse.json({
           lists: [{ id: first.id, name: "Guest list", itemCount: 1 }],
-          accountListCount: 0,
           ownProductCount: 0,
           ownCategoryCount: 0,
           ownUnitCount: 0,
+          templates: [],
+          ownOrderCount: 0,
         });
       }),
     );

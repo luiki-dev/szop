@@ -12,7 +12,7 @@ test("a guest's first change sets a __Host- session cookie", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "New list" }).click();
-  const field = page.getByRole("textbox", { name: "List name" });
+  const field = page.getByRole("textbox", { name: "Name" });
   await field.fill("Prodlike");
   await field.press("Enter");
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);

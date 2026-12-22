@@ -14,9 +14,9 @@ export async function stablePage(page: Page) {
   await page.clock.setFixedTime(today);
 }
 
-// Whatever shows a date, an address the test did not pick, or the menu's API
-// status (its version and schema change with every release and migration):
-// boxes in both the baseline and the run.
+// Whatever shows a date, an address the test did not pick, or a status line
+// whose words change from run to run (a count, a wait message): boxes in both
+// the baseline and the run.
 export function masks(page: Page): Locator[] {
   return [
     page.locator("time"),
@@ -38,9 +38,8 @@ export async function shot(
   extraMasks: Locator[] = [],
 ) {
   await expect(ready).toBeVisible();
-  // The menu's status shows one line while it loads and four after, which
-  // moves the controls below it.
-  await expect(page.getByText("Checking the API…")).toHaveCount(0);
+  // The menu's Server line changes its word once the health check answers.
+  await expect(page.getByText("Server: checking…")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(`${name}.png`, {
     mask: [...masks(page), ...extraMasks],

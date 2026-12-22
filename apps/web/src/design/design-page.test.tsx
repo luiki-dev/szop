@@ -19,7 +19,7 @@ import { colorRoles } from "./roles.ts";
 
 // The real route table, inside the shell, on a phone (setup.ts), so the menu
 // and its API status are not rendered and /design makes no request.
-function renderDesign() {
+async function renderDesign() {
   const client = new QueryClient();
   const router = createMemoryRouter(createRoutes(client), {
     initialEntries: ["/design"],
@@ -29,11 +29,13 @@ function renderDesign() {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  // The page is its own chunk (NFR-3.1): wait for it.
+  await screen.findByRole("heading", { level: 2, name: "Colors" });
 }
 
 describe("DesignPage", () => {
-  it("shows a swatch for every color role", () => {
-    renderDesign();
+  it("shows a swatch for every color role", async () => {
+    await renderDesign();
 
     for (const role of colorRoles) {
       const swatch = document.querySelector(`[data-role="${role.name}"]`);
@@ -42,8 +44,8 @@ describe("DesignPage", () => {
     }
   });
 
-  it("shows the sections", () => {
-    renderDesign();
+  it("shows the sections", async () => {
+    await renderDesign();
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Design system" }),
@@ -64,7 +66,7 @@ describe("DesignPage", () => {
   });
 
   it("opens a form window", async () => {
-    renderDesign();
+    await renderDesign();
 
     await userEvent.click(
       screen.getByRole("button", { name: "Open a form window" }),
@@ -74,16 +76,16 @@ describe("DesignPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("leaves the way back to the menu", () => {
-    renderDesign();
+  it("leaves the way back to the menu", async () => {
+    await renderDesign();
 
     expect(
       screen.queryByRole("link", { name: "← Back" }),
     ).not.toBeInTheDocument();
   });
 
-  it("does not take focus on load", () => {
-    renderDesign();
+  it("does not take focus on load", async () => {
+    await renderDesign();
 
     expect(document.activeElement).toBe(document.body);
   });

@@ -34,7 +34,7 @@ test("LST-1.10: a new list takes the typing at once, and Back and a reload do no
   // Back must lead to a page of the app, so the journey starts on the lists.
   await page.goto("/");
   await page.getByRole("link", { name: "New list" }).click();
-  const name = page.getByRole("textbox", { name: "List name" });
+  const name = page.getByRole("textbox", { name: "Name" });
   await name.fill("Weekend groceries");
   await name.press("Enter");
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);

@@ -11,8 +11,10 @@
 
 import {
   categoryLimits,
+  categoryOrderLimits,
   itemLimits,
   productLimits,
+  templateLimits,
   unitLimits,
 } from "@szop/shared";
 import { z } from "zod";
@@ -32,8 +34,11 @@ const limitsSchema = z.strictObject({
   requests: rateLimit,
   // Every email the app sends, to anyone.
   emails: rateLimit,
-  // Quotas: per workspace (lists, products, categories, units) and per list.
+  // Quotas: per workspace (lists, templates, saved orders, products, categories, units) and
+  // per list or template.
   lists: count,
+  templates: count,
+  categoryOrders: count,
   itemsPerList: count,
   products: count,
   categories: count,
@@ -44,7 +49,14 @@ export type RateLimit = z.infer<typeof rateLimit>;
 export type Limits = z.infer<typeof limitsSchema>;
 export type CounterName = Exclude<
   keyof Limits,
-  "lists" | "itemsPerList" | "products" | "categories" | "units" | "emails"
+  | "lists"
+  | "templates"
+  | "categoryOrders"
+  | "itemsPerList"
+  | "products"
+  | "categories"
+  | "units"
+  | "emails"
 >;
 
 const hour = 60 * 60;
@@ -60,6 +72,8 @@ export const defaultLimits: Limits = {
   requests: { max: 300, seconds: 60 },
   emails: { max: 150, seconds: 24 * hour },
   lists: 200,
+  templates: templateLimits.perWorkspace,
+  categoryOrders: categoryOrderLimits.perWorkspace,
   itemsPerList: itemLimits.perList,
   products: productLimits.perWorkspace,
   categories: categoryLimits.perWorkspace,

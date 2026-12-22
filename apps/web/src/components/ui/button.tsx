@@ -1,6 +1,7 @@
 // Purpose: the one button of the application.
 // Logic: the looks and sizes, and the `busy` state: the label stays, a spinner
-// shows, and clicks do nothing, also on a submit button.
+// shows, and clicks do nothing, also on a submit button. `blocked` looks
+// disabled but keeps the focus and the click.
 // Exports:
 // - `Button`: used by nearly every screen.
 // - `buttonVariants`: the same look as class names, for links that look like
@@ -17,7 +18,7 @@ import { cn } from "@/lib/utils.ts";
 // without focus, for the sample on /design.
 const buttonVariants = cva(
   // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-  "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-control border border-transparent text-base font-semibold whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 data-focused:ring-3 data-focused:ring-ring data-focused:ring-offset-2 data-focused:ring-offset-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-control border border-transparent text-base font-semibold whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 data-focused:ring-3 data-focused:ring-ring data-focused:ring-offset-2 data-focused:ring-offset-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
@@ -47,6 +48,7 @@ function Button({
   variant,
   size,
   busy = false,
+  blocked = false,
   onClick,
   children,
   ...props
@@ -55,12 +57,16 @@ function Button({
     // Waiting on the network: full color, the label kept, a spinner before
     // it, clicks ignored. Not `disabled`, so it keeps its color and focus.
     busy?: boolean;
+    // An error blocks the action: looks disabled, stays focusable, and the
+    // click still runs so the form can move the focus to the error (OP-177).
+    blocked?: boolean;
   }) {
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       aria-busy={busy || undefined}
+      aria-disabled={blocked || undefined}
       onClick={(event) => {
         // preventDefault also stops a submit button from submitting.
         if (busy) event.preventDefault();

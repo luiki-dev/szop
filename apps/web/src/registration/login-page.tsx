@@ -46,6 +46,8 @@ export function LoginPage() {
   const [view, setView] = useState<"form" | "unverified">("form");
   const [failed, setFailed] = useState<string>();
   const [sending, setSending] = useState(false);
+  // Once this form has logged in, `submit` picks the page to open.
+  const [loggedIn, setLoggedIn] = useState(false);
   const notice = useRef<HTMLParagraphElement>(null);
 
   const session = useQuery({
@@ -63,7 +65,7 @@ export function LoginPage() {
     if (view === "unverified") notice.current?.focus();
   }, [view]);
   // An account's session: nothing to log in to.
-  if (session.data && !session.data.user.isAnonymous) {
+  if (!loggedIn && session.data && !session.data.user.isAnonymous) {
     return <Navigate to="/" replace />;
   }
 
@@ -95,6 +97,7 @@ export function LoginPage() {
     try {
       const result = await signIn(email.trim(), password);
       if (result === "signed-in") {
+        setLoggedIn(true);
         forgetRegisteredAddress();
         // The cookie is the account's now: drop the guest's cached answers.
         void queryClient.resetQueries();

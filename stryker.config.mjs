@@ -19,6 +19,9 @@ export default {
     "!apps/web/src/components/ui/dropdown-menu.tsx",
   ],
   // No threshold: the score is read, not enforced (ADR 0007, decision 19).
+  // The first run of the whole suite takes about 6 minutes in Stryker's one
+  // worker (2269 tests), past its 5-minute default, and grows with the tests.
+  dryRunTimeoutMinutes: 15,
   reporters: ["clear-text", "progress", "html"],
   htmlReporter: { fileName: "reports/mutation/mutation.html" },
 };

@@ -71,7 +71,7 @@
 // - the import calls:
 //   - getImportSummary answers null on 204 and the summary on 200
 //   - getImportSummary rejects a failure, and a body of another shape
-//   - importLists sends the IDs and answers the count
+//   - importLists sends the list and template IDs and answers the count
 //   - discardGuestLists sends an empty object and answers the count
 //   - a 409 is an ApiRequestError with the code nothing_to_import
 //   - a failure of a write with no body names the request and the status
@@ -1045,10 +1045,11 @@ describe("the import calls", () => {
         itemCount: 2,
       },
     ],
-    accountListCount: 1,
     ownProductCount: 0,
     ownCategoryCount: 0,
     ownUnitCount: 0,
+    templates: [],
+    ownOrderCount: 0,
   };
 
   it("getImportSummary answers null on 204 and the summary on 200", async () => {
@@ -1076,7 +1077,7 @@ describe("the import calls", () => {
     );
   });
 
-  it("importLists sends the IDs and answers the count", async () => {
+  it("importLists sends the list and template IDs and answers the count", async () => {
     let body: unknown;
     server.use(
       http.post("/api/import", async ({ request }) => {
@@ -1085,8 +1086,8 @@ describe("the import calls", () => {
       }),
     );
 
-    await expect(importLists(["a", "b"])).resolves.toBe(2);
-    expect(body).toEqual({ listIds: ["a", "b"] });
+    await expect(importLists(["a", "b"], ["t"])).resolves.toBe(2);
+    expect(body).toEqual({ listIds: ["a", "b"], templateIds: ["t"] });
   });
 
   it("discardGuestLists sends an empty object and answers the count", async () => {
@@ -1113,7 +1114,7 @@ describe("the import calls", () => {
       http.post("/api/import/discard", conflict),
     );
 
-    await expect(importLists(["a"])).rejects.toMatchObject({
+    await expect(importLists(["a"], [])).rejects.toMatchObject({
       status: 409,
       code: "nothing_to_import",
     });
@@ -1128,7 +1129,7 @@ describe("the import calls", () => {
       http.post("/api/import", () => new HttpResponse(null, { status: 500 })),
     );
 
-    await expect(importLists(["a"])).rejects.toMatchObject({
+    await expect(importLists(["a"], [])).rejects.toMatchObject({
       status: 500,
       message: "POST /api/import answered 500",
     });
@@ -1137,7 +1138,7 @@ describe("the import calls", () => {
   it("a success whose body is not a count is an error", async () => {
     server.use(http.post("/api/import", () => HttpResponse.json({})));
 
-    await expect(importLists(["a"])).rejects.toThrow(
+    await expect(importLists(["a"], [])).rejects.toThrow(
       "The answer came in a shape this page does not know",
     );
   });

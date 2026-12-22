@@ -38,6 +38,9 @@
   --container-chip: 12ch;
 
   --shadow-bar: 0 -4px 12px rgb(0 0 0 / 0.08);
+  /* The fade of every dialog, sheet, menu and screen change (OP-176); none
+     under reduced motion, where the classes using it are `motion-safe:`. */
+  --duration-fade: 200ms;
   --animate-chip-in: chip-in 180ms ease-out;
   --animate-bar-slide: bar-slide 1.2s ease-in-out infinite;
   /* `transition-shade`: a row's shade alone, not its colors on a theme change. */
@@ -77,6 +80,10 @@
 }
 @utility h-sheet-mid {
   height: 75dvh;
+}
+/* The options of a long radio group scroll inside their dialog. */
+@utility max-h-options {
+  max-height: 40dvh;
 }
 /* The menu's width: 280 px, or 85% of a narrow screen. */
 @utility w-menu {
@@ -139,6 +146,7 @@
   --destructive-foreground: var(--color-white);
   --warning: var(--color-amber-100);
   --warning-foreground: var(--color-amber-900);
+  --status-warning: var(--color-amber-700);
   --haul: var(--color-gray-800);
   --haul-foreground: var(--color-white);
   --haul-muted: var(--color-fur);
@@ -192,6 +200,7 @@
   --destructive-foreground: var(--color-gray-950);
   --warning: var(--color-amber-950);
   --warning-foreground: var(--color-amber-200);
+  --status-warning: var(--color-amber-500);
   /* The haul stays the darkest surface (ADR 0022, decision 8). */
   --haul: var(--color-gray-950);
   --haul-foreground: var(--color-white);
@@ -231,6 +240,7 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-status-warning: var(--status-warning);
   --color-haul: var(--haul);
   --color-haul-foreground: var(--haul-foreground);
   --color-haul-muted: var(--haul-muted);
@@ -242,6 +252,39 @@
   --color-destructive-text: var(--destructive-text);
   --color-destructive-surface: var(--destructive-surface);
   --color-backdrop: var(--backdrop);
+}
+
+/* A screen change runs in a view transition (React's `<ViewTransition>` in the
+   app shell): a cross-fade of the fade token's length, none under
+   reduced motion (OP-176). The whole screen fades as one picture, the root's:
+   React names each block of the page, and the browser would slide and resize
+   it from its old place to the new one, above the closing menu's backdrop.
+   React also hides the root's picture when it finds that only named blocks
+   changed, with animations, which `!important` overrides. */
+:root {
+  view-transition-name: root !important;
+}
+body * {
+  view-transition-name: none !important;
+}
+::view-transition {
+  width: 100% !important;
+  height: 100% !important;
+}
+::view-transition-group(root) {
+  opacity: 1 !important;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--duration-fade);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
 }
 
 @layer base {

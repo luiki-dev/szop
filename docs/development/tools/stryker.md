@@ -24,6 +24,7 @@ StrykerJS is a **mutation testing** tool. It changes the application's code in s
 - **`plugins`:** names the runner by its resolved path. pnpm does not put the runner where Stryker looks for plugins by default, and without the line Stryker stops with "Cannot find TestRunner plugin".
 - **`coverageAnalysis: "perTest"`:** Stryker first runs the suite once to learn which tests reach which mutant, then runs for each mutant only those tests. A mutant no test reaches is reported as "no coverage" without running anything.
 - **`mutate`:** the application sources of `apps/api`, `apps/web` and `packages/shared`, minus the tests, `apps/*/src/test/`, declaration files and `apps/web/src/components/ui/dropdown-menu.tsx`, the one shadcn/ui component that holds no Szop logic.
+- **`dryRunTimeoutMinutes: 15`:** the first run of the whole suite takes about 6 minutes (2269 tests in PH-25), past Stryker's 5-minute default, which stopped it with "Initial test run timed out!". The limit is for the whole suite, not one test, so it grows with the tests.
 - **`reporters`:** `clear-text` (the table in the terminal), `progress`, and `html` into `reports/mutation/mutation.html`.
 - **No threshold:** there is no `thresholds.break`, so a low score never fails the run.
 

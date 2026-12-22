@@ -11,6 +11,7 @@
 //     status
 //   - LIM-1.1: answers a QuotaExceeded as 409 quota_exceeded with its own
 //     message
+//   - passes a route's own 4xx code through with its status and message
 //   - keeps a 400 and a 499, and answers a status below 400 as a 500
 //   - logs an unexpected error as "request failed"
 //   - answers a query that fails its schema with 400 invalid_input
@@ -25,6 +26,7 @@ import { testCatalog } from "./test/catalog.ts";
 import { testConfig } from "./test/config.ts";
 import { useTestDatabase } from "./test/database.ts";
 import { QuotaExceeded } from "./limits/quotas.ts";
+import { ClientError } from "./errors.ts";
 import { captureLog } from "./test/log.ts";
 import { testRedis } from "./test/redis.ts";
 
@@ -60,6 +62,9 @@ describe("the error shape", () => {
     }
     app.get("/api/test-quota", () => {
       throw new QuotaExceeded("Too many of them");
+    });
+    app.get("/api/test-own-code", () => {
+      throw new ClientError(409, "list_archived", "Archived");
     });
     app.get("/api/test-conflict", () => {
       throw Object.assign(new Error("Name taken"), { statusCode: 409 });
@@ -128,6 +133,20 @@ describe("the error shape", () => {
     expect(response.statusCode).toBe(409);
     expect(apiErrorSchema.parse(response.json())).toEqual({
       error: { code: "quota_exceeded", message: "Too many of them" },
+    });
+  });
+
+  it("passes a route's own 4xx code through with its status and message", async () => {
+    start();
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/test-own-code",
+    });
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({
+      error: { code: "list_archived", message: "Archived" },
     });
   });
 

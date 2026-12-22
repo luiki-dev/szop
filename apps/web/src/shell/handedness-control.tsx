@@ -1,22 +1,21 @@
-// Purpose: the menu's setting for the side the items' checkboxes stand on.
+// Purpose: the menu's Handedness setting, Left or Right.
 // Logic: stores the choice.
 // Exports:
-// - `CheckboxSideControl`: the setting, for menu.tsx.
-// - `RowPicture`: the small picture of a row with its checkbox, also for the
-//   list page's menu.
+// - `HandednessControl`: the setting, for menu.tsx.
+// - `RowPicture`: the small picture of a row with its checkbox, for the tests.
 
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { useId } from "react";
 import { cn } from "@/lib/utils.ts";
 import {
-  storeCheckboxSide,
-  useCheckboxSide,
-  type CheckboxSide,
-} from "./checkbox-side.ts";
+  storeHandedness,
+  useHandedness,
+  type Handedness,
+} from "./handedness.ts";
 
 // A small picture of a row: a circle (the checkbox) and a line (the name).
-export function RowPicture({ side }: { side: CheckboxSide }) {
+export function RowPicture({ side }: { side: Handedness }) {
   return (
     <span
       aria-hidden="true"
@@ -32,15 +31,15 @@ export function RowPicture({ side }: { side: CheckboxSide }) {
   );
 }
 
-const options: { value: CheckboxSide; label: string }[] = [
+const options: { value: Handedness; label: string }[] = [
   { value: "left", label: "Left" },
   { value: "right", label: "Right" },
 ];
 
-// The checkboxes' side under the color scheme (APR-2): the same radio group.
-export function CheckboxSideControl() {
+// Handedness under the color scheme (APR-2): the same radio group.
+export function HandednessControl() {
   const labelId = useId();
-  const side = useCheckboxSide();
+  const side = useHandedness();
 
   return (
     <div className="flex flex-col gap-2">
@@ -48,12 +47,12 @@ export function CheckboxSideControl() {
         id={labelId}
         className="px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
       >
-        Checkboxes
+        Handedness
       </p>
       <RadioGroup
         aria-labelledby={labelId}
         value={side}
-        onValueChange={storeCheckboxSide}
+        onValueChange={storeHandedness}
         className="grid grid-cols-2 gap-1 rounded-control border border-border p-1"
       >
         {options.map(({ value, label }) => (

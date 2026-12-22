@@ -10,6 +10,8 @@
 //   - a busy button's width is unchanged: the label stays, the spinner takes no
 //     room
 //   - a busy submit button does not submit its form
+//   - OP-177: a blocked button is aria-disabled, looks disabled, keeps its
+//     focus and its click
 
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -122,5 +124,23 @@ describe("Button", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("OP-177: a blocked button is aria-disabled, looks disabled, keeps its focus and its click", async () => {
+    const onClick = vi.fn();
+    render(
+      <Button blocked onClick={onClick}>
+        Save
+      </Button>,
+    );
+
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toBeDisabled();
+    expect(button.className.split(" ")).toContain("aria-disabled:opacity-50");
+    await userEvent.tab();
+    expect(button).toHaveFocus();
+    await userEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

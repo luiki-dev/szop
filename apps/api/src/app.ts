@@ -21,6 +21,7 @@ import { createEmailSender, type EmailSender } from "./email/sender.ts";
 import { createAuth } from "./auth/auth.ts";
 import { authRoutes } from "./auth/routes.ts";
 import { categoryRoutes } from "./catalog/categories.ts";
+import { categoryOrderRoutes } from "./catalog/orders.ts";
 import { unitRoutes } from "./catalog/units.ts";
 import { catalogRoutes } from "./catalog/routes.ts";
 import type { Config } from "./config.ts";
@@ -35,6 +36,7 @@ import { requestLimitPlugin } from "./limits/request-limit.ts";
 import { instanceId } from "./instance.ts";
 import { itemsRoutes } from "./items/routes.ts";
 import { listsRoutes } from "./lists/routes.ts";
+import { templatesRoutes } from "./templates/routes.ts";
 import { registrationRoutes } from "./registration/routes.ts";
 import { crossSite } from "./security/cross-site.ts";
 import { headers } from "./security/headers.ts";
@@ -191,6 +193,14 @@ export function buildApp({
     limits: config.limits,
   });
 
+  app.register(categoryOrderRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
+    limits: config.limits,
+  });
+
   app.register(unitRoutes, {
     prefix: "/api",
     db,
@@ -200,6 +210,14 @@ export function buildApp({
   });
 
   app.register(listsRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
+    limits: config.limits,
+  });
+
+  app.register(templatesRoutes, {
     prefix: "/api",
     db,
     auth,

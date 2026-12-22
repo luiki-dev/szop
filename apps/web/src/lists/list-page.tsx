@@ -1,13 +1,30 @@
 // Purpose: the page at /lists/:id, the screen of one list.
 // Logic: puts the parts together (the title, the menu, the item cards, the add
 // bar, the haul, the edit sheet, the Undo toast) and holds their shared state.
-// It renames and deletes the list, switches the sorting, the checkboxes' side
+// It renames and deletes the list, switches the sorting
 // and the quantity question, shows a missing list or a failed load, dims the
 // screen while a phone's keyboard is open, and after a create focuses the add
 // field once and forgets the mark for it (created-list.ts).
-// Exports: `ListPage`, which the routes load as a separate chunk.
+// An archived list (LST-3.3) is read-only: a bar says so and offers Unarchive,
+// its items are text, and its menu has Duplicate, Save as template, Unarchive
+// and Delete. Duplicate opens New list with this list as the source; Save as
+// template opens its dialog. Under the name a line gives "from: …" (kept after
+// the template is deleted) and "order: …" (TPL-3.4). The list's saved
+// order, when it has one, decides the cards' order, and its menu's Categories
+// order opens the dialog that picks it (CAT-4.3).
+// Exports: `ListPage`, which the routes load as a separate chunk, and
+// `useToastOffset`, which the template editor shares.
 
-import { MoreVertical, Pencil, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  Copy,
+  FilePlus,
+  ListOrdered,
+  MoreVertical,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -17,48 +34,56 @@ import {
 } from "react";
 import type { ListItem } from "@szop/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { itemCards, listSchema, orderCategories } from "@szop/shared";
+import {
+  itemCards,
+  listSchema,
+  orderCategories,
+  withSavedOrder,
+} from "@szop/shared";
 import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
-import { storeCheckboxSide, useCheckboxSide } from "../shell/checkbox-side.ts";
 import { storeAskQuantity, useAskQuantity } from "../shell/ask-quantity.ts";
 import { forgetCreated, isCreated } from "./created-list.ts";
-import { RowPicture } from "../shell/checkbox-side-control.tsx";
 import { useCatalog } from "../catalog/use-catalog.ts";
 import { ApiRequestError } from "../api/client.ts";
 import { NotFound } from "../not-found/not-found.tsx";
 import { DeleteListsDialog } from "./delete-lists-dialog.tsx";
+import { CategoriesOrderDialog } from "./categories-order-dialog.tsx";
+import { SaveTemplateDialog } from "./save-template-dialog.tsx";
 import { AddBar } from "./items/add-bar.tsx";
 import { Haul } from "./items/haul.tsx";
 import { EditItem } from "./items/edit-item.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
-import { ItemCards } from "./items/item-cards.tsx";
+import { ArchivedItemCards, ItemCards } from "./items/item-cards.tsx";
 import { ItemCardsSkeleton } from "./items/item-cards-skeleton.tsx";
 import { UndoRemove } from "./items/undo-remove.tsx";
 import { EmptyList, ListHeader, TitleField } from "./list-screen.tsx";
 import { useKeyboardOpen } from "./items/use-keyboard-open.ts";
 import { useSortByCategory } from "./use-items.ts";
-import { useList, useRenameList } from "./use-lists.ts";
+import { useOnline } from "../shell/use-online.ts";
+import { archiveDate } from "./use-archive.ts";
+import {
+  useArchiveLists,
+  useList,
+  useRenameList,
+  useUnarchiveLists,
+} from "./use-lists.ts";
 
 // /lists/:id: the list's screen. The shell leaves its header and the tab's
 // title to this page.
 // The bottom block's (add bar and haul) height goes to the toast region, so
 // toasts sit just above it (#414).
 
-function useToastOffset() {
+export function useToastOffset() {
   return useCallback(
     (block: HTMLElement | null) => {
       if (!block || typeof ResizeObserver === "undefined") return;
@@ -85,17 +110,36 @@ export function ListPage() {
   const query = useList(id, valid);
   const catalog = useCatalog();
   const rename = useRenameList(id);
+  const unarchive = useUnarchiveLists({ undo: false });
+  const archive = useArchiveLists();
+  const online = useOnline();
+  // The bar's button unmounts when the list is unarchived: the focus goes to ⋮.
+  const unarchiveHere = () => {
+    unarchive.mutate([id], {
+      onSuccess: () => {
+        document
+          .querySelector<HTMLElement>('[aria-label="List actions"]')
+          ?.focus();
+      },
+    });
+  };
   const sort = useSortByCategory(id);
-  const checkboxSide = useCheckboxSide();
   const askQuantity = useAskQuantity();
   const navigate = useNavigate();
   // Set by the mount effect below: a read during render could run before the
   // page this one replaces has forgotten its mark.
   const focusDue = useRef(false);
   const [deleting, setDeleting] = useState(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
   const queryClient = useQueryClient();
   const deleted = useRef(false);
   const askDelete = useRef(false);
+  const askTemplate = useRef(false);
+  const askOrder = useRef(false);
+  // Set when a dialog opens from the menu: the menu's focus return, which
+  // comes after, must not take the focus from the dialog's field.
+  const handedOver = useRef(false);
+  const [ordering, setOrdering] = useState(false);
   const bottomBlock = useToastOffset();
   const [barFocused, setBarFocused] = useState(false);
   const keyboardOpen = useKeyboardOpen();
@@ -129,6 +173,7 @@ export function ListPage() {
   const input = useRef<HTMLInputElement>(null);
   const renaming = useRef(false);
   const name = query.data?.name;
+  const archivedAt = query.data?.archivedAt ?? null;
 
   useEffect(() => {
     document.title = name ? `${name} · Szop` : "Szop";
@@ -202,45 +247,90 @@ export function ListPage() {
     );
   }
 
+  // CAT-4.3: the list's saved order, when it has one, decides the cards' order.
+  const categories = withSavedOrder(
+    catalog.data?.categories ?? [],
+    query.data?.categoryOrder?.positions ?? null,
+  );
   const cards =
     query.data && catalog.data
       ? itemCards(
           query.data.items,
-          orderCategories(catalog.data.categories),
+          orderCategories(categories),
           query.data.sortByCategory,
         )
       : // Stryker disable next-line ArrayDeclaration: the cards are drawn only once both answers are in
         [];
 
+  // "from: …" stays after the template is deleted: the name is kept as text.
+  const meta = [
+    query.data?.templateName && `from: ${query.data.templateName}`,
+    query.data?.categoryOrder && `order: ${query.data.categoryOrder.name}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <>
       <h1 className="sr-only">{name}</h1>
       <ListHeader
+        back={
+          archivedAt !== null
+            ? { to: "/archive", label: "Back to archive" }
+            : undefined
+        }
         field={
-          <TitleField
-            // A new field per rename: a failure that comes back before a
-            // render would leave initial looking unchanged and the typed name
-            // in place of the old one.
-            key={rename.submittedAt}
-            initial={name}
-            saveOnBlur
-            inputRef={input}
-            onSave={(next) => {
-              rename.mutate(next);
-            }}
-            onCancel={() => {
-              // Stryker disable next-line OptionalChaining: the ref is set while the field is mounted
-              input.current?.blur();
-            }}
-          />
+          archivedAt !== null ? (
+            <div className="min-w-0 px-2 py-1">
+              <p className="h-8 truncate text-xl font-extrabold">{name}</p>
+              {meta && (
+                <p className="truncate text-sm text-muted-foreground">{meta}</p>
+              )}
+            </div>
+          ) : (
+            <>
+              <TitleField
+                // A new field per rename: a failure that comes back before a
+                // render would leave initial looking unchanged and the typed name
+                // in place of the old one.
+                key={rename.submittedAt}
+                initial={name}
+                saveOnBlur
+                inputRef={input}
+                onSave={(next) => {
+                  rename.mutate(next);
+                }}
+                onCancel={() => {
+                  // Stryker disable next-line OptionalChaining: the ref is set while the field is mounted
+                  input.current?.blur();
+                }}
+              />
+              {meta && (
+                <p className="truncate px-2 text-sm text-muted-foreground">
+                  {meta}
+                </p>
+              )}
+            </>
+          )
         }
         menu={
-          // The dialog opens once the menu has closed and given the focus back
-          // to ⋮; opened sooner, that return takes the focus from Cancel.
+          // The dialog opens once the menu has closed; the menu's focus return
+          // comes after that and is skipped (`handedOver`), or it would take the
+          // focus from the dialog's field or Cancel.
           <DropdownMenu
             onOpenChangeComplete={(open) => {
-              if (open || !askDelete.current) return;
-              setDeleting(true);
+              if (open) return;
+              handedOver.current =
+                askTemplate.current || askOrder.current || askDelete.current;
+              if (askTemplate.current) {
+                askTemplate.current = false;
+                setSavingTemplate(true);
+              }
+              if (askOrder.current) {
+                askOrder.current = false;
+                setOrdering(true);
+              }
+              if (askDelete.current) setDeleting(true);
             }}
           >
             <DropdownMenuTrigger
@@ -258,6 +348,10 @@ export function ListPage() {
             {/* After Rename, focus goes to the title; otherwise back to ⋮. */}
             <DropdownMenuContent
               finalFocus={() => {
+                if (handedOver.current) {
+                  handedOver.current = false;
+                  return false;
+                }
                 if (!renaming.current) return true;
                 renaming.current = false;
                 // Stryker disable next-line OptionalChaining: the ref is set while the field is mounted
@@ -265,55 +359,101 @@ export function ListPage() {
                 return input.current;
               }}
             >
-              <DropdownMenuCheckboxItem
-                // Stryker disable next-line BooleanLiteral: the screen is drawn only once the list is in, so the default is never read
-                checked={query.data?.sortByCategory ?? true}
-                onCheckedChange={(checked) => {
-                  sort.mutate(checked);
-                }}
-              >
-                Sort by category
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem
-                checked={askQuantity}
-                onCheckedChange={(checked) => {
-                  storeAskQuantity(checked);
-                }}
-              >
-                Ask for quantity
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Checkboxes</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={checkboxSide}
-                  onValueChange={(side: unknown) => {
-                    // Stryker disable next-line ConditionalExpression: the group offers only these two values; the check narrows the type
-                    // Stryker disable next-line EqualityOperator: the group offers only these two values; the check narrows the type
-                    // Stryker disable next-line StringLiteral: the group offers only these two values; the check narrows the type
-                    if (side === "left" || side === "right")
-                      storeCheckboxSide(side);
-                  }}
-                >
-                  {(["left", "right"] as const).map((side) => (
-                    <DropdownMenuRadioItem key={side} value={side}>
-                      {side === "left" ? "Left" : "Right"}
-                      <span className="ml-auto">
-                        <RowPicture side={side} />
-                      </span>
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => {
-                  renaming.current = true;
-                }}
-              >
-                <Pencil aria-hidden="true" />
-                Rename
-              </DropdownMenuItem>
+              {archivedAt !== null ? (
+                <>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      void navigate(`/lists/new?from=${id}`);
+                    }}
+                  >
+                    <Copy aria-hidden="true" />
+                    Duplicate
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      askTemplate.current = true;
+                    }}
+                  >
+                    <FilePlus aria-hidden="true" />
+                    Save as template
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={!online} onClick={unarchiveHere}>
+                    <ArchiveRestore aria-hidden="true" />
+                    Unarchive
+                  </DropdownMenuItem>
+                </>
+              ) : (
+                <>
+                  <DropdownMenuCheckboxItem
+                    // Stryker disable next-line BooleanLiteral: the screen is drawn only once the list is in, so the default is never read
+                    checked={query.data?.sortByCategory ?? true}
+                    onCheckedChange={(checked) => {
+                      sort.mutate(checked);
+                    }}
+                  >
+                    Sort by category
+                  </DropdownMenuCheckboxItem>
+                  <DropdownMenuCheckboxItem
+                    checked={askQuantity}
+                    onCheckedChange={(checked) => {
+                      storeAskQuantity(checked);
+                    }}
+                  >
+                    Ask for quantity
+                  </DropdownMenuCheckboxItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      askOrder.current = true;
+                    }}
+                  >
+                    <ListOrdered aria-hidden="true" />
+                    <span className="flex flex-col">
+                      Categories order
+                      <small className="font-normal text-muted-foreground">
+                        {query.data?.categoryOrder?.name ?? "Current order"}
+                      </small>
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => {
+                      void navigate(`/lists/new?from=${id}`);
+                    }}
+                  >
+                    <Copy aria-hidden="true" />
+                    Duplicate
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      askTemplate.current = true;
+                    }}
+                  >
+                    <FilePlus aria-hidden="true" />
+                    Save as template
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={!online}
+                    onClick={() => {
+                      archive.mutate([id], {
+                        onSuccess: () => {
+                          void navigate("/");
+                        },
+                      });
+                    }}
+                  >
+                    <Archive aria-hidden="true" />
+                    Archive
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      renaming.current = true;
+                    }}
+                  >
+                    <Pencil aria-hidden="true" />
+                    Rename
+                  </DropdownMenuItem>
+                </>
+              )}
               <DropdownMenuItem
                 className="text-destructive data-highlighted:text-destructive"
                 onClick={() => {
@@ -327,10 +467,39 @@ export function ListPage() {
           </DropdownMenu>
         }
       />
+      {archivedAt !== null && (
+        <div className="mt-4 flex min-h-14 items-center gap-3 rounded-surface bg-card px-4 text-card-foreground">
+          <Archive aria-hidden="true" className="size-5 shrink-0" />
+          <span className="min-w-0 flex-1 font-semibold">
+            Archived {archiveDate(archivedAt)} · read-only
+          </span>
+          <Button
+            variant="outline"
+            size="row"
+            disabled={!online}
+            onClick={unarchiveHere}
+          >
+            Unarchive
+          </Button>
+        </div>
+      )}
       {!query.data || !catalog.data ? (
         <Skeleton loading>
           <ItemCardsSkeleton />
         </Skeleton>
+      ) : archivedAt !== null ? (
+        query.data.items.length === 0 ? (
+          <p className="mt-16 text-center text-xl font-semibold text-muted-foreground">
+            Nothing on this list
+          </p>
+        ) : (
+          <ArchivedItemCards
+            items={query.data.items}
+            categories={categories}
+            units={catalog.data.units}
+            sortByCategory={query.data.sortByCategory}
+          />
+        )
       ) : query.data.items.length === 0 ? (
         <EmptyList />
       ) : (
@@ -362,29 +531,31 @@ export function ListPage() {
         }`}
       />
       {/* The add bar and the haul under it stay at the bottom of the column. */}
-      <div
-        ref={bottomBlock}
-        data-bottom-block
-        className="sticky bottom-0 z-raised -mx-4 mt-auto -mb-6 md:-mx-6"
-      >
-        <AddBar
-          key={id}
-          listId={id}
-          listName={name}
-          catalog={catalog.data}
-          items={query.data?.items}
-          onFocusChange={setBarFocused}
-        />
-        {query.data && catalog.data && (
-          <Haul
+      {archivedAt === null && (
+        <div
+          ref={bottomBlock}
+          data-bottom-block
+          className="sticky bottom-0 z-raised -mx-4 mt-auto -mb-6 md:-mx-6"
+        >
+          <AddBar
+            key={id}
             listId={id}
-            items={query.data.items}
+            listName={name}
             catalog={catalog.data}
-            folded={barFocused && keyboardOpen}
-            onRemoved={onRemoved}
+            items={query.data?.items}
+            onFocusChange={setBarFocused}
           />
-        )}
-      </div>
+          {query.data && catalog.data && (
+            <Haul
+              listId={id}
+              items={query.data.items}
+              catalog={catalog.data}
+              folded={barFocused && keyboardOpen}
+              onRemoved={onRemoved}
+            />
+          )}
+        </div>
+      )}
       {editing && catalog.data && (
         <EditItem
           key={editing.item.id}
@@ -405,6 +576,19 @@ export function ListPage() {
       {removed && (
         <UndoRemove key={removed.n} listId={id} item={removed.item} />
       )}
+      <SaveTemplateDialog
+        listId={id}
+        listName={name}
+        itemCount={query.data?.itemCount ?? 0}
+        open={savingTemplate}
+        onOpenChange={setSavingTemplate}
+      />
+      <CategoriesOrderDialog
+        owners={[id]}
+        pick={query.data?.categoryOrderId ?? null}
+        open={ordering}
+        onOpenChange={setOrdering}
+      />
       <DeleteListsDialog
         lists={[{ id, name }]}
         open={deleting}

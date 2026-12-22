@@ -33,8 +33,22 @@
 //   - NET-1.5: an idle New list page with lists in the cache renders and does
 //     not take them for an applied create
 //   - LST-1.9: the field keeps its border when the focus leaves it
-//   - LST-1.9: on a desktop Create stands in the field's row
+//   - LST-1.9: on a desktop Create list stands in the form, under the fields
 //   - LST-1.9: on a phone Create is pinned at the bottom
+// - NewListPage from a template or a copy:
+//   - TPL-3.1: no From template field without templates
+//   - TPL-3.1: a pick closes the menu, focuses Name, says what the list gets
+//     and Create sends the template
+//   - TPL-3.1: None takes the template back
+//   - LST-4.1: a duplicate has its source's name selected, the line and no
+//     template field, and Create sends the source
+//   - LIM-1.8: a copy the quota refuses shows the server's text
+//   - TPL-3.1: the form is Name, From template (optional) and Create list
+//   - TPL-3.1: a template without an order says only its items
+//   - LST-4.1: the copy line sits in the form
+//   - LST-4.1: a copy of a missing list, or of a non-ID, shows the missing-list
+//     card
+//   - LST-4.1: what was typed before the source arrives stays
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -45,7 +59,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse, type RequestHandler } from "msw";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
@@ -57,13 +71,23 @@ import { server } from "../test/server.ts";
 
 // Starts on the lists page and goes to /lists/new, so "back" has somewhere
 // to land. Every request the page makes is recorded.
-function setup(cachedLists: typeof threeLists = []) {
-  const posts: { id: string; name: string }[] = [];
+async function setup(
+  cachedLists: typeof threeLists = [],
+  entry = "/lists/new",
+  // Handlers that go before the page's own: the first match answers.
+  extra: RequestHandler[] = [],
+) {
+  const posts: {
+    id: string;
+    name: string;
+    templateId?: string;
+    sourceListId?: string;
+  }[] = [];
   let status = 201;
   server.use(
     http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
     http.post("/api/lists", async ({ request }) => {
-      const body = (await request.json()) as { id: string; name: string };
+      const body = (await request.json()) as (typeof posts)[number];
       posts.push(body);
       return status === 201
         ? HttpResponse.json(
@@ -71,6 +95,11 @@ function setup(cachedLists: typeof threeLists = []) {
               ...body,
               sortByCategory: true,
               createdAt: "2026-10-30T12:00:00.000Z",
+              archivedAt: null,
+              templateName: null,
+              categoryOrderId: null,
+              itemCount: 0,
+              checkedCount: 0,
             },
             { status: 201 },
           )
@@ -85,13 +114,20 @@ function setup(cachedLists: typeof threeLists = []) {
         name: "Weekly shop",
         sortByCategory: true,
         createdAt: "2026-10-30T12:00:00.000Z",
+        archivedAt: null,
+        templateName: null,
+        categoryOrderId: null,
+        itemCount: 0,
+        checkedCount: 0,
         items: [],
+        categoryOrder: null,
       }),
     ),
   );
+  server.use(...extra);
   const queryClient = new QueryClient();
   const router = createMemoryRouter(createRoutes(queryClient), {
-    initialEntries: ["/", "/lists/new"],
+    initialEntries: ["/", entry],
     initialIndex: 1,
   });
   if (cachedLists.length > 0) queryClient.setQueryData(["lists"], cachedLists);
@@ -100,21 +136,30 @@ function setup(cachedLists: typeof threeLists = []) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  // The page is its own chunk (NFR-3.1): wait for it before the test acts.
+  await waitFor(() => {
+    expect(
+      screen.queryByRole("textbox") ??
+        screen.queryByText("This list doesn't exist or was deleted."),
+    ).not.toBeNull();
+  });
   return {
     router,
     posts,
     answer: (code: number) => {
       status = code;
     },
-    field: () => screen.getByRole("textbox", { name: "List name" }),
+    field: () => screen.getByRole("textbox", { name: "Name" }),
   };
 }
 
 describe("NewListPage", () => {
-  it("LST-1.5: focuses the empty List name field and offers no list actions", () => {
-    const { field } = setup();
+  it("LST-1.5: focuses the empty List name field and offers no list actions", async () => {
+    const { field } = await setup();
 
-    expect(field()).toHaveFocus();
+    await waitFor(() => {
+      expect(field()).toHaveFocus();
+    });
     expect(field()).toHaveAttribute("placeholder", "List name");
     expect(
       screen.queryByRole("button", { name: "List actions" }),
@@ -127,7 +172,7 @@ describe("NewListPage", () => {
 
   it("LST-1.1, LST-1.5: Enter creates the list and replaces the address", async () => {
     const user = userEvent.setup();
-    const { router, posts } = setup();
+    const { router, posts } = await setup();
 
     await user.type(screen.getByRole("textbox"), "Weekly shop{Enter}");
 
@@ -148,7 +193,7 @@ describe("NewListPage", () => {
 
   it("LST-1.10: after Create the add field has the focus", async () => {
     const user = userEvent.setup();
-    const { router, field } = setup();
+    const { router, field } = await setup();
 
     await user.type(field(), "Weekly shop{Enter}");
 
@@ -163,7 +208,7 @@ describe("NewListPage", () => {
 
   it("LST-1.10: Back right after Create leads to the lists and stays there", async () => {
     const user = userEvent.setup();
-    const { router, field } = setup();
+    const { router, field } = await setup();
 
     await user.type(field(), "Weekly shop{Enter}");
     await waitFor(() => {
@@ -177,7 +222,7 @@ describe("NewListPage", () => {
 
   it("LST-1.5: Esc goes back to the lists page and sends nothing", async () => {
     const user = userEvent.setup();
-    const { router, posts } = setup();
+    const { router, posts } = await setup();
 
     await user.type(screen.getByRole("textbox"), "Draft{Escape}");
 
@@ -189,7 +234,7 @@ describe("NewListPage", () => {
 
   it.each(["", "   "])("LST-1.5: Enter with %j sends nothing", async (text) => {
     const user = userEvent.setup();
-    const { router, posts } = setup();
+    const { router, posts } = await setup();
 
     await user.type(screen.getByRole("textbox"), `${text}{Enter}`);
 
@@ -199,7 +244,7 @@ describe("NewListPage", () => {
 
   it("LST-1.5: the back link with an empty name goes to the lists page", async () => {
     const user = userEvent.setup();
-    const { router, posts } = setup();
+    const { router, posts } = await setup();
 
     await user.click(screen.getByRole("link", { name: "Back to lists" }));
 
@@ -209,7 +254,7 @@ describe("NewListPage", () => {
 
   it("LIM-2.2: the list name takes no character past 100", async () => {
     const user = userEvent.setup();
-    const { posts, field } = setup();
+    const { posts, field } = await setup();
 
     await user.type(field(), "a".repeat(101));
 
@@ -221,7 +266,7 @@ describe("NewListPage", () => {
 
   it("LST-1.9: shows the error of a name with a control character, and clearing the field removes it", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
 
     await user.type(field(), "a");
     fireEvent.change(field(), { target: { value: "a\u0007b" } });
@@ -238,7 +283,7 @@ describe("NewListPage", () => {
 
   it("LST-1.5: a name of spaces shows no reason while it is typed", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
 
     await user.type(field(), "   ");
 
@@ -248,7 +293,7 @@ describe("NewListPage", () => {
 
   it("NET-1.7: after a failed create the name stays and Create sends it again", async () => {
     const user = userEvent.setup();
-    const { router, posts, answer, field } = setup();
+    const { router, posts, answer, field } = await setup();
     answer(500);
 
     await user.type(field(), "Weekly shop{Enter}");
@@ -277,7 +322,7 @@ describe("NewListPage", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const { posts, field } = setup();
+    const { posts, field } = await setup();
     server.use(
       http.post("/api/lists", async ({ request }) => {
         const body = (await request.json()) as { id: string; name: string };
@@ -288,6 +333,11 @@ describe("NewListPage", () => {
             ...body,
             sortByCategory: true,
             createdAt: "2026-10-30T12:00:00.000Z",
+            archivedAt: null,
+            templateName: null,
+            categoryOrderId: null,
+            itemCount: 0,
+            checkedCount: 0,
           },
           { status: 201 },
         );
@@ -305,8 +355,8 @@ describe("NewListPage", () => {
 
   it("LST-1.9: Create makes the list, as Enter does", async () => {
     const user = userEvent.setup();
-    const { router, posts, field } = setup();
-    const create = screen.getByRole("button", { name: "Create" });
+    const { router, posts, field } = await setup();
+    const create = screen.getByRole("button", { name: "Create list" });
 
     expect(create).toBeDisabled();
     await user.type(field(), "Weekly shop");
@@ -324,11 +374,11 @@ describe("NewListPage", () => {
 
   it("LST-1.9: Create is disabled for a name of spaces", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
 
     await user.type(field(), "   ");
 
-    expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create list" })).toBeDisabled();
   });
 
   it("LST-1.9: Create is disabled while the create is in flight", async () => {
@@ -337,7 +387,7 @@ describe("NewListPage", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const { posts, field } = setup();
+    const { posts, field } = await setup();
     server.use(
       http.post("/api/lists", async ({ request }) => {
         posts.push((await request.json()) as { id: string; name: string });
@@ -347,6 +397,11 @@ describe("NewListPage", () => {
             ...posts[0],
             sortByCategory: true,
             createdAt: "2026-10-30T12:00:00.000Z",
+            archivedAt: null,
+            templateName: null,
+            categoryOrderId: null,
+            itemCount: 0,
+            checkedCount: 0,
           },
           { status: 201 },
         );
@@ -354,15 +409,14 @@ describe("NewListPage", () => {
     );
 
     await user.type(field(), "Weekly shop");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create list" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Create" })).toHaveAttribute(
-        "aria-busy",
-        "true",
-      );
+      expect(
+        screen.getByRole("button", { name: "Create list" }),
+      ).toHaveAttribute("aria-busy", "true");
     });
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create list" }));
     expect(posts).toHaveLength(1);
     release();
   });
@@ -373,7 +427,7 @@ describe("NewListPage", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const { router, field } = setup();
+    const { router, field } = await setup();
     server.use(
       http.post("/api/lists", async ({ request }) => {
         const body = (await request.json()) as { id: string; name: string };
@@ -383,6 +437,11 @@ describe("NewListPage", () => {
             ...body,
             sortByCategory: true,
             createdAt: "2026-10-30T12:00:00.000Z",
+            archivedAt: null,
+            templateName: null,
+            categoryOrderId: null,
+            itemCount: 0,
+            checkedCount: 0,
           },
           { status: 201 },
         );
@@ -390,12 +449,11 @@ describe("NewListPage", () => {
     );
 
     await user.type(field(), "Weekly shop");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create list" }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Create" })).toHaveAttribute(
-        "aria-busy",
-        "true",
-      );
+      expect(
+        screen.getByRole("button", { name: "Create list" }),
+      ).toHaveAttribute("aria-busy", "true");
     });
 
     expect(screen.getByRole("link", { name: "Back to lists" })).toHaveAttribute(
@@ -416,14 +474,14 @@ describe("NewListPage", () => {
 
   it("NET-1.6: Create after a failed Create sends the same ID", async () => {
     const user = userEvent.setup();
-    const { posts, answer, field } = setup();
+    const { posts, answer, field } = await setup();
     answer(500);
 
     await user.type(field(), "Weekly shop");
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create list" }));
     await screen.findByRole("alert");
     answer(201);
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create list" }));
 
     await waitFor(() => {
       expect(posts).toHaveLength(2);
@@ -433,7 +491,7 @@ describe("NewListPage", () => {
 
   it("NET-1.7: a refusal with its own message shows that message", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
     server.use(
       http.post("/api/lists", () =>
         HttpResponse.json(
@@ -450,7 +508,7 @@ describe("NewListPage", () => {
 
   it("LIM-3.1: a 409 shows the server's text in the red box and the name stays", async () => {
     const user = userEvent.setup();
-    const { router, field } = setup();
+    const { router, field } = await setup();
     const text =
       "You've reached the limit of 200 lists. Delete some to make room.";
     server.use(
@@ -469,14 +527,14 @@ describe("NewListPage", () => {
     expect(box).toHaveClass("border-destructive");
     expect(field()).toHaveValue("Weekly shop");
     expect(field()).toHaveAttribute("aria-describedby", box.id);
-    // Right under the field: the phone's Create bar and its spacer come after.
-    expect(box.parentElement?.previousElementSibling).toBe(field());
+    // In the form, after the field and above Create list.
+    expect(field().closest("form")).toContainElement(box);
     expect(router.state.location.pathname).toBe("/lists/new");
   });
 
   it("LIM-3.1: a 429 shows the server's text in the red box and the name stays", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
     const text = "Too many changes at once. Try again in a minute.";
     server.use(
       http.post("/api/lists", () =>
@@ -495,7 +553,7 @@ describe("NewListPage", () => {
 
   it("LIM-3.1: a 503 says the screen's own text", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
     server.use(
       http.post("/api/lists", () =>
         HttpResponse.json(
@@ -514,7 +572,7 @@ describe("NewListPage", () => {
 
   it("NET-1.5: the network error is in the same red box", async () => {
     const user = userEvent.setup();
-    const { field, answer } = setup();
+    const { field, answer } = await setup();
     answer(500);
 
     await user.type(field(), "Weekly shop{Enter}");
@@ -524,7 +582,7 @@ describe("NewListPage", () => {
 
   it("NET-1.5: a create whose answer was lost opens the new list, its add field focused (LST-1.10)", async () => {
     const user = userEvent.setup();
-    const { router, field } = setup();
+    const { router, field } = await setup();
     let created: { id: string; name: string } | undefined;
     server.use(
       http.post("/api/lists", async ({ request }) => {
@@ -539,6 +597,11 @@ describe("NewListPage", () => {
                   ...created,
                   sortByCategory: true,
                   createdAt: "2026-10-30T12:00:00.000Z",
+                  archivedAt: null,
+                  templateName: null,
+                  categoryOrderId: null,
+                  itemCount: 0,
+                  checkedCount: 0,
                 },
               ]
             : [],
@@ -565,7 +628,7 @@ describe("NewListPage", () => {
 
   it("NET-1.5: a failed create stays on the page when the server does not hold the list", async () => {
     const user = userEvent.setup();
-    const { router, field } = setup();
+    const { router, field } = await setup();
     let reads = 0;
     server.use(
       http.post("/api/lists", () => HttpResponse.error()),
@@ -579,7 +642,7 @@ describe("NewListPage", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Not saved.");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Create" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Create list" })).toBeEnabled();
     });
     // The refetch must have answered before the page is checked.
     await waitFor(() => {
@@ -589,15 +652,15 @@ describe("NewListPage", () => {
     expect(router.state.location.pathname).toBe("/lists/new");
   });
 
-  it("NET-1.5: an idle New list page with lists in the cache renders and does not take them for an applied create", () => {
-    setup(threeLists);
+  it("NET-1.5: an idle New list page with lists in the cache renders and does not take them for an applied create", async () => {
+    await setup(threeLists);
 
-    expect(screen.getByRole("textbox", { name: "List name" })).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Name" })).toBeVisible();
   });
 
   it("LST-1.9: the field keeps its border when the focus leaves it", async () => {
     const user = userEvent.setup();
-    const { field } = setup();
+    const { field } = await setup();
 
     await user.type(field(), "Weekly shop");
     await user.tab();
@@ -607,20 +670,313 @@ describe("NewListPage", () => {
     expect(field()).not.toHaveClass("underline");
   });
 
-  it("LST-1.9: on a desktop Create stands in the field's row", () => {
+  it("LST-1.9: on a desktop Create list stands in the form, under the fields", async () => {
     stubMatchMedia({ [desktopQuery]: true });
-    const { field } = setup();
+    const { field } = await setup();
 
-    expect(screen.getByRole("button", { name: "Create" }).parentElement).toBe(
-      field().parentElement,
+    expect(field().closest("form")).toContainElement(
+      screen.getByRole("button", { name: "Create list" }),
     );
   });
 
-  it("LST-1.9: on a phone Create is pinned at the bottom", () => {
-    setup();
+  it("LST-1.9: on a phone Create is pinned at the bottom", async () => {
+    await setup();
 
     expect(
-      screen.getByRole("button", { name: "Create" }).parentElement,
+      screen.getByRole("button", { name: "Create list" }).parentElement,
     ).toHaveClass("fixed", "bottom-0");
+  });
+});
+
+const orderId = "0198a000-0000-7000-8000-0000000000d1";
+const weekly = {
+  id: "0198a000-0000-7000-8000-0000000000b1",
+  name: "Weekly",
+  sortByCategory: true,
+  categoryOrderId: orderId,
+  itemCount: 17,
+  createdAt: "2026-12-01T12:00:00.000Z",
+};
+const party = {
+  ...weekly,
+  id: weekly.id.replace("b1", "b2"),
+  name: "Party",
+  categoryOrderId: null,
+};
+const sourceId = "0198a000-0000-7000-8000-0000000000c1";
+
+const withTemplates = () => [
+  http.get("/api/templates", () =>
+    HttpResponse.json({ templates: [party, weekly] }),
+  ),
+  http.get("/api/catalog/orders", () =>
+    HttpResponse.json({
+      orders: [
+        { id: orderId, name: "Biedronka", listCount: 0, templateCount: 1 },
+      ],
+    }),
+  ),
+];
+
+function withSource() {
+  return [
+    http.get(`/api/lists/${sourceId}`, () =>
+      HttpResponse.json({
+        id: sourceId,
+        name: "Weekly shop 4 Dec",
+        sortByCategory: true,
+        createdAt: "2026-12-04T12:00:00.000Z",
+        archivedAt: "2026-12-10T12:00:00.000Z",
+        templateName: null,
+        categoryOrderId: null,
+        itemCount: 17,
+        checkedCount: 5,
+        items: [],
+        categoryOrder: null,
+      }),
+    ),
+  ];
+}
+
+describe("NewListPage from a template or a copy", () => {
+  it("TPL-3.1: no From template field without templates", async () => {
+    const { field } = await setup();
+    await waitFor(() => {
+      expect(field()).toHaveFocus();
+    });
+
+    expect(
+      screen.queryByRole("button", { name: /From template/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("TPL-3.1: a pick closes the menu, focuses Name, says what the list gets and Create sends the template", async () => {
+    const user = userEvent.setup();
+    const { field, posts } = await setup([], "/lists/new", withTemplates());
+    const trigger = await screen.findByRole("button", {
+      name: /From template/,
+    });
+    expect(trigger).toHaveTextContent("None");
+
+    await user.click(trigger);
+    expect(
+      (await screen.findAllByRole("menuitemradio")).map(
+        (item) => item.textContent,
+      ),
+    ).toEqual(["None", "Party · 17 items", "Weekly · 17 items · Biedronka"]);
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: /Weekly/ }),
+    );
+
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(field()).toHaveFocus();
+    });
+    expect(trigger).toHaveTextContent("Weekly");
+    expect(
+      screen.getByText("17 items, unchecked · Categories order: Biedronka"),
+    ).toBeInTheDocument();
+    await user.type(field(), "Weekly shop 21 Dec{Enter}");
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    expect(posts[0]?.templateId).toBe(weekly.id);
+    expect(posts[0]?.sourceListId).toBeUndefined();
+  });
+
+  it("TPL-3.1: None takes the template back", async () => {
+    const user = userEvent.setup();
+    const { field, posts } = await setup(
+      [],
+      `/lists/new?template=${weekly.id}`,
+      withTemplates(),
+    );
+    const trigger = await screen.findByRole("button", {
+      name: /From template/,
+    });
+    expect(trigger).toHaveTextContent("Weekly");
+
+    await user.click(trigger);
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "None" }),
+    );
+    expect(screen.queryByText(/Categories order/)).not.toBeInTheDocument();
+    await user.type(field(), "Plain{Enter}");
+
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    expect(posts[0]?.templateId).toBeUndefined();
+  });
+
+  it("LST-4.1: a duplicate has its source's name selected, the line and no template field, and Create sends the source", async () => {
+    const user = userEvent.setup();
+    const { field, posts } = await setup([], `/lists/new?from=${sourceId}`, [
+      ...withTemplates(),
+      ...withSource(),
+    ]);
+
+    await waitFor(() => {
+      expect(field()).toHaveValue("Weekly shop 4 Dec");
+    });
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveProperty("selectionStart", 0);
+    expect(field()).toHaveProperty("selectionEnd", 17);
+    expect(
+      screen.getByText(
+        "Copy of «Weekly shop 4 Dec»: 17 items, all unchecked, with its settings.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /From template/ }),
+    ).not.toBeInTheDocument();
+
+    await user.keyboard("Weekly shop 21 Dec{Enter}");
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    expect(posts[0]?.name).toBe("Weekly shop 21 Dec");
+    expect(posts[0]?.sourceListId).toBe(sourceId);
+    expect(posts[0]?.templateId).toBeUndefined();
+  });
+
+  it("LST-4.1: Create with the name unchanged still makes the copy", async () => {
+    const user = userEvent.setup();
+    const { field, posts } = await setup(
+      [],
+      `/lists/new?from=${sourceId}`,
+      withSource(),
+    );
+    await waitFor(() => {
+      expect(field()).toHaveValue("Weekly shop 4 Dec");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Create list" }));
+
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    expect(posts[0]?.name).toBe("Weekly shop 4 Dec");
+  });
+
+  it("LIM-1.8: a copy the quota refuses shows the server's text", async () => {
+    const user = userEvent.setup();
+    const { field } = await setup(
+      [],
+      `/lists/new?from=${sourceId}`,
+      withSource(),
+    );
+    const text = "A copy would pass the limit of 5,000 items. Delete some.";
+    server.use(
+      http.post("/api/lists", () =>
+        HttpResponse.json(
+          { error: { code: "quota_exceeded", message: text } },
+          { status: 409 },
+        ),
+      ),
+    );
+    await waitFor(() => {
+      expect(field()).toHaveValue("Weekly shop 4 Dec");
+    });
+
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(field()).toHaveValue("Weekly shop 4 Dec");
+  });
+
+  it("TPL-3.1: the form is Name, From template (optional) and Create list, as pictures 4.1 to 4.4 show", async () => {
+    await setup([], "/lists/new", withTemplates());
+
+    const trigger = await screen.findByRole("button", {
+      name: "From template (optional)",
+    });
+    expect(trigger).toHaveTextContent("None");
+    expect(screen.getByRole("textbox", { name: "Name" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Create list" })).toBeVisible();
+    expect(screen.queryByText(/Categories order/)).not.toBeInTheDocument();
+  });
+
+  it("TPL-3.1: a template without an order says only its items under the field", async () => {
+    await setup([], `/lists/new?template=${party.id}`, withTemplates());
+
+    await screen.findByRole("button", { name: /From template/ });
+
+    expect(await screen.findByText("17 items, unchecked")).toBeInTheDocument();
+  });
+
+  it("LST-4.1: the copy line sits in the form with the pictures' wording and no template field", async () => {
+    const { field } = await setup(
+      [],
+      `/lists/new?from=${sourceId}`,
+      withSource(),
+    );
+
+    await waitFor(() => {
+      expect(field()).toHaveValue("Weekly shop 4 Dec");
+    });
+    expect(field().closest("form")).toContainElement(
+      screen.getByText(
+        "Copy of «Weekly shop 4 Dec»: 17 items, all unchecked, with its settings.",
+      ),
+    );
+  });
+
+  it("LST-4.1: a copy of a list that is not there shows the missing-list card, not a plain New list", async () => {
+    await setup([], `/lists/new?from=${sourceId}`, [
+      http.get(`/api/lists/${sourceId}`, () =>
+        HttpResponse.json(
+          { error: { code: "not_found", message: "Not found" } },
+          { status: 404 },
+        ),
+      ),
+    ]);
+
+    expect(
+      await screen.findByText("This list doesn't exist or was deleted."),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("textbox", { name: "Name" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("LST-4.1: a copy of something that is not a list ID never reaches the API", async () => {
+    await setup([], "/lists/new?from=nope");
+
+    expect(
+      await screen.findByText("This list doesn't exist or was deleted."),
+    ).toBeVisible();
+  });
+
+  it("LST-4.1: what was typed before the source arrives stays", async () => {
+    const user = userEvent.setup();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { field } = await setup([], `/lists/new?from=${sourceId}`, [
+      http.get(`/api/lists/${sourceId}`, async () => {
+        await gate;
+        return HttpResponse.json({
+          id: sourceId,
+          name: "Weekly shop 4 Dec",
+          sortByCategory: true,
+          createdAt: "2026-12-04T12:00:00.000Z",
+          archivedAt: null,
+          templateName: null,
+          categoryOrderId: null,
+          itemCount: 17,
+          checkedCount: 5,
+          items: [],
+          categoryOrder: null,
+        });
+      }),
+    ]);
+
+    await user.type(field(), "Mine");
+    release();
+    await screen.findByText(/Copy of «Weekly shop 4 Dec»/);
+
+    expect(field()).toHaveValue("Mine");
   });
 });

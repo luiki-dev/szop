@@ -2,6 +2,9 @@
 // database.
 //
 // Cases:
+// - remapTemplates:
+//   - ACC-4.2: a taken name takes the next free number, in any letter case
+//   - ACC-4.2: a name of 100 characters stays within 100 with its number
 // - remapLists:
 //   - ACC-4.2: new IDs in the originals' order
 //   - ACC-4.2: lists of one moment and items keep the ID order, whatever order
@@ -14,13 +17,20 @@
 //   - ACC-4.2, ACC-4.6: every field is copied and category and unit are mapped
 
 import { describe, expect, it } from "vitest";
-import { remapLists, type GuestItem, type GuestList } from "./remap.ts";
+import {
+  remapLists,
+  remapTemplates,
+  type GuestItem,
+  type GuestList,
+} from "./remap.ts";
 
 const at = new Date("2026-01-01T10:00:00Z");
 const list = (id: string, name: string, createdAt = at): GuestList => ({
   id,
   name,
   sortByCategory: false,
+  archivedAt: null,
+  templateName: null,
   createdAt,
 });
 const item = (id: string, listId: string): GuestItem => ({
@@ -156,5 +166,36 @@ describe("remapLists", () => {
       unitId: "au",
     });
     expect(out.items[0]?.id).not.toBe("1");
+  });
+});
+
+describe("remapTemplates", () => {
+  const template = (id: string, name: string) => ({
+    id,
+    name,
+    sortByCategory: true,
+    createdAt: at,
+  });
+  const run = (names: string[], taken: string[]) =>
+    remapTemplates({
+      templates: names.map((n, i) => template(`t${String(i)}`, n)),
+      items: [],
+      taken,
+      start: 1_700_000_000_000,
+      category: () => null,
+      unit: () => null,
+      unitName: () => null,
+    }).templates.map((t) => t.name);
+
+  it("ACC-4.2: a taken name takes the next free number, in any letter case", () => {
+    expect(run(["Weekly", "Party"], ["weekly", "Party", "PARTY 2"])).toEqual([
+      "Weekly 2",
+      "Party 3",
+    ]);
+  });
+
+  it("ACC-4.2: a name of 100 characters stays within 100 with its number", () => {
+    const [name] = run(["x".repeat(100)], ["x".repeat(100)]);
+    expect(name).toBe(`${"x".repeat(98)} 2`);
   });
 });
