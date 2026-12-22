@@ -1,7 +1,7 @@
 // Purpose: runs before every web test file.
 // Logic: starts the fake API, which fails a test on a request nobody expected,
-// cleans up after each test, fills in what jsdom lacks, and lengthens the wait
-// of `findBy…` and `waitFor`.
+// cleans up after each test, keeps its late answers from the next one, fills in
+// what jsdom lacks, and lengthens the wait of `findBy…` and `waitFor`.
 // Exports: nothing; Vitest runs it (see vitest.config.ts).
 
 import "@testing-library/jest-dom/vitest";
@@ -42,6 +42,30 @@ beforeAll(() => {
       throw new Error(`No request handler for ${description}`);
     },
   });
+  // A request that outlives its test never settles: it would show its toast,
+  // or send the next request, in a later test (a request without an answer
+  // gives up after 10 s).
+  const send = globalThis.fetch;
+  globalThis.fetch = (...args) => {
+    const from = test;
+    return new Promise((resolve, reject) => {
+      send(...args).then(
+        (response) => {
+          if (from === test) resolve(response);
+        },
+        (error: unknown) => {
+          // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- passed on as fetch gave it
+          if (from === test) reject(error);
+        },
+      );
+    });
+  };
+});
+
+// The number of the running test.
+let test = 0;
+afterEach(() => {
+  test += 1;
 });
 
 // The check is registered first so it runs last: Vitest runs afterEach hooks
