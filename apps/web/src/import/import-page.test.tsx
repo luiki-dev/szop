@@ -4,14 +4,11 @@
 // Cases:
 // - /import:
 //   - each list is a Checkbox: a square box in a 48 px row, not the native look
-//   - ACC-4.7: opens with every list ticked
+//   - ACC-4.7: opens with every list ticked, over the hint of what to do
 //   - ACC-4.7: shows the items of each list, in the singular too
-//   - ACC-4.7: unticking a list follows in the counts, the sentence and the
-//     button
-//   - ACC-4.7: with none ticked, Import is off and a hint replaces the sentence
+//   - ACC-4.7: unticking a list follows in the counts and the button
+//   - ACC-4.7: with none ticked, Import is off and the hint stays
 //   - ACC-4.7: a tap on a row's name toggles it
-//   - ACC-4.7: words the sentence for one account list, and for none
-//   - ACC-4.7: words the sentence for an account with no lists
 //   - ACC-4.10: names what is lost (categories, units, saved orders), only what
 //     applies
 //   - ACC-4.11: says the own products come along, in the singular too
@@ -19,9 +16,9 @@
 //     all
 //   - ACC-4.7: sends the ticked templates with the ticked lists
 //   - ACC-4.11: own products alone: no groups, Import enabled
+//   - ACC-4.10, ACC-4.11: what comes along and what is lost read as one
+//     paragraph
 //   - ACC-4.10: says nothing when the guest has nothing of its own
-//   - ACC-4.7: keeps all three wordings in the DOM, the other two hidden from
-//     assistive technology
 //   - ACC-4.7: while importing, the button is busy with its label kept, ignores
 //     clicks, and the controls are off
 //   - ACC-4.7: imports only the ticked lists, then goes to Lists with a toast
@@ -84,7 +81,6 @@ const summary = {
     { id: party, name: "Party", itemCount: 7 },
     { id: hardware, name: "Hardware store", itemCount: 0 },
   ],
-  accountListCount: 5,
   ownProductCount: 0,
   ownCategoryCount: 0,
   ownUnitCount: 0,
@@ -136,14 +132,7 @@ const refuse = (status: number, code?: string) =>
     { status },
   );
 
-// The text above the buttons keeps its height by holding all its wordings in
-// one cell; the visible one is the one not hidden from the accessibility tree.
-function wordings() {
-  return screen.getAllByText(
-    /names stay as they are|Tick what you want to keep/,
-  );
-}
-const current = () => wordings().filter((w) => !w.hasAttribute("aria-hidden"));
+const hint = "Tick what you want to keep, or discard it.";
 
 const backdrop = () => {
   const el = document.querySelector<HTMLElement>(
@@ -183,11 +172,7 @@ describe("/import", () => {
     for (const name of ["Weekly shop", "Party", "Hardware store"]) {
       expect(box(name)).toBeChecked();
     }
-    expect(current()).toHaveLength(1);
-    expect(current()[0]).toHaveTextContent(
-      "Your account has 5 lists. Importing adds these 3 next to them; names stay as they are.",
-    );
-    expect(current()[0]).not.toHaveTextContent("unticked");
+    expect(screen.getByText(hint)).toBeVisible();
   });
 
   it("ACC-4.7: shows the items of each list, in the singular too", async () => {
@@ -197,7 +182,6 @@ describe("/import", () => {
         { id: party, name: "Party", itemCount: 1 },
         { id: hardware, name: "Hardware store", itemCount: 0 },
       ],
-      accountListCount: 5,
       ownProductCount: 0,
       ownCategoryCount: 0,
       ownUnitCount: 0,
@@ -210,7 +194,7 @@ describe("/import", () => {
     expect(screen.getByText("No items")).toBeInTheDocument();
   });
 
-  it("ACC-4.7: unticking a list follows in the counts, the sentence and the button", async () => {
+  it("ACC-4.7: unticking a list follows in the counts and the button", async () => {
     const user = userEvent.setup();
     await open();
     await screen.findByText("3 of 3 ticked");
@@ -222,18 +206,13 @@ describe("/import", () => {
       screen.getByRole("button", { name: "Select all" }),
     ).toBeInTheDocument();
     expect(importButton("Import 2 lists")).toBeEnabled();
-    expect(current()[0]).toHaveTextContent(
-      "Your account has 5 lists. Importing adds these 2 next to them; names stay as they are. The unticked list is deleted.",
-    );
+    expect(screen.getByText(hint)).toBeVisible();
 
     await user.click(box("Party"));
-    expect(current()[0]).toHaveTextContent(
-      "Importing adds this list next to them; names stay as they are. The unticked lists are deleted.",
-    );
     expect(importButton("Import 1 list")).toBeEnabled();
   });
 
-  it("ACC-4.7: with none ticked, Import is off and a hint replaces the sentence", async () => {
+  it("ACC-4.7: with none ticked, Import is off and the hint stays", async () => {
     const user = userEvent.setup();
     await open();
     await screen.findByText("3 of 3 ticked");
@@ -242,9 +221,7 @@ describe("/import", () => {
 
     expect(screen.getByText("0 of 3 ticked")).toBeInTheDocument();
     expect(importButton("Import 0 lists")).toBeDisabled();
-    expect(current()[0]).toHaveTextContent(
-      "Tick what you want to keep, or discard it.",
-    );
+    expect(screen.getByText(hint)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Select all" }));
     expect(screen.getByText("3 of 3 ticked")).toBeInTheDocument();
   });
@@ -256,14 +233,6 @@ describe("/import", () => {
     await user.click(await screen.findByText("Party"));
 
     expect(box("Party")).not.toBeChecked();
-  });
-
-  it("ACC-4.7: words the sentence for one account list, and for none", async () => {
-    await open({ ...summary, accountListCount: 1 });
-    await screen.findByText("3 of 3 ticked");
-    expect(current()[0]).toHaveTextContent(
-      "Your account has 1 list. Importing adds these 3 next to it;",
-    );
   });
 
   it.each([
@@ -465,37 +434,19 @@ describe("/import", () => {
     expect(body).toEqual({ listIds: [], templateIds: [] });
   });
 
+  it("ACC-4.10, ACC-4.11: what comes along and what is lost read as one paragraph", async () => {
+    await open({ ...summary, ownProductCount: 3, ownUnitCount: 1 });
+    expect(
+      await screen.findByText(
+        "Your 3 own products come along. Own units you added or changed in this browser will be lost.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("ACC-4.10: says nothing when the guest has nothing of its own", async () => {
     await open();
     await screen.findByText("3 of 3 ticked");
     expect(screen.queryByText(/in this browser will be lost/)).toBeNull();
-  });
-
-  it("ACC-4.7: words the sentence for an account with no lists", async () => {
-    await open({ ...summary, accountListCount: 0 });
-    await screen.findByText("3 of 3 ticked");
-    expect(current()[0]).toHaveTextContent(
-      "Your account has no lists yet. Importing adds these 3 to it; names stay as they are.",
-    );
-  });
-
-  it("ACC-4.7: keeps all three wordings in the DOM, the other two hidden from assistive technology", async () => {
-    const user = userEvent.setup();
-    await open();
-    await screen.findByText("3 of 3 ticked");
-
-    expect(wordings()).toHaveLength(3);
-    expect(wordings().filter((w) => w.ariaHidden === "true")).toHaveLength(2);
-    // Hidden ones keep their place in the cell, and only invisible.
-    for (const w of wordings()) {
-      expect(w).toHaveClass("col-start-1", "row-start-1");
-      expect(w.classList.contains("invisible")).toBe(w.ariaHidden === "true");
-    }
-
-    await user.click(box("Party"));
-    expect(wordings()).toHaveLength(3);
-    expect(current()).toHaveLength(1);
-    expect(current()[0]).toHaveTextContent("The unticked list is deleted.");
   });
 
   it("ACC-4.7: while importing, the button is busy with its label kept, ignores clicks, and the controls are off", async () => {
@@ -564,7 +515,6 @@ describe("/import", () => {
   it("ACC-4.7: says 1 list for a single list, in the heading, the count and the button", async () => {
     await open({
       lists: [{ id: weekly, name: "Weekly shop", itemCount: 3 }],
-      accountListCount: 0,
       ownProductCount: 0,
       ownCategoryCount: 0,
       ownUnitCount: 0,
@@ -1098,7 +1048,6 @@ describe("/import", () => {
     const user = userEvent.setup();
     await open({
       lists: [{ id: weekly, name: "Weekly shop", itemCount: 3 }],
-      accountListCount: 0,
       ownProductCount: 0,
       ownCategoryCount: 0,
       ownUnitCount: 0,

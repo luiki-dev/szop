@@ -1045,7 +1045,6 @@ describe("the import calls", () => {
         itemCount: 2,
       },
     ],
-    accountListCount: 1,
     ownProductCount: 0,
     ownCategoryCount: 0,
     ownUnitCount: 0,

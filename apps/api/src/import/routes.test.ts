@@ -83,7 +83,7 @@ describe("the import routes", () => {
     const { cookie, guest } = await guestThenAccount(app, database.db, fake, {
       itemCounts: [2, 0],
     });
-    // The account has one list of its own.
+    // The account's own list is not part of the answer.
     await app.inject({
       method: "POST",
       url: "/api/lists",
@@ -111,7 +111,6 @@ describe("the import routes", () => {
         { id: guest.listIds[1], name: "Guest list 1", itemCount: 0 },
         { id: guest.listIds[0], name: "Guest list 0", itemCount: 2 },
       ],
-      accountListCount: 1,
       ownProductCount: 0,
       ownCategoryCount: 0,
       ownUnitCount: 0,

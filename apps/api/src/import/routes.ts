@@ -80,7 +80,7 @@ export function importRoutes(
       const user = guard(request, reply);
       if (user === null) return reply;
       const guestId = await findImportGuest(db, user.sessionId);
-      const summary = guestId && (await readSummary(db, guestId, user));
+      const summary = guestId && (await readSummary(db, guestId));
       if (summary) return summary;
       return reply.code(204).send();
     },

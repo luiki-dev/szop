@@ -1,7 +1,7 @@
 // Purpose: the page at /import, where a person who logged in picks which lists
 // and templates they made as a guest to keep.
-// Logic: the ticks of the two groups, the counts and the sentences about them
-// and about the own products and what is lost, the import, the discard and
+// Logic: the ticks of the two groups, the counts, the sentences
+// about the own products and what is lost, the import, the discard and
 // their errors. It goes to Lists when there is nothing to ask.
 // Exports: `ImportPage`, for the routes.
 
@@ -80,7 +80,6 @@ export function ImportPage() {
   const {
     lists,
     templates,
-    accountListCount,
     ownProductCount,
     ownCategoryCount,
     ownUnitCount,
@@ -95,12 +94,22 @@ export function ImportPage() {
   const lastLost = lost.pop();
   const lostText =
     lost.length > 0 ? `${lost.join(", ")} and ${String(lastLost)}` : lastLost;
+  // One paragraph, each sentence only when it applies (picture 7.1).
+  const own = [
+    ownProductCount > 0 &&
+      (ownProductCount === 1
+        ? "Your 1 own product comes along."
+        : `Your ${String(ownProductCount)} own products come along.`),
+    lostText &&
+      `Own ${lostText} you added or changed in this browser will be lost.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const ticked = lists.filter((list) => !unticked.has(list.id));
   const tickedTemplates = templates.filter((item) => !unticked.has(item.id));
   const count = ticked.length;
   const total = lists.length + templates.length;
   const tickedTotal = count + tickedTemplates.length;
-  const all = tickedTotal === total;
   const busy = importing.isPending || discarding.isPending;
   // "Import 2 lists and 1 template": the non-zero groups; "Import 0 lists" when nothing is ticked.
   const importLabel = [
@@ -165,34 +174,6 @@ export function ImportPage() {
     });
   };
 
-  // The three wordings above the buttons share one grid cell, and only the
-  // current one shows: the area keeps the height of the tallest, so the
-  // buttons do not move while ticking.
-  const target = count === 1 ? "this list" : `these ${String(count)}`;
-  const have =
-    accountListCount === 0
-      ? "Your account has no lists yet."
-      : `Your account has ${plural(accountListCount, "list", "lists")}.`;
-  const adds = (what: string) =>
-    `Importing adds ${what} ${accountListCount === 0 ? "to it" : `next to ${accountListCount === 1 ? "it" : "them"}`}; names stay as they are.`;
-  const sentence = `${have} ${adds(target)}`;
-  // What a hidden wording holds, so the area keeps one height whatever the count.
-  // Stryker disable next-line StringLiteral: only the hidden wordings hold it, and jsdom has no layout to measure
-  const longest = `${have} ${adds(`these ${String(lists.length)}`)} The unticked lists are deleted.`;
-  const base = count > 0 ? sentence : "";
-  const noun = templates.length === 0 ? "list" : "one";
-  const unticks =
-    total - tickedTotal === 1
-      ? `The unticked ${noun} is deleted.`
-      : `The unticked ${noun === "one" ? "ones are" : "lists are"} deleted.`;
-  const wordings = [
-    { shown: all, text: base },
-    { shown: !all && tickedTotal > 0, text: `${base} ${unticks}`.trim() },
-    {
-      shown: tickedTotal === 0,
-      text: "Tick what you want to keep, or discard it.",
-    },
-  ];
   const group = (
     title: string,
     rows: { id: string; name: string; itemCount: number }[],
@@ -275,30 +256,11 @@ export function ImportPage() {
         {lists.length > 0 ? group("Lists", lists) : null}
         {templates.length > 0 ? group("Templates", templates) : null}
         {total > 0 ? (
-          <div className="grid text-sm text-muted-foreground">
-            {wordings.map(({ shown, text }, index) => (
-              <p
-                key={index}
-                className={cn("col-start-1 row-start-1", !shown && "invisible")}
-                aria-hidden={shown ? undefined : true}
-              >
-                {shown ? text : longest}
-              </p>
-            ))}
-          </div>
-        ) : null}
-        {ownProductCount > 0 ? (
           <p className="text-sm text-muted-foreground">
-            {ownProductCount === 1
-              ? "Your 1 own product comes along."
-              : `Your ${String(ownProductCount)} own products come along.`}
+            Tick what you want to keep, or discard it.
           </p>
         ) : null}
-        {lostText ? (
-          <p className="text-sm text-muted-foreground">
-            Own {lostText} you added or changed in this browser will be lost.
-          </p>
-        ) : null}
+        {own ? <p className="text-sm text-muted-foreground">{own}</p> : null}
         {failed ? (
           <FormError>
             {refusalText(failed, notImported(failed)) ?? notImported(failed)}

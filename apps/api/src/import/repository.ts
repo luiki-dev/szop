@@ -23,12 +23,7 @@ import {
   type AnyColumn,
 } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import {
-  findOwnWorkspace,
-  type Executor,
-  type WorkspaceContext,
-} from "../access/workspace.ts";
-import type { SessionUser } from "../auth/session.ts";
+import { type Executor, type WorkspaceContext } from "../access/workspace.ts";
 import { readCatalog } from "../catalog/repository.ts";
 import {
   categories as categoriesTable,
@@ -97,7 +92,6 @@ const changedByGuest = (table: {
 export async function readSummary(
   db: Executor,
   guestId: string,
-  account: Pick<SessionUser, "id">,
 ): Promise<ImportSummary | null> {
   const guestLists = await db
     .select({
@@ -136,14 +130,6 @@ export async function readSummary(
     .groupBy(templates.workspaceId, templates.id)
     .orderBy(desc(templates.createdAt), desc(templates.id));
 
-  const context = await findOwnWorkspace(db, account);
-  const [own] = context
-    ? await db
-        .select({ n: count() })
-        .from(lists)
-        .where(eq(lists.workspaceId, context.workspaceId))
-    : // Stryker disable next-line ArrayDeclaration: destructuring any other array leaves `own` without `n`, which reads as 0 as well
-      [];
   const ownCount = async (
     table: PgTable & {
       workspaceId: AnyColumn;
@@ -171,7 +157,6 @@ export async function readSummary(
     .where(eq(workspaces.userId, guestId));
   return {
     lists: guestLists,
-    accountListCount: own?.n ?? 0,
     ownProductCount,
     ownCategoryCount: await ownCount(categoriesTable),
     ownUnitCount: await ownCount(unitsTable),

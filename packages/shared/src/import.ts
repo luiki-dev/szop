@@ -7,8 +7,7 @@
 
 import { z } from "zod";
 
-// What /import offers: the guest's lists, how many the account has (PH-19),
-// and how many products, categories and units the guest added or changed
+// What /import offers: the guest's lists and templates, and how many products, categories and units the guest added or changed
 // (ACC-4.10).
 export const importSummarySchema = z.object({
   lists: z.array(
@@ -18,7 +17,6 @@ export const importSummarySchema = z.object({
       itemCount: z.number().int().min(0),
     }),
   ),
-  accountListCount: z.number().int().min(0),
   ownProductCount: z.number().int().min(0),
   ownCategoryCount: z.number().int().min(0),
   ownUnitCount: z.number().int().min(0),

@@ -34,7 +34,6 @@ const summary = {
       itemCount: 3,
     },
   ],
-  accountListCount: 2,
   ownProductCount: 0,
   ownCategoryCount: 0,
   ownUnitCount: 0,
@@ -186,7 +185,7 @@ describe("the shell's import question", () => {
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     await user.click(await screen.findByRole("link", { name: "Catalog" }));
 
-    answer = { ...summary, accountListCount: 3 };
+    answer = { ...summary, ownProductCount: 3 };
     await queryClient.invalidateQueries({ queryKey: ["import"] });
     await settle();
 
