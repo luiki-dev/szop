@@ -163,9 +163,10 @@ Part 1 approved by the owner on 2026-12-22. Order: tasks 1, 2, 3, 5, 4, then 6 t
 ### Task 3: the unit tests that still fail
 
 - **Files:** Modify the tests of 2.2 that fail after task 2, and the code where the race is real.
-- [ ] Each row of 2.2 for `api` and `web`: 20 runs alone under load; the cause; the fix; 20 green runs; a commit per cause.
-- [ ] `browser-page.test.tsx` "refuses more ticks…": under 5 s idle, with the same assertion.
+- [x] Each row of 2.2 for `api` and `web`: 20 runs alone under load; the cause; the fix; 20 green runs; a commit per cause.
+- [x] `browser-page.test.tsx` "refuses more ticks…": under 5 s idle, with the same assertion.
 - **Method and model:** native, as task 2.
+- **Record:** the commits "keep a test's late answers out of the next one", "let the lock's wait follow the time the tries took" and "let a test's requests reach the fake API before it is reset"; Opus 5.6; no fix round; ✅ the twelve files of 2.2 ran 20 times under load without a failure. What each row turned out to be is in 4.3 point 2.
 
 ### Task 4: the E2E tests
 
