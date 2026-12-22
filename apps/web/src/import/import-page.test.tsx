@@ -672,7 +672,9 @@ describe("/import", () => {
       }),
     );
     await screen.findByText("3 of 3 ticked");
-    expect(screen.getByText(/We'll ask again next time/)).toBeInTheDocument();
+    expect(
+      screen.getByText("We'll ask each time you open Szop, until you log out."),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: "Decide later" }));
 

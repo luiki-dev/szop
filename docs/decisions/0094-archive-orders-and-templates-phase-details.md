@@ -2,7 +2,7 @@
 
 - **Status:** ✅ Accepted
 - **Date:** 2026-12-22
-- **Refines:** [ADR 0071](0071-list-items-phase-details.md), decision 2; [ADR 0083](0083-guest-data-on-login-phase-details.md), decisions 7 and 9
+- **Refines:** [ADR 0071](0071-list-items-phase-details.md), decision 2; [ADR 0083](0083-guest-data-on-login-phase-details.md), decisions 7, 9 and 17; [ADR 0086](0086-visual-design-standard-phase-details.md), decision 18
 - **Settles:** the parts of [OP-047](https://github.com/luiki-dev/szop/issues/111) (duplicating, an archived list, templates against quotas), [OP-041](https://github.com/luiki-dev/szop/issues/100) (template items lose a deleted category), [OP-172](https://github.com/luiki-dev/szop/issues/525) (a guest's own products imported), [OP-176](https://github.com/luiki-dev/szop/issues/549) (fade) and [OP-177](https://github.com/luiki-dev/szop/issues/550) (blocked action button) that the bundle built, and bug [#551](https://github.com/luiki-dev/szop/issues/551)
 
 ## Context
@@ -42,6 +42,7 @@ Until this bundle, a finished list could only be deleted, a new list always star
 | 25 | List rows | As today; with counts. | **`GET /api/lists` rows carry `itemCount` and `checkedCount`** ("14 items · 3 checked"), which the Templates page and "From template" need too. Approved with part 1. |
 | 26 | The first-screen budget | Raise the limit; split the code. | **The Archive, Templates, Import, Design and New list pages, the New template dialog and the lists page's two dialogs load with their route or on demand** (182.2 KB Brotli against the unchanged 200 KB limit, with what is left in one chunk beside zod's, since many small ones made the first screen 0.5 s later), and the shell's routes have an `errorElement` so a failed chunk cannot break the Lists page. Claude, during the build. |
 | 27 | The import page's text | The account's list count, the names and what happens to the unticked lists, worded by the ticks; one fixed line. | **"Tick what you want to keep, or discard it." at all times**, as the mockup draws it, then one paragraph on the own products and what is lost. The page no longer says how many lists the account has or that the unticked ones are deleted, and `GET /api/import` no longer answers `accountListCount`. The owner chose it at the validation. |
+| 28 | "Decide later" and a log-out | Remember the guest past the log-out; keep [ADR 0083](0083-guest-data-on-login-phase-details.md), decision 9, and make the texts say so. | **Logging out ends the question, as decision 9 accepted, and the texts say it:** the import page's line reads "We'll ask each time you open Szop, until you log out.", and [ACC-4](../requirements/ACC-accounts-and-guest-mode.md#acc-4).8 names the log-out. Remembering the guest longer would offer one person's guest data to whoever logs in next on a shared browser. The owner chose it at the validation. |
 
 ## Consequences
 

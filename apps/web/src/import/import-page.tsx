@@ -314,7 +314,7 @@ export function ImportPage() {
         Decide later
       </CardFooterLine>
       <p className="text-center text-sm text-muted-foreground">
-        We&apos;ll ask again next time you open Szop.
+        We&apos;ll ask each time you open Szop, until you log out.
       </p>
     </>
   );

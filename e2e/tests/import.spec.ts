@@ -8,6 +8,8 @@
 //   answering and is asked again, then discards after the confirmation
 // - ACC-4.9: a guest with a list logs in, decides later, lands on Lists and is
 //   asked again after a reload
+// - ACC-4.8: after "Decide later", logging out ends the question: the next
+//   login does not ask
 // - ACC-4.1, ACC-4.2: a guest with a template and an own product logs in, is
 //   told of both, imports and finds them in the account's Templates and
 //   Catalog
@@ -17,6 +19,7 @@
 import { randomUUID } from "node:crypto";
 import { expectAccessible } from "../support/accessibility.ts";
 import { addItem } from "../support/list.ts";
+import { openMenu } from "../support/menu.ts";
 import { logIn, password, register } from "../support/registration.ts";
 import { expect, guardContext, test } from "../support/test.ts";
 // Type-only imports, as in login.spec.ts: the lint rule bars the package name.
@@ -75,6 +78,7 @@ async function guestWithLogin(
   for (const name of names) await newList(page, name);
   await logIn(page, email, secret);
   await expect(page).toHaveURL(/\/import$/);
+  return { email, secret };
 }
 
 test("ACC-4.1, ACC-4.2, ACC-4.4, ACC-4.7: a guest with two lists logs in, unticks one, imports and sees the other among the account's lists with its items; a reload does not ask again", async ({
@@ -137,6 +141,30 @@ test("ACC-4.9: a guest with a list logs in, decides later, lands on Lists and is
   await page.reload();
   await expect(page).toHaveURL(/\/import$/);
   await expect(page.getByText("1 of 1 ticked")).toBeVisible();
+});
+
+test("ACC-4.8: a guest with a list logs in, decides later and logs out; the next login does not ask", async ({
+  page,
+  browser,
+  isMobile,
+}, testInfo) => {
+  const { email, secret } = await guestWithLogin(
+    page,
+    browser,
+    testInfo.project.use,
+    ["Weekend groceries"],
+  );
+  await page.getByRole("link", { name: "Decide later" }).click();
+  await expect(page).toHaveURL("/");
+
+  const menu = await openMenu(page, isMobile);
+  await menu.getByRole("button", { name: "Log out" }).click();
+  const guestMenu = await openMenu(page, isMobile);
+  await expect(guestMenu.getByRole("link", { name: "Log in" })).toBeVisible();
+
+  await logIn(page, email, secret);
+  await expect(page).toHaveURL("/");
+  await expectNotAskedAgain(page, page.getByText("Create your first list"));
 });
 
 test("ACC-4.1, ACC-4.2: a guest with a template and an own product logs in, imports and finds both in the account", async ({
