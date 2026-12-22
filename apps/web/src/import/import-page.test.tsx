@@ -275,8 +275,14 @@ describe("/import", () => {
   );
 
   it.each([
-    [1, "Your 1 own product comes along."],
-    [3, "Your 3 own products come along."],
+    [
+      1,
+      "1 product you added or changed in the catalog will be imported too, whatever you tick.",
+    ],
+    [
+      3,
+      "3 products you added or changed in the catalog will be imported too, whatever you tick.",
+    ],
   ])(
     "ACC-4.11: says the %i own product(s) are copied",
     async (ownProductCount, line) => {
@@ -417,7 +423,9 @@ describe("/import", () => {
   it("ACC-4.11: a guest with only own products sees no groups and can import", async () => {
     const user = userEvent.setup();
     await open({ ...summary, lists: [], ownProductCount: 3 });
-    await screen.findByText("Your 3 own products come along.");
+    await screen.findByText(
+      "3 products you added or changed in the catalog will be imported.",
+    );
     expect(screen.queryByRole("group")).toBeNull();
     expect(screen.queryByText(/ticked/)).toBeNull();
     let body: unknown;
@@ -438,7 +446,7 @@ describe("/import", () => {
     await open({ ...summary, ownProductCount: 3, ownUnitCount: 1 });
     expect(
       await screen.findByText(
-        "Your 3 own products come along. Own units you added or changed in this browser will be lost.",
+        "3 products you added or changed in the catalog will be imported too, whatever you tick. Own units you added or changed in this browser will be lost.",
       ),
     ).toBeInTheDocument();
   });

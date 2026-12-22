@@ -8,10 +8,11 @@
 //   - ACC-4.10: ownProductCount, through the real routes:
 //     - a fresh copy of the seed counts 0
 //     - a first write that is a POST of a product counts 1
-//     - a first write that is a PATCH of a seed product counts 1
+//     - ACC-4.11: a changed seed product, or one the account added too, counts
+//       only under a name the account lacks
 //     - an added and a changed product count 2, and a removed one is not
 //       counted
-//     - a seed product removed and brought back with Undo counts 1
+//     - a seed product removed and brought back with Undo counts 0
 //   - ACC-4.10: ownCategoryCount and ownUnitCount, through the real routes:
 //     - a fresh copy counts 0 and 0
 //     - an added and a renamed category count 2, an added unit counts 1
@@ -233,6 +234,13 @@ describe("the import routes", () => {
         write,
         summary: async () =>
           importSummarySchema.parse((await get(cookie)).json()),
+        addToAccount: (payload: object) =>
+          app.inject({
+            method: "POST",
+            url: "/api/catalog/products",
+            headers: { ...sameOrigin, cookie },
+            payload,
+          }),
         count: async () =>
           importSummarySchema.parse((await get(cookie)).json()).ownProductCount,
       };
@@ -256,17 +264,36 @@ describe("the import routes", () => {
       expect(await count()).toBe(1);
     });
 
-    it("a first write that is a PATCH of a seed product counts 1", async () => {
-      const { count } = await guestWho(async (write) => {
+    it("ACC-4.11: a changed seed product counts only under a name the account lacks", async () => {
+      const { write, count } = await guestWho(async (write) => {
         await write("PATCH", `/api/catalog/products/${seedId}`, { price: 100 });
       });
+      expect(await count()).toBe(0);
+
+      await write("PATCH", `/api/catalog/products/${seedId}`, {
+        name: "Oat drink",
+      });
+      expect(await count()).toBe(1);
+    });
+
+    it("ACC-4.11: a product the account added itself, in any letter case, is not counted", async () => {
+      const { count, addToAccount } = await guestWho(async (write) => {
+        await write("POST", "/api/catalog/products", create("Oat drink"));
+        await write("POST", "/api/catalog/products", create("Rye bread"));
+      });
+      expect(await count()).toBe(2);
+
+      const added = await addToAccount(create("OAT DRINK"));
+      expect(added.statusCode).toBe(201);
       expect(await count()).toBe(1);
     });
 
     it("an added and a changed product count 2, and a removed one is not counted", async () => {
       const { write, count } = await guestWho(async () => {});
       await write("POST", "/api/catalog/products", create("Oat drink"));
-      await write("PATCH", `/api/catalog/products/${seedId}`, { price: 100 });
+      await write("PATCH", `/api/catalog/products/${seedId}`, {
+        name: "Rye bread",
+      });
       expect(await count()).toBe(2);
 
       const removed = await write(
@@ -277,7 +304,7 @@ describe("the import routes", () => {
       expect(await count()).toBe(2);
     });
 
-    it("a seed product removed and brought back with Undo counts 1", async () => {
+    it("a seed product removed and brought back with Undo counts 0, as the account has it", async () => {
       const { write, count } = await guestWho(async () => {});
       const seed = testCatalog.products[0];
       await write("DELETE", `/api/catalog/products/${seedId}`);
@@ -288,7 +315,7 @@ describe("the import routes", () => {
         "/api/catalog/products",
         create(seed?.name ?? "", seedId),
       );
-      expect(await count()).toBe(1);
+      expect(await count()).toBe(0);
     });
   });
 

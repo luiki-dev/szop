@@ -94,12 +94,11 @@ export function ImportPage() {
   const lastLost = lost.pop();
   const lostText =
     lost.length > 0 ? `${lost.join(", ")} and ${String(lastLost)}` : lastLost;
+  const total = lists.length + templates.length;
   // One paragraph, each sentence only when it applies (picture 7.1).
   const own = [
     ownProductCount > 0 &&
-      (ownProductCount === 1
-        ? "Your 1 own product comes along."
-        : `Your ${String(ownProductCount)} own products come along.`),
+      `${plural(ownProductCount, "product", "products")} you added or changed in the catalog will be imported${total > 0 ? " too, whatever you tick" : ""}.`,
     lostText &&
       `Own ${lostText} you added or changed in this browser will be lost.`,
   ]
@@ -108,7 +107,6 @@ export function ImportPage() {
   const ticked = lists.filter((list) => !unticked.has(list.id));
   const tickedTemplates = templates.filter((item) => !unticked.has(item.id));
   const count = ticked.length;
-  const total = lists.length + templates.length;
   const tickedTotal = count + tickedTemplates.length;
   const busy = importing.isPending || discarding.isPending;
   // "Import 2 lists and 1 template": the non-zero groups; "Import 0 lists" when nothing is ticked.

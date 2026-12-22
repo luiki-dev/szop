@@ -1,14 +1,14 @@
 // Purpose: the database queries of the import of a guest's lists, templates
 // and own products into an account.
 // Logic: finds the guest remembered on the session and can lock it, counts and
-// reads its lists and templates and counts the products, categories, units and
-// saved orders it added or changed, inserts the copies in chunks, and deletes
-// the guest.
+// reads its lists and templates, counts its products the account lacks and the
+// categories, units and saved orders it added or changed, inserts the copies
+// in chunks, and deletes the guest.
 // Exports: seven functions, all used by import/routes.ts: `findImportGuest`,
 // `readSummary`, `readGuestLists`, `readGuestTemplates`, `insertCopies`,
 // `countGuestLists`, `deleteUser`.
 
-import { uuidv7, type ImportSummary } from "@szop/shared";
+import { uuidv7, type Catalog, type ImportSummary } from "@szop/shared";
 import {
   and,
   count,
@@ -21,9 +21,14 @@ import {
   or,
   sql,
   type AnyColumn,
+  type SQL,
 } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { type Executor, type WorkspaceContext } from "../access/workspace.ts";
+import {
+  findOwnWorkspace,
+  type Executor,
+  type WorkspaceContext,
+} from "../access/workspace.ts";
 import { readCatalog } from "../catalog/repository.ts";
 import {
   categories as categoriesTable,
@@ -86,12 +91,25 @@ const changedByGuest = (table: {
     ne(table.updatedAt, table.createdAt),
   );
 
+// Only a product whose name the account lacks is copied (ACC-4.11).
+const lackedBy = (db: Executor, accountWorkspaceId: string) =>
+  notInArray(
+    sql`lower(${productsTable.name})`,
+    db
+      .select({ name: sql<string>`lower(${productsTable.name})` })
+      .from(productsTable)
+      .where(eq(productsTable.workspaceId, accountWorkspaceId)),
+  );
+
 // The guest's lists and templates, newest first, with their item counts, and
-// how many of its products it added or changed; null when the guest has no
-// workspace, or no list, template or own product.
+// how many of its own products the import would copy; null when the guest has
+// no workspace, or no list, template or product to copy. An account without a
+// workspace gets the seed's products first, so their names count as its own.
 export async function readSummary(
   db: Executor,
   guestId: string,
+  accountId: string,
+  seed: Catalog,
 ): Promise<ImportSummary | null> {
   const guestLists = await db
     .select({
@@ -136,16 +154,26 @@ export async function readSummary(
       createdAt: AnyColumn;
       updatedAt: AnyColumn;
     },
+    only?: SQL,
   ) => {
     const [row] = await db
       .select({ n: count() })
       .from(workspaces)
       .innerJoin(table, eq(table.workspaceId, workspaces.id))
-      .where(and(eq(workspaces.userId, guestId), changedByGuest(table)));
+      .where(and(eq(workspaces.userId, guestId), changedByGuest(table), only));
     // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
     return row?.n ?? 0;
   };
-  const ownProductCount = await ownCount(productsTable);
+  const account = await findOwnWorkspace(db, { id: accountId });
+  const ownProductCount = await ownCount(
+    productsTable,
+    account
+      ? lackedBy(db, account.workspaceId)
+      : notInArray(
+          sql`lower(${productsTable.name})`,
+          seed.products.map((product) => product.name.toLowerCase()),
+        ),
+  );
   // Saved orders alone are not worth a question: nothing of them is kept.
   if (guestLists.length + guestTemplates.length + ownProductCount === 0) {
     return null;
@@ -362,13 +390,7 @@ async function insertOwnProducts(
       and(
         eq(workspaces.id, from.workspaceId),
         changedByGuest(productsTable),
-        notInArray(
-          sql`lower(${productsTable.name})`,
-          tx
-            .select({ name: sql<string>`lower(${productsTable.name})` })
-            .from(productsTable)
-            .where(eq(productsTable.workspaceId, to.workspaceId)),
-        ),
+        lackedBy(tx, to.workspaceId),
       ),
     );
   for (let i = 0; i < own.length; i += 1000) {

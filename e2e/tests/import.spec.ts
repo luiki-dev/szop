@@ -164,7 +164,9 @@ test("ACC-4.1, ACC-4.2: a guest with a template and an own product logs in, impo
   await expect(
     page.getByText("This browser has 1 template from before you logged in."),
   ).toBeVisible();
-  await expect(page.getByText("Your 1 own product comes along.")).toBeVisible();
+  await expect(
+    page.getByText("1 product you added or changed in the catalog"),
+  ).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("button", { name: "Import 1 template" }).click();
   await expect(page).toHaveURL("/");
