@@ -651,10 +651,19 @@ for (const size of [
     await expect(
       page.getByRole("heading", { name: /Fresh fruit/ }),
     ).toBeHidden();
+    // A list's changes are sent one after another, so the last one's answer
+    // says that all are saved.
+    const saved = page.waitForResponse(
+      (r) =>
+        r.request().method() === "PATCH" &&
+        /\/api\/lists\/[^/]+$/.test(r.url()) &&
+        r.request().postData() === '{"sortByCategory":true}',
+    );
     await (await sortItem()).click();
     await expect(
       page.getByRole("heading", { name: /Fresh fruit/ }),
     ).toBeVisible();
+    await saved;
 
     // Everything is kept after a reload.
     await page.reload();
