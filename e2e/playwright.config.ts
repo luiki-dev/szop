@@ -37,6 +37,9 @@ export default defineConfig({
   // caret are off. Compared in CI only: a local machine renders fonts up to
   // 243 px apart from CI's baselines, so locally the journeys run unchecked.
   ignoreSnapshots: !ci,
+  // A long journey with an axe scan per step takes over 30 s in Firefox when
+  // the machine is busy.
+  timeout: 60_000,
   expect: {
     toHaveScreenshot: {
       animations: "disabled",
