@@ -412,6 +412,11 @@ describe("AddBar", () => {
 
 describe("AddBar, the tap that blurs the field", () => {
   afterEach(() => {
+    // jsdom's frame timer is a setTimeout: one left on the fake clock would stop
+    // requestAnimationFrame for every later test in this file.
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
