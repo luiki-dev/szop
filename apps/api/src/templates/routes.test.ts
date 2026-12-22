@@ -16,6 +16,8 @@
 //   - "weekly" beside "Weekly" is 409 name_taken, on create and rename; a
 //     rename to its own name in another case passes; a list may share the name
 //   - the same name in another workspace passes
+//   - TPL-1.1: a repeated ID refused by the name's index answers 200
+//   - a taken name is 409 also when another user has the ID
 // - the quotas:
 //   - LIM-1.3: the 101st template is refused with the message, and leaves none
 //   - LIM-1.3: the limit is per workspace and a retried ID checks nothing
@@ -45,7 +47,7 @@ import { buildApp } from "../app.ts";
 import { sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
-import { useTestDatabase } from "../test/database.ts";
+import { refuseNames, useTestDatabase } from "../test/database.ts";
 import { testRedis } from "../test/redis.ts";
 import { type Guest, twoWorkspaces } from "../test/workspaces.ts";
 
@@ -390,6 +392,26 @@ describe("the templates routes", () => {
   });
 
   describe("the name", () => {
+    it("TPL-1.1: a repeated ID that the database refuses by the name's index answers 200 with the stored template", async () => {
+      const id = await makeTemplate(one);
+      await refuseNames(database.db, "templates");
+
+      const again = await create(one, { id, name: "Weekly" });
+
+      expect(again.statusCode).toBe(200);
+      expect(again.json()).toMatchObject({ id, name: "Weekly", itemCount: 0 });
+    });
+
+    it("TPL-1.5: a taken name is 409 name_taken also when another user has a template with the ID", async () => {
+      const id = await makeTemplate(two, "Theirs");
+      await makeTemplate(one);
+
+      const response = await create(one, { id, name: "Weekly" });
+
+      expect(response.statusCode).toBe(409);
+      expect(response.json()).toMatchObject({ error: { code: "name_taken" } });
+    });
+
     it("TPL-1.5: 'weekly' beside 'Weekly' is 409 name_taken on create and rename; its own name in another case passes; a list may share it", async () => {
       const id = await makeTemplate(one, "Weekly");
       const other = await makeTemplate(one, "Party");

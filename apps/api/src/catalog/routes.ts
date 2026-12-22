@@ -4,7 +4,8 @@
 // listed, or the default one (its units in name order) when there is no
 // workspace yet, and never creates a workspace. Writing makes the workspace first, looks everything up inside
 // it, checks the product quota in the same transaction and turns a taken name
-// into a 409 [Conflict] outside the transaction it ended.
+// into a 409 [Conflict] outside the transaction it ended, unless the name is
+// taken by the same product, sent twice at once: that is a 200 [OK].
 // Exports: `catalogRoutes`, the plugin registered by app.ts, and its options
 // `CatalogRoutesOptions`.
 
@@ -28,6 +29,7 @@ import type { Limits } from "../limits/limits.ts";
 import { checkProductQuota } from "../limits/quotas.ts";
 import {
   deleteProduct,
+  findProduct,
   insertProduct,
   isNameTaken,
   readCatalog,
@@ -100,6 +102,13 @@ export function catalogRoutes(
           return stored;
         });
       } catch (error) {
+        // Two creates with one ID at once: the second may fail on the name's
+        // index before the key's, and the first has committed by then.
+        const context = isNameTaken(error)
+          ? await findOwnWorkspace(db, request.user)
+          : null;
+        const stored = context && (await findProduct(db, context, input.id));
+        if (stored) return reply.code(200).send(stored);
         return nameTaken(error, reply, request.user, input.name);
       }
       if (result === null) return notFound(reply);

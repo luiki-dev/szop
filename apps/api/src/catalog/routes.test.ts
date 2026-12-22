@@ -25,7 +25,10 @@
 //     keeps one row
 //   - PRD-1.1: answers 200 for the same ID whose name is taken by another
 //   - PRD-1.1: answers 200 for the same ID whose category is gone
-//   - PRD-1.1: two creates with the same ID at once give one 201, one 200
+//   - PRD-1.1: two creates with the same ID at once give one 201, one 200,
+//     and with different names both answer the stored product
+//   - PRD-1.1: a repeated ID refused by the name's index answers 200
+//   - PRD-1.5: a taken name is 409 also when another user has the ID
 //   - PRD-1.5: two creates with one name and different IDs at once give one
 //     201 and one 409 `name_taken`, and one row
 //   - PRD-1.5: refuses a name that differs in case with 409 [Conflict]
@@ -66,7 +69,7 @@ import { buildApp } from "../app.ts";
 import { sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
-import { useTestDatabase } from "../test/database.ts";
+import { refuseNames, useTestDatabase } from "../test/database.ts";
 import { twoWorkspaces, type Guest } from "../test/workspaces.ts";
 import { testRedis } from "../test/redis.ts";
 
@@ -463,12 +466,46 @@ describe("the products API", () => {
     });
 
     it("PRD-1.1: two creates with the same ID at once give one 201, one 200", async () => {
-      // The overlap is not forced here; repository.test.ts forces it.
+      // The overlap is not forced here; repository.test.ts and the next test do.
       const body = fresh("Milk");
       const [one, two] = await Promise.all([create(a, body), create(a, body)]);
 
       expect([one.statusCode, two.statusCode].sort()).toEqual([200, 201]);
       expect(await rows(a, body.id)).toBe(1);
+    });
+
+    it("PRD-1.1: a repeated ID that the database refuses by the name's index answers 200 with the stored product", async () => {
+      const body = fresh("Milk");
+      await create(a, body);
+      await refuseNames(database.db, "products");
+
+      const again = await create(a, body);
+
+      expect(again.statusCode).toBe(200);
+      expect(again.json()).toEqual(body);
+    });
+
+    it("PRD-1.1: two creates with the same ID and different names at once both answer the stored product", async () => {
+      const body = fresh("Milk");
+      const answers = await Promise.all([
+        create(a, body),
+        create(a, { ...body, name: "Cream" }),
+      ]);
+
+      expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 201]);
+      expect(answers[0].json()).toEqual(answers[1].json());
+      expect(await rows(a, body.id)).toBe(1);
+    });
+
+    it("PRD-1.5: a taken name is 409 name_taken also when another user has a product with the ID", async () => {
+      const theirs = fresh("Theirs");
+      await create(b, theirs);
+      await create(a, fresh("Milk"));
+
+      const response = await create(a, { ...theirs, name: "Milk" });
+
+      expect(response.statusCode).toBe(409);
+      expect(errorOf(response).message).toBe("Milk is already in the catalog.");
     });
 
     it("PRD-1.5: refuses a name that differs in case with 409 name_taken, naming the stored one", async () => {

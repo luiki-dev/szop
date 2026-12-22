@@ -6,7 +6,8 @@
 // foreign template, list, item, category or unit is one 404 [Not found]. The
 // first template creates the workspace. Creating copies the source list and
 // checks the quota in the same transaction; a name another template has, in
-// any letter case, is 409 [Conflict] name_taken. Adding items checks the
+// any letter case, is 409 [Conflict] name_taken, unless it is the same
+// template, sent twice at once: that is a 200 [OK]. Adding items checks the
 // quota in the same transaction, and a batch is all or nothing. The session is
 // read before the body is parsed, since a batch takes up to 256 KiB.
 // Exports: `templatesRoutes`, the plugin registered by app.ts, and its options
@@ -50,6 +51,7 @@ import {
   deleteTemplate,
   deleteTemplateItem,
   deleteTemplates,
+  findTemplate,
   insertTemplate,
   insertTemplateItem,
   insertTemplateItems,
@@ -118,6 +120,13 @@ export function templatesRoutes(
         });
         return await reply.code(created ? 201 : 200).send(template);
       } catch (error) {
+        // Two creates with one ID at once: the second may fail on the name's
+        // index before the key's, and the first has committed by then.
+        const context = isNameTaken(error)
+          ? await findOwnWorkspace(db, request.user)
+          : null;
+        const stored = context && (await findTemplate(db, context, fields.id));
+        if (stored) return reply.code(200).send(stored);
         return nameTaken(error, reply);
       }
     },

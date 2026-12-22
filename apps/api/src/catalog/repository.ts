@@ -5,8 +5,8 @@
 // product, always inside the given workspace.
 // Exports: `insertCatalog` (used by the access layer when it creates a
 // workspace), `readCatalog` (used by the catalog route and the import) and,
-// for the catalog routes, `readTimesListed`, `insertProduct`, `updateProduct`,
-// `deleteProduct`, `storedNameOf` and `isNameTaken`.
+// for the catalog routes, `readTimesListed`, `findProduct`, `insertProduct`,
+// `updateProduct`, `deleteProduct`, `storedNameOf` and `isNameTaken`.
 
 import {
   compareNames,
@@ -108,7 +108,7 @@ export async function readTimesListed(
   return Object.fromEntries(rows.map((row) => [row.id, row.n]));
 }
 
-async function findProduct(
+export async function findProduct(
   db: Executor,
   { workspaceId }: WorkspaceContext,
   id: string,
@@ -122,7 +122,8 @@ async function findProduct(
 
 // A repeated ID, also after a lost answer or at the same time, gives the
 // stored product with created false, whatever the new name is. Only the key
-// conflict is skipped: a taken name still throws 23505 (see `isNameTaken`).
+// conflict is skipped: a taken name still throws 23505 (see `isNameTaken`), and
+// so may the same ID and name at the same time, which the route settles.
 // Null when the database refuses the category or unit, which are not the
 // workspace's or are gone; the transaction is then aborted.
 export async function insertProduct(

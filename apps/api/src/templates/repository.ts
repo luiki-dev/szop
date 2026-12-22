@@ -100,7 +100,8 @@ export async function findTemplate(
 }
 
 // A repeated ID keeps the stored template (a retried request is not an
-// error); a name another template has throws the unique index's 23505.
+// error); a name another template has throws the unique index's 23505, and so
+// may the same ID and name at the same time, which the route settles.
 export async function insertTemplate(
   db: Executor,
   context: WorkspaceContext,
