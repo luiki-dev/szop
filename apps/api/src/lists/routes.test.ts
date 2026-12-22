@@ -1119,9 +1119,14 @@ describe("archive, the guard and the copies", () => {
     const source = await makeList(one);
     // Enough items that a copy ending in the future would pass the next add.
     const names = Array.from({ length: 150 }, (_, i) => `Item ${String(i)}`);
-    for (const name of names) {
-      await addItem(one, source, { name });
-    }
+    // In one insert: 150 requests pass the time limit on a busy machine.
+    const rows = names.map(
+      (name, i) =>
+        sql`(${one.context.workspaceId}, ${uuidv7(1_000 + i)}, ${source}, ${name})`,
+    );
+    await database.db.execute(
+      sql`INSERT INTO list_items (workspace_id, id, list_id, name) VALUES ${sql.join(rows, sql`, `)}`,
+    );
     const copyId = randomUUID();
     await one.inject({
       method: "POST",
