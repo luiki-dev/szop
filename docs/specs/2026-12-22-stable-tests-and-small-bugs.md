@@ -177,8 +177,9 @@ Part 1 approved by the owner on 2026-12-22. Order: tasks 1, 2, 3, 5, 4, then 6 t
 ### Task 5: no fade in the E2E tests
 
 - **Files:** Modify `apps/web/src/shell/app-shell.tsx`, `e2e/playwright.config.ts`; Test `apps/web/src/shell/shell.test.tsx`, `e2e/tests/shell.spec.ts`.
-- [ ] The failing tests: under reduced motion a change of screen starts no view transition; in E2E, a click and a typed word right after a change of screen, `--repeat-each=20`. The change of 2.3 point 4; 20 green runs; the tests of the fade still pass with motion on; commit.
+- [x] The failing tests: under reduced motion a change of screen starts no view transition; in E2E, a click and a typed word right after a change of screen, `--repeat-each=20`. The change of 2.3 point 4; 20 green runs; the tests of the fade still pass with motion on; commit.
 - **Method and model:** subagent, Sonnet 5.5. It runs before task 4, whose failures it may explain.
+- **Record:** the commit "start no view transition under reduced motion"; Sonnet 5.6; no fix round; ✅ the new E2E test passed 60 of 60 (20 in each project). The whole E2E suite: 396 passed, 60 skipped, 3 failed, all of them `dialog-gutter.spec.ts` #476, which looks at a fade and now sets `no-preference`; that file and `shell.spec.ts` passed after it.
 
 ### Task 6: Apply closes over the sorted list (#564)
 
