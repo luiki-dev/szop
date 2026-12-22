@@ -96,11 +96,22 @@ const submit = () => screen.getByRole("button", { name: "Log in" });
 describe("LoginPage", () => {
   it("NFR-3.4: a login with guest lists goes straight to /import, not through Lists", async () => {
     const user = userEvent.setup();
-    captureSignIn();
+    const signIns = captureSignIn();
     let asked = 0;
     server.use(
-      http.get("/api/import", () => {
+      // The account's session answers before the question about guest lists.
+      http.get("/api/auth/get-session", () =>
+        HttpResponse.json({
+          user: {
+            name: "Ania",
+            email: "ania@example.com",
+            isAnonymous: signIns.length === 0,
+          },
+        }),
+      ),
+      http.get("/api/import", async () => {
         asked += 1;
+        await delay(100);
         return HttpResponse.json({
           lists: [
             {
