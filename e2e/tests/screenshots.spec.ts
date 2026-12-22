@@ -63,6 +63,10 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(
       items.length,
     );
+    // The app holds every navigation while a change is being saved.
+    await expect(
+      page.getByRole("link", { name: "Back to lists" }),
+    ).not.toHaveAttribute("aria-disabled");
   }
 
   // Three lists, the first the one with items; opened on Lists.
