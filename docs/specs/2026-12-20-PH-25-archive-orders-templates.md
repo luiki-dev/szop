@@ -478,7 +478,9 @@ Sections 4.1 to 4.3 are in [the log](2026-12-20-PH-25-archive-orders-templates/2
 
 1. ✅ Decided by the owner on 2026-12-22: the import page follows picture 7.1 (log points 167 and 243).
 2. ✅ Done: the owner ran `e2e-baselines` again after the fixes of log points 241 to 243 (run 51031275794), and its 9 changed pictures are committed.
-3. **To do (owner):** the screen-change fade has no automated test (jsdom applies no CSS); check it by hand with the checks of 1.6 (log point 85).
+3. **To do (owner):** check the screen-change fade by hand again after the fix of log point 249, on a desktop and on an Android phone.
+4. **To do (owner):** press Enter on the greyed-out "Save" with Narrator off (log point 254).
+5. **To decide (owner):** the import question after "Decide later" and a log-out (log point 255): keep it as ADR 0083 decided and make the texts say so, or remember the guest past the log-out.
 
 ### 4.5 The state at a limit stop
 
