@@ -41,6 +41,8 @@ test("#476: closing the menu takes the tint off the window at once", async ({
 }) => {
   // The menu is a sheet below lg; a short page leaves the window's background
   // showing under it, where a tint left behind is a dark band.
+  // With motion, or there is no fade to look at.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 412, height: 915 });
   await page.goto("/");
   const untinted = await page.evaluate(

@@ -3,7 +3,8 @@
 // the page's title from its route, a place in the desktop header for the
 // page's own button (and a tinted title row for a page's mode), the redirect to /import, no leaving the page
 // while a change is being saved, the page's question before it is left, the
-// scroll position, the toasts and the fade between screens.
+// scroll position, the toasts and the fade between screens (none under reduced
+// motion).
 // Exports:
 // - `AppShell`: the frame, for the routes.
 // - `AppShellFallback`: the frame with the page's skeleton, shown on the first
@@ -41,7 +42,11 @@ import { Menu } from "./menu.tsx";
 import { Toasts } from "./toasts.tsx";
 import { useRememberOrigin } from "../registration/use-cancel.ts";
 import { HeaderModeSetter, HeaderSlot } from "./header-slot.ts";
-import { desktopQuery, useMediaQuery } from "./use-media-query.ts";
+import {
+  desktopQuery,
+  reducedMotionQuery,
+  useMediaQuery,
+} from "./use-media-query.ts";
 
 function isRouteHandle(handle: unknown): handle is RouteHandle {
   return typeof handle === "object" && handle !== null;
@@ -273,8 +278,11 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
   useLayoutEffect(() => {
     shownPath.current = pathname;
   }, [pathname]);
-  // eslint-disable-next-line react-hooks/refs -- the path last drawn, set after each commit, so a render left unfinished does not change it
-  const fade = shownPath.current === pathname ? "none" : "auto";
+  // Under reduced motion none may start at all, even with its animation off.
+  const still = useMediaQuery(reducedMotionQuery);
+  const fade =
+    // eslint-disable-next-line react-hooks/refs -- the path last drawn, set after each commit, so a render left unfinished does not change it
+    still || shownPath.current === pathname ? "none" : "auto";
 
   return (
     <Frame

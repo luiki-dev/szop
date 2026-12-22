@@ -56,6 +56,7 @@ Everything is in the `e2e/` folder, its own workspace package, `@szop/e2e` ([ADR
 | `ignoreSnapshots` | `true` unless the `CI` variable is set | The screenshot comparison runs in CI only; locally `toHaveScreenshot` compares nothing, because a local machine draws the fonts differently from CI's |
 | `expect.toHaveScreenshot` | `animations: "disabled"`, `caret: "hide"`, `maxDiffPixels: 20` | CSS animations and the blinking caret are stopped, and at most 20 pixels of one picture may differ from its baseline |
 | `use.baseURL` | `http://127.0.0.1:3100` | Journeys say `page.goto("/")` |
+| `use.reducedMotion` | `reduce` | No fade between screens starts, so a click or a key right after a change of screen is not lost (React ignores events while it prepares a view transition). A test about motion calls `page.emulateMedia({ reducedMotion: "no-preference" })` |
 | `use.trace`, `use.screenshot` | `retain-on-failure`, `only-on-failure` | Every attempt of a test is traced and kept only if the test fails, together with a screenshot. No video |
 | `projects` | `desktop-chromium` (`devices["Desktop Chrome"]`), `desktop-firefox` (`devices["Desktop Firefox"]`), `pixel` (`devices["Pixel 7"]`) | Playwright's device list sets the viewport, user agent and touch support of each |
 | `webServer.command` | `node start-server.ts` | What Playwright starts before the tests and stops after them |

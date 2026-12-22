@@ -17,6 +17,7 @@
 //   - fades a change of screen only: the router's own updates on the same
 //     page (its scroll on load, a move's pending state) start no view
 //     transition
+//   - starts no view transition under reduced motion
 // - AppShell title:
 //   - APP-2.1: is just Szop when no route names a title
 //   - APP-2.1: the page's main and the title's h1 take focus by script only
@@ -53,13 +54,13 @@ import {
 import { createMemoryRouter, type RouteObject } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { smallCatalog } from "../test/catalog.ts";
 import { server } from "../test/server.ts";
 import { AppShell, AppShellFallback } from "./app-shell.tsx";
 import { createRoutes } from "../routes.tsx";
 import { stubMatchMedia } from "../test/match-media.ts";
-import { desktopQuery } from "./use-media-query.ts";
+import { desktopQuery, reducedMotionQuery } from "./use-media-query.ts";
 
 // The real route table; the menu's status asks the API, which MSW answers
 // as healthy. setup.ts stubs matchMedia as a phone before each test.
@@ -246,28 +247,42 @@ function stubViewTransitions() {
 }
 
 describe("AppShell fade", () => {
+  // The shell on a desktop with the View Transitions counted, on Lists and
+  // then on the design system.
+  async function changeScreen(media: Record<string, boolean>) {
+    stubMatchMedia({ [desktopQuery]: true, ...media });
+    const start = stubViewTransitions();
+    // The router restores the scroll in a transition of its own on load.
+    await renderApp();
+    expect(start).not.toHaveBeenCalled();
+
+    // A move first marks the link as pending, on the same page, in a
+    // transition too; only the new screen fades.
+    fireEvent.click(screen.getByRole("link", { name: "Design system" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Design system" }),
+    ).toBeInTheDocument();
+    return start;
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, "startViewTransition");
+    Reflect.deleteProperty(document, "fonts");
+    Reflect.deleteProperty(document.documentElement, "getAnimations");
+  });
+
   // React ignores every event while a view transition is being prepared
   // (finding 202), so one that changes nothing on the screen must not start.
   it("fades a change of screen only: the router's own updates on the same page (its scroll on load, a move's pending state) start no view transition", async () => {
-    stubMatchMedia({ [desktopQuery]: true });
-    const start = stubViewTransitions();
-    try {
-      // The router restores the scroll in a transition of its own on load.
-      await renderApp();
-      expect(start).not.toHaveBeenCalled();
+    const start = await changeScreen({});
 
-      // A move first marks the link as pending, on the same page, in a
-      // transition too; only the new screen fades.
-      fireEvent.click(screen.getByRole("link", { name: "Design system" }));
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "Design system" }),
-      ).toBeInTheDocument();
-      expect(start).toHaveBeenCalledOnce();
-    } finally {
-      Reflect.deleteProperty(document, "startViewTransition");
-      Reflect.deleteProperty(document, "fonts");
-      Reflect.deleteProperty(document.documentElement, "getAnimations");
-    }
+    expect(start).toHaveBeenCalledOnce();
+  });
+
+  it("starts no view transition under reduced motion", async () => {
+    const start = await changeScreen({ [reducedMotionQuery]: true });
+
+    expect(start).not.toHaveBeenCalled();
   });
 });
 

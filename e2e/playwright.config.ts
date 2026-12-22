@@ -1,6 +1,6 @@
 // Purpose: the settings of the end-to-end tests.
 // Logic: starts the app through start-server.ts and says in which browsers and
-// screen sizes the tests run.
+// screen sizes the tests run. All run with reduced motion.
 // Exports: the config, as the default export that Playwright loads.
 
 import { defineConfig, devices } from "@playwright/test";
@@ -47,6 +47,9 @@ export default defineConfig({
   },
   use: {
     baseURL,
+    // No fade between screens: React ignores a click or a key while it
+    // prepares one. A test about motion sets no-preference itself.
+    reducedMotion: "reduce",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
