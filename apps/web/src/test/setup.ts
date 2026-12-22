@@ -4,6 +4,7 @@
 // what jsdom lacks, and lengthens the wait of `findBy…` and `waitFor`.
 // Exports: nothing; Vitest runs it (see vitest.config.ts).
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
@@ -46,10 +47,18 @@ beforeAll(() => {
   // or send the next request, in a later test (a request without an answer
   // gives up after 10 s).
   const send = globalThis.fetch;
+  server.events.on("request:start", () => {
+    arrive.getStore()?.();
+  });
   globalThis.fetch = (...args) => {
     const from = test;
+    const { promise, resolve: arrived } = Promise.withResolvers<unknown>();
+    onTheirWay.push(promise);
     return new Promise((resolve, reject) => {
-      send(...args).then(
+      const answer = arrive.run(arrived, () => send(...args));
+      // One aborted on its way never arrives.
+      void answer.then(arrived, arrived);
+      answer.then(
         (response) => {
           if (from === test) resolve(response);
         },
@@ -64,9 +73,11 @@ beforeAll(() => {
 
 // The number of the running test.
 let test = 0;
-afterEach(() => {
-  test += 1;
-});
+
+// One promise per request of the test, resolved when the request reaches the
+// fake API, and the function that resolves it, known to that request alone.
+let onTheirWay: Promise<unknown>[] = [];
+const arrive = new AsyncLocalStorage<(value?: unknown) => void>();
 
 // The check is registered first so it runs last: Vitest runs afterEach hooks
 // in reverse order, and a throw in one hook stops the hooks after it. Running
@@ -79,8 +90,13 @@ afterEach(() => {
 });
 
 // Without Vitest globals, Testing Library cannot register its own cleanup.
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  test += 1;
+  // A request looks for its handler a moment after it is sent: without the
+  // wait, one sent as the test ends finds none and fails the next test.
+  await Promise.all(onTheirWay);
+  onTheirWay = [];
   server.resetHandlers();
   // The history entries of a memory router all start with the key "default".
   sessionStorage.clear();

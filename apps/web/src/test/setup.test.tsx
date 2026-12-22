@@ -2,6 +2,7 @@
 //
 // Cases:
 // - an answer that comes after its test ended reaches nobody
+// - a request sent as its test ends still finds that test's handler
 
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -33,5 +34,16 @@ describe("a request that outlives its test", () => {
     answer();
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(settled).toBe(false);
+  });
+});
+
+describe("a request sent as its test ends", () => {
+  it("is sent by one test, which has a handler for it", () => {
+    server.use(http.get("/api/last", () => HttpResponse.json({})));
+    void fetch("/api/last");
+  });
+
+  it("does not fail the next one", async () => {
+    await new Promise((resolve) => setTimeout(resolve, 100));
   });
 });
