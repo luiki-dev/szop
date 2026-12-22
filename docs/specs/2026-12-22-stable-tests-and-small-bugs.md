@@ -147,9 +147,10 @@ Part 1 approved by the owner on 2026-12-22. Order: tasks 1, 2, 3, 5, 4, then 6 t
 
 - **Files:** Modify `apps/api/src/catalog/routes.ts`, `apps/api/src/templates/routes.ts`; Test `apps/api/src/catalog/routes.test.ts`, `apps/api/src/templates/routes.test.ts`.
 - **Interfaces:** none new; the answers of 2.3 point 1.
-- [ ] Tests that force it: 20 rounds of two creates with the same ID and name give `[200, 201]` and one row; run, see it fail.
-- [ ] The lookup by ID on a taken name; the tests of Review Focus 1 and 2; run, see it pass; commit.
+- [x] Tests that force it: 20 rounds of two creates with the same ID and name give `[200, 201]` and one row; run, see it fail.
+- [x] The lookup by ID on a taken name; the tests of Review Focus 1 and 2; run, see it pass; commit.
 - **Method and model:** native, the main model: the cause is already in hand.
+- **Record:** c487b808..6f7d7852; Opus 5.6; no fix round; ✅ the `api` project green, 981 tests. The race is forced by a trigger, not by rounds (4.2 point 1). Later tasks: `refuseNames` in `test/database.ts` makes a name's index refuse every insert for one test.
 
 ### Task 2: the settings
 
