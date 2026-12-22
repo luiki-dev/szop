@@ -136,33 +136,39 @@ test("NFR-3.4: logging out from a list shows no skeleton", async ({
 test("NFR-3.4: a reload of a list shows the skeleton only past 300 ms", async ({
   page,
 }) => {
+  // The page's time is the test's: a slow machine does not use up the 300 ms.
+  await page.clock.install();
   await watchFlashes(page);
   await guestList(page);
-  const request = "**/api/lists/*";
+  let release = () => {};
+  const hold = async () => {
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.unroute("**/api/lists/*");
+    await page.route("**/api/lists/*", async (route) => {
+      await gate;
+      // A request of the page that the reload left is already gone.
+      return route.continue().catch(() => undefined);
+    });
+  };
 
-  // 100 ms: no skeleton at all.
-  await page.route(request, async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    // A request of the page that the reload left is already gone.
-    return route.continue().catch(() => undefined);
-  });
+  // 299 ms: no skeleton at all.
+  await hold();
+  await page.clock.pauseAt(Date.now() + 60_000);
   await page.reload();
+  await expect(page.getByRole("link", { name: "Back to lists" })).toBeVisible();
+  await page.clock.runFor(299);
+  release();
   await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue(
     "Weekend groceries",
   );
   expect((await flashes(page)).skeleton).toBe(false);
-  await page.unroute(request);
 
   // Held until the skeleton shows: it does, with the frame around it.
-  let release = () => {};
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(request, async (route) => {
-    await gate;
-    return route.continue().catch(() => undefined);
-  });
+  await hold();
   await page.reload();
+  await page.clock.resume();
   await expect(page.getByTestId("skeleton-card").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to lists" })).toBeVisible();
   release();
