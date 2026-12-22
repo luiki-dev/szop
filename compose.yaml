@@ -87,7 +87,7 @@ services:
   # The rate-limit counters (PH-39 spec, 2.7). The closest official image to
   # ElastiCache's 7.1. Nothing is kept: no snapshots, so a restart empties it.
   redis:
-    image: redis:8.0-alpine
+    image: redis:8.12-alpine
     restart: unless-stopped
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     ports:
@@ -102,7 +102,7 @@ services:
   # decision 3). Nothing is kept: a restart empties it. On the prodlike
   # network too, so app-prodlike reaches it.
   mailpit:
-    image: axllent/mailpit:v1.34.1
+    image: axllent/mailpit:v1.35.1
     restart: unless-stopped
     ports:
       - "127.0.0.1:1025:1025"
@@ -154,7 +154,7 @@ services:
   # turn (compose/nginx-scale.conf).
   nginx:
     profiles: [scale]
-    image: nginx:1.31.10-alpine
+    image: nginx:1.31.11-alpine
     depends_on:
       app-a:
         condition: service_healthy
@@ -227,7 +227,7 @@ services:
   # Nothing is kept. No published port.
   redis-tls:
     profiles: [prodlike]
-    image: redis:8.0-alpine
+    image: redis:8.12-alpine
     command:
       - redis-server
       - --port
@@ -326,7 +326,7 @@ services:
   # listeners (compose/nginx-prodlike.conf).
   nginx-prodlike:
     profiles: [prodlike]
-    image: nginx:1.31.10-alpine
+    image: nginx:1.31.11-alpine
     depends_on:
       app-prodlike:
         condition: service_healthy
