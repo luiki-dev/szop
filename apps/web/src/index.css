@@ -256,7 +256,24 @@
 
 /* A screen change runs in a view transition (React's `<ViewTransition>` in the
    app shell): a cross-fade of the fade token's length, none under
-   reduced motion (OP-176). */
+   reduced motion (OP-176). The whole screen fades as one picture, the root's:
+   React names each block of the page, and the browser would slide and resize
+   it from its old place to the new one, above the closing menu's backdrop.
+   React also hides the root's picture when it finds that only named blocks
+   changed, with animations, which `!important` overrides. */
+:root {
+  view-transition-name: root !important;
+}
+body * {
+  view-transition-name: none !important;
+}
+::view-transition {
+  width: 100% !important;
+  height: 100% !important;
+}
+::view-transition-group(root) {
+  opacity: 1 !important;
+}
 ::view-transition-group(*),
 ::view-transition-old(*),
 ::view-transition-new(*) {

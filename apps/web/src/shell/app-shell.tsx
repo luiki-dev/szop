@@ -288,7 +288,7 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
       }
     >
       <LeaveQuestionContext value={question}>
-        {/* A screen change cross-fades (OP-176): React Router wraps its updates in a transition, which wakes this boundary. */}
+        {/* A screen change cross-fades (OP-176): React Router wraps its updates in a transition, which wakes this boundary. index.css makes the whole screen fade as one picture. */}
         <ViewTransition update={fade}>
           <Outlet />
         </ViewTransition>

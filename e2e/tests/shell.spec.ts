@@ -19,6 +19,7 @@
 //   desktop (#465)
 // - a page that has just loaded keeps what is typed into it at once, and
 //   starts no fade of its own
+// - a change of screen fades the whole screen in place, not the page's blocks
 
 import { expectAccessible } from "../support/accessibility.ts";
 import { contrastRatio, readRoleColors } from "../support/contrast.ts";
@@ -430,4 +431,43 @@ test("a page that has just loaded keeps what is typed into it at once, and start
     () => (window as unknown as { fades: { count: number } }).fades.count,
   );
   expect(fades).toBe(0);
+});
+
+// A page's blocks animated one by one slide between their places, and are
+// drawn above the closing menu's backdrop; one picture of the screen does
+// neither.
+test("a change of screen fades the whole screen in place, not the page's blocks one by one", async ({
+  page,
+  isMobile,
+}) => {
+  await page.addInitScript(() => {
+    const animated: string[] = [];
+    Object.assign(window, { animated });
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (options) => {
+      const transition = start(options);
+      void transition.ready.then(() => {
+        for (const { effect } of document.getAnimations()) {
+          const pseudo = (effect as KeyframeEffect).pseudoElement;
+          if (pseudo?.startsWith("::view-transition")) animated.push(pseudo);
+        }
+      });
+      return transition;
+    };
+  });
+  await page.goto("/");
+  const menu = await openMenu(page, isMobile);
+  await menu.getByRole("link", { name: "Archive" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Archive" }),
+  ).toBeVisible();
+
+  const animated = () =>
+    page.evaluate(() => (window as unknown as { animated: string[] }).animated);
+  await expect
+    .poll(animated)
+    .toEqual(expect.arrayContaining(["::view-transition-new(root)"]));
+  expect((await animated()).filter((name) => !name.endsWith("(root)"))).toEqual(
+    [],
+  );
 });
