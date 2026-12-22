@@ -478,11 +478,11 @@ Sections 4.1 to 4.3 are in [the log](2026-12-20-PH-25-archive-orders-templates/2
 
 1. ✅ Decided by the owner on 2026-12-22: the import page follows picture 7.1 (log points 167 and 243).
 2. ✅ Done: the owner ran `e2e-baselines` again after the fixes of log points 241 to 243 (run 51031275794), and its 9 changed pictures are committed.
-3. **To do (owner):** check the screen-change fade by hand again after the fix of log point 249, on a desktop and on an Android phone.
-4. **To do (owner):** press Enter on the greyed-out "Save" with Narrator off (log point 254).
+3. ✅ Done: the owner checked the screen-change fade by hand again after the fix of log point 249, on a desktop and on an Android phone, and it is right.
+4. ✅ Done: with Narrator off, Enter on the greyed-out "Save" moves to the field with the error (log point 254).
 5. ✅ Decided by the owner on 2026-12-22: the import question ends with a log-out, as ADR 0083 decided, and the texts say so (log point 255).
 6. ✅ Done: the owner ran `e2e-baselines` after the fixes of log points 249 to 253 (run 51149147045), and its 10 changed pictures are committed.
-7. **To do (owner):** run `e2e-baselines` once more: the new line of point 5 changes the 4 pictures of `/import` (`import` and `import-failed`, phone and desktop), so CI's e2e fails on them until then.
+7. ✅ Done: the owner ran `e2e-baselines` for the new line of point 5 (run 51158291189), and its 4 changed pictures of `/import` are committed.
 
 ### 4.5 The state at a limit stop
 
@@ -511,7 +511,7 @@ Sections 4.1 to 4.3 are in [the log](2026-12-20-PH-25-archive-orders-templates/2
 9. `apps/web/src/shell/api-status.tsx`: the Server line and dialog, offline shown as "down".
 10. `apps/web/src/shell/app-shell.tsx`: the fade through React's `<ViewTransition>` around the `Outlet`, only on a change of screen.
 
-**Findings** (114 points of [log 4.3](2026-12-20-PH-25-archive-orders-templates/2026-12-20-PH-25-archive-orders-templates.log.md)): ✅ 89 fixed or already closed, ⏳ 11 deferred, ✖️ 14 dropped (equivalent mutants, taste, accepted); the 4 other ⏳ points (176, 177, 181, 182, the budget and Back's scroll) were fixed in task 15a. The ⏳ ones:
+**Findings** (114 points of [log 4.3](2026-12-20-PH-25-archive-orders-templates/2026-12-20-PH-25-archive-orders-templates.log.md)): ✅ 90 fixed or already closed, ⏳ 10 deferred, ✖️ 14 dropped (equivalent mutants, taste, accepted); the 4 other ⏳ points (176, 177, 181, 182, the budget and Back's scroll) were fixed in task 15a. The ⏳ ones:
 
 - ⏳ [#559](https://github.com/luiki-dev/szop/issues/559) OP-180: the template screen copies the list screen's code (point 142).
 - ⏳ [#560](https://github.com/luiki-dev/szop/issues/560) OP-181: flaky web unit tests seen once each (points 180, 227).
@@ -519,15 +519,15 @@ Sections 4.1 to 4.3 are in [the log](2026-12-20-PH-25-archive-orders-templates/2
 - ⏳ [#562](https://github.com/luiki-dev/szop/issues/562) OP-183: mutation survivors in the shared catalog schemas (point 223).
 - ⏳ [#563](https://github.com/luiki-dev/szop/issues/563) bug: typing or tapping during a screen's cross-fade can be lost (point 196).
 - ⏳ [#564](https://github.com/luiki-dev/szop/issues/564) bug: applying a categories order re-sorts only after a refetch (point 153).
-- ⏳ The fade (85) waits for the owner's check; 167 and 185 are settled (point 243; 4.4, points 2 and 6).
+- ✅ Settled since: the fade (85) by the owner's check, 167 and 185 (point 243; 4.4, points 2, 3 and 6).
 
-After the PR opened, points 239 to 258 came from its CI, the new baselines, `/demo-check` and the owner's hand checks: ✅ 17 fixed or decided; ⏳ 254 (Enter with Narrator) waits for the owner; ⏳ 256 and 258 (flaky tests) are on [#560](https://github.com/luiki-dev/szop/issues/560). The 🟠 Important ones fixed: the held navigation after a login (239), the selection bar's centering (241), the error card for a visitor without a session (246), the first screen's load time (248), the fade in place (249).
+After the PR opened, points 239 to 258 came from its CI, the new baselines, `/demo-check` and the owner's hand checks: ✅ 18 fixed, decided or checked by the owner; ⏳ 256 and 258 (flaky tests) are on [#560](https://github.com/luiki-dev/szop/issues/560). The 🟠 Important ones fixed: the held navigation after a login (239), the selection bar's centering (241), the error card for a visitor without a session (246), the first screen's load time (248), the fade in place (249).
 
 The 🟠 Important ones fixed: schemas and limits of saved orders 71dfda2b (10); unit name on template items 92b735f6 (38); `status-warning`, selection bar and the mask's comment 409ee07e (68 to 70); archive offline and date tests 99ec1ee8 (105, 106); New list as pictures 4.1 to 4.4 e7f12a8d (124); Increase test 2069f816 (138); import wording 6cadd8f7 (163); lazy dialogs and chunk error d0cc577a (197); lost input at once 7bd2cbc3 (202); TPL-2.2 test 51115ae4 (211); stable Stryker dry run 26c67830 and b805347e (228, 229); the name check scoped to the workspace 624120f7 (230).
 
 **Hand checks of 1.6** (the owner runs them with `/demo-check`): the local walk of about 25 minutes (archive and "Undo", read-only archived list, duplicate, template round trip, saved orders, Handedness, Server dialog, fade, guest import); the same short walk on AWS on a phone; [APR-2.4](../requirements/APR-appearance.md#apr-2) and the fade on an Android phone, and the Server dialog and the blocked button with a screen reader.
 
-**Waiting for the owner** (4.4): ✅ the import page follows picture 7.1 (point 243); ✅ `e2e-baselines` ran again after the fixes of points 241 to 243; ✅ the import question ends with a log-out, and the texts say so (point 255); ⬜ run `e2e-baselines` for the 4 pictures of `/import`; ⬜ check the screen-change fade by hand after its fix (points 85 and 249); ⬜ press Enter on the greyed-out "Save" with Narrator off (point 254).
+**Waiting for the owner** (4.4): ✅ the import page follows picture 7.1 (point 243); ✅ `e2e-baselines` ran again after the fixes of points 241 to 243; ✅ the import question ends with a log-out, and the texts say so (point 255); ✅ `e2e-baselines` ran for the 4 pictures of `/import`; ✅ the screen-change fade is right after its fix (points 85 and 249); ✅ Enter on the greyed-out "Save" works with Narrator off (point 254). Only the merge is left.
 
 **Checks on the final head** (2026-12-22, after point 258): lint, format and types ✅ passed; the unit tests ✅ passed whole in one run (2667), with one or two web tests failing in the others (point 258); `pnpm test:e2e`: 395 passed, 60 skipped and ❌ 1 failed, the Firefox journey `categories.spec.ts:85` over its 30 s limit on a busy machine, which then passed three times of three with 4 workers ([#560](https://github.com/luiki-dev/szop/issues/560)).
 
