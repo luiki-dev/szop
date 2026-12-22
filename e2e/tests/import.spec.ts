@@ -8,12 +8,18 @@
 //   answering and is asked again, then discards after the confirmation
 // - ACC-4.9: a guest with a list logs in, decides later, lands on Lists and is
 //   asked again after a reload
+// - ACC-4.8: after "Decide later", logging out ends the question: the next
+//   login does not ask
+// - ACC-4.1, ACC-4.2: a guest with a template and an own product logs in, is
+//   told of both, imports and finds them in the account's Templates and
+//   Catalog
 // - the buttons do not move while ticking
 // - NFR-2.1: /import and the discard dialog pass the axe checks, light and dark
 
 import { randomUUID } from "node:crypto";
 import { expectAccessible } from "../support/accessibility.ts";
 import { addItem } from "../support/list.ts";
+import { openMenu } from "../support/menu.ts";
 import { logIn, password, register } from "../support/registration.ts";
 import { expect, guardContext, test } from "../support/test.ts";
 // Type-only imports, as in login.spec.ts: the lint rule bars the package name.
@@ -23,7 +29,7 @@ type Locator = import("@playwright/test").Locator;
 
 async function newList(page: Page, name: string) {
   await page.goto("/lists/new");
-  const field = page.getByRole("textbox", { name: "List name" });
+  const field = page.getByRole("textbox", { name: "Name" });
   await field.fill(name);
   await field.press("Enter");
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
@@ -72,6 +78,7 @@ async function guestWithLogin(
   for (const name of names) await newList(page, name);
   await logIn(page, email, secret);
   await expect(page).toHaveURL(/\/import$/);
+  return { email, secret };
 }
 
 test("ACC-4.1, ACC-4.2, ACC-4.4, ACC-4.7: a guest with two lists logs in, unticks one, imports and sees the other among the account's lists with its items; a reload does not ask again", async ({
@@ -134,6 +141,69 @@ test("ACC-4.9: a guest with a list logs in, decides later, lands on Lists and is
   await page.reload();
   await expect(page).toHaveURL(/\/import$/);
   await expect(page.getByText("1 of 1 ticked")).toBeVisible();
+});
+
+test("ACC-4.8: a guest with a list logs in, decides later and logs out; the next login does not ask", async ({
+  page,
+  browser,
+  isMobile,
+}, testInfo) => {
+  const { email, secret } = await guestWithLogin(
+    page,
+    browser,
+    testInfo.project.use,
+    ["Weekend groceries"],
+  );
+  await page.getByRole("link", { name: "Decide later" }).click();
+  await expect(page).toHaveURL("/");
+
+  const menu = await openMenu(page, isMobile);
+  await menu.getByRole("button", { name: "Log out" }).click();
+  const guestMenu = await openMenu(page, isMobile);
+  await expect(guestMenu.getByRole("link", { name: "Log in" })).toBeVisible();
+
+  await logIn(page, email, secret);
+  await expect(page).toHaveURL("/");
+  await expectNotAskedAgain(page, page.getByText("Create your first list"));
+});
+
+test("ACC-4.1, ACC-4.2: a guest with a template and an own product logs in, imports and finds both in the account", async ({
+  page,
+  browser,
+}, testInfo) => {
+  const { email, secret } = await accountElsewhere(
+    browser,
+    testInfo.project.use,
+  );
+  await page.goto("/catalog");
+  await page.getByRole("button", { name: "Add product" }).click();
+  const product = page.getByRole("dialog", { name: "Add product" });
+  await product.getByLabel("Name").fill("Oat drink");
+  await product.getByRole("button", { name: "Save" }).click();
+  await expect(product).toHaveCount(0);
+  await page.goto("/templates");
+  await page.getByRole("button", { name: "New template" }).click();
+  await page.getByRole("textbox", { name: "Template name" }).fill("Weekly");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page).toHaveURL(/\/templates\/[0-9a-f-]{36}$/);
+
+  await logIn(page, email, secret);
+  await expect(page).toHaveURL(/\/import$/);
+  await expect(
+    page.getByText("This browser has 1 template from before you logged in."),
+  ).toBeVisible();
+  await expect(
+    page.getByText("1 product you added or changed in the catalog"),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Import 1 template" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByText("1 template imported")).toBeVisible();
+
+  await page.goto("/templates");
+  await expect(page.getByRole("link", { name: /^Weekly/ })).toBeVisible();
+  await page.goto("/catalog");
+  await expect(page.getByRole("button", { name: /^Oat drink/ })).toBeVisible();
 });
 
 test("the buttons do not move while ticking", async ({

@@ -4,19 +4,21 @@
 // Cases:
 // - /import:
 //   - each list is a Checkbox: a square box in a 48 px row, not the native look
-//   - ACC-4.7: opens with every list ticked
+//   - ACC-4.7: opens with every list ticked, over the hint of what to do
 //   - ACC-4.7: shows the items of each list, in the singular too
-//   - ACC-4.7: unticking a list follows in the counts, the sentence and the
-//     button
-//   - ACC-4.7: with none ticked, Import is off and a hint replaces the sentence
+//   - ACC-4.7: unticking a list follows in the counts and the button
+//   - ACC-4.7: with none ticked, Import is off and the hint stays
 //   - ACC-4.7: a tap on a row's name toggles it
-//   - ACC-4.7: words the sentence for one account list, and for none
-//   - ACC-4.7: words the sentence for an account with no lists
-//   - ACC-4.10: warns about the non-zero counts of own products, categories and
-//     units, in one sentence
+//   - ACC-4.10: names what is lost (categories, units, saved orders), only what
+//     applies
+//   - ACC-4.11: says the own products come along, in the singular too
+//   - ACC-4.7: lists and templates in two groups, each with its count and Select
+//     all
+//   - ACC-4.7: sends the ticked templates with the ticked lists
+//   - ACC-4.11: own products alone: no groups, Import enabled
+//   - ACC-4.10, ACC-4.11: what comes along and what is lost read as one
+//     paragraph
 //   - ACC-4.10: says nothing when the guest has nothing of its own
-//   - ACC-4.7: keeps all three wordings in the DOM, the other two hidden from
-//     assistive technology
 //   - ACC-4.7: while importing, the button is busy with its label kept, ignores
 //     clicks, and the controls are off
 //   - ACC-4.7: imports only the ticked lists, then goes to Lists with a toast
@@ -79,10 +81,21 @@ const summary = {
     { id: party, name: "Party", itemCount: 7 },
     { id: hardware, name: "Hardware store", itemCount: 0 },
   ],
-  accountListCount: 5,
   ownProductCount: 0,
   ownCategoryCount: 0,
   ownUnitCount: 0,
+  templates: [],
+  ownOrderCount: 0,
+} satisfies ImportSummary;
+
+const tWeekly = "0198a000-0000-7000-8000-0000000000a1";
+const tParty = "0198a000-0000-7000-8000-0000000000a2";
+const withTemplates = {
+  ...summary,
+  templates: [
+    { id: tWeekly, name: "Weekly template", itemCount: 18 },
+    { id: tParty, name: "Party template", itemCount: 25 },
+  ],
 } satisfies ImportSummary;
 
 const session = (isAnonymous = false) =>
@@ -119,14 +132,7 @@ const refuse = (status: number, code?: string) =>
     { status },
   );
 
-// The text above the buttons keeps its height by holding all its wordings in
-// one cell; the visible one is the one not hidden from the accessibility tree.
-function wordings() {
-  return screen.getAllByText(
-    /names stay as they are|Tick the lists you want to keep/,
-  );
-}
-const current = () => wordings().filter((w) => !w.hasAttribute("aria-hidden"));
+const hint = "Tick what you want to keep, or discard it.";
 
 const backdrop = () => {
   const el = document.querySelector<HTMLElement>(
@@ -166,11 +172,7 @@ describe("/import", () => {
     for (const name of ["Weekly shop", "Party", "Hardware store"]) {
       expect(box(name)).toBeChecked();
     }
-    expect(current()).toHaveLength(1);
-    expect(current()[0]).toHaveTextContent(
-      "Your account has 5 lists. Importing adds these 3 next to them; names stay as they are.",
-    );
-    expect(current()[0]).not.toHaveTextContent("unticked");
+    expect(screen.getByText(hint)).toBeVisible();
   });
 
   it("ACC-4.7: shows the items of each list, in the singular too", async () => {
@@ -180,10 +182,11 @@ describe("/import", () => {
         { id: party, name: "Party", itemCount: 1 },
         { id: hardware, name: "Hardware store", itemCount: 0 },
       ],
-      accountListCount: 5,
       ownProductCount: 0,
       ownCategoryCount: 0,
       ownUnitCount: 0,
+      templates: [],
+      ownOrderCount: 0,
     });
 
     expect(await screen.findByText("3 items")).toBeInTheDocument();
@@ -191,7 +194,7 @@ describe("/import", () => {
     expect(screen.getByText("No items")).toBeInTheDocument();
   });
 
-  it("ACC-4.7: unticking a list follows in the counts, the sentence and the button", async () => {
+  it("ACC-4.7: unticking a list follows in the counts and the button", async () => {
     const user = userEvent.setup();
     await open();
     await screen.findByText("3 of 3 ticked");
@@ -203,18 +206,13 @@ describe("/import", () => {
       screen.getByRole("button", { name: "Select all" }),
     ).toBeInTheDocument();
     expect(importButton("Import 2 lists")).toBeEnabled();
-    expect(current()[0]).toHaveTextContent(
-      "Your account has 5 lists. Importing adds these 2 next to them; names stay as they are. The unticked list is deleted.",
-    );
+    expect(screen.getByText(hint)).toBeVisible();
 
     await user.click(box("Party"));
-    expect(current()[0]).toHaveTextContent(
-      "Importing adds this list next to them; names stay as they are. The unticked lists are deleted.",
-    );
     expect(importButton("Import 1 list")).toBeEnabled();
   });
 
-  it("ACC-4.7: with none ticked, Import is off and a hint replaces the sentence", async () => {
+  it("ACC-4.7: with none ticked, Import is off and the hint stays", async () => {
     const user = userEvent.setup();
     await open();
     await screen.findByText("3 of 3 ticked");
@@ -223,9 +221,7 @@ describe("/import", () => {
 
     expect(screen.getByText("0 of 3 ticked")).toBeInTheDocument();
     expect(importButton("Import 0 lists")).toBeDisabled();
-    expect(current()[0]).toHaveTextContent(
-      "Tick the lists you want to keep, or discard them.",
-    );
+    expect(screen.getByText(hint)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Select all" }));
     expect(screen.getByText("3 of 3 ticked")).toBeInTheDocument();
   });
@@ -239,82 +235,226 @@ describe("/import", () => {
     expect(box("Party")).not.toBeChecked();
   });
 
-  it("ACC-4.7: words the sentence for one account list, and for none", async () => {
-    await open({ ...summary, accountListCount: 1 });
-    await screen.findByText("3 of 3 ticked");
-    expect(current()[0]).toHaveTextContent(
-      "Your account has 1 list. Importing adds these 3 next to it;",
-    );
-  });
-
   it.each([
-    [1, 0, 0, "1 product you added or changed in this browser will be lost."],
-    [2, 0, 0, "2 products you added or changed in this browser will be lost."],
-    [0, 1, 0, "1 category you added or changed in this browser will be lost."],
     [
+      1,
       0,
-      3,
       0,
-      "3 categories you added or changed in this browser will be lost.",
+      "Own categories you added or changed in this browser will be lost.",
     ],
-    [0, 0, 1, "1 unit you added or changed in this browser will be lost."],
-    [0, 0, 2, "2 units you added or changed in this browser will be lost."],
+    [0, 1, 0, "Own units you added or changed in this browser will be lost."],
     [
-      2,
+      0,
+      0,
       1,
-      1,
-      "2 products, 1 category and 1 unit you added or changed in this browser will be lost.",
+      "Own saved orders you added or changed in this browser will be lost.",
     ],
     [
-      2,
-      0,
       1,
-      "2 products and 1 unit you added or changed in this browser will be lost.",
+      1,
+      0,
+      "Own categories and units you added or changed in this browser will be lost.",
+    ],
+    [
+      1,
+      1,
+      1,
+      "Own categories, units and saved orders you added or changed in this browser will be lost.",
     ],
   ])(
-    "ACC-4.10: warns about %i product(s), %i categor(ies) and %i unit(s)",
-    async (ownProductCount, ownCategoryCount, ownUnitCount, line) => {
+    "ACC-4.10: names what is lost, only what applies (%i categories, %i units, %i orders)",
+    async (ownCategoryCount, ownUnitCount, ownOrderCount, line) => {
       await open({
         ...summary,
-        ownProductCount,
         ownCategoryCount,
         ownUnitCount,
+        ownOrderCount,
       });
       expect(await screen.findByText(line)).toBeInTheDocument();
     },
   );
 
+  it.each([
+    [
+      1,
+      "1 product you added or changed in the catalog will be imported too, whatever you tick.",
+    ],
+    [
+      3,
+      "3 products you added or changed in the catalog will be imported too, whatever you tick.",
+    ],
+  ])(
+    "ACC-4.11: says the %i own product(s) are copied",
+    async (ownProductCount, line) => {
+      await open({ ...summary, ownProductCount });
+      expect(await screen.findByText(line)).toBeInTheDocument();
+      expect(screen.queryByText(/will be lost/)).toBeNull();
+    },
+  );
+
+  it("ACC-4.7: shows lists and templates as two groups, each with its own count and Select all", async () => {
+    const user = userEvent.setup();
+    await open(withTemplates);
+    expect(
+      await screen.findByText(
+        "This browser has 3 lists and 2 templates from before you logged in.",
+      ),
+    ).toBeInTheDocument();
+    const lists = within(screen.getByRole("group", { name: "Lists" }));
+    const templates = within(screen.getByRole("group", { name: "Templates" }));
+    expect(lists.getByText("3 of 3 ticked")).toBeInTheDocument();
+    expect(templates.getByText("2 of 2 ticked")).toBeInTheDocument();
+    expect(templates.getByText("18 items")).toBeInTheDocument();
+    expect(importButton("Import 3 lists and 2 templates")).toBeEnabled();
+
+    await user.click(box("Party template"));
+    expect(templates.getByText("1 of 2 ticked")).toBeInTheDocument();
+    expect(lists.getByText("3 of 3 ticked")).toBeInTheDocument();
+    expect(importButton("Import 3 lists and 1 template")).toBeEnabled();
+
+    await user.click(templates.getByRole("button", { name: "Select all" }));
+    expect(templates.getByText("2 of 2 ticked")).toBeInTheDocument();
+    await user.click(lists.getByRole("button", { name: "Deselect all" }));
+    expect(lists.getByText("0 of 3 ticked")).toBeInTheDocument();
+    expect(templates.getByText("2 of 2 ticked")).toBeInTheDocument();
+    expect(importButton("Import 2 templates")).toBeEnabled();
+  });
+
+  it("ACC-4.7: sends the ticked templates with the ticked lists, and the toast counts both", async () => {
+    const user = userEvent.setup();
+    await open(withTemplates);
+    let body: unknown;
+    server.use(
+      http.post("/api/import", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ imported: 4 });
+      }),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(box("Party template"));
+    await user.click(box("Hardware store"));
+
+    await user.click(importButton("Import 2 lists and 1 template"));
+
+    expect(
+      await screen.findByText("4 lists and templates imported"),
+    ).toBeInTheDocument();
+    expect(body).toEqual({ listIds: [weekly, party], templateIds: [tWeekly] });
+  });
+
+  it("ACC-4.7: a guest with templates only: headline, toasts and dialog name templates", async () => {
+    const user = userEvent.setup();
+    await open({ ...withTemplates, lists: [] });
+    expect(
+      await screen.findByText(
+        "This browser has 2 templates from before you logged in.",
+      ),
+    ).toBeInTheDocument();
+    server.use(
+      http.post("/api/import", () => HttpResponse.json({ imported: 2 })),
+      http.post("/api/import/discard", () =>
+        HttpResponse.json({ discarded: 2 }),
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    expect(
+      screen.getByRole("alertdialog", { name: "Discard 2 templates?" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(
+      await screen.findByText("2 templates discarded"),
+    ).toBeInTheDocument();
+  });
+
+  it("ACC-4.7: a template-only import says templates", async () => {
+    const user = userEvent.setup();
+    await open({ ...withTemplates, lists: [] });
+    server.use(
+      http.post("/api/import", () => HttpResponse.json({ imported: 2 })),
+    );
+    await screen.findByText("2 of 2 ticked");
+    await user.click(importButton("Import 2 templates"));
+    expect(await screen.findByText("2 templates imported")).toBeInTheDocument();
+  });
+
+  it("ACC-4.11: own products alone: the headline says data, the button names the products, Discard names them", async () => {
+    const user = userEvent.setup();
+    await open({ ...summary, lists: [], ownProductCount: 3 });
+    expect(
+      await screen.findByText(
+        "This browser has data from before you logged in.",
+      ),
+    ).toBeInTheDocument();
+    expect(importButton("Import 3 products")).toBeEnabled();
+    server.use(
+      http.post("/api/import/discard", () =>
+        HttpResponse.json({ discarded: 0 }),
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    expect(
+      screen.getByRole("alertdialog", { name: "Discard your own products?" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(await screen.findByText("Products discarded")).toBeInTheDocument();
+  });
+
+  it("ACC-4.7: a mix of lists and templates discarded says lists and templates", async () => {
+    const user = userEvent.setup();
+    await open(withTemplates);
+    server.use(
+      http.post("/api/import/discard", () =>
+        HttpResponse.json({ discarded: 5 }),
+      ),
+    );
+    await screen.findByText("3 of 3 ticked");
+    await user.click(screen.getByRole("button", { name: "Discard them" }));
+    expect(
+      screen.getByRole("alertdialog", {
+        name: "Discard 3 lists and 2 templates?",
+      }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(
+      await screen.findByText("5 lists and templates discarded"),
+    ).toBeInTheDocument();
+  });
+
+  it("ACC-4.11: a guest with only own products sees no groups and can import", async () => {
+    const user = userEvent.setup();
+    await open({ ...summary, lists: [], ownProductCount: 3 });
+    await screen.findByText(
+      "3 products you added or changed in the catalog will be imported.",
+    );
+    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.queryByText(/ticked/)).toBeNull();
+    let body: unknown;
+    server.use(
+      http.post("/api/import", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ imported: 0 });
+      }),
+    );
+
+    await user.click(importButton("Import 3 products"));
+
+    expect(await screen.findByText("Products imported")).toBeInTheDocument();
+    expect(body).toEqual({ listIds: [], templateIds: [] });
+  });
+
+  it("ACC-4.10, ACC-4.11: what comes along and what is lost read as one paragraph", async () => {
+    await open({ ...summary, ownProductCount: 3, ownUnitCount: 1 });
+    expect(
+      await screen.findByText(
+        "3 products you added or changed in the catalog will be imported too, whatever you tick. Own units you added or changed in this browser will be lost.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("ACC-4.10: says nothing when the guest has nothing of its own", async () => {
     await open();
     await screen.findByText("3 of 3 ticked");
     expect(screen.queryByText(/in this browser will be lost/)).toBeNull();
-  });
-
-  it("ACC-4.7: words the sentence for an account with no lists", async () => {
-    await open({ ...summary, accountListCount: 0 });
-    await screen.findByText("3 of 3 ticked");
-    expect(current()[0]).toHaveTextContent(
-      "Your account has no lists yet. Importing adds these 3 to it; names stay as they are.",
-    );
-  });
-
-  it("ACC-4.7: keeps all three wordings in the DOM, the other two hidden from assistive technology", async () => {
-    const user = userEvent.setup();
-    await open();
-    await screen.findByText("3 of 3 ticked");
-
-    expect(wordings()).toHaveLength(3);
-    expect(wordings().filter((w) => w.ariaHidden === "true")).toHaveLength(2);
-    // Hidden ones keep their place in the cell, and only invisible.
-    for (const w of wordings()) {
-      expect(w).toHaveClass("col-start-1", "row-start-1");
-      expect(w.classList.contains("invisible")).toBe(w.ariaHidden === "true");
-    }
-
-    await user.click(box("Party"));
-    expect(wordings()).toHaveLength(3);
-    expect(current()).toHaveLength(1);
-    expect(current()[0]).toHaveTextContent("The unticked list is deleted.");
   });
 
   it("ACC-4.7: while importing, the button is busy with its label kept, ignores clicks, and the controls are off", async () => {
@@ -360,7 +500,7 @@ describe("/import", () => {
     await user.click(importButton("Import 2 lists"));
 
     expect(await screen.findByText("2 lists imported")).toBeInTheDocument();
-    expect(body).toEqual({ listIds: [weekly, party] });
+    expect(body).toEqual({ listIds: [weekly, party], templateIds: [] });
     expect(router.state.location.pathname).toBe("/");
     expect(
       await screen.findByRole("heading", { level: 1, name: "Lists" }),
@@ -383,10 +523,11 @@ describe("/import", () => {
   it("ACC-4.7: says 1 list for a single list, in the heading, the count and the button", async () => {
     await open({
       lists: [{ id: weekly, name: "Weekly shop", itemCount: 3 }],
-      accountListCount: 0,
       ownProductCount: 0,
       ownCategoryCount: 0,
       ownUnitCount: 0,
+      templates: [],
+      ownOrderCount: 0,
     });
 
     expect(
@@ -452,7 +593,7 @@ describe("/import", () => {
       "a 503 (no text of its own)",
       503,
       "service_unavailable",
-      "The lists weren't imported. Nothing has changed. Check your connection and try again.",
+      "The import failed. Nothing has changed. Check your connection and try again.",
     ],
   ])("LIM-4.8: %s on Import shows its text", async (_, status, code, shown) => {
     const user = userEvent.setup();
@@ -489,7 +630,7 @@ describe("/import", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
-      "The lists weren't imported. Nothing has changed. Check your connection and try again.",
+      "The import failed. Nothing has changed. Check your connection and try again.",
     );
     expect(alert).toHaveFocus();
     expect(alert).toHaveAttribute("tabindex", "-1");
@@ -531,7 +672,9 @@ describe("/import", () => {
       }),
     );
     await screen.findByText("3 of 3 ticked");
-    expect(screen.getByText(/We'll ask again next time/)).toBeInTheDocument();
+    expect(
+      screen.getByText("We'll ask each time you open Szop, until you log out."),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: "Decide later" }));
 
@@ -637,7 +780,7 @@ describe("/import", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(
-      /^The lists weren't imported\. Nothing has changed\.$/,
+      /^The import failed\. Nothing has changed\.$/,
     );
   });
 
@@ -915,10 +1058,11 @@ describe("/import", () => {
     const user = userEvent.setup();
     await open({
       lists: [{ id: weekly, name: "Weekly shop", itemCount: 3 }],
-      accountListCount: 0,
       ownProductCount: 0,
       ownCategoryCount: 0,
       ownUnitCount: 0,
+      templates: [],
+      ownOrderCount: 0,
     });
     server.use(http.post("/api/import/discard", () => refuse(500)));
     await screen.findByText("1 of 1 ticked");

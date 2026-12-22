@@ -4,7 +4,7 @@
 // Exports: `ItemRow`, for item-cards.tsx.
 
 import type { ReactNode } from "react";
-import { useCheckboxSide } from "../../shell/checkbox-side.ts";
+import { useHandedness } from "../../shell/handedness.ts";
 import {
   formatPrice,
   formatQuantity,
@@ -27,7 +27,7 @@ export function ItemRow({
   onEdit: (keyboard: boolean, opener: HTMLElement) => void;
   checkbox?: ReactNode;
 }) {
-  const left = useCheckboxSide() === "left";
+  const left = useHandedness() === "left";
   const total = lineTotal(item);
   const quantity =
     item.quantity === null

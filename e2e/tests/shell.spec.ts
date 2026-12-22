@@ -2,7 +2,7 @@
 // focus and toasts.
 //
 // Cases:
-// - APP-1.4: the shell shows the menu, the API's status and the pages
+// - the shell shows the menu, the Server dialog and the pages
 // - APR-1.4: the color scheme survives a reload and is set before the app runs
 // - APP-1.7: the content is at most 720 px wide on a wide screen
 // - NFR-2.3: every button and every link in the menu is at least 48 px high
@@ -17,6 +17,9 @@
 //   where it was scrolled
 // - APP-3.1: a toast is centered on the content column, on a phone and a
 //   desktop (#465)
+// - a page that has just loaded keeps what is typed into it at once, and
+//   starts no fade of its own
+// - a change of screen fades the whole screen in place, not the page's blocks
 
 import { expectAccessible } from "../support/accessibility.ts";
 import { contrastRatio, readRoleColors } from "../support/contrast.ts";
@@ -26,7 +29,7 @@ import { expect, test } from "../support/test.ts";
 // The shell around every page (PH-14b). The menu's status replaces the
 // walking skeleton's health page as the one proof that the SPA, the API and
 // PostgreSQL talk to each other (OP-087).
-test("APP-1.4: the shell shows the menu, the API's status and the pages", async ({
+test("the shell shows the menu, the Server dialog and the pages", async ({
   page,
   isMobile,
 }) => {
@@ -36,9 +39,15 @@ test("APP-1.4: the shell shows the menu, the API's status and the pages", async 
   ).toBeVisible();
 
   const menu = await openMenu(page, isMobile);
-  const status = menu.getByRole("status");
-  await expect(status).toContainText("API: ok");
-  await expect(status).toContainText("Database: up");
+  await menu.getByRole("button", { name: "Server: ok" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Server" });
+  // The Database row says "up": its term and its value are the second pair.
+  await expect(
+    dialog
+      .getByText("Database", { exact: true })
+      .locator("xpath=following-sibling::dd[1]"),
+  ).toHaveText("up");
+  await dialog.getByRole("button", { name: "OK" }).click();
   await expectAccessible(page);
 
   await menu.getByRole("link", { name: "Design system" }).click();
@@ -95,10 +104,12 @@ test("APP-1.7: the content is at most 720 px wide on a wide screen", async ({
 }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/");
-  // The shell draws after the load event; wait for it, then measure.
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const box = await page.getByRole("main").boundingBox();
-  expect(box?.width).toBeLessThanOrEqual(720);
+  // The shell draws after the load event and replaces its loading frame, so
+  // `main` can vanish for a moment: measure until there is a box.
+  await expect(async () => {
+    const box = await page.getByRole("main").boundingBox();
+    expect(box?.width).toBeLessThanOrEqual(720);
+  }).toPass();
 });
 
 test("NFR-2.3: every button and every link in the menu is at least 48 px high", async ({
@@ -329,6 +340,12 @@ test("APP-1.10: a page opened from the menu starts at the top; Back returns to w
   // one whose height does not depend on data or on what was opened, so its
   // position can be restored.
   const scrolled = await scrollToBottom();
+  // A click during the screen's cross-fade lands on the transition's overlay,
+  // so Playwright scrolls the page and retries: the position it left would
+  // not be the one measured. A person's click would be lost, not scrolled.
+  await page.evaluate(() =>
+    Promise.allSettled(document.getAnimations().map((a) => a.finished)),
+  );
   await page.getByRole("link", { name: "Catalog" }).click();
   await expect(heading("Catalog")).toBeVisible();
   await page.goBack();
@@ -381,4 +398,76 @@ test("APP-3.1: a toast is centered on the content column, on a phone and a deskt
       )
       .toBeLessThanOrEqual(2);
   }
+});
+
+// React ignores every event while it prepares a view transition, so a fade
+// that the router's own update starts on a page that just appeared (its
+// scroll restoration) dropped a value typed at once (finding 202). Only a
+// change of screen fades.
+test("a page that has just loaded keeps what is typed into it at once, and starts no fade of its own", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const fades = { count: 0 };
+    Object.assign(window, { fades });
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (...args) => {
+      fades.count += 1;
+      return start(...args);
+    };
+  });
+  // A load after another in the same tab: the router then has scroll
+  // positions saved, which it restores in an update of its own.
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Lists" })).toBeVisible();
+  await page.goto("/lists/new");
+  const name = page.getByRole("textbox", { name: "Name" });
+  await name.fill("Groceries");
+  // A lost value shows only once the update that dropped it is drawn: wait
+  // past the router's update and a 200 ms fade.
+  await page.waitForTimeout(1000);
+  await expect(name).toHaveValue("Groceries");
+  const fades = await page.evaluate(
+    () => (window as unknown as { fades: { count: number } }).fades.count,
+  );
+  expect(fades).toBe(0);
+});
+
+// A page's blocks animated one by one slide between their places, and are
+// drawn above the closing menu's backdrop; one picture of the screen does
+// neither.
+test("a change of screen fades the whole screen in place, not the page's blocks one by one", async ({
+  page,
+  isMobile,
+}) => {
+  await page.addInitScript(() => {
+    const animated: string[] = [];
+    Object.assign(window, { animated });
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (options) => {
+      const transition = start(options);
+      void transition.ready.then(() => {
+        for (const { effect } of document.getAnimations()) {
+          const pseudo = (effect as KeyframeEffect).pseudoElement;
+          if (pseudo?.startsWith("::view-transition")) animated.push(pseudo);
+        }
+      });
+      return transition;
+    };
+  });
+  await page.goto("/");
+  const menu = await openMenu(page, isMobile);
+  await menu.getByRole("link", { name: "Archive" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Archive" }),
+  ).toBeVisible();
+
+  const animated = () =>
+    page.evaluate(() => (window as unknown as { animated: string[] }).animated);
+  await expect
+    .poll(animated)
+    .toEqual(expect.arrayContaining(["::view-transition-new(root)"]));
+  expect((await animated()).filter((name) => !name.endsWith("(root)"))).toEqual(
+    [],
+  );
 });

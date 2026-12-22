@@ -1,10 +1,14 @@
 // Purpose: the shape of the catalog (categories, products, units) between the
 // API and the browser.
 // Logic: checks a product, a category or a unit to create or change (a change
-// must name at least one field) and a new order of sibling categories, and
-// walks the categories in the order they are shown, parents before children.
+// must name at least one field), a new order of sibling categories and a saved
+// order of the categories (its name, its positions), and walks the categories
+// in the order they are shown, parents before children; a saved order's
+// positions replace the current ones, and a level is renumbered.
 // Exports: the schemas and their types, `productLimits`, `categoryLimits`,
-// `unitLimits`, and `orderCategories` with `OrderedCategory`. The API checks
+// `unitLimits`, `orderCategories` with `OrderedCategory`, and
+// `withSavedOrder`, `levelPositions`, `categoryOrderLimits` and the saved
+// orders' schemas. The API checks
 // requests and answers with them, and the web application reads them.
 
 import { z } from "zod";
@@ -189,3 +193,88 @@ export function orderCategories(
   walk(null, 0);
   return ordered;
 }
+
+// CAT-4.2: puts a saved order on the categories: a saved category takes its
+// saved position, the others go after them in today's order. A null leaves the
+// order as it is. Pass the result to `orderCategories`.
+export function withSavedOrder(
+  categories: readonly CatalogCategory[],
+  positions: Readonly<Record<string, number>> | null,
+): CatalogCategory[] {
+  if (positions === null) return [...categories];
+  return categories.map((c) => ({
+    ...c,
+    position: positions[c.id] ?? 1_000_000 + c.position,
+  }));
+}
+
+// Each level renumbered 0 to n-1 in `orderCategories`' order: what "Load"
+// sends to make a saved order the current one.
+export function levelPositions(
+  categories: readonly CatalogCategory[],
+): { id: string; position: number }[] {
+  const next = new Map<string | null, number>();
+  return orderCategories(categories).map(({ id, parentId }) => {
+    const level = categories.some((c) => c.id === parentId) ? parentId : null;
+    const position = next.get(level) ?? 0;
+    next.set(level, position + 1);
+    return { id, position };
+  });
+}
+
+export const categoryOrderLimits = { name: 100, perWorkspace: 100 } as const;
+
+// A saved order of categories, with how many lists and templates use it.
+export const categoryOrderSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  listCount: z.int().min(0),
+  templateCount: z.int().min(0),
+});
+
+export const categoryOrdersResponseSchema = z.object({
+  orders: z.array(categoryOrderSchema),
+});
+
+// One saved order with its positions, as the positions PUT takes them.
+export const categoryOrderPositionsSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  positions: z.array(z.object({ id: z.uuid(), position: z.int().min(0) })),
+});
+
+export const createCategoryOrderSchema = z.object({
+  id: z.uuid(),
+  name: nameSchema("Enter a name.", categoryOrderLimits.name),
+});
+
+// overwrite: save the current order over this one.
+export const updateCategoryOrderSchema = z
+  .object({
+    name: nameSchema("Enter a name.", categoryOrderLimits.name).optional(),
+    overwrite: z.literal(true).optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, {
+    error: "Send at least one field",
+  });
+
+export const categoryPositionsSchema = z.object({
+  positions: z
+    .array(z.object({ id: z.uuid(), position: z.int().min(0) }))
+    .min(1)
+    .max(categoryLimits.perWorkspace)
+    .refine((xs) => new Set(xs.map((x) => x.id)).size === xs.length, {
+      error: "Category IDs must be distinct",
+    }),
+});
+
+export type CategoryOrdersResponse = z.infer<
+  typeof categoryOrdersResponseSchema
+>;
+export type CategoryOrderPositions = z.infer<
+  typeof categoryOrderPositionsSchema
+>;
+export type CategoryOrder = z.infer<typeof categoryOrderSchema>;
+export type CreateCategoryOrder = z.infer<typeof createCategoryOrderSchema>;
+export type UpdateCategoryOrder = z.infer<typeof updateCategoryOrderSchema>;
+export type CategoryPositions = z.infer<typeof categoryPositionsSchema>;

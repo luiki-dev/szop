@@ -1,0 +1,2029 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Szop - 2026-12-20-PH-25-archive-orders-templates - archive, orders and
+      templates
+    </title>
+    <meta
+      name="claude:search"
+      content="Static mockup of a shopping list app: a slimmer menu with one server status line and its dialog, bulk archive and an Archive page, a read-only archived list, a New list page with a template picker and a duplicate state, a Templates page and template editor, saved category orders on a list and in bulk, a guest import dialog with templates, and a fade duration picker."
+    />
+    <meta name="viewport" content="width=device-width" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --page: #cbd0d6;
+        --fg: #1f2937;
+        --card: #fff;
+        --muted: #f9fafb;
+        --mfg: #4b5563;
+        --border: #e5e7eb;
+        --input: #6b7280;
+        --primary: #3f7357;
+        --onprimary: #fff;
+        --accent: #e3eee7;
+        --onaccent: #3f7357;
+        --link: #2f5a43;
+        --red: #dc2626;
+        --redtext: #b91c1c;
+        --redbg: #fef2f2;
+        --haul: #1f2937;
+        --kb: #aeb4bc;
+      }
+      .dark {
+        --page: #111827;
+        --fg: #e5e7eb;
+        --card: #1f2937;
+        --muted: #2b3544;
+        --mfg: #9ca3af;
+        --border: #374151;
+        --input: #9ca3af;
+        --primary: #86c29c;
+        --onprimary: #10261a;
+        --accent: #10261a;
+        --onaccent: #86c29c;
+        --link: #86c29c;
+        --red: #f87171;
+        --redtext: #fca5a5;
+        --redbg: #450a0a;
+        --haul: #030712;
+        --kb: #4b5563;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-padding-top: 64px;
+      }
+      body {
+        margin: 0;
+        background: #f3f4f6;
+        color: #1f2937;
+        font:
+          16px/1.4 Gabarito,
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1240px;
+        margin: auto;
+        padding: 24px 16px 64px;
+      }
+      h1 {
+        font-size: 34px;
+        line-height: 1.1;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 24px;
+        margin: 56px 0 4px;
+      }
+      main > p,
+      section > p {
+        margin: 0 0 20px;
+        max-width: 72ch;
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: #f3f4f6;
+        border-bottom: 1px solid #d1d5db;
+        display: flex;
+        gap: 20px;
+        overflow-x: auto;
+        padding: 12px 16px;
+      }
+      nav a {
+        flex: none;
+        color: #2f5a43;
+        font-weight: 600;
+      }
+      .figs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 32px 28px;
+      }
+      figure {
+        margin: 0;
+        width: 380px;
+        max-width: 100%;
+      }
+      figure.wide {
+        width: 100%;
+      }
+      .wide > .scroll {
+        overflow-x: auto;
+      }
+      figcaption {
+        font-size: 15px;
+        margin-top: 10px;
+        max-width: 72ch;
+      }
+      figcaption b {
+        display: block;
+        font-size: 16px;
+      }
+      svg {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .phone,
+      .desk {
+        position: relative;
+        background: var(--page);
+        color: var(--fg);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .phone {
+        height: 740px;
+        border-radius: 24px;
+      }
+      .desk {
+        width: 1100px;
+        height: 640px;
+        border-radius: 12px;
+        flex-direction: row;
+      }
+      .side {
+        width: 210px;
+        flex: none;
+        background: var(--card);
+        padding: 20px;
+        font-weight: 600;
+        display: grid;
+        gap: 24px;
+        align-content: start;
+      }
+      .side b {
+        color: var(--link);
+        font-size: 22px;
+      }
+      .col {
+        width: 720px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        height: 60px;
+        padding: 0 20px;
+        font-weight: 800;
+        font-size: 20px;
+        flex: none;
+      }
+      .top span {
+        flex: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .top > svg {
+        color: var(--link);
+      }
+      .body {
+        flex: 1;
+        overflow: hidden;
+        padding: 4px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .dim .body,
+      .dim .top {
+        background: var(--page);
+        filter: brightness(0.6);
+      }
+      .card {
+        background: var(--card);
+        border-radius: 18px;
+        overflow: hidden;
+        flex: none;
+      }
+      .cat {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 16px 4px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .cat small,
+      .m {
+        color: var(--mfg);
+        font-weight: 400;
+        font-size: 14px;
+      }
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        margin: 0 4px;
+        padding: 6px 12px;
+        border-top: 1px solid var(--border);
+        font-weight: 600;
+      }
+      .cat + .item {
+        border: 0;
+      }
+      .item > span {
+        flex: 1;
+      }
+      .item .q {
+        flex: none;
+        text-align: right;
+        font-size: 14px;
+        line-height: 1.3;
+      }
+      .item i {
+        width: 28px;
+        height: 28px;
+        border: 2px solid var(--input);
+        border-radius: 50%;
+        flex: none;
+      }
+      .new {
+        background: var(--accent);
+        border-radius: 12px;
+      }
+      .bar {
+        background: var(--page);
+        border-top: 1px solid var(--border);
+        border-radius: 18px 18px 0 0;
+        padding: 12px 16px;
+        display: grid;
+        gap: 8px;
+        box-shadow: 0 -4px 12px rgb(0 0 0/0.08);
+        flex: none;
+        position: relative;
+      }
+      .r {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .r .in {
+        flex: 1;
+      }
+      .in {
+        height: 48px;
+        border: 2px solid var(--input);
+        border-radius: 12px;
+        background: var(--card);
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .in.f {
+        box-shadow: 0 0 0 3px var(--primary);
+      }
+      .in.e {
+        border-color: var(--red);
+      }
+      .in > span {
+        flex: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .ph {
+        color: var(--mfg);
+      }
+      .caret::after {
+        content: "";
+        display: inline-block;
+        width: 2px;
+        height: 20px;
+        background: var(--fg);
+        vertical-align: middle;
+        margin-left: 1px;
+      }
+      .btn {
+        min-height: 48px;
+        border-radius: 12px;
+        background: var(--primary);
+        color: var(--onprimary);
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 18px;
+        flex: none;
+      }
+      .btn.o {
+        background: var(--card);
+        color: var(--fg);
+        border: 1px solid var(--input);
+      }
+      .btn.i {
+        width: 48px;
+        padding: 0;
+      }
+      .btn.off,
+      .yes.off {
+        opacity: 0.5;
+      }
+      .back.mid {
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .dlg {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 20px;
+        display: grid;
+        gap: 12px;
+        width: 100%;
+      }
+      .dlg h3 {
+        margin: 0;
+        font-size: 18px;
+      }
+      .sheet.drawer {
+        background: var(--haul);
+        color: #fff;
+        height: 75%;
+        align-content: start;
+      }
+      .drawer .hr {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        border-top: 1px solid rgb(255 255 255/0.15);
+        font-weight: 600;
+      }
+      .drawer .hr > span {
+        flex: 1;
+      }
+      .drawer .hr > div {
+        text-align: right;
+        font-size: 14px;
+      }
+      .drawer small {
+        display: block;
+        font-weight: 400;
+        opacity: 0.75;
+      }
+      .drawer .hr > b {
+        width: 48px;
+        height: 48px;
+        border: 1px solid rgb(255 255 255/0.5);
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+      }
+      .sug {
+        background: var(--card);
+        border-radius: 18px;
+        overflow: hidden;
+      }
+      .sug > div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 50px;
+        padding: 4px 14px;
+        border-top: 1px solid var(--border);
+        line-height: 1.25;
+      }
+      .sug > div:first-child {
+        border: 0;
+      }
+      .sug > div:last-child {
+        border-radius: 0 0 18px 18px;
+      }
+      .sug .on {
+        background: var(--accent);
+        box-shadow: inset 0 0 0 2px var(--primary);
+      }
+      .sug span {
+        flex: 1;
+        font-weight: 600;
+      }
+      .sug span small {
+        display: block;
+        font-weight: 400;
+        font-size: 13px;
+        color: var(--mfg);
+      }
+      mark {
+        background: var(--accent);
+        color: var(--onaccent);
+      }
+      .ask {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+      }
+      .haul {
+        background: var(--haul);
+        color: #fff;
+        padding: 12px 16px;
+        border-radius: 18px 18px 0 0;
+        display: flex;
+        justify-content: space-between;
+        font-weight: 700;
+        flex: none;
+        margin-top: -1px;
+      }
+      .kb {
+        height: 215px;
+        background: var(--kb);
+        flex: none;
+        display: grid;
+        place-items: center;
+        font-size: 14px;
+      }
+      .search {
+        height: 48px;
+        border: 1px solid var(--input);
+        border-radius: 18px;
+        background: var(--card);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 14px;
+        flex: none;
+      }
+      .search span {
+        flex: 1;
+      }
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+      }
+      .tools > span {
+        flex: 1;
+      }
+      .c0,
+      .c1,
+      .p {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 16px;
+        min-height: 54px;
+        font-weight: 600;
+      }
+      .c1 {
+        background: var(--muted);
+        border-top: 1px solid var(--border);
+        padding-left: 34px;
+        min-height: 50px;
+      }
+      .c0 > span,
+      .c1 > span,
+      .p > span {
+        flex: 1;
+      }
+      .c0 svg,
+      .c1 svg {
+        color: var(--link);
+      }
+      .p {
+        border-top: 1px solid var(--border);
+        font-weight: 400;
+        min-height: 48px;
+        padding-left: 54px;
+      }
+      .p.flat {
+        padding-left: 16px;
+      }
+      .p.sel {
+        background: var(--accent);
+        font-weight: 600;
+      }
+      .p.off {
+        color: var(--mfg);
+      }
+      .pill {
+        background: var(--accent);
+        color: var(--onaccent);
+        border-radius: 99px;
+        padding: 2px 10px;
+        font-size: 14px;
+        font-weight: 600;
+        flex: none;
+      }
+      .pill.s {
+        background: var(--primary);
+        color: var(--onprimary);
+      }
+      .cb {
+        width: 24px;
+        height: 24px;
+        border: 2px solid var(--input);
+        border-radius: 8px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        background: var(--card);
+      }
+      .cb.t {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--onprimary);
+      }
+      .cb svg {
+        width: 16px;
+        height: 16px;
+        stroke-width: 3;
+      }
+      u {
+        color: var(--link);
+        font-weight: 600;
+      }
+      .red {
+        color: var(--redtext);
+      }
+      .err {
+        border: 2px solid var(--red);
+        background: var(--redbg);
+        color: var(--redtext);
+        font-weight: 600;
+        font-size: 14px;
+        border-radius: 12px;
+        padding: 10px 12px;
+        display: flex;
+        gap: 8px;
+      }
+      .fe {
+        color: var(--redtext);
+        font-weight: 600;
+        font-size: 14px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-top: 4px;
+      }
+      .back {
+        position: absolute;
+        inset: 0;
+        background: rgb(0 0 0/0.4);
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+      }
+      .sheet {
+        background: var(--card);
+        border-radius: 24px 24px 0 0;
+        padding: 8px 16px 20px;
+        display: grid;
+        gap: 12px;
+      }
+      .sheet > hr {
+        width: 40px;
+        height: 4px;
+        border: 0;
+        border-radius: 9px;
+        background: var(--border);
+        margin: 0 auto;
+      }
+      .sheet h3 {
+        font-size: 18px;
+        margin: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .desk .back {
+        justify-content: center;
+        align-items: center;
+        padding-left: 210px;
+      }
+      .desk .sheet {
+        border-radius: 24px;
+        width: 480px;
+        padding: 20px;
+      }
+      .desk .sheet > hr {
+        display: none;
+      }
+      .desk .acts {
+        flex-direction: row;
+        justify-content: flex-end;
+      }
+      .l {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .two > div {
+        display: flex;
+        flex-direction: column;
+      }
+      .two > div > .l {
+        flex: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-end;
+        column-gap: 4px;
+      }
+      .step {
+        padding: 0;
+      }
+      .step b {
+        width: 48px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .step > span {
+        text-align: center;
+        border-inline: 2px solid var(--input);
+        height: 44px;
+        line-height: 44px;
+      }
+      .acts {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 12px;
+        align-items: stretch;
+      }
+      .acts .red {
+        text-align: center;
+        text-decoration: underline;
+        font-weight: 600;
+        padding: 12px 0 0;
+      }
+      .desk .acts .red {
+        margin-right: auto;
+      }
+      .yes {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-height: 48px;
+        line-height: 1.25;
+        font-weight: 600;
+      }
+      .yes small {
+        display: block;
+        font-weight: 400;
+        color: var(--mfg);
+        font-size: 13px;
+      }
+      .toast {
+        background: var(--haul);
+        color: #fff;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin: 0 auto 12px;
+        width: 80%;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        font-size: 14px;
+        flex: none;
+      }
+      .toast span {
+        flex: 1;
+      }
+      .toast u {
+        color: #fff;
+      }
+      .menu {
+        position: absolute;
+        right: 20px;
+        top: 54px;
+        width: 240px;
+        background: var(--card);
+        border-radius: 18px;
+        box-shadow: 0 4px 14px rgb(0 0 0/0.3);
+        padding: 6px 4px;
+        font-weight: 600;
+      }
+      .menu div {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-height: 46px;
+        padding: 0 12px;
+      }
+      .menu .h {
+        border-top: 1px solid var(--border);
+        font-size: 13px;
+        color: var(--mfg);
+      }
+      .menu .line {
+        border-top: 1px solid var(--border);
+      }
+      .menu s {
+        width: 20px;
+      }
+      .btn.del {
+        background: var(--red);
+        color: #fff;
+      }
+      .dark .btn.del {
+        color: #030712;
+      }
+      .menu .off {
+        opacity: 0.5;
+      }
+      .menu .red {
+        color: var(--redtext);
+      }
+      .top .btn {
+        font-size: 16px;
+      }
+      .top.mode {
+        background: var(--accent);
+        color: var(--onaccent);
+      }
+      .desk .top.mode {
+        border-radius: 0 0 18px 18px;
+      }
+      .c0 > .grip,
+      .c1 > .grip,
+      .grip {
+        width: 32px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        color: var(--mfg);
+        flex: none;
+        margin-left: -8px;
+        border-radius: 12px;
+      }
+      .grip.f {
+        box-shadow: 0 0 0 3px var(--primary);
+        color: var(--fg);
+      }
+      .c0 .grip + svg,
+      .c1 .grip + svg {
+        margin-left: -4px;
+      }
+      .c0 > .dots,
+      .c1 > .dots {
+        flex: none;
+        width: 40px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        margin-right: -10px;
+        color: var(--fg);
+        border-radius: 12px;
+      }
+      .dots.f {
+        box-shadow: inset 0 0 0 3px var(--primary);
+      }
+      .c1 {
+        padding-left: 36px;
+      }
+      .c2 {
+        padding-left: 56px !important;
+      }
+      .c0.lift,
+      .c1.lift {
+        background: var(--card);
+        box-shadow: 0 6px 18px rgb(0 0 0/0.3);
+        border-radius: 12px;
+        position: relative;
+        z-index: 2;
+        margin: -4px 6px;
+        border: 0;
+      }
+      .slot {
+        height: 50px;
+        margin: 4px 10px;
+        border: 2px dashed var(--input);
+        border-radius: 12px;
+      }
+      .rowhl {
+        background: var(--accent) !important;
+      }
+      .tag {
+        background: #fde68a;
+        color: #78350f;
+        font-size: 12px;
+        font-weight: 700;
+        border-radius: 6px;
+        padding: 1px 6px;
+        flex: none;
+      }
+      .note {
+        border: 2px dashed #b45309;
+        border-radius: 12px;
+        padding: 8px 10px;
+        font-size: 14px;
+        background: #fffbeb;
+        color: #78350f;
+      }
+      .empty {
+        text-align: center;
+        padding: 48px 16px;
+        display: grid;
+        gap: 8px;
+        justify-items: center;
+      }
+      .empty b {
+        font-size: 18px;
+      }
+      .panel {
+        background: var(--card);
+        border-radius: 18px;
+        overflow: hidden;
+        flex: none;
+      }
+      .panel > div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        padding: 6px 16px;
+        border-top: 1px solid var(--border);
+        line-height: 1.3;
+      }
+      .panel > div:first-child {
+        border: 0;
+        font-size: 14px;
+        color: var(--mfg);
+      }
+      .panel span {
+        flex: 1;
+        font-weight: 600;
+      }
+      .panel span small {
+        display: block;
+        font-weight: 400;
+        font-size: 14px;
+        color: var(--mfg);
+      }
+      .panel svg {
+        color: var(--link);
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--mfg);
+        margin-top: 4px;
+      }
+      /* the five ways of marking a required field */
+      .v1 .star {
+        color: var(--redtext);
+        margin-left: 2px;
+      }
+      .v2 .opt,
+      .v1 .legend {
+        font-weight: 400;
+        color: var(--mfg);
+      }
+      .v3 .l {
+        font-weight: 400;
+      }
+      .v3 .l.req {
+        font-weight: 800;
+      }
+      .v4 .in.req {
+        border: 3px solid var(--primary);
+      }
+      .v5 .badge {
+        background: var(--accent);
+        color: var(--onaccent);
+        border-radius: 99px;
+        padding: 0 8px;
+        font-size: 12px;
+        font-weight: 700;
+        margin-left: 6px;
+      }
+      .v6 .sr {
+        outline: 1px dashed #b45309;
+        color: #b45309;
+        font-weight: 400;
+        font-size: 12px;
+        margin-left: 4px;
+      }
+      .form {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .form h3 {
+        margin: 0;
+        font-size: 18px;
+      }
+      .figs.five figure {
+        width: 300px;
+      }
+      /* the haul with amounts */
+      .hl {
+        background: var(--haul);
+        color: #fff;
+        border-radius: 24px 24px 0 0;
+        padding: 8px 16px 14px;
+        display: grid;
+        gap: 6px;
+        flex: none;
+        margin-top: -1px;
+      }
+      .hl > hr {
+        width: 40px;
+        height: 4px;
+        border: 0;
+        border-radius: 9px;
+        background: #374151;
+        margin: 0 auto 2px;
+      }
+      .hl .hd {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        font-weight: 700;
+      }
+      .hl .hd span {
+        flex: 1;
+      }
+      .hl .amt {
+        font-weight: 800;
+        font-size: 20px;
+        font-variant-numeric: tabular-nums;
+      }
+      .hl .amt small,
+      .hl .cap {
+        color: #cbd0d6;
+        font-weight: 400;
+        font-size: 14px;
+      }
+      .hl .hd.np {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        row-gap: 2px;
+      }
+      .hl .hd.np small {
+        color: #cbd0d6;
+        font-weight: 400;
+        font-size: 14px;
+        text-align: right;
+      }
+      .hl .hd.np .noprice {
+        font-weight: 400;
+      }
+      .hl .cap {
+        display: flex;
+        justify-content: space-between;
+        font-variant-numeric: tabular-nums;
+      }
+      .trk {
+        height: 6px;
+        border-radius: 9px;
+        background: #374151;
+        overflow: hidden;
+      }
+      .trk i {
+        display: block;
+        height: 100%;
+        background: #86c29c;
+        border-radius: 9px;
+      }
+      .chips {
+        display: flex;
+        gap: 6px;
+        overflow: hidden;
+        margin-top: 4px;
+      }
+      .chips b {
+        background: #374151;
+        border-radius: 99px;
+        padding: 6px 12px;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex: none;
+      }
+      .chips b small {
+        color: #cbd0d6;
+        font-weight: 400;
+        margin-left: 4px;
+      }
+      .hl.fold {
+        border-radius: 18px 18px 0 0;
+        padding: 12px 16px;
+      }
+      .noprice {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 14px;
+        color: #cbd0d6;
+      }
+      .noprice svg {
+        width: 16px;
+        height: 16px;
+      }
+      .putall {
+        min-height: 48px;
+        border-radius: 12px;
+        border: 1px solid rgb(255 255 255/0.6);
+        display: grid;
+        place-items: center;
+        font-weight: 600;
+        margin-top: 8px;
+      }
+      .putall.off {
+        opacity: 0.5;
+      }
+      .sheet.drawer .hl {
+        padding: 0;
+        background: none;
+      }
+      .desk .sheet.drawer {
+        width: 720px;
+        height: 75%;
+        border-radius: 24px 24px 0 0;
+        align-self: flex-end;
+      }
+      .desk .back.bottom {
+        justify-content: flex-end;
+      }
+      .desk .toast {
+        width: 60%;
+      }
+      .desk .back.mid .dlg {
+        width: 440px;
+      }
+      .top small.sub {
+        display: block;
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--mfg);
+      }
+      .top span {
+        line-height: 1.15;
+      }
+      .top > .btn {
+        font-size: 16px;
+        min-height: 40px;
+      }
+      .btn.sm {
+        min-height: 36px;
+        padding: 0 12px;
+        font-size: 14px;
+      }
+      .lr {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 64px;
+        padding: 8px 16px;
+        border-top: 1px solid var(--border);
+      }
+      .lr:first-child {
+        border-top: 0;
+      }
+      .lr > span {
+        flex: 1;
+      }
+      .lr b {
+        display: block;
+      }
+      .lr small {
+        display: block;
+      }
+      .ta {
+        color: var(--link);
+        font-weight: 600;
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        font-size: 15px;
+      }
+      .selhead {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        font-weight: 700;
+        padding: 0 4px;
+      }
+      .selhead > span {
+        flex: 1;
+      }
+      .selbar {
+        display: flex;
+        background: var(--card);
+        border-top: 1px solid var(--border);
+        flex: none;
+      }
+      .selbar > div {
+        flex: 1;
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        padding: 10px 0 14px;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .selbar > .red {
+        color: var(--redtext);
+      }
+      .item i.ck.no {
+        visibility: hidden;
+      }
+      .panel {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .panel > .yes {
+        padding: 0 12px;
+        border-top: 1px solid var(--border);
+      }
+      .panel > .yes:first-child {
+        border-top: 0;
+      }
+      .panel > .yes.t {
+        background: var(--accent);
+      }
+      .grp {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 14px;
+        color: var(--mfg);
+        margin: 10px 0 6px;
+      }
+      .grp b {
+        color: var(--fg);
+      }
+      .menu span small {
+        display: block;
+        font-size: 13px;
+        font-weight: 400;
+      }
+      .grp a {
+        color: var(--primary);
+        font-weight: 600;
+      }
+      .dim2 {
+        background: rgb(0 0 0/0.4);
+      }
+      .drawer2 {
+        position: absolute;
+        inset: 0 70px 0 0;
+        background: var(--card);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 16px 12px;
+        font-weight: 600;
+      }
+      .logo {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 0 12px 12px;
+      }
+      .logo b {
+        color: var(--link);
+        font-size: 24px;
+      }
+      .mi {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-height: 46px;
+        padding: 0 12px;
+        border-radius: 12px;
+      }
+      .mi.on {
+        background: var(--accent);
+        color: var(--onaccent);
+      }
+      .mi small {
+        display: block;
+      }
+      .mh {
+        font-size: 12px;
+        color: var(--mfg);
+        padding: 14px 12px 4px;
+        letter-spacing: 0.05em;
+      }
+      .foot {
+        margin-top: auto;
+        border-top: 1px solid var(--border);
+        padding-top: 8px;
+        display: grid;
+        gap: 6px;
+      }
+      .srv {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      .srv svg {
+        margin-left: auto;
+        color: var(--mfg);
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        flex: none;
+        margin-right: 6px;
+      }
+      .dot.ok {
+        background: var(--primary);
+      }
+      .dot.warn {
+        background: #d97706;
+      }
+      .dot.bad {
+        background: var(--red);
+      }
+      .seg {
+        display: flex;
+        border: 1px solid var(--input);
+        border-radius: 12px;
+        overflow: hidden;
+        font-size: 14px;
+      }
+      .seg span {
+        flex: 1;
+        text-align: center;
+        padding: 10px 0;
+      }
+      .seg .on {
+        background: var(--accent);
+        color: var(--onaccent);
+      }
+      .kv > div {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-top: 1px solid var(--border);
+      }
+      .kv b {
+        display: flex;
+        align-items: center;
+      }
+      .empty {
+        display: grid;
+        justify-items: center;
+        gap: 8px;
+        padding: 48px 16px;
+        text-align: center;
+      }
+      .empty b {
+        font-size: 20px;
+        color: var(--mfg);
+      }
+      .rac {
+        width: 110px;
+        height: 110px;
+        border-radius: 50%;
+        background: var(--border);
+      }
+      .cath {
+        padding: 12px 16px 2px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--mfg);
+        text-transform: uppercase;
+      }
+      .cath:first-child {
+        padding-top: 10px;
+      }
+      .item i.ck {
+        border: 0;
+        display: grid;
+        place-items: center;
+        color: var(--primary);
+      }
+      .done {
+        color: var(--mfg);
+        text-decoration: line-through;
+      }
+      .banner {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        background: var(--accent);
+        color: var(--onaccent);
+        border-radius: 12px;
+        padding: 8px 8px 8px 12px;
+        font-weight: 600;
+        flex: none;
+      }
+      .banner span {
+        flex: 1;
+      }
+      .rd {
+        width: 20px;
+        height: 20px;
+        border: 2px solid var(--input);
+        border-radius: 50%;
+        flex: none;
+        display: inline-block;
+      }
+      .rd.on {
+        border: 6px solid var(--primary);
+      }
+      .menu small {
+        display: inline;
+      }
+      .info {
+        display: flex;
+        gap: 8px;
+        font-size: 14px;
+        color: var(--mfg);
+      }
+      .selx {
+        background: #b4d5fe;
+        color: #1f2937;
+      }
+      .opts > div {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-height: 48px;
+        font-weight: 600;
+        border-top: 1px solid var(--border);
+      }
+      .fadebox {
+        background: #fff;
+        border-radius: 12px;
+        padding: 16px;
+        display: grid;
+        gap: 16px;
+      }
+      .stage {
+        position: relative;
+        height: 320px;
+        background: var(--page);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .fback {
+        position: absolute;
+        inset: 0;
+        background: rgb(0 0 0/0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 200ms ease;
+      }
+      .fback.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .fmenu {
+        opacity: 0;
+        transition: opacity 200ms ease;
+        pointer-events: none;
+      }
+      .fmenu.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .fback,
+        .fmenu {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="#menu">1) Menu and Server</a
+      ><a href="#lists">2) Selection and Archive</a
+      ><a href="#arch">3) An archived list</a><a href="#new">4) New list</a
+      ><a href="#tpl">5) Templates</a><a href="#order">6) Categories order</a
+      ><a href="#import">7) Import</a><a href="#fade">8) Fade</a>
+    </nav>
+    <main>
+      <h1>Archive, saved orders and templates</h1>
+      <p>
+        Static pictures, one per state, with what changes described under each.
+        Colors, buttons, fields, menus and dialogs are the ones Szop already
+        has. Names and counts are sample data. A dashed box is a note for you,
+        not part of the screen. Phone only: the desktop puts the same content in
+        the middle column, with the menu as the sidebar (the same component).
+      </p>
+      <div id="app"></div>
+    </main>
+    <script>
+      {
+        const P = {
+          back: '<path d="m12 19-7-7 7-7M19 12H5"/>',
+          menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+          dots: '<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="4"/>',
+          x: '<path d="M18 6 6 18M6 6l12 12"/>',
+          plus: '<path d="M5 12h14M12 5v14"/>',
+          down: '<path d="m6 9 6 6 6-6"/>',
+          check: '<path d="M20 6 9 17l-5-5"/>',
+          info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+          edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+          trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+          list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+          box: '<path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/>',
+          unbox: '<path d="M21 8v13H3V8M1 3h22v5H1zM12 18v-6M9 15l3-3 3 3"/>',
+          copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+          tpl: '<path d="M4 4h16v16H4zM4 9h16M9 9v11"/>',
+          tree: '<path d="M3 5h6M3 12h6M3 19h6M13 5h8M13 12h8M13 19h8"/>',
+          ruler: '<path d="M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/>',
+          pal: '<circle cx="12" cy="12" r="10"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7" r="1"/><circle cx="16" cy="10" r="1"/>',
+          order: '<path d="M3 6h10M3 12h7M3 18h4M17 4v16M14 17l3 3 3-3"/>',
+          user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+          sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+          saved:
+            '<path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+        };
+        const ic = (n, c = "") =>
+          `<svg viewBox="0 0 24 24" aria-hidden="true" class="${c}">${P[n]}</svg>`;
+        const btn = (t, c = "") => `<div class="btn ${c}">${t}</div>`;
+        const phone = (h, c = "") => `<div class="phone ${c}">${h}</div>`;
+        const fig = (t, d, h, c = "") =>
+          `<figure class="${c}">${h}<figcaption><b>${t}</b>${d}</figcaption></figure>`;
+        const body = (h) => `<div class="body">${h}</div>`;
+        const bar = (h) => `<div class="bar">${h}</div>`;
+        const card = (h) => `<div class="card">${h}</div>`;
+        const note = (t) => `<div class="note">${t}</div>`;
+        const ptop = (t, sub = "", right = ic("dots")) =>
+          `<div class="top">${ic("menu")}<span>${t}${sub ? `<small class="sub">${sub}</small>` : ""}</span>${right}</div>`;
+        const btop = (t, sub = "", right = ic("dots")) =>
+          `<div class="top">${ic("back")}<span>${t}${sub ? `<small class="sub">${sub}</small>` : ""}</span>${right}</div>`;
+        const toast = (t, a = "<u>Undo</u>") =>
+          `<div class="toast"><span>${t}</span>${a}${ic("x")}</div>`;
+        const field = (l, v, o = {}) =>
+          `<div><div class="l">${l}</div><div class="in ${o.c || ""}"><span class="${o.ph ? "ph" : ""}">${v}</span>${o.icon ? ic(o.icon) : ""}</div>${o.h ? `<div class="hint">${o.h}</div>` : ""}</div>`;
+        const sec = (id, t, p, figs) =>
+          `<section id="${id}"><h2>${t}</h2><p>${p}</p><div class="figs">${figs.join("")}</div></section>`;
+        const cbx = (on) =>
+          `<div class="cb ${on ? "t" : ""}">${on ? ic("check") : ""}</div>`;
+        const radio = (on) => `<i class="rd ${on ? "on" : ""}"></i>`;
+        const dlg = (t, h) =>
+          `<div class="back mid"><div class="dlg"><h3>${t}</h3>${h}</div></div>`;
+
+        /* lists and rows */
+        const lists = [
+          [
+            "Weekly shop 18 Dec",
+            "14 items · 3 checked",
+            "from: Weekly · order: Biedronka",
+          ],
+          ["Christmas Eve dinner", "31 items", "order: Lidl"],
+          ["Bathroom paint", "6 items", ""],
+          [
+            "Weekly shop 11 Dec",
+            "16 items · 16 checked",
+            "from: Weekly · order: Biedronka",
+          ],
+        ];
+        const lrow = ([n, m, o], sel) =>
+          `<div class="lr">${sel === undefined ? "" : cbx(sel)}<span><b>${n}</b><small class="m">${m}${o ? ` · ${o}` : ""}</small></span></div>`;
+        const listsCard = (selFn) =>
+          card(
+            lists.map((l, i) => lrow(l, selFn ? selFn(i) : undefined)).join(""),
+          );
+        const selHead = (k, n) =>
+          `<div class="selhead">${ic("x")}<span>${k} selected</span><div class="yes" style="min-height:0">${cbx(k === n)}<span class="m">All</span></div></div>`;
+        /* acts in the left-handed order (most used first); right-handed reverses it, the most used under the right thumb */
+        const selBar = (acts, left) =>
+          `<div class="selbar">${(left ? acts : [...acts].reverse()).map(([i, t, red]) => `<div class="${red ? "red" : ""}">${ic(i)}<span>${t}</span></div>`).join("")}</div>`;
+
+        /* 1) menu */
+        const drawer = (srv, over = "") =>
+          phone(
+            `<div class="drawer2"><div class="logo">${ic("box")}<b>szop</b></div>
+           <div class="mi on">${ic("list")}Lists</div><div class="mi">${ic("box")}Archive</div>
+           <div class="mh">SETUP</div><div class="mi">${ic("tree")}Catalog</div><div class="mi">${ic("ruler")}Units</div><div class="mi">${ic("tpl")}Templates</div>
+           <div class="mh">DEVELOPER</div><div class="mi">${ic("pal")}Design system</div>
+           <div class="foot"><div class="mi">${ic("user")}<span>ola@example.com<small class="m">Log out</small></span></div>
+           <div class="srv">${srv}</div>
+           <div class="seg"><span class="on">Light</span><span>Dark</span><span>System</span></div><div class="mh" style="padding-left:0">HANDEDNESS</div><div class="seg"><span>Left</span><span class="on">Right</span></div></div></div>${over}`,
+            "dim2",
+          );
+        const dot = (c, t) =>
+          `<i class="dot ${c}"></i>Server: ${t}${ic("info")}`;
+        const srvDlg = (rows) =>
+          dlg(
+            "Server",
+            `<div class="kv">${rows.map(([k, v, c]) => `<div><span>${k}</span><b>${c ? `<i class="dot ${c}"></i>` : ""}${v}</b></div>`).join("")}</div>${btn("OK")}`,
+          );
+
+        const s1 = sec(
+          "menu",
+          "1) Menu and Server",
+          "Archive joins Lists at the top, Templates closes Setup. The four status lines leave the menu: the server's state becomes one line, a dot and a word. The Checkboxes control becomes «Handedness» (Left, Right): one global setting that places the items' checkboxes and orders the selection actions, until it moves to the settings page of PH-30.",
+          [
+            fig(
+              "Menu, server ok",
+              "The drawer on a phone; the same content is the desktop's sidebar. «Server: ok» is a button: a tap opens the dialog on the right. The word carries the state, the dot only repeats it.",
+              drawer(dot("ok", "ok")),
+            ),
+            fig(
+              "Server: problem",
+              "The API answers, but the database or Redis does not (today's «API: reachable»). The dot is amber.",
+              drawer(dot("warn", "problem")),
+            ),
+            fig(
+              "Server: down",
+              "The API cannot be reached. Red dot. While the first check runs, the line reads «Server: checking…» with a grey dot.",
+              drawer(dot("bad", "down")),
+            ),
+            fig(
+              "The Server dialog",
+              "The house alert dialog: every detail the menu shows today, then OK, which closes it and returns the focus to the line. Esc and a tap outside close it too.",
+              drawer(
+                dot("ok", "ok"),
+                srvDlg([
+                  ["API", "ok", "ok"],
+                  ["Database", "up", "ok"],
+                  ["Version", "1.14.0 · 3f9a2c1"],
+                  ["Schema version", "0031"],
+                ]),
+              ),
+            ),
+          ],
+        );
+
+        /* 2) lists selection and archive */
+        const archRows = [
+          ["Weekly shop 4 Dec", "Archived 12 Dec · 17 items"],
+          ["Garden party", "Archived 2 Dec · 24 items"],
+          ["Weekly shop 27 Nov", "Archived 28 Nov · 15 items"],
+        ];
+        const archCard = (selFn) =>
+          card(
+            archRows
+              .map(
+                ([n, m], i) =>
+                  `<div class="lr">${selFn ? cbx(selFn(i)) : ""}<span><b>${n}</b><small class="m">${m}</small></span></div>`,
+              )
+              .join(""),
+          );
+        const s2 = sec(
+          "lists",
+          "2) Selection on the lists page, and the Archive",
+          "Selecting works as it does today (Select, or a long press on a row). Beside Delete come Archive and Categories order.",
+          [
+            fig(
+              "Lists page",
+              "Each row shows «from: &lt;template&gt;» and «order: &lt;saved order&gt;»; a part that does not apply is left out, and with neither the line holds only the counts. The rest as today.",
+              phone(
+                ptop("Lists", "", btn("Select", "o")) +
+                  body(listsCard()) +
+                  bar(btn(ic("plus") + "New list")),
+              ),
+            ),
+            fig(
+              "Selecting: 2 lists",
+              "The selection header as today. The actions bar at the bottom, full width, the actions sharing it equally. Their order follows Handedness: right-handed (here, the default) Delete, Order…, Archive, so Archive sits under the thumb; left-handed the reverse. Order… opens the dialog of 6; Delete is red and asks first as today. Archive acts at once with «2 lists archived · Undo» for 10 seconds.",
+              phone(
+                body(selHead(2, 4) + listsCard((i) => i === 1 || i === 3)) +
+                  selBar([
+                    ["box", "Archive"],
+                    ["order", "Order…"],
+                    ["trash", "Delete", 1],
+                  ]),
+              ),
+            ),
+            fig(
+              "After Archive",
+              "The two lists leave the page; the toast offers Undo. The focus goes to the page title, as after a delete.",
+              phone(
+                ptop("Lists", "", btn("Select", "o")) +
+                  body(card(lrow(lists[0]) + lrow(lists[2]))) +
+                  toast("2 lists archived") +
+                  bar(btn(ic("plus") + "New list")),
+              ),
+            ),
+            fig(
+              "Archive page",
+              "Most recently archived first, with the archive date. A tap opens the list read-only (3). No New list button here.",
+              phone(ptop("Archive", "", btn("Select", "o")) + body(archCard())),
+            ),
+            fig(
+              "Selecting in the Archive",
+              "Unarchive (back to Lists at once, with Undo) and Delete, ordered like the lists page's actions: Unarchive under the thumb. Shown here left-handed: Unarchive, Delete. Duplicate stays a one-list action in the list's ⋮.",
+              phone(
+                body(selHead(1, 3) + archCard((i) => i === 0)) +
+                  selBar(
+                    [
+                      ["unbox", "Unarchive"],
+                      ["trash", "Delete", 1],
+                    ],
+                    1,
+                  ),
+              ),
+            ),
+            fig(
+              "Empty Archive",
+              "The raccoon, as the empty lists page, with «Nothing archived yet» and one line: «Archive a list from its menu or from Select.»",
+              phone(
+                ptop("Archive", "", "") +
+                  body(
+                    `<div class="empty"><div class="rac"></div><b>Nothing archived yet</b><span class="m">Archive a list from its menu or from Select.</span></div>`,
+                  ),
+              ),
+            ),
+          ],
+        );
+
+        /* 3) archived list */
+        const it = (n, q, on) =>
+          `<div class="item"><i class="ck ${on ? "" : "no"}">${ic("check")}</i><span class="${on ? "done" : ""}">${n}</span><div class="q m">${q}</div></div>`;
+        const archItems = card(
+          `<div class="cath">Bakery</div>` +
+            it("Bread", "1 pcs", 1) +
+            it("Rolls", "6 pcs", 1) +
+            `<div class="cath">Dairy &amp; eggs</div>` +
+            it("Milk", "2 l", 1) +
+            it("Butter", "1 pcs", 0) +
+            it("Eggs", "10 pcs", 1) +
+            `<div class="cath">Drinks</div>` +
+            it("Kvass", "2 l", 0),
+        );
+        const archBanner = `<div class="banner">${ic("box")}<span>Archived 12 Dec · read-only</span>${btn("Unarchive", "o sm")}</div>`;
+        const aMenu = `<div class="menu"><div>${ic("copy")}Duplicate</div><div>${ic("tpl")}Save as template</div><div>${ic("unbox")}Unarchive</div><div class="line red">${ic("trash")}Delete</div></div>`;
+        const s3 = sec(
+          "arch",
+          "3) An archived list",
+          "As it was at archiving: checked items stay checked. No add bar, no checkboxes, no haul to open, no editing of the name or items.",
+          [
+            fig(
+              "Archived list",
+              "The bar under the header says it is archived and offers Unarchive (the list returns to Lists and becomes editable, staying open). Items show as text: a check mark for those that were checked; the others keep the same empty space, so every name starts at the same place. A tap on an item does nothing.",
+              phone(
+                btop("Weekly shop 4 Dec", "from: Weekly · order: Biedronka") +
+                  body(archBanner + archItems),
+              ),
+            ),
+            fig(
+              "Its ⋮ menu",
+              "Only what changes nothing on the list: Duplicate (opens New list, 4), Save as template (5), Unarchive, Delete (asks first). Sort by category, Ask for quantity, Categories order and Rename are absent.",
+              phone(
+                btop("Weekly shop 4 Dec", "from: Weekly · order: Biedronka") +
+                  body(archBanner + archItems) +
+                  aMenu,
+              ),
+            ),
+          ],
+        );
+
+        /* 4) new list */
+        const nl = (inner) =>
+          phone(
+            btop("New list", "", "") + body(inner) + bar(btn("Create list")),
+          );
+        const pick = (v, open) =>
+          field('From template <span class="m">(optional)</span>', v, {
+            icon: "down",
+            c: open ? "f" : "",
+          });
+        const ddMenu = `<div class="menu" style="top:236px;left:16px;right:16px;width:auto"><div>${radio(0)}None</div><div class="line">${radio(1)}<span>Weekly<small class="m"> · 18 items · Biedronka</small></span></div><div>${radio(0)}<span>Monthly stock-up<small class="m"> · 42 items</small></span></div><div>${radio(0)}<span>Party<small class="m"> · 25 items · Lidl</small></span></div></div>`;
+        const s4 = sec(
+          "new",
+          "4) New list: plain, from a template, as a duplicate",
+          "One page for the three ways. The name field takes the focus when it opens.",
+          [
+            fig(
+              "New list",
+              "As today, plus the optional «From template» field, «None» at first. Without templates the field does not show.",
+              nl(field("Name", "", { c: "f", ph: 1 }) + pick("None")),
+            ),
+            fig(
+              "From template: open",
+              "The field opens the house menu with a radio group: None, then the templates by name, each with its item count and categories order. Picking a template or None closes it and moves the focus to Name.",
+              nl(field("Name", "", { ph: 1 }) + pick("Weekly", true)).replace(
+                /<\/div>$/,
+                ddMenu + "</div>",
+              ),
+            ),
+            fig(
+              "From template: picked",
+              "Under the field: what the list will get. The name stays empty: you name every list. From the Templates page's «New list» (5), this page opens in this state with the focus in Name. Picking in the field (a template or None) also puts the focus in Name.",
+              nl(
+                field("Name", "Weekly shop 21 Dec", { c: "f" }) +
+                  pick("Weekly") +
+                  `<div class="hint" style="margin-top:-6px">18 items, unchecked · Categories order: Biedronka</div>`,
+              ),
+            ),
+            fig(
+              "Duplicate",
+              "From a list's ⋮ (active or archived). The name is filled in and wholly selected with the focus on it, so typing replaces it. A line says what is copied. No template field: a copy is a copy. Create list opens the new, active list.",
+              nl(
+                field("Name", `<mark class="selx">Weekly shop 4 Dec</mark>`, {
+                  c: "f",
+                }) +
+                  `<div class="info">${ic("copy")}<span>Copy of «Weekly shop 4 Dec»: 17 items, all unchecked, with its settings.</span></div>`,
+              ),
+            ),
+          ],
+        );
+
+        /* 5) templates */
+        const tplRows = [
+          ["Monthly stock-up", "42 items"],
+          ["Party", "25 items · order: Lidl"],
+          ["Weekly", "18 items · order: Biedronka"],
+        ];
+        const tplCard = (selFn) =>
+          card(
+            tplRows
+              .map(
+                ([n, m], i) =>
+                  `<div class="lr">${selFn ? cbx(selFn(i)) : ""}<span><b>${n}</b><small class="m">${m}</small></span>${selFn ? "" : `<div class="ta">${ic("plus")}New list</div>`}</div>`,
+              )
+              .join(""),
+          );
+        const tItem = (n, q) =>
+          `<div class="item"><span>${n}</span><div class="q m">${q}</div></div>`;
+        const tItems = card(
+          `<div class="cath">Bakery</div>` +
+            tItem("Bread", "1 pcs") +
+            tItem("Rolls", "6 pcs") +
+            `<div class="cath">Dairy &amp; eggs</div>` +
+            tItem("Milk", "2 l") +
+            tItem("Butter", "1 pcs") +
+            tItem("Eggs", "10 pcs") +
+            `<div class="cath">Drinks</div>` +
+            tItem("Kvass", "2 l"),
+        );
+        const tMenu = `<div class="menu"><div>${cbx(1)}Sort by category</div><div>${ic("order")}<span>Categories order<small class="m">Biedronka</small></span></div><div class="line">${ic("edit")}Rename</div><div class="red">${ic("trash")}Delete</div></div>`;
+        const addBar = bar(
+          `<div class="in"><span class="ph">Add an item</span></div>`,
+        );
+        const s5 = sec(
+          "tpl",
+          "5) Templates and the template editor",
+          "Templates is the last entry under Setup.",
+          [
+            fig(
+              "Templates page",
+              "By name. Each row: item count, categories order, and «New list» (opens 4 with the template picked). A tap on the row opens the editor. «New template» at the bottom asks only for a name.",
+              phone(
+                ptop("Templates", "", btn("Select", "o")) +
+                  body(tplCard()) +
+                  bar(btn(ic("plus") + "New template")),
+              ),
+            ),
+            fig(
+              "Selecting templates",
+              "Delete only, asking first: «Delete 2 templates? Lists made from them stay as they are.»",
+              phone(
+                body(selHead(2, 3) + tplCard((i) => i !== 1)) +
+                  selBar([["trash", "Delete", 1]]),
+              ),
+            ),
+            fig(
+              "Empty Templates",
+              "The raccoon, «No templates yet», and: «Make one here, or with Save as template on a list.» with New template below.",
+              phone(
+                ptop("Templates", "", "") +
+                  body(
+                    `<div class="empty"><div class="rac"></div><b>No templates yet</b><span class="m">Make one here, or with Save as template on a list.</span></div>`,
+                  ) +
+                  bar(btn(ic("plus") + "New template")),
+              ),
+            ),
+            fig(
+              "Template editor",
+              "The list screen without checkboxes, haul or shopping. Under the name: «order: &lt;saved order&gt;», or nothing with Current order; the back arrow leads to Templates. The add bar, item editing and categories work as on a list.",
+              phone(btop("Weekly", "order: Biedronka") + body(tItems) + addBar),
+            ),
+            fig(
+              "Its ⋮ menu",
+              "Sort by category, Categories order (shows the current pick; opens the dialog of 6), Rename, Delete (asks first).",
+              phone(
+                btop("Weekly", "order: Biedronka") +
+                  body(tItems) +
+                  addBar +
+                  tMenu,
+              ),
+            ),
+            fig(
+              "Save as template",
+              "From a list's ⋮ (active or archived). The name is filled in from the list's and wholly selected with the focus. A taken name (any letter case) gives the field's error «A template with this name already exists.» Save opens nothing: a toast «Template «Weekly» saved» with Open.",
+              phone(
+                btop("Weekly shop 18 Dec", "from: Weekly · order: Biedronka") +
+                  body(archItems) +
+                  dlg(
+                    "Save as template",
+                    field(
+                      "Template name",
+                      `<mark class="selx">Weekly shop 18 Dec</mark>`,
+                      {
+                        c: "f",
+                        h: "14 items, without their checked state, and the list's categories order.",
+                      },
+                    ) +
+                      `<div class="acts">${btn("Save")}${btn("Cancel", "o")}</div>`,
+                  ),
+              ),
+            ),
+          ],
+        );
+
+        /* 6) categories order */
+        const lItems = card(
+          `<div class="cath">Bakery</div>` +
+            `<div class="item"><i></i><span>Bread</span><div class="q m">1 pcs</div></div><div class="item"><i></i><span>Rolls</span><div class="q m">6 pcs</div></div><div class="cath">Dairy &amp; eggs</div><div class="item"><i></i><span>Milk</span><div class="q m">2 l</div></div><div class="item"><i></i><span>Kvass</span><div class="q m">2 l</div></div>`,
+        );
+        const lMenu = `<div class="menu" style="width:260px"><div>${cbx(1)}Sort by category</div><div>${cbx(0)}Ask for quantity</div><div>${ic("order")}<span>Categories order<small class="m">Biedronka</small></span></div><div class="line">${ic("copy")}Duplicate</div><div>${ic("tpl")}Save as template</div><div>${ic("box")}Archive</div><div>${ic("edit")}Rename</div><div class="red">${ic("trash")}Delete</div></div>`;
+        const bulk = dlg(
+          "Categories order for 3 lists",
+          `<div class="opts"><div>${radio(0)}Current order</div><div>${radio(0)}Biedronka</div><div>${radio(1)}Lidl</div></div><div class="acts">${btn("Apply")}${btn("Cancel", "o")}</div>`,
+        );
+        const soRow = (n, k) =>
+          `<div class="lr"><span><b>${n}</b><small class="m">${k}</small></span>${btn("Load", "o sm")}${ic("dots")}</div>`;
+        const soSheet = (extra = "") =>
+          `<div class="back"><div class="sheet"><hr><h3>Saved orders${ic("x")}</h3>${card(soRow("Biedronka", "Used by 2 lists, 1 template") + soRow("Lidl", "Used by 1 list"))}<div class="r">${btn(ic("saved") + "Save current order as…", "o")}</div>${extra}</div></div>`;
+        const catTop = `<div class="top mode"><span>Editing categories</span>${btn("Done", "o")}</div>`;
+        const catBody = body(
+          `<div class="tools">${btn(ic("saved") + "Saved orders", "o")}</div>` +
+            card(
+              [
+                "Fruit &amp; vegetables",
+                "Bakery",
+                "Dairy &amp; eggs",
+                "Meat &amp; fish",
+                "Drinks",
+              ]
+                .map(
+                  (n) => `<div class="c0">${ic("down")}<span>${n}</span></div>`,
+                )
+                .join(""),
+            ),
+        );
+        const s6 = sec(
+          "order",
+          "6) Categories order: on a list, in bulk, and the saved orders",
+          "A list or a template uses «Current order» (the catalog's order) or one saved order. The Saved orders button sits in the category mode, as the PH-27 mockup placed it.",
+          [
+            fig(
+              "List header",
+              "Under the name, after the template's name: the saved order's name. With «Current order», only the template's name shows; with neither, no second line.",
+              phone(
+                btop("Weekly shop 18 Dec", "from: Weekly · order: Biedronka") +
+                  body(lItems) +
+                  addBar,
+              ),
+            ),
+            fig(
+              "The list's ⋮",
+              "«Categories order» is one item showing the current pick, after the existing two settings. The Checkboxes group leaves this menu: the side is the global Handedness setting in the app menu (1). It opens the dialog of the next picture with one list; with 20 saved orders the dialog scrolls and the menu stays short. A pick re-sorts the list at once. New: Duplicate, Save as template, Archive.",
+              phone(
+                btop("Weekly shop 18 Dec", "from: Weekly · order: Biedronka") +
+                  body(lItems) +
+                  lMenu,
+              ),
+            ),
+            fig(
+              "Categories order: one list",
+              "Opened from the list's or the template's ⋮: the same dialog as the bulk one, with the current pick marked. The options scroll when there are many saved orders. Apply re-sorts the list at once.",
+              phone(
+                btop("Weekly shop 18 Dec", "from: Weekly · order: Biedronka") +
+                  body(lItems) +
+                  dlg(
+                    "Categories order",
+                    `<div class="opts" style="max-height:260px;overflow:auto"><div>${radio(0)}Current order</div>${["Auchan", "Biedronka", "Carrefour", "Kaufland", "Lidl", "Netto", "Żabka"].map((n) => `<div>${radio(n === "Biedronka")}${n}</div>`).join("")}</div><div class="acts">${btn("Apply")}${btn("Cancel", "o")}</div>`,
+                  ),
+              ),
+            ),
+            fig(
+              "Bulk: Order…",
+              "From the lists page's selection (2). No choice is marked at first unless all selected lists share one. Apply sets it for all and says «Categories order set for 3 lists».",
+              phone(
+                body(selHead(3, 4) + listsCard((i) => i !== 2)) +
+                  selBar([
+                    ["box", "Archive"],
+                    ["order", "Order…"],
+                    ["trash", "Delete", 1],
+                  ]) +
+                  bulk,
+              ),
+            ),
+            fig(
+              "Saved orders sheet",
+              "From the category mode. Each saved order: who uses it, Load (puts it into the current order at once, toast «Loaded «Lidl» · Undo» for 10 s), and ⋮ with Save current order over it, Rename, Delete. At the bottom: Save current order as…, which asks only for a name.",
+              phone(catTop + catBody + soSheet()),
+            ),
+            fig(
+              "Overwriting asks",
+              "«Save the current order over «Biedronka»? 2 lists and 1 template use it and will change order now.» Deleting asks the same way: «…will go back to the current order.»",
+              phone(
+                catTop +
+                  catBody +
+                  dlg(
+                    "Save over «Biedronka»?",
+                    `<div>2 lists and 1 template use it and will change order now.</div><div class="acts">${btn("Save over")}${btn("Cancel", "o")}</div>`,
+                  ),
+              ),
+            ),
+            fig(
+              "Save current order as…",
+              "A name, unique regardless of letter case; a taken one gives the field's error with «Save over it instead» as a link. At 100 saved orders the limit's message replaces the field.",
+              phone(
+                catTop +
+                  catBody +
+                  dlg(
+                    "Save current order as",
+                    field("Name", "Lidl Mokotów", { c: "f" }) +
+                      `<div class="acts">${btn("Save")}${btn("Cancel", "o")}</div>`,
+                  ),
+              ),
+            ),
+          ],
+        );
+
+        /* 7) import */
+        const prow = (n, h, on) =>
+          `<div class="yes ${on ? "t" : ""}">${cbx(on)}<span>${n}<small>${h}</small></span></div>`;
+        const grp = (t, k, n) =>
+          `<div class="grp"><span><b>${t}</b> · ${k} of ${n} ticked</span><a>${k === n ? "Deselect all" : "Select all"}</a></div>`;
+        const imp =
+          card(`<div style="padding:16px"><p style="text-align:center;font-weight:700;margin:0 0 4px">This browser has 2 lists and 2 templates from before you logged in.</p>
+          ${grp("Lists", 2, 2)}<div class="panel">${prow("Weekly shop 18 Dec", "14 items", 1)}${prow("Bathroom paint", "6 items", 1)}</div>
+          ${grp("Templates", 1, 2)}<div class="panel">${prow("Weekly", "18 items", 1)}${prow("Party", "25 items", 0)}</div>
+          <p class="m" style="font-size:14px">Tick what you want to keep, or discard it.</p>
+          <p class="m" style="font-size:14px">Your 3 own products come along. Own categories, units and saved orders you added or changed in this browser will be lost.</p>
+          <div class="acts">${btn("Import 2 lists and 1 template")}${btn("Discard them", "o")}</div></div>`);
+        const s7 = sec(
+          "import",
+          "7) The import page at login",
+          "The /import page as it is today (a card, the ticked rows green, «N of M ticked» with Select all), with a second group. New: the Templates group with its own count and Select all / Deselect all, the button's wording, and the line about own products.",
+          [
+            fig(
+              "With lists and templates",
+              "Every list and template ticked at first; here one template unticked by the user. Each group has its own «N of M ticked» and Select all / Deselect all. Unticked ones are deleted with the rest. The line under the groups names only what applies: own products (copied; the account's product wins on a clash of names), and what is lost. «Not sure yet? Decide later» stays under the card, as today. A guest with only own products gets no groups and «Your 3 own products come along.»",
+              phone(ptop("Your guest data", "", "") + body(imp)),
+            ),
+          ],
+        );
+
+        /* 8) fade */
+        const s8 = sec(
+          "fade",
+          "8) Fade: pick the duration",
+          "This one moves: open the dialog at each duration, and the menu. Under «Reduce motion» on the phone nothing fades. The pick goes into one token in index.css, used by every dialog, sheet, menu and the change between screens.",
+          [
+            `<figure class="wide"><div class="fadebox"><div class="r" style="gap:12px;flex-wrap:wrap">${[150, 200, 250].map((ms) => `<div class="btn" data-ms="${ms}">Open dialog · ${ms} ms</div>`).join("")}<div class="btn o" data-menu="1">Open menu · 200 ms</div></div><div class="stage"><div class="fback"><div class="dlg" style="width:320px"><h3>Delete «Bathroom paint»?</h3><div>Its 6 items go with it.</div><div class="btn del">Delete</div><div class="btn o" data-close="1">Cancel</div></div></div><div class="fmenu menu" style="top:12px"><div>${ic("copy")}Duplicate</div><div>${ic("box")}Archive</div><div class="line red">${ic("trash")}Delete</div></div></div></div><figcaption><b>Recommended: 200 ms</b>Short enough not to slow a tap, long enough to read as soft. Tap the backdrop or Cancel to close and watch the fade-out.</figcaption></figure>`,
+          ],
+        );
+
+        document.getElementById("app").innerHTML =
+          s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8;
+
+        const back = document.querySelector(".fback"),
+          fm = document.querySelector(".fmenu");
+        document.querySelectorAll("[data-ms]").forEach((b) =>
+          b.addEventListener("click", () => {
+            back.style.transitionDuration = b.dataset.ms + "ms";
+            back.classList.add("show");
+          }),
+        );
+        document
+          .querySelector("[data-menu]")
+          .addEventListener("click", () => fm.classList.toggle("show"));
+        back.addEventListener("click", (e) => {
+          if (e.target === back || e.target.dataset.close)
+            back.classList.remove("show");
+        });
+      }
+    </script>
+  </body>
+</html>

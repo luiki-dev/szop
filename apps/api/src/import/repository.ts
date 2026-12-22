@@ -1,13 +1,14 @@
-// Purpose: the database queries of the import of a guest's lists into an
-// account.
+// Purpose: the database queries of the import of a guest's lists, templates
+// and own products into an account.
 // Logic: finds the guest remembered on the session and can lock it, counts and
-// reads its lists and counts the products, categories and units it added or
-// changed, inserts the copies in chunks, and deletes the guest.
-// Exports: six functions, all used by import/routes.ts: `findImportGuest`,
-// `readSummary`, `readGuestLists`, `insertCopies`, `countGuestLists`,
-// `deleteUser`.
+// reads its lists and templates, counts its products the account lacks and the
+// categories, units and saved orders it added or changed, inserts the copies
+// in chunks, and deletes the guest.
+// Exports: seven functions, all used by import/routes.ts: `findImportGuest`,
+// `readSummary`, `readGuestLists`, `readGuestTemplates`, `insertCopies`,
+// `countGuestLists`, `deleteUser`.
 
-import type { ImportSummary } from "@szop/shared";
+import { uuidv7, type Catalog, type ImportSummary } from "@szop/shared";
 import {
   and,
   count,
@@ -16,8 +17,11 @@ import {
   inArray,
   isNull,
   ne,
+  notInArray,
   or,
+  sql,
   type AnyColumn,
+  type SQL,
 } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import {
@@ -25,20 +29,29 @@ import {
   type Executor,
   type WorkspaceContext,
 } from "../access/workspace.ts";
-import type { SessionUser } from "../auth/session.ts";
 import { readCatalog } from "../catalog/repository.ts";
 import {
   categories as categoriesTable,
+  categoryOrders,
   listItems,
   lists,
   products as productsTable,
   sessions,
+  templateItems,
+  templates,
   units as unitsTable,
   users,
   workspaces,
 } from "../db/schema.ts";
 import { categoryMatcher, unitMatcher } from "./matching.ts";
-import { remapLists, type GuestItem, type GuestList } from "./remap.ts";
+import {
+  remapLists,
+  remapTemplates,
+  type GuestItem,
+  type GuestList,
+  type GuestTemplate,
+  type GuestTemplateItem,
+} from "./remap.ts";
 
 // The guest this session's sign-in remembered, or null when there is none,
 // it is gone, or its address was confirmed (converted). With `lock` the
@@ -67,13 +80,36 @@ export async function findImportGuest(
   return row?.id ?? null;
 }
 
-// The guest's lists, newest first, with their item counts, and how many of its
-// products it added or changed; null when the guest has no workspace or no
-// list.
+// A copied seed row has its workspace's time, and an untouched one equal
+// created_at and updated_at; anything else was added or changed.
+const changedByGuest = (table: {
+  createdAt: AnyColumn;
+  updatedAt: AnyColumn;
+}) =>
+  or(
+    ne(table.createdAt, workspaces.createdAt),
+    ne(table.updatedAt, table.createdAt),
+  );
+
+// Only a product whose name the account lacks is copied (ACC-4.11).
+const lackedBy = (db: Executor, accountWorkspaceId: string) =>
+  notInArray(
+    sql`lower(${productsTable.name})`,
+    db
+      .select({ name: sql<string>`lower(${productsTable.name})` })
+      .from(productsTable)
+      .where(eq(productsTable.workspaceId, accountWorkspaceId)),
+  );
+
+// The guest's lists and templates, newest first, with their item counts, and
+// how many of its own products the import would copy; null when the guest has
+// no workspace, or no list, template or product to copy. An account without a
+// workspace gets the seed's products first, so their names count as its own.
 export async function readSummary(
   db: Executor,
   guestId: string,
-  account: Pick<SessionUser, "id">,
+  accountId: string,
+  seed: Catalog,
 ): Promise<ImportSummary | null> {
   const guestLists = await db
     .select({
@@ -93,47 +129,68 @@ export async function readSummary(
     .where(eq(workspaces.userId, guestId))
     .groupBy(lists.workspaceId, lists.id)
     .orderBy(desc(lists.createdAt), desc(lists.id));
-  if (guestLists.length === 0) return null;
+  const guestTemplates = await db
+    .select({
+      id: templates.id,
+      name: templates.name,
+      itemCount: count(templateItems.id),
+    })
+    .from(workspaces)
+    .innerJoin(templates, eq(templates.workspaceId, workspaces.id))
+    .leftJoin(
+      templateItems,
+      and(
+        eq(templateItems.workspaceId, templates.workspaceId),
+        eq(templateItems.templateId, templates.id),
+      ),
+    )
+    .where(eq(workspaces.userId, guestId))
+    .groupBy(templates.workspaceId, templates.id)
+    .orderBy(desc(templates.createdAt), desc(templates.id));
 
-  const context = await findOwnWorkspace(db, account);
-  const [own] = context
-    ? await db
-        .select({ n: count() })
-        .from(lists)
-        .where(eq(lists.workspaceId, context.workspaceId))
-    : // Stryker disable next-line ArrayDeclaration: destructuring any other array leaves `own` without `n`, which reads as 0 as well
-      [];
-  // A copied seed row has its workspace's time, and an untouched one equal
-  // created_at and updated_at; anything else was added or changed.
   const ownCount = async (
     table: PgTable & {
       workspaceId: AnyColumn;
       createdAt: AnyColumn;
       updatedAt: AnyColumn;
     },
+    only?: SQL,
   ) => {
     const [row] = await db
       .select({ n: count() })
       .from(workspaces)
       .innerJoin(table, eq(table.workspaceId, workspaces.id))
-      .where(
-        and(
-          eq(workspaces.userId, guestId),
-          or(
-            ne(table.createdAt, workspaces.createdAt),
-            ne(table.updatedAt, table.createdAt),
-          ),
-        ),
-      );
+      .where(and(eq(workspaces.userId, guestId), changedByGuest(table), only));
     // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
     return row?.n ?? 0;
   };
+  const account = await findOwnWorkspace(db, { id: accountId });
+  const ownProductCount = await ownCount(
+    productsTable,
+    account
+      ? lackedBy(db, account.workspaceId)
+      : notInArray(
+          sql`lower(${productsTable.name})`,
+          seed.products.map((product) => product.name.toLowerCase()),
+        ),
+  );
+  // Saved orders alone are not worth a question: nothing of them is kept.
+  if (guestLists.length + guestTemplates.length + ownProductCount === 0) {
+    return null;
+  }
+  const [orders] = await db
+    .select({ n: count() })
+    .from(workspaces)
+    .innerJoin(categoryOrders, eq(categoryOrders.workspaceId, workspaces.id))
+    .where(eq(workspaces.userId, guestId));
   return {
     lists: guestLists,
-    accountListCount: own?.n ?? 0,
-    ownProductCount: await ownCount(productsTable),
+    ownProductCount,
     ownCategoryCount: await ownCount(categoriesTable),
     ownUnitCount: await ownCount(unitsTable),
+    templates: guestTemplates,
+    // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
+    ownOrderCount: orders?.n ?? 0,
   };
 }
 
@@ -149,6 +206,8 @@ export async function readGuestLists(
       id: lists.id,
       name: lists.name,
       sortByCategory: lists.sortByCategory,
+      archivedAt: lists.archivedAt,
+      templateName: lists.templateName,
       createdAt: lists.createdAt,
     })
     .from(lists)
@@ -180,32 +239,90 @@ export async function readGuestLists(
   return { lists: guestLists, items };
 }
 
-// Copies the rows into `to`, categories and units matched by name, and answers
-// the number of lists. Items go in chunks to stay under the driver's limit of
-// bound parameters.
+// The guest's templates with these IDs and their items; null when any ID is not
+// a template of `from`.
+export async function readGuestTemplates(
+  tx: Executor,
+  from: WorkspaceContext,
+  templateIds: string[],
+): Promise<{ templates: GuestTemplate[]; items: GuestTemplateItem[] } | null> {
+  const guestTemplates = await tx
+    .select({
+      id: templates.id,
+      name: templates.name,
+      sortByCategory: templates.sortByCategory,
+      createdAt: templates.createdAt,
+    })
+    .from(templates)
+    .where(
+      and(
+        eq(templates.workspaceId, from.workspaceId),
+        inArray(templates.id, templateIds),
+      ),
+    );
+  if (guestTemplates.length !== templateIds.length) return null;
+  const items = await tx
+    .select({
+      id: templateItems.id,
+      templateId: templateItems.templateId,
+      name: templateItems.name,
+      quantity: templateItems.quantity,
+      unitId: templateItems.unitId,
+      unitLabel: templateItems.unitLabel,
+      price: templateItems.price,
+      categoryId: templateItems.categoryId,
+      note: templateItems.note,
+      createdAt: templateItems.createdAt,
+    })
+    .from(templateItems)
+    .where(
+      and(
+        eq(templateItems.workspaceId, from.workspaceId),
+        inArray(templateItems.templateId, templateIds),
+      ),
+    );
+  return { templates: guestTemplates, items };
+}
+
+// Copies the rows into `to`, categories and units matched by name, and the
+// guest's own products the account lacks (by lower-case name), and answers the
+// number of lists and of templates. Items go in chunks to stay under the
+// driver's limit of bound parameters.
 export async function insertCopies(
   tx: Executor,
   from: WorkspaceContext,
   to: WorkspaceContext,
-  rows: { lists: GuestList[]; items: GuestItem[] },
-): Promise<number> {
+  rows: {
+    lists: GuestList[];
+    items: GuestItem[];
+    templates: GuestTemplate[];
+    templateItems: GuestTemplateItem[];
+  },
+): Promise<{ lists: number; templates: number }> {
   const [guestCatalog, accountCatalog] = await Promise.all([
     readCatalog(tx, from),
     readCatalog(tx, to),
   ]);
-  const copies = remapLists({
-    ...rows,
+  const matching = {
     start: Date.now(),
     category: categoryMatcher(
       guestCatalog.categories,
       accountCatalog.categories,
     ),
     unit: unitMatcher(guestCatalog.units, accountCatalog.units),
-    unitName: (id) => guestCatalog.units.find((u) => u.id === id)?.name ?? null,
+    unitName: (id: string | null) =>
+      guestCatalog.units.find((u) => u.id === id)?.name ?? null,
+  };
+  const copies = remapLists({
+    lists: rows.lists,
+    items: rows.items,
+    ...matching,
   });
-  await tx
-    .insert(lists)
-    .values(copies.lists.map((l) => ({ ...l, workspaceId: to.workspaceId })));
+  if (copies.lists.length > 0) {
+    await tx
+      .insert(lists)
+      .values(copies.lists.map((l) => ({ ...l, workspaceId: to.workspaceId })));
+  }
   for (let i = 0; i < copies.items.length; i += 1000) {
     await tx
       .insert(listItems)
@@ -215,7 +332,78 @@ export async function insertCopies(
           .map((item) => ({ ...item, workspaceId: to.workspaceId })),
       );
   }
-  return copies.lists.length;
+  const taken = await tx
+    .select({ name: templates.name })
+    .from(templates)
+    .where(eq(templates.workspaceId, to.workspaceId));
+  const templateCopies = remapTemplates({
+    templates: rows.templates,
+    items: rows.templateItems,
+    taken: taken.map((t) => t.name),
+    ...matching,
+  });
+  if (templateCopies.templates.length > 0) {
+    await tx.insert(templates).values(
+      templateCopies.templates.map((t) => ({
+        ...t,
+        workspaceId: to.workspaceId,
+      })),
+    );
+  }
+  for (let i = 0; i < templateCopies.items.length; i += 1000) {
+    await tx
+      .insert(templateItems)
+      .values(
+        templateCopies.items
+          .slice(i, i + 1000)
+          .map((item) => ({ ...item, workspaceId: to.workspaceId })),
+      );
+  }
+  await insertOwnProducts(tx, from, to, matching);
+  return {
+    lists: copies.lists.length,
+    templates: templateCopies.templates.length,
+  };
+}
+
+// The guest's own products (ACC-4.11) whose name the account lacks; on a clash
+// the account's product stays.
+async function insertOwnProducts(
+  tx: Executor,
+  from: WorkspaceContext,
+  to: WorkspaceContext,
+  matching: {
+    category: (id: string | null) => string | null;
+    unit: (id: string | null) => string | null;
+  },
+): Promise<void> {
+  const own = await tx
+    .select({
+      name: productsTable.name,
+      categoryId: productsTable.categoryId,
+      unitId: productsTable.unitId,
+      price: productsTable.price,
+    })
+    .from(workspaces)
+    .innerJoin(productsTable, eq(productsTable.workspaceId, workspaces.id))
+    .where(
+      and(
+        eq(workspaces.id, from.workspaceId),
+        changedByGuest(productsTable),
+        lackedBy(tx, to.workspaceId),
+      ),
+    );
+  for (let i = 0; i < own.length; i += 1000) {
+    await tx.insert(productsTable).values(
+      own.slice(i, i + 1000).map((p) => ({
+        ...p,
+        id: uuidv7(),
+        categoryId: matching.category(p.categoryId),
+        unitId: matching.unit(p.unitId),
+        workspaceId: to.workspaceId,
+      })),
+    );
+  }
 }
 
 // How many lists the guest has; 0 when it has no workspace.

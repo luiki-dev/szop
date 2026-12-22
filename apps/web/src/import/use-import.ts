@@ -55,7 +55,13 @@ export const nothingToImport = (error: Error) =>
 export function useImportLists() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: importLists,
+    mutationFn: ({
+      listIds,
+      templateIds,
+    }: {
+      listIds: string[];
+      templateIds: string[];
+    }) => importLists(listIds, templateIds),
     // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
     networkMode: "always",
     onSuccess: () => answered(queryClient),

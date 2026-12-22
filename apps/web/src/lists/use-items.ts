@@ -1,11 +1,12 @@
 // Purpose: the React hooks that change the items of a list.
-// Logic: show the change at once, send it in order with the item's other
+// Logic: show the change at once, send it in order with the list's other
 // changes, and on a failure put the old value back and tell the user. An add
 // that fails takes the item's waiting updates with it, and one refused by the
 // quota all its waiting changes. The list is loaded again only when the last
 // change has finished.
 // `useAddItems` is the exception: the catalog browser's batch waits for the
-// answer and then writes the answered items into the list.
+// answer and then writes the answered items into the list. A template has no
+// increase route: its Increase sends the quantity the screen already shows.
 // Exports:
 // - `useAddItem`, `useUpdateItem`, `useIncreaseItem`, `useRemoveItem`,
 //   `useRestoreItem`: one change each, for the parts of the list page
@@ -34,14 +35,16 @@ import {
   createItems,
   deleteItem,
   increaseItem,
+  isTemplateOwner,
   updateItem,
   updateList,
 } from "../api/client.ts";
 import { showNotSaved, showSortNotSaved } from "../shell/toasts.tsx";
 
 // Every change shows on the screen at once (onMutate), is sent in the order
-// made (one mutation scope per item, so TanStack Query runs an item's changes
-// one after the other), and goes back, with a toast, when the server refuses
+// made (one mutation scope per list, so TanStack Query runs the list's changes
+// one after the other: room made by a remove is there when the next add
+// arrives, LIM-3.1), and goes back, with a toast, when the server refuses
 // it. Only the changed item goes back: another item's change in flight keeps
 // its state. The cache holds the list with its items (ADR 0071).
 const listKey = (listId: string) => ["lists", listId];
@@ -64,12 +67,14 @@ export function refetchIfLast(queryClient: QueryClient, listId: string) {
     void queryClient.invalidateQueries({ queryKey: listKey(listId) });
 }
 
-// True when more changes of this scope wait behind the one that just ended:
-// its answer must not put an older state back over theirs.
-export function othersWait(queryClient: QueryClient, scope: string) {
+// True when more changes of this item (or scope) wait behind the one that just
+// ended: its answer must not put an older state back over theirs. An item's
+// changes carry its ID in their meta, since they share the list's scope.
+export function othersWait(queryClient: QueryClient, id: string) {
   return (
     queryClient.isMutating({
-      predicate: (mutation) => mutation.options.scope?.id === scope,
+      predicate: (mutation) =>
+        (mutation.meta?.itemId ?? mutation.options.scope?.id) === id,
     }) > 1
   );
 }
@@ -96,8 +101,8 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
     mutationFn: change.send,
     // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
     networkMode: "always",
-    scope: { id: itemId },
-    meta: { kind: change.kind },
+    scope: { id: `list-${listId}` },
+    meta: { kind: change.kind, itemId },
     mutationKey: listKey(listId),
     onMutate: async (variables: Variables) => {
       await queryClient.cancelQueries({ queryKey: listKey(listId) });
@@ -140,9 +145,9 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
       if (change.kind === "add") {
         const mutations = queryClient.getMutationCache();
         for (const waiting of mutations.getAll()) {
-          if (waiting.options.scope?.id !== itemId || !waiting.state.isPaused)
+          if (waiting.meta?.itemId !== itemId || !waiting.state.isPaused)
             continue;
-          if (!quota && waiting.meta?.kind !== "update") break;
+          if (!quota && waiting.meta.kind !== "update") break;
           mutations.remove(waiting);
         }
       }
@@ -246,9 +251,19 @@ export function useUpdateItem(listId: string, itemId: string) {
 
 // The step is sent, not the new total, so two increases at once both count.
 export function useIncreaseItem(listId: string, itemId: string) {
+  const queryClient = useQueryClient();
   return useItemMutation<number, ListItem>(listId, itemId, {
     kind: "update",
-    send: (by) => increaseItem(listId, itemId, by),
+    // A template has no increase route: it sends the quantity the screen
+    // already shows, which also covers two increases at once.
+    send: (by) =>
+      isTemplateOwner(listId)
+        ? updateItem(listId, itemId, {
+            quantity: queryClient
+              .getQueryData<ListWithItems>(listKey(listId))
+              ?.items.find((item) => item.id === itemId)?.quantity,
+          })
+        : increaseItem(listId, itemId, by),
     apply: (items, by) =>
       items.map((item) =>
         item.id === itemId

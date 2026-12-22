@@ -108,7 +108,11 @@ export function UnitForm({
     const stepMessageNow = stepError(step);
     setErrors({ name: nameMessage, step: stepMessageNow });
     const value = readStep(step);
-    if (nameMessage || value === undefined) return;
+    if (nameMessage || value === undefined) {
+      // The first field with an error takes the focus, as the other forms'.
+      document.getElementById(nameMessage ? "unit-name" : "unit-step")?.focus();
+      return;
+    }
     const trimmed = name.trim();
     try {
       let answer = unit;
@@ -231,7 +235,11 @@ export function UnitForm({
               )
             }
             primary={
-              <Button type="submit" busy={save.isPending}>
+              <Button
+                type="submit"
+                busy={save.isPending}
+                blocked={!!(errors.name || errors.step)}
+              >
                 Save
               </Button>
             }

@@ -1,4 +1,5 @@
-// What is tested: the Lists page: its states, and selecting lists to delete.
+// What is tested: the Lists page: its states, and selecting lists to archive
+// or delete (the actions are in the selection bar).
 //
 // Cases:
 // - ListsPage:
@@ -138,9 +139,11 @@ describe("ListsPage", () => {
     const links = within(main)
       .getAllByRole("link")
       .filter((link) => link.getAttribute("href") !== "/lists/new");
-    expect(links.map((link) => link.textContent)).toEqual(
-      threeLists.map((list) => list.name),
-    );
+    expect(
+      links.map(
+        (link) => link.firstElementChild?.firstElementChild?.textContent,
+      ),
+    ).toEqual(threeLists.map((list) => list.name));
     expect(links.map((link) => link.getAttribute("href"))).toEqual(
       threeLists.map((list) => `/lists/${list.id}`),
     );
@@ -379,11 +382,17 @@ describe("ListsPage", () => {
           name: "Stop selecting",
         }).parentElement;
         expect(bar).toBe(rowOfSelect);
-        for (const name of ["Select all", "Delete"]) {
-          expect(
-            within(bar as HTMLElement).getByRole("button", { name }),
-          ).toBeVisible();
-        }
+        expect(
+          within(bar as HTMLElement).getByRole("button", {
+            name: "Select all",
+          }),
+        ).toBeVisible();
+        // The actions are in the bar pinned at the bottom.
+        expect(
+          within(
+            screen.getByRole("group", { name: "Selection actions" }),
+          ).getByRole("button", { name: "Delete" }),
+        ).toBeVisible();
         expect(
           within(bar as HTMLElement).getByText("0 of 3 selected"),
         ).toBeVisible();

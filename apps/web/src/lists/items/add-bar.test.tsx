@@ -32,8 +32,6 @@
 //   - with the bar unmounted before the answer, the toast speaks
 //   - two adds in flight, the first refused: only its row goes and its name
 //     comes back
-//   - a refusal that arrives after a later add succeeded still shows, and the
-//     later row stays
 // - AddBar, the suggestions:
 //   - ITM-2.1 and ITM-2.7: one letter shows five products above the field, the
 //     best one last, with the path and the price
@@ -248,9 +246,10 @@ describe("AddBar", () => {
     const posts: { id: string; name: string }[] = [];
     server.use(
       http.post(`/api/lists/${listId}/items`, async ({ request }) => {
-        posts.push((await request.json()) as { id: string; name: string });
+        const body = (await request.json()) as { id: string; name: string };
+        posts.push(body);
         await delay(200);
-        return HttpResponse.json(posts.at(-1), { status: 201 });
+        return created(body);
       }),
     );
     // Hold every add before it starts, so the second submit and the render
@@ -333,8 +332,12 @@ describe("AddBar", () => {
   it("ITM-2.3: whitespace adds nothing and shows no message", async () => {
     const { posts, field } = setup();
 
+    const add = screen.getByRole("button", { name: "Add" });
+    expect(add).toBeDisabled();
     await userEvent.type(field(), "   {Enter}");
-    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(add).toBeDisabled();
+    // A press on the disabled button keeps the phone's keyboard open.
+    expect(fireEvent.mouseDown(add.parentElement ?? add)).toBe(false);
 
     expect(posts).toHaveLength(0);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -705,37 +708,19 @@ describe("AddBar, a refused add (LIM-3.1)", () => {
     const adds = holdAdds((body, n) => (n === 1 ? refusal() : created(body)));
 
     await userEvent.type(field(), "Milk{Enter}Eggs{Enter}");
-    await adds.arrived(2);
-    adds.release(2);
+    await adds.arrived(1);
     await waitFor(() => {
       expect(rows()?.map((row) => row.name)).toEqual(["Milk", "Eggs"]);
     });
     adds.release(1);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(quota);
-    await waitFor(() => {
-      expect(rows()?.map((row) => row.name)).toEqual(["Eggs"]);
-    });
-    expect(field()).toHaveValue("Milk");
-  });
-
-  it("a refusal that arrives after a later add succeeded still shows, and the later row stays", async () => {
-    const { field, rows } = refusedSetup();
-    const adds = holdAdds((body, n) => (n === 1 ? refusal() : created(body)));
-
-    await userEvent.type(field(), "Milk{Enter}");
-    await adds.arrived(1);
-    await userEvent.type(field(), "Eggs{Enter}");
+    // The second add goes after the first's answer, one queue per list.
     await adds.arrived(2);
     adds.release(2);
     await waitFor(() => {
-      expect(rows()?.map((row) => row.name)).toContain("Eggs");
+      expect(rows()?.map((row) => row.name)).toEqual(["Eggs"]);
     });
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    adds.release(1);
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(quota);
-    expect(rows()?.map((row) => row.name)).toEqual(["Eggs"]);
     expect(field()).toHaveValue("Milk");
   });
 });
@@ -1280,8 +1265,7 @@ describe("AddBar, the quantity step", () => {
     const { field, posts, patches, rows } = smartSetup();
     const adds = holdAdds(created);
     await userEvent.type(field(), "milk{Enter}2{Enter}eggs{Enter}");
-    await adds.arrived(2);
-    adds.release(2);
+    await adds.arrived(1);
     await settle();
     expect(patches).toEqual([]);
     expect(rows()?.map((row) => [row.name, row.quantity])).toEqual([
@@ -1296,6 +1280,9 @@ describe("AddBar, the quantity step", () => {
         { id: rows()?.[0]?.id, body: { quantity: 2000 } },
       ]);
     });
+    // The next add goes after them, in the list's one queue.
+    await adds.arrived(2);
+    adds.release(2);
     expect(posts).toEqual([]);
   });
 
@@ -1379,9 +1366,11 @@ describe("AddBar, a pick refused by the quota (LIM-3.1)", () => {
     const { field, rows } = smartSetup();
     const adds = holdAdds((body, n) => (n === 1 ? refusal() : created(body)));
     await userEvent.type(field(), "bread rolls{Enter}milk{Enter}");
+    await adds.arrived(1);
+    adds.release(1);
+    // The second add goes after the first's refusal, in the list's one queue.
     await adds.arrived(2);
     adds.release(2);
-    adds.release(1);
 
     await waitFor(() => {
       expect(rows()?.map((row) => row.name)).toEqual(["Milk"]);
@@ -2544,8 +2533,6 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     await userEvent.type(view.field(), "candles{Enter}");
     await held.arrived(1);
     await userEvent.type(view.field(), "streamers{Enter}");
-    await held.arrived(2);
-    held.release(2);
     expect(offer()).toBe("streamers isn't in your catalog.");
 
     held.release(1);
@@ -2553,6 +2540,9 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     await waitFor(() => {
       expect(toast).toHaveBeenCalledTimes(1);
     });
+    // The second add goes after the first's failure, in the list's one queue.
+    await held.arrived(2);
+    held.release(2);
     expect(offer()).toBe("streamers isn't in your catalog.");
     toast.mockRestore();
   });

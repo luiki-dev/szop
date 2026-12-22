@@ -10,7 +10,7 @@ import { useRestoreItem } from "../use-items.ts";
 
 // "Removed Bananas" with Undo, for 10 seconds (APP-3.1). ListPage renders it
 // with the removed item's key, so a second removal replaces the toast. Undo
-// is a create in the item's own mutation scope: it is sent after the delete.
+// is a create in the list's one mutation scope: it is sent after the delete.
 export function UndoRemove({
   listId,
   item,

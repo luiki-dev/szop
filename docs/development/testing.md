@@ -298,8 +298,13 @@ it("says the database is down when the API reports it", async () => {
 
   renderStatus(); // <ApiStatus /> in its own QueryClientProvider
 
-  expect(await screen.findByText("API: reachable")).toBeInTheDocument();
-  expect(screen.getByText("Database: down")).toBeInTheDocument();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Server: problem" }),
+  );
+  const dialog = within(screen.getByRole("alertdialog"));
+  expect(dialog.getByText("Database").nextElementSibling).toHaveTextContent(
+    "down",
+  );
 });
 ```
 
@@ -348,7 +353,7 @@ import { expectAccessible } from "../support/accessibility.ts";
 import { openMenu } from "../support/menu.ts";
 import { expect, test } from "../support/test.ts";
 
-test("the shell shows the menu, the API's status and the pages", async ({
+test("the shell shows the menu, the Server dialog and the pages", async ({
   page,
   isMobile,
 }) => {
@@ -358,9 +363,14 @@ test("the shell shows the menu, the API's status and the pages", async ({
   ).toBeVisible();
 
   const menu = await openMenu(page, isMobile);
-  const status = menu.getByRole("status");
-  await expect(status).toContainText("API: ok");
-  await expect(status).toContainText("Database: up");
+  await menu.getByRole("button", { name: "Server: ok" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Server" });
+  await expect(
+    dialog
+      .getByText("Database", { exact: true })
+      .locator("xpath=following-sibling::dd[1]"),
+  ).toHaveText("up");
+  await dialog.getByRole("button", { name: "OK" }).click();
   await expectAccessible(page);
   // … then it follows "Design system" through the menu.
 });
@@ -489,7 +499,7 @@ The `e2e` job fails the test and its HTML report ([Reading a failed run](#readin
 
 ## Mutation testing
 
-Mutation testing judges the tests, not the code: a **mutant** is a small change StrykerJS makes to the code, and a test that fails on it *kills* it. A **survivor** is a mutant every test passed on, so no test checks the behavior it changed. Run it when the spec's part 1 asks for it, for logic where a bug is costly: one narrow run after the last task with logic, `pnpm exec stryker run --mutate <files>` on the files part 3 names, about 2.5 minutes whatever their number, since most of it is the first run of every test ([definition of done](definition-of-done.md), item 2; [ADR 0087](../decisions/0087-autonomous-phases.md), decision 9). `pnpm test:mutation` runs it whole. Deal with every survivor in the code, never only in the PR ([ADR 0055](../decisions/0055-mutation-testing-phase-details.md), decisions 1, 3 and 4).
+Mutation testing judges the tests, not the code: a **mutant** is a small change StrykerJS makes to the code, and a test that fails on it *kills* it. A **survivor** is a mutant every test passed on, so no test checks the behavior it changed. Run it when the spec's part 1 asks for it, for logic where a bug is costly: one narrow run after the last task with logic, `pnpm exec stryker run --mutate <files>` on the files part 3 names, about 6.5 minutes whatever their number, since most of it is the first run of every test ([definition of done](definition-of-done.md), item 2; [ADR 0087](../decisions/0087-autonomous-phases.md), decision 9). `pnpm test:mutation` runs it whole. Deal with every survivor in the code, never only in the PR ([ADR 0055](../decisions/0055-mutation-testing-phase-details.md), decisions 1, 3 and 4).
 
 - **What is mutated:** every source file under `apps/api/src`, `apps/web/src` and `packages/shared/src`, except the tests, `apps/*/src/test/` and `components/ui/dropdown-menu.tsx`, the one shadcn/ui component still as copied (the house elements in `components/ui`, the restyled Button, Sheet and AlertDialog among them, are mutated).
 - **A file opts out** when it holds no logic a test should check (wiring, configuration, plain rendering). Its first line is `// Stryker disable all: <reason>`. An opt-out is never for speed or to hide a weak test.

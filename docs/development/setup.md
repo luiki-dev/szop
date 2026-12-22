@@ -266,12 +266,12 @@ It answers `{"status":"ok","database":{"status":"up","schemaVersion":"0000_init"
 - **With the database stopped** while the API runs, `/api/health` answers `503` with `"down"`; it recovers by itself once the database is back.
 - **If it does not start**, `pnpm dev` keeps running and waits for a change after printing the error; fix the cause and save, or press Ctrl+C. `Invalid configuration` followed by variable names means `.env` is wrong: compare it with `.env.example`. `node: .env: not found` means step 6's `cp` was skipped, a `startup failed` line with `EADDRINUSE` means something else already uses the port, which is `PORT` in `.env`, and a `startup failed` line with `ECONNREFUSED` means the database is not running: start it with `docker compose up -d --wait`. `Invalid configuration` naming `DATABASE_…` variables means `.env` predates the database: copy the database block from `.env.example`.
 
-**The page.** The same `pnpm dev` also starts Vite, which serves the web app. With PostgreSQL running, open the address Vite prints, `http://localhost:5173`, in a browser. Open that one, not the API's: Vite forwards the page's `/api` requests to the API, so the browser sees a single address. The page's heading is "Szop", and its status line says:
+**The page.** The same `pnpm dev` also starts Vite, which serves the web app. With PostgreSQL running, open the address Vite prints, `http://localhost:5173`, in a browser. Open that one, not the API's: Vite forwards the page's `/api` requests to the API, so the browser sees a single address. The page's heading is "Szop", and its menu ends with a Server line, `Server: ok`. It opens a dialog that says:
 
-- **`API: ok`, `Database: up` and `Schema version: 0000_init`:** the whole chain works, from the page through the API to PostgreSQL.
-- **`API: reachable` and `Database: down`:** the API answers, but cannot reach PostgreSQL. Start it with `pnpm db:up`; the next time the browser tab regains focus (or on a reload) the page updates.
-- **`Can't reach the API`:** the page got no usable answer. Either the API is not running (Vite's proxy then answers `502` with an empty body, which the page treats as a failure), or `PORT` in `apps/api/.env` is not 3000: the proxy's target is the constant `http://127.0.0.1:3000` in `apps/web/vite.config.ts`, not a setting.
-- **`Checking the API…`** shows briefly while the request is in flight.
+- **`API: ok`, `Database: up`, `Redis: up` and a `Schema version`** (the name of the latest migration, `0009_simple_harpoon` today): the whole chain works, from the page through the API to PostgreSQL.
+- **`Server: problem`, with `API: reachable` and `Database: down`:** the API answers, but cannot reach PostgreSQL. Start it with `pnpm db:up`; the next time the browser tab regains focus (or on a reload) the page updates.
+- **`Server: down`, with `API: can't be reached`:** the page got no usable answer. Either the API is not running (Vite's proxy then answers `502` with an empty body, which the page treats as a failure), or `PORT` in `apps/api/.env` is not 3000: the proxy's target is the constant `http://127.0.0.1:3000` in `apps/web/vite.config.ts`, not a setting.
+- **`Server: checking…`** shows briefly while the request is in flight.
 
 Any other address, such as `/nowhere`, shows React Router's default error screen: only `/` exists so far.
 
@@ -288,7 +288,7 @@ pnpm start
 
 - **`pnpm build`** runs Vite's production build, which writes the web app to `apps/web/dist/`, with a `.br` and a `.gz` copy next to every text file, and prints a line such as `first-screen JavaScript: 109.8 KB Brotli of 200.0 KB (1 chunks)`. It fails when that size passes 200 KB ([Vite](tools/vite.md) explains both).
 - **`pnpm start`** runs the API with Node itself, `node --env-file=.env src/server.ts`, not tsx: no watch mode, and the log stays JSON, as in production. Stop it with Ctrl+C.
-- **Open `http://localhost:3000`,** the API's own address: it serves the page and `/api` on one port, as in production, with no Vite in between. The page shows the same status line as in development.
+- **Open `http://localhost:3000`,** the API's own address: it serves the page and `/api` on one port, as in production, with no Vite in between. The page shows the same Server line as in development.
 
 The API finds the build through `WEB_ROOT` in `apps/api/.env`, the folder `pnpm build` writes, given relative to `apps/api`: `WEB_ROOT=../web/dist`. **An `.env` copied before this setting existed lacks it,** and the API then stops with `Invalid configuration` naming `WEB_ROOT`: add the line `WEB_ROOT=../web/dist` from `.env.example`. Until the first `pnpm build`, the folder does not exist, and `pnpm dev` logs a warning about it at startup. Opening a page on the API's own port (`http://localhost:3000`) before the first build also logs a warning per request (`Trying to send a NotFound error inside a 404 handler`) and answers a plain-text 404. Both are harmless, since in development the page is opened on Vite's port, `http://localhost:5173`, and Vite serves it. A new build is picked up when the API restarts.
 

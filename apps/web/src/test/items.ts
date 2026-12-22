@@ -33,8 +33,14 @@ export function listWith(...items: ListItem[]): ListWithItems {
     id: listId,
     name: "",
     createdAt: "",
+    archivedAt: null,
+    templateName: null,
+    categoryOrderId: null,
+    itemCount: 0,
+    checkedCount: 0,
     ...threeLists[0],
     sortByCategory: true,
     items,
+    categoryOrder: null,
   } satisfies ListWithItems;
 }
