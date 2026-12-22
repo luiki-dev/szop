@@ -416,6 +416,7 @@ describe("sign-in and sign-out", () => {
         email: `${randomUUID()}@example.com`,
         password: account.password,
       };
+      const start = Date.now();
       await tries(account.email, wrong, 10);
       await tries(unknown.email, wrong, 10);
 
@@ -429,9 +430,13 @@ describe("sign-in and sign-out", () => {
           ([name]) => name !== "date" && name !== "retry-after",
         );
       expect(keep(none.headers)).toEqual(keep(known.headers));
-      // The windows began at different tries, so the waits differ by seconds.
+      // The windows of 15 minutes began at different tries, so each wait is
+      // shorter by no more than the time since the first try.
+      const passed = Math.ceil((Date.now() - start) / 1000);
       for (const r of [known, none]) {
-        expect(Number(r.headers["retry-after"])).toBeGreaterThan(890);
+        const wait = Number(r.headers["retry-after"]);
+        expect(wait).toBeGreaterThanOrEqual(900 - passed);
+        expect(wait).toBeLessThanOrEqual(900);
       }
     });
 
