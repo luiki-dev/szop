@@ -42,10 +42,11 @@ The numbers in brackets are the decisions in `.sessions/brainstorm/2026-12-22-st
 2. **The number:** 5 full runs of `pnpm test` in a row under load (one busy process per core), 3 without it, and 3 full E2E runs, all green. Each repaired test also runs 20 times alone. A red run is examined, fixed, and the count starts again.
 3. **The edit form tells three cases apart (no mockup: no new element, only text):**
    1. A deleted unit: as today.
-   2. A deleted category: the same kind of message at the category field, "This category was deleted. Pick another or save without one." Today it wrongly blames the unit.
-   3. The item, its list or its template is gone: the form closes, as it does today for a removed item.
-4. **Apply in "Categories order" (no mockup):** the button stays busy until the list is sorted, then the dialog closes over the list in its new order. If the new list cannot be loaded, the dialog closes anyway, since the order is saved.
-5. **The list of potential troublemakers** is a section of [`testing.md`](../development/testing.md): test, date, error, run.
+   2. A deleted category, in a save that also has a unit: the same kind of message at the category field, "This category was deleted. Pick another or save without one.", and the field is emptied. Today it wrongly blames the unit. A save without a unit closes the form at once and a refusal shows as a toast, as today.
+   3. The item, its list or its template is gone: the form closes. Today it does so only for a removed item; for a removed list it blames the unit.
+4. **Apply in "Categories order" (no mockup):** the button stays busy until the list is sorted, then the dialog closes over the list in its new order. Until then it cannot be closed. If the new list cannot be loaded, the dialog closes anyway, since the order is saved.
+5. **The fade between screens changes (no mockup: a motion):** the new screen's content fades in over the same 200 ms, and the old one goes at once instead of fading out; the menu does not fade. **Problem:** today's cross-fade lays a picture of the page over the page, and a tap on it is lost. Measured on 2026-12-22 with a small test page: during such a fade Chromium and Firefox delivered 0 of 1 clicks, with the new way 1 of 1 in both. The rejected options: keeping the cross-fade and the lost taps, or no fade at all. Dialogs, sheets and menus fade as today.
+6. **The list of potential troublemakers** is a section of [`testing.md`](../development/testing.md): test, date, error, run.
 
 ### 1.5 Acceptance criteria
 
@@ -109,17 +110,17 @@ An E2E test that must wait for a save waits for its response (`page.waitForRespo
 ### 2.3 The bugs
 
 1. **Double send:** `insertProduct` skips only a conflict on the key, so a second insert with the same ID can hit the name's unique index first and throws 23505. On a taken name, the route looks the ID up in the caller's workspace, after the failed transaction: found means 200 with the stored row, else 409 `name_taken` as today. The same in `POST /api/templates`. Units, categories and saved orders lock the workspace first and are safe.
-2. **#547:** the item updates of lists and templates answer 404 with `unit_not_found` or `category_not_found` when the foreign key `…_unit_id_fkey` or `…_category_id_fkey` refuses them; any other 404 stays `not_found`. Status codes do not change. The codes join the list in `packages/shared/src/api-error.ts`. `EditItem` branches on `ApiRequestError.code` and no longer reads the list again.
-3. **#564:** the mutation's `onSuccess` in `useAssignOrder` returns the invalidation of `lists` and `templates`, so it stays pending until they are read; a failed read does not fail it. The other users of `refreshUsers` do not change.
-4. **#563:** first a failing E2E test that clicks and types during the fade. Then the smallest fix that passes it: `pointer-events: none` on `::view-transition` for clicks. A key lost between `startViewTransition` and its callback is React's; if CSS cannot reach it, the fade of a change of screen is left out where the new screen focuses a field, and the log says so.
-5. **#383:** a GET or HEAD outside `/api` whose `Accept` header names `text/html` gets `index.html` for an unknown address, also with a dot in its last segment. Without it, a missing file still answers the JSON 404 [Not found]. `/assets/` never gets `index.html`.
+2. **#547:** the item updates of lists and templates answer 404 with `unit_not_found` or `category_not_found` when the foreign key `…_unit_id_fkey` or `…_category_id_fkey` refuses them; any other 404 stays `not_found`. Status codes do not change. A foreign unit or category gets the same code as a missing one, so nothing of another user shows; `items/routes.test.ts:333` changes to the new codes. After `category_not_found` the form empties the category and reads the catalog again; when both are deleted, the second refusal comes with the next Save. The codes join the list in `packages/shared/src/api-error.ts`. `EditItem` branches on `ApiRequestError.code` and no longer reads the list again.
+3. **#564:** the mutation's `onSuccess` in `useAssignOrder` returns the invalidation of `lists` and `templates`, so it stays pending until they are read; a failed read does not fail it. While it is pending the dialog ignores ✕, Escape and a tap outside, or the selection would not end. The other users of `refreshUsers` do not change.
+4. **#563:** `<ViewTransition>` leaves the app shell, and the `::view-transition*`, `view-transition-name` rules leave `index.css`. The screen's content gets a CSS animation of its opacity from 0, `--duration-fade` long, restarted only when the path changes and without mounting the page again; none under reduced motion. `pointer-events: none` on `::view-transition` was tried: it helps in Firefox only. The tests of `shell.spec.ts` that count view transitions are rewritten to the new rule.
+5. **#383:** a GET or HEAD outside `/api` with a dot in its last segment gets `index.html` when its `Accept` header names `text/html` and the path is not under `/assets/`; otherwise the JSON 404 [Not found], as today. An address without a dot is answered as today, whatever its `Accept`.
 6. **#387:** the raccoon is preloaded from `index.html` through Vite's own handling of the hashed name, if the measurement gains from it; measured before and after, three runs each.
 7. **OP-182:** the `[role="status"]` mask goes; what differs between two runs is masked by a narrower locator.
 8. **OP-119:** `apps/api/package.json` and `apps/web/package.json` get no script. The root's `pnpm test <part of the path>` already runs one file; the documents that tell an implementer how to run a test name it.
 
 ### 2.4 Living docs
 
-`testing.md` (settings, the list, the mask), `tools/playwright.md`, `tools/vitest.md`, `visual-design.md` when the fade changes, `CLAUDE.md` of this folder (the one-file command). One ADR for the settings and the meaning of "stable", written by `/finish-phase`.
+`testing.md` (settings, the list, the mask), `tools/playwright.md`, `tools/vitest.md`, `visual-design.md` (the Motion row), `CLAUDE.md` of this folder (the one-file command). One ADR for the settings and the meaning of "stable", written by `/finish-phase`.
 
 ## 3. Plan and progress
 
@@ -129,7 +130,7 @@ Part 1 waits for the owner's approval.
 
 1. A product sent twice at once where the second has another name: 200 with the stored one (task 1).
 2. A same-ID product in another user's workspace: still 409 or 201 by the caller's own data, nothing of theirs shown (task 1).
-3. A deleted category and a deleted unit in one save: one message, the form stays (task 7).
+3. A deleted category and a deleted unit in one save: one message, the form stays, and the next Save shows the other (task 7).
 4. Apply when the reload of the list fails: the dialog closes, no "not saved" toast (task 6).
 5. A missing `/assets/x.js` asked for with `Accept: text/html`: JSON 404, never the page (task 8).
 
@@ -172,13 +173,13 @@ Part 1 waits for the owner's approval.
 
 ### Task 5: taps and keys during the fade (#563)
 
-- **Files:** Modify `apps/web/src/index.css`, if needed `apps/web/src/shell/app-shell.tsx`; Test `e2e/tests/shell.spec.ts`.
+- **Files:** Modify `apps/web/src/index.css`, `apps/web/src/shell/app-shell.tsx`, `docs/architecture/visual-design.md`; Test `e2e/tests/shell.spec.ts`.
 - [ ] The failing test: a click and a typed word right after a change of screen, `--repeat-each=20`; the fix of 2.3 point 4; 20 green runs; commit.
 - **Method and model:** subagent, Sonnet 5.5.
 
 ### Task 6: Apply closes over the sorted list (#564)
 
-- **Files:** Modify `apps/web/src/catalog/use-category-orders.ts`; Test the dialog's test file.
+- **Files:** Modify `apps/web/src/catalog/use-category-orders.ts`, `apps/web/src/lists/categories-order-dialog.tsx`; Test the dialog's test file.
 - [ ] Tests: with the list's answer held back, Apply is busy and the dialog open; after it, closed and sorted; Review Focus 4. Fail, fix, pass, commit.
 - **Method and model:** subagent, Sonnet 5.5.
 
