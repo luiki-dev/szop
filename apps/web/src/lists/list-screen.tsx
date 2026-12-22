@@ -3,9 +3,9 @@
 // field, and Escape brings the old name back. The other parts are layout.
 // Exports:
 // - `TitleField`: the list's name as an editable title.
-// - `ListHeader`: the header with the back link, also for the shell's first
-//   frame.
-// - `EmptyList`: what a list without items shows.
+// - `ListHeader`: the header with the back link (to the lists page, or the
+//   one `back` names), also for the shell's first frame.
+// - `EmptyList`: what a list or a template without items shows.
 // - `BottomBar`: the bar pinned at the bottom on a phone, also for the lists
 //   page.
 // - `useBarOffset`: the ref callback that keeps scrolling a focused element
@@ -25,10 +25,8 @@ import { Link } from "react-router";
 import { listNameSchema } from "@szop/shared";
 import logo from "@/brand/logo.svg";
 import raccoon from "@/brand/raccoon.svg";
-import { Button, buttonVariants } from "@/components/ui/button.tsx";
-import { FormError } from "@/components/ui/form-error.tsx";
+import { buttonVariants } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
-import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
 
 // The bar's real height goes to --bar-offset, which index.css turns into the
 // page's scroll padding: Tab never leaves the focused row under the bar. Not
@@ -80,9 +78,11 @@ export function BottomBar({
 export function ListHeader({
   field,
   menu,
+  back = { to: "/", label: "Back to lists" },
 }: {
   field: ReactNode;
   menu?: ReactNode;
+  back?: { to: string; label: string } | undefined;
 }) {
   // While a change is in flight ← looks and acts disabled; it stays a link, so
   // it keeps its place in the tab order.
@@ -90,8 +90,8 @@ export function ListHeader({
   return (
     <header className="-ml-2 flex items-start gap-3 pt-2 md:-ml-4 lg:ml-0 lg:pt-0">
       <Link
-        to="/"
-        aria-label="Back to lists"
+        to={back.to}
+        aria-label={back.label}
         {...(busy ? { "aria-disabled": true } : {})}
         onClick={(event) => {
           if (busy) event.preventDefault();
@@ -122,27 +122,21 @@ export function ListHeader({
 // The list's name: at rest it reads as the title, with a dotted underline as
 // the only hint that it can be edited; focused it becomes a field. Enter
 // saves, Esc puts the old name back, and, with saveOnBlur, so does leaving
-// the field; Enter also leaves it (#416). An empty name is never saved. With create, the list does not
-// exist yet: the field stays a bordered field, and a Create button does what
-// Enter does (pinned at the bottom on a phone, beside the field on a desktop).
+// the field; Enter also leaves it (#416). An empty name is never saved.
 export function TitleField({
   initial,
+  label = "List name",
   autoFocus,
   saveOnBlur,
-  create,
   inputRef,
-  pending = false,
-  error,
   onSave,
   onCancel,
 }: {
   initial: string;
+  label?: string;
   autoFocus?: boolean;
   saveOnBlur?: boolean;
-  create?: boolean;
   inputRef?: RefObject<HTMLInputElement | null>;
-  pending?: boolean;
-  error?: string;
   onSave: (name: string) => void;
   onCancel: () => void;
 }) {
@@ -150,7 +144,6 @@ export function TitleField({
   const [seen, setSeen] = useState(initial);
   const [focused, setFocused] = useState(false);
   const [tooLong, setTooLong] = useState<string>();
-  const desktop = useMediaQuery(desktopQuery);
   const ownRef = useRef<HTMLInputElement>(null);
   const field = inputRef ?? ownRef;
   // Stryker disable next-line BooleanLiteral: onFocus resets it before any blur can happen, so the initial value is never read
@@ -164,7 +157,6 @@ export function TitleField({
   }
 
   function commit() {
-    if (pending) return;
     const parsed = listNameSchema.safeParse(value);
     if (!parsed.success) {
       if (value.trim() === "") setValue(initial);
@@ -178,44 +170,23 @@ export function TitleField({
     if (parsed.data !== initial) onSave(parsed.data);
   }
 
-  const valid = listNameSchema.safeParse(value);
-  // With create, the reason Create is disabled shows as soon as it is typed.
-  const live =
-    create && value.trim() !== "" && !valid.success
-      ? // Stryker disable next-line OptionalChaining: a failed parse has at least one issue
-        valid.error.issues[0]?.message
-      : undefined;
-  const message = tooLong ?? live ?? error;
+  const message = tooLong;
   const errorId = useId();
-  const createButton = create && (
-    <Button
-      disabled={!valid.success}
-      busy={pending}
-      // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-      className={desktop ? "shrink-0" : "w-full"}
-      onClick={commit}
-    >
-      Create
-    </Button>
-  );
   const input = (
     <input
       ref={field}
       value={value}
       autoFocus={autoFocus}
-      readOnly={pending}
       maxLength={100}
-      placeholder="List name"
-      aria-label="List name"
+      placeholder={label}
+      aria-label={label}
       aria-invalid={message ? true : undefined}
       aria-describedby={message ? errorId : undefined}
       className={cn(
         // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
         "h-12 w-full truncate rounded-control px-2 text-xl font-extrabold outline-none focus:ring-3 focus:ring-ring",
-        create
-          ? "border-2 border-input bg-card"
-          : // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-            "bg-transparent underline decoration-input decoration-dotted decoration-2 underline-offset-2 placeholder:underline placeholder:decoration-input placeholder:decoration-dotted placeholder:decoration-2 placeholder:underline-offset-2 focus:bg-card focus:no-underline focus:placeholder:no-underline",
+        // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
+        "bg-transparent underline decoration-input decoration-dotted decoration-2 underline-offset-2 placeholder:underline placeholder:decoration-input placeholder:decoration-dotted placeholder:decoration-2 placeholder:underline-offset-2 focus:bg-card focus:no-underline focus:placeholder:no-underline",
       )}
       onChange={(event) => {
         setValue(event.target.value);
@@ -231,7 +202,7 @@ export function TitleField({
           if (saveOnBlur) field.current?.blur();
           else commit();
         }
-        if (event.key === "Escape" && !pending) {
+        if (event.key === "Escape") {
           cancelled.current = true;
           setValue(initial);
           setTooLong(undefined);
@@ -246,38 +217,17 @@ export function TitleField({
   );
   return (
     <>
-      {create && desktop ? (
-        <div className="flex gap-2">
-          {input}
-          {createButton}
-        </div>
-      ) : (
-        input
+      {input}
+      {message && (
+        <p
+          id={errorId}
+          role="alert"
+          className="flex items-start gap-1 px-2 pt-1 text-sm font-semibold text-destructive-text"
+        >
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {message}
+        </p>
       )}
-      {/* The refusal of a send is the red box; a typing error stays a line. */}
-      {message && message === error ? (
-        <div className="mt-3">
-          <FormError id={errorId} focus={false}>
-            {message}
-          </FormError>
-        </div>
-      ) : (
-        message && (
-          <p
-            id={errorId}
-            role="alert"
-            className="flex items-start gap-1 px-2 pt-1 text-sm font-semibold text-destructive-text"
-          >
-            <CircleAlert
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0"
-            />
-            {message}
-          </p>
-        )
-      )}
-      {/* After the message: the bar's spacer would push it down the screen. */}
-      {create && !desktop && <BottomBar>{createButton}</BottomBar>}
     </>
   );
 }
@@ -286,11 +236,11 @@ export function TitleField({
 // down, so the add bar does not cover it; from lg, from under
 // the sidebar's right edge (the sidebar is w-64 and paints over it). Only the
 // top of its head shows, down to just below the eyes.
-export function EmptyList() {
+export function EmptyList({ noun = "list" }: { noun?: string }) {
   return (
     <>
       <p className="mt-16 text-center text-xl font-semibold text-muted-foreground">
-        Nothing on this list yet
+        Nothing on this {noun} yet
       </p>
       <ArrowDown
         aria-hidden="true"

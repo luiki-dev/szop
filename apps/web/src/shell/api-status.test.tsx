@@ -1,23 +1,31 @@
-// What is tested: the menu's lines about the API, the database and the version.
+// What is tested: the menu's Server line and its dialog.
 //
 // Cases:
-// - APP-1.4: ApiStatus:
-//   - shows the schema version once the API and the database answer
-//   - says the database is down when the API reports it
-//   - says the database is up when only Redis is down
-//   - shows the version, with the commit's first 7 characters when it is known,
-//     with the database up or down
-//   - says it cannot reach the API when the request fails
-//   - says it cannot reach the API for another status than 200 or 503 [Service
-//     unavailable], a body that does not match the schema, or one that is not
-//     JSON
+// - APP-1.11: ApiStatus:
+//   - says "checking…" with a grey dot before the first answer, then "ok" with
+//     a green one
+//   - says "problem" with an amber dot when the database is down or when only
+//     Redis is down
+//   - says "down" with a red dot when the request fails, the status is not 200
+//     or 503 [Service unavailable], or the body is not the expected one
+//   - is a polite live region, so a change of state is announced
+//   - opens a dialog with the API, the database, Redis, the version with the
+//     commit's first 7 characters and the schema version; the commit is left
+//     out when unknown, the schema version when the database is down
+//   - OK and Esc close the dialog and return the focus to the line
 //   - recovers when the API comes back
+//   - says "down" and "can't be reached" when the device is offline
 
 import type { Health } from "@szop/shared";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { healthyBody, server } from "../test/server.ts";
 import { ApiStatus } from "./api-status.tsx";
 
@@ -34,32 +42,41 @@ function renderStatus() {
   return { queryClient };
 }
 
-// The decoration before a line's words: green when up, red when down.
-const dot = (words: string) => screen.getByText(words).firstElementChild;
+// The decoration before the words: green when ok, amber for a problem, red
+// when down, grey while checking.
+const line = (words: string) =>
+  screen.getByRole("button", { name: `Server: ${words}` });
+const dot = (words: string) =>
+  line(words).querySelector('span[aria-hidden="true"]');
 
-describe("APP-1.4: ApiStatus", () => {
-  it("shows the schema version once the API and the database answer", async () => {
-    renderStatus();
+const commit = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+const databaseDown = {
+  status: "error",
+  commit,
+  version: "0.2.0",
+  instance: "00000000",
+  database: { status: "down" },
+  redis: { status: "up" },
+} satisfies Health;
+const row = (name: string) =>
+  within(screen.getByRole("alertdialog")).getByText(name).nextElementSibling;
 
-    expect(screen.getByRole("status")).toHaveTextContent("Checking the API…");
-    expect(await screen.findByText("API: ok")).toBeInTheDocument();
-    expect(screen.getByText("Database: up")).toBeInTheDocument();
-    expect(dot("API: ok")).toHaveClass("bg-primary");
-    expect(dot("Database: up")).toHaveClass("bg-primary");
-    expect(
-      screen.getByText(`Schema version: ${healthyBody.database.schemaVersion}`),
-    ).toBeInTheDocument();
+describe("APP-1.11: ApiStatus", () => {
+  afterEach(() => {
+    onlineManager.setOnline(true);
   });
 
-  it("says the database is down when the API reports it", async () => {
-    const databaseDown = {
-      status: "error",
-      commit: "unknown",
-      version: "0.2.0",
-      instance: "00000000",
-      database: { status: "down" },
-      redis: { status: "up" },
-    } satisfies Health;
+  it("says checking… with a grey dot, then ok with a green one", async () => {
+    renderStatus();
+
+    expect(dot("checking…")).toHaveClass("bg-muted-foreground");
+    expect(await screen.findByRole("button", { name: "Server: ok" })).toBe(
+      line("ok"),
+    );
+    expect(dot("ok")).toHaveClass("bg-primary");
+  });
+
+  it("says problem with an amber dot when the database is down", async () => {
     server.use(
       http.get("/api/health", () =>
         HttpResponse.json(databaseDown, { status: 503 }),
@@ -68,13 +85,18 @@ describe("APP-1.4: ApiStatus", () => {
 
     renderStatus();
 
-    expect(await screen.findByText("API: reachable")).toBeInTheDocument();
-    expect(screen.getByText("Database: down")).toBeInTheDocument();
-    expect(dot("API: reachable")).toHaveClass("bg-primary");
-    expect(dot("Database: down")).toHaveClass("bg-destructive");
+    await screen.findByRole("button", { name: "Server: problem" });
+    expect(dot("problem")).toHaveClass("bg-status-warning");
   });
 
-  it("says the database is up when only Redis is down", async () => {
+  it("announces the state through a polite live region", async () => {
+    renderStatus();
+
+    const button = await screen.findByRole("button", { name: "Server: ok" });
+    expect(button.parentElement).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("says problem when only Redis is down", async () => {
     server.use(
       http.get("/api/health", () =>
         HttpResponse.json(
@@ -86,66 +108,21 @@ describe("APP-1.4: ApiStatus", () => {
 
     renderStatus();
 
-    expect(await screen.findByText("API: reachable")).toBeInTheDocument();
-    expect(dot("Database: up")).toHaveClass("bg-primary");
-    expect(screen.queryByText("Database: down")).not.toBeInTheDocument();
-    expect(
-      screen.getByText(`Schema version: ${healthyBody.database.schemaVersion}`),
-    ).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Server: problem" }),
+    );
+
+    expect(row("Redis")).toHaveTextContent("down");
+    expect(row("Database")).toHaveTextContent("up");
   });
 
-  const commit = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
-  const downBody = {
-    status: "error",
-    commit,
-    version: "0.2.0",
-    instance: "00000000",
-    database: { status: "down" },
-    redis: { status: "up" },
-  } satisfies Health;
-
-  it.each([
-    [
-      "up",
-      "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
-      "Version 0.2.0 · a1b2c3d",
-    ],
-    ["up", "unknown", "Version 0.2.0"],
-    [
-      "down",
-      "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
-      "Version 0.2.0 · a1b2c3d",
-    ],
-    ["down", "unknown", "Version 0.2.0"],
-  ])(
-    "with the database %s and commit %s, shows %s",
-    async (database, c, text) => {
-      server.use(
-        http.get("/api/health", () =>
-          database === "up"
-            ? HttpResponse.json({ ...healthyBody, commit: c, version: "0.2.0" })
-            : HttpResponse.json({ ...downBody, commit: c }, { status: 503 }),
-        ),
-      );
-
-      renderStatus();
-
-      const line = await screen.findByText(text);
-      expect(line).toHaveClass(
-        "text-xs",
-        "text-muted-foreground",
-        "tabular-nums",
-      );
-    },
-  );
-
-  it("says it cannot reach the API when the request fails", async () => {
+  it("says down with a red dot when the request fails", async () => {
     server.use(http.get("/api/health", () => HttpResponse.error()));
 
     renderStatus();
 
-    expect(await screen.findByText("Can't reach the API")).toBeInTheDocument();
-    expect(dot("Can't reach the API")).toHaveClass("bg-destructive");
+    await screen.findByRole("button", { name: "Server: down" });
+    expect(dot("down")).toHaveClass("bg-destructive");
   });
 
   it.each([
@@ -161,24 +138,125 @@ describe("APP-1.4: ApiStatus", () => {
       "a body that is not JSON",
       () => new HttpResponse("<html>Bad gateway</html>", { status: 200 }),
     ],
-  ])("says it cannot reach the API for %s", async (_name, respond) => {
+  ])("says down for %s", async (_name, respond) => {
     server.use(http.get("/api/health", respond));
 
     renderStatus();
 
-    expect(await screen.findByText("Can't reach the API")).toBeInTheDocument();
+    await screen.findByRole("button", { name: "Server: down" });
   });
+
+  it("opens a dialog with every detail", async () => {
+    server.use(
+      http.get("/api/health", () =>
+        HttpResponse.json({ ...healthyBody, commit, version: "0.2.0" }),
+      ),
+    );
+    renderStatus();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Server: ok" }),
+    );
+
+    expect(await screen.findByRole("alertdialog")).toHaveAccessibleName(
+      "Server",
+    );
+    expect(row("API")).toHaveTextContent("ok");
+    expect(row("Database")).toHaveTextContent("up");
+    expect(row("Redis")).toHaveTextContent("up");
+    expect(row("Version")).toHaveTextContent("0.2.0 · a1b2c3d");
+    expect(row("Schema version")).toHaveTextContent(
+      healthyBody.database.schemaVersion,
+    );
+  });
+
+  it("leaves the commit out when unknown", async () => {
+    server.use(
+      http.get("/api/health", () =>
+        HttpResponse.json({ ...healthyBody, commit: "unknown" }),
+      ),
+    );
+    renderStatus();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Server: ok" }),
+    );
+
+    expect(await screen.findByText("Version")).toBeInTheDocument();
+    expect(row("Version")).toHaveTextContent(/^\d[^·]*$/);
+  });
+
+  it("leaves the schema version out when the database is down", async () => {
+    server.use(
+      http.get("/api/health", () =>
+        HttpResponse.json(databaseDown, { status: 503 }),
+      ),
+    );
+    renderStatus();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Server: problem" }),
+    );
+
+    expect(row("Database")).toHaveTextContent("down");
+    expect(row("API")).toHaveTextContent("reachable");
+    expect(screen.queryByText("Schema version")).not.toBeInTheDocument();
+  });
+
+  it("says the API cannot be reached when it is down", async () => {
+    server.use(http.get("/api/health", () => HttpResponse.error()));
+    renderStatus();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Server: down" }),
+    );
+
+    expect(row("API")).toHaveTextContent("can't be reached");
+    expect(screen.queryByText("Version")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["OK", () => userEvent.click(screen.getByRole("button", { name: "OK" }))],
+    ["Esc", () => userEvent.keyboard("{Escape}")],
+  ])(
+    "%s closes the dialog and returns the focus to the line",
+    async (_n, close) => {
+      renderStatus();
+      const trigger = await screen.findByRole("button", { name: "Server: ok" });
+      await userEvent.click(trigger);
+      await screen.findByRole("alertdialog");
+
+      await close();
+
+      await waitFor(() => {
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      });
+      expect(trigger).toHaveFocus();
+    },
+  );
 
   it("recovers when the API comes back", async () => {
     server.use(http.get("/api/health", () => HttpResponse.error()));
     const { queryClient } = renderStatus();
-    expect(await screen.findByText("Can't reach the API")).toBeInTheDocument();
+    await screen.findByRole("button", { name: "Server: down" });
 
     // Handlers added later win, so the next request gets the healthy answer;
     // refetching is what the tab regaining focus does.
     server.use(http.get("/api/health", () => HttpResponse.json(healthyBody)));
     await queryClient.refetchQueries({ queryKey: ["health"] });
 
-    expect(await screen.findByText("API: ok")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Server: ok" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says down when the device is offline, though the check is paused", async () => {
+    onlineManager.setOnline(false);
+    renderStatus();
+
+    await userEvent.click(line("down"));
+
+    expect(dot("down")).toHaveClass("bg-destructive");
+    expect(row("API")).toHaveTextContent("can't be reached");
   });
 });

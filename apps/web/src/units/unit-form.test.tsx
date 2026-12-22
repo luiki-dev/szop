@@ -23,6 +23,8 @@
 //   - shows the connection message offline and keeps what was typed
 //   - UNT-1.6: Delete unit is beside Save only when editing, asks the page
 //     for the delete, and is off offline
+//   - OP-177: while an error blocks Save it is aria-disabled, and a click
+//     moves the focus to the field with the error
 
 import {
   onlineManager,
@@ -289,5 +291,16 @@ describe("UnitForm", () => {
     expect(
       screen.queryByRole("button", { name: "Delete unit" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("OP-177: while an error blocks Save it is aria-disabled, and a click moves the focus to the field with the error", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Enter a name.");
+    const blocked = screen.getByRole("button", { name: "Save" });
+    expect(blocked).toHaveAttribute("aria-disabled", "true");
+
+    await userEvent.click(blocked);
+    expect(screen.getByLabelText(/^Name/)).toHaveFocus();
   });
 });

@@ -52,7 +52,7 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
 
   async function newList(page: Page, name: string, items: string[]) {
     await page.goto("/lists/new");
-    const field = page.getByRole("textbox", { name: "List name" });
+    const field = page.getByRole("textbox", { name: "Name" });
     await field.fill(name);
     await field.press("Enter");
     await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
@@ -63,6 +63,10 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(
       items.length,
     );
+    // The app holds every navigation while a change is being saved.
+    await expect(
+      page.getByRole("link", { name: "Back to lists" }),
+    ).not.toHaveAttribute("aria-disabled");
   }
 
   // Three lists, the first the one with items; opened on Lists.
@@ -91,7 +95,7 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     test(`list-${scheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await newList(page, "Weekend groceries", ["Bananas", "Milk", "Bread"]);
-      await page.getByRole("textbox", { name: "List name" }).blur();
+      await page.getByRole("textbox", { name: "Name" }).blur();
       await shot(page, `list-${scheme}`, page.getByText("Bananas"));
     });
 
@@ -212,6 +216,11 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     }
     await page.getByRole("checkbox", { name: /^Bananas/ }).check();
     await page.getByRole("checkbox", { name: /^Pears/ }).check();
+    // A click that meets the screens' cross-fade is retried by Playwright with
+    // another scroll, so the page may stand lower (bug #563).
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
     await shot(
       page,
       "list-catalog-browser",
@@ -382,10 +391,6 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
       return route.fallback();
     });
     await page.getByRole("button", { name: "Import 2 lists" }).click();
-    await shot(
-      page,
-      "import-failed",
-      page.getByText(/The lists weren't imported/),
-    );
+    await shot(page, "import-failed", page.getByText(/The import failed/));
   });
 });

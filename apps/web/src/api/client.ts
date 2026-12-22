@@ -1,10 +1,12 @@
 // Purpose: all the other calls to the API: health, catalog, categories, units,
-// products, lists, items and the import.
+// products, lists, templates, saved orders, items and the import.
 // Logic: gives up after 10 seconds and turns a failed answer into one kind of
 // error. When a write to lists, items or products gets a 401 [Unauthorized],
 // it signs in as a guest, once for all tabs, and repeats the call; a guest
 // that has become an account is sent to the login page. Reads and the import
-// do not sign in.
+// do not sign in. A "template/<id>" in the place of a list's ID (`templateOwner`)
+// sends the list, item and rename calls to /api/templates and gives the
+// answers a list's shape, so the template editor reuses the list's hooks.
 // Exports: one function per call, used by the query hooks and the router, and
 // helpers: for sending (`send`, `deadline`, `failure`, `guestSignIn`, used by
 // auth.ts) and for telling the user about an error (`ApiRequestError`,
@@ -16,6 +18,9 @@ import {
   catalogCategorySchema,
   catalogProductSchema,
   catalogUnitSchema,
+  categoryOrderPositionsSchema,
+  categoryOrderSchema,
+  categoryOrdersResponseSchema,
   catalogResponseSchema,
   discardedSchema,
   healthSchema,
@@ -25,16 +30,25 @@ import {
   listSchema,
   listsResponseSchema,
   listWithItemsSchema,
+  templateItemSchema,
+  templateSchema,
+  templatesResponseSchema,
+  templateWithItemsSchema,
   type CatalogCategory,
   type CatalogProduct,
   type CatalogResponse,
   type CatalogUnit,
+  type CategoryOrder,
+  type CategoryOrderPositions,
+  type CategoryPositions,
   type CheckItems,
   type CreateCategory,
+  type CreateCategoryOrder,
   type CreateItem,
   type CreateItems,
   type CreateList,
   type CreateProduct,
+  type CreateTemplate,
   type CreateUnit,
   type Health,
   type ImportSummary,
@@ -43,7 +57,9 @@ import {
   type ListWithItems,
   type UpdateItem,
   type OrderCategories,
+  type Template,
   type UpdateCategory,
+  type UpdateCategoryOrder,
   type UpdateList,
   type UpdateProduct,
   type UpdateUnit,
@@ -248,6 +264,13 @@ async function readList(
 ): Promise<List> {
   if (!response.ok) throw await failure(method, path, response);
   const body: unknown = await response.json().catch(unreadable);
+  if (path.startsWith("/api/templates/")) {
+    const template = templateSchema.safeParse(body);
+    if (!template.success) {
+      throw new Error("The list came in a shape this page does not know");
+    }
+    return asList(template.data);
+  }
   const list = listSchema.safeParse(body);
   if (!list.success) {
     throw new Error("The list came in a shape this page does not know");
@@ -267,13 +290,43 @@ export async function getLists(): Promise<List[]> {
   return lists.data.lists;
 }
 
+// A template's editor shares the list screen's hooks and parts, with the owner
+// "template/<id>" in the place of a list's ID: its calls go to /api/templates
+// and its answers become a list's shape (never archived, nothing checked).
+const templateOwnerPrefix = "template/";
+export const templateOwner = (id: string) => `${templateOwnerPrefix}${id}`;
+export const isTemplateOwner = (owner: string) =>
+  owner.startsWith(templateOwnerPrefix);
+const ownerPath = (owner: string) =>
+  isTemplateOwner(owner)
+    ? `/api/templates/${encodeURIComponent(owner.slice(templateOwnerPrefix.length))}`
+    : `/api/lists/${encodeURIComponent(owner)}`;
+// The ID is the owner key, so the list hooks cache it where they look.
+const asList = (template: Template): List => ({
+  ...template,
+  id: templateOwner(template.id),
+  archivedAt: null,
+  templateName: null,
+  checkedCount: 0,
+});
+
 export async function getList(id: string): Promise<ListWithItems> {
-  const path = `/api/lists/${encodeURIComponent(id)}`;
+  const path = ownerPath(id);
   const response = await fetch(path, { signal: deadline() });
   if (!response.ok) throw await failure("GET", path, response);
-  const list = listWithItemsSchema.safeParse(
-    await response.json().catch(unreadable),
-  );
+  const body: unknown = await response.json().catch(unreadable);
+  if (isTemplateOwner(id)) {
+    const template = templateWithItemsSchema.safeParse(body);
+    if (!template.success) {
+      throw new Error("The list came in a shape this page does not know");
+    }
+    return {
+      ...asList(template.data),
+      items: template.data.items.map((item) => ({ ...item, checkedAt: null })),
+      categoryOrder: template.data.categoryOrder,
+    };
+  }
+  const list = listWithItemsSchema.safeParse(body);
   if (!list.success) {
     throw new Error("The list came in a shape this page does not know");
   }
@@ -293,7 +346,7 @@ export async function updateList(
   id: string,
   changes: UpdateList,
 ): Promise<List> {
-  const path = `/api/lists/${encodeURIComponent(id)}`;
+  const path = ownerPath(id);
   return readList(
     "PATCH",
     path,
@@ -311,17 +364,18 @@ async function readItem(
   response: Response,
 ): Promise<ListItem> {
   if (!response.ok) throw await failure(method, path, response);
-  const item = listItemSchema.safeParse(
-    await response.json().catch(unreadable),
-  );
-  if (!item.success) {
+  const body: unknown = await response.json().catch(unreadable);
+  const item = path.startsWith("/api/templates/")
+    ? templateItemSchema.transform((one) => ({ ...one, checkedAt: null }))
+    : listItemSchema;
+  const parsed = item.safeParse(body);
+  if (!parsed.success) {
     throw new Error("The item came in a shape this page does not know");
   }
-  return item.data;
+  return parsed.data;
 }
 
-const itemsPath = (listId: string) =>
-  `/api/lists/${encodeURIComponent(listId)}/items`;
+const itemsPath = (listId: string) => `${ownerPath(listId)}/items`;
 
 export async function createItem(
   listId: string,
@@ -402,6 +456,153 @@ export async function deleteList(id: string): Promise<void> {
 
 export async function deleteLists(ids: string[]): Promise<void> {
   const path = "/api/lists/delete";
+  await expectNoContent(
+    "POST",
+    path,
+    await withSession((signal) => send("POST", path, { ids }, signal)),
+  );
+}
+
+export async function archiveLists(
+  lists: { id: string; archivedAt?: string }[],
+): Promise<void> {
+  const path = "/api/lists/archive";
+  await expectNoContent(
+    "POST",
+    path,
+    await withSession((signal) => send("POST", path, { lists }, signal)),
+  );
+}
+
+export async function unarchiveLists(ids: string[]): Promise<void> {
+  const path = "/api/lists/unarchive";
+  await expectNoContent(
+    "POST",
+    path,
+    await withSession((signal) => send("POST", path, { ids }, signal)),
+  );
+}
+
+export async function getCategoryOrders() {
+  const path = "/api/catalog/orders";
+  const response = await fetch(path, { signal: deadline() });
+  if (!response.ok) throw await failure("GET", path, response);
+  const body: unknown = await response.json().catch(unreadable);
+  const orders = categoryOrdersResponseSchema.safeParse(body);
+  if (!orders.success) {
+    throw new Error("The saved orders came in a shape this page does not know");
+  }
+  return orders.data.orders;
+}
+
+const orderPath = (id: string) =>
+  `/api/catalog/orders/${encodeURIComponent(id)}`;
+
+// One saved order with its positions: what Load puts into the current order.
+export async function getCategoryOrder(
+  id: string,
+): Promise<CategoryOrderPositions> {
+  const path = orderPath(id);
+  return readAnswer(
+    "GET",
+    path,
+    await fetch(path, { signal: deadline() }),
+    categoryOrderPositionsSchema,
+  );
+}
+
+export async function createCategoryOrder(
+  body: CreateCategoryOrder,
+): Promise<CategoryOrder> {
+  const path = "/api/catalog/orders";
+  return readAnswer(
+    "POST",
+    path,
+    await withSession((signal) => send("POST", path, body, signal)),
+    categoryOrderSchema,
+  );
+}
+
+// A rename, or `overwrite`: the current order replaces the saved one.
+export async function updateCategoryOrder(
+  id: string,
+  changes: UpdateCategoryOrder,
+): Promise<CategoryOrder> {
+  const path = orderPath(id);
+  return readAnswer(
+    "PATCH",
+    path,
+    await withSession((signal) => send("PATCH", path, changes, signal)),
+    categoryOrderSchema,
+  );
+}
+
+export async function deleteCategoryOrder(id: string): Promise<void> {
+  const path = orderPath(id);
+  await expectNoContent(
+    "DELETE",
+    path,
+    await withSession((signal) => send("DELETE", path, undefined, signal)),
+  );
+}
+
+// Sets every category's position at once; 409 order_stale when the categories
+// are not exactly the ones the server holds.
+export async function putCategoryPositions(
+  body: CategoryPositions,
+): Promise<void> {
+  const path = "/api/catalog/categories/positions";
+  await expectNoContent(
+    "PUT",
+    path,
+    await withSession((signal) => send("PUT", path, body, signal)),
+  );
+}
+
+// One saved order (or none, null) on many lists at once.
+export async function setListsCategoryOrder(
+  ids: string[],
+  categoryOrderId: string | null,
+): Promise<void> {
+  const path = "/api/lists/category-order";
+  await expectNoContent(
+    "POST",
+    path,
+    await withSession((signal) =>
+      send("POST", path, { ids, categoryOrderId }, signal),
+    ),
+  );
+}
+
+export async function getTemplates(): Promise<Template[]> {
+  const path = "/api/templates";
+  const response = await fetch(path, { signal: deadline() });
+  if (!response.ok) throw await failure("GET", path, response);
+  const body: unknown = await response.json().catch(unreadable);
+  const templates = templatesResponseSchema.safeParse(body);
+  if (!templates.success) {
+    throw new Error("The templates came in a shape this page does not know");
+  }
+  return templates.data.templates;
+}
+
+export async function createTemplate(body: CreateTemplate): Promise<Template> {
+  const path = "/api/templates";
+  const response = await withSession((signal) =>
+    send("POST", path, body, signal),
+  );
+  if (!response.ok) throw await failure("POST", path, response);
+  const answer = templateSchema.safeParse(
+    await response.json().catch(unreadable),
+  );
+  if (!answer.success) {
+    throw new Error("The template came in a shape this page does not know");
+  }
+  return answer.data;
+}
+
+export async function deleteTemplates(ids: string[]): Promise<void> {
+  const path = "/api/templates/delete";
   await expectNoContent(
     "POST",
     path,
@@ -626,8 +827,11 @@ async function postForCount(
     : answer.data.discarded;
 }
 
-export function importLists(listIds: string[]): Promise<number> {
-  return postForCount("/api/import", { listIds }, importedSchema);
+export function importLists(
+  listIds: string[],
+  templateIds: string[],
+): Promise<number> {
+  return postForCount("/api/import", { listIds, templateIds }, importedSchema);
 }
 
 // `{}` and not nothing: the API refuses a JSON request with no body.

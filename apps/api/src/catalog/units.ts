@@ -4,8 +4,9 @@
 // does) and counts the quota after the insert. A repeated ID answers the
 // stored unit. A taken name, in any case, is 409 [Conflict], also when the
 // unique index catches it. A delete first writes the unit's name as the label
-// of the workspace's items that use it, then removes the unit, in one
-// transaction; the foreign keys null the unit of products and items.
+// of the workspace's list and template items that use it, then removes the
+// unit, in one transaction; the foreign keys null the unit of products and
+// items.
 // Exports: `unitRoutes`, the plugin registered by app.ts.
 
 import {
@@ -23,7 +24,7 @@ import { ownWorkspace, type Executor } from "../access/workspace.ts";
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
-import { listItems, units } from "../db/schema.ts";
+import { listItems, templateItems, units } from "../db/schema.ts";
 import { sendError } from "../errors.ts";
 import type { Limits } from "../limits/limits.ts";
 import { checkUnitQuota } from "../limits/quotas.ts";
@@ -189,6 +190,17 @@ export function unitRoutes(
             and(
               eq(listItems.workspaceId, workspaceId),
               eq(listItems.unitId, id.data),
+            ),
+          );
+        await tx
+          .update(templateItems)
+          .set({
+            unitLabel: sql`(select ${units.name} from ${units} where ${inWorkspace})`,
+          })
+          .where(
+            and(
+              eq(templateItems.workspaceId, workspaceId),
+              eq(templateItems.unitId, id.data),
             ),
           );
         const deleted = await tx

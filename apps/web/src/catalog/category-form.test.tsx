@@ -28,6 +28,8 @@
 //   - CAT-3.1: Delete category is beside Save only when editing, and asks the
 //     page for the delete
 //   - CAT-3.1: Delete category is off offline
+//   - OP-177: while an error blocks Save it is aria-disabled, and a click
+//     moves the focus to the field with the error
 
 import {
   onlineManager,
@@ -435,5 +437,16 @@ describe("CategoryForm", () => {
 
     expect(await screen.findByText(/100/)).toBeVisible();
     expect(sent).toHaveLength(0);
+  });
+
+  it("OP-177: while an error blocks Save it is aria-disabled, and a click moves the focus to the field with the error", async () => {
+    setup();
+    await userEvent.click(save());
+    await screen.findByText("Enter a name.");
+    const blocked = screen.getByRole("button", { name: "Save" });
+    expect(blocked).toHaveAttribute("aria-disabled", "true");
+
+    await userEvent.click(blocked);
+    expect(screen.getByLabelText(/^Name/)).toHaveFocus();
   });
 });

@@ -8,13 +8,18 @@
 //   - ACC-4.10: ownProductCount, through the real routes:
 //     - a fresh copy of the seed counts 0
 //     - a first write that is a POST of a product counts 1
-//     - a first write that is a PATCH of a seed product counts 1
+//     - ACC-4.11: a changed seed product, or one the account added too, counts
+//       only under a name the account lacks
 //     - an added and a changed product count 2, and a removed one is not
 //       counted
-//     - a seed product removed and brought back with Undo counts 1
+//     - a seed product removed and brought back with Undo counts 0
 //   - ACC-4.10: ownCategoryCount and ownUnitCount, through the real routes:
 //     - a fresh copy counts 0 and 0
 //     - an added and a renamed category count 2, an added unit counts 1
+//   - ACC-4.1: the summary lists the guest's templates and counts its saved
+//     orders
+//   - ACC-4.1: a guest with only templates or only own products is asked; one
+//     with only saved orders is not
 //   - ACC-4.1: GET /api/import answers 204 for a guest without lists, a guest
 //     that never wrote, and a sign-in without a guest
 //   - ACC-4.1: GET /api/import answers 204 for a guest whose lists were all
@@ -79,7 +84,7 @@ describe("the import routes", () => {
     const { cookie, guest } = await guestThenAccount(app, database.db, fake, {
       itemCounts: [2, 0],
     });
-    // The account has one list of its own.
+    // The account's own list is not part of the answer.
     await app.inject({
       method: "POST",
       url: "/api/lists",
@@ -107,10 +112,92 @@ describe("the import routes", () => {
         { id: guest.listIds[1], name: "Guest list 1", itemCount: 0 },
         { id: guest.listIds[0], name: "Guest list 0", itemCount: 2 },
       ],
-      accountListCount: 1,
       ownProductCount: 0,
       ownCategoryCount: 0,
       ownUnitCount: 0,
+      templates: [],
+      ownOrderCount: 0,
+    });
+  });
+
+  describe("ACC-4.1: templates, own products and saved orders", () => {
+    // A guest without lists whose workspace holds what `fill` puts there, and
+    // an account that signed in with its cookie.
+    async function guestWithout(
+      fill: (ws: string) => ReturnType<typeof sql>[],
+    ) {
+      const { cookie, guest } = await guestThenAccount(app, database.db, fake, {
+        itemCounts: [],
+      });
+      await app.inject({
+        method: "POST",
+        url: "/api/catalog/products",
+        headers: { ...sameOrigin, cookie: guest.cookie },
+        payload: { id: randomUUID(), name: "Oat drink" },
+      });
+      const ws = (
+        await database.db.execute<{ id: string }>(
+          sql`SELECT id FROM workspaces WHERE user_id = ${guest.userId}`,
+        )
+      ).rows[0]?.id;
+      await database.db.execute(
+        sql`DELETE FROM products WHERE workspace_id = ${ws}`,
+      );
+      for (const query of fill(ws ?? "")) await database.db.execute(query);
+      return get(cookie);
+    }
+
+    it("the summary lists the guest's templates, newest first, and counts its saved orders", async () => {
+      const [t1, t2] = [randomUUID(), randomUUID()];
+      const response = await guestWithout((ws) => [
+        sql`INSERT INTO templates (workspace_id, id, name, created_at) VALUES (${ws}, ${t1}, 'Old', '2026-01-01T10:00:00Z'), (${ws}, ${t2}, 'New', '2026-01-02T10:00:00Z')`,
+        sql`INSERT INTO template_items (workspace_id, id, template_id, name) VALUES (${ws}, ${randomUUID()}, ${t1}, 'a'), (${ws}, ${randomUUID()}, ${t1}, 'b')`,
+        sql`INSERT INTO category_orders (workspace_id, id, name) VALUES (${ws}, ${randomUUID()}, 'Lidl')`,
+      ]);
+
+      expect(response.statusCode).toBe(200);
+      expect(importSummarySchema.parse(response.json())).toMatchObject({
+        lists: [],
+        templates: [
+          { id: t2, name: "New", itemCount: 0 },
+          { id: t1, name: "Old", itemCount: 2 },
+        ],
+        ownOrderCount: 1,
+      });
+    });
+
+    it("a guest with only own products is asked", async () => {
+      const guestCookie = await signIn(app);
+      await app.inject({
+        method: "POST",
+        url: "/api/catalog/products",
+        headers: { ...sameOrigin, cookie: guestCookie },
+        payload: { id: randomUUID(), name: "Oat drink" },
+      });
+      const account = await verifiedAccount(app, fake);
+      const signedIn = await signInRequest(app, account, {
+        cookie: guestCookie,
+      });
+      const cookie = signedIn.cookies
+        .map((c) => `${c.name}=${c.value}`)
+        .join("; ");
+
+      const response = await get(cookie);
+
+      expect(response.statusCode).toBe(200);
+      expect(importSummarySchema.parse(response.json())).toMatchObject({
+        lists: [],
+        templates: [],
+        ownProductCount: 1,
+      });
+    });
+
+    it("a guest with only saved orders is not asked", async () => {
+      const response = await guestWithout((ws) => [
+        sql`INSERT INTO category_orders (workspace_id, id, name) VALUES (${ws}, ${randomUUID()}, 'Lidl')`,
+      ]);
+
+      expect(response.statusCode).toBe(204);
     });
   });
 
@@ -147,6 +234,13 @@ describe("the import routes", () => {
         write,
         summary: async () =>
           importSummarySchema.parse((await get(cookie)).json()),
+        addToAccount: (payload: object) =>
+          app.inject({
+            method: "POST",
+            url: "/api/catalog/products",
+            headers: { ...sameOrigin, cookie },
+            payload,
+          }),
         count: async () =>
           importSummarySchema.parse((await get(cookie)).json()).ownProductCount,
       };
@@ -170,17 +264,36 @@ describe("the import routes", () => {
       expect(await count()).toBe(1);
     });
 
-    it("a first write that is a PATCH of a seed product counts 1", async () => {
-      const { count } = await guestWho(async (write) => {
+    it("ACC-4.11: a changed seed product counts only under a name the account lacks", async () => {
+      const { write, count } = await guestWho(async (write) => {
         await write("PATCH", `/api/catalog/products/${seedId}`, { price: 100 });
       });
+      expect(await count()).toBe(0);
+
+      await write("PATCH", `/api/catalog/products/${seedId}`, {
+        name: "Oat drink",
+      });
+      expect(await count()).toBe(1);
+    });
+
+    it("ACC-4.11: a product the account added itself, in any letter case, is not counted", async () => {
+      const { count, addToAccount } = await guestWho(async (write) => {
+        await write("POST", "/api/catalog/products", create("Oat drink"));
+        await write("POST", "/api/catalog/products", create("Rye bread"));
+      });
+      expect(await count()).toBe(2);
+
+      const added = await addToAccount(create("OAT DRINK"));
+      expect(added.statusCode).toBe(201);
       expect(await count()).toBe(1);
     });
 
     it("an added and a changed product count 2, and a removed one is not counted", async () => {
       const { write, count } = await guestWho(async () => {});
       await write("POST", "/api/catalog/products", create("Oat drink"));
-      await write("PATCH", `/api/catalog/products/${seedId}`, { price: 100 });
+      await write("PATCH", `/api/catalog/products/${seedId}`, {
+        name: "Rye bread",
+      });
       expect(await count()).toBe(2);
 
       const removed = await write(
@@ -191,7 +304,7 @@ describe("the import routes", () => {
       expect(await count()).toBe(2);
     });
 
-    it("a seed product removed and brought back with Undo counts 1", async () => {
+    it("a seed product removed and brought back with Undo counts 0, as the account has it", async () => {
       const { write, count } = await guestWho(async () => {});
       const seed = testCatalog.products[0];
       await write("DELETE", `/api/catalog/products/${seedId}`);
@@ -202,7 +315,7 @@ describe("the import routes", () => {
         "/api/catalog/products",
         create(seed?.name ?? "", seedId),
       );
-      expect(await count()).toBe(1);
+      expect(await count()).toBe(0);
     });
   });
 

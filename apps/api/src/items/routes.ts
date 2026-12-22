@@ -2,8 +2,9 @@
 // /api/lists/:listId/items.
 // Logic: reads the session before the body is parsed (the batch takes up to
 // 256 KiB, the other routes 16 KiB); checks access to the list first, then
-// writes; adding also checks the quota in the same transaction. A batch is
-// one transaction, all or nothing; so is checking many items at once.
+// writes, and refuses an archived list (409 list_archived); adding also checks
+// the quota in the same transaction. A batch is one transaction, all or
+// nothing; so is checking many items at once.
 // Exports: `itemsRoutes`, the plugin registered by app.ts, and its options
 // `ItemsRoutesOptions`.
 
@@ -76,6 +77,7 @@ export function itemsRoutes(
         db,
         request.user,
         listId.data,
+        "write",
       );
       // A null from insertItem (the list is gone) leaves the transaction
       // aborted, so it ends here without a check.
@@ -128,6 +130,7 @@ export function itemsRoutes(
         db,
         request.user,
         listId.data,
+        "write",
       );
       try {
         const items = await db.transaction(async (tx) => {
@@ -183,6 +186,7 @@ export function itemsRoutes(
         db,
         request.user,
         listId.data,
+        "write",
       );
       try {
         const items = await db.transaction((tx) =>
@@ -212,7 +216,12 @@ export function itemsRoutes(
       const ids = parseIds(request.params);
       // Stryker disable next-line ConditionalExpression: an invalid ID would reach the access layer as undefined and end in the same 404; the guard keeps it from the query
       if (!ids) return notFound(reply);
-      const { context } = await requireListAccess(db, request.user, ids.listId);
+      const { context } = await requireListAccess(
+        db,
+        request.user,
+        ids.listId,
+        "write",
+      );
       const item = await increaseItem(
         db,
         context,
@@ -240,7 +249,12 @@ export function itemsRoutes(
       const ids = parseIds(request.params);
       // Stryker disable next-line ConditionalExpression: an invalid ID would reach the access layer as undefined and end in the same 404; the guard keeps it from the query
       if (!ids) return notFound(reply);
-      const { context } = await requireListAccess(db, request.user, ids.listId);
+      const { context } = await requireListAccess(
+        db,
+        request.user,
+        ids.listId,
+        "write",
+      );
       const item = await updateItem(
         db,
         context,
@@ -261,7 +275,12 @@ export function itemsRoutes(
       const ids = parseIds(request.params);
       // Stryker disable next-line ConditionalExpression: an invalid ID would reach the access layer as undefined and end in the same 404; the guard keeps it from the query
       if (!ids) return notFound(reply);
-      const { context } = await requireListAccess(db, request.user, ids.listId);
+      const { context } = await requireListAccess(
+        db,
+        request.user,
+        ids.listId,
+        "write",
+      );
       return (await deleteItem(db, context, ids.listId, ids.id))
         ? reply.code(204).send()
         : notFound(reply);

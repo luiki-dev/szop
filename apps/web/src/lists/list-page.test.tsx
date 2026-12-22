@@ -27,13 +27,17 @@
 //   - NET-1.4: a catalog refetch that fails keeps the list on the screen
 //   - NFR-3.4: while the list loads the screen is a bare header, titled Szop,
 //     with no add bar
+//   - LST-1.2: a rename typed while a refetch of a cached list is in flight is
+//     saved
+//   - LST-1.2: without a cached list the title field is not there until the
+//     list is
 //   - ORD-1.9: the haul line is not shown while an item is unchecked
 //   - APP-1.6: a list that fails to load still has a way back
 //   - keeps the tab's title Szop until the list is loaded
 //   - LST-1.2: closing the list's menu without Rename returns focus to the menu
 //     button, also after a Rename
-//   - APR-2.1, APR-2.2, APR-2.3: the list's menu offers Checkboxes Left and
-//     Right; a tap picks the side, closes the menu and moves the rows
+//   - APR-2.1: the list's menu has no Handedness group, and a stored Left
+//     still moves the rows
 //   - LST-1.2: Esc in the title leaves the field
 //   - LST-1.2: a name of spaces is not saved and the old one returns
 //   - LIM-2.2: the list name takes no character past 100
@@ -73,6 +77,8 @@
 //     - NET-1.8: while a rename is saved, the screen cannot be left
 //     - NET-1.8: the back link does not navigate while a rename is saved,
 //       without the shell's blocker
+//     - NET-1.8: "Add from the catalog" looks disabled and does not navigate
+//       while a change is saved, without the shell's blocker
 //     - NET-1.8: Enter twice, or Enter and then leaving the field, while a
 //       rename is saved sends one request
 //   - the sort setting:
@@ -129,7 +135,7 @@ import { coarseQuery } from "../shell/use-media-query.ts";
 import { createRoutes } from "../routes.tsx";
 import { ListPage } from "./list-page.tsx";
 import { server } from "../test/server.ts";
-import { checkboxSideKey, storeCheckboxSide } from "../shell/checkbox-side.ts";
+import { storeHandedness } from "../shell/handedness.ts";
 import { askQuantityKey, storeAskQuantity } from "../shell/ask-quantity.ts";
 import { forgetCreated, isCreated, markCreated } from "./created-list.ts";
 
@@ -139,7 +145,13 @@ const list = {
   name: "Weekly shop",
   sortByCategory: true,
   createdAt: "2026-10-30T12:00:00.000Z",
+  archivedAt: null,
+  templateName: null,
+  categoryOrderId: null,
+  itemCount: 0,
+  checkedCount: 0,
   items: [],
+  categoryOrder: null,
 };
 
 // `read` answers the list's GET; the route's loader sends it as the router
@@ -174,7 +186,7 @@ function setup(items: ListItem[] = [], read?: Parameters<typeof http.get>[1]) {
 }
 
 afterEach(() => {
-  storeCheckboxSide("right");
+  storeHandedness("right");
   storeAskQuantity(true);
 });
 
@@ -447,6 +459,66 @@ describe("ListPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("LST-1.2: a rename typed while a refetch of a cached list is in flight is saved", async () => {
+    const user = userEvent.setup();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const patches: { name: string }[] = [];
+    server.use(
+      http.get(`/api/lists/${id}`, async () => {
+        await gate;
+        return HttpResponse.json(list);
+      }),
+      http.patch(`/api/lists/${id}`, async ({ request }) => {
+        const body = (await request.json()) as { name: string };
+        patches.push(body);
+        return HttpResponse.json({ ...list, name: body.name });
+      }),
+    );
+    // Only the page, with no loader: its own request is the one that waits.
+    const router = createMemoryRouter(
+      [{ path: "/lists/:id", element: <ListPage /> }],
+      { initialEntries: [`/lists/${id}`] },
+    );
+    const queryClient = new QueryClient();
+    // A cached list from the lists page: the page mounts with a refetch
+    // in flight and a title field at once.
+    queryClient.setQueryData(["lists", id], list);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    await user.clear(await field());
+    await user.type(await field(), "Party{Enter}");
+
+    await waitFor(() => {
+      expect(patches).toEqual([{ name: "Party" }]);
+    });
+    release();
+  });
+
+  it("LST-1.2: without a cached list the title field is not there until the list is", async () => {
+    server.use(http.get(`/api/lists/${id}`, () => delay("infinite")));
+    const router = createMemoryRouter(
+      [{ path: "/lists/:id", element: <ListPage /> }],
+      { initialEntries: [`/lists/${id}`] },
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    await screen.findByRole("heading", { level: 1, name: "List" });
+    expect(
+      screen.queryByRole("textbox", { name: "List name" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("ORD-1.9: the haul line is not shown while an item is unchecked", async () => {
     setup([milk]);
 
@@ -517,37 +589,22 @@ describe("ListPage", () => {
     });
   });
 
-  it("APR-2.1, APR-2.2, APR-2.3: the list's menu offers Checkboxes Left and Right; a tap picks the side, closes the menu and moves the rows", async () => {
+  it("APR-2.1: the list's menu has no Handedness group, and a stored Left still moves the rows", async () => {
     const user = userEvent.setup();
+    storeHandedness("left");
     setup([bananas]);
     await field();
-    const trigger = screen.getByRole("button", { name: "List actions" });
-    const row = async () => {
-      const box = await screen.findByRole("checkbox", { name: "Bananas" });
-      const name = screen.getByText("Bananas");
-      return box.compareDocumentPosition(name) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-        ? "left"
-        : "right";
-    };
-    expect(await row()).toBe("right");
-
-    await user.click(trigger);
+    const box = await screen.findByRole("checkbox", { name: "Bananas" });
     expect(
-      await screen.findByRole("group", { name: "Checkboxes" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("menuitemradio", { name: "Right" })).toBeChecked();
-    await user.click(screen.getByRole("menuitemradio", { name: "Left" }));
-    await waitFor(() => {
-      expect(screen.queryByRole("menu")).toBeNull();
-    });
-    expect(localStorage.getItem(checkboxSideKey)).toBe("left");
-    expect(await row()).toBe("left");
+      box.compareDocumentPosition(screen.getByText("Bananas")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
-    await user.click(trigger);
-    expect(
-      await screen.findByRole("menuitemradio", { name: "Left" }),
-    ).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "List actions" }));
+    await screen.findByRole("menuitemcheckbox", { name: "Sort by category" });
+    expect(screen.queryByRole("group", { name: "Checkboxes" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Handedness" })).toBeNull();
+    expect(screen.queryByRole("menuitemradio")).toBeNull();
   });
 
   it("LST-1.2: Esc in the title leaves the field", async () => {
@@ -1200,6 +1257,45 @@ describe("ListPage", () => {
       });
     });
 
+    it('NET-1.8: "Add from the catalog" looks disabled and does not navigate while a change is saved, without the shell\'s blocker', async () => {
+      const user = userEvent.setup();
+      // Only the page: nothing but the link itself can hold the screen.
+      const router = createMemoryRouter(
+        [
+          { path: "/lists/:id", element: <ListPage /> },
+          { path: "/lists/:id/add", element: <p>Browser</p> },
+        ],
+        { initialEntries: [`/lists/${id}`] },
+      );
+      server.use(
+        http.get(`/api/lists/${id}`, () => HttpResponse.json(list)),
+        http.get("/api/auth/get-session", () =>
+          HttpResponse.json({ ok: true }),
+        ),
+      );
+      const { answer } = held();
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>,
+      );
+
+      await user.type(await field(), " 2{Enter}");
+      const link = screen.getByRole("link", { name: "Add from the catalog" });
+      await waitFor(() => {
+        expect(link).toHaveAttribute("aria-disabled", "true");
+      });
+      await user.click(link);
+      expect(router.state.location.pathname).toBe(`/lists/${id}`);
+
+      answer();
+      await waitFor(() => {
+        expect(link).not.toHaveAttribute("aria-disabled");
+      });
+      await user.click(link);
+      expect(await screen.findByText("Browser")).toBeInTheDocument();
+    });
+
     it("NET-1.8: Enter twice, or Enter and then leaving the field, while a rename is saved sends one request", async () => {
       const user = userEvent.setup();
       setup();
@@ -1259,7 +1355,14 @@ describe("ListPage", () => {
       ]);
       expect(sortItem()).toBeChecked();
       expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(
-        ["Rename", "Delete"],
+        [
+          "Categories orderCurrent order",
+          "Duplicate",
+          "Save as template",
+          "Archive",
+          "Rename",
+          "Delete",
+        ],
       );
     });
 

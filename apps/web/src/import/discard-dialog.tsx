@@ -21,14 +21,18 @@ import { notSaved } from "../api/client.ts";
 // request: while it runs both buttons and Esc are off, and a failure keeps it
 // open, as Delete lists does.
 export function DiscardDialog({
-  count,
+  lists,
+  templates,
+  products,
   open,
   pending,
   error,
   onOpenChange,
   onConfirm,
 }: {
-  count: number;
+  lists: number;
+  templates: number;
+  products: boolean;
   open: boolean;
   pending: boolean;
   error?: Error;
@@ -36,7 +40,15 @@ export function DiscardDialog({
   onConfirm: () => void;
 }) {
   const cancel = useRef<HTMLButtonElement>(null);
-  const one = count === 1;
+  // "3 lists and 1 template", "your own products": what is deleted, only what there is.
+  const what = [
+    lists > 0 && `${String(lists)} ${lists === 1 ? "list" : "lists"}`,
+    templates > 0 &&
+      `${String(templates)} ${templates === 1 ? "template" : "templates"}`,
+    products && "your own products",
+  ].filter((part) => part !== false);
+  const one = lists === 1 && templates === 0 && !products;
+  const onlyLists = templates === 0 && !products;
 
   return (
     <AlertDialog
@@ -49,7 +61,7 @@ export function DiscardDialog({
       <AlertDialogContent initialFocus={cancel}>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {one ? "Discard 1 list?" : `Discard ${String(count)} lists?`}
+            Discard {what.join(", ").replace(/, ([^,]*)$/, " and $1")}?
           </AlertDialogTitle>
           <AlertDialogDescription>
             {one
@@ -59,7 +71,7 @@ export function DiscardDialog({
         </AlertDialogHeader>
         {error ? (
           <FormError>
-            {`${one ? "The list wasn't discarded." : "The lists weren't discarded."}${notSaved(error) ? " Check your connection and try again." : ""}`}
+            {`${one ? "The list wasn't discarded." : onlyLists ? "The lists weren't discarded." : "Nothing was discarded."}${notSaved(error) ? " Check your connection and try again." : ""}`}
           </FormError>
         ) : null}
         <ActionRow

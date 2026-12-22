@@ -1,5 +1,5 @@
 // Purpose: the routes under /api/import: what there is to import, import the
-// chosen lists, or discard them all.
+// chosen lists and templates and the guest's own products, or discard them all.
 // Logic: both writes run in one transaction that locks the guest, so that two
 // requests at once cannot copy the lists twice; the import checks the quotas,
 // and both delete the guest at the end.
@@ -22,7 +22,12 @@ import { sessionHook, type SessionUser } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
 import { sendError } from "../errors.ts";
 import type { Limits } from "../limits/limits.ts";
-import { checkListQuota, QuotaExceeded } from "../limits/quotas.ts";
+import {
+  checkListQuota,
+  checkProductQuota,
+  checkTemplateQuota,
+  QuotaExceeded,
+} from "../limits/quotas.ts";
 import { findOwnWorkspace, ownWorkspace } from "../access/workspace.ts";
 import {
   countGuestLists,
@@ -30,6 +35,7 @@ import {
   findImportGuest,
   insertCopies,
   readGuestLists,
+  readGuestTemplates,
   readSummary,
 } from "./repository.ts";
 
@@ -74,7 +80,8 @@ export function importRoutes(
       const user = guard(request, reply);
       if (user === null) return reply;
       const guestId = await findImportGuest(db, user.sessionId);
-      const summary = guestId && (await readSummary(db, guestId, user));
+      const summary =
+        guestId && (await readSummary(db, guestId, user.id, catalog));
       if (summary) return summary;
       return reply.code(204).send();
     },
@@ -94,15 +101,25 @@ export function importRoutes(
     async (request, reply) => {
       const user = guard(request, reply);
       if (user === null) return reply;
-      const { listIds } = request.body;
+      const { listIds, templateIds } = request.body;
       const result = await db.transaction(async (tx) => {
         const guestId = await findImportGuest(tx, user.sessionId, {
           lock: true,
         });
         if (guestId === null) return "nothing_to_import" as const;
         const from = await findOwnWorkspace(tx, { id: guestId });
-        const rows = from && (await readGuestLists(tx, from, listIds));
-        if (!from || !rows) return "unknown_list" as const;
+        // An empty choice reads nothing: it imports no list, or no template.
+        const rows =
+          from &&
+          (listIds.length === 0
+            ? { lists: [], items: [] }
+            : await readGuestLists(tx, from, listIds));
+        const templateRows =
+          from &&
+          (templateIds.length === 0
+            ? { templates: [], items: [] }
+            : await readGuestTemplates(tx, from, templateIds));
+        if (!from || !rows || !templateRows) return "unknown_list" as const;
         // Reads only `rows`, so a refusal inserts nothing. Either check throws,
         // which rolls the whole import back.
         for (const list of rows.lists) {
@@ -113,14 +130,31 @@ export function importRoutes(
             );
           }
         }
+        for (const template of templateRows.templates) {
+          const items = templateRows.items.filter(
+            (i) => i.templateId === template.id,
+          ).length;
+          if (items > limits.itemsPerList) {
+            throw new QuotaExceeded(
+              `Nothing was imported. “${template.name}” has more than ${String(limits.itemsPerList)} items, the limit for a template. Untick it here.`,
+            );
+          }
+        }
         const to = await ownWorkspace(tx, user, catalog);
-        const imported = await insertCopies(tx, from, to, rows);
+        const copied = await insertCopies(tx, from, to, {
+          ...rows,
+          templates: templateRows.templates,
+          templateItems: templateRows.items,
+        });
+        const imported = copied.lists;
         await checkListQuota(tx, to.workspaceId, limits.lists, (total) => {
           const own = total - imported;
           return `Nothing was imported. Your account has ${String(own)} ${own === 1 ? "list" : "lists"} and the limit is ${String(limits.lists)}. Untick some lists here, or delete some from your account first.`;
         });
+        await checkTemplateQuota(tx, to.workspaceId, limits.templates);
+        await checkProductQuota(tx, to.workspaceId, limits.products);
         await deleteUser(tx, guestId);
-        return imported;
+        return imported + copied.templates;
       });
       if (result === "nothing_to_import") {
         return sendError(reply, 409, "nothing_to_import", "Nothing to import");

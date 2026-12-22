@@ -1,9 +1,11 @@
 // Purpose: gives every error of the API one JSON shape.
 // Logic: a client error keeps its status and message; anything unexpected is
 // logged and answered with a generic 500 [Internal server error], so that no
-// detail leaks; a full quota becomes a 409 [Conflict].
+// detail leaks; a full quota becomes a 409 [Conflict]; a `ClientError` keeps
+// its own code.
 // Exports: `sendError` (used by routes, hooks and security plugins to answer an
-// error) and `errorHandler` (registered by app.ts).
+// error), `errorHandler` (registered by app.ts) and `ClientError` (thrown by
+// the access layer, as 409 list_archived).
 
 import { STATUS_CODES } from "node:http";
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
@@ -20,6 +22,18 @@ export function sendError(
 ): FastifyReply {
   const body: ApiError = { error: { code, message } };
   return reply.code(status).send(body);
+}
+
+// A 4xx [Client error] with the API's own code, such as list_archived.
+export class ClientError extends Error {
+  readonly statusCode: number;
+  readonly code: string;
+
+  constructor(statusCode: number, code: string, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+    this.code = code;
+  }
 }
 
 // "Unsupported Media Type" -> "unsupported_media_type".
@@ -48,7 +62,8 @@ export function errorHandler(
   // No status counts as a server error.
   const status = error.statusCode ?? 500;
   if (status >= 400 && status < 500) {
-    return sendError(reply, status, codeFor(status), error.message);
+    const code = error instanceof ClientError ? error.code : codeFor(status);
+    return sendError(reply, status, code, error.message);
   }
   request.log.error(error, "request failed");
   return sendError(reply, 500, "internal_error", "Internal server error");

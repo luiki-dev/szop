@@ -89,7 +89,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { smallCatalog } from "../../test/catalog.ts";
 import { bananas, listId, listWith, milk } from "../../test/items.ts";
 import { server } from "../../test/server.ts";
-import { storeCheckboxSide } from "../../shell/checkbox-side.ts";
+import { storeHandedness } from "../../shell/handedness.ts";
 import * as toasts from "../../shell/toasts.tsx";
 import { Haul } from "./haul.tsx";
 import { ItemCards } from "./item-cards.tsx";
@@ -194,7 +194,7 @@ function mount(items: ListItem[], focused = false) {
 }
 
 afterEach(() => {
-  storeCheckboxSide("right");
+  storeHandedness("right");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -490,7 +490,7 @@ describe("Haul", () => {
     };
     expect(await undoIsFirst()).toBe(false);
     act(() => {
-      storeCheckboxSide("left");
+      storeHandedness("left");
     });
     expect(await undoIsFirst()).toBe(true);
   });
