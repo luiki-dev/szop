@@ -1,6 +1,6 @@
 # Stable tests and small bugs
 
-The spec of one bundle outside the roadmap's phases: tests that fail without a fault in the code, locally and in CI, and nine open points and bugs around them. The rules for this file are in [`CLAUDE.md`](CLAUDE.md).
+The spec of one bundle outside the roadmap's phases: tests that fail without a fault in the code, locally and in CI, and eight open points and bugs around them. The rules for this file are in [`CLAUDE.md`](CLAUDE.md).
 
 ## Contents
 
@@ -19,10 +19,10 @@ A red run means a fault in the code. Today it often means a busy machine: you wa
 
 1. **In:**
    1. **Tests:** [#515](https://github.com/luiki-dev/szop/issues/515), [OP-181](https://github.com/luiki-dev/szop/issues/560), the CI failures since 2026-12-13 that no issue holds (2.2), and the settings at which the tests pass on a loaded machine.
-   2. **Bugs:** [#563](https://github.com/luiki-dev/szop/issues/563) (a tap or key lost during the fade), [#564](https://github.com/luiki-dev/szop/issues/564) (the list re-sorts late after Apply), [#547](https://github.com/luiki-dev/szop/issues/547) (the wrong "This unit was deleted"), [#383](https://github.com/luiki-dev/szop/issues/383) (an address like `/v1.2` shows raw JSON), [#387](https://github.com/luiki-dev/szop/issues/387) (the first screen's picture comes late).
+   2. **Bugs:** [#564](https://github.com/luiki-dev/szop/issues/564) (the list re-sorts late after Apply), [#547](https://github.com/luiki-dev/szop/issues/547) (the wrong "This unit was deleted"), [#383](https://github.com/luiki-dev/szop/issues/383) (an address like `/v1.2` shows raw JSON), [#387](https://github.com/luiki-dev/szop/issues/387) (the first screen's picture comes late).
    3. **Open points:** [OP-182](https://github.com/luiki-dev/szop/issues/561) (the screenshot mask hides real content), [OP-119](https://github.com/luiki-dev/szop/issues/328) (a command for one API test file).
    4. **A new bug, found while measuring for this spec:** the same product sent twice at once can answer "already in the catalog" to one of the two (1.4 point 1).
-2. **Out:** [#528](https://github.com/luiki-dev/szop/issues/528), [#501](https://github.com/luiki-dev/szop/issues/501), [#463](https://github.com/luiki-dev/szop/issues/463); splitting the web bundle.
+2. **Out:** [#563](https://github.com/luiki-dev/szop/issues/563) (a tap or key lost during the fade between screens; 1.4 point 5), [#528](https://github.com/luiki-dev/szop/issues/528), [#501](https://github.com/luiki-dev/szop/issues/501), [#463](https://github.com/luiki-dev/szop/issues/463); splitting the web bundle.
 
 ### 1.3 Key decisions
 
@@ -45,25 +45,25 @@ The numbers in brackets are the decisions in `.sessions/brainstorm/2026-12-22-st
    2. A deleted category, in a save that also has a unit: the same kind of message at the category field, "This category was deleted. Pick another or save without one.", and the field is emptied. Today it wrongly blames the unit. A save without a unit closes the form at once and a refusal shows as a toast, as today.
    3. The item, its list or its template is gone: the form closes. Today it does so only for a removed item; for a removed list it blames the unit.
 4. **Apply in "Categories order" (no mockup):** the button stays busy until the list is sorted, then the dialog closes over the list in its new order. Until then it cannot be closed. If the new list cannot be loaded, the dialog closes anyway, since the order is saved.
-5. **The fade between screens changes (no mockup: a motion):** the new screen's content fades in over the same 200 ms, and the old one goes at once instead of fading out; the menu does not fade. **Problem:** today's cross-fade lays a picture of the page over the page, and a tap on it is lost. Measured on 2026-12-22 with a small test page: during such a fade Chromium and Firefox delivered 0 of 1 clicks, with the new way 1 of 1 in both. The rejected options: keeping the cross-fade and the lost taps, or no fade at all. Dialogs, sheets and menus fade as today.
+5. **The fade between screens stays as it is** (the owner, 2026-12-22, after a working mockup of both fades). **Problem that stays:** during the 200 ms fade a tap is lost, and a key typed at once on the new screen sometimes is (about 10 % of automated runs). Rejected: the new screen fading in while the old one goes at once, which loses nothing but looks worse to the owner. [#563](https://github.com/luiki-dev/szop/issues/563) is closed as ✖️ dropped. The E2E tests run with reduced motion, so they do not fail on it; the tests of the fade itself turn motion on.
 6. **The list of potential troublemakers** is a section of [`testing.md`](../development/testing.md): test, date, error, run.
 
 ### 1.5 Acceptance criteria
 
 1. **Whole:** none is new. These are met again where a bug broke them: [APP-5.1](../requirements/APP-app-wide-behavior.md#app-5), [UNT-1.3](../requirements/UNT-units.md#unt-1), [CAT-4.3](../requirements/CAT-categories.md#cat-4), [PRD-1.1](../requirements/PRD-catalog.md#prd-1).
 2. **In part:** [NFR-3.3](../requirements/NFR-non-functional-requirements.md#nfr-3), measured again; it may stay above 2.5 s.
-3. **Outside the requirements:** 1.4 point 2; every key and tap during the fade reaches the new screen.
+3. **Outside the requirements:** 1.4 point 2.
 
 ### 1.6 How the owner validates
 
 1. **One click before the end:** when Claude asks, on GitHub: *Actions*, *e2e-baselines*, *Run workflow*, with this branch under "Use workflow from". Claude may not start workflows. Claude then checks each picture and commits the changed ones.
-2. **Local, about 5 minutes:** open `/v1.2` and see "Nothing here"; give a list another categories order and see it sorted as the dialog closes; open New list and type at once.
+2. **Local, about 5 minutes:** open `/v1.2` and see "Nothing here"; give a list another categories order and see it sorted as the dialog closes.
 3. **AWS:** nothing.
-4. **Checked by hand:** typing and tapping right after a change of screen, on an Android phone, local or at the next demo.
+4. **Checked by hand:** nothing.
 
 ### 1.7 How it is built, time and risks
 
-1. **Method and models:** 12 tasks. The settings, the flaky tests and the runs natively, on the main session's model: they share one machine, and a subagent's own test runs would disturb the measurements. The bugs (tasks 5 to 9) by subagents on Sonnet 5.5, one at a time.
+1. **Method and models:** 12 tasks. The settings, the flaky tests and the runs natively, on the main session's model: they share one machine, and a subagent's own test runs would disturb the measurements. Tasks 5 to 9 by subagents on Sonnet 5.5, one at a time.
 2. **Review level: `standard`:** no data model, no security; two new error codes and a changed way of answering addresses.
 3. **Mutation testing: no.**
 4. **Limits:** 🟢 on track: 27% of the week is used. When it runs late, the first thing trimmed is #387.
@@ -103,7 +103,7 @@ One run each, so task 11 is the proof, not this table.
 | `quotas.spec.ts:46` | CI 12-20 | Enter is pressed before the removal is saved, so the list is still full |
 | `items.spec.ts:578` | CI 12-14 | Reload before the last save ended |
 | `categories.spec.ts:43` Firefox | CI 12-20 | axe `target-size` on "Collapse all"; a moment of the layout or a real overlap |
-| `loading.spec.ts` 112, 136; `categories.spec.ts:85`; `items.spec.ts` 464, 581 (Firefox); APP-3.1 "Open menu" | #515, OP-181 | Too many browsers at once; the click may be bug #563 |
+| `loading.spec.ts` 112, 136; `categories.spec.ts:85`; `items.spec.ts` 464, 581 (Firefox); APP-3.1 "Open menu" | #515, OP-181 | Too many browsers at once; the click may be lost in the fade (task 5) |
 
 An E2E test that must wait for a save waits for its response (`page.waitForResponse`, begun before the action), never for a fixed time.
 
@@ -112,7 +112,7 @@ An E2E test that must wait for a save waits for its response (`page.waitForRespo
 1. **Double send:** `insertProduct` skips only a conflict on the key, so a second insert with the same ID can hit the name's unique index first and throws 23505. On a taken name, the route looks the ID up in the caller's workspace, after the failed transaction: found means 200 with the stored row, else 409 `name_taken` as today. The same in `POST /api/templates`. Units, categories and saved orders lock the workspace first and are safe.
 2. **#547:** the item updates of lists and templates answer 404 with `unit_not_found` or `category_not_found` when the foreign key `…_unit_id_fkey` or `…_category_id_fkey` refuses them; any other 404 stays `not_found`. Status codes do not change. A foreign unit or category gets the same code as a missing one, so nothing of another user shows; `items/routes.test.ts:333` changes to the new codes. After `category_not_found` the form empties the category and reads the catalog again; when both are deleted, the second refusal comes with the next Save. The codes join the list in `packages/shared/src/api-error.ts`. `EditItem` branches on `ApiRequestError.code` and no longer reads the list again.
 3. **#564:** the mutation's `onSuccess` in `useAssignOrder` returns the invalidation of `lists` and `templates`, so it stays pending until they are read; a failed read does not fail it. While it is pending the dialog ignores ✕, Escape and a tap outside, or the selection would not end. The other users of `refreshUsers` do not change.
-4. **#563:** `<ViewTransition>` leaves the app shell, and the `::view-transition*`, `view-transition-name` rules leave `index.css`. The screen's content gets a CSS animation of its opacity from 0, `--duration-fade` long, restarted only when the path changes and without mounting the page again; none under reduced motion. `pointer-events: none` on `::view-transition` was tried: it helps in Firefox only. The tests of `shell.spec.ts` that count view transitions are rewritten to the new rule.
+4. **The fade in the tests (#563 dropped):** under reduced motion the app shell gives `<ViewTransition>` `update="none"`, so no view transition starts, as `visual-design.md` already says; today only its animation is off, and React still ignores events while it prepares one. With motion on, nothing changes. Playwright's configuration sets `reducedMotion: "reduce"` for every project; a test about motion or the fade sets `no-preference` itself.
 5. **#383:** a GET or HEAD outside `/api` with a dot in its last segment gets `index.html` when its `Accept` header names `text/html` and the path is not under `/assets/`; otherwise the JSON 404 [Not found], as today. An address without a dot is answered as today, whatever its `Accept`.
 6. **#387:** the raccoon is preloaded from `index.html` through Vite's own handling of the hashed name, if the measurement gains from it; measured before and after, three runs each.
 7. **OP-182:** the `[role="status"]` mask goes; what differs between two runs is masked by a narrower locator.
@@ -120,7 +120,7 @@ An E2E test that must wait for a save waits for its response (`page.waitForRespo
 
 ### 2.4 Living docs
 
-`testing.md` (settings, the list, the mask), `tools/playwright.md`, `tools/vitest.md`, `visual-design.md` (the Motion row), `CLAUDE.md` of this folder (the one-file command). One ADR for the settings and the meaning of "stable", written by `/finish-phase`.
+`testing.md` (settings, the list, the mask), `tools/playwright.md`, `tools/vitest.md`, `CLAUDE.md` of this folder (the one-file command). One ADR for the settings and the meaning of "stable", written by `/finish-phase`.
 
 ## 3. Plan and progress
 
@@ -171,11 +171,11 @@ Part 1 waits for the owner's approval.
 - [ ] Each row of 2.2 for E2E with `--repeat-each=20`; the cause; the fix; 20 green runs; a commit per cause.
 - **Method and model:** native, as task 2.
 
-### Task 5: taps and keys during the fade (#563)
+### Task 5: no fade in the E2E tests
 
-- **Files:** Modify `apps/web/src/index.css`, `apps/web/src/shell/app-shell.tsx`, `docs/architecture/visual-design.md`; Test `e2e/tests/shell.spec.ts`.
-- [ ] The failing test: a click and a typed word right after a change of screen, `--repeat-each=20`; the fix of 2.3 point 4; 20 green runs; commit.
-- **Method and model:** subagent, Sonnet 5.5.
+- **Files:** Modify `apps/web/src/shell/app-shell.tsx`, `e2e/playwright.config.ts`; Test `apps/web/src/shell/shell.test.tsx`, `e2e/tests/shell.spec.ts`.
+- [ ] The failing tests: under reduced motion a change of screen starts no view transition; in E2E, a click and a typed word right after a change of screen, `--repeat-each=20`. The change of 2.3 point 4; 20 green runs; the tests of the fade still pass with motion on; commit.
+- **Method and model:** subagent, Sonnet 5.5. It runs before task 4, whose failures it may explain.
 
 ### Task 6: Apply closes over the sorted list (#564)
 
