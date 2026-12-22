@@ -135,7 +135,7 @@ function metaLine(
     .join(" · ");
 }
 
-// The selection's actions, pinned at the bottom of the screen.
+// The selection's actions, pinned at the bottom of the content's column.
 export function SelectionActions({
   actions,
 }: {
@@ -148,11 +148,9 @@ export function SelectionActions({
       <div
         ref={barRef}
         data-pinned-bar
-        className="fixed inset-x-0 bottom-0 z-raised"
+        className="fixed bottom-0 left-(--column-center) z-raised w-(--column-width) -translate-x-1/2"
       >
-        <div className="mx-auto max-w-column">
-          <SelectionBar actions={actions} />
-        </div>
+        <SelectionBar actions={actions} />
       </div>
     </>
   );

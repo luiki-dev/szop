@@ -157,14 +157,16 @@ function CategoryMode({
         <>
           <div className="flex items-center justify-between gap-2">
             <SavedOrders />
-            <ExpandCollapse
-              onExpand={() => {
-                setOpenIds([...allCategoryIds(categories)]);
-              }}
-              onCollapse={() => {
-                setOpenIds([]);
-              }}
-            />
+            <div className="flex items-center gap-2">
+              <ExpandCollapse
+                onExpand={() => {
+                  setOpenIds([...allCategoryIds(categories)]);
+                }}
+                onCollapse={() => {
+                  setOpenIds([]);
+                }}
+              />
+            </div>
           </div>
           <CatalogTree
             nodes={categories}
