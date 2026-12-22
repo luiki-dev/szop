@@ -6,8 +6,9 @@
 // ID answers the stored order; a name another order has, in any letter case,
 // is 409 [Conflict] name_taken; a full quota is 409 quota_exceeded. Deleting
 // needs no lock: the foreign keys drop its positions and null the lists' and
-// templates' order. Every address needs a session (401 [Unauthorized]); a
-// missing or foreign order is 404 [Not found].
+// templates' order. A visitor without a session has no orders, and every
+// other address needs a session (401 [Unauthorized]); a missing or foreign
+// order is 404 [Not found].
 // Exports: `categoryOrderRoutes`, the plugin registered by app.ts, and
 // `findCategoryOrderRef`, which the lists and templates routes answer with.
 
@@ -177,8 +178,7 @@ export function categoryOrderRoutes(
     "/catalog/orders",
     // Stryker disable next-line ObjectLiteral: the response schema documents and strips; the handler already returns exactly its fields, so `{}` behaves the same
     { schema: { response: { 200: categoryOrdersResponseSchema } } },
-    async (request, reply) => {
-      if (request.user === null) return unauthorized(reply);
+    async (request) => {
       const context = await findOwnWorkspace(db, request.user);
       return {
         orders: context ? await readOrders(db, context.workspaceId) : [],

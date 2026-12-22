@@ -121,7 +121,7 @@ Migration `0009`, safe for the old version running beside it ([Drizzle](../devel
 
 ### 2.3 API
 
-Every address needs a session (401 [Unauthorized] without one) and stays within the caller's workspace; a foreign or missing ID is 404 [Not Found], as today.
+Every address needs a session (401 [Unauthorized] without one), except that `GET /api/templates` and `GET /api/catalog/orders` answer an empty list to a visitor without one, as `GET /api/lists` does (log point 246), and stays within the caller's workspace; a foreign or missing ID is 404 [Not Found], as today.
 
 **The guard:** `requireListAccess` gains a mode. `"read"` (as today) for reads; `"write"` refuses an archived list with 409 `list_archived` "This list is archived. Unarchive it to change it."; every item route and `PATCH /api/lists/:id` use `"write"`, except a `PATCH` whose body is only `{ archived: false }`; `DELETE` uses `"read"`. `updateList`'s change test compares with `IS DISTINCT FROM`, so setting a field to null is written. `requireTemplateAccess(db, user, templateId)` (new, beside it) answers the template or 404.
 

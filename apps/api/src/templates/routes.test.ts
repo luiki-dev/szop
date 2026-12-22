@@ -354,7 +354,7 @@ describe("the templates routes", () => {
       expect((await read(two, theirs)).items).toHaveLength(1);
     });
 
-    it("TPL-1.3: lists by name with the item counts; no cookie is 401, no workspace gives none", async () => {
+    it("TPL-1.3: lists by name with the item counts; no cookie and no workspace give none", async () => {
       const zebra = await makeTemplate(one, "zebra");
       const apple = await makeTemplate(one, "Apple");
       await addItem(one, zebra, { name: "A" });
@@ -372,9 +372,12 @@ describe("the templates routes", () => {
         [zebra, "zebra", 2],
       ]);
 
-      expect(
-        (await app.inject({ method: "GET", url: "/api/templates" })).statusCode,
-      ).toBe(401);
+      const visitor = await app.inject({
+        method: "GET",
+        url: "/api/templates",
+      });
+      expect(visitor.statusCode).toBe(200);
+      expect(visitor.json()).toEqual({ templates: [] });
       const fresh = await signIn(app);
       const none = await app.inject({
         method: "GET",

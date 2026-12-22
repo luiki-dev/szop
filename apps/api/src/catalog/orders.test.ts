@@ -19,7 +19,8 @@
 //   not in it
 // - CAT-4.2: GET one order answers its name and positions as the positions
 //   PUT takes them; a missing or foreign order is 404
-// - a foreign order is 404 and every address needs a session
+// - a foreign order is 404 and every other address needs a session
+// - CAT-4.1: a visitor without a session has no saved orders
 // - CAT-4.1: a user without a workspace has no orders and nothing to change
 // - CAT-4.1: an order saved with no categories has no positions
 // - CAT-4.1: a rename keeps the positions
@@ -575,11 +576,19 @@ describe("the saved orders routes", () => {
     expect(await orders(two)).toHaveLength(1);
   });
 
-  it("every address is 401 without a session, and a bad body is 400", async () => {
+  it("CAT-4.1: a visitor without a session has no saved orders", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/catalog/orders",
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ orders: [] });
+  });
+
+  it("every other address is 401 without a session, and a bad body is 400", async () => {
     const id = randomUUID();
     const position = { positions: [{ id, position: 0 }] };
     const forms = [
-      ["GET", "/api/catalog/orders"],
       ["POST", "/api/catalog/orders", { id, name: "x" }],
       ["GET", `/api/catalog/orders/${id}`],
       ["PATCH", `/api/catalog/orders/${id}`, { name: "x" }],

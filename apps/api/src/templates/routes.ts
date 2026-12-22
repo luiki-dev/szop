@@ -1,7 +1,8 @@
 // Purpose: the routes of the templates, under /api/templates: show all or one,
 // create (empty or from a list), change, delete one or several; and the
 // routes that add, change and delete a template's items.
-// Logic: every address needs a session (401 [Unauthorized]); a missing or
+// Logic: a visitor without a session has no templates, and every other address
+// needs a session (401 [Unauthorized]); a missing or
 // foreign template, list, item, category or unit is one 404 [Not found]. The
 // first template creates the workspace. Creating copies the source list and
 // checks the quota in the same transaction; a name another template has, in
@@ -81,8 +82,7 @@ export function templatesRoutes(
     "/templates",
     // Stryker disable next-line ObjectLiteral: the response schema documents and strips; the handler already returns exactly its fields, so `{}` behaves the same
     { schema: { response: { 200: templatesResponseSchema } } },
-    async (request, reply) => {
-      if (request.user === null) return unauthorized(reply);
+    async (request) => {
       const context = await findOwnWorkspace(db, request.user);
       return { templates: context ? await listTemplates(db, context) : [] };
     },
