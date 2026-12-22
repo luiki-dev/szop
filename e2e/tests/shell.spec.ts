@@ -103,10 +103,12 @@ test("APP-1.7: the content is at most 720 px wide on a wide screen", async ({
 }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/");
-  // The shell draws after the load event; wait for it, then measure.
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const box = await page.getByRole("main").boundingBox();
-  expect(box?.width).toBeLessThanOrEqual(720);
+  // The shell draws after the load event and replaces its loading frame, so
+  // `main` can vanish for a moment: measure until there is a box.
+  await expect(async () => {
+    const box = await page.getByRole("main").boundingBox();
+    expect(box?.width).toBeLessThanOrEqual(720);
+  }).toPass();
 });
 
 test("NFR-2.3: every button and every link in the menu is at least 48 px high", async ({
