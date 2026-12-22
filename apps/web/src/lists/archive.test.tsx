@@ -21,7 +21,7 @@
 //   - LST-3.2: its menu offers Duplicate, Save as template, Unarchive and
 //     Delete only
 //   - LST-3.2: Unarchive in its bar keeps it open, with no Undo, and the
-//     focus goes to ⋮
+//     focus goes to ⋮; ← leads to Archive before it and to Lists after it
 //   - Unarchive is disabled offline, in the bar and in the menu
 // - an active list:
 //   - LST-3.1: Archive in its menu archives it, goes back to Lists, and Undo
@@ -285,6 +285,9 @@ describe("an archived list", () => {
     await renderApp(`/lists/${hardware.id}`);
 
     await screen.findByText("Archived 18 Dec · read-only");
+    expect(
+      screen.getByRole("link", { name: "Back to archive" }),
+    ).toHaveAttribute("href", "/archive");
     await user.click(screen.getByRole("button", { name: "Unarchive" }));
 
     expect(await screen.findByText("List unarchived")).toBeInTheDocument();
@@ -297,6 +300,10 @@ describe("an archived list", () => {
     expect(
       await screen.findByRole("textbox", { name: "List name" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to lists" })).toHaveAttribute(
+      "href",
+      "/",
+    );
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: "List actions" }),

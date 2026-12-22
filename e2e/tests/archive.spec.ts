@@ -103,6 +103,10 @@ test("LST-3.1, LST-3.2, LST-3.3, LST-4.1, LST-2.1, LST-2.2: a guest archives, op
   // Unarchive from the archived list's bar keeps it open and editable.
   const archive = await openMenu(page, isMobile);
   await archive.getByRole("link", { name: "Archive" }).click();
+  // Lists has a /Party/ too, so the row is looked for once Archive is shown.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Archive" }),
+  ).toBeVisible();
   await page.getByRole("link", { name: /Party/ }).click();
   await page.getByRole("button", { name: "Unarchive" }).click();
   await expect(page.getByText("List unarchived")).toBeVisible();

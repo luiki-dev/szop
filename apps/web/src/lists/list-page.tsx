@@ -274,6 +274,11 @@ export function ListPage() {
     <>
       <h1 className="sr-only">{name}</h1>
       <ListHeader
+        back={
+          archivedAt !== null
+            ? { to: "/archive", label: "Back to archive" }
+            : undefined
+        }
         field={
           archivedAt !== null ? (
             <div className="min-w-0 px-2 py-1">

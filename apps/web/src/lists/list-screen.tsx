@@ -82,7 +82,7 @@ export function ListHeader({
 }: {
   field: ReactNode;
   menu?: ReactNode;
-  back?: { to: string; label: string };
+  back?: { to: string; label: string } | undefined;
 }) {
   // While a change is in flight ← looks and acts disabled; it stays a link, so
   // it keeps its place in the tab order.
