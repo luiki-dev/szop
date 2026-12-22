@@ -216,8 +216,7 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     }
     await page.getByRole("checkbox", { name: /^Bananas/ }).check();
     await page.getByRole("checkbox", { name: /^Pears/ }).check();
-    // A click that meets the screens' cross-fade is retried by Playwright with
-    // another scroll, so the page may stand lower (bug #563).
+    // The clicks above may have scrolled the page: the picture starts at the top.
     await page.evaluate(() => {
       window.scrollTo(0, 0);
     });
