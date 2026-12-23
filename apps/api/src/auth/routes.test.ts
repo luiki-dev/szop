@@ -44,7 +44,13 @@ import { createRateLimiter } from "../limits/limiter.ts";
 import { defaultLimits } from "../limits/limits.ts";
 import { createAuth, type Auth } from "./auth.ts";
 import { authRoutes } from "./routes.ts";
-import { nextIp, noEmail, sameOrigin, signIn } from "../test/auth.ts";
+import {
+  nextIp,
+  noEmail,
+  noLimiter,
+  sameOrigin,
+  signIn,
+} from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { silentLog } from "../test/log.ts";
@@ -501,6 +507,7 @@ describe("/api/auth", () => {
     const config = testConfig();
     const auth = createAuth({
       email: noEmail,
+      limiter: noLimiter,
       log: silentLog,
       db: database.db,
       secret: config.betterAuthSecret,
@@ -514,6 +521,7 @@ describe("/api/auth", () => {
     const config = testConfig();
     const auth = createAuth({
       email: noEmail,
+      limiter: noLimiter,
       log: silentLog,
       db: database.db,
       secret: config.betterAuthSecret,

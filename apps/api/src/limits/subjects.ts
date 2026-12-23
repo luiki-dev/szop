@@ -3,7 +3,7 @@
 // or a session as a hash of its token, only when the cookie's signature is
 // ours. No email or token reaches Redis in the clear.
 // Exports: `ipSubject`, `emailSubject` and `sessionSubject`, used by the
-// request limit, the auth routes and the registration route.
+// request limit, auth.ts, and the auth, registration and password routes.
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { isIPv6 } from "node:net";

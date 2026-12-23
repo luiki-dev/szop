@@ -5,7 +5,7 @@
 // sliding window for the cap on emails. A call that Redis does not answer in
 // time fails.
 // Exports: `createRateLimiter` (used by app.ts) and the type `RateLimiter` (for
-// the routes, the request limit and the capped sender).
+// the routes, auth.ts, the request limit and the capped sender).
 
 import { randomUUID } from "node:crypto";
 import { withDeadline, type Redis } from "../redis/redis.ts";

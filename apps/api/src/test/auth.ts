@@ -1,8 +1,9 @@
 // Purpose: test helper: requests that act as a browser of a guest.
 // Logic: gives the headers of the app's own pages, a fresh address for each
 // call so that limits do not mix, and a sign-in as a guest.
-// Exports: `sameOrigin`, `nextIp`, `signIn` (returns the cookie) and `noEmail`
-// (a sender that does nothing), used by most route tests.
+// Exports: `sameOrigin`, `nextIp` and `signIn` (returns the cookie), used by
+// most route tests; `noEmail` and `noLimiter` (a sender and a limiter that do
+// nothing), for the tests that call `createAuth` themselves.
 
 import type { FastifyInstance } from "fastify";
 import { testConfig } from "./config.ts";
@@ -46,3 +47,6 @@ export async function signIn(app: FastifyInstance): Promise<string> {
 
 // For a createAuth that sends no email.
 export const noEmail = { send: () => Promise.resolve() };
+
+// For a createAuth that resets no password.
+export const noLimiter = { clear: () => Promise.resolve() };

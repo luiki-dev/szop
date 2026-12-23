@@ -25,6 +25,8 @@ From the build.
 11. **The reset link's token is only checked to be there** (`z.string().min(1)`): the spec gives no format, and the lookup refuses a wrong one.
 12. **The new error codes (2.2 point 5) have no shared list:** codes are plain strings in the routes and in the web code today, so each task that answers one (4, 5 and 6) writes it itself.
 13. **A count that cannot be cleared or held is logged as "Limit refund failed",** the refund's own message, since 2.4 asks for it to be logged as a refund's. It costs a log line that names the wrong step. Changed in task 4: 4.3 point 9.
+14. **The plain text of two emails differs from the mockup,** which shows the HTML only. "Your Szop password was changed" says "with the link above", since the plain text has no button, and "You already have a Szop account" ends with the second link on a line of its own.
+15. **Finding 8 of 4.3 is fixed in two cases, not one:** "allows max tries and then gives the wait until the window ends" slept and compared the same way.
 
 ## 4.2 Deviations
 

@@ -1,8 +1,8 @@
 // Purpose: configures Better Auth, the library behind guests, accounts and
 // sessions.
 // Logic: maps it to our own tables, and sets the cookies, the 30-day sessions,
-// email and password login, the verification emails, the extra guest fields and
-// the hooks around sign-up, sign-in and verification.
+// email and password login, the emails around an account, the extra guest fields
+// and the hooks around sign-up, sign-in, verification and a password reset.
 // Exports: `createAuth` (builds the instance for app.ts, cli.ts and some tests)
 // and the type `Auth` (for the routes and the session hook).
 
@@ -15,7 +15,15 @@ import type { Database } from "../db/database.ts";
 import * as schema from "../db/schema.ts";
 import { sendInBackground } from "../email/background.ts";
 import type { EmailSender } from "../email/sender.ts";
-import { existingAccountEmail, verificationEmail } from "../email/templates.ts";
+import {
+  existingAccountEmail,
+  passwordChangedEmail,
+  resetPasswordEmail,
+  verificationEmail,
+} from "../email/templates.ts";
+import type { RateLimiter } from "../limits/limiter.ts";
+import { emailSubject } from "../limits/subjects.ts";
+import { deleteResetLinks } from "../password/reset-links.ts";
 import { beforeVerification, verifyAfter } from "./verify.ts";
 import { muted } from "./muted.ts";
 import { rememberGuest } from "./guest-at-sign-in.ts";
@@ -37,6 +45,8 @@ export function createAuth(options: {
   // entry, or none, is stored (ADR 0057).
   trustedProxies?: string[];
   email: EmailSender;
+  // A password reset clears the account's count of wrong passwords.
+  limiter: Pick<RateLimiter, "clear">;
   // Better Auth's own lines go here, with their message only (ADR 0078,
   // decision 5).
   log: FastifyBaseLogger;
@@ -49,8 +59,9 @@ export function createAuth(options: {
     verify(input: { hash: string; password: string }): Promise<boolean>;
   };
 }) {
-  const { email, log } = options;
+  const { email, limiter, log } = options;
   const https = options.origin.startsWith("https:");
+  const forgotLink = `${options.origin}/forgot-password`;
   return betterAuth({
     secret: options.secret,
     baseURL: options.origin,
@@ -100,12 +111,56 @@ export function createAuth(options: {
           email,
           {
             to: user.email,
-            ...existingAccountEmail(`${options.origin}/login`),
+            ...existingAccountEmail(`${options.origin}/login`, forgotLink),
           },
           "existing-account",
           log,
         );
         return Promise.resolve();
+      },
+      resetPasswordTokenExpiresIn: 60 * 60,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: ({ user, token }) => {
+        // The type leaves out the anonymous plugin's field. A guest's address
+        // is made up, so nothing goes there.
+        if ((user as { isAnonymous?: boolean | null }).isAnonymous) {
+          return Promise.resolve();
+        }
+        sendInBackground(
+          email,
+          {
+            to: user.email,
+            ...resetPasswordEmail(
+              `${options.origin}/reset-password?token=${encodeURIComponent(token)}`,
+            ),
+          },
+          "password-reset",
+          log,
+        );
+        return Promise.resolve();
+      },
+      // The new password is already set: a part that fails is only logged, and
+      // the reset and the other parts go on.
+      onPasswordReset: async ({ user }) => {
+        sendInBackground(
+          email,
+          { to: user.email, ...passwordChangedEmail(forgotLink) },
+          "password-changed",
+          log,
+        );
+        await Promise.all([
+          limiter
+            .clear(
+              "passwordFailuresPerEmail",
+              emailSubject(options.secret, user.email),
+            )
+            .catch((error: unknown) => {
+              log.warn({ err: error }, "Limit update failed");
+            }),
+          deleteResetLinks(options.db, user.id).catch((error: unknown) => {
+            log.warn({ err: error }, "Reset links not deleted");
+          }),
+        ]);
       },
     },
     emailVerification: {

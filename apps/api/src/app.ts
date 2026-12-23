@@ -34,6 +34,7 @@ import { healthRoutes } from "./health/routes.ts";
 import { importRoutes } from "./import/routes.ts";
 import { createRateLimiter } from "./limits/limiter.ts";
 import { requestLimitPlugin } from "./limits/request-limit.ts";
+import { passwordRoutes } from "./password/routes.ts";
 import { instanceId } from "./instance.ts";
 import { itemsRoutes } from "./items/routes.ts";
 import { listsRoutes } from "./lists/routes.ts";
@@ -148,6 +149,7 @@ export function buildApp({
     origin: config.appOrigin,
     trustedProxies: config.trustedProxies,
     email: cappedSender(email, limiter),
+    limiter,
     log: app.log,
     breachFetch,
     password,
@@ -176,6 +178,14 @@ export function buildApp({
     auth,
     limiter,
     secret: config.betterAuthSecret,
+  });
+
+  app.register(passwordRoutes, {
+    prefix: "/api",
+    auth,
+    limiter,
+    secret: config.betterAuthSecret,
+    breachFetch,
   });
 
   app.register(accountRoutes, {

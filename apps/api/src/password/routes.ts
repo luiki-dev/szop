@@ -1,0 +1,108 @@
+// Purpose: the reset of a forgotten password by email: POST
+// /api/password/forgot (send me a link) and POST /api/password/reset (set the
+// new password). Neither needs a session.
+// Logic: "forgot" counts tries per IP address and per email, then asks Better
+// Auth for the link; its answer is the same for every email, so it does not
+// tell who has an account. "reset" refuses a breached password before the link
+// is used up, lets Better Auth set the password, and ends the block of the
+// caller's IP address. What else a reset does is in auth.ts (`onPasswordReset`).
+// Exports: `passwordRoutes`, the plugin registered by app.ts.
+
+import { forgotPasswordSchema, resetPasswordSchema } from "@szop/shared";
+import { isAPIError } from "better-auth/api";
+import type { FastifyInstance } from "fastify";
+import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import type { Auth } from "../auth/auth.ts";
+import { isBreached } from "../auth/breach.ts";
+import { sendError } from "../errors.ts";
+import type { RateLimiter } from "../limits/limiter.ts";
+import { refuseTooMany, refuseUnavailable } from "../limits/refuse.ts";
+import { emailSubject, ipSubject } from "../limits/subjects.ts";
+
+// What Better Auth answers for a link that is missing, old or used, and for
+// one whose account is gone.
+const invalidLinkCodes = ["INVALID_TOKEN", "USER_NOT_FOUND"];
+
+export function passwordRoutes(
+  app: FastifyInstance,
+  options: {
+    auth: Auth;
+    limiter: RateLimiter;
+    secret: string;
+    // The breach check's fetch; the global one when left out.
+    breachFetch?: typeof fetch;
+  },
+): void {
+  const { auth, limiter, secret, breachFetch } = options;
+  const routes = app.withTypeProvider<ZodTypeProvider>();
+
+  routes.post(
+    "/password/forgot",
+    { schema: { body: forgotPasswordSchema } },
+    async (request, reply) => {
+      const { email } = request.body;
+      // The counters of "send the verification link again": one allowance for
+      // both. A rejected consume may still have counted: no refund, no retry.
+      let perIp: number;
+      let perEmail = 0;
+      try {
+        perIp = await limiter.consume("resendsPerIp", ipSubject(request.ip));
+        if (perIp === 0) {
+          perEmail = await limiter.consume(
+            "resendsPerEmail",
+            emailSubject(secret, email),
+          );
+        }
+      } catch (error) {
+        request.log.warn({ err: error }, "Limit unavailable");
+        return refuseUnavailable(reply);
+      }
+      if (perIp > 0) return refuseTooMany(reply, perIp);
+      // Over the address's limit: the usual answer, nothing sent.
+      if (perEmail > 0) return reply.code(204).send();
+      await auth.api.requestPasswordReset({ body: { email } });
+      return reply.code(204).send();
+    },
+  );
+
+  routes.post(
+    "/password/reset",
+    { schema: { body: resetPasswordSchema } },
+    async (request, reply) => {
+      const { token, password } = request.body;
+      if (await isBreached(password, request.log, breachFetch)) {
+        return sendError(
+          reply,
+          400,
+          "password_breached",
+          "This password appears in known data leaks. Choose another.",
+        );
+      }
+      try {
+        await auth.api.resetPassword({
+          body: { token, newPassword: password },
+        });
+      } catch (error) {
+        if (
+          isAPIError(error) &&
+          invalidLinkCodes.includes(error.body?.code ?? "")
+        ) {
+          return sendError(
+            reply,
+            400,
+            "invalid_token",
+            "This link no longer works.",
+          );
+        }
+        throw error;
+      }
+      // The password is set: a count that stays only delays the next login.
+      try {
+        await limiter.clear("loginsPerIp", ipSubject(request.ip));
+      } catch (error) {
+        request.log.warn({ err: error }, "Limit update failed");
+      }
+      return reply.code(204).send();
+    },
+  );
+}
