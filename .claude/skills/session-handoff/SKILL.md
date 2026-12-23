@@ -1,6 +1,6 @@
 ---
 name: session-handoff
-description: Session Handoff: hands a stage over to a new session. The owner runs `/session-handoff` to end a stage (writing), and starts the next session with `/session-handoff resume <branch>` as its first message (resuming). Claude may suggest it near 150k of context when the owner is in the conversation, but never starts it (ADR 0059, decision 2; ADR 0087).
+description: Session Handoff: hands a stage over to a new session. The owner runs `/session-handoff` to end a stage (writing), and starts the next session with `/session-handoff resume <branch>` as its first message (resuming). The agent may suggest it when the context grows large (Claude Code: near 150k) and the owner is in the conversation, but never starts it (ADR 0059, decision 2; ADR 0087).
 ---
 
 # Session Handoff
@@ -42,7 +42,7 @@ Two modes, after [ADR 0059](../../../docs/decisions/0059-session-skills.md), dec
 
    ## Rules for this stage
 
-   <only what goes beyond `docs/specs/CLAUDE.md`, such as a stop the owner named>
+   <only what goes beyond `docs/specs/AGENTS.md`, such as a stop the owner named>
    ```
 
 3. **Give the prompt** in a code block of two lines:
@@ -52,7 +52,7 @@ Two modes, after [ADR 0059](../../../docs/decisions/0059-session-skills.md), dec
    <stage>; next: <next step>
    ````
 
-   **In the cloud:** when the owner says the next session runs in the cloud, or this one does (`CLAUDE_CODE_REMOTE` is set), a local file does not survive. Then do not write the file: the prompt carries the file's whole content after the first line, plus, before a spec exists, what the brainstorm's decisions file holds that the next session needs.
+   **In the cloud:** when the owner says the next session runs in the cloud, or this one does (Claude Code: `CLAUDE_CODE_REMOTE` is set), a local file does not survive. Then do not write the file: the prompt carries the file's whole content after the first line, plus, before a spec exists, what the brainstorm's decisions file holds that the next session needs.
 4. **Say where the file is** (its full path) and that the session can be closed.
 
 ## Resuming
@@ -62,6 +62,7 @@ The first message of a new session is `/session-handoff resume <branch>`, with t
 1. **`git status -sb`:** the checkout is clean and on the named branch. If not, stop and tell the owner. Never switch branches in a checkout that holds someone else's changes.
 2. **Read `.sessions/session-handoff/<branch>.md`**, or the content in the prompt. If neither is there, work from the prompt's second line and the stage's documents. Compare the file's head commit with `git log -1`: on a mismatch, stop, say what the file says and what git says, and wait for the owner to say which to trust.
 3. **Read the documents** under **Read first**, in order.
-4. **Confirm in two or three lines:** the stage, what is done, the next step, and what waits on the owner. Then wait for the owner's go, unless **Rules for this stage** say to go on. During a build, go on from part 3's next task without waiting: the owner's approval of part 1 covers the build.
+4. **Taking over a build from another agent:** write your name and the time into the spec's 4.5, commit and push that before the first change ([Taking over](../../../docs/specs/AGENTS.md#taking-over)). When 4.5 says that another agent took over from you, stop and tell the owner.
+5. **Confirm in two or three lines:** the stage, what is done, the next step, and what waits on the owner. Then wait for the owner's go, unless **Rules for this stage** say to go on. During a build, go on from part 3's next task without waiting: the owner's approval of part 1 covers the build.
 
-**After a limit stop:** the one-shot task set at the stop ([Limits](../../../docs/specs/AGENTS.md#limits)) resumes from the spec's part 4 in the same session, without this skill. When that session did not survive, the owner runs `/session-handoff resume <branch>` and the spec's part 4 gives the state.
+**After a limit stop:** the one-shot task Claude Code sets at the stop ([Limits](../../rules/claude-code.md#limits)) resumes from the spec's part 4 in the same session, without this skill. When that session did not survive, the owner runs `/session-handoff resume <branch>` and the spec's part 4 gives the state.

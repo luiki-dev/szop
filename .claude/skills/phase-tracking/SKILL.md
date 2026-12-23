@@ -48,7 +48,7 @@ gh project item-edit --project-id PVT_kwHOEVZTps4BmW8P --id <item> --field-id <f
 gh project item-edit --project-id PVT_kwHOEVZTps4BmW8P --id <item> --field-id <field> --text <url>
 ```
 
-**Every issue Claude creates gets its Status set right after `item-add`** (⬜ Backlog unless a step says otherwise): the workflow puts every new item in ❔ New, which is kept for what waits for the triage. **A new phase issue also gets its Order**, or it sorts last in its milestone: a free number between its neighbours' on the roadmap ([Fields](../../../docs/development/project-tracking.md#fields)); read theirs with `gh project item-list 3 --owner luiki-dev --limit 500 --format json --jq '.items[] | select(.content.title | startswith("PH-")) | "\(.order) \(.content.title)"'`.
+**Every issue the agent creates gets its Status set right after `item-add`** (⬜ Backlog unless a step says otherwise): the workflow puts every new item in ❔ New, which is kept for what waits for the triage. **A new phase issue also gets its Order**, or it sorts last in its milestone: a free number between its neighbours' on the roadmap ([Fields](../../../docs/development/project-tracking.md#fields)); read theirs with `gh project item-list 3 --owner luiki-dev --limit 500 --format json --jq '.items[] | select(.content.title | startswith("PH-")) | "\(.order) \(.content.title)"'`.
 
 Status and Severity take `--single-select-option-id`, Started and Finished `--date`, Order `--number`, Spec and Plan `--text` (the link to the document). A spec written under [ADR 0087](../../../docs/decisions/0087-autonomous-phases.md) holds its plan in part 3: only the Spec field is set, and Plan stays empty.
 
@@ -115,7 +115,7 @@ A decision taken while building goes into the spec's part 4, in the commit of th
 - In the repo: the stage table row in line with GitHub, with the PR link; every criterion the PR delivers ✅, with a test whose name starts with its ID; each requirement's line and the index updated.
 - In the PR description: `Closes #<phase issue>`, `Closes #<open-point issue>` for each one it settles and `Closes #<bug issue>` for each bug it fixes.
 - On GitHub: when the [deferred-checks issue](https://github.com/luiki-dev/szop/issues/377) has open lines, the count of phase PRs since the oldest one, this PR included (the command is in `/demo-check`); at four, the PR runs an AWS demo to clear the list ([ADR 0064](../../../docs/decisions/0064-leaner-demo-check-phase-details.md), decision 3). A merge date missing from a line is filled in.
-- In the PR description: a "Token usage" section with the output of `scripts/token-usage.py --branch <the phase branch>`.
+- In the PR description: a "Token usage" section with the output of `scripts/token-usage.py --branch <the phase branch>`, or `➖ N/A` for work done in a tool other than Claude Code.
 
 ### At the end of a phase
 
@@ -159,7 +159,7 @@ On GitHub only, as issues labelled `bug` ([Bug issues](../../../docs/development
   …"
   ```
 
-- **The triage** (at a brainstorm's start, or at once for Claude's own): set Severity from the body's **Severity**; when Claude disagrees, say so in a comment and set the outcome. Then one of:
+- **The triage** (at a brainstorm's start, or at once for the agent's own): set Severity from the body's **Severity**; when the agent disagrees, say so in a comment and set the outcome. Then one of:
   - **this phase**, when it touches code the phase changes anyway: a sub-issue of the phase, a task of its spec's part 3, Status 🚧 In progress;
   - **a later phase** of its area: a sub-issue of it, Status ⬜ Backlog (📌 Todo if that phase is picked);
   - **a bug-fix phase:** when several bugs have no natural home, propose one on the roadmap (a new phase goes through a brainstorm);

@@ -1,6 +1,17 @@
-# CLAUDE.md
+# AGENTS.md
+
+Instructions for every coding agent that works on Szop.
 
 Szop is a web application for tracking shopping lists (groceries and general shopping). See `README.md` for the high-level description.
+
+## How to read these instructions
+
+- **"The agent" is you,** whichever tool you run in. In documents that say "Claude" as the one who does the work, the same holds.
+- **`/name` is a skill:** `.agents/skills/name/SKILL.md`. When your tool does not list it, read that file and follow it.
+- **Some folders have their own `AGENTS.md`:** `docs/specs/`, `docs/archive/`, `docs/superpowers/plans/` and `docs/superpowers/specs/`. Read it before working in that folder, unless your tool already loaded it.
+- **Two rules cover kinds of files:** read [`docs-style.md`](.claude/rules/docs-style.md) before writing or changing a Markdown file, and [`file-summaries.md`](.claude/rules/file-summaries.md) before creating or changing a `*.ts` or `*.tsx` file, unless your tool already loaded them.
+- **One tool's own rules stay apart:** [`.claude/rules/claude-code.md`](.claude/rules/claude-code.md) is for Claude Code only, which loads it by itself.
+- **The real files are in `.claude/`,** and `.agents/skills` and `.agents/rules` are symlinks to them: edit them there. `CLAUDE.md` is a symlink to the `AGENTS.md` beside it; a folder that gets its own `AGENTS.md` gets that symlink too.
 
 ## Project purpose
 
@@ -8,10 +19,10 @@ Szop is a **testbed for working with an autonomous agent**, with the app as its 
 
 How to work on it:
 
-- **A phase in three moves.** `/start-phase` runs the brainstorm with the owner, writes the spec and gets its part 1 approved. Claude then builds alone from the spec's part 3, and stops only as [Stops](docs/specs/AGENTS.md#stops) says. `/finish-phase` handles the findings, writes the ADR and the summary and opens the PR; the owner validates the running result and merges. `/start-phase` replaces superpowers' brainstorming and plan skills; superpowers stays the build engine.
+- **A phase in three moves.** `/start-phase` runs the brainstorm with the owner, writes the spec and gets its part 1 approved. The agent then builds alone from the spec's part 3, and stops only as [Stops](docs/specs/AGENTS.md#stops) says. `/finish-phase` handles the findings, writes the ADR and the summary and opens the PR; the owner validates the running result and merges. `/start-phase` replaces superpowers' brainstorming and plan skills; superpowers stays the build engine.
 - **One spec per implementation** in `docs/specs/`, for a phase, a bundle or a change outside the roadmap. The owner reads its part 1 only. Read [`docs/specs/AGENTS.md`](docs/specs/AGENTS.md) before writing a spec or building from one.
-- **The size is set each time:** at the brainstorm's start Claude proposes a bundle of roadmap phases, open points and bugs, with a reason; the owner approves or changes it.
-- **Claude decides and reports** what a pattern, a requirement or the stops' examples settle, writes each call into the spec's log, and handles the review findings alone; only what is past the line of the stops reaches the owner, in one message.
+- **The size is set each time:** at the brainstorm's start the agent proposes a bundle of roadmap phases, open points and bugs, with a reason; the owner approves or changes it.
+- **The agent decides and reports** what a pattern, a requirement or the stops' examples settle, writes each call into the spec's log, and handles the review findings alone; only what is past the line of the stops reaches the owner, in one message.
 - **Show UI on a mockup before building it** ([ADR 0068](docs/decisions/0068-mockups-before-ui.md), [ADR 0069](docs/decisions/0069-ask-before-a-mockup.md)). Whenever a UI or UX element is decided, the owner first sees it on a mockup in the brainstorm: static, one picture per state, with the dynamic changes described. Ask the owner before making each mockup; if they decline, the element is agreed in text with their explicit consent, and the spec notes it. Otherwise, a design agreed in text only is not approved.
 - **Read the visual standard before writing or changing UI:** [section 6](docs/architecture/visual-design.md#6-the-standard-house-elements-and-interaction-patterns) and [section 7](docs/architecture/visual-design.md#7-how-a-phase-designs-its-screens) of `docs/architecture/visual-design.md`. A screen uses the house elements and tokens and never writes a value itself; when an element is missing, add it to `components/ui/` or `index.css` first. The lint rule catches only part of this.
 - **Record decisions in the project documentation:** in the spec while a phase runs, then in one ADR per implementation, written at the end, with the decision, the reason and the rejected options.
@@ -25,11 +36,12 @@ Follow [ADR 0009](docs/decisions/0009-git-workflow.md) and the guide in `docs/de
 - **Never commit to `main`.** Every change is made on a branch named `type/short-description` (`feat/shopping-lists`, `docs/adr-0010-ci-cd`) and reaches `main` through a pull request. One spec is one branch and one PR.
 - **Commit messages follow Conventional Commits** (`type(scope): description`, imperative). Within a phase, commits follow the spec's tasks, one commit and push per task. The PR title follows Conventional Commits too, since it becomes the merge commit's message.
 - **Review your own changes before opening a PR, and fill in the PR template** (`.github/pull_request_template.md`).
-- **Label a PR `skip-changelog` when readers of the release notes do not need it** (Claude Code's settings, process docs): the notes list one line per merged PR ([ADR 0042](docs/decisions/0042-releases-details.md)).
+- **Label a PR `skip-changelog` when readers of the release notes do not need it** (the agents' settings, process docs): the notes list one line per merged PR ([ADR 0042](docs/decisions/0042-releases-details.md)).
 - **Address review comments with new commits** on the branch; don't rewrite history once a PR is open. Bring `main` in by merging it, not by rebasing.
+- **Check the PR's state before a push** to a branch that has one (`gh pr list --head <branch> --state all`): it may already be merged, and then a follow-up needs a new branch.
 - **Never merge a PR**, including release-please's release PR. Only the owner merges; the merge is the approval.
 - **Never trigger `demo-up` or `demo-down`** unless the owner asks ([ADR 0010](docs/decisions/0010-ci-cd.md), consequences).
-- **Don't work around the deny rules in `.claude/settings.json` or the push hook in `.claude/hooks/`** ([ADR 0012](docs/decisions/0012-security-baseline.md), decision 19; [ADR 0015](docs/decisions/0015-git-push-guard-hook.md)). They back the rules above; if one blocks something the owner asked for, say so and let the owner run it.
+- **Don't work around the deny rules in `.claude/settings.json`, the command guard in `.claude/hooks/` or the git hooks in `.husky/`** ([ADR 0012](docs/decisions/0012-security-baseline.md), decision 19; [ADR 0015](docs/decisions/0015-git-push-guard-hook.md)). They back the rules above; if one blocks something the owner asked for, say so and let the owner run it.
 - **Work on a plain branch in the main checkout by default; a worktree only when the owner asks for one or runs a second session at the same time** (ADR 0009, decision 5; [ADR 0072](docs/decisions/0072-phase-approach-per-phase.md), decision 4). Never take a worktree a superpowers skill offers without the owner's yes, and never take a local merge. Finish a branch with `/finish-phase`, not the superpowers finishing skill ([ADR 0059](docs/decisions/0059-session-skills.md)).
 
 ## Project tracking
@@ -49,15 +61,15 @@ Run `/phase-tracking`:
 
 Never set ✅ Done on GitHub by hand: merging the PR does it.
 
-## Working with Claude
+## Working with an agent
 
 The reasons and details are in `docs/development/working-with-claude.md` ([ADR 0052](docs/decisions/0052-working-with-claude.md), [ADR 0087](docs/decisions/0087-autonomous-phases.md)).
 
-- **Limits first:** the Pro plan's limits come before the owner's time. Near 95% of a 5-hour window, stop as [Limits](docs/specs/AGENTS.md#limits) says: finish the task, write the state into the spec, schedule the resume, notify the owner.
-- **Models:** Opus 5.5 for the brainstorm, the spec and coordinating the build; subagents on Sonnet 5.5 (Opus 5.5 with a reason), Haiku 5.5 for small, well-defined tasks, Fable 5.2 only for an exceptional, hard case.
-- **Sessions by context, not by stage:** a new session when the context nears 150k or the next step would cross it. When the owner is in the conversation, remind them at 150k to run `/compact` or `/session-handoff`, and at the approval of a spec when the context holds 60k or more. During a build, no stop for the context: auto-compact at 200k is the net.
+- **Limits first:** the limits of the tool's plan come before the owner's time. Before one runs out, stop as [Limits](docs/specs/AGENTS.md#limits) says: finish the task, commit and push, write the state into the spec, tell the owner.
+- **One agent builds at a time.** The one that takes over writes it into the spec first ([Taking over](docs/specs/AGENTS.md#taking-over)).
+- **Models by role:** the main model for the brainstorm, the spec and coordinating the build; subagents on the standard model (the main one with a reason), the small model for small, well-defined tasks, the exceptional model only for an exceptional, hard case. Claude's are in `claude-code.md`; in another tool, take its nearest ones.
+- **Sessions by context, not by stage:** a new session when the context nears the size where your tool works worse, or the next step would cross it. During a build, no stop for the context: the spec holds the state.
 - **Session skills:** `/start-phase` starts a phase, `/finish-phase` ends it, `/demo-check` runs the hand checks after the PR opens; the owner runs `/session-handoff` to move to a new session and `/session-handoff resume <branch>` to open it.
-- **Before a break longer than an hour with the owner in the conversation,** end the session or hand it off: the prompt cache lives one hour.
 - **On AWS, only the profile `claude-readonly`, never the administrator's** ([ADR 0074](docs/decisions/0074-read-only-aws-access-phase-details.md)). When it has no valid login, or the denies hide what is needed (log lines, secret values, Terraform states), ask the owner; don't reach for another profile or a token in `~/.aws/sso/cache`.
 
 ## Documentation
@@ -91,7 +103,7 @@ The reasons and details are in `docs/development/working-with-claude.md` ([ADR 0
 
 ## Writing style
 
-For every text: documents, chat, issues, PRs. `.claude/rules/docs-style.md` adds the rules for Markdown files (the glossary, links to requirements, contents) and loads when the Read, Edit or Write tool touches one. **Bash does not load it:** before writing Markdown through Bash, read it.
+For every text: documents, chat, issues, PRs. `.claude/rules/docs-style.md` adds the rules for Markdown files (the glossary, links to requirements, contents); read it before writing Markdown.
 
 - Put the meaning of an HTTP response code in brackets next to it: 404 [Not found].
 - Spell out niche acronyms on first use.
@@ -115,7 +127,7 @@ For every text: documents, chat, issues, PRs. `.claude/rules/docs-style.md` adds
 
 ## File summaries in code
 
-Every `*.ts` and `*.tsx` file, tests and configuration included, starts with a summary in `//` comments: write it with a new file, and correct it in the same commit when a change makes it untrue. The format is in `.claude/rules/file-summaries.md`, which loads when the Read, Edit or Write tool touches such a file, not through Bash; read it before creating one.
+Every `*.ts` and `*.tsx` file, tests and configuration included, starts with a summary in `//` comments: write it with a new file, and correct it in the same commit when a change makes it untrue. The format is in `.claude/rules/file-summaries.md`; read it before creating one.
 
 ## graphify
 

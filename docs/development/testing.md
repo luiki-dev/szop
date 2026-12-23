@@ -518,6 +518,8 @@ Mutation testing judges the tests, not the code: a **mutant** is a small change 
 
 ## Checking on a phone over USB
 
+**Phone checks are on Android only:** the owner has no iPhone.
+
 Playwright's phone emulation is Chromium only and has no real keyboard, so the keyboard and touch gestures are checked by hand in Firefox for Android ([ADR 0073](../decisions/0073-list-items-polish-phase-details.md), decision 2), against the production-like environment. The phone reaches it through `adb reverse`, the Android Debug Bridge's (adb) tunnel: on the phone, `localhost:8443` then means the computer's. That keeps the address `localhost`, so the app's `__Host-` cookie works as it does over real HTTPS, and nothing is opened on the local network.
 
 Run adb in **PowerShell on Windows, not in WSL**: WSL2 does not see USB devices without extra tooling (usbipd), while Windows has the USB connection and already forwards its `localhost` to WSL. The path is phone → USB → adb on Windows → `127.0.0.1:8443` on Windows → WSL.

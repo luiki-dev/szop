@@ -37,6 +37,7 @@ Once the branch's own ADR is pushed, the command counts it, so it prints that nu
   - when it names a decision, a line at the bottom of that decision's cell in the earlier ADR: `<br>✏️ **Refined by [ADR NNNN](…), decision N:** …`, oldest first. The icon follows the writing style: ✏️ refined, ➕ extended, 🧩 completed, 🔍 revisited, 🔁 superseded.
 - **The earlier ADR's status line gets a note only when the whole ADR is superseded or deprecated** (🔁 Superseded, ⛔ Deprecated).
 - **These notes count as mechanical changes.**
+- **An ADR never says which phase or issue an open point or a bug went to:** GitHub holds that, and it changes later.
 
 ## Tracking
 

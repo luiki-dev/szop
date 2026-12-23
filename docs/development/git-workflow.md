@@ -90,7 +90,7 @@ Two git hooks run on every commit: the **pre-commit** hook formats and lints the
 
 ## 3. Open a pull request
 
-Before opening the PR, Claude reviews its own changes (the superpowers code review step) and fixes what it finds. Then:
+Before opening the PR, the agent reviews its own changes (the superpowers code review step) and fixes what it finds. Then:
 
 ```bash
 git push -u origin feat/shopping-lists
@@ -108,10 +108,11 @@ CI then checks the PR: what runs and how to read a failed run are in [CI/CD](ci-
 
 ## 4. Review
 
-The owner reviews; Claude addresses the comments.
+The owner reviews; the agent addresses the comments.
 
 - **Review commit by commit** in the PR's *Commits* tab, or pick a commit from the *Files changed* tab's commit menu. Each commit is one task of the spec. Look at the whole diff last.
 - **Comments are answered with new commits on the branch**, not by rewriting existing ones. Rewriting history during a review (a rebase and force push) hides what changed since the last look, and changes the hashes of commits whose images may already have been checked.
+- **Before pushing a follow-up, check that the PR is still open:** `gh pr list --head <branch> --state all`. The owner may have merged it already, and a push to a merged branch reaches nobody; then the follow-up gets a new branch and PR.
 - **Every conversation must be resolved** before the merge button unlocks, so no comment is skipped by accident.
 
 ### Reviewing a fork's PR
