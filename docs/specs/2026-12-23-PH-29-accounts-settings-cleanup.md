@@ -23,7 +23,7 @@ Whoever forgot their password gets back in through an email, and whoever suspect
    3. Open points: [OP-055](https://github.com/luiki-dev/szop/issues/109), [OP-041](https://github.com/luiki-dev/szop/issues/100), [OP-039](https://github.com/luiki-dev/szop/issues/98) and [OP-033](https://github.com/luiki-dev/szop/issues/116) (these phases' parts); [OP-179](https://github.com/luiki-dev/szop/issues/555) and [OP-133](https://github.com/luiki-dev/szop/issues/398) (Handedness and colors move to settings); [OP-162](https://github.com/luiki-dev/szop/issues/499) (what a log out leaves in memory); [OP-166](https://github.com/luiki-dev/szop/issues/503) (a cleared field keeps its error).
    4. Bug [#284](https://github.com/luiki-dev/szop/issues/284): colors chosen in one tab reach the others only after a reload.
    5. Mutation testing of the authentication files [PH-18b](../roadmap.md#ph-18b-registration) skipped.
-2. **Out:** recalculating prices by an exchange rate ([OP-185](https://github.com/luiki-dev/szop/issues/581)); changing the email address; what a deletion does to shared lists ([PH-32](../roadmap.md#ph-32-sharing)); [PH-52](../roadmap.md#ph-52-keyboard-navigation-on-desktop).
+2. **Out:** recalculating prices by an exchange rate ([OP-185](https://github.com/luiki-dev/szop/issues/581)); changing the email address; an email after an account's deletion; what a deletion does to shared lists ([PH-32](../roadmap.md#ph-32-sharing)); [PH-52](../roadmap.md#ph-52-keyboard-navigation-on-desktop).
 
 ### 1.3 Key decisions
 
@@ -32,10 +32,10 @@ The numbers in brackets are the brainstorm's (`.sessions/brainstorm/2026-12-23-p
 | # | Decision | Why | Rejected |
 |---|---|---|---|
 | 1 | Every guest's data lives 30 days from the last time they opened Szop (13, 14, 24). | One rule fits in one sentence for the guest, and opening the app shows they still care. | The 3-day tier for short visits ([ADR 0003](../decisions/0003-abuse-protection.md), decision 4); 15 days; counting only changes. |
-| 2 | A guest learns this from an ⓘ icon with a panel that blocks nothing: open by itself while the browser has no data, folded by ✕, a move to another screen or the first change (11, 12, 25, 26, 37). | Told before there is anything to lose, without a pop-up in the way. A guest who comes back after the deletion finds it open again, so they learn what happened. | A pop-up; telling them only once the data is gone. |
+| 2 | A guest learns this from an ⓘ icon with a panel that blocks nothing: open by itself while the browser has no data, folded by ✕, a move to another screen or the first change; on a phone it is not on a list's own screen (11, 12, 25, 26, 37). | Told before there is anything to lose, without a pop-up in the way. A guest who comes back after the deletion finds it open again, so they learn what happened. | A pop-up; telling them only once the data is gone. |
 | 3 | One page, `/settings`, for guests and accounts, from the menu's footer above the account box (9, 15, 31). | One place to look; a guest has settings too. | Colors and Handedness staying in the menu. |
 | 4 | Colors and Handedness stay per device; the currency belongs to the workspace (16). | A phone and a desktop are held and lit differently; prices are the same everywhere. | Everything on the account. |
-| 5 | Ten currencies: EUR (default), PLN, USD, GBP, CHF, CZK, SEK, NOK, DKK, UAH. The symbol stands where its users expect it; changing it changes no number (17, 35). | All have two decimal places, so no amount needs converting. | The full list of the world's currencies. |
+| 5 | Ten currencies: EUR (default), PLN, USD, GBP, CHF, CZK, SEK, NOK, DKK, UAH. The symbol stands where its users expect it; changing it changes no number, and an import into an account takes the guest's numbers as they are (17, 23, 35). | All have two decimal places, so no amount needs converting. | The full list of the world's currencies. |
 | 6 | After a reset you log in with the new password; you are not signed in by the link (18). | The link alone opens nothing, and the password manager saves the new password at once. | Signing in at once. |
 | 7 | A change and a reset both send "Your Szop password was changed" with "It wasn't me", which opens "Forgot password" (19, 33). | The owner of the address learns about a takeover and has the way back in hand. | No email. |
 | 8 | The reset link works once, for 1 hour, and does not confirm an unconfirmed address (23). | An hour is enough to open an email; confirming stays one path. | 24 hours, as the verification link. |
@@ -47,13 +47,13 @@ The numbers in brackets are the brainstorm's (`.sessions/brainstorm/2026-12-23-p
 
 What I add beyond what you decided:
 
-1. **The second device goes to the login page.** Today a device whose session ended would quietly turn into a new, empty guest: the lists look gone. Instead it opens "Log in" with "You were logged out. Log in again.", in the look of the page's other messages. No mockup shows this line, so your approval of part 1 is the consent to it as text.
-2. **A reset lifts the block.** Whoever tried ten times and then set a new password from the email can log in at once, not after 15 minutes. The link proved the address is theirs.
+1. **The second device goes to the login page.** Today a device whose session ended would quietly turn into a new, empty guest: the lists look gone. Instead it opens "Log in" with "You were logged out. Log in again.", in the look of the page's other messages. The same happens in the other tabs of a browser when one of them logs out. No mockup shows this line, so your approval of part 1 is the consent to it as text.
+2. **A reset lifts the block.** Whoever tried ten times and then set a new password from the email can log in at once, not after 15 minutes. The link proved the address is theirs. An address that was never confirmed is still asked to confirm. A reset and a change also cancel every other reset link sent before, so an old email opens nothing.
 3. **The 15 minutes run in full from the tenth wrong password.** Today they run from the first one, so ten mistakes spread over 14 minutes block for one. A right password is never counted.
 4. **Sessions last 31 days instead of 30.** The database notes a visit at most once a day, so with 30 a guest could lose their lists after 29 days.
 5. **The reset and the "Send the link again" of a registration share their limits,** as [LIM-4.4](../requirements/LIM-limits.md#lim-4) already says: 3 emails an hour for one address. Past that the page answers as always and nothing arrives, so the answer reveals nothing.
 6. **The rule for errors of fields:** clearing a field clears its error, and an empty field is judged when the form is sent.
-7. **The cleanup also removes ended sessions and links that expired,** which nobody can use.
+7. **The cleanup also removes ended sessions and links that expired,** which nobody can use. It keeps a guest whose lists an account has not decided about yet ("Import your lists?"), for as long as that login lasts.
 8. **The guest text, for your last look** (27); the links are in bold:
 
    > **You're using Szop as a guest**
@@ -94,7 +94,7 @@ What I add beyond what you decided:
 4. **Time:** 6 to 8 five-hour windows. When it runs late, the mutation run of the PH-18b files goes first, back to an open point; nothing else can be cut without a criterion.
 5. **Weekly limit:** 🟢 on track: about 35 to 45% of a week, and yours is reset on 2026-12-24 in the evening, doubled until 2026-12-28.
 6. **Risks:**
-   1. **Someone who knows your address can block your password for 15 minutes** by typing ten wrong ones. True for the login already; now it also covers changing the password and deleting the account. A reset lifts it, and devices already logged in keep working.
+   1. **Someone who knows your address can block your password for 15 minutes** by typing ten wrong ones, and can do it again after each 15 minutes. True for the login already; now it also covers changing the password and deleting the account. A reset lifts it, and devices already logged in keep working.
    2. The cleanup deletes for good. Its tests pin who stays as well as who goes, and it logs how many went.
    3. `formatPrice` is called in about 20 places; TypeScript makes each one name the currency.
 7. **Lenses:**
@@ -138,12 +138,12 @@ What I add beyond what you decided:
 
 | Address | Does | Answers |
 |---|---|---|
-| `POST /api/password/forgot` `{email}` | The pattern of `registration/routes.ts`' resend, with the same two counters: per address 429, per email and over the email cap silent. Then `auth.api.requestPasswordReset`. | 204 [No Content] always; 429 [Too Many Requests]; 503 [Service Unavailable] with Redis down |
+| `POST /api/password/forgot` `{email}` | The pattern of `registration/routes.ts`' resend, with the same two counters: per IP address 429, per email and over the email cap silent. Then `auth.api.requestPasswordReset`. | 204 [No Content] always; 429 [Too Many Requests]; 503 [Service Unavailable] with Redis down |
 | `POST /api/password/reset` `{token, password}` | First `isBreached`, so a refused password does not spend the link; then `auth.api.resetPassword`; then the block is lifted (2.4). | 204; 400 [Bad Request] `password_breached` or `invalid_token` |
 | `PATCH /api/account` `{displayName}` | Writes `users.name`. | 204 |
-| `POST /api/account/password` `{currentPassword, newPassword}` | Checks the current password (2.4), then `isBreached`, then in one transaction writes the hash and deletes the account's other sessions; then the email. **The current session's row stays,** since it holds the unanswered import question (`guest_user_id`); Better Auth's `changePassword` would replace it. | 204; 400 `wrong_password`, `password_breached`; 429; 503 |
-| `POST /api/account/delete` `{password}` | Checks the password, `deleteUser` (from `import/repository.ts`), clears the cookie. POST, since a DELETE with a body is not reliably forwarded. | 204; 400 `wrong_password`; 429; 503 |
-| `DELETE /api/guest` | `deleteUser` for the guest, clears the cookie. | 204 |
+| `POST /api/account/password` `{currentPassword, newPassword}` | Checks the current password (2.4), then `isBreached`, then in one transaction writes the hash and deletes the account's other sessions and its reset links (2.4 point 6); then the email. **The current session's row stays,** since it holds the unanswered import question (`guest_user_id`); Better Auth's `changePassword` would replace it. | 204; 400 `wrong_password`, `password_breached`; 429; 503 |
+| `POST /api/account/delete` `{password}` | Checks the password, `deleteUser` (from `import/repository.ts`) and the account's reset links in one transaction, clears the cookie. POST, since a DELETE with a body is not reliably forwarded. | 204; 400 `wrong_password`; 429; 503 |
+| `DELETE /api/guest` | `deleteUser` for the guest, clears the cookie. Without a session there is nothing to delete, and no guest is made for it. | 204, also without a session |
 | `PATCH /api/workspace` `{currency}` | `ownWorkspace` (creates it, as any first change), then the column. | 204; 401 [Unauthorized] without a session, on which the web signs in as a guest and repeats |
 | `GET /api/catalog` | Adds `currency`; `EUR` without a workspace. | as today |
 
@@ -152,32 +152,40 @@ What I add beyond what you decided:
 ### 2.4 Passwords, limits and sessions
 
 1. **The counter** `loginFailuresPerEmail` becomes `passwordFailuresPerEmail` (10 per 15 minutes), keyed by `emailSubject(secret, email)` with the account's own address. As the login does today, the try is taken **before** the check and refunded unless the password was wrong, so parallel guesses cannot pass the limit. `loginsPerIp` stays the login's.
-2. **The full block:** when the count reaches `max`, the script sets the key's expiry to the whole window again. Only for this counter: the others keep their fixed window.
-3. **`RateLimiter.clear(name, subject)`** (a `DEL`): a successful reset clears `passwordFailuresPerEmail` for the account and `loginsPerIp` for the request's address, or the second one would still refuse the login. A failure to clear is logged and does not fail the reset.
-4. **One helper,** `checkPassword(request, reply, password)` in `account/routes.ts`, for the change and the deletion: the account's email from `users`, the counter, `auth.api.verifyPassword`.
-5. **Better Auth's options:** `resetPasswordTokenExpiresIn: 3600`, `revokeSessionsOnPasswordReset: true`, `sendResetPassword` (sends nothing to a guest's generated address; the link is ours, `${origin}/reset-password?token=…`), `onPasswordReset` (clears the account's counter, sends "Your Szop password was changed"). Neither marks the address as confirmed.
-6. **An ended session says so.** When the cookie carries our signature (`sessionSubject` is not null) but no session, `sessionHook` and `GET /api/auth/get-session` answer 401 `session_ended` and clear the cookie; every other route (login, registration, `/api/password/…`, health) ignores the dead cookie.
-   1. **The server cannot tell whose session it was,** and it need not be an account's: the demo's database is new at every start while the secret stays, so a guest who comes back has a dead cookie too. The browser knows: `getSession` keeps the marker `szop-account` in `localStorage` while the session is an account's and removes it otherwise.
-   2. **On `session_ended`** the web goes to `/login?ended` when the marker is there, with no guest sign-in and no repeat. Without it, or without a storage, it repeats the request once: the cookie is gone by then, so it is a visitor's request, and a write goes on as today.
+2. **The full block, `RateLimiter.holdIfFull(name, subject)`:** called once a password proved wrong, it sets the key's expiry to the whole window again when the count is at `max`, and does nothing otherwise. After the check and not when the try is taken, so neither a right tenth password nor a refused try moves the end of the window. Only for this counter: the others keep their fixed window. A failure is logged, as a refund's.
+3. **`RateLimiter.clear(name, subject)`** (a `DEL`): a successful reset clears `passwordFailuresPerEmail` for the account, in `onPasswordReset`, which knows the user but not the request, and `loginsPerIp` for the request's IP address, in the route, which knows the request but not the user. Without the second the login would still be refused.
+4. **One helper,** `checkPassword(request, reply, password)` in `account/routes.ts`, for the change and the deletion: the account's email from `users`, the counter with its refund and `holdIfFull`, `auth.api.verifyPassword`.
+5. **Better Auth's options:** `resetPasswordTokenExpiresIn: 3600`, `revokeSessionsOnPasswordReset: true`, `sendResetPassword` (sends nothing to a guest's generated address; the link is ours, `${origin}/reset-password?token=…`), `onPasswordReset` (clears the account's counter, deletes its other reset links, sends "Your Szop password was changed"). Neither marks the address as confirmed. Both send with `sendInBackground`, since Better Auth waits for the callback and the time of the answer would tell which accounts exist. `onPasswordReset` runs after the password is already written, so it catches and logs its own errors and never fails the reset.
+6. **The other reset links:** `deleteResetLinks(db, userId)` in `password/reset-links.ts` deletes the `verifications` with that `value` and an `identifier` starting with `reset-password:`. Better Auth spends only the link that was used, and `verifications` has no foreign key to the user, so the reset, the change and the deletion each call it.
+7. **An ended session says so.** When the cookie carries our signature (`sessionSubject` is not null) but no session, `sessionHook` and `GET /api/auth/get-session` answer 401 `session_ended` and clear the cookie; every other route (login, registration, `/api/password/…`, health) ignores the dead cookie.
+   1. **The server cannot tell whose session it was,** and it need not be an account's: the demo's database is new at every start while the secret stays, so a guest who comes back has a dead cookie too. The browser knows: the marker `szop-account` in `localStorage` (`apps/web/src/api/account-marker.ts`) means "this browser had an account's session and nobody ended it here".
+   2. **Who sets and removes it:** `getSession` sets it on an account's session. `forgetAccount()` removes it when the session ends on purpose: after a log out, a deletion and a reset, before anything else. On the pages for people without a session (login, registration, confirmation, forgotten and new password) `getSession` removes it when it finds no account's session.
+   3. **With the marker,** any 401 but `guest_converted`, and a `getSession` on another page that finds no account's session, opens `/login?ended` with a full page load, so nothing stays in memory. No guest is signed in and the request is not repeated. The marker stays until the login page removes it, so requests running side by side all end there.
+   4. **The other tabs:** the first answer clears the cookie they share, and a read without a cookie is a visitor's 200. So each tab listens for the `storage` event: the marker removed elsewhere opens `/login?ended` there too, except on the pages of point 2.
+   5. **Without the marker,** or without a storage, the request is repeated once: the cookie is gone by then, so it is a visitor's request, and a write goes on as today.
+   6. **Calls that end a session or start one:** `signOut`, `deleteAccount` and `deleteGuest` count any 401 as done and never go to `/login?ended`. The login calls `getSession` first (it clears a dead cookie); there a `session_ended` is "no session" and the login goes on.
 
 ### 2.5 The cleanup (`apps/api/src/cleanup/cleanup.ts`)
 
 1. **`cleanUp(db, now: Date): Promise<Cleaned | null>`,** `Cleaned = { guests, accounts, sessions, links }` (counts). One transaction; first `pg_try_advisory_xact_lock(cleanupLockKey)`, "Szop" in ASCII and then 2; without the lock it returns null. The lock ends with the transaction, so nothing can leave it behind.
-2. **It deletes:** guests created over a day ago with no session that ends after `now` (converted ones too); accounts with `emailVerified` false created over 7 days ago; sessions and `verifications` that ended before `now`. Workspaces, lists and the rest go by the foreign keys.
+2. **It deletes:** guests (`is_anonymous`) created over a day ago with no session that ends after `now`, neither their own nor an account's that remembers them in `guest_user_id` (converted ones too); accounts, never guests, with `emailVerified` false created over 7 days ago; sessions and `verifications` that ended before `now`. Workspaces, lists and the rest go by the foreign keys.
 3. **The day's grace** covers a guest whose row is written a moment before its session.
-4. **`startCleanup({ db, log, now? }): () => Promise<void>`** runs once at the start and then every hour, never two at once in one process, logs the counts (info) or the error's name and code (warn) and goes on to the next hour. The returned function stops it and waits for a running one. `server.ts` starts it after `listen` and awaits the stop before the pool closes.
+4. **Two traps:** a login replaces the guest's cookie, so the guest's own session never slides again while the account may not have answered "Import your lists?" yet; without the `guest_user_id` condition the lists would vanish under the question. And every guest has `emailVerified` false, so without `is_anonymous` false the second rule would delete each guest after 7 days.
+5. **`startCleanup({ db, log, now? }): () => Promise<void>`** runs once at the start and then every hour, never two at once in one process, logs the counts (info) or the error's name and code (warn) and goes on to the next hour. The returned function stops it and waits for a running one. `server.ts` starts it after `listen` and awaits the stop before the pool closes.
 
 ### 2.6 What the user sees
 
 The mockup holds the look and every text; here is what it does not say.
 
-1. **Settings (`/settings`).** Cards in this order: for an account Account, Prices, This device, Delete account; for a guest Prices, This device, Your data as a guest. The card is a new house element, `Section` (`components/ui/section.tsx`: a title, then content, `bg-card`, `rounded-surface`, the column's width).
+1. **Settings (`/settings`).** Cards in this order: for an account Account, Prices, This device, Delete account; for a guest Prices, This device, Your data as a guest. A visitor without data sees the guest's cards too. The colors and Handedness follow a change made in another tab (`storage` event, bug #284). The menu's footer keeps the rest of what it holds, with "Settings" above the account box. The card is a new house element, `Section` (`components/ui/section.tsx`: a title, then content, `bg-card`, `rounded-surface`, the column's width).
 2. **Saving.** The currency shows at once and goes back with a toast when the save fails; the name's Save is busy while it waits, then the toast "Name saved."; an unchanged or empty name is judged on Save. Leaving the page asks nothing.
 3. **Changing the password.** `FormWindow`; `autocomplete` `current-password` and `new-password`, and a hidden `username` field with the email for password managers.
 4. **After a deletion and after a log out** the same function runs: no answer of the account stays in memory, Lists is empty and the guest's panel is open; a deletion adds its toast.
-5. **The guest's panel.** `aria-expanded` and `aria-controls` on the icon ("About guest mode"), the panel a `region` named by its title, not a dialog; ✕ gives the focus back to the icon. It is not shown to an account, on the pages of the login and registration, or on a phone on a list's own screen. State: `choice` null, open or folded; null means "open while the browser has no data". A move to another path or a running change sets it to folded; the navigation after a deletion or a log out sets it back to null.
-6. **Pages:** `/forgot-password`, `/forgot-password/sent`, `/reset-password`, in the chunk of the registration pages. The email travels between them in the navigation's state, never in the address; `/forgot-password/sent` opened without it goes to `/forgot-password`. The token is taken out of the address at once, as `/verify` does. All three work for someone logged in too, since "It wasn't me" may be opened there; a successful reset empties the query cache.
+5. **The guest's panel.** `aria-expanded` and `aria-controls` on the icon ("About guest mode"), the panel a `region` named by its title, not a dialog; ✕ gives the focus back to the icon. It is not shown to an account, on the pages of the login and registration, or on a phone on a list's own screen. State: `choice` null, open or folded; null means "open while the browser has no data". A move to another path or a running change sets it to folded; the navigation after a deletion or a log out sets it back to null. "No data" is `hasWorkspace` false, so choosing a currency counts as a change; `choice` lives in memory only, so a reload starts from null.
+6. **Pages:** `/forgot-password`, `/forgot-password/sent`, `/reset-password`, in the chunk of the registration pages. The email travels between them in the navigation's state, never in the address; `/forgot-password/sent` opened without it goes to `/forgot-password`. The token is taken out of the address at once, as `/verify` does. All three work for someone logged in too, since "It wasn't me" may be opened there; a successful reset calls `forgetAccount()` and empties the query cache, then opens `/login?reset`; the server leaves the cookie, which may be a guest's or another account's.
 7. **The login page's messages:** `?reset` "Your password was changed. Log in with the new one.", `?ended` "You were logged out. Log in again."
+8. **The errors' rule** (1.4 point 6) covers the login, the registration, "Send the link again", the three new pages and the windows of the settings.
+9. **The third email,** "You already have a Szop account", keeps its text and offers both links, "Log in" and "Forgot password".
 
 ### 2.7 Tests
 
@@ -198,22 +206,23 @@ The mockup holds the look and every text; here is what it does not say.
 What the spec implies and a task's own cases would most likely miss; each has its test in the task named:
 
 1. **The same address typed differently:** `ALA@Example.com` at the login and the account's own row in settings must share one counter (task 5).
-2. **A dead cookie on every kind of request:** a read, a write, a reload, and the login itself, which must still work; an account's and a guest's, which must not land on the login page (task 6).
+2. **A dead cookie on every kind of request:** a read, a write, a reload, and the login itself, which must still work; an account's and a guest's, which must not land on the login page; a second open tab, whose cookie the first one's answer cleared (task 6).
 3. **A second click or a second tab on a deletion:** the second request finds no session; the page treats it as done, not as an error (task 10).
 4. **The longest prices:** `CHF 999999.99` and `999999.99 zł` in an item's row, the haul's bar and the price field on a 360 px phone (tasks 9 and 13).
-5. **Who must survive the cleanup:** a guest who opened Szop 30 days ago less an hour, a guest created a minute ago with no session yet, a confirmed account with no session at all, an unconfirmed one of six days (task 7).
+5. **Who must survive the cleanup:** a guest who opened Szop 30 days ago less an hour, a guest created a minute ago with no session yet, a confirmed account with no session at all, an unconfirmed one of six days, a guest of eight days with a session, a guest whose own session ended while an account still has the import question open (task 7).
 
 ### 3.2 Rules for every task
 
 1. An implementer reads `CLAUDE.md` and its task's section, and runs `graphify query` before exploring code. A UI task also reads sections 6 and 7 of `visual-design.md` and opens the mockup's sections it names.
 2. Every step list ends with the same two steps, not repeated: the touched package's `typecheck`, `lint` and tests pass; commit and push, with the boxes ticked and part 4 updated.
 3. Test names start with the criterion's ID where one applies.
+4. Tasks 6 and 8 to 12 also run the end-to-end tests their change can reach (`pnpm test:e2e tests/<file>`), except the screenshots, and repair what they broke: a browser test never stays red until task 13.
 
 ### 3.3 Tasks
 
 ### Task 1: the shared contracts
 
-- **Files:** Create `packages/shared/src/currencies.ts`. Modify `packages/shared/src/{accounts,catalog,index}.ts`, the catalog literals in tests (`apps/web/src/test/catalog.ts` and the five test files with `timesListed:`), `apps/api/src/catalog/routes.ts` (answers `defaultCurrency` until task 2). Test `packages/shared/src/{currencies,accounts}.test.ts`.
+- **Files:** Create `packages/shared/src/currencies.ts`. Modify `packages/shared/src/{accounts,catalog,index}.ts`, the catalog literals in tests (`apps/web/src/test/catalog.ts` and the five test files with `timesListed:`), `apps/api/src/catalog/routes.ts` (answers `defaultCurrency` until task 2) and `routes.test.ts` beside it, which compares the whole answer. Test `packages/shared/src/{currencies,accounts}.test.ts`.
 - **Interfaces:** produces 2.2 points 1, 3 and 4. `formatPrice` stays as it is until task 9.
 - **Steps:**
   - [ ] `currencies.test.ts`, ACC-5.2: the codes in the order of 2.2; `currencySchema` refuses `JPY`, `eur` and an empty text; `defaultCurrency` is `EUR` (ACC-5.4); no currency has both affixes, and each affix's space is U+00A0.
@@ -226,7 +235,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 ### Task 2: migration 0010 and the currency in the API
 
-- **Files:** Create `apps/api/src/account/routes.ts`, `apps/api/src/db/migrations/0010_*.sql` (`pnpm --filter @szop/api db:generate`). Modify `apps/api/src/db/schema.ts`, `apps/api/src/catalog/routes.ts`, `apps/api/src/app.ts`. Test `apps/api/src/account/routes.test.ts`, `apps/api/src/catalog/routes.test.ts`, `apps/api/src/import/routes.test.ts`, the test of the registration's guest data.
+- **Files:** Create `apps/api/src/account/routes.ts`, `apps/api/drizzle/0010_*.sql` (`pnpm --filter @szop/api db:generate`). Modify `apps/api/src/db/schema.ts`, `apps/api/src/catalog/routes.ts`, `apps/api/src/app.ts`. Test `apps/api/src/account/routes.test.ts`, `apps/api/src/catalog/routes.test.ts`, `apps/api/src/import/routes.test.ts`, the test of the registration's guest data.
 - **Interfaces:** consumes `updateWorkspaceSchema`, `defaultCurrency`. Produces `accountRoutes` (a plugin with the options of the other route plugins), `PATCH /api/workspace`, `currency` in `GET /api/catalog`.
 - **Steps:**
   - [ ] ACC-5.4: a visitor's and a new guest's catalog answers `EUR`. ACC-5.2: after `PATCH {currency: "PLN"}` it answers `PLN`; `JPY` is 400. ACC-5.5: a guest without a workspace gets one with the currency; without a session 401 and no workspace. Another user's workspace is untouched.
@@ -241,12 +250,12 @@ What the spec implies and a task's own cases would most likely miss; each has it
 ### Task 3: one limit for wrong passwords
 
 - **Files:** Modify `apps/api/src/limits/{limits,limiter}.ts`, `apps/api/src/auth/routes.ts`, `e2e/start-server.ts`. Test `apps/api/src/limits/{limits,limiter}.test.ts`, the login's limit tests.
-- **Interfaces:** produces `passwordFailuresPerEmail` (renamed), `RateLimiter.clear(name: CounterName, subject: string): Promise<void>`.
+- **Interfaces:** produces `passwordFailuresPerEmail` (renamed), `RateLimiter.clear` and `RateLimiter.holdIfFull`, both `(name: CounterName, subject: string): Promise<void>`.
 - **Steps:**
-  - [ ] LIM-4.12: with `max` 3 and a window of 2 s, a try at 0 s and two at 1.5 s: the next one, right after, is refused with a wait above 1500 ms. Another counter with the same settings answers at most 500 ms, the rest of the window from its first try.
-  - [ ] LIM-4.12: a refund after the last allowed try frees one try. LIM-4.3: a right password as the tenth try logs in and is not counted.
+  - [ ] LIM-4.12: with `max` 3 and a window of 2 s, a try at 0 s and two at 1.5 s, each followed by `holdIfFull`: the next one, right after, is refused with a wait above 1500 ms, and `holdIfFull` below `max` leaves the window as it was. Without `holdIfFull` the same tries wait at most 500 ms, the rest of the window from the first one.
+  - [ ] LIM-4.12: a refund after the last allowed try frees one try. LIM-4.3: a right password as the tenth try logs in, is not counted and does not move the window's end; a refused try does not either.
   - [ ] `clear` lets the next try through; on a missing key it does nothing.
-  - [ ] The script takes a flag for the full block, set only for this counter; the rename; `git grep loginFailuresPerEmail` finds only frozen documents.
+  - [ ] The two scripts; the login calls `holdIfFull` for this counter where it does not refund; the rename; `git grep loginFailuresPerEmail` finds only frozen documents.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.4 points 1 to 3; [LIM-4](../requirements/LIM-limits.md#lim-4).
 - **Decided before the start:**
@@ -254,48 +263,49 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 ### Task 4: the reset by email
 
-- **Files:** Create `apps/api/src/password/routes.ts`. Modify `apps/api/src/auth/auth.ts`, `apps/api/src/email/templates.ts`, `apps/api/src/app.ts`. Test `apps/api/src/password/routes.test.ts`, `apps/api/src/email/templates.test.ts`.
-- **Interfaces:** consumes `forgotPasswordSchema`, `resetPasswordSchema`, `clear`. Produces `passwordRoutes`; `resetPasswordEmail(link)`, `passwordChangedEmail(forgotLink)`, `existingAccountEmail(loginLink, forgotLink)`; `createAuth` gains `limiter`.
+- **Files:** Create `apps/api/src/password/{routes,reset-links}.ts`. Modify `apps/api/src/auth/auth.ts`, `apps/api/src/email/templates.ts`, `apps/api/src/app.ts`, and the other callers of `createAuth`: `apps/api/src/auth/cli.ts`, `apps/api/src/auth/{routes,session}.test.ts`, `apps/api/src/limits/subjects.test.ts`. Test `apps/api/src/password/routes.test.ts`, `apps/api/src/email/templates.test.ts`.
+- **Interfaces:** consumes `forgotPasswordSchema`, `resetPasswordSchema`, `clear`. Produces `passwordRoutes`; `resetPasswordEmail(link)`, `passwordChangedEmail(forgotLink)`, `existingAccountEmail(loginLink, forgotLink)`; `deleteResetLinks(db, userId)`; `createAuth` gains `limiter`.
 - **Steps:**
   - [ ] `templates.test.ts`: the subjects, texts and links of the mockup's `#emails`, in the HTML and in the plain text; ACC-3.10: the "already have an account" email holds both links.
-  - [ ] ACC-3.3: request, link `/reset-password?token=…`, new password, login with it; the old one is refused. ACC-3.4: the same status, body and headers for a known, an unknown, an unconfirmed and a guest's generated address, and no email for the unknown and the guest's.
-  - [ ] ACC-3.9: the second use of a link and one an hour old answer 400 `invalid_token`. ACC-3.7: a breached password answers `password_breached` and the same link still works.
+  - [ ] ACC-3.3: request, link `/reset-password?token=…`, new password, login with it; the old one is refused. ACC-3.4: the same status, body and headers for a known, an unknown, an unconfirmed and a guest's generated address, and no email for the unknown and the guest's; with a sender that never finishes, the answer still comes.
+  - [ ] ACC-3.9: the second use of a link and one an hour old answer 400 `invalid_token`. ACC-3.7: a breached password answers `password_breached` and the same link still works. Of two links sent, using one makes the other `invalid_token`; another account's link still works.
   - [ ] ACC-3.8: two sessions of the account are gone after the reset, another account's stays. ACC-3.13: one email to the account after a reset. ACC-3.14: an unconfirmed account's login after the reset asks to confirm.
-  - [ ] LIM-4.4, 4.9: the sixth request from one address in an hour is 429; the fourth for one email is 204 without an email, resends counted in. LIM-4.11: Redis down is 503. LIM-4.12: after ten wrong passwords and a reset, the login works at once; with `clear` failing the reset still answers 204.
+  - [ ] LIM-4.4, 4.9: the sixth request from one address in an hour is 429; the fourth for one email is 204 without an email, resends counted in. LIM-4.11: Redis down is 503. LIM-4.12: after ten wrong passwords and a reset, the login works at once; with `clear`, the deletion of the links or the sender failing the reset still answers 204, with a line in the log.
   - [ ] `POST /api/auth/request-password-reset`, `POST /api/auth/reset-password` and `GET /api/auth/reset-password/x` stay 404 [Not found].
   - [ ] No email address and no token in the log.
 - **Method and model:** subagent, Opus 5.5: whoever gets this wrong hands out accounts.
-- **Read:** 3.2; 2.3 (the first two rows); 2.4 points 3 and 5; the mockup's `#emails`; `docs/development/tools/better-auth.md`.
+- **Read:** 3.2; 2.3 (the first two rows); 2.4 points 3, 5 and 6; 2.6 point 9; the mockup's `#emails`; `docs/development/tools/better-auth.md`.
 - **Decided before the start:**
 - **Record:**
 
 ### Task 5: the account's name, password and deletion
 
 - **Files:** Modify `apps/api/src/account/routes.ts`, `apps/api/src/import/repository.ts` (only if `deleteUser` has to move). Test `apps/api/src/account/routes.test.ts`.
-- **Interfaces:** consumes the schemas of task 1, `passwordFailuresPerEmail`, `passwordChangedEmail`. Produces the four `/api/account…` and `/api/guest` routes of 2.3.
+- **Interfaces:** consumes the schemas of task 1, `passwordFailuresPerEmail`, `holdIfFull`, `deleteResetLinks`, `passwordChangedEmail`. Produces the four `/api/account…` and `/api/guest` routes of 2.3.
 - **Steps:**
   - [ ] ACC-5.1: the new name is in `get-session`; an empty one and 51 characters are 400; a guest gets 404, no session 401.
   - [ ] ACC-3.6: the new password logs in, the old one does not; a wrong current one is 400 `wrong_password` and changes nothing; ACC-3.7: 14 characters and a breached one are refused.
-  - [ ] ACC-3.8: the account's second session is gone, the current one works, and its unanswered import question is still there. ACC-3.13: one email.
-  - [ ] ACC-6.1: a wrong or a missing password deletes nothing. ACC-6.2: after the deletion no row in any table refers to the user (read the tables from the schema, so a later table is covered), the cookie is cleared, the login answers as for an unknown address, another account's data stays.
-  - [ ] ACC-7.3: `DELETE /api/guest` removes the guest and its lists; an account gets 404 and keeps everything.
+  - [ ] ACC-3.8: the account's second session is gone, the current one works, and its unanswered import question is still there. ACC-3.13: one email. A reset link sent before the change answers `invalid_token` after it.
+  - [ ] ACC-6.1: a wrong or a missing password deletes nothing. ACC-6.2: after the deletion no row in any table refers to the user (read the tables from the schema, so a later table is covered; `verifications.value` counts too), the cookie is cleared, the login answers as for an unknown address, another account's data stays.
+  - [ ] ACC-7.3: `DELETE /api/guest` removes the guest and its lists; an account gets 404 and keeps everything; without a session 204, and no user is created.
   - [ ] LIM-4.12: four wrong passwords at the login (typed `ALA@Example.com`), three at the change and three at the deletion: the next try is 429 at all three, a right password too. Twenty parallel wrong tries: ten are checked. LIM-4.11: Redis down is 503 and nothing changes.
 - **Method and model:** subagent, Opus 5.5: it deletes accounts and changes passwords.
-- **Read:** 3.2; 2.3; 2.4 points 1 and 4.
+- **Read:** 3.2; 2.3; 2.4 points 1, 2, 4 and 6.
 - **Decided before the start:**
 - **Record:**
 
 ### Task 6: a session that ended says so
 
-- **Files:** Modify `apps/api/src/auth/{session,routes}.ts`, `apps/web/src/api/{client,auth}.ts`, `apps/web/src/registration/login-page.tsx`. Test beside each.
-- **Interfaces:** consumes `sessionSubject`. Produces the 401 `session_ended`, the marker `szop-account` and `/login?ended` of 2.4 point 6.
+- **Files:** Create `apps/web/src/api/account-marker.ts`. Modify `apps/api/src/auth/{session,routes}.ts`, `apps/web/src/api/{client,auth}.ts`, `apps/web/src/main.tsx` (the `storage` listener), `apps/web/src/shell/account-box.tsx` (the log out), `apps/web/src/registration/login-page.tsx`. Test beside each.
+- **Interfaces:** consumes `sessionSubject`. Produces the 401 `session_ended`, the marker `szop-account` with `forgetAccount(): void`, and `/login?ended`, all of 2.4 point 7.
 - **Steps:**
   - [ ] API, ACC-3.8: with the cookie of a deleted session, `GET /api/lists`, `POST /api/lists` and `GET /api/auth/get-session` answer 401 `session_ended` and clear the cookie; the login, the resend, `/api/password/forgot` and `/api/health` work with it. No cookie and a cookie with a foreign signature are a visitor, as today.
-  - [ ] Web, with the marker: `session_ended` on a read, on a write and on the first `getSession` opens `/login?ended`; no guest is signed in and the write is not repeated. Without the marker, and with a `localStorage` that throws: the read answers as a visitor's, the write signs in as a guest and is sent once; the login page does not open.
-  - [ ] Web: the marker is set by an account's session and removed by a guest's and by none. The page shows "You were logged out. Log in again." with `role="status"`.
+  - [ ] Web, with the marker: `session_ended` on a read, on a write and on the first `getSession`, and a write's 401 without a code, open `/login?ended`, two requests at once too; no guest is signed in and the write is not repeated. Without the marker, and with a `localStorage` that throws: the read answers as a visitor's, the write signs in as a guest and is sent once; the login page does not open.
+  - [ ] Web: the marker is set by an account's session; on the login page it is removed when there is none, and a login with a dead cookie goes through. After a log out it is gone and `/login?ended` does not open, also when the log out answers 401. The page shows "You were logged out. Log in again." with `role="status"`.
+  - [ ] Web, another tab: a `storage` event that removes the marker opens `/login?ended`; not on the login, registration and password pages, not for another key, and not for a marker that is set.
   - [ ] The existing tests of a lost session: each either has no cookie (stays) or a dead one (changes to the new answer), listed in the report.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 1.4 point 1; 2.4 point 6.
+- **Read:** 3.2; 1.4 point 1; 2.4 point 7.
 - **Decided before the start:**
 - **Record:**
 
@@ -304,7 +314,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Create `apps/api/src/cleanup/cleanup.ts`. Modify `apps/api/src/auth/auth.ts` (31 days), `apps/api/src/server.ts`. Test `apps/api/src/cleanup/cleanup.test.ts`, the session length's test.
 - **Interfaces:** produces `cleanUp`, `Cleaned`, `cleanupLockKey`, `startCleanup` (2.5), `guestRetentionDays`.
 - **Steps:**
-  - [ ] ACC-7.2: a guest whose session ended goes with the workspace, lists, items, templates and saved orders; so does a converted one. One with a valid session stays, and one created a minute ago without any. A guest an account's session still remembers goes once its own session has ended; the account and its session stay, with `guest_user_id` null.
+  - [ ] ACC-7.2: a guest whose session ended goes with the workspace, lists, items, templates and saved orders; so does a converted one. One with a valid session stays, also at eight days old, and so does one created a minute ago without any. A guest whose own session ended stays with the lists while an account's valid session has them in `guest_user_id`, and goes once that one has ended too; the account stays.
   - [ ] ACC-7.2: a guest who opened the app (a `GET /api/lists` with the row moved 2 days back) has a session until 31 days from now; `cleanUp` 30 days later leaves them, 31 days and a minute later deletes them.
   - [ ] ACC-8.1: an unconfirmed account of 7 days and a minute goes, one of 6 days stays, a confirmed one without a session stays.
   - [ ] Ended sessions and expired verifications go, valid ones stay.
@@ -318,7 +328,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 ### Task 8: the settings page, with the colors and Handedness
 
-- **Files:** Create `apps/web/src/settings/settings-page.tsx`, `apps/web/src/settings/device-card.tsx`, `apps/web/src/components/ui/section.tsx`. Modify `apps/web/src/routes.tsx`, `apps/web/src/shell/{menu.tsx,color-scheme.ts,color-scheme-control.tsx,handedness.ts,handedness-control.tsx}`, `apps/web/src/design/design-page.tsx`. Test beside each.
+- **Files:** Create `apps/web/src/settings/settings-page.tsx`, `apps/web/src/settings/device-card.tsx`, `apps/web/src/components/ui/section.tsx`. Modify `apps/web/src/routes.tsx`, `apps/web/src/shell/{menu.tsx,color-scheme.ts,color-scheme-control.tsx,handedness.ts,handedness-control.tsx}`, `apps/web/src/design/design-page.tsx`, and the end-to-end tests that reached the colors or Handedness through the menu (`e2e/tests/{shell,items,categories-orders}.spec.ts` at least). Test beside each.
 - **Interfaces:** produces `SettingsPage` (route `settings`, the session and the catalog prefetched), `Section({ title, children })`, `useColorScheme(): [ColorScheme, (next: ColorScheme) => void]`.
 - **Steps:**
   - [ ] The menu has "Settings" above the account box for a guest and an account, marked as the current page on `/settings`, and no color scheme or Handedness.
@@ -346,11 +356,11 @@ What the spec implies and a task's own cases would most likely miss; each has it
 ### Task 10: the account in settings, and leaving
 
 - **Files:** Create `apps/web/src/settings/{account-card,change-password,delete-account,guest-data}.tsx`, `apps/web/src/shell/leave-account.ts`. Modify `apps/web/src/settings/settings-page.tsx`, `apps/web/src/api/auth.ts`, `apps/web/src/shell/account-box.tsx`, `apps/web/src/registration/register-page.tsx` (exports `passwordError`). Test beside each.
-- **Interfaces:** consumes task 5's routes. Produces `updateName`, `changePassword`, `deleteAccount`, `deleteGuest` in `api/auth.ts`; `leaveAccount(queryClient, navigate): Promise<void>`, which sets `["session"]` to null and `["lists"]` to `[]`, goes to `/` with the state `{ guestInfo: true }`, and removes every other query but `["health"]`.
+- **Interfaces:** consumes task 5's routes. Produces `updateName`, `changePassword`, `deleteAccount`, `deleteGuest` in `api/auth.ts`; `leaveAccount(queryClient, navigate): Promise<void>`, which calls `forgetAccount()`, sets `["session"]` to null and `["lists"]` to `[]`, goes to `/` with the state `{ guestInfo: true }`, and removes every other query but `["health"]`.
 - **Steps:**
   - [ ] ACC-5.1: the new name is in the menu's account box without a reload; an empty one shows "Enter your name." on Save.
   - [ ] ACC-3.6: the change's window: each error at its field ("Wrong password.", "Use at least 15 characters.", "The passwords don't match.", the breached one), the red box for 429 and for a failed connection, the toast of the mockup; the fields are empty when it opens again.
-  - [ ] ACC-6.1, ACC-7.3: the dialogs of the mockup's `#delete`; busy while it waits; a wrong password stays in the dialog; a second answer of 401 or `session_ended` counts as deleted.
+  - [ ] ACC-6.1, ACC-7.3: the dialogs of the mockup's `#delete`; busy while it waits; a wrong password stays in the dialog; any 401 counts as deleted and opens Lists, not `/login?ended`.
   - [ ] OP-162: after a log out and after both deletions the cache holds only `["session"]`, `["lists"]`, `["health"]` and what Lists itself loads; none of `["workspace"]`, `["templates"]`, `["category-orders"]`, `["catalog"]`, `["import"]` with the account's data.
   - [ ] A guest sees no Account and no Delete account card; an account no guest data card.
 - **Method and model:** subagent, Sonnet 5.5.
@@ -366,10 +376,10 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] ACC-3.3: from the login with a typed email to "Forgot password" with it filled in, "Check your inbox" with the address, "Send the link again"; a 429 and a 503 show their message; `/forgot-password/sent` opened by itself goes to `/forgot-password`.
   - [ ] ACC-3.3, 3.7: the new password's page: the errors at their fields, then `/login?reset` with its message and an empty email; the token is gone from the address after the first draw.
   - [ ] ACC-3.9: an invalid, a used and a missing token show "Link not valid" with "Send a new link"; a failed connection keeps the form and what was typed.
-  - [ ] Someone logged in opens the three pages; after the reset nothing of the account is in the cache.
+  - [ ] Someone logged in opens the three pages; after the reset nothing of the account is in the cache, the marker is gone and the login page shows the `?reset` message, not `?ended`.
   - [ ] OP-166, on login, registration, resend and the new pages: a shown error goes when the field is cleared and does not come back on leaving it empty; Submit with an empty field shows it.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 1.4 point 6; 2.6 points 6 and 7; the mockup's `#forgot`; `verify-page.tsx` and `resend-page.tsx` as the patterns.
+- **Read:** 3.2; 1.4 point 6; 2.4 point 7; 2.6 points 6 to 8; the mockup's `#forgot`; `verify-page.tsx` and `resend-page.tsx` as the patterns.
 - **Decided before the start:**
 - **Record:**
 
@@ -389,7 +399,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 ### Task 13: end to end
 
-- **Files:** Create `e2e/tests/{password,settings,guest-info}.spec.ts`. Modify `e2e/tests/{shell,login,registration,screenshots}.spec.ts`, `e2e/support/` and every test that reached the colors or Handedness through the menu.
+- **Files:** Create `e2e/tests/{password,settings,guest-info}.spec.ts`. Modify `e2e/tests/{login,registration,screenshots}.spec.ts` and `e2e/support/`.
 - **Steps:**
   - [ ] ACC-3.3, 3.8: a reset with the link from Mailpit, while a second browser context is logged in; the second lands on "Log in" with its message.
   - [ ] ACC-3.6, LIM-4.12: a change in settings; ten wrong passwords across the login and the settings block the next one.
