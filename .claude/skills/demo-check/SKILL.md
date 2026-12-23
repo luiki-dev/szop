@@ -37,10 +37,14 @@ After [ADR 0059](../../../docs/decisions/0059-session-skills.md), decision 9, re
 
 4. **Run the chosen checks, as one list of who does what.** At most three exchanges in all.
 
-   **Local:** `pnpm check:prodlike --keep`, always with `--keep`, even when no hand check or Lighthouse was chosen. Then, for a PR that changes the UI, Lighthouse on `/` with its default mobile profile: LCP ≤ 2.5 s, CLS ≤ 0.1, TBT reported ([NFR-3](../../../docs/requirements/NFR-non-functional-requirements.md#nfr-3)). Run it from the scratchpad, nothing is added to the repository; re-run a borderline score once:
+   **Local:** `pnpm check:prodlike --keep`, always with `--keep`, even when no hand check or Lighthouse was chosen. Then, for a PR that changes the UI, Lighthouse on `/` with its default mobile profile: LCP ≤ 2.5 s, CLS ≤ 0.1, TBT reported ([NFR-3](../../../docs/requirements/NFR-non-functional-requirements.md#nfr-3)). Run it from the repository's root with the output in the scratchpad, nothing is added to the repository; re-run a borderline score once. Playwright's Chromium is started by hand, because on WSL Lighthouse's own launcher looks for a Windows folder and fails:
 
    ```bash
-   npx --yes lighthouse@13.5.0 https://localhost:8443/ --output=json --output-path=<scratchpad>/lighthouse.json --chrome-flags="--headless --ignore-certificate-errors"
+   chrome=$(pnpm --silent --filter @szop/e2e exec node -p 'require("@playwright/test").chromium.executablePath()')
+   "$chrome" --headless --ignore-certificate-errors --remote-debugging-port=9333 --user-data-dir=<scratchpad>/chrome about:blank &>/dev/null & pid=$!
+   curl -s -o /dev/null --retry 10 --retry-delay 1 --retry-connrefused http://localhost:9333/json/version
+   npx --yes lighthouse@13.5.0 https://localhost:8443/ --port=9333 --output=json --output-path=<scratchpad>/lighthouse.json
+   kill $pid
    ```
 
    Then the owner's behaviors as rows with the steps written out, never a pointer to the spec.
