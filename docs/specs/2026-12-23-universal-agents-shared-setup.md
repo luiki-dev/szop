@@ -195,7 +195,7 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 
 ## 3. Plan and progress
 
-✅ Part 1 approved by the owner on 2026-12-23, in the version of `b7809927`, with the worktree rule to be added. ⬜ The addition (1.2 point 1.6, 1.3 rows 8 and 9, 1.5 point 6, 1.6 point 4, 1.7 points 6.5 and 6.6) waits for the owner's yes. Order: tasks 1 to 8.
+✅ Part 1 approved by the owner on 2026-12-23: first in the version of `b7809927`, then the worktree addition (1.2 point 1.6, 1.3 rows 8 and 9, 1.5 point 6, 1.6 point 4, 1.7 points 6.5 and 6.6). Order: tasks 1 to 8.
 
 ### 3.1 Review Focus
 
