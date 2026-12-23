@@ -30,7 +30,7 @@ import { expect, test } from "vitest";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const strip = join(here, "strip-transcripts.py");
-const tokenUsage = join(here, "../../../scripts/token-usage.py");
+const tokenUsage = join(here, "../token-usage.py");
 const fixture = join(here, "fixtures/projects");
 const mainSession = "-home-x-szop/11111111-1111-4111-8111-111111111111.jsonl";
 

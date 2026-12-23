@@ -164,10 +164,11 @@ Written by `/finish-phase`, from the runbook's design table and 1.3. It supersed
 
 - **Files:** Move the five of 2.1; Modify `scripts/claude-backup/claude-backup.sh`, `scripts/claude-backup/claude-backup.test.ts`, `scripts/claude-backup/strip-transcripts.test.ts:33`, `scripts/token-usage.test.ts:32`.
 - **Interfaces:** produces the paths `scripts/claude-backup/claude-backup.sh` and `strip-transcripts.py`, used by task 3.
-- [ ] `git mv`, and the two paths, in `token-usage.test.ts` and `strip-transcripts.test.ts`; `pnpm test scripts` passes.
-- [ ] Tests: "never writes user/" runs for `wsl`, `sandbox` and `Claude-Ubuntu`; the test for sbx's kit goes and its checks of the status line, the themes and the transcripts' folder join the one for `claude-ubuntu`; "no credential" runs as `claude-ubuntu`; the summary comment follows. Run, see `sandbox` fail.
-- [ ] The script as 2.1 says; run, see it pass; `shellcheck scripts/claude-backup/claude-backup.sh`; commit `refactor(claude)`.
+- [x] `git mv`, and the two paths, in `token-usage.test.ts` and `strip-transcripts.test.ts`; `pnpm test scripts` passes.
+- [x] Tests: "never writes user/" runs for `wsl`, `sandbox` and `Claude-Ubuntu`; the test for sbx's kit goes and its checks of the status line, the themes and the transcripts' folder join the one for `claude-ubuntu`; "no credential" runs as `claude-ubuntu`; the summary comment follows. Run, see `sandbox` fail.
+- [x] The script as 2.1 says; run, see it pass; `shellcheck scripts/claude-backup/claude-backup.sh`; commit `refactor(claude)`.
 - **Method and model:** native, the main model: small.
+- **Record:** `refactor(claude): move the backup scripts out of sandbox`; Opus 5.6; the `sandbox` case of "never writes user/" failed before the script changed; 37 tests in 3 files and `shellcheck` pass.
 
 ### Task 2: sbx leaves the code, CI and Claude's settings
 

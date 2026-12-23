@@ -7,21 +7,18 @@
 #   claude-backup.sh end     copy, commit and push this environment's part
 #
 # `end` copies only named paths: the stripped transcripts, the usage log and,
-# everywhere but the owner's own WSL (`wsl`), user/ (the owner's settings without the kit's, the global
+# in `claude-ubuntu` alone, user/ (the owner's settings without the hooks, the global
 # CLAUDE.md, the status line and the custom themes). The memory is already in the clone
 # (autoMemoryDirectory). It never fails a session: it exits 0 and prints at most
 # one line, `claude-backup: …`. A conflict leaves this side's commit on a branch
 # conflict/<env>-<UTC timestamp> and the clone on the remote's main.
 #
 #   CLAUDE_CONFIG_REPO   the clone (default ~/claude-config)
-#   CLAUDE_BACKUP_ENV    wsl (default), sandbox or claude-ubuntu
-#   CLAUDE_KIT_SETTINGS  the kit's own settings.json, saved at creation
-#                        (default ~/.claude/kit-settings.json)
+#   CLAUDE_BACKUP_ENV    wsl (default) or claude-ubuntu
 set -uo pipefail
 
 repo="${CLAUDE_CONFIG_REPO:-$HOME/claude-config}"
 env_name="${CLAUDE_BACKUP_ENV:-wsl}"
-kit_settings="${CLAUDE_KIT_SETTINGS:-$HOME/.claude/kit-settings.json}"
 claude="$HOME/.claude"
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 
@@ -56,16 +53,12 @@ sync() {
 
 copy_user() {
   mkdir -p "$repo/user" || fail "the copy of user/" "cannot create it"
-  local kit='{}'
-  [[ -f "$kit_settings" ]] && kit="$(cat "$kit_settings")"
-  jq --argjson kit "$kit" \
-    'with_entries(select(.key != "hooks" and .value != $kit[.key]))' \
-    "$claude/settings.json" >"$repo/user/settings.json.new" ||
+  jq 'del(.hooks)' "$claude/settings.json" >"$repo/user/settings.json.new" ||
     { rm -f "$repo/user/settings.json.new"; fail "the copy of user/settings.json" "jq failed"; }
   mv "$repo/user/settings.json.new" "$repo/user/settings.json"
   [[ -f "$claude/owner-CLAUDE.md" ]] && cp "$claude/owner-CLAUDE.md" "$repo/user/CLAUDE.md"
   [[ -f "$claude/statusline-command.sh" ]] && cp "$claude/statusline-command.sh" "$repo/user/"
-  # shortcut: a theme deleted in the sandbox stays in user/themes; delete it there by hand.
+  # shortcut: a theme deleted here stays in user/themes; delete it there by hand.
   [[ -d "$claude/themes" ]] && mkdir -p "$repo/user/themes" && cp -r "$claude/themes/." "$repo/user/themes/"
 }
 
@@ -76,8 +69,8 @@ end() {
     { mkdir -p "$repo/usage-log" && cp "$claude/usage-log.csv" "$repo/usage-log/$env_name.csv"; } ||
       fail "the copy of the usage log" "cp failed"
   fi
-  # Only Claude's environments own user/: never the owner's WSL, nor a name not listed here.
-  case "$env_name" in sandbox | claude-ubuntu) copy_user ;; esac
+  # Only Claude's environment owns user/: never the owner's WSL, nor a name not listed here.
+  [[ "$env_name" == claude-ubuntu ]] && copy_user
 
   local paths=() p
   for p in memory transcripts usage-log user; do
