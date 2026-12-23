@@ -80,7 +80,7 @@ Phone, other computer ─► Tailscale in Ubuntu ───────┘   127.
 
    ```bash
    t3 service status
-   ss -ltn | grep :3773                                                  # 127.0.0.1:3773, never 0.0.0.0 or *
+   ss -ltn | grep :3773                                                  # Local Address (4th column) is 127.0.0.1:3773; 0.0.0.0:* after it is the peer column, always there
    curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3773/       # 200 [OK]
    ```
 
