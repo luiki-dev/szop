@@ -18,6 +18,14 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Szop</title>
+    <!-- The empty state's raccoon is the first screen's largest element, and
+         the page would ask for it only once the bundle has run (#387). -->
+    <link
+      rel="preload"
+      as="image"
+      href="/src/brand/raccoon.svg"
+      fetchpriority="high"
+    />
   </head>
   <body>
     <div id="root"></div>
