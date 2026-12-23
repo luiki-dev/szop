@@ -354,6 +354,11 @@ If T3 Code stays, these are left. If not, [undo everything](#undo-everything).
 
 ## Updating
 
+The desktop app and the service each download a new version in advance, and install it only when you say so. Update both together: the app and the server must understand each other. The phone's app updates from Google Play.
+
+- **From T3:** the **Update** button at the bottom of the sidebar updates the app, the server and Claude Code, whichever is behind, in one step; **Settings → Environments → Update server** updates only the server.
+- **From the shell,** as below.
+
 **claude,** when no thread is working, since it restarts the server:
 
 ```bash
