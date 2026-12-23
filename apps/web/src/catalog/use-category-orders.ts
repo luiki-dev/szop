@@ -5,10 +5,12 @@
 // answers (a dialog or the sheet waits for it); a change of an order's users
 // asks the server for the lists, the templates and the orders again, since the
 // positions of an order the client does not hold decide how a list sorts.
-// Putting an order on lists stays pending until lists and templates are read
-// again, so what closes on success shows them sorted. Load reads the order's positions, sends them level by level to the category
-// positions route and writes them into the cached catalog; its Undo sends the
-// positions the catalog had, and says so when the server refuses it as stale.
+// Putting an order on lists stays pending until the lists and templates are
+// read again (or the read fails, or waits for the connection), so what closes
+// on success shows them sorted. Load reads the order's positions, sends them
+// level by level to the category positions route and writes them into the
+// cached catalog; its Undo sends the positions the catalog had, and says so
+// when the server refuses it as stale.
 // Exports: `useCategoryOrders`, `useSaveOrder`, `useOverwriteOrder`,
 // `useRenameOrder`, `useDeleteOrder`, `useAssignOrder` and `useLoadOrder`.
 
@@ -51,7 +53,8 @@ export function useCategoryOrders(enabled = true) {
 const networkMode = "always";
 
 // An order's users sort differently after a change of it. Resolves when lists
-// and templates are read again, and also when a read fails.
+// and templates are read again, and also when a read fails or,
+// offline, waits.
 function refreshUsers(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: ["category-orders"] });
   return Promise.all([

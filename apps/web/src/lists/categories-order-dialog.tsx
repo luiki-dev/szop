@@ -4,8 +4,9 @@
 // that is in force marked (none, for lists that differ, and Apply waits for a
 // pick). Apply sends one owner through its own update and many lists in one
 // batch; many lists get the toast "Categories order set for N lists". The
-// dialog stays open after a failure (the toast says it). It closes when the
-// sorted data is read again, and until then cannot be closed. Offline, Apply is disabled.
+// dialog stays open after a failure (the toast says it). After an Apply
+// it closes when the sorted data is read again, or that read fails, and until
+// then cannot be closed. Offline, Apply is disabled.
 // Exports: `CategoriesOrderDialog`, for the list's and template's ⋮ menus and
 // the lists page's selection.
 
