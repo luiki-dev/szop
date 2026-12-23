@@ -23,6 +23,7 @@ Today only Claude Code can work on Szop by its rules: the instructions, skills a
    3. A git `pre-push` hook for the machine account `luiki-dev-claude`.
    4. A runbook for the day you start using Codex or Antigravity.
    5. Three project rules from Claude's memory, which other agents cannot read: phone checks on Android only, the PR's state checked before a push, no open-point routing in ADRs.
+   6. A worktree for every phase and every other task on a branch; the main checkout is yours alone.
 2. **Out:** installing or running Codex and Antigravity; your global files (`~/.claude`, `owner-CLAUDE.md`); GitHub settings; the text of the history (ADRs, earlier specs, `docs/superpowers/`); guarding other repositories ([OP-184](https://github.com/luiki-dev/szop/issues/577)).
 
 ### 1.3 Key decisions
@@ -38,6 +39,8 @@ The numbers in brackets are the decisions in `.sessions/brainstorm/2026-12-23-un
 | 5 | `.claude/settings.json` does not change: the `deny` list and the hooks stay (11, 13) | Two independent guards for Claude, as today | Replacing the list with the guard |
 | 6 | `pre-push` refuses force pushes, deletions and tags, only for `luiki-dev-claude` (9) | Git runs it whichever tool pushes, so it holds also when a tool's own hook fails; your pushes are not touched | A hook for everyone |
 | 7 | One agent builds at a time; the one that takes over writes it into the spec first (7) | Two agents on one branch overwrite each other. It is a rule to follow: nothing enforces it | A lock file |
+| 8 | Every branch is worked on in its own worktree, made by one command, `pnpm worktree:add <branch>`; the main checkout is yours (14) | Two sessions, or you and a session, no longer switch each other's branch. The command also makes the settings and the database, so no step is forgotten | The main checkout as the default (today's rule); steps written out in each skill |
+| 9 | The containers stay shared; each worktree has its own databases in them (14) | Today two test runs at once delete each other's databases, and a branch with a new migration stops the API of the other branches | Containers per worktree: about 1 GB of memory each, and other ports in the tests' code |
 
 ### 1.4 Refinements against the conversation
 
@@ -61,26 +64,33 @@ The numbers in brackets are the decisions in `.sessions/brainstorm/2026-12-23-un
 3. **The guard answers Codex and Antigravity** in the form their documentation gives, tested on its example inputs.
 4. **`pre-push`** refuses the three kinds of push for the machine account and lets its ordinary ones, and every push under another name, through.
 5. `pnpm check` and CI pass, and no link that works today is broken.
+6. **Worktrees:**
+   1. `pnpm test` run at the same time in two worktrees passes in both.
+   2. `pnpm db:reset` in one worktree leaves the databases of the others as they were.
+   3. `pnpm worktree:remove` refuses the main checkout, a worktree with uncommitted changes and a branch that is not in `origin/main`.
 
 ### 1.6 How the owner validates
 
 1. **Read** the runbook, [`docs/operations/codex-and-antigravity.md`](../operations/codex-and-antigravity.md): is it enough to start from?
 2. **Look at** the before-and-after table in the PR.
 3. **After the merge:** `git pull` on `main` in `~/workspace/szop`. A session that is open then keeps the old instructions until it is restarted; no block stops working in between.
-4. **AWS:** nothing. **Checked by hand:** nothing.
+4. **A branch in the main checkout:** git does not check out one branch in two places, so use `git switch --detach origin/<branch>`, then `pnpm install`. To run the app it is quicker to use the branch's own worktree, where the settings and the database are ready.
+5. **AWS:** nothing. **Checked by hand:** nothing.
 
 ### 1.7 How it is built, time and risks
 
-1. **Method and models:** 7 tasks. The guard and `pre-push` (tasks 3 and 4) go to a subagent on Sonnet 5.5 with a review of each, since they are security code; the rest is done in the main session, because the texts share their links.
+1. **Method and models:** 8 tasks. The guard and `pre-push` (tasks 3 and 4) go to a subagent on Sonnet 5.5 with a review of each, since they are security code; the rest is done in the main session, because the texts share their links.
 2. **Review level: `critical`:** a guard in use is extended. The review ran on the first version, which moved the guard and the skills; its findings led to this one (4.3).
 3. **Mutation testing: no:** its configuration covers only the app; the guard's tables test each rule both ways.
-4. **Time:** about 45 to 60 minutes of my work to an open PR, most of it tests, reviews and CI; one or two 5-hour windows. When it runs late, nothing is trimmed: it stops after a task and goes on in the next window.
+4. **Time:** about 55 to 75 minutes of my work to an open PR, most of it tests, reviews and CI; one or two 5-hour windows. When it runs late, nothing is trimmed: it stops after a task and goes on in the next window.
 5. **Limits:** 🟢 on track: 45% of the week is used.
 6. **Risks:**
    1. **Codex and Antigravity are not checked by a run,** only against their documentation. The runbook lists what to check first; until then only GitHub's rules surely hold for them. `pre-push` holds too in a checkout where `pnpm install` was run, under the name `luiki-dev-claude` and without `--no-verify`.
    2. The open PR #575 (T3 Code) links to a section of `docs/specs/CLAUDE.md`: whichever is merged second corrects the link.
    3. Codex's documentation confirms symlinks for single skill folders, Antigravity's says nothing about them. A tool that does not follow them misses the skills and rules, though `AGENTS.md` names their paths; the runbook has the check.
    4. The automatic check of tool calls may refuse the edit of the guard; then you get the change to apply.
+   5. **Some things still run in one worktree at a time:** `pnpm dev`, `pnpm start`, the end-to-end tests and the image checks, because their ports and names are fixed. A second `dev`, `start` or end-to-end run stops with an error about the port. For the image checks it is only a rule: both would build the same image `szop:local`, and one could test the other's.
+   6. **What git ignores goes with the worktree** when it is removed: handoffs and the brainstorm's decisions file. What matters from them is in the spec by then.
 7. **Lenses:** does it need building: `AGENTS.md` and the symlinks are standard features, only the guard and `pre-push` are code; future debt: a new skill or rule is visible to all three at once, and a folder that gets its own `AGENTS.md` needs a `CLAUDE.md` symlink beside it.
 
 ## 2. Design
@@ -142,10 +152,10 @@ POSIX `sh`. Exits 0 unless `git config user.name` is `luiki-dev-claude`. For eac
 
 ### 2.6 The runbook and the living documents
 
-- **`docs/operations/codex-and-antigravity.md`:** first, that it was written from the documentation of December 2026 and never run. Then: before the installation (what to read again in each tool's documentation); the installation in `Claude-Ubuntu` and the identity `luiki-dev-claude`; trusting the project and its hooks; the global instructions; superpowers in each; the sandbox and the network; graphify without its `install` in the repository; the checks after (which instructions the tool names, the skills, each refused command on a harmless target, `echo $AWS_PROFILE`, context7, `pre-push` with `--dry-run`), with what to do when one fails; how to give it a review and a task; how it takes over a build and gives it back.
+- **`docs/operations/codex-and-antigravity.md`:** first, that it was written from the documentation of December 2026 and never run. Then: before the installation (what to read again in each tool's documentation); the installation in `Claude-Ubuntu` and the identity `luiki-dev-claude`; trusting the project and its hooks; the global instructions (`~/.codex/AGENTS.md`, `~/.gemini/AGENTS.md`, each a copy of `owner-CLAUDE.md`); worktrees (Codex can read a project's hooks from the main checkout, so what is checked out there matters; it asks for trust itself); superpowers in each; the sandbox and the network; graphify without its `install` in the repository; the checks after (which instructions the tool names, the skills, each refused command on a harmless target, `echo $AWS_PROFILE`, context7, `pre-push` with `--dry-run`), with what to do when one fails; how to give it a review and a task; how it takes over a build and gives it back.
 - **Threat model:** Codex and Antigravity as actors that are prepared, not in use; the guards that hold for each; what is not verified.
 - **Others:** `glossary.md`, `working-with-claude.md`, `git-workflow.md`, `phase-walkthrough.md`, `project-tracking.md`, `testing.md`, `ci-cd.md`, `visual-design.md:542`, the tool pages `aws-cli`, `graphify` and `vitest`; a row for the runbook in the root's table.
-- **The ADR,** by `/finish-phase`: 1.3 and 1.4 with the measurements; notes on ADRs 0015, 0052, 0059 and 0096.
+- **The ADR,** by `/finish-phase`: 1.3 and 1.4 with the measurements; notes on ADRs 0009 (decision 5), 0015, 0052, 0059, 0072 (decision 4) and 0096.
 
 ### 2.7 The comparison for Claude
 
@@ -156,9 +166,33 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 3. **The guard alone:** the hook's command from `settings.json` run with each input, then with the file missing in a throwaway worktree.
 4. **The rest:** `echo $AWS_PROFILE`, a graphify reminder, a commit with a wrong message refused by `commit-msg`.
 
+### 2.8 Worktrees
+
+**`scripts/worktree.sh`,** run as `pnpm worktree:add <branch>` and `pnpm worktree:remove <folder>`:
+
+- **add:** `git fetch origin main`; a worktree `szop-<name>` beside the main checkout, `<name>` being the branch without its type, on a new branch from `origin/main` or on the existing one; `pnpm install`; `apps/api/.env` from `.env.example` with `DATABASE_NAME=szop_<name>` (every character outside `a-z0-9` becomes `_`, at most 40 characters); `docker compose up -d --wait`; the database, unless it exists; `graphify-out/` copied from the main checkout and `graphify update .`, when graphify is installed.
+- **remove:** the refusals of 1.5 point 6.3 come first, after a `git fetch`; then `git worktree remove` without `--force`, the local branch, the database and the test databases and roles whose names start with `<database>_test_`.
+
+**Database names.** `testDatabaseName(suffix)` in `apps/api/src/test/database.ts` returns `<DATABASE_NAME>_test_<suffix>`, with the name read from `apps/api/.env`, and refuses a name that is not `^[a-z][a-z0-9_]{0,39}$`, since it goes into `DROP DATABASE` unquoted. In the main checkout and in CI the name is `szop`, so `szop_test_1` stays. The names written by hand in `migration-lock.test.ts` and `setup-role.test.ts` (roles too: they are shared by the whole server) go through it.
+
+**`pnpm db:reset`** becomes `scripts/db-reset.sh`: it drops and creates only the database that this checkout's `.env` names. Today it removes the volume with everyone's databases, and the API's own error message tells an agent to run it. Emptying everything is `docker compose down --volumes`, by the owner.
+
+**The rules,** in the root `AGENTS.md` in short and in `git-workflow.md` in full:
+
+1. An agent works only in its branch's worktree. In the main checkout it does not switch branches, edit files or run the app. A cloud session has its own clone and needs no worktree.
+2. `/start-phase` makes the worktree when the bundle is agreed, since the branch's name is known then, and moves the session into it (Claude: `EnterWorktree` with the path, in `claude-code.md`).
+3. The build runs in a session started in the worktree, also when the context is small: Claude Code takes the hooks from the folder where the session started, so a build started from the main checkout would lose its guard when the owner switches branches there.
+4. `docker compose down`, `pnpm db:down` and `pnpm image:down` stop the database of every worktree: an agent does not run them.
+5. A taken port (3000, 5173, 3100) may belong to another worktree: the agent looks at the process's folder (`readlink /proc/<pid>/cwd`) and stops it only when it is its own; otherwise it waits. Before an image check it looks at `docker ps` for another one.
+6. `/finish-phase` names the command that removes the worktree after the merge; `/start-phase` lists worktrees whose branch is already in `origin/main` and removes them after the owner's yes.
+
+**Documents:** root `AGENTS.md`, `git-workflow.md` (section 1), `setup.md` (section 6), `scripts.md`, `testing.md` (the databases, port 3100), `glossary.md`, `phase-walkthrough.md`, the tool pages `docker-compose`, `drizzle` and `stryker`, the skills `start-phase` (steps 1, 3, 9, 12), `finish-phase` (step 9) and `session-handoff` (resuming), and `working-with-claude.md`: the token report of a removed worktree needs `--projects ~/.claude/projects`.
+
+**Measured on 2026-12-23:** one run of the API's tests uses at most 32 of PostgreSQL's 100 connections, so two fit; a session that enters a worktree takes its transcript there, so the token report run in the worktree finds it.
+
 ## 3. Plan and progress
 
-⬜ Waiting for the owner's approval of part 1. Order: tasks 1 to 7.
+✅ Part 1 approved by the owner on 2026-12-23, in the version of `b7809927`, with the worktree rule to be added. ⬜ The addition (1.2 point 1.6, 1.3 rows 8 and 9, 1.5 point 6, 1.6 point 4, 1.7 points 6.5 and 6.6) waits for the owner's yes. Order: tasks 1 to 8.
 
 ### 3.1 Review Focus
 
@@ -167,6 +201,7 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 3. Antigravity's input when the guard crashes: the configured command still prints a refusal (task 5).
 4. A push of several refs of which only the last is a deletion: refused (task 4).
 5. `pnpm test:mutation` with the symlinked folders: Stryker's copy of the project does not fail on them (task 1).
+6. `pnpm worktree:remove` on a worktree whose branch is pushed but not merged: refused, and its databases are still there (task 7).
 
 ### 3.2 Rules for every task
 
@@ -229,7 +264,17 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 - **Method and model:** native.
 - **Read:** 2.6.
 
-### Task 7: the comparison for Claude
+### Task 7: worktrees
+
+- **Files:** Create `scripts/worktree.sh`, `scripts/worktree.test.ts`, `scripts/db-reset.sh`; Modify `package.json`, `apps/api/src/test/database.ts`, `apps/api/src/test/database.test.ts`, `apps/api/src/db/migration-lock.test.ts`, `apps/api/src/db/setup-role.test.ts`, and the documents and skills of 2.8.
+- [ ] Failing tests: `testDatabaseName` with another `DATABASE_NAME`, with one in capitals and one of 41 characters; `worktree.sh remove` in a temporary repository, with `docker` and `pnpm` replaced by stubs, for the three refusals and for a merged, clean worktree.
+- [ ] The code; `shellcheck` on both scripts; the tests pass; commit `feat(claude)`.
+- [ ] A second worktree made with `pnpm worktree:add chore/worktree-probe`: `pnpm test` in both at once passes; `pnpm db:reset` there leaves the list of the other databases the same; `pnpm worktree:remove` takes it away with its databases. When the connections run out, `max_connections` goes up in `compose.yaml`.
+- [ ] The documents and skills; the link check; commit `docs(claude)`.
+- **Method and model:** native: the rule, the script and the skills describe one procedure.
+- **Read:** 2.8; `docs/development/testing.md`.
+
+### Task 8: the comparison for Claude
 
 - **Files:** none in the repository but this spec's log.
 - [ ] 2.7 "after", compared with "before"; a difference that 1.5 does not name is a defect and is fixed in its task's files.
