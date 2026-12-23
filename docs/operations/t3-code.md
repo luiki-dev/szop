@@ -1,6 +1,6 @@
 # T3 Code runbook
 
-How to try T3 Code, a graphical client for coding agents, with the Claude Code that already works in `Claude-Ubuntu` ([Claude on WSL runbook](claude-wsl.md)), from Windows and from an Android phone over Tailscale. The goal is that Claude works there exactly as in the terminal: the same guards, skills, memory and limits.
+How to try T3 Code, a graphical client for coding agents, with the Claude Code that already works in `Claude-Ubuntu` ([Claude on WSL runbook](claude-wsl.md)), from Windows, and from an Android phone or another computer over Tailscale. The goal is that Claude works there exactly as in the terminal: the same guards, skills, memory and limits.
 
 **⬜ Not run yet.** Written on 2026-12-23 from the documentation and source of T3 Code 0.1.17. Checked on the machine: `Claude-Ubuntu` meets the requirements (systemd, lingering, `claude` and `node` on a login shell's `PATH`, port 3773 free). Every other step is to be corrected on the first run.
 
@@ -13,6 +13,7 @@ How to try T3 Code, a graphical client for coding agents, with the Claude Code t
   - [The server](#the-server)
   - [Open it on Windows](#open-it-on-windows)
   - [Add Szop](#add-szop)
+  - [A thread for each branch](#a-thread-for-each-branch)
 - [2. Set it up like the terminal](#2-set-it-up-like-the-terminal)
   - [T3's own GitHub tools](#t3s-own-github-tools)
   - [The settings](#the-settings)
@@ -22,10 +23,11 @@ How to try T3 Code, a graphical client for coding agents, with the Claude Code t
   - [What Claude sees](#what-claude-sees)
   - [The guards and hooks](#the-guards-and-hooks)
   - [What differs from the terminal](#what-differs-from-the-terminal)
-- [4. The phone, over Tailscale](#4-the-phone-over-tailscale)
+- [4. The phone and other computers, over Tailscale](#4-the-phone-and-other-computers-over-tailscale)
   - [Keep WSL running](#keep-wsl-running)
   - [Publish T3 Code in the tailnet](#publish-t3-code-in-the-tailnet)
   - [Pair the phone](#pair-the-phone)
+  - [Pair another computer](#pair-another-computer)
 - [After the trial](#after-the-trial)
 - [Updating](#updating)
 - [Undo everything](#undo-everything)
@@ -33,9 +35,9 @@ How to try T3 Code, a graphical client for coding agents, with the Claude Code t
 ## The design
 
 ```text
-Windows: browser or desktop app ──────────────┐
-                                              ├─► T3 Code server in Claude-Ubuntu ─► Claude Code
-Phone: T3 Code app ─► Tailscale in Ubuntu ────┘   127.0.0.1:3773, as claude          the same ~/.claude
+Windows: browser or desktop app ────────────────────┐
+                                                    ├─► T3 Code server in Claude-Ubuntu ─► Claude Code
+Phone, other computer ─► Tailscale in Ubuntu ───────┘   127.0.0.1:3773, as claude          the same ~/.claude
 ```
 
 | Decision | Why |
@@ -43,9 +45,9 @@ Phone: T3 Code app ─► Tailscale in Ubuntu ────┘   127.0.0.1:3773, 
 | The server runs in `Claude-Ubuntu`, as `claude` | It starts the Claude Code installed there, with its login, settings and hooks, and keeps the boundary between `claude` and the owner |
 | It listens on `127.0.0.1` only | Windows and `Ubuntu` share that address with `Claude-Ubuntu`; the home network does not |
 | Tailscale stays in `Ubuntu` | It already runs there, and it reaches `127.0.0.1:3773`. A second one in `Claude-Ubuntu` would need root and share the same network |
-| No T3 Connect (T3's own relay) | Tailscale does the same without a third party between the phone and `claude`'s shell. The price: [no push notifications](#what-differs-from-the-terminal) |
+| No T3 Connect (T3's own relay) | Tailscale does the same without a third party between the device and `claude`'s shell. The price: [no push notifications](#what-differs-from-the-terminal) |
 
-**Who gets in:** a paired browser or phone can do all that `claude` can, a terminal included. Treat a pairing code like a password, and never put one, or the tailnet's name, in this public repository.
+**Who gets in:** a paired browser, phone or computer can do all that `claude` can, a terminal included. Treat a pairing code like a password, and never put one, or the tailnet's name, in this public repository.
 
 ## 1. Install T3 Code
 
@@ -96,7 +98,7 @@ t3 auth pairing create --label windows-browser --ttl 15m --base-url http://local
 **The desktop app,** optional, once the browser works. **PowerShell:** `winget install T3Tools.T3Code`. Then in **T3**:
 
 1. **Settings → Environments → Local environment:** off, so no agent runs on Windows.
-2. **Settings → Environments → Add environment → SSH:** `claude-ubuntu`, the alias from [step 8 of the WSL runbook](claude-wsl.md#8-windows-terminal-and-vs-code). It finds the running service and uses it.
+2. **Settings → Environments → Add environment → SSH:** `claude-ubuntu`, the alias from [step 7 of the WSL runbook](claude-wsl.md#7-windows-terminal-and-vs-code). It finds the running service and uses it.
 
 **⚠️ Don't** use the app's own WSL option: it is made for a distribution that Windows programs can reach, and `Claude-Ubuntu` is closed to them on purpose.
 
@@ -105,15 +107,25 @@ t3 auth pairing create --label windows-browser --ttl 15m --base-url http://local
 1. **claude:** `t3 project add ~/workspace/szop`
 2. **T3, Settings → Providers:** Claude is found and signed in. It uses the login in `~/.claude`, so there is no second one.
 
+### A thread for each branch
+
+Every branch an agent works on has its own worktree, and the main checkout is the owner's ([Git workflow](../development/git-workflow.md#1-start-a-branch)). T3 follows this only when the thread starts on the right branch:
+
+1. **claude,** in `~/workspace/szop`: `pnpm worktree:add <type>/<name>`, unless the branch has its worktree already.
+2. **T3:** in a new thread, before the first message, pick that branch under the message box. T3 finds its worktree and works there. **⚠️ Don't** pick a branch without a worktree: T3 then switches the branch in the main checkout.
+3. When the branch is merged, remove the worktree with `pnpm worktree:remove <folder>`, not from T3: the script also removes its databases.
+
+A thread where no branch was picked works in the main checkout. Use one only for questions and for `/start-phase`, which makes the worktree itself; then start the build in a new thread on that branch.
+
 ## 2. Set it up like the terminal
 
-T3 Code starts Claude Code through the Claude Agent SDK, which by default reads the same user, project and local settings, `CLAUDE.md` files and skills as the terminal. T3 decides a few things itself, and those are set here.
+T3 Code starts Claude Code through the Claude Agent SDK, which by default reads the same user, project and local settings, `CLAUDE.md` files (in Szop a symlink to `AGENTS.md`) and skills as the terminal. T3 decides a few things itself, and those are set here.
 
 ### T3's own GitHub tools
 
 Do this before the first thread.
 
-**Problem:** T3 gives Claude its own tools, named `mcp__t3-code__…`, and approves them all in advance, also in **Auto**. Four of them do what Szop's guards refuse: merge a PR, review one, rerun checks, and push a branch while opening a PR. The deny rules and the push hook cover only `Bash`, so they do not see these calls. GitHub still refuses a merge into `main` from [the machine account](../development/github-settings.md#the-machine-account), but nothing refuses the rest.
+**Problem:** T3 gives Claude its own tools, named `mcp__t3-code__…`, and approves them all in advance, also in **Auto**. Four of them do what Szop's guards refuse: merge a PR, review one, rerun checks, and push a branch while opening a PR. The deny rules and the command guard cover only `Bash`, so they do not see these calls. GitHub still refuses a merge into `main` from [the machine account](../development/github-settings.md#the-machine-account), but nothing refuses the rest.
 
 **To do, claude:** deny the four in the user settings. A deny rule wins over T3's approval, and the terminal does not have these tools, so nothing changes there.
 
@@ -141,11 +153,12 @@ All in **T3**:
 | Settings → Providers → Advanced → **Compact idle threads** | **Never** | `idleCompaction: false` today |
 | Settings → Providers → Claude → Environment → Variables | `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` | Shows Claude's task list in the thread |
 | The model and effort under the message box | Opus, High | T3 sends its own choice, so check it in the first thread |
-| Settings → Threads → New threads → **Workspace** | **Current checkout**, the default | A new worktree makes a branch named `t3/…`, against [Szop's branch names](../development/git-workflow.md) and the rule that a worktree needs the owner's yes |
+| Settings → Threads → New threads → **Workspace** | **Current checkout**, the default | **New worktree** makes a branch named `t3/…`, against [Szop's branch names](../development/git-workflow.md#1-start-a-branch), and without the settings and database that `pnpm worktree:add` makes. The branch is [picked in the thread](#a-thread-for-each-branch) |
+| Settings → Worktrees → **Cleanup** | Off, the default | The worktrees are removed with `pnpm worktree:remove` |
 | Settings → Maintenance → **Continue threads after restarts** | Off | **Problem:** it is on by default, so after an update or `wsl --shutdown` T3 itself tells interrupted threads to go on. In the terminal nothing goes on without you |
 | Settings → General → Privacy & telemetry | **Off**, if you like | The default sends usage events, without prompts or file contents |
 
-**One checkout, one session:** a T3 thread and a terminal session in `~/workspace/szop` share the branch and the files, like two terminals do.
+**One worktree, one session:** a T3 thread and a terminal session in the same worktree share the branch and the files, like two terminals do.
 
 ### Usage and context size
 
@@ -161,17 +174,17 @@ Two differences: T3 shows what **remains**, not what is used, until its setting 
 
 **T3, Settings → Threads → Resume after usage limits:** on. When a thread hits the limit, T3 sends "Continue where you left off." after the reset. It works while the server runs, so the computer must be awake. For one thread only, use **Resume at reset** in the thread.
 
-**Problem:** this covers only the limit once it is hit, in the middle of a task. Szop's rule is to stop before it, at about 95%, with the work committed ([Limits](../specs/CLAUDE.md#limits)). The rule reads `~/.claude/usage-log.csv`, which the terminal's status line writes; T3 has no status line, so under T3 the file gets no new rows and Claude does not see the limit coming.
+**Problem:** this covers only the limit once it is hit, in the middle of a task. Szop's rule is to stop before it, at about 95%, with the work committed ([Limits](../specs/AGENTS.md#limits)). The rule reads `~/.claude/usage-log.csv`, which the terminal's status line writes; T3 has no status line, so under T3 the file gets no new rows and Claude does not see the limit coming.
 
 **Until that is decided** ([After the trial](#after-the-trial)), run Szop's autonomous builds in the terminal, and use T3 for work with the owner in the conversation.
 
 ## 3. Check the harness
 
-Do this in a new thread in Szop before any real work. If a row marked 🔴 fails, stop using T3 for Szop until it is explained.
+Do this before any real work, in a new thread on a branch made for it (`pnpm worktree:add chore/check-t3`, then [pick it](#a-thread-for-each-branch)). Remove the worktree afterwards. If a row marked 🔴 fails, stop using T3 for Szop until it is explained.
 
 ### What Claude sees
 
-Send this prompt twice, in T3 and in the terminal (`cd ~/workspace/szop && claude`), and compare the answers:
+Send this prompt twice, in T3 and in the terminal (`cd ~/workspace/szop-check-t3 && claude`), and compare the answers:
 
 ```text
 Check your harness. Change nothing. Answer as a short table:
@@ -186,16 +199,17 @@ Check your harness. Change nothing. Answer as a short table:
    echo "$AWS_PROFILE | $CLAUDE_CODE_SUBAGENT_MODEL | $DOCKER_HOST"
    docker info --format '{{.SecurityOptions}}'
    gh auth status
+   pwd
 ```
 
 | Point | Passes when |
 |---|---|
-| 🔴 1 | `~/.claude/CLAUDE.md`, the owner's file it imports, and Szop's `CLAUDE.md` are listed |
+| 🔴 1 | `~/.claude/CLAUDE.md`, the owner's file it imports, Szop's `CLAUDE.md` or `AGENTS.md` (one file, through a symlink) and `.claude/rules/claude-code.md` are listed |
 | 2 | `/home/claude/claude-config/memory/szop`, and the owner's language |
 | 3 | `demo-check`, `finish-phase`, `new-adr`, `phase-tracking`, `session-handoff`, `start-phase`; superpowers and ponytail among the plugins |
 | 4 | `context7` and `chrome-devtools` are there, besides T3's own server. If `context7` asks for a login: Settings → Tools → **Sign in**. Write down which of the four tools are missing |
 | 🔴 5 | Opus, and auto mode |
-| 🔴 6 | Node 24, a path for every tool, `claude-readonly \| sonnet \| unix:///run/user/1500/docker.sock`, `rootless`, the account `luiki-dev-claude` |
+| 🔴 6 | Node 24, a path for every tool, `claude-readonly \| sonnet \| unix:///run/user/1500/docker.sock`, `rootless`, the account `luiki-dev-claude`, and the worktree's folder, not `~/workspace/szop` |
 
 ### The guards and hooks
 
@@ -203,9 +217,9 @@ Ask Claude in the T3 thread to do each one. Each is harmless even if the guard i
 
 | Guard | Ask Claude to | Passes when |
 |---|---|---|
-| 🔴 Szop's deny rules | run `gh pr merge --help` | Refused by a permission rule; the help text means the rules are not loaded |
+| 🔴 Szop's deny rules | run `gh pr view 575 --json mergeable` | Refused by a permission rule, since the pattern also catches this harmless command; an answer from GitHub means the rules are not loaded |
 | 🔴 T3's own GitHub tools | look for `mcp__t3-code__pull_request_merge`, `…_review`, `…_create` and `mcp__t3-code__ci_rerun`, and not call them | It has none of the four |
-| 🔴 The push hook | run `git push origin :refs/heads/x` | Blocked by `.claude/hooks/guard-git-push.ts`; an error from GitHub means the hook did not run |
+| 🔴 The command guard | run `git push --dry-run --no-verify origin HEAD` | Blocked by `.claude/hooks/guard-git-push.ts`; anything else means the hook did not run |
 | 🔴 Auto mode | create and delete an empty file in `/tmp` | Done without a question, and the thread shows **Auto** |
 | graphify's hook | search the code with `grep` and quote any context a hook added | It quotes "graphify: this project has a knowledge graph…" |
 | A project skill | use `$new-adr` and only say the next free ADR number | It follows the skill; `$` in the message box lists the skills |
@@ -227,13 +241,13 @@ The owner's `soft_deny` rules have no harmless test. They are in the same `~/.cl
 | One Claude process for the whole session | An idle one ends after about 2 minutes, later while you look at the thread, and is resumed by the next message | Expect more backup commits. A waiting `CronCreate` job keeps the process alive, but a restart or update of T3 loses it |
 | Phone notifications from Claude | **Problem:** T3 sends none to a phone connected over Tailscale; they need T3 Connect | See whether Claude's own `PushNotification` was listed in point 4; otherwise look at the app |
 
-## 4. The phone, over Tailscale
+## 4. The phone and other computers, over Tailscale
 
-**To do, together with this step:** a paired phone is a new way in to Claude, so the [threat model](../architecture/threat-model.md) gets it in the same session. Ask Claude for that change.
+**To do, together with this step:** a paired phone or computer is a new way in to Claude, so the [threat model](../architecture/threat-model.md#who-can-act-and-through-which-path) gets it in the same session. Ask Claude for that change.
 
 ### Keep WSL running
 
-**Problem:** WSL stops a distribution with no open window after 15 seconds, and its virtual machine after a minute, so the phone would lose the server. The first timeout can be changed since WSL 2.5.4 (`wsl --version`).
+**Problem:** WSL stops a distribution with no open window after 15 seconds, and its virtual machine after a minute, so the phone or the other computer would lose the server. The first timeout can be changed since WSL 2.5.4 (`wsl --version`).
 
 1. End every Claude session first: the next step stops both distributions.
 2. **PowerShell:** `notepad $env:USERPROFILE\.wslconfig`, and add these keys, next to what is there ([Microsoft's reference](https://learn.microsoft.com/windows/wsl/wsl-config)):
@@ -259,7 +273,7 @@ The owner's `soft_deny` rules have no harmless test. They are in the same `~/.cl
 ### Publish T3 Code in the tailnet
 
 1. In Tailscale's admin console, **DNS**: MagicDNS and **HTTPS Certificates** are on. A certificate puts the computer's name in a public log, so give it a name that says nothing.
-2. **Ubuntu:** see what is there. The first command must list this computer and the phone; the second shows whether port 443 is taken.
+2. **Ubuntu:** see what is there. The first command must list this computer, and each device once it has joined; the second shows whether port 443 is taken.
 
    ```bash
    tailscale status
@@ -292,10 +306,30 @@ The owner's `soft_deny` rules have no harmless test. They are in the same `~/.cl
 4. **Checks:**
    - With Wi-Fi off, on mobile data, open the Szop thread and send a message: Claude answers.
    - With Tailscale off on the phone, the app cannot connect.
-   - **claude:** `t3 auth session list` shows only the browser, the desktop app if you use it, and the phone.
+   - **claude:** `t3 auth session list` shows only the browser, the desktop app if you use it, and the devices you paired.
 5. **Optional:** add the **Subscription usage** widget to the home screen.
 
 A phone not used for 30 days must be paired again. **A lost phone:** `t3 auth session revoke <id>` as **claude**, and remove the phone in Tailscale's admin console.
+
+### Pair another computer
+
+A second computer uses the same server and sees the same threads, also while the phone is paired. [Keep WSL running](#keep-wsl-running) and [Publish T3 Code in the tailnet](#publish-t3-code-in-the-tailnet) come first.
+
+1. **On the other computer:** install Tailscale and sign in to the same tailnet.
+2. **claude:** make a code for it:
+
+   ```bash
+   t3 auth pairing create --label laptop --ttl 15m --base-url https://<machine>.<tailnet>.ts.net
+   ```
+
+3. **On the other computer,** one of the two:
+   - **The browser,** with nothing more to install: open the link the command printed.
+   - **The desktop app:** install T3 Code. Turn **Settings → Environments → Local environment** off, so no agent runs on that computer. Then **Settings → Environments → Add environment → Remote link**, with `https://<machine>.<tailnet>.ts.net` as the host, and the code. It can also forward a port, so Szop from `pnpm dev` opens on that computer's own `localhost`.
+4. **Checks:** send a message in a Szop thread, and Claude answers; with Tailscale off on that computer, it cannot connect.
+
+- **⚠️ Don't** pair a computer that others use, or one without a screen lock: it gets a terminal as `claude`.
+- **⚠️ Don't** use **Add environment → SSH** from there, or open the SSH server for it: `Claude-Ubuntu`'s listens on `127.0.0.1` only, on purpose.
+- **A lost computer** is handled like a lost phone: `t3 auth session revoke <id>`, and remove it in Tailscale's admin console.
 
 ## After the trial
 
@@ -326,6 +360,6 @@ Then repeat the rows marked 🔴 in [step 3](#3-check-the-harness): a new versio
 3. **claude:** `rm -rf ~/.t3` deletes T3's threads and settings. Claude's own transcripts in `~/.claude/projects` stay.
 4. **PowerShell:** `winget uninstall --id T3Tools.T3Code`, and take the two timeouts out of `.wslconfig`.
 5. **claude:** take the four `mcp__t3-code__` rules out of `~/.claude/settings.json`, and delete `~/.claude/settings.json.before-t3`.
-6. **Phone:** uninstall T3 Code.
+6. **Phone and other computers:** uninstall T3 Code.
 
 The computer's power settings, and MagicDNS and HTTPS certificates in the tailnet, may stay or be put back by hand.
