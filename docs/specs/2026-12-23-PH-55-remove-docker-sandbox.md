@@ -81,7 +81,7 @@ The numbers in brackets are the decisions in `.sessions/brainstorm/2026-12-23-PH
 
 ### 2.1 The backup scripts
 
-`git mv` from `sandbox/base/files/` to `scripts/claude-backup/`: `claude-backup.sh`, `claude-backup.test.ts`, `strip-transcripts.py`, `strip-transcripts.test.ts`, `fixtures/`. `vitest.config.ts` and `tsconfig.json` already take `scripts/**`, so their `sandbox/**` entries only go.
+`git mv` from `sandbox/base/files/` to `scripts/claude-backup/`: `claude-backup.sh`, `claude-backup.test.ts`, `strip-transcripts.py`, `strip-transcripts.test.ts`, `fixtures/`. `vitest.config.ts` and `tsconfig.json` already take `scripts/**`, so their `sandbox/**` entries only go. `strip-transcripts.test.ts:33` finds `token-usage.py` by a relative path, which becomes `../token-usage.py`.
 
 In `claude-backup.sh`: `CLAUDE_KIT_SETTINGS`, `kit_settings` and the comparison with the kit go, so `copy_user` writes `jq 'del(.hooks)'` of `settings.json`; only `claude-ubuntu` calls `copy_user`; `wsl` stays the default name, which never writes `user/`. The header comment says the same. The shebang, the lock, the conflict handling and the output lines do not change.
 
@@ -162,9 +162,9 @@ Part 1 waits for the owner's approval. Order: tasks 1 to 5.
 
 ### Task 1: the backup scripts move
 
-- **Files:** Move the five of 2.1; Modify `scripts/claude-backup/claude-backup.sh`, `scripts/claude-backup/claude-backup.test.ts`, `scripts/token-usage.test.ts:32`.
+- **Files:** Move the five of 2.1; Modify `scripts/claude-backup/claude-backup.sh`, `scripts/claude-backup/claude-backup.test.ts`, `scripts/claude-backup/strip-transcripts.test.ts:33`, `scripts/token-usage.test.ts:32`.
 - **Interfaces:** produces the paths `scripts/claude-backup/claude-backup.sh` and `strip-transcripts.py`, used by task 3.
-- [ ] `git mv`, and the fixture's path in `token-usage.test.ts`; `pnpm test scripts` passes.
+- [ ] `git mv`, and the two paths, in `token-usage.test.ts` and `strip-transcripts.test.ts`; `pnpm test scripts` passes.
 - [ ] Tests: "never writes user/" runs for `wsl`, `sandbox` and `Claude-Ubuntu`; the test for sbx's kit goes and its checks of the status line, the themes and the transcripts' folder join the one for `claude-ubuntu`; "no credential" runs as `claude-ubuntu`; the summary comment follows. Run, see `sandbox` fail.
 - [ ] The script as 2.1 says; run, see it pass; `shellcheck scripts/claude-backup/claude-backup.sh`; commit `refactor(claude)`.
 - **Method and model:** native, the main model: small.
@@ -174,7 +174,7 @@ Part 1 waits for the owner's approval. Order: tasks 1 to 5.
 - **Files:** Delete and Modify as the table in 2.2; Modify `vitest.config.ts`, `tsconfig.json`.
 - [ ] The table's rows, except `.claude/settings.json`; `pnpm check`, `pnpm check:workflows` and `pnpm test` pass; commit `chore(claude)`.
 - [ ] The detection step's shell run on two lists of files, one of Markdown only and one with `apps/web/vite.config.ts`: every output has a value, `true` where it should.
-- [ ] `pnpm dev`: `ss -ltn` shows port 5173 on a loopback address only, and the page answers on `http://localhost:5173`.
+- [ ] `pnpm dev`: `ss -ltn` shows port 5173 on `127.0.0.1` only (WSL forwards that address to Windows, as it does for the SSH server, but `::1` is not proven), and the page answers on `http://localhost:5173`.
 - [ ] `.claude/settings.json`: before and after, `jq '.permissions.deny'` without the entries that match `sbx` is the same list, and no entry matches `sbx`; commit `chore(claude)` on its own. If the edit is refused, it is not tried another way: it goes to 4.4 with the command for the owner.
 - **Method and model:** native: one search drives it.
 
