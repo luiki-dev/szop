@@ -8,7 +8,8 @@
 // - blocks: force, mirror, delete, prune and tags, also when quoted, behind a
 //   wrapper, a subshell or a keyword, in `env -S` and behind an alias set with
 //   `git -c`; the owner's `gh` commands and `gh api` paths; the administrator's
-//   AWS profile; a push that skips the pre-push hook
+//   AWS profile; a push that skips the pre-push hook; any of them after a
+//   comment or a heredoc, or next to a redirection
 // - hook exits 2 with the reason on stderr for a blocked push
 // - hook exits 0 with no output for an allowed command
 // - hook answers Antigravity with a deny decision
@@ -55,6 +56,12 @@ const allowed: string[] = [
   "export HUSKY=0 && git commit -m x",
   "timeout 60 git status",
   "nice -n 5 git log",
+  "git status # then git push -f; gh pr merge 1",
+  "echo a#b; git push",
+  "git push 2>&1 | tail -2",
+  "git push --progress --verbose --dry-run",
+  "git commit -F - <<'EOF'\nfix: it's done\nEOF\ngit push",
+  "constructor -x",
 ];
 
 const blocked: [command: string, reason: string][] = [
@@ -155,6 +162,30 @@ const blocked: [command: string, reason: string][] = [
   ["builtin command git push -f", "force"],
   ["env git push --force", "force"],
   ["command git push --force", "force"],
+  // the shortened forms git takes
+  ["git push --no-veri origin feat/x", "pre-push"],
+  ["git push --del origin feat/x", "delete"],
+  ["git push --mir origin", "mirror"],
+  ["git push --pru origin", "prune"],
+  ["git push --tag", "tags"],
+  ["git push --follow origin feat/x", "tags"],
+  // after an apostrophe in a comment or a heredoc, and inside a heredoc
+  ["ls # it's\ngh pr merge 1", "gh pr merge"],
+  ["cat <<EOF\ndon't\nEOF\ngh pr merge 1", "gh pr merge"],
+  ["cat <<-'E F' > out\ndon't\n\tE F\ngit push -f", "force"],
+  ["cat <<A <<B\ndon't\nA\nwon't\nB\ngit push -f", "force"],
+  ["bash <<EOF\ngit push '-f'\nEOF", "force"],
+  // next to a redirection
+  ["gh run rerun>log", "gh run rerun"],
+  ["git push --no-verify>log", "pre-push"],
+  [">/dev/null gh pr merge 1", "gh pr merge"],
+  ["2>&1 git push -f", "force"],
+  ["git push 2>/dev/null -f", "force"],
+  ["cat <<< x; git push -f", "force"],
+  ["diff <(git push -f) x", "force"],
+  // names that every JavaScript object has
+  ["constructor -x; gh pr merge 1", "gh pr merge"],
+  ["/usr/bin/env -S 'git push -f'", "env -S"],
 ];
 
 test.each(allowed)("allows: %s", (command) => {

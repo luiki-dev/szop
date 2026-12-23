@@ -17,8 +17,9 @@
 // It also sees through backslash escapes and $'...' quoting, wrappers (env,
 // command, time, nohup, xargs, timeout, nice, stdbuf, builtin), subshells and
 // braces, shell keywords (if, then, do, !) and `git -c alias.x=...push...`. It
-// does not see into scripts, `gh` aliases, aliases from the git configuration
-// or `curl`. Still a seatbelt, not a boundary (ADR 0065).
+// does not see into scripts, the string of `eval` or `sh -c`, backticks, `gh`
+// aliases, aliases from the git configuration or `curl`. Still a seatbelt, not a
+// boundary (ADR 0065).
 //
 // It backs the deny rules in .claude/settings.json where a pattern cannot reach,
 // and stands in for them in tools that do not read them. GitHub's rulesets are
@@ -108,20 +109,30 @@ const WRAPPERS: Record<string, Set<string>> = {
 
 // Splits a shell command into segments (at ; & | ( ) and newlines) of words,
 // honouring quotes and backslash escapes (including $'...'). Subshells and
-// expansions are not interpreted.
+// expansions are not interpreted. Comments are left out, the file of a
+// redirection stands at its segment's end, and the text of a heredoc is split as
+// a command of its own, since a shell may be what reads it.
 export function parseSegments(command: string): string[][] {
   const segments: string[][] = [];
   let words: string[] = [];
   let word: string | null = null;
   let quote: string | null = null; // ', ", or $ for $'...'
+  let inBackticks = false;
+  let redirected = false; // the next word is a redirection's file
+  let files: string[] = [];
+  let heredocs: { end: string; tabs: boolean }[] = []; // opened on this line
   const endWord = () => {
-    if (word !== null) words.push(word);
+    if (word === null) return;
+    (redirected ? files : words).push(word);
     word = null;
+    redirected = false;
   };
   const endSegment = () => {
     endWord();
-    segments.push(words);
+    segments.push([...words, ...files]);
     words = [];
+    files = [];
+    redirected = false;
   };
   const chars = Array.from(command);
   for (let i = 0; i < chars.length; i++) {
@@ -154,11 +165,57 @@ export function parseSegments(command: string): string[][] {
     } else if (char === '"' || char === "'") {
       quote = char;
       word ??= "";
+    } else if (char === "#" && word === null) {
+      while (
+        i + 1 < chars.length &&
+        chars[i + 1] !== "\n" &&
+        !(inBackticks && chars[i + 1] === "`")
+      )
+        i++;
+    } else if ("<>".includes(char) || (char === "&" && next === ">")) {
+      // The number of a file descriptor belongs to the redirection.
+      if (/^\d+$/.test(word ?? "")) word = null;
+      endWord();
+      const heredoc =
+        /^<<(-?)[ \t]*((?:'[^']*'|"[^"]*"|\\.|[^\s;&|()<>'"\\])+)/.exec(
+          chars.slice(i).join(""),
+        );
+      if (heredoc) {
+        const [all, dash, end = ""] = heredoc;
+        heredocs.push({
+          end: end.replace(/\$(?=['"])|['"\\]/g, ""),
+          tabs: dash === "-",
+        });
+        i += Array.from(all).length - 1;
+      } else {
+        while (/[<>&|]/.test(chars[i + 1] ?? "")) i++;
+        redirected = true;
+      }
+    } else if (char === "\n" && heredocs.length > 0) {
+      endSegment();
+      const lines = chars
+        .slice(i + 1)
+        .join("")
+        .split("\n");
+      let read = 0;
+      for (const { end, tabs } of heredocs) {
+        const from = read;
+        while (
+          read < lines.length &&
+          (tabs ? lines[read]?.replace(/^\t+/, "") : lines[read]) !== end
+        )
+          read++;
+        segments.push(...parseSegments(lines.slice(from, read).join("\n")));
+        read++; // the line that ends it
+      }
+      heredocs = [];
+      i += Array.from(lines.slice(0, read).join("\n")).length + 1;
     } else if (";&|()\n".includes(char)) {
       endSegment();
     } else if (/\s/.test(char)) {
       endWord();
     } else {
+      if (char === "`") inBackticks = !inBackticks;
       word = (word ?? "") + char;
     }
   }
@@ -178,7 +235,8 @@ function commandStart(
   for (;;) {
     const word = words[i] ?? "";
     const name = word.split("/").pop() ?? "";
-    const wrapper = WRAPPERS[name];
+    // Only its own names: every object also has a "constructor".
+    const wrapper = Object.hasOwn(WRAPPERS, name) ? WRAPPERS[name] : undefined;
     if (isAssignment(word) || KEYWORDS.has(word)) {
       i++;
     } else if (wrapper) {
@@ -186,7 +244,7 @@ function commandStart(
       while (words[i]?.startsWith("-") || isAssignment(words[i])) {
         // env -S splits a string into a command and its arguments: not followed.
         if (
-          word === "env" &&
+          name === "env" &&
           /^(-[^-]*S|--split-string)/.test(words[i] ?? "")
         ) {
           return "env -S runs a command the hook cannot read and can bypass the push checks";
@@ -241,6 +299,16 @@ function checkGh(words: string[]): string | null {
     : null;
 }
 
+// The refused long options of `git push`, beside --force and its variants.
+const PUSH_OPTIONS: [option: string, what: string][] = [
+  ["--no-verify", "skips the pre-push hook"],
+  ["--mirror", "can force-push and delete remote branches"],
+  ["--delete", "deletes a remote branch"],
+  ["--prune", "deletes remote branches"],
+  ["--tags", "pushes tags"],
+  ["--follow-tags", "pushes tags"],
+];
+
 function checkPushArguments(args: string[]): string | null {
   let optionsEnded = false;
   let skipNext = false;
@@ -256,15 +324,10 @@ function checkPushArguments(args: string[]): string | null {
     } else if (arg.startsWith("--")) {
       const name = arg.split("=")[0] ?? arg;
       if (name.startsWith("--force")) return `${name} force-pushes`;
-      // git also takes the shortened forms.
-      if (name.startsWith("--no-verif") && "--no-verify".startsWith(name))
-        return `${name} skips the pre-push hook`;
-      if (name === "--mirror")
-        return "--mirror can force-push and delete remote branches";
-      if (name === "--delete") return "--delete deletes a remote branch";
-      if (name === "--prune") return "--prune deletes remote branches";
-      if (name === "--tags" || name === "--follow-tags")
-        return `${name} pushes tags`;
+      // git also takes a shortened form, down to the shortest that fits only one
+      // option; a shorter one it refuses itself.
+      const refused = PUSH_OPTIONS.find(([option]) => option.startsWith(name));
+      if (refused) return refused.join(" ");
     } else {
       // A group of short flags, such as -uf. -o takes a value: the rest of the
       // group, or the next word.
