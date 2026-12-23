@@ -12,7 +12,7 @@ An item has a name (required) and an optional category, quantity, unit, note and
 |---|---|---|
 | ITM-1.1 | An item has a name, which is required. | ✅ [PH-17](../roadmap.md#ph-17-list-items) |
 | ITM-1.2 | An item may have a category at any level of the tree, a quantity, a unit, a note and a price per unit. | ✅ [PH-17](../roadmap.md#ph-17-list-items) |
-| ITM-1.3 | Prices are shown in the list owner's currency. | ⬜ [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) |
+| ITM-1.3 | Prices are shown in the list owner's currency. | 🚧 [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) |
 
 ## ITM-2
 

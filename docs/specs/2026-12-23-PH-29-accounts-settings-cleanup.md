@@ -1,0 +1,440 @@
+# Passwords, settings and automatic cleanup (PH-29 + PH-30 + PH-31)
+
+The spec of one implementation for three roadmap phases: resetting and changing a password, a settings page with the currency and the deletion of an account or of a guest's data, and the job that deletes what nobody uses any more; with them the information about guest mode. The rules for this file are in [`CLAUDE.md`](CLAUDE.md).
+
+## Contents
+
+- [1. For the owner](#1-for-the-owner)
+- [2. Design](#2-design)
+- [3. Plan and progress](#3-plan-and-progress)
+- [4. Log](#4-log)
+
+## 1. For the owner
+
+### 1.1 Goal
+
+Whoever forgot their password gets back in through an email, and whoever suspects someone else is in changes it and logs every other device out. One settings page holds what a person decides about Szop: the name, the currency, the colors, Handedness, and leaving for good. A guest knows from the first visit how long their lists live, and the database keeps nothing that no one can open any more. With this the MVP lacks only [PH-52](../roadmap.md#ph-52-keyboard-navigation-on-desktop), and Szop can run around the clock.
+
+### 1.2 Scope
+
+1. **In:**
+   1. [PH-29](../roadmap.md#ph-29-password-reset-and-change), [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) and [PH-31](../roadmap.md#ph-31-automatic-cleanup), whole.
+   2. The information for guests (new, yours), and their own "Delete my data".
+   3. Open points: [OP-055](https://github.com/luiki-dev/szop/issues/109), [OP-041](https://github.com/luiki-dev/szop/issues/100), [OP-039](https://github.com/luiki-dev/szop/issues/98) and [OP-033](https://github.com/luiki-dev/szop/issues/116) (these phases' parts); [OP-179](https://github.com/luiki-dev/szop/issues/555) and [OP-133](https://github.com/luiki-dev/szop/issues/398) (Handedness and colors move to settings); [OP-162](https://github.com/luiki-dev/szop/issues/499) (what a log out leaves in memory); [OP-166](https://github.com/luiki-dev/szop/issues/503) (a cleared field keeps its error).
+   4. Bug [#284](https://github.com/luiki-dev/szop/issues/284): colors chosen in one tab reach the others only after a reload.
+   5. Mutation testing of the authentication files [PH-18b](../roadmap.md#ph-18b-registration) skipped.
+2. **Out:** recalculating prices by an exchange rate ([OP-185](https://github.com/luiki-dev/szop/issues/581)); changing the email address; what a deletion does to shared lists ([PH-32](../roadmap.md#ph-32-sharing)); [PH-52](../roadmap.md#ph-52-keyboard-navigation-on-desktop).
+
+### 1.3 Key decisions
+
+The numbers in brackets are the brainstorm's (`.sessions/brainstorm/2026-12-23-ph-29-accounts-settings-cleanup/`). The approved mockup: [the file](2026-12-23-PH-29-accounts-settings-cleanup/mockups/accounts-settings-cleanup.html), [the page](https://claude.ai/artifact/22dLAhaSuSbD79hmNx6dCV) (30).
+
+| # | Decision | Why | Rejected |
+|---|---|---|---|
+| 1 | Every guest's data lives 30 days from the last time they opened Szop (13, 14, 24). | One rule fits in one sentence for the guest, and opening the app shows they still care. | The 3-day tier for short visits ([ADR 0003](../decisions/0003-abuse-protection.md), decision 4); 15 days; counting only changes. |
+| 2 | A guest learns this from an ⓘ icon with a panel that blocks nothing: open by itself while the browser has no data, folded by ✕, a move to another screen or the first change (11, 12, 25, 26, 37). | Told before there is anything to lose, without a pop-up in the way. A guest who comes back after the deletion finds it open again, so they learn what happened. | A pop-up; telling them only once the data is gone. |
+| 3 | One page, `/settings`, for guests and accounts, from the menu's footer above the account box (9, 15, 31). | One place to look; a guest has settings too. | Colors and Handedness staying in the menu. |
+| 4 | Colors and Handedness stay per device; the currency belongs to the workspace (16). | A phone and a desktop are held and lit differently; prices are the same everywhere. | Everything on the account. |
+| 5 | Ten currencies: EUR (default), PLN, USD, GBP, CHF, CZK, SEK, NOK, DKK, UAH. The symbol stands where its users expect it; changing it changes no number (17, 35). | All have two decimal places, so no amount needs converting. | The full list of the world's currencies. |
+| 6 | After a reset you log in with the new password; you are not signed in by the link (18). | The link alone opens nothing, and the password manager saves the new password at once. | Signing in at once. |
+| 7 | A change and a reset both send "Your Szop password was changed" with "It wasn't me", which opens "Forgot password" (19, 33). | The owner of the address learns about a takeover and has the way back in hand. | No email. |
+| 8 | The reset link works once, for 1 hour, and does not confirm an unconfirmed address (23). | An hour is enough to open an email; confirming stays one path. | 24 hours, as the verification link. |
+| 9 | Every wrong password, wherever it is typed, counts towards one limit: after 10 within 15 minutes, no password is taken for the next 15 minutes (38). | A guesser cannot move from the login to the settings and start over. | A limit per form. |
+| 10 | Deleting an account is immediate, after its password, in a dialog that lists what goes; a guest confirms without a password (20, 21). | It does what it says; there is no password to ask a guest for. | A grace period; an email with a link. |
+| 11 | The cleanup runs every hour inside the API; an account not confirmed for 7 days goes too (23, 28). | Nothing new on AWS, and one instance cleans at a time. | A scheduled task outside the API ([ADR 0036](../decisions/0036-scalability-and-isolation.md), decision 9). |
+
+### 1.4 Refinements against the conversation
+
+What I add beyond what you decided:
+
+1. **The second device goes to the login page.** Today a device whose session ended would quietly turn into a new, empty guest: the lists look gone. Instead it opens "Log in" with "You were logged out. Log in again.", in the look of the page's other messages. No mockup shows this line, so your approval of part 1 is the consent to it as text.
+2. **A reset lifts the block.** Whoever tried ten times and then set a new password from the email can log in at once, not after 15 minutes. The link proved the address is theirs.
+3. **The 15 minutes run in full from the tenth wrong password.** Today they run from the first one, so ten mistakes spread over 14 minutes block for one. A right password is never counted.
+4. **Sessions last 31 days instead of 30.** The database notes a visit at most once a day, so with 30 a guest could lose their lists after 29 days.
+5. **The reset and the "Send the link again" of a registration share their limits,** as [LIM-4.4](../requirements/LIM-limits.md#lim-4) already says: 3 emails an hour for one address. Past that the page answers as always and nothing arrives, so the answer reveals nothing.
+6. **The rule for errors of fields:** clearing a field clears its error, and an empty field is judged when the form is sent.
+7. **The cleanup also removes ended sessions and links that expired,** which nobody can use.
+8. **The guest text, for your last look** (27); the links are in bold:
+
+   > **You're using Szop as a guest**
+   >
+   > No account needed. Only this browser can open your lists: you won't see them on other devices, and clearing cookies cuts you off from them.
+   >
+   > If you don't open Szop for 30 days, everything you made here is deleted. You can also delete it yourself in **Settings**.
+   >
+   > Create an account to keep it all and use it on every device.
+   >
+   > [Create account]
+
+### 1.5 Acceptance criteria
+
+1. **Whole:** [ACC-3.3, 3.4, 3.6 to 3.10, 3.13, 3.14](../requirements/ACC-accounts-and-guest-mode.md#acc-3); [ACC-5.1 to 5.5](../requirements/ACC-accounts-and-guest-mode.md#acc-5); [ACC-6.1, 6.2](../requirements/ACC-accounts-and-guest-mode.md#acc-6); [ACC-7.2, 7.3](../requirements/ACC-accounts-and-guest-mode.md#acc-7); [ACC-8.1](../requirements/ACC-accounts-and-guest-mode.md#acc-8); [ITM-1.3](../requirements/ITM-list-items.md#itm-1); [LIM-4.3, 4.4, 4.9, 4.11, 4.12](../requirements/LIM-limits.md#lim-4); [APR-1.1](../requirements/APR-appearance.md#apr-1) and [APR-2.1](../requirements/APR-appearance.md#apr-2), whose place changes from the menu to settings.
+2. **New:** ACC-3.13 (the email after a change), ACC-3.14 (a reset does not confirm), ACC-5.5 (a guest's settings), ACC-7.3 (the information and the guest's own deletion), LIM-4.12 (one limit for wrong passwords). **Dropped:** ACC-7.1, the 3-day tier.
+3. **Not here:** [ACC-6.3](../requirements/ACC-accounts-and-guest-mode.md#acc-6), shared lists, in [PH-32](../roadmap.md#ph-32-sharing).
+4. **Outside the requirements:** the login page's "You were logged out" (1.4 point 1); [OP-162](https://github.com/luiki-dev/szop/issues/499); [OP-166](https://github.com/luiki-dev/szop/issues/503); bug [#284](https://github.com/luiki-dev/szop/issues/284).
+
+### 1.6 How the owner validates
+
+1. **Local, about 25 minutes** (the emails are in Mailpit):
+   1. As a new guest: the panel is open, folds with the first list, opens from ⓘ. In Settings pick PLN and see the prices on the list, in the haul and in a product's form. "Delete my data" and land on an empty Lists.
+   2. Register, log in on a second browser too. Change the password in one; the other lands on "Log in" at its next step.
+   3. "Forgot password?" on the login page, the link from the email, a new password, log in. Open the same link again: "Link not valid".
+   4. Type a wrong password ten times, in the login and in settings mixed: the eleventh is refused for 15 minutes, a right one too.
+   5. Delete the account; its login no longer works.
+   6. The cleanup: I move a guest's and an unconfirmed account's dates in the local database, you restart the API and see them gone, and a guest one day younger stay.
+2. **AWS, about 10 minutes, on an Android phone:** the reset from a real email, the settings, the guest panel.
+3. **A step only you can take before the merge:** run the `e2e-baselines` workflow on the branch, since the menu and every guest screen change on the pictures; I then check them and commit.
+4. **Checked by hand:** the three emails in a real mail program ([ACC-3.3](../requirements/ACC-accounts-and-guest-mode.md#acc-3), [ACC-3.10](../requirements/ACC-accounts-and-guest-mode.md#acc-3), [ACC-3.13](../requirements/ACC-accounts-and-guest-mode.md#acc-3)), on AWS; a password manager on Android offering and saving the new password after a change and a reset ([ACC-3.6](../requirements/ACC-accounts-and-guest-mode.md#acc-3)), on AWS; the panel with a screen reader ([ACC-7.3](../requirements/ACC-accounts-and-guest-mode.md#acc-7)), local.
+
+### 1.7 How it is built, time and risks
+
+1. **Method and models:** 15 tasks in three groups: the server (1 to 7), the web (8 to 12), the end (13 to 15). Subagents on Sonnet 5.5; Opus 5.5 for the reset (4), the account's routes (5) and the cleanup (7), since a mistake there opens an account or deletes the wrong data. The whole-branch review on Opus 5.5.
+2. **Review level: `critical`,** for passwords, a job that deletes, and a new column.
+3. **Mutation testing: yes,** one narrow run (task 15) on the files left from PH-18b and the new server files.
+4. **Time:** 6 to 8 five-hour windows. When it runs late, the mutation run of the PH-18b files goes first, back to an open point; nothing else can be cut without a criterion.
+5. **Weekly limit:** 🟢 on track: about 35 to 45% of a week, and yours is reset on 2026-12-24 in the evening, doubled until 2026-12-28.
+6. **Risks:**
+   1. **Someone who knows your address can block your password for 15 minutes** by typing ten wrong ones. True for the login already; now it also covers changing the password and deleting the account. A reset lifts it, and devices already logged in keep working.
+   2. The cleanup deletes for good. Its tests pin who stays as well as who goes, and it logs how many went.
+   3. `formatPrice` is called in about 20 places; TypeScript makes each one name the currency.
+7. **Lenses:**
+   1. Does it need building: Better Auth covers the reset link, its expiry and the logout of the sessions; the settings routes are ours, since the library's would open more than the page needs. No new dependency.
+   2. Cost: nothing new on AWS; a few more emails, under the same cap.
+   3. Data migration: one column with a default; every existing workspace gets euro.
+   4. Future debt: with sharing ([PH-32](../roadmap.md#ph-32-sharing)) a list must carry its owner's currency, since today it is read from your own workspace.
+
+## 2. Design
+
+### 2.1 Data model
+
+1. **Migration 0010:** `workspaces.currency text NOT NULL DEFAULT 'EUR'`, `CHECK (currency ~ '^[A-Z]{3}$')`. The check holds the shape only, so more currencies ([OP-185](https://github.com/luiki-dev/szop/issues/581)) need no migration; the list is Zod's.
+2. **No `last_active_at`.** `architecture.md` plans one, but the session already slides: a request with a session older than a day moves `sessions.expires_at` to now + `expiresIn`. A guest without an unexpired session cannot be opened by anyone, so "inactive" is "has no session with `expires_at` in the future".
+3. **`expiresIn` is 31 days** (`(guestRetentionDays + 1) * day`, `guestRetentionDays = 30` exported from `auth/auth.ts`): `updateAge` is a day, so the last opening may be up to a day later than what the row says.
+4. The currency goes along when a guest's workspace becomes the new account's (same row), and an import into an existing account leaves that account's currency.
+
+### 2.2 Shared contracts (`packages/shared/src`)
+
+1. **`currencies.ts`:** `currencies`, a readonly array in the settings' order of `{ code, name, prefix, suffix }`; `CurrencyCode`; `currencySchema`; `defaultCurrency = "EUR"`; `updateWorkspaceSchema = z.strictObject({ currency: currencySchema })`. The space in an affix is a no-break space (U+00A0), so a price never splits across lines:
+
+   | Code | Name | Prefix | Suffix | Example |
+   |---|---|---|---|---|
+   | EUR | Euro | `€` | | `€2.50` |
+   | PLN | Polish złoty | | ` zł` | `2.50 zł` |
+   | USD | US dollar | `$` | | `$2.50` |
+   | GBP | British pound | `£` | | `£2.50` |
+   | CHF | Swiss franc | `CHF ` | | `CHF 2.50` |
+   | CZK | Czech koruna | | ` Kč` | `2.50 Kč` |
+   | SEK, NOK, DKK | Swedish krona, Norwegian krone, Danish krone | | ` kr` | `2.50 kr` |
+   | UAH | Ukrainian hryvnia | | ` ₴` | `2.50 ₴` |
+
+2. **`amounts.ts`:** `formatPrice(cents: number, currency: CurrencyCode): string`; `formatAmountInput` no longer goes through it.
+3. **`catalog.ts`:** `catalogResponseSchema` gains `currency: currencySchema`. Every page that shows a price already loads the catalog before it opens, so no request is added and no price changes its symbol after the first draw.
+4. **`accounts.ts`:** `newPasswordSchema` (the password of `registrationSchema`, taken out and reused), `forgotPasswordSchema {email}`, `resetPasswordSchema {token, password}`, `changePasswordSchema {currentPassword, newPassword}`, `deleteAccountSchema {password}`, `updateAccountSchema {displayName}`; strict objects. A password that is only checked is `z.string().min(1).max(128)`.
+5. **New error codes:** `wrong_password`, `session_ended`; `invalid_token` for our own route.
+
+### 2.3 API
+
+`apps/api/src/password/routes.ts` (no session needed) and `apps/api/src/account/routes.ts` (behind `sessionHook`). Better Auth's allowlist in `auth/routes.ts` stays at its six endpoints: our routes call `auth.api` or the tables.
+
+| Address | Does | Answers |
+|---|---|---|
+| `POST /api/password/forgot` `{email}` | The pattern of `registration/routes.ts`' resend, with the same two counters: per address 429, per email and over the email cap silent. Then `auth.api.requestPasswordReset`. | 204 [No Content] always; 429 [Too Many Requests]; 503 [Service Unavailable] with Redis down |
+| `POST /api/password/reset` `{token, password}` | First `isBreached`, so a refused password does not spend the link; then `auth.api.resetPassword`; then the block is lifted (2.4). | 204; 400 [Bad Request] `password_breached` or `invalid_token` |
+| `PATCH /api/account` `{displayName}` | Writes `users.name`. | 204 |
+| `POST /api/account/password` `{currentPassword, newPassword}` | Checks the current password (2.4), then `isBreached`, then in one transaction writes the hash and deletes the account's other sessions; then the email. **The current session's row stays,** since it holds the unanswered import question (`guest_user_id`); Better Auth's `changePassword` would replace it. | 204; 400 `wrong_password`, `password_breached`; 429; 503 |
+| `POST /api/account/delete` `{password}` | Checks the password, `deleteUser` (from `import/repository.ts`), clears the cookie. POST, since a DELETE with a body is not reliably forwarded. | 204; 400 `wrong_password`; 429; 503 |
+| `DELETE /api/guest` | `deleteUser` for the guest, clears the cookie. | 204 |
+| `PATCH /api/workspace` `{currency}` | `ownWorkspace` (creates it, as any first change), then the column. | 204; 401 [Unauthorized] without a session, on which the web signs in as a guest and repeats |
+| `GET /api/catalog` | Adds `currency`; `EUR` without a workspace. | as today |
+
+`/api/account…` answers 401 without a session and 404 [Not found] to a guest; `/api/guest` answers 404 to an account. A wrong password is 400, never 401, which the web reads as a lost session.
+
+### 2.4 Passwords, limits and sessions
+
+1. **The counter** `loginFailuresPerEmail` becomes `passwordFailuresPerEmail` (10 per 15 minutes), keyed by `emailSubject(secret, email)` with the account's own address. As the login does today, the try is taken **before** the check and refunded unless the password was wrong, so parallel guesses cannot pass the limit. `loginsPerIp` stays the login's.
+2. **The full block:** when the count reaches `max`, the script sets the key's expiry to the whole window again. Only for this counter: the others keep their fixed window.
+3. **`RateLimiter.clear(name, subject)`** (a `DEL`): a successful reset clears `passwordFailuresPerEmail` for the account and `loginsPerIp` for the request's address, or the second one would still refuse the login. A failure to clear is logged and does not fail the reset.
+4. **One helper,** `checkPassword(request, reply, password)` in `account/routes.ts`, for the change and the deletion: the account's email from `users`, the counter, `auth.api.verifyPassword`.
+5. **Better Auth's options:** `resetPasswordTokenExpiresIn: 3600`, `revokeSessionsOnPasswordReset: true`, `sendResetPassword` (sends nothing to a guest's generated address; the link is ours, `${origin}/reset-password?token=…`), `onPasswordReset` (clears the account's counter, sends "Your Szop password was changed"). Neither marks the address as confirmed.
+6. **An ended session says so.** When the cookie carries our signature (`sessionSubject` is not null) but no session, `sessionHook` and `GET /api/auth/get-session` answer 401 `session_ended` and clear the cookie; every other route (login, registration, `/api/password/…`, health) ignores the dead cookie.
+   1. **The server cannot tell whose session it was,** and it need not be an account's: the demo's database is new at every start while the secret stays, so a guest who comes back has a dead cookie too. The browser knows: `getSession` keeps the marker `szop-account` in `localStorage` while the session is an account's and removes it otherwise.
+   2. **On `session_ended`** the web goes to `/login?ended` when the marker is there, with no guest sign-in and no repeat. Without it, or without a storage, it repeats the request once: the cookie is gone by then, so it is a visitor's request, and a write goes on as today.
+
+### 2.5 The cleanup (`apps/api/src/cleanup/cleanup.ts`)
+
+1. **`cleanUp(db, now: Date): Promise<Cleaned | null>`,** `Cleaned = { guests, accounts, sessions, links }` (counts). One transaction; first `pg_try_advisory_xact_lock(cleanupLockKey)`, "Szop" in ASCII and then 2; without the lock it returns null. The lock ends with the transaction, so nothing can leave it behind.
+2. **It deletes:** guests created over a day ago with no session that ends after `now` (converted ones too); accounts with `emailVerified` false created over 7 days ago; sessions and `verifications` that ended before `now`. Workspaces, lists and the rest go by the foreign keys.
+3. **The day's grace** covers a guest whose row is written a moment before its session.
+4. **`startCleanup({ db, log, now? }): () => Promise<void>`** runs once at the start and then every hour, never two at once in one process, logs the counts (info) or the error's name and code (warn) and goes on to the next hour. The returned function stops it and waits for a running one. `server.ts` starts it after `listen` and awaits the stop before the pool closes.
+
+### 2.6 What the user sees
+
+The mockup holds the look and every text; here is what it does not say.
+
+1. **Settings (`/settings`).** Cards in this order: for an account Account, Prices, This device, Delete account; for a guest Prices, This device, Your data as a guest. The card is a new house element, `Section` (`components/ui/section.tsx`: a title, then content, `bg-card`, `rounded-surface`, the column's width).
+2. **Saving.** The currency shows at once and goes back with a toast when the save fails; the name's Save is busy while it waits, then the toast "Name saved."; an unchanged or empty name is judged on Save. Leaving the page asks nothing.
+3. **Changing the password.** `FormWindow`; `autocomplete` `current-password` and `new-password`, and a hidden `username` field with the email for password managers.
+4. **After a deletion and after a log out** the same function runs: no answer of the account stays in memory, Lists is empty and the guest's panel is open; a deletion adds its toast.
+5. **The guest's panel.** `aria-expanded` and `aria-controls` on the icon ("About guest mode"), the panel a `region` named by its title, not a dialog; ✕ gives the focus back to the icon. It is not shown to an account, on the pages of the login and registration, or on a phone on a list's own screen. State: `choice` null, open or folded; null means "open while the browser has no data". A move to another path or a running change sets it to folded; the navigation after a deletion or a log out sets it back to null.
+6. **Pages:** `/forgot-password`, `/forgot-password/sent`, `/reset-password`, in the chunk of the registration pages. The email travels between them in the navigation's state, never in the address; `/forgot-password/sent` opened without it goes to `/forgot-password`. The token is taken out of the address at once, as `/verify` does. All three work for someone logged in too, since "It wasn't me" may be opened there; a successful reset empties the query cache.
+7. **The login page's messages:** `?reset` "Your password was changed. Log in with the new one.", `?ended` "You were logged out. Log in again."
+
+### 2.7 Tests
+
+1. **API:** integration tests on the real database and Redis, as today; the clock is `cleanUp`'s `now` and rows with moved dates; the hourly schedule with Vitest's fake timers; two `cleanUp` at once on two connections.
+2. **Web:** component tests with the mock server; **end to end:** one file per flow (task 13).
+3. **Criteria's IDs** start the test names.
+
+### 2.8 Living docs
+
+`architecture.md` (activity tracking and cleanup, the passwords' flow, the data model, the limits), `threat-model.md` (the reset link, the deletion, the block by a stranger), `visual-design.md` (`Section`, the guest's panel, the menu's footer, the errors' rule in "Forms and focus"), `stack-overview.md` and `tools/better-auth.md` (31 days, the reset), `tools/redis.md` (the counter's name), the requirements and the roadmap. The ADR at the end notes that it supersedes [ADR 0003](../decisions/0003-abuse-protection.md)'s decision 4.
+
+## 3. Plan and progress
+
+**Approval of part 1:** ⬜ waiting for the owner.
+
+### 3.1 Review Focus
+
+What the spec implies and a task's own cases would most likely miss; each has its test in the task named:
+
+1. **The same address typed differently:** `ALA@Example.com` at the login and the account's own row in settings must share one counter (task 5).
+2. **A dead cookie on every kind of request:** a read, a write, a reload, and the login itself, which must still work; an account's and a guest's, which must not land on the login page (task 6).
+3. **A second click or a second tab on a deletion:** the second request finds no session; the page treats it as done, not as an error (task 10).
+4. **The longest prices:** `CHF 999999.99` and `999999.99 zł` in an item's row, the haul's bar and the price field on a 360 px phone (tasks 9 and 13).
+5. **Who must survive the cleanup:** a guest who opened Szop 30 days ago less an hour, a guest created a minute ago with no session yet, a confirmed account with no session at all, an unconfirmed one of six days (task 7).
+
+### 3.2 Rules for every task
+
+1. An implementer reads `CLAUDE.md` and its task's section, and runs `graphify query` before exploring code. A UI task also reads sections 6 and 7 of `visual-design.md` and opens the mockup's sections it names.
+2. Every step list ends with the same two steps, not repeated: the touched package's `typecheck`, `lint` and tests pass; commit and push, with the boxes ticked and part 4 updated.
+3. Test names start with the criterion's ID where one applies.
+
+### 3.3 Tasks
+
+### Task 1: the shared contracts
+
+- **Files:** Create `packages/shared/src/currencies.ts`. Modify `packages/shared/src/{accounts,catalog,index}.ts`, the catalog literals in tests (`apps/web/src/test/catalog.ts` and the five test files with `timesListed:`), `apps/api/src/catalog/routes.ts` (answers `defaultCurrency` until task 2). Test `packages/shared/src/{currencies,accounts}.test.ts`.
+- **Interfaces:** produces 2.2 points 1, 3 and 4. `formatPrice` stays as it is until task 9.
+- **Steps:**
+  - [ ] `currencies.test.ts`, ACC-5.2: the codes in the order of 2.2; `currencySchema` refuses `JPY`, `eur` and an empty text; `defaultCurrency` is `EUR` (ACC-5.4); no currency has both affixes, and each affix's space is U+00A0.
+  - [ ] `accounts.test.ts`, ACC-3.7: `resetPasswordSchema` and `changePasswordSchema` refuse 14 and 129 characters and take 15 and 128 with the registration's messages; each schema refuses an extra field; ACC-6.1: `deleteAccountSchema` refuses an empty password.
+  - [ ] The code; the fixtures and the API's placeholder.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 3.2; 2.2.
+- **Decided before the start:**
+- **Record:**
+
+### Task 2: migration 0010 and the currency in the API
+
+- **Files:** Create `apps/api/src/account/routes.ts`, `apps/api/src/db/migrations/0010_*.sql` (`pnpm --filter @szop/api db:generate`). Modify `apps/api/src/db/schema.ts`, `apps/api/src/catalog/routes.ts`, `apps/api/src/app.ts`. Test `apps/api/src/account/routes.test.ts`, `apps/api/src/catalog/routes.test.ts`, `apps/api/src/import/routes.test.ts`, the test of the registration's guest data.
+- **Interfaces:** consumes `updateWorkspaceSchema`, `defaultCurrency`. Produces `accountRoutes` (a plugin with the options of the other route plugins), `PATCH /api/workspace`, `currency` in `GET /api/catalog`.
+- **Steps:**
+  - [ ] ACC-5.4: a visitor's and a new guest's catalog answers `EUR`. ACC-5.2: after `PATCH {currency: "PLN"}` it answers `PLN`; `JPY` is 400. ACC-5.5: a guest without a workspace gets one with the currency; without a session 401 and no workspace. Another user's workspace is untouched.
+  - [ ] ACC-5.3: an item's and a product's price read the same number after the change.
+  - [ ] ACC-5.2: a guest with `PLN` who registers and confirms keeps `PLN`; an import into an account with `EUR` leaves `EUR`.
+  - [ ] The migration, read before the commit; the route; the catalog's answer.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 3.2; 2.1 points 1 and 4; 2.3 (the last two rows).
+- **Decided before the start:**
+- **Record:**
+
+### Task 3: one limit for wrong passwords
+
+- **Files:** Modify `apps/api/src/limits/{limits,limiter}.ts`, `apps/api/src/auth/routes.ts`, `e2e/start-server.ts`. Test `apps/api/src/limits/{limits,limiter}.test.ts`, the login's limit tests.
+- **Interfaces:** produces `passwordFailuresPerEmail` (renamed), `RateLimiter.clear(name: CounterName, subject: string): Promise<void>`.
+- **Steps:**
+  - [ ] LIM-4.12: with `max` 3 and a window of 2 s, a try at 0 s and two at 1.5 s: the next one, right after, is refused with a wait above 1500 ms. Another counter with the same settings answers at most 500 ms, the rest of the window from its first try.
+  - [ ] LIM-4.12: a refund after the last allowed try frees one try. LIM-4.3: a right password as the tenth try logs in and is not counted.
+  - [ ] `clear` lets the next try through; on a missing key it does nothing.
+  - [ ] The script takes a flag for the full block, set only for this counter; the rename; `git grep loginFailuresPerEmail` finds only frozen documents.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 3.2; 2.4 points 1 to 3; [LIM-4](../requirements/LIM-limits.md#lim-4).
+- **Decided before the start:**
+- **Record:**
+
+### Task 4: the reset by email
+
+- **Files:** Create `apps/api/src/password/routes.ts`. Modify `apps/api/src/auth/auth.ts`, `apps/api/src/email/templates.ts`, `apps/api/src/app.ts`. Test `apps/api/src/password/routes.test.ts`, `apps/api/src/email/templates.test.ts`.
+- **Interfaces:** consumes `forgotPasswordSchema`, `resetPasswordSchema`, `clear`. Produces `passwordRoutes`; `resetPasswordEmail(link)`, `passwordChangedEmail(forgotLink)`, `existingAccountEmail(loginLink, forgotLink)`; `createAuth` gains `limiter`.
+- **Steps:**
+  - [ ] `templates.test.ts`: the subjects, texts and links of the mockup's `#emails`, in the HTML and in the plain text; ACC-3.10: the "already have an account" email holds both links.
+  - [ ] ACC-3.3: request, link `/reset-password?token=…`, new password, login with it; the old one is refused. ACC-3.4: the same status, body and headers for a known, an unknown, an unconfirmed and a guest's generated address, and no email for the unknown and the guest's.
+  - [ ] ACC-3.9: the second use of a link and one an hour old answer 400 `invalid_token`. ACC-3.7: a breached password answers `password_breached` and the same link still works.
+  - [ ] ACC-3.8: two sessions of the account are gone after the reset, another account's stays. ACC-3.13: one email to the account after a reset. ACC-3.14: an unconfirmed account's login after the reset asks to confirm.
+  - [ ] LIM-4.4, 4.9: the sixth request from one address in an hour is 429; the fourth for one email is 204 without an email, resends counted in. LIM-4.11: Redis down is 503. LIM-4.12: after ten wrong passwords and a reset, the login works at once; with `clear` failing the reset still answers 204.
+  - [ ] `POST /api/auth/request-password-reset`, `POST /api/auth/reset-password` and `GET /api/auth/reset-password/x` stay 404 [Not found].
+  - [ ] No email address and no token in the log.
+- **Method and model:** subagent, Opus 5.5: whoever gets this wrong hands out accounts.
+- **Read:** 3.2; 2.3 (the first two rows); 2.4 points 3 and 5; the mockup's `#emails`; `docs/development/tools/better-auth.md`.
+- **Decided before the start:**
+- **Record:**
+
+### Task 5: the account's name, password and deletion
+
+- **Files:** Modify `apps/api/src/account/routes.ts`, `apps/api/src/import/repository.ts` (only if `deleteUser` has to move). Test `apps/api/src/account/routes.test.ts`.
+- **Interfaces:** consumes the schemas of task 1, `passwordFailuresPerEmail`, `passwordChangedEmail`. Produces the four `/api/account…` and `/api/guest` routes of 2.3.
+- **Steps:**
+  - [ ] ACC-5.1: the new name is in `get-session`; an empty one and 51 characters are 400; a guest gets 404, no session 401.
+  - [ ] ACC-3.6: the new password logs in, the old one does not; a wrong current one is 400 `wrong_password` and changes nothing; ACC-3.7: 14 characters and a breached one are refused.
+  - [ ] ACC-3.8: the account's second session is gone, the current one works, and its unanswered import question is still there. ACC-3.13: one email.
+  - [ ] ACC-6.1: a wrong or a missing password deletes nothing. ACC-6.2: after the deletion no row in any table refers to the user (read the tables from the schema, so a later table is covered), the cookie is cleared, the login answers as for an unknown address, another account's data stays.
+  - [ ] ACC-7.3: `DELETE /api/guest` removes the guest and its lists; an account gets 404 and keeps everything.
+  - [ ] LIM-4.12: four wrong passwords at the login (typed `ALA@Example.com`), three at the change and three at the deletion: the next try is 429 at all three, a right password too. Twenty parallel wrong tries: ten are checked. LIM-4.11: Redis down is 503 and nothing changes.
+- **Method and model:** subagent, Opus 5.5: it deletes accounts and changes passwords.
+- **Read:** 3.2; 2.3; 2.4 points 1 and 4.
+- **Decided before the start:**
+- **Record:**
+
+### Task 6: a session that ended says so
+
+- **Files:** Modify `apps/api/src/auth/{session,routes}.ts`, `apps/web/src/api/{client,auth}.ts`, `apps/web/src/registration/login-page.tsx`. Test beside each.
+- **Interfaces:** consumes `sessionSubject`. Produces the 401 `session_ended`, the marker `szop-account` and `/login?ended` of 2.4 point 6.
+- **Steps:**
+  - [ ] API, ACC-3.8: with the cookie of a deleted session, `GET /api/lists`, `POST /api/lists` and `GET /api/auth/get-session` answer 401 `session_ended` and clear the cookie; the login, the resend, `/api/password/forgot` and `/api/health` work with it. No cookie and a cookie with a foreign signature are a visitor, as today.
+  - [ ] Web, with the marker: `session_ended` on a read, on a write and on the first `getSession` opens `/login?ended`; no guest is signed in and the write is not repeated. Without the marker, and with a `localStorage` that throws: the read answers as a visitor's, the write signs in as a guest and is sent once; the login page does not open.
+  - [ ] Web: the marker is set by an account's session and removed by a guest's and by none. The page shows "You were logged out. Log in again." with `role="status"`.
+  - [ ] The existing tests of a lost session: each either has no cookie (stays) or a dead one (changes to the new answer), listed in the report.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 3.2; 1.4 point 1; 2.4 point 6.
+- **Decided before the start:**
+- **Record:**
+
+### Task 7: the cleanup
+
+- **Files:** Create `apps/api/src/cleanup/cleanup.ts`. Modify `apps/api/src/auth/auth.ts` (31 days), `apps/api/src/server.ts`. Test `apps/api/src/cleanup/cleanup.test.ts`, the session length's test.
+- **Interfaces:** produces `cleanUp`, `Cleaned`, `cleanupLockKey`, `startCleanup` (2.5), `guestRetentionDays`.
+- **Steps:**
+  - [ ] ACC-7.2: a guest whose session ended goes with the workspace, lists, items, templates and saved orders; so does a converted one. One with a valid session stays, and one created a minute ago without any. A guest an account's session still remembers goes once its own session has ended; the account and its session stay, with `guest_user_id` null.
+  - [ ] ACC-7.2: a guest who opened the app (a `GET /api/lists` with the row moved 2 days back) has a session until 31 days from now; `cleanUp` 30 days later leaves them, 31 days and a minute later deletes them.
+  - [ ] ACC-8.1: an unconfirmed account of 7 days and a minute goes, one of 6 days stays, a confirmed one without a session stays.
+  - [ ] Ended sessions and expired verifications go, valid ones stay.
+  - [ ] ADR 0036, decision 9: while another connection holds the lock, `cleanUp` returns null and deletes nothing; two at once: one counts the rows, the other returns null or zeros.
+  - [ ] `startCleanup` with fake timers: runs at once and after each hour; a run that throws logs a warning without the query's parameters and the next hour runs; the stop waits for a running one and starts no other.
+  - [ ] `server.ts`, by hand: the log line at the start; Ctrl+C ends within the deadline.
+- **Method and model:** subagent, Opus 5.5: it deletes for good, with nobody watching.
+- **Read:** 3.2; 2.1 points 2 and 3; 2.5; 3.1 point 5; `apps/api/src/db/migration-lock.ts`.
+- **Decided before the start:**
+- **Record:**
+
+### Task 8: the settings page, with the colors and Handedness
+
+- **Files:** Create `apps/web/src/settings/settings-page.tsx`, `apps/web/src/settings/device-card.tsx`, `apps/web/src/components/ui/section.tsx`. Modify `apps/web/src/routes.tsx`, `apps/web/src/shell/{menu.tsx,color-scheme.ts,color-scheme-control.tsx,handedness.ts,handedness-control.tsx}`, `apps/web/src/design/design-page.tsx`. Test beside each.
+- **Interfaces:** produces `SettingsPage` (route `settings`, the session and the catalog prefetched), `Section({ title, children })`, `useColorScheme(): [ColorScheme, (next: ColorScheme) => void]`.
+- **Steps:**
+  - [ ] The menu has "Settings" above the account box for a guest and an account, marked as the current page on `/settings`, and no color scheme or Handedness.
+  - [ ] APR-1.1, APR-2.1, ACC-5.5: "This device" offers both, saved at once, for a guest too.
+  - [ ] Bug #284: a `storage` event for either key changes the page's colors or side and the control's choice; an event for another key, or a cleared storage, falls back as a first visit does.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 3.2; 2.6 point 1; the mockup's `#page` and `#menu`; bug [#284](https://github.com/luiki-dev/szop/issues/284).
+- **Decided before the start:**
+- **Record:**
+
+### Task 9: prices in the chosen currency
+
+- **Files:** Create `apps/web/src/catalog/use-currency.ts`, `apps/web/src/settings/prices-card.tsx`. Modify `packages/shared/src/amounts.ts`, `apps/web/src/api/client.ts` (`updateWorkspace`), `apps/web/src/lists/items/{item-row,haul,edit-item}.tsx`, `apps/web/src/lists/items/item-form.ts`, `apps/web/src/catalog/{tree.ts,product-form.tsx,product-fields.tsx}`, `apps/web/src/design/design-page.tsx`. Test beside each and `packages/shared/src/{amounts,haul}.test.ts`.
+- **Interfaces:** consumes `currencies`, `PATCH /api/workspace`. Produces `formatPrice(cents, currency)`, `useCurrency(): CurrencyCode` (from `["catalog"]`, `defaultCurrency` until it is there). A page reads it once and passes it down as a prop; a row never subscribes on its own.
+- **Steps:**
+  - [ ] ITM-1.3: `formatPrice(250, …)` for all ten currencies as in 2.2; `0` and `99999999` cents; `formatAmountInput` gives the same text whatever the currency.
+  - [ ] ITM-1.3: with a catalog in `PLN`, the item's row, the haul's rows and totals, the editor's sum, the product's line and the suggestions show `zł`; no `€` is left (`git grep "€" apps/web/src` finds tests and the design page only).
+  - [ ] The price field: the prefix at the left or the suffix at the right, the number never under it, for `CHF`, `€` and `Kč`; the label still names it for a screen reader.
+  - [ ] ACC-5.2, 5.3: choosing PLN in "Prices" changes the cached catalog at once and sends it; a failure goes back and shows a toast; a visitor's first choice makes them a guest.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 3.2; 2.2 points 1 to 3; 2.6 point 2; the mockup's `#prices` and `#page`.
+- **Decided before the start:**
+- **Record:**
+
+### Task 10: the account in settings, and leaving
+
+- **Files:** Create `apps/web/src/settings/{account-card,change-password,delete-account,guest-data}.tsx`, `apps/web/src/shell/leave-account.ts`. Modify `apps/web/src/settings/settings-page.tsx`, `apps/web/src/api/auth.ts`, `apps/web/src/shell/account-box.tsx`, `apps/web/src/registration/register-page.tsx` (exports `passwordError`). Test beside each.
+- **Interfaces:** consumes task 5's routes. Produces `updateName`, `changePassword`, `deleteAccount`, `deleteGuest` in `api/auth.ts`; `leaveAccount(queryClient, navigate): Promise<void>`, which sets `["session"]` to null and `["lists"]` to `[]`, goes to `/` with the state `{ guestInfo: true }`, and removes every other query but `["health"]`.
+- **Steps:**
+  - [ ] ACC-5.1: the new name is in the menu's account box without a reload; an empty one shows "Enter your name." on Save.
+  - [ ] ACC-3.6: the change's window: each error at its field ("Wrong password.", "Use at least 15 characters.", "The passwords don't match.", the breached one), the red box for 429 and for a failed connection, the toast of the mockup; the fields are empty when it opens again.
+  - [ ] ACC-6.1, ACC-7.3: the dialogs of the mockup's `#delete`; busy while it waits; a wrong password stays in the dialog; a second answer of 401 or `session_ended` counts as deleted.
+  - [ ] OP-162: after a log out and after both deletions the cache holds only `["session"]`, `["lists"]`, `["health"]` and what Lists itself loads; none of `["workspace"]`, `["templates"]`, `["category-orders"]`, `["catalog"]`, `["import"]` with the account's data.
+  - [ ] A guest sees no Account and no Delete account card; an account no guest data card.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 3.2; 2.6 points 1 to 4; the mockup's `#page`, `#change` and `#delete`.
+- **Decided before the start:**
+- **Record:**
+
+### Task 11: forgotten password
+
+- **Files:** Create `apps/web/src/registration/{forgot-password-page,forgot-sent-page,reset-password-page}.tsx`. Modify `apps/web/src/registration/{pages.ts,login-page.tsx,register-page.tsx,resend-page.tsx,form.tsx,use-cancel.ts}`, `apps/web/src/routes.tsx`, `apps/web/src/api/auth.ts`. Test beside each.
+- **Interfaces:** consumes task 4's routes. Produces `requestReset(email)`, `resetPassword(token, password): Promise<"done" | "invalid" | "breached">`; `shownError(value: string, error: string | undefined): string | undefined` in `form.tsx`, which is undefined for an empty value.
+- **Steps:**
+  - [ ] ACC-3.3: from the login with a typed email to "Forgot password" with it filled in, "Check your inbox" with the address, "Send the link again"; a 429 and a 503 show their message; `/forgot-password/sent` opened by itself goes to `/forgot-password`.
+  - [ ] ACC-3.3, 3.7: the new password's page: the errors at their fields, then `/login?reset` with its message and an empty email; the token is gone from the address after the first draw.
+  - [ ] ACC-3.9: an invalid, a used and a missing token show "Link not valid" with "Send a new link"; a failed connection keeps the form and what was typed.
+  - [ ] Someone logged in opens the three pages; after the reset nothing of the account is in the cache.
+  - [ ] OP-166, on login, registration, resend and the new pages: a shown error goes when the field is cleared and does not come back on leaving it empty; Submit with an empty field shows it.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 3.2; 1.4 point 6; 2.6 points 6 and 7; the mockup's `#forgot`; `verify-page.tsx` and `resend-page.tsx` as the patterns.
+- **Decided before the start:**
+- **Record:**
+
+### Task 12: the information for guests
+
+- **Files:** Create `apps/web/src/shell/guest-info.tsx`. Modify `apps/web/src/shell/app-shell.tsx`, `apps/web/src/routes.tsx` (the shell's loader fills `["session"]` and `["workspace"]`, so the panel is there on the first draw). Test `apps/web/src/shell/guest-info.test.tsx`.
+- **Interfaces:** consumes `useSession`, `getWorkspace`, the state `{ guestInfo: true }`. Produces `GuestInfo`, placed by the shell: the phone's title row and a card under it, the desktop's corner and a 320 px panel above it.
+- **Steps:**
+  - [ ] ACC-7.3: open on a first visit, with the text of 1.4 point 8 and its two links; folded for a guest with a workspace; absent for an account, on the login and registration pages, and on a phone on a list's own screen.
+  - [ ] It folds on ✕ (the focus goes to the icon), on a move to another path and when a change starts, also when it was opened by hand; the icon opens it again; a reload without data opens it.
+  - [ ] It opens after `leaveAccount`.
+  - [ ] No layout shift: with a guest's data the card is never drawn first and then folded.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 3.2; 1.4 point 8; 2.6 point 5; the mockup's `#guest`.
+- **Decided before the start:**
+- **Record:**
+
+### Task 13: end to end
+
+- **Files:** Create `e2e/tests/{password,settings,guest-info}.spec.ts`. Modify `e2e/tests/{shell,login,registration,screenshots}.spec.ts`, `e2e/support/` and every test that reached the colors or Handedness through the menu.
+- **Steps:**
+  - [ ] ACC-3.3, 3.8: a reset with the link from Mailpit, while a second browser context is logged in; the second lands on "Log in" with its message.
+  - [ ] ACC-3.6, LIM-4.12: a change in settings; ten wrong passwords across the login and the settings block the next one.
+  - [ ] ACC-5.2, ITM-1.3: PLN in settings, `zł` on the list, in the haul and in the price field; at 360 px the prices of 3.1 point 4 cause no sideways scroll.
+  - [ ] ACC-6.1, ACC-7.3: an account and a guest's data deleted; Lists is empty and the panel open.
+  - [ ] Every new page and dialog passes the accessibility check, in both color schemes.
+  - [ ] Screenshots for settings (guest and account), the guest's panel (phone and desktop), the reset's pages; the list of baselines to retake, for the owner's step in 1.6 point 3.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 3.2; 1.6; 3.1; `docs/development/testing.md`, the end-to-end sections.
+- **Decided before the start:**
+- **Record:**
+
+### Task 14: the living docs
+
+- **Files:** the documents of 2.8.
+- **Steps:**
+  - [ ] Each document of 2.8 says what was built; `git grep -n "last_active_at\|3-day\|3 days" docs/architecture docs/requirements` finds no plan that no longer holds.
+- **Method and model:** native, Opus 5.6: the coordinator knows what came out differently, and briefing someone costs more than writing it.
+- **Read:** 2.8; the Records.
+- **Decided before the start:**
+- **Record:**
+
+### Task 15: the mutation run
+
+- **Files, with their requirements:** left from PH-18b: `apps/api/src/auth/{sign-up,verify,breach,session}.ts`, `apps/api/src/registration/routes.ts`, `apps/api/src/email/templates.ts`, `apps/web/src/api/{auth,client}.ts` ([ACC-2](../requirements/ACC-accounts-and-guest-mode.md#acc-2), [ACC-3](../requirements/ACC-accounts-and-guest-mode.md#acc-3), [ADR 0079](../decisions/0079-registration-phase-details.md)); new: `apps/api/src/{password,account}/routes.ts`, `apps/api/src/cleanup/cleanup.ts`, `apps/api/src/limits/limiter.ts` ([ACC-3](../requirements/ACC-accounts-and-guest-mode.md#acc-3), [ACC-5 to 8](../requirements/ACC-accounts-and-guest-mode.md#acc-5), [LIM-4](../requirements/LIM-limits.md#lim-4)).
+- **Steps:**
+  - [ ] `pnpm exec stryker run --mutate <the new files>`, then the ones from PH-18b, as a second run that can be cut (1.7 point 4).
+  - [ ] Each survivor triaged as `testing.md` says and listed in 4.3.
+- **Method and model:** subagent, Sonnet 5.5.
+- **Read:** 3.2; the mutation section of `docs/development/testing.md`.
+- **Decided before the start:**
+- **Record:**
+
+## 4. Log
+
+Sections 4.1 to 4.3 are in [the log](2026-12-23-PH-29-accounts-settings-cleanup/2026-12-23-PH-29-accounts-settings-cleanup.log.md).
+
+### 4.4 Questions waiting for the owner
+
+None.
+
+### 4.5 The state at a limit stop
+
+Not stopped.
+
+### 4.6 The summary
+
+Written by `/finish-phase`.
