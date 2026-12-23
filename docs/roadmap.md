@@ -370,7 +370,7 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 | [PH-26 Catalog and units](#ph-26-catalog-and-units) | 🚧 In progress | [Spec](specs/2026-12-13-PH-26-catalog-to-list.md) | — | [#529](https://github.com/luiki-dev/szop/pull/529) | [#55](https://github.com/luiki-dev/szop/issues/55) |
 | [PH-51 Units](#ph-51-units) | 🚧 In progress | [Spec](specs/2026-12-19-PH-27-categories-units-and-amounts.md) | — | [#548](https://github.com/luiki-dev/szop/pull/548) | [#521](https://github.com/luiki-dev/szop/issues/521) |
 | [PH-27 Categories](#ph-27-categories) | 🚧 In progress | [Spec](specs/2026-12-19-PH-27-categories-units-and-amounts.md) | — | [#548](https://github.com/luiki-dev/szop/pull/548) | [#56](https://github.com/luiki-dev/szop/issues/56) |
-| [PH-55 Remove the Docker Sandbox](#ph-55-remove-the-docker-sandbox) | ⬜ Not started | — | — | — | [#554](https://github.com/luiki-dev/szop/issues/554) |
+| [PH-55 Remove the Docker Sandbox](#ph-55-remove-the-docker-sandbox) | 🚧 In progress | [Spec](specs/2026-12-23-PH-55-remove-docker-sandbox.md) | ➖ N/A: in the spec | [#578](https://github.com/luiki-dev/szop/pull/578) | [#554](https://github.com/luiki-dev/szop/issues/554) |
 | [PH-54 Categories order schemes](#ph-54-categories-order-schemes) | 🚧 In progress | [Spec](specs/2026-12-20-PH-25-archive-orders-templates.md) | ➖ N/A: in the spec | [#565](https://github.com/luiki-dev/szop/pull/565) | [#546](https://github.com/luiki-dev/szop/issues/546) |
 | [PH-28 Templates](#ph-28-templates) | 🚧 In progress | [Spec](specs/2026-12-20-PH-25-archive-orders-templates.md) | ➖ N/A: in the spec | [#565](https://github.com/luiki-dev/szop/pull/565) | [#57](https://github.com/luiki-dev/szop/issues/57) |
 | [PH-29 Password reset and change](#ph-29-password-reset-and-change) | ⬜ Not started | — | — | — | [#58](https://github.com/luiki-dev/szop/issues/58) |
@@ -692,9 +692,9 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 ### PH-55 Remove the Docker Sandbox
 
 - **Goal:** Claude Code works only in the WSL distribution `Claude-Ubuntu`, and nothing in the repository or its documents still describes the Docker Sandbox (sbx) as where it works.
-- **Delivers:** `sandbox/` removed, in a commit tagged `rip-sandbox`; the living documents and the ADR of [OP-178](https://github.com/luiki-dev/szop/issues/552), the ADR superseding [ADR 0076](decisions/0076-docker-sandbox-setup-phase-details.md), decision 13; the [Claude on WSL runbook](operations/claude-wsl.md) without its "Progress" section.
+- **Delivers:** `sandbox/` and its CI job removed, with the tag `rip-sandbox` on the last commit that has them; the backup hook's scripts in `scripts/claude-backup/`; `sbx`'s permission rules dropped; the two documents of the sandbox in `docs/archive/`; the living documents and the ADR of [OP-178](https://github.com/luiki-dev/szop/issues/552), which supersedes [ADR 0076](decisions/0076-docker-sandbox-setup-phase-details.md), decision 13; the [Claude on WSL runbook](operations/claude-wsl.md) written for setting `Claude-Ubuntu` up again.
 - **Depends on:** the runbook's branch merged ([#553](https://github.com/luiki-dev/szop/pull/553)).
-- **Owner steps:** before the phase, the runbook's step 10 (Claude Code out of `Ubuntu`) and step 1 (sbx removed).
+- **Owner steps:** before the phase, Claude Code out of `Ubuntu` and sbx uninstalled (done); before the merge, push the tag `rip-sandbox`; after it, copy the hook scripts to `~/.claude/hooks/` again.
 - **Expected path:** bounded.
 - **Open points:** the sub-issues of [#554](https://github.com/luiki-dev/szop/issues/554).
 
@@ -725,6 +725,7 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 - **Owner steps:** none.
 - **Expected path:** full.
 - **Open points:** the sub-issues of [#58](https://github.com/luiki-dev/szop/issues/58).
+- **Also:** mutation testing of the authentication files that [PH-18b](#ph-18b-registration) skipped, left from [OP-152](https://github.com/luiki-dev/szop/issues/463).
 
 ### PH-30 Settings and account deletion
 

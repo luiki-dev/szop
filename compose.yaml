@@ -61,7 +61,7 @@ services:
     # The same major version as RDS (ADR 0008, decision 19). Debian-based, so
     # text sorts with glibc's locales, not Alpine's musl.
     image: postgres:18.7
-    # Comes back whenever Docker Desktop starts, until stopped by hand.
+    # Comes back whenever Docker starts, until stopped by hand.
     restart: unless-stopped
     # Local-only values, matching apps/api/.env.example.
     environment:
