@@ -60,3 +60,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-22-stable-tests-and-small-bugs.md).
    - Two lines of the header comments were not wrapped, and the comments did not say that the dialog also closes when the read fails or waits for the connection. ✅ Fixed.
    - "Back during a pending Apply leaves the Lists page" (from reading the code, not reproduced). ✖️ Rejected: the shell blocks every navigation while a change is being saved (`useBlocker` in `app-shell.tsx`), and the Apply now counts as one until the lists are read again.
    - Checked and no problem: when the connection drops after the Apply, the dialog closes at once. With a server that does not answer it stays locked for about 20 s at most (10 s for the save, 10 s for the read).
+6. Task 7, the review's findings, all ⚪ Minor:
+   - **Problem:** when the unit and the category are both deleted, the unit is refused first. A user who then saves without a unit sees the form close, their edit undone, and only a toast about it. ✖️ Left as it is: 1.4 point 3 says a save without a unit closes the form at once, and both must be deleted while the form is open. Review Focus 3 holds when another unit is picked.
+   - With the category refused first, its message stayed beside the unit's, against "one message" of Review Focus 3. ✅ Fixed, with an assertion that failed before.
+   - The error table in `architecture.md` lacked the two codes. ✅ Added.
+   - The templates' test did not check the codes for a unit or category that is not the caller's. ✅ It now checks them for an unknown ID; another user's row breaks the same key, which the items' test covers.

@@ -195,13 +195,16 @@ Part 1 approved by the owner on 2026-12-22. Order: tasks 1, 2, 3, 5, 4, then 6 t
 - **Interfaces:** the codes `unit_not_found`, `category_not_found` (404).
 - **Read:** 1.4 point 3, 2.3 point 2, 3.1 point 3.
 - **Decided before the start:** nothing beyond them.
-- [ ] API tests: a deleted unit, a deleted category, a missing item, for lists and templates. Fail, fix, pass, commit.
-- [ ] Web tests: the three cases of 1.4 point 3 and Review Focus 3; the helper `refused` answers with a code. Fail, fix, pass, commit.
+- [x] API tests: a deleted unit, a deleted category, a missing item, for lists and templates. Fail, fix, pass, commit.
+- [x] Web tests: the three cases of 1.4 point 3 and Review Focus 3; the helper `refused` answers with a code. Fail, fix, pass, commit.
 - **Method and model:** subagent, Sonnet 5.5.
+- **Record:** `576ba3ed`, `35b0285f` and "show one refusal at a time in Edit item"; Sonnet 5.6; one fix round (by the main model); ✅ `edit-item` 52 tests, the templates' routes 27, the items' routes in the builder's run of 75, and `items`, `templates` and `units` in E2E (80 passed, 16 skipped). Review: approved, four minor findings (log 4.3 point 6).
 
 ### Task 8: an address with a dot (#383)
 
 - **Files:** Modify `apps/api/src/web/routes.ts`; Test `apps/api/src/web/*.test.ts`.
+- **Read:** 2.3 point 5, 3.1 point 5.
+- **Decided before the start:** nothing beyond them.
 - [ ] Tests: `/v1.2` and `/foo.bar` with `Accept: text/html` give the page; `/foo.png` with `image/*` and Review Focus 5 give the JSON 404. Fail, fix, pass, commit.
 - **Method and model:** subagent, Sonnet 5.5.
 
