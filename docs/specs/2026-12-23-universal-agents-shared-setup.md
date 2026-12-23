@@ -280,10 +280,11 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 ### Task 6: the runbook and the living documents
 
 - **Files:** Create `docs/operations/codex-and-antigravity.md`; Modify those of 2.6.
-- [ ] The runbook, each step checked against the saved documentation of the tool; the threat model; commit `docs(claude)`.
-- [ ] The others; `git grep -nE "CLAUDE\.md|\.claude/(hooks|skills|rules)"` outside history, each line left with its reason; the link check; commit `docs(claude)`.
+- [x] The runbook, each step checked against the saved documentation of the tool; the threat model; commit `docs(claude)`.
+- [x] The others; `git grep -nE "CLAUDE\.md|\.claude/(hooks|skills|rules)"` outside history, each line left with its reason; the link check; commit `docs(claude)`.
 - **Method and model:** native.
 - **Read:** 2.6.
+- **Record:** `1c8b7f19` (the runbook, the threat model) and `38cc61a9` (the others); Opus 5.6, native, no task review: the whole-branch review covers it. Lines left with `CLAUDE.md` or `.claude/`: paths to the real files, the user's own files in `claude-wsl.md` and the backup scripts, the released notes in `CHANGELOG.md`, and what the audit measured about Claude Code. "Claude" as the one who does the work stays in the guides: the root `AGENTS.md` says that it means any agent.
 
 ### Task 7: worktrees
 
