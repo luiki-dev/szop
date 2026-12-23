@@ -183,9 +183,10 @@ Written by `/finish-phase`, from the runbook's design table and 1.3. It supersed
 ### Task 3: the runbook, the archive and the setup guide
 
 - **Files:** Modify `docs/operations/claude-wsl.md`, `docs/development/setup.md`, `docs/archive/CLAUDE.md`, `docs/decisions/0096-push-hook-fails-closed.md` (the link), `docs/development/tools/node-and-nvm.md` (its link, if it breaks); Move the two documents of 2.4.
-- [ ] The link check's baseline.
-- [ ] 2.3, 2.4, and `setup.md` of 2.6; each link into the runbook read against the step it means; the link check; commit `docs(claude)`.
+- [x] The link check's baseline.
+- [x] 2.3, 2.4, and `setup.md` of 2.6; each link into the runbook read against the step it means; the link check; commit `docs(claude)`.
 - **Method and model:** native: the texts share their links.
+- **Record:** the runbook has steps 1 to 8, "Before a rebuild" and "The backup hook"; each of the 23 links into it read against its step; `node-and-nvm.md`'s link did not break. The plugin loop tried without its two installing commands: it finds the five marketplaces and six plugins. `cmp` shows that the installed hook is still the old one, as expected before the merge. **Changed against the plan:** six documents of task 4 linked to the moved files, so `stack-overview.md` (section 24), `ci-cd.md`, `scripts.md`, `mailpit.md`, `working-with-claude.md` and `demo-environment.md` are done here; in the last one "The profile" now says that Claude's login is made in `Claude-Ubuntu`, not in the owner's terminal. The link check prints nothing beyond the baseline; Prettier passes.
 
 ### Task 4: the other living documents
 

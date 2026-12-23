@@ -1,10 +1,12 @@
 # Docker Sandbox runbook
 
-How to build, use, update and give up the Docker Sandbox that Claude Code works on Szop in ([ADR 0076](../decisions/0076-docker-sandbox-setup-phase-details.md)). What each file in `sandbox/` does and why is on the tool page, [Docker Sandboxes](../development/tools/docker-sandboxes.md); this runbook holds only the steps.
+**Archived by [PH-55](../../roadmap.md#ph-55-remove-the-docker-sandbox):** the Docker Sandbox is gone. The files this document names are under the tag [`rip-sandbox`](https://github.com/luiki-dev/szop/tree/rip-sandbox/sandbox); the current setup is the [Claude on WSL runbook](../../operations/claude-wsl.md).
+
+How to build, use, update and give up the Docker Sandbox that Claude Code works on Szop in ([ADR 0076](../../decisions/0076-docker-sandbox-setup-phase-details.md)). What each file in `sandbox/` does and why is on the tool page, [Docker Sandboxes](docker-sandboxes.md); this runbook holds only the steps.
 
 **Who runs what.** The owner runs every command here. Claude in the sandbox cannot reach `sbx`. A step marked **⚠️ Don't** is a mistake that is hard to undo; read it before the step.
 
-**WSL or PowerShell.** `sbx` is one Windows program. Every command is given twice: for WSL, where it is `sbx.exe` and a file's path goes through `wslpath -w`, and for PowerShell, where it is `sbx` with paths relative to the checkout after `Set-Location`. Both forms assume the host's checkout of Szop at `~/workspace/szop` on WSL, on `main` and up to date (`git pull`) ([ADR 0076](../decisions/0076-docker-sandbox-setup-phase-details.md), decision 14). `<user>` is the Linux user name on WSL.
+**WSL or PowerShell.** `sbx` is one Windows program. Every command is given twice: for WSL, where it is `sbx.exe` and a file's path goes through `wslpath -w`, and for PowerShell, where it is `sbx` with paths relative to the checkout after `Set-Location`. Both forms assume the host's checkout of Szop at `~/workspace/szop` on WSL, on `main` and up to date (`git pull`) ([ADR 0076](../../decisions/0076-docker-sandbox-setup-phase-details.md), decision 14). `<user>` is the Linux user name on WSL.
 
 ## Contents
 
@@ -223,7 +225,7 @@ Then `claude` in it, as in way 2.
 
 In ways 2 and 3, `claude -c` continues the last session.
 
-**⚠️ Don't** start it with `sbx run --name szop`: a plain `sbx run` ignores the environment file's start command, so Claude starts outside the repository, without the project's settings, deny rules and hooks ([ADR 0075](../decisions/0075-docker-sandbox-poc-phase-details.md), "Settled while building").
+**⚠️ Don't** start it with `sbx run --name szop`: a plain `sbx run` ignores the environment file's start command, so Claude starts outside the repository, without the project's settings, deny rules and hooks ([ADR 0075](../../decisions/0075-docker-sandbox-poc-phase-details.md), "Settled while building").
 
 **Stopping.** End Claude's session first (`/exit`), so the backup is pushed, then WSL `sbx.exe stop szop`, PowerShell `sbx stop szop`. The database comes back with the sandbox (`restart: unless-stopped`).
 
@@ -234,7 +236,7 @@ In ways 2 and 3, `claude -c` continues the last session.
 
 ### Ports
 
-`sbx env create` publishes the ports of the environment files on Windows' `localhost`: 61935 (superpowers' visual companion, used only when the owner asks: mockups are artifacts since [ADR 0087](../decisions/0087-autonomous-phases.md)), 5173 (the dev server), 8443 and 8082 (the production-like environment), 8025 ([Mailpit](../development/tools/mailpit.md)'s web UI). In the sandbox:
+`sbx env create` publishes the ports of the environment files on Windows' `localhost`: 61935 (superpowers' visual companion, used only when the owner asks: mockups are artifacts since [ADR 0087](../../decisions/0087-autonomous-phases.md)), 5173 (the dev server), 8443 and 8082 (the production-like environment), 8025 ([Mailpit](../../development/tools/mailpit.md)'s web UI). In the sandbox:
 
 ```bash
 pnpm --filter @szop/api dev                         # terminal 1
@@ -259,7 +261,7 @@ A change made by hand in a sandbox is lost with it. To keep one, change the file
 
 ### What goes where
 
-Put each change in the right layer: `sandbox/base/` if any project needs it, `sandbox/szop/` if only Szop does. The tool page's [base layer](../development/tools/docker-sandboxes.md#the-base-layer) section has the rules.
+Put each change in the right layer: `sandbox/base/` if any project needs it, `sandbox/szop/` if only Szop does. The tool page's [base layer](docker-sandboxes.md#the-base-layer) section has the rules.
 
 | Change | Where |
 |---|---|
@@ -340,7 +342,7 @@ Raise the layer's `version` in its descriptor with every change. The owner's own
 
 ## Updating sbx
 
-`sbx` is at `0.x`, so an update can change the kit format, the environment files or the settings ([ADR 0076](../decisions/0076-docker-sandbox-setup-phase-details.md), decision 16).
+`sbx` is at `0.x`, so an update can change the kit format, the environment files or the settings ([ADR 0076](../../decisions/0076-docker-sandbox-setup-phase-details.md), decision 16).
 
 1. **Review.** Ask Claude in the sandbox to read the release notes at [docker/sbx-releases](https://github.com/docker/sbx-releases/releases) between the installed version and the new one, and say what touches Szop's setup: the kit format, the environment files' schema, the settings, the network policy and security. Its verdict: update, wait, or change the kits first through a PR.
 2. **Before:** every branch pushed; Claude's session ended and the `backup(sandbox)` commit seen in `luiki-dev/claude-config`; the installed version written down (`sbx version`).
@@ -381,7 +383,7 @@ Raise the layer's `version` in its descriptor with every change. The owner's own
 
 ## Going back to WSL
 
-When `sbx` breaks and cannot be rolled back, or the sandbox is given up ([ADR 0076](../decisions/0076-docker-sandbox-setup-phase-details.md), decision 13). First, if the sandbox still runs: push every branch and end Claude's session, so its last backup is in `luiki-dev/claude-config`. Then on WSL:
+When `sbx` breaks and cannot be rolled back, or the sandbox is given up ([ADR 0076](../../decisions/0076-docker-sandbox-setup-phase-details.md), decision 13). First, if the sandbox still runs: push every branch and end Claude's session, so its last backup is in `luiki-dev/claude-config`. Then on WSL:
 
 1. **Memory:** nothing to do. The first session's start pulls `~/claude-config`, where the memory lives.
 2. **Settings, global `CLAUDE.md`, status line:** the sandbox owns `user/`, so read what changed before taking it:
@@ -395,7 +397,7 @@ When `sbx` breaks and cannot be rolled back, or the sandbox is given up ([ADR 00
    ```
 
    Copy what you accept by hand. Keep WSL's own `hooks` in `settings.json` (`user/` holds none), and WSL's `~/.claude/CLAUDE.md`, which imports the file on the Windows disk.
-3. **The hook scripts:** if `sandbox/base/files/claude-backup.sh` or `strip-transcripts.py` changed since they were copied, copy them again ([setup guide, section 14](../development/setup.md#14-claude-codes-configuration-backup)).
+3. **The hook scripts:** if `sandbox/base/files/claude-backup.sh` or `strip-transcripts.py` changed since they were copied, copy them again ([setup guide, section 14](../../development/setup.md#14-claude-codes-configuration-backup)).
 4. **Statistics:** both environments' stripped transcripts are in the clone:
 
    ```bash
@@ -414,9 +416,9 @@ PH-48 measured about 31 GB in `%LOCALAPPDATA%\DockerSandboxes` per sandbox, by t
 
 ## The lost machine
 
-From a clean Windows machine to [the rebuild](#the-lost-sandbox-the-rebuild). Read through once, not carried out ([ADR 0076](../decisions/0076-docker-sandbox-setup-phase-details.md), decision 9).
+From a clean Windows machine to [the rebuild](#the-lost-sandbox-the-rebuild). Read through once, not carried out ([ADR 0076](../../decisions/0076-docker-sandbox-setup-phase-details.md), decision 9).
 
-1. **WSL and the repository:** the [setup guide](../development/setup.md), sections 1, 2 and 5 (WSL and Ubuntu, git, VS Code), then Szop cloned to `~/workspace/szop`, on `main`. The host only reads the checkout (the environment files and `settings.sh`) and commits nothing, so it needs no Node, `pnpm install` or git hooks:
+1. **WSL and the repository:** the [setup guide](../../development/setup.md), sections 1, 2 and 5 (WSL and Ubuntu, git, VS Code), then Szop cloned to `~/workspace/szop`, on `main`. The host only reads the checkout (the environment files and `settings.sh`) and commits nothing, so it needs no Node, `pnpm install` or git hooks:
 
    ```bash
    mkdir -p ~/workspace && cd ~/workspace && git clone https://github.com/luiki-dev/szop.git
@@ -432,4 +434,4 @@ From a clean Windows machine to [the rebuild](#the-lost-sandbox-the-rebuild). Re
 3. **VS Code's remote:** the OpenSSH client (Windows' optional feature, in PowerShell as administrator: `Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0`), the Remote-SSH extension (`ms-vscode-remote.remote-ssh`), and `"remote.downloadExtensionsLocally": true` in VS Code's user settings.
 4. **The logins** come at the rebuild: the Claude login when `sbx env create` asks, and the machine account's token from the password manager.
 5. **[The rebuild](#the-lost-sandbox-the-rebuild)**, from step 3.
-6. **For the fallback on WSL**, only if needed: the setup guide's other sections, from [3](../development/setup.md#3-nvm-and-node) (Node, pnpm, the rest of section 6, the database and the tools), the configuration repository cloned and the hook copied ([setup guide, section 14](../development/setup.md#14-claude-codes-configuration-backup)), then `user/` reviewed and copied as in [Going back to WSL](#going-back-to-wsl), step 2.
+6. **For the fallback on WSL**, only if needed: the setup guide's other sections, from [3](../../development/setup.md#3-nvm-and-node) (Node, pnpm, the rest of section 6, the database and the tools), the configuration repository cloned and the hook copied ([setup guide, section 14](../../development/setup.md#14-claude-codes-configuration-backup)), then `user/` reviewed and copied as in [Going back to WSL](#going-back-to-wsl), step 2.
