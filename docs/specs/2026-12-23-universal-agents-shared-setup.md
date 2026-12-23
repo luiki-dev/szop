@@ -219,12 +219,13 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 
 - **Files:** Move the five `CLAUDE.md` to `AGENTS.md`; Create the symlinks of 2.1; Modify `.claude/rules/docs-style.md` and `.claude/rules/file-summaries.md` (frontmatter), `stryker.config.mjs`, and the links of 2.1.
 - **Interfaces:** produces the paths of 2.1 for every later task.
-- [ ] `pnpm install`; the baselines: the link check, and 2.7 "before" in a detached worktree.
-- [ ] The moves, the symlinks, the frontmatter, `stryker.config.mjs`; `pnpm lint` and `pnpm format:check` pass, `graphify update .` lists no skill twice; commit `refactor(claude)`.
-- [ ] `pnpm exec stryker run --dryRunOnly`, in the background while the next tasks go on (about 6 minutes): it ends without an error.
-- [ ] The links; the link check prints nothing beyond the baseline; commit `docs(claude)`.
+- [x] `pnpm install`; the baselines: the link check, and 2.7 "before" in a detached worktree.
+- [x] The moves, the symlinks, the frontmatter, `stryker.config.mjs`; `pnpm lint` and `pnpm format:check` pass, `graphify update .` lists no skill twice; commit `refactor(claude)`.
+- [x] `pnpm exec stryker run --dryRunOnly`, in the background while the next tasks go on (about 6 minutes): it ends without an error.
+- [x] The links; the link check prints nothing beyond the baseline; commit `docs(claude)`.
 - **Method and model:** native: mechanical.
 - **Read:** 2.1.
+- **Record:** `984cbcf6..cbeab65d`, Opus 5.6, no separate review (native). Stryker's dry run ended without an error: 2570 tests in 7 minutes.
 
 ### Task 2: the texts for every agent
 
@@ -268,8 +269,8 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 ### Task 5: Codex, Antigravity and the build's files
 
 - **Files:** Create `.codex/hooks.json`, `.codex/config.toml`, `.agents/hooks.json`, `.agents/mcp_config.json`, `.claude/hooks/agent-configs.test.ts`; Modify `.github/workflows/ci.yml:83`, `.dockerignore`.
-- [ ] Failing tests: the command string read from each `hooks.json`, run with `sh -c` in the repository, refuses `git push --force` and allows `git status` in that tool's form; with `PATH` lacking `node`, Codex's exits 2 and Antigravity's prints the refusal.
-- [ ] The files; the tests, `pnpm format:check` and `pnpm check:workflows` pass; the detection step's pattern run on `.agents/hooks.json` and `.codex/config.toml` counts them as no app change; commit `feat(claude)`.
+- [x] Failing tests: the command string read from each `hooks.json`, run with `sh -c` in the repository, refuses `git push --force` and allows `git status` in that tool's form; with `PATH` lacking `node`, Codex's exits 2 and Antigravity's prints the refusal.
+- [x] The files; the tests, `pnpm format:check` and `pnpm check:workflows` pass; the detection step's pattern run on `.agents/hooks.json` and `.codex/config.toml` counts them as no app change; commit `feat(claude)`.
 - **Method and model:** native: small, coupled to task 3.
 - **Read:** 2.4.
 
