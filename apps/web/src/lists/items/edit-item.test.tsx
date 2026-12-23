@@ -8,8 +8,11 @@
 //     the label sends no unit, No unit sends none to clear it
 //   - UNT-1.3, Review Focus 4: an editor opened with the item's own unit keeps
 //     its edits when the save answers 404 for it
-//   - UNT-1.3: a save answering 404 closes the form when the item is gone from
-//     the list
+//   - #547: a deleted category says so at its field, empties it, reads the
+//     catalog again, and a pick takes the message away
+//   - #547: a unit and a category deleted: one message at a time, whichever is
+//     refused first
+//   - #547: an item, list or template that is gone closes the form
 //   - ITM-6.2: a save answering 404 sends no catalog price
 //   - a save that sends no unit closes at once, and its catalog price goes
 //     only after the item's save succeeded
@@ -231,25 +234,35 @@ describe("EditItem", () => {
     expect(cleared.patches[0]).toMatchObject({ unitId: null });
   });
 
-  // A save answering 404 for a unit deleted meanwhile; the list still has (or
-  // no longer has) the item, which the form reads from the refetched list.
-  function refused(id: string, onList: ListItem[]) {
+  // Each save answers 404 [Not found] with the next code; once they are used
+  // up it succeeds. Returns the bodies sent.
+  function refused(id: string, ...codes: string[]) {
+    const bodies: unknown[] = [];
     server.use(
-      http.patch(
-        `/api/lists/${listId}/items/${id}`,
-        () => new HttpResponse(null, { status: 404 }),
-      ),
-      http.get(`/api/lists/${listId}`, () =>
-        HttpResponse.json(listWith(...onList)),
-      ),
+      http.patch(`/api/lists/${listId}/items/${id}`, async ({ request }) => {
+        bodies.push(await request.json());
+        const code = codes[bodies.length - 1];
+        return code === undefined
+          ? HttpResponse.json(bananas)
+          : HttpResponse.json(
+              { error: { code, message: "Not found" } },
+              { status: 404 },
+            );
+      }),
     );
+    return bodies;
   }
+
+  const unitGone = "This unit was deleted. Pick another or save without one.";
+  const categoryGone =
+    "This category was deleted. Pick another or save without one.";
+  const save = () =>
+    userEvent.click(screen.getByRole("button", { name: "Save" }));
 
   it("UNT-1.3, Review Focus 4: an editor opened with the item's own unit keeps its edits when the save answers 404 for it", async () => {
     const item = { ...bananas, unitId: "u3" };
     const { onOpenChange } = setup(item);
-    // The list's item has no unit ID, which its shape needs; its ID is what counts here.
-    refused(item.id, [{ ...item, unitId: null }]);
+    refused(item.id, "unit_not_found");
     await userEvent.clear(screen.getByLabelText("Name"));
     await userEvent.type(screen.getByLabelText("Name"), "Apples");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -265,16 +278,69 @@ describe("EditItem", () => {
     expect(screen.getByLabelText("Unit (optional)")).toHaveDisplayValue("kg");
   });
 
-  it("UNT-1.3: a save answering 404 closes the form when the item is gone from the list", async () => {
+  it("#547: a deleted category says so at its field, empties it, reads the catalog again, and a pick takes the message away", async () => {
+    const item = { ...bananas, unitId: "u3", categoryId: "c5" };
+    const { onOpenChange, client } = setup(item);
+    client.setQueryData(["catalog"], smallCatalog);
+    const bodies = refused(item.id, "category_not_found");
+    const field = screen.getByRole("button", { name: /^Category/ });
+    await save();
+
+    expect(await screen.findByText(categoryGone)).toBeVisible();
+    expect(field).toHaveTextContent("No category");
+    expect(field).toHaveAccessibleDescription(categoryGone);
+    expect(client.getQueryState(["catalog"])?.isInvalidated).toBe(true);
+    expect(screen.queryByText(unitGone)).not.toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+
+    // Picking a category takes the message away.
+    await userEvent.click(field);
+    await userEvent.click(screen.getByRole("radio", { name: "Bakery" }));
+    expect(screen.queryByText(categoryGone)).not.toBeInTheDocument();
+    await save();
+    await waitFor(() => {
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+    expect(bodies[1]).toMatchObject({ categoryId: "c5", unitId: "u3" });
+  });
+
+  it.each([
+    ["unit_not_found", "category_not_found", unitGone, categoryGone],
+    ["category_not_found", "unit_not_found", categoryGone, unitGone],
+  ])(
+    "#547: a unit and a category deleted, %s first: one message, then the other",
+    async (first, second, firstText, secondText) => {
+      const item = { ...bananas, unitId: "u3", categoryId: "c5" };
+      const { onOpenChange } = setup(item);
+      const bodies = refused(item.id, first, second);
+      await save();
+      expect(await screen.findByText(firstText)).toBeVisible();
+      expect(screen.queryByText(secondText)).not.toBeInTheDocument();
+
+      // After the unit's refusal, another one is picked, as its message asks.
+      if (first === "unit_not_found")
+        await userEvent.selectOptions(
+          screen.getByLabelText("Unit (optional)"),
+          "l",
+        );
+      await save();
+      expect(await screen.findByText(secondText)).toBeVisible();
+      if (first === "category_not_found")
+        expect(bodies[1]).toMatchObject({ categoryId: null, unitId: "u3" });
+      expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    },
+  );
+
+  it("#547: an item, list or template that is gone closes the form", async () => {
     const item = { ...bananas, unitId: "u3" };
     const { onOpenChange } = setup(item);
-    refused(item.id, []);
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    refused(item.id, "not_found");
+    await save();
 
     await waitFor(() => {
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
-    expect(screen.queryByText(/This unit was deleted/)).not.toBeInTheDocument();
+    expect(screen.queryByText(unitGone)).not.toBeInTheDocument();
   });
 
   it("ITM-6.2: a save answering 404 sends no catalog price", async () => {
@@ -286,7 +352,7 @@ describe("EditItem", () => {
       }),
     );
     const { onOpenChange } = setup(milkItem, false, priced);
-    refused(milkItem.id, [{ ...milkItem, unitId: null }]);
+    refused(milkItem.id, "unit_not_found");
     const price = screen.getByLabelText("Price per unit (optional)");
     await userEvent.clear(price);
     await userEvent.type(price, "1.49");

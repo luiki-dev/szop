@@ -4,9 +4,10 @@
 // (it writes the price and unit to the product of the same name, and its tick
 // belongs to the one product it was given for), saves or removes the item.
 // A save without a unit closes the form at once; one with a unit waits for the
-// answer, Save busy and Cancel off, and keeps the form open when a unit deleted
-// meanwhile refuses it (404) and the item is still on the list. Decides where
-// the focus goes after closing.
+// answer, Save busy and Cancel off, and keeps the form open when a unit or
+// category deleted meanwhile refuses it (404), saying which at its field and,
+// for a category, emptying it and reading the catalog again. Decides where the
+// focus goes after closing.
 // Exports: `EditItem`, for the list page and the haul's drawer.
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -28,7 +29,7 @@ import {
   type ListItem,
   type UpdateItem,
 } from "@szop/shared";
-import { ApiRequestError, getList } from "../../api/client.ts";
+import { ApiRequestError } from "../../api/client.ts";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
@@ -193,6 +194,7 @@ function EditForm({
   const saveProduct = useSaveProduct();
   // The name of the unit a save found deleted; the item keeps it as its label.
   const [deletedUnit, setDeletedUnit] = useState<string | null>(null);
+  const [categoryDeleted, setCategoryDeleted] = useState(false);
   const remove = useRemoveItem(listId, item.id);
   const form = useForm<ItemFormValues, unknown, UpdateItem>({
     resolver: zodResolver(itemFormSchema),
@@ -288,41 +290,34 @@ function EditForm({
               saved.then(saveCatalogPrice, () => undefined);
               return;
             }
-            // A save with a unit waits, Save busy: a unit deleted meanwhile
-            // refuses it (404), and the form stays with its message while the
-            // item is still on the refetched list (spec 2.5 point 5), else it
-            // closes as for a removed item.
+            // A save with a unit waits, Save busy: a unit or category deleted
+            // meanwhile refuses it (404), and the form stays with its message.
+            // Any other failure closes it, as for an item, list or template
+            // that is gone.
             setWaiting(true);
             try {
               await update.mutateAsync(values);
             } catch (error: unknown) {
               setWaiting(false);
-              if (error instanceof ApiRequestError && error.status === 404) {
-                // A list that cannot be read counts as still there: the form keeps
-                // its edits rather than losing them.
-                const list = await queryClient
-                  .query({
-                    queryKey: ["lists", listId],
-                    queryFn: () => getList(listId),
-                  })
-                  .catch(() => undefined);
-                if (
-                  list === undefined ||
-                  list.items.some((i) => i.id === item.id)
-                ) {
-                  // The server keeps the deleted unit's name as the label.
-                  const name = units.find(
-                    (unit) => unit.id === values.unitId,
-                  )?.name;
-                  // The label's option is drawn first, or the select could not take it.
-                  flushSync(() => {
-                    setDeletedUnit(name ?? "");
-                  });
-                  setValue("unitId", name ? labelOption : "");
-                  return;
-                }
+              const code =
+                error instanceof ApiRequestError ? error.code : undefined;
+              if (code === "unit_not_found") {
+                // The server keeps the deleted unit's name as the label.
+                const name = units.find(
+                  (unit) => unit.id === values.unitId,
+                )?.name;
+                // The label's option is drawn first, or the select could not take it.
+                flushSync(() => {
+                  setDeletedUnit(name ?? "");
+                });
+                setValue("unitId", name ? labelOption : "");
+              } else if (code === "category_not_found") {
+                setCategoryDeleted(true);
+                setValue("categoryId", null);
+                void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+              } else {
+                onOpenChange(false);
               }
-              onOpenChange(false);
               return;
             }
             setWaiting(false);
@@ -437,6 +432,11 @@ function EditForm({
           id="edit-category"
           category={category}
           picking={picking}
+          error={
+            categoryDeleted
+              ? "This category was deleted. Pick another or save without one."
+              : undefined
+          }
           onOpen={() => {
             setPicking(true);
           }}
@@ -495,6 +495,7 @@ function EditForm({
           value={categoryId}
           onPick={(id) => {
             setValue("categoryId", id);
+            setCategoryDeleted(false);
             setPicking(false);
           }}
           onBack={() => {
