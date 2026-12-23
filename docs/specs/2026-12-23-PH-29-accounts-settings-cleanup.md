@@ -234,7 +234,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.2.
 - **Decided before the start:** nothing beyond 2.2.
-- **Record:**
+- **Record:** ce511585..7ddf7830; Sonnet 5.6; no fix round; ✅ approved. Findings: 4.3 points 1 to 3. Task 2 tests `updateWorkspaceSchema` through its route (point 1), task 5 the limits of a checked password (point 2).
 
 ### Task 2: migration 0010 and the currency in the API
 
@@ -246,8 +246,11 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] ACC-5.2: a guest with `PLN` who registers and confirms keeps `PLN`; an import into an account with `EUR` leaves `EUR`.
   - [ ] The migration, read before the commit; the route; the catalog's answer.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 2.1 points 1 and 4; 2.3 (the last two rows).
+- **Read:** 3.2; 2.1 points 1 and 4; 2.3 (the last two rows); `docs/development/tools/drizzle.md`, "Hand-edited migrations" and "Migrations and rolling deploys"; `apps/api/src/access/workspace.ts` (`ownWorkspace`); `apps/api/src/auth/verify.test.ts` for the registration's guest data.
 - **Decided before the start:**
+  1. `PATCH {currency: "PLN", name: "x"}` is 400 [Bad Request] and changes nothing (4.3 point 1).
+  2. Task 1 left `defaultCurrency` in the catalog's answer, marked `shortcut:`; the column replaces it and the mark goes.
+  3. The route sits behind `sessionHook`, like the other routes of a workspace; the `/api/account…` and `/api/guest` routes come in task 5, not here.
 - **Record:**
 
 ### Task 3: one limit for wrong passwords
@@ -297,6 +300,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Method and model:** subagent, Opus 5.5: it deletes accounts and changes passwords.
 - **Read:** 3.2; 2.3; 2.4 points 1, 2, 4 and 6.
 - **Decided before the start:**
+  1. A checked password of 129 characters and an empty `currentPassword` are 400 [Bad Request] at both routes and take no try from the limit (4.3 point 2).
 - **Record:**
 
 ### Task 6: a session that ended says so

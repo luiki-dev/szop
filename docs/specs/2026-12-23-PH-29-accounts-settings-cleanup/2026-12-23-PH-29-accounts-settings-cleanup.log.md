@@ -26,4 +26,12 @@ From the build.
 
 ## 4.2 Deviations
 
+1. **The subagents run on Sonnet 5.6 and Opus 5.6,** where parts 1 and 3 say 5.5: the tool offers each family's current model only. The roles stay as planned.
+
 ## 4.3 Findings
+
+From task 1's review, all ⚪ minor:
+
+1. **`updateWorkspaceSchema` has no test of its own,** though 2.2 point 4 asks for strict objects: an extra field let through would go unnoticed. ✅ Added to task 2, at the route that uses it.
+2. **The limits of a password that is only checked (2.2 point 4: 1 to 128 characters) are half tested:** nothing checks 129 characters or an empty `currentPassword`. ✅ Added to task 5, at its two routes.
+3. **The names of the currencies are not asserted.** ✖️ Dropped: the test would repeat the table of the file it checks; task 9 shows them on the page.
