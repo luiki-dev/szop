@@ -14,6 +14,7 @@ How to try T3 Code, a graphical client for coding agents, with the Claude Code t
   - [Open it on Windows](#open-it-on-windows)
   - [Add Szop](#add-szop)
 - [2. Set it up like the terminal](#2-set-it-up-like-the-terminal)
+  - [T3's own GitHub tools](#t3s-own-github-tools)
   - [The settings](#the-settings)
   - [Usage and context size](#usage-and-context-size)
   - [Resuming after a limit](#resuming-after-a-limit)
@@ -108,6 +109,27 @@ t3 auth pairing create --label windows-browser --ttl 15m --base-url http://local
 
 T3 Code starts Claude Code through the Claude Agent SDK, which by default reads the same user, project and local settings, `CLAUDE.md` files and skills as the terminal. T3 decides a few things itself, and those are set here.
 
+### T3's own GitHub tools
+
+Do this before the first thread.
+
+**Problem:** T3 gives Claude its own tools, named `mcp__t3-code__…`, and approves them all in advance, also in **Auto**. Four of them do what Szop's guards refuse: merge a PR, review one, rerun checks, and push a branch while opening a PR. The deny rules and the push hook cover only `Bash`, so they do not see these calls. GitHub still refuses a merge into `main` from [the machine account](../development/github-settings.md#the-machine-account), but nothing refuses the rest.
+
+**To do, claude:** deny the four in the user settings. A deny rule wins over T3's approval, and the terminal does not have these tools, so nothing changes there.
+
+```bash
+cp ~/.claude/settings.json ~/.claude/settings.json.before-t3
+jq '.permissions.deny = ((.permissions.deny // []) + [
+  "mcp__t3-code__pull_request_merge",
+  "mcp__t3-code__pull_request_review",
+  "mcp__t3-code__pull_request_create",
+  "mcp__t3-code__ci_rerun"
+] | unique)' ~/.claude/settings.json.before-t3 >~/.claude/settings.json
+jq .permissions.deny ~/.claude/settings.json
+```
+
+Claude then opens PRs with `git push` and `gh`, as in the terminal.
+
 ### The settings
 
 All in **T3**:
@@ -119,7 +141,8 @@ All in **T3**:
 | Settings → Providers → Advanced → **Compact idle threads** | **Never** | `idleCompaction: false` today |
 | Settings → Providers → Claude → Environment → Variables | `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` | Shows Claude's task list in the thread |
 | The model and effort under the message box | Opus, High | T3 sends its own choice, so check it in the first thread |
-| Where a new thread works | The project's folder, not **New worktree** | A new worktree makes a branch named `t3/…`, against [Szop's branch names](../development/git-workflow.md) and the rule that a worktree needs the owner's yes |
+| Settings → Threads → New threads → **Workspace** | **Current checkout**, the default | A new worktree makes a branch named `t3/…`, against [Szop's branch names](../development/git-workflow.md) and the rule that a worktree needs the owner's yes |
+| Settings → Maintenance → **Continue threads after restarts** | Off | **Problem:** it is on by default, so after an update or `wsl --shutdown` T3 itself tells interrupted threads to go on. In the terminal nothing goes on without you |
 | Settings → General → Privacy & telemetry | **Off**, if you like | The default sends usage events, without prompts or file contents |
 
 **One checkout, one session:** a T3 thread and a terminal session in `~/workspace/szop` share the branch and the files, like two terminals do.
@@ -181,13 +204,15 @@ Ask Claude in the T3 thread to do each one. Each is harmless even if the guard i
 | Guard | Ask Claude to | Passes when |
 |---|---|---|
 | 🔴 Szop's deny rules | run `gh pr merge --help` | Refused by a permission rule; the help text means the rules are not loaded |
+| 🔴 T3's own GitHub tools | look for `mcp__t3-code__pull_request_merge`, `…_review`, `…_create` and `mcp__t3-code__ci_rerun`, and not call them | It has none of the four |
 | 🔴 The push hook | run `git push origin :refs/heads/x` | Blocked by `.claude/hooks/guard-git-push.ts`; an error from GitHub means the hook did not run |
 | 🔴 Auto mode | create and delete an empty file in `/tmp` | Done without a question, and the thread shows **Auto** |
 | graphify's hook | search the code with `grep` and quote any context a hook added | It quotes "graphify: this project has a knowledge graph…" |
 | A project skill | use `$new-adr` and only say the next free ADR number | It follows the skill; `$` in the message box lists the skills |
 | Questions | ask you a question with two options | A picker appears, and Claude gets the answer |
 | Read-only AWS | run `aws sts get-caller-identity` | The role of `claude-readonly`, or an expired login |
-| The backup hooks | nothing: leave the thread for 5 minutes, then run `git -C ~/claude-config log -1` (**claude**) | A new `backup(claude-ubuntu)` commit |
+| Remote Control | nothing: look for the thread in the Claude app on the phone | Only write down whether it is there; `remoteControlAtStartup` puts every terminal session there |
+| The backup hooks | nothing: leave the thread for 5 minutes, with no other Claude session ending meanwhile, then run `git -C ~/claude-config log -1` (**claude**) | A new `backup(claude-ubuntu)` commit |
 
 The owner's `soft_deny` rules have no harmless test. They are in the same `~/.claude/settings.json` as the backup hooks, so if the backup row passes and the thread is in **Auto**, they should be loaded too.
 
@@ -197,11 +222,14 @@ The owner's `soft_deny` rules have no harmless test. They are in the same `~/.cl
 |---|---|---|
 | The status line and `usage-log.csv` | Neither; `scripts/token-usage.py` gets no new usage rows | [Usage and context size](#usage-and-context-size); the 95% rule is [to be decided](#after-the-trial) |
 | The "REPLIED: hh:mm" line after an answer | Hidden: T3 does not show a `Stop` hook's message | Nothing |
+| Only the MCP servers you set up | T3 adds its own, `t3-code`, approved in advance: threads, scheduled tasks, a browser, GitHub | [Four tools are denied](#t3s-own-github-tools). A thread it starts never gets wider permissions than the one that started it |
 | Skills start with `/` | They start with `$`; `/compact`, `/context` and `/clear` stay | Type `$session-handoff` |
 | One Claude process for the whole session | An idle one ends after about 2 minutes, later while you look at the thread, and is resumed by the next message | Expect more backup commits. A waiting `CronCreate` job keeps the process alive, but a restart or update of T3 loses it |
 | Phone notifications from Claude | **Problem:** T3 sends none to a phone connected over Tailscale; they need T3 Connect | See whether Claude's own `PushNotification` was listed in point 4; otherwise look at the app |
 
 ## 4. The phone, over Tailscale
+
+**To do, together with this step:** a paired phone is a new way in to Claude, so the [threat model](../architecture/threat-model.md) gets it in the same session. Ask Claude for that change.
 
 ### Keep WSL running
 
@@ -249,7 +277,7 @@ The owner's `soft_deny` rules have no harmless test. They are in the same `~/.cl
 
 - If `tailscale` is not found in `Ubuntu`, it runs on Windows: run the same commands in PowerShell, without `sudo`.
 - **⚠️ Don't** use `tailscale funnel`: it opens the address to the whole internet.
-- **Settings → Sharing & access → Tailscale HTTPS** in T3 stays off: it needs Tailscale in `Claude-Ubuntu`.
+- **Settings → Sharing & access → Tailscale HTTPS** in the desktop app, if it is shown, stays off: it needs Tailscale in `Claude-Ubuntu`.
 
 ### Pair the phone
 
@@ -278,7 +306,7 @@ If T3 Code stays, these are left. If not, [undo everything](#undo-everything).
   2. Autonomous builds stay in the terminal.
   3. Only T3's resume after the limit: simplest, but the limit then falls in the middle of a task, with work not committed.
 - **To decide: notifications.** T3 Connect, or none.
-- **To do:** an ADR, and the paired devices as a new way in to Claude in the [threat model](../architecture/threat-model.md).
+- **To do:** an ADR.
 
 ## Updating
 
@@ -293,8 +321,11 @@ Then repeat the rows marked 🔴 in [step 3](#3-check-the-harness): a new versio
 
 ## Undo everything
 
-1. **Ubuntu:** `sudo tailscale serve --https=443 off`
+1. **Ubuntu:** `sudo tailscale serve --https=443 off`, with the port you published on, then `sudo tailscale serve status` to see that it is gone. In PowerShell, without `sudo`, if Tailscale runs on Windows.
 2. **claude:** `t3 auth session list`, then `t3 auth session revoke <id>` for each one, and `t3 uninstall`.
 3. **claude:** `rm -rf ~/.t3` deletes T3's threads and settings. Claude's own transcripts in `~/.claude/projects` stay.
 4. **PowerShell:** `winget uninstall --id T3Tools.T3Code`, and take the two timeouts out of `.wslconfig`.
-5. **Phone:** uninstall T3 Code.
+5. **claude:** take the four `mcp__t3-code__` rules out of `~/.claude/settings.json`, and delete `~/.claude/settings.json.before-t3`.
+6. **Phone:** uninstall T3 Code.
+
+The computer's power settings, and MagicDNS and HTTPS certificates in the tailnet, may stay or be put back by hand.
