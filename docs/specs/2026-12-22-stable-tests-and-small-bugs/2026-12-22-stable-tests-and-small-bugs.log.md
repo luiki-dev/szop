@@ -65,3 +65,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-22-stable-tests-and-small-bugs.md).
    - With the category refused first, its message stayed beside the unit's, against "one message" of Review Focus 3. ✅ Fixed, with an assertion that failed before.
    - The error table in `architecture.md` lacked the two codes. ✅ Added.
    - The templates' test did not check the codes for a unit or category that is not the caller's. ✅ It now checks them for an unknown ID; another user's row breaks the same key, which the items' test covers.
+7. Task 8, the review's findings, both ⚪ Minor:
+   - A comment in `web/routes.ts` still said that a missing file never gets the page. ✅ Fixed.
+   - Other spellings of `/api` and `/assets/` (encoded, `//`, upper case) with a dot at the end now get the page when a browser asks for HTML. ✖️ Left as it is: without a dot they got it before too, and [ADR 0023](../../decisions/0023-production-build-and-serving-details.md) accepts rules on the raw address.
+   - Checked and no problem: no `Vary: Accept` is needed, since nothing in front of the app caches.

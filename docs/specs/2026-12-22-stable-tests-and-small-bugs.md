@@ -205,12 +205,15 @@ Part 1 approved by the owner on 2026-12-22. Order: tasks 1, 2, 3, 5, 4, then 6 t
 - **Files:** Modify `apps/api/src/web/routes.ts`; Test `apps/api/src/web/*.test.ts`.
 - **Read:** 2.3 point 5, 3.1 point 5.
 - **Decided before the start:** nothing beyond them.
-- [ ] Tests: `/v1.2` and `/foo.bar` with `Accept: text/html` give the page; `/foo.png` with `image/*` and Review Focus 5 give the JSON 404. Fail, fix, pass, commit.
+- [x] Tests: `/v1.2` and `/foo.bar` with `Accept: text/html` give the page; `/foo.png` with `image/*` and Review Focus 5 give the JSON 404. Fail, fix, pass, commit.
 - **Method and model:** subagent, Sonnet 5.5.
+- **Record:** `f7b21285` and the comment's correction after it; Sonnet 5.6; one fix round (a comment, by the main model); ✅ 21 tests of `web/`, and 86 of `security/` in the builder's run. Review: approved, two minor findings (log 4.3 point 7). `/finish-phase`: ADR 0023 needs a note on decision 6 ("do not depend on headers") and on its `/lists/milk.2` example.
 
 ### Task 9: the first screen's picture (#387)
 
 - **Files:** Modify `apps/web/index.html` or `apps/web/vite.config.ts`.
+- **Read:** 2.3 point 6; issue [#387](https://github.com/luiki-dev/szop/issues/387).
+- **Decided before the start:** the median of LCP (Largest Contentful Paint, when the largest element shows) decides. If it does not fall, no change to the code, and the numbers still go to the log.
 - [ ] Three Lighthouse runs before, the preload, three after, on `pnpm check:prodlike --keep`; keep it only if the median falls; the numbers go to the log; commit.
 - **Method and model:** subagent, Sonnet 5.5.
 
