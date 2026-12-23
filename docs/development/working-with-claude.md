@@ -99,7 +99,7 @@ A phase has three moves ([ADR 0087](../decisions/0087-autonomous-phases.md)), an
 
 The build starts in the same session as the approval when its context is small, or in a new one with `/session-handoff resume <branch>`. During a build Claude does not stop for the context: a subagent-driven build keeps the coordinator's context small, auto-compact at 200k is the net, and the spec's part 4 holds the state.
 
-**The 5-hour window:** at about 95% of it, Claude finishes the task, writes the state into part 4, sets a one-shot task (`CronCreate`) for the reset time plus 2 minutes, and sends a phone notification with that time. The task lives only in the session: a closed terminal, a restart of WSL or a sleeping machine drops it, and then the owner resumes with `/session-handoff resume <branch>` ([Limits](../specs/CLAUDE.md#limits)).
+**The 5-hour window:** at about 95% of it, Claude finishes the task, writes the state into part 4, sets a one-shot task (`CronCreate`) for the reset time plus 2 minutes, and sends a phone notification with that time. The task lives only in the session: a closed terminal, a restart of WSL or a sleeping machine drops it, and then the owner resumes with `/session-handoff resume <branch>` ([Limits](../specs/AGENTS.md#limits)).
 
 ### The brainstorm's decisions file
 
@@ -119,7 +119,7 @@ A new session needs only a short prompt naming the stage and its document. CLAUD
 | Build, or any session after a handoff | `/session-handoff resume <branch>`, then a second line: the stage and the next step | the handoff file `.sessions/session-handoff/<branch>.md` (with `/` replaced by `-`), then the documents it lists under **Read first**: the spec, whose part 4 holds the state |
 | Finish | `/finish-phase` | the branch's diff, the spec's part 4, `/phase-tracking`'s "Before opening the PR" |
 
-A subagent-driven build also keeps superpowers' ledger in `.sessions/sdd/<plan>/`, outside git; its rulings and findings go into the spec's part 4 and each task's outcome into the task's **Record**, so the build can go on without it. The session that dispatches an implementer tells it to read `docs/specs/CLAUDE.md` and then its task's section, which names the places to read; the coordinator does not read them itself ([Who reads what](../specs/CLAUDE.md#who-reads-what), [ADR 0090](../decisions/0090-spec-log-and-task-reads.md)). `/finish-phase` handles every finding itself, fixing, filing or dropping it, and lists them in part 4; only a finding past the line of the stops goes to the owner ([ADR 0087](../decisions/0087-autonomous-phases.md), decision 4).
+A subagent-driven build also keeps superpowers' ledger in `.sessions/sdd/<plan>/`, outside git; its rulings and findings go into the spec's part 4 and each task's outcome into the task's **Record**, so the build can go on without it. The session that dispatches an implementer tells it to read `docs/specs/CLAUDE.md` and then its task's section, which names the places to read; the coordinator does not read them itself ([Who reads what](../specs/AGENTS.md#who-reads-what), [ADR 0090](../decisions/0090-spec-log-and-task-reads.md)). `/finish-phase` handles every finding itself, fixing, filing or dropping it, and lists them in part 4; only a finding past the line of the stops goes to the owner ([ADR 0087](../decisions/0087-autonomous-phases.md), decision 4).
 
 ### Restart or compact
 

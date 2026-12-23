@@ -64,4 +64,4 @@ The first message of a new session is `/session-handoff resume <branch>`, with t
 3. **Read the documents** under **Read first**, in order.
 4. **Confirm in two or three lines:** the stage, what is done, the next step, and what waits on the owner. Then wait for the owner's go, unless **Rules for this stage** say to go on. During a build, go on from part 3's next task without waiting: the owner's approval of part 1 covers the build.
 
-**After a limit stop:** the one-shot task set at the stop ([Limits](../../../docs/specs/CLAUDE.md#limits)) resumes from the spec's part 4 in the same session, without this skill. When that session did not survive, the owner runs `/session-handoff resume <branch>` and the spec's part 4 gives the state.
+**After a limit stop:** the one-shot task set at the stop ([Limits](../../../docs/specs/AGENTS.md#limits)) resumes from the spec's part 4 in the same session, without this skill. When that session did not survive, the owner runs `/session-handoff resume <branch>` and the spec's part 4 gives the state.

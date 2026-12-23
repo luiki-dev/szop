@@ -381,7 +381,7 @@ As [`testing.md`](../development/testing.md) says: the rules of 2.2 as unit test
 
 - **Files:** `packages/shared/src/step.ts`; `apps/api/src/{catalog/repository,items/repository,limits/quotas}.ts`; `apps/web/src/lists/items/{suggest,find-duplicate,add-bar}.ts*`; `apps/web/src/lists/browser/use-ticks.ts`. They fall under [ITM](../requirements/ITM-list-items.md), [PRD](../requirements/PRD-catalog.md), [LIM](../requirements/LIM-limits.md) and [ADR 0071](../decisions/0071-list-items-phase-details.md).
 - **Steps:**
-  - [x] Every survivor is triaged as [`CLAUDE.md`](CLAUDE.md#the-build) says, the result in 4.3.
+  - [x] Every survivor is triaged as [`CLAUDE.md`](AGENTS.md#the-build) says, the result in 4.3.
 - **Method and model:** native, Opus 5.5: judging survivors needs the decisions.
 
 ## 4. Log

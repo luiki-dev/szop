@@ -424,7 +424,7 @@ As [`testing.md`](../development/testing.md) says: `tree.ts` and `haulAmounts` a
 
 - **Files:** `packages/shared/src/{tree,haul}.ts`; `apps/api/src/catalog/{categories,units}.ts`; `apps/api/src/limits/quotas.ts`; `apps/web/src/catalog/sortable-level.tsx`. They fall under [CAT](../requirements/CAT-categories.md), [UNT](../requirements/UNT-units.md), [ITM](../requirements/ITM-list-items.md), [LIM](../requirements/LIM-limits.md) and [ADR 0071](../decisions/0071-list-items-phase-details.md).
 - **Steps:**
-  - [x] Every survivor is triaged as [`CLAUDE.md`](CLAUDE.md#the-build) says, the result in 4.3.
+  - [x] Every survivor is triaged as [`CLAUDE.md`](AGENTS.md#the-build) says, the result in 4.3.
 - **Method and model:** native, Opus 5.5: judging survivors needs the decisions.
 - **Read:** `docs/specs/CLAUDE.md`, the build's triage of survivors; [StrykerJS](../development/tools/stryker.md); the Records of tasks 1 to 7 and 13.
 - **Decided before the start:** one `pnpm test:mutation --mutate` run over the six files, with PostgreSQL up; a survivor is killed by a test, marked equivalent with a `Stryker disable` reason, or ⏳ deferred with a reason in 4.3.

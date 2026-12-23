@@ -140,7 +140,7 @@ All on GitHub; no document lists them.
 
 On GitHub only, as issues labelled `bug` ([Bug issues](../../../docs/development/project-tracking.md#bug-issues)).
 
-- **A bug is found** (a review finding, something seen while building): it is a bug when delivered work behaves otherwise than the requirements, the design or common sense say; otherwise an open point. A critical one is fixed in the phase. Otherwise file it with the form's headings and triage it at once: with the owner when the owner is in the conversation; during a build, alone, against [Stops](../../../docs/specs/CLAUDE.md#stops) (a small one fixed in the branch, a bigger one filed to a later phase or ⬜ Backlog), and listed in the spec's part 4:
+- **A bug is found** (a review finding, something seen while building): it is a bug when delivered work behaves otherwise than the requirements, the design or common sense say; otherwise an open point. A critical one is fixed in the phase. Otherwise file it with the form's headings and triage it at once: with the owner when the owner is in the conversation; during a build, alone, against [Stops](../../../docs/specs/AGENTS.md#stops) (a small one fixed in the branch, a bigger one filed to a later phase or ⬜ Backlog), and listed in the spec's part 4:
 
   ```bash
   gh issue create --repo luiki-dev/szop --label bug --title "<lead>" --body "### What happens

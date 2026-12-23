@@ -24,7 +24,7 @@ A copy of that spec filled in with the missing content grew from 119 KB to 173 K
 
 ## Consequences
 
-- The rules are in [`docs/specs/CLAUDE.md`](../specs/CLAUDE.md#who-reads-what); they override the superpowers skill without changing the plugin.
+- The rules are in [`docs/specs/CLAUDE.md`](../specs/AGENTS.md#who-reads-what); they override the superpowers skill without changing the plugin.
 - They are instructions, not a lock: the next phase's token usage evaluation shows whether the coordinator's spec reading went down.
 - One more `docs(spec)` commit per task, holding the last task's record and the next one's decisions.
 - Earlier specs are not split.

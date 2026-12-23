@@ -94,7 +94,7 @@ Time flows left to right. `●` is a commit, `M` a merge commit.
 
 ### Step 2 — Implement, task by task, test first
 
-*Where: the owner's machine, the branch. The owner is away: Claude builds alone and stops only as [the stops](../specs/CLAUDE.md#stops) say.*
+*Where: the owner's machine, the branch. The owner is away: Claude builds alone and stops only as [the stops](../specs/AGENTS.md#stops) say.*
 
 ```
           ●───●───●───●───●───●───●
