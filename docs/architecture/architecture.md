@@ -228,6 +228,7 @@ One JSON error shape: `{ "error": { "code": "...", "message": "..." } }`. Since 
 | `invalid_input` | 400 | Zod validation of the path, query or body fails |
 | `forbidden_cross_site` | 403 | An unsafe request that does not come from the app |
 | `not_found` | 404 | No route, or no access |
+| `unit_not_found`, `category_not_found` | 404 | A change of an item names a unit or category that is not there, or is not the caller's |
 | `list_archived` | 409 | A change to an archived list, or to its items (see [Access control](#access-control)) |
 | `unsupported_media_type` | 415 | A body that is not JSON |
 | the status text in snake case | other 4xx | Any other client error Fastify raises |

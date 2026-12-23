@@ -299,6 +299,8 @@ function EditForm({
               await update.mutateAsync(values);
             } catch (error: unknown) {
               setWaiting(false);
+              // One message at a time: the last refusal's.
+              setCategoryDeleted(false);
               const code =
                 error instanceof ApiRequestError ? error.code : undefined;
               if (code === "unit_not_found") {

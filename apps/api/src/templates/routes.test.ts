@@ -625,12 +625,18 @@ describe("the templates routes", () => {
       expect(batch.statusCode).toBe(404);
       const itemId = uuidv7();
       await addItem(one, id, { id: itemId, name: "Ok" });
-      const patched = await one.inject({
-        method: "PATCH",
-        url: `/api/templates/${id}/items/${itemId}`,
-        payload: { categoryId: foreign },
-      });
-      expect(patched.statusCode).toBe(404);
+      for (const [payload, code] of [
+        [{ categoryId: foreign }, "category_not_found"],
+        [{ unitId: foreign }, "unit_not_found"],
+      ] as const) {
+        const patched = await one.inject({
+          method: "PATCH",
+          url: `/api/templates/${id}/items/${itemId}`,
+          payload,
+        });
+        expect(patched.statusCode).toBe(404);
+        expect(patched.json()).toMatchObject({ error: { code } });
+      }
       expect(await count("template_items")).toBe(1);
     });
 

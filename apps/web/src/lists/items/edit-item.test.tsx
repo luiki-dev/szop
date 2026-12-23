@@ -325,6 +325,7 @@ describe("EditItem", () => {
         );
       await save();
       expect(await screen.findByText(secondText)).toBeVisible();
+      expect(screen.queryByText(firstText)).not.toBeInTheDocument();
       if (first === "category_not_found")
         expect(bodies[1]).toMatchObject({ categoryId: null, unitId: "u3" });
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
