@@ -35,6 +35,7 @@ const catalogOf = (
   products,
   units: [],
   timesListed,
+  currency: "EUR",
 });
 
 const names = (found: CatalogProduct[]) => found.map((p) => p.name);

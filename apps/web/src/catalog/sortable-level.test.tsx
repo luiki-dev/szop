@@ -62,6 +62,7 @@ const catalog = {
   ],
   products: [],
   timesListed: {},
+  currency: "EUR",
 } satisfies CatalogResponse;
 
 const dairyOrder = ["milk", "cheese", "yogurt", "butter", "eggs"];

@@ -61,4 +61,5 @@ export const smallCatalog = {
     { id: "p10", name: longName, categoryId: "c5", unitId: "u1", price: null },
   ],
   timesListed: {},
+  currency: "EUR",
 } satisfies CatalogResponse;

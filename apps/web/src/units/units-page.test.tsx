@@ -41,6 +41,7 @@ const products = (unitId: string, count: number) =>
 const catalog: CatalogResponse = {
   categories: [],
   timesListed: {},
+  currency: "EUR",
   units: [
     { id: "u3", name: "kg", step: 500 },
     { id: "u2", name: "pack", step: 1000 },

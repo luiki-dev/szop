@@ -12,6 +12,7 @@
 // requests and answers with them, and the web application reads them.
 
 import { z } from "zod";
+import { currencySchema } from "./currencies.ts";
 import { itemLimits } from "./items.ts";
 import { compareNames, nameSchema } from "./names.ts";
 
@@ -48,9 +49,10 @@ export const catalogSchema = z.object({
 });
 
 // timesListed: product ID to the number of items with its name on the user's
-// lists, only where above 0.
+// lists, only where above 0. currency: what the workspace's prices are in.
 export const catalogResponseSchema = catalogSchema.extend({
   timesListed: z.record(z.string(), z.int()),
+  currency: currencySchema,
 });
 
 export const productLimits = {

@@ -102,7 +102,11 @@ describe("GET /api/catalog", () => {
     // The schema accepts the real body and drops nothing from it.
     const body: unknown = response.json();
     expect(catalogResponseSchema.parse(body)).toEqual(body);
-    expect(body).toEqual({ ...testCatalog, timesListed: {} });
+    expect(body).toEqual({
+      ...testCatalog,
+      timesListed: {},
+      currency: "EUR",
+    });
   });
 
   it("UNT-1.8: gives a visitor the seed's units in alphabetical order", async () => {
@@ -171,7 +175,11 @@ describe("GET /api/catalog", () => {
     start();
     const response = await get(await signIn(app));
 
-    expect(response.json()).toEqual({ ...testCatalog, timesListed: {} });
+    expect(response.json()).toEqual({
+      ...testCatalog,
+      timesListed: {},
+      currency: "EUR",
+    });
     expect(response.headers["set-cookie"]).toBeUndefined();
     const rows = await database.db.execute(
       sql`SELECT count(*)::int AS n FROM workspaces`,
@@ -187,7 +195,11 @@ describe("GET /api/catalog", () => {
     const response = await get(cookie);
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ ...testCatalog, timesListed: {} });
+    expect(response.json()).toEqual({
+      ...testCatalog,
+      timesListed: {},
+      currency: "EUR",
+    });
   });
 
   it("serves each workspace its own copy", async () => {
@@ -224,6 +236,7 @@ describe("GET /api/catalog", () => {
       categories: [],
       products: [],
       timesListed: {},
+      currency: "EUR",
     });
   });
 

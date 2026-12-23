@@ -20,6 +20,10 @@ At the approval, from the owner's correction (a right password sets the count of
 9. **At the login only an answer 200 [OK] clears the count,** so an unconfirmed address with its right password gets just its own try back. Better Auth answers 403 [Forbidden] there, and also before it looks at a password, so a 403 proves nothing. It costs whoever has not confirmed the address yet: their earlier mistakes count until the 15 minutes end.
 10. **Each login of the owner gives a stranger who guesses ten more tries,** since both share the count. With passwords of at least 15 characters it changes nothing for a guesser. For `threat-model.md`.
 
+From the build.
+
+11. **The reset link's token is only checked to be there** (`z.string().min(1)`): the spec gives no format, and the lookup refuses a wrong one.
+
 ## 4.2 Deviations
 
 ## 4.3 Findings

@@ -753,6 +753,7 @@ const priced: CatalogResponse = {
     price: product.id === "p3" ? 129 : null,
   })),
   timesListed: {},
+  currency: "EUR",
 };
 
 // The bar as the list page draws it: the items come from the cached list.

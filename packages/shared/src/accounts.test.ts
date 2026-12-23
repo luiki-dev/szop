@@ -1,4 +1,4 @@
-// What is tested: the rules of the registration form (accounts.ts).
+// What is tested: the rules of the account's forms (accounts.ts).
 //
 // Cases:
 // - displayNameSchema:
@@ -8,12 +8,22 @@
 // - registrationSchema:
 //   - ACC-2.2: counts a password in UTF-16 code units, 15 to 128
 //   - refuses a keepGuestData that is not a boolean, and a placeholder address
+// - the account's other forms:
+//   - ACC-3.7: a new password is 15 to 128 characters, with the
+//     registration's messages
+//   - ACC-6.1: deleting needs a password
+//   - refuse an extra field
 
 import { describe, expect, it } from "vitest";
 import {
+  changePasswordSchema,
+  deleteAccountSchema,
   displayNameSchema,
+  forgotPasswordSchema,
   passwordLimits,
   registrationSchema,
+  resetPasswordSchema,
+  updateAccountSchema,
 } from "./accounts.ts";
 
 const register = (extra: object = {}) =>
@@ -57,5 +67,45 @@ describe("registrationSchema", () => {
       false,
     );
     expect(register({ email: "nope" }).success).toBe(false);
+  });
+});
+
+describe("the account's other forms", () => {
+  const reset = (password: string) =>
+    resetPasswordSchema.safeParse({ token: "t", password });
+  const change = (newPassword: string) =>
+    changePasswordSchema.safeParse({ currentPassword: "old", newPassword });
+
+  it("ACC-3.7: a new password is 15 to 128 characters, with the registration's messages", () => {
+    for (const parse of [reset, change]) {
+      expect(parse("a".repeat(14)).error?.issues[0]?.message).toBe(
+        "Password is too short (at least 15 characters).",
+      );
+      expect(parse("a".repeat(129)).error?.issues[0]?.message).toBe(
+        "Password is too long (at most 128 characters).",
+      );
+      expect(parse("a".repeat(15)).success).toBe(true);
+      expect(parse("a".repeat(128)).success).toBe(true);
+    }
+  });
+
+  it("ACC-6.1: deleting needs a password", () => {
+    expect(deleteAccountSchema.safeParse({ password: "" }).success).toBe(false);
+    expect(deleteAccountSchema.safeParse({ password: "a" }).success).toBe(true);
+  });
+
+  it("refuse an extra field", () => {
+    const password = "a".repeat(15);
+    const forms = [
+      [forgotPasswordSchema, { email: "ania@example.com" }],
+      [resetPasswordSchema, { token: "t", password }],
+      [changePasswordSchema, { currentPassword: "a", newPassword: password }],
+      [deleteAccountSchema, { password: "a" }],
+      [updateAccountSchema, { displayName: "Ania" }],
+    ] as const;
+    for (const [schema, body] of forms) {
+      expect(schema.safeParse(body).success).toBe(true);
+      expect(schema.safeParse({ ...body, extra: 1 }).success).toBe(false);
+    }
   });
 });

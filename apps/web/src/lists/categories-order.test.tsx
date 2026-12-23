@@ -32,6 +32,7 @@ const catalog = {
   units: [],
   products: [],
   timesListed: {},
+  currency: "EUR",
   categories: [
     { id: dairyId, parentId: null, position: 0, name: "Dairy & eggs" },
     { id: bakeryId, parentId: null, position: 1, name: "Bakery" },

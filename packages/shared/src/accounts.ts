@@ -1,8 +1,11 @@
-// Purpose: the rules of the registration form, the same in the browser and on
+// Purpose: the rules of the account's forms, the same in the browser and on
 // the server.
-// Logic: checks the name, the email address and the length of the password.
-// Exports: `registrationSchema` with its type `Registration`,
-// `displayNameSchema` and `passwordLimits`.
+// Logic: checks the name, the email address and the length of a new password;
+// a password that is only checked against the stored one needs just to be there
+// and not over the limit. The forms other than the registration refuse extra
+// fields.
+// Exports: the forms' schemas with the type `Registration`,
+// `displayNameSchema`, `newPasswordSchema` and `passwordLimits`.
 
 import { z } from "zod";
 import { nameSchema } from "./names.ts";
@@ -13,6 +16,18 @@ export const displayNameSchema = nameSchema("Enter your name.", 50);
 // In UTF-16 code units, as Better Auth counts them, so an emoji counts as 2.
 export const passwordLimits = { min: 15, max: 128 } as const;
 
+// Not z.string().min(): Zod counts code points, Better Auth code units.
+export const newPasswordSchema = z
+  .string()
+  .refine((value) => value.length >= passwordLimits.min, {
+    error: "Password is too short (at least 15 characters).",
+  })
+  .refine((value) => value.length <= passwordLimits.max, {
+    error: "Password is too long (at most 128 characters).",
+  });
+
+const oldPassword = z.string().min(1).max(passwordLimits.max);
+
 export const registrationSchema = z.object({
   name: displayNameSchema,
   // The anonymous plugin's addresses end in placeholder.invalid.
@@ -21,16 +36,26 @@ export const registrationSchema = z.object({
     .refine((email) => !email.toLowerCase().endsWith(".placeholder.invalid"), {
       error: "Enter a valid email address.",
     }),
-  // Not z.string().min(): Zod counts code points, Better Auth code units.
-  password: z
-    .string()
-    .refine((value) => value.length >= passwordLimits.min, {
-      error: "Password is too short (at least 15 characters).",
-    })
-    .refine((value) => value.length <= passwordLimits.max, {
-      error: "Password is too long (at most 128 characters).",
-    }),
+  password: newPasswordSchema,
   keepGuestData: z.boolean().optional(),
 });
 
 export type Registration = z.infer<typeof registrationSchema>;
+
+export const forgotPasswordSchema = z.strictObject({ email: z.email() });
+
+export const resetPasswordSchema = z.strictObject({
+  token: z.string().min(1),
+  password: newPasswordSchema,
+});
+
+export const changePasswordSchema = z.strictObject({
+  currentPassword: oldPassword,
+  newPassword: newPasswordSchema,
+});
+
+export const deleteAccountSchema = z.strictObject({ password: oldPassword });
+
+export const updateAccountSchema = z.strictObject({
+  displayName: displayNameSchema,
+});

@@ -228,9 +228,9 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Create `packages/shared/src/currencies.ts`. Modify `packages/shared/src/{accounts,catalog,index}.ts`, the catalog literals in tests (`apps/web/src/test/catalog.ts` and the five test files with `timesListed:`), `apps/api/src/catalog/routes.ts` (answers `defaultCurrency` until task 2) and `routes.test.ts` beside it, which compares the whole answer. Test `packages/shared/src/{currencies,accounts}.test.ts`.
 - **Interfaces:** produces 2.2 points 1, 3 and 4. `formatPrice` stays as it is until task 9.
 - **Steps:**
-  - [ ] `currencies.test.ts`, ACC-5.2: the codes in the order of 2.2; `currencySchema` refuses `JPY`, `eur` and an empty text; `defaultCurrency` is `EUR` (ACC-5.4); no currency has both affixes, and each affix's space is U+00A0.
-  - [ ] `accounts.test.ts`, ACC-3.7: `resetPasswordSchema` and `changePasswordSchema` refuse 14 and 129 characters and take 15 and 128 with the registration's messages; each schema refuses an extra field; ACC-6.1: `deleteAccountSchema` refuses an empty password.
-  - [ ] The code; the fixtures and the API's placeholder.
+  - [x] `currencies.test.ts`, ACC-5.2: the codes in the order of 2.2; `currencySchema` refuses `JPY`, `eur` and an empty text; `defaultCurrency` is `EUR` (ACC-5.4); no currency has both affixes, and each affix's space is U+00A0.
+  - [x] `accounts.test.ts`, ACC-3.7: `resetPasswordSchema` and `changePasswordSchema` refuse 14 and 129 characters and take 15 and 128 with the registration's messages; each schema refuses an extra field; ACC-6.1: `deleteAccountSchema` refuses an empty password.
+  - [x] The code; the fixtures and the API's placeholder.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.2.
 - **Decided before the start:** nothing beyond 2.2.
