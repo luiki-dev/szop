@@ -10,6 +10,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { createRoutes } from "../routes.tsx";
+import { Toasts } from "../shell/toasts.tsx";
 
 // The real route table; a phone unless a test says otherwise (setup.ts).
 export async function renderApp(
@@ -25,6 +26,7 @@ export async function renderApp(
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
+      <Toasts />
     </QueryClientProvider>,
   );
   // The frame draws at once; the page, once the loaders are done (a test that

@@ -4,7 +4,9 @@
 // 256 KiB, the other routes 16 KiB); checks access to the list first, then
 // writes, and refuses an archived list (409 list_archived); adding also checks
 // the quota in the same transaction. A batch is one transaction, all or
-// nothing; so is checking many items at once.
+// nothing; so is checking many items at once. A change that names a unit or
+// category that is not there is 404 [Not found] unit_not_found or
+// category_not_found.
 // Exports: `itemsRoutes`, the plugin registered by app.ts, and its options
 // `ItemsRoutesOptions`.
 
@@ -46,7 +48,8 @@ const listParams = z.object({ listId: z.string() });
 const itemParams = z.object({ listId: z.string(), id: z.string() });
 
 // The items API (PH-17 spec). Items nest under their list; a missing or
-// foreign list, item, category or unit is one 404.
+// foreign list, item, category or unit is one 404 (a change of an item names
+// the category or unit in its code).
 export function itemsRoutes(
   app: FastifyInstance,
   { db, auth, limits }: ItemsRoutesOptions,

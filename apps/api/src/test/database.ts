@@ -6,11 +6,12 @@
 // - `testDatabaseSettings`, `testDatabaseName`: for the setup code that creates
 //   the databases
 // - `truncateAllTables`: the emptying, for its own test
+// - `refuseNames`: makes the name's index refuse every insert, for one test
 
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { sql } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach } from "vitest";
+import { afterAll, beforeAll, beforeEach, onTestFinished } from "vitest";
 import { loadConfig, type DatabaseSettings } from "../config.ts";
 import { createDatabase, type Database } from "../db/database.ts";
 
@@ -86,4 +87,26 @@ export function useTestDatabase(): { readonly db: Database } {
     },
   };
   return database;
+}
+
+// Until the test ends, an insert into the table fails as it does when another
+// insert of the same row lands inside it: on the name's index, not on the key.
+// By chance that takes hundreds of inserts at once.
+export async function refuseNames(
+  db: Database,
+  table: "products" | "templates",
+): Promise<void> {
+  onTestFinished(async () => {
+    await db.execute(sql.raw(`DROP FUNCTION refuse_names CASCADE`));
+  });
+  await db.execute(
+    sql.raw(`
+      CREATE FUNCTION refuse_names() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        RAISE unique_violation USING CONSTRAINT = '${table}_workspace_id_name_key';
+      END $$;
+      CREATE TRIGGER refuse_names BEFORE INSERT ON ${table}
+        FOR EACH ROW EXECUTE FUNCTION refuse_names();
+    `),
+  );
 }

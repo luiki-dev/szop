@@ -86,6 +86,8 @@ interface Change<Variables, Answer> {
   send: (variables: Variables) => Promise<Answer>;
   apply: (items: ListItem[], variables: Variables) => ListItem[];
   name: (variables: Variables, previous: ListItem | undefined) => string;
+  // True when the screen shows this failure itself, so no toast.
+  shown?: (error: Error, variables: Variables) => boolean;
 }
 
 function useItemMutation<Variables, Answer extends ListItem | undefined>(
@@ -152,8 +154,8 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
         }
       }
       onFailed?.();
-      if (!(quota && onRefused?.(name, error.message)))
-        showNotSaved(name, error);
+      if (quota && onRefused?.(name, error.message)) return;
+      if (!change.shown?.(error, variables)) showNotSaved(name, error);
     },
     onSettled: () => {
       refetchIfLast(queryClient, listId);
@@ -224,9 +226,14 @@ export function useAddItems(listId: string) {
   });
 }
 
-export function useUpdateItem(listId: string, itemId: string) {
+export function useUpdateItem(
+  listId: string,
+  itemId: string,
+  shown?: Change<UpdateItem, ListItem>["shown"],
+) {
   return useItemMutation<UpdateItem, ListItem>(listId, itemId, {
     kind: "update",
+    shown,
     send: (changes) => updateItem(listId, itemId, changes),
     apply: (items, { checked, ...fields }) =>
       items.map((item) =>

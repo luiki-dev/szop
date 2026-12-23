@@ -16,6 +16,8 @@
 //   - "weekly" beside "Weekly" is 409 name_taken, on create and rename; a
 //     rename to its own name in another case passes; a list may share the name
 //   - the same name in another workspace passes
+//   - TPL-1.1: a repeated ID refused by the name's index answers 200
+//   - a taken name is 409 also when another user has the ID
 // - the quotas:
 //   - LIM-1.3: the 101st template is refused with the message, and leaves none
 //   - LIM-1.3: the limit is per workspace and a retried ID checks nothing
@@ -24,6 +26,8 @@
 //   - adds, adds several, edits and removes; a retried ID keeps the first
 //   - a foreign category or unit, or a foreign template's ID, is 404 and a
 //     batch stores nothing
+//   - #547: a PATCH says which is gone: unit_not_found, category_not_found,
+//     else not_found
 //   - a bad item or batch is 400; a checkedAt is not part of it
 //   - a sent unit replaces the label
 // - TPL-1.3, TPL-3.3: the list by name with counts, one and several deletes
@@ -45,7 +49,7 @@ import { buildApp } from "../app.ts";
 import { sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
-import { useTestDatabase } from "../test/database.ts";
+import { refuseNames, useTestDatabase } from "../test/database.ts";
 import { testRedis } from "../test/redis.ts";
 import { type Guest, twoWorkspaces } from "../test/workspaces.ts";
 
@@ -390,6 +394,26 @@ describe("the templates routes", () => {
   });
 
   describe("the name", () => {
+    it("TPL-1.1: a repeated ID that the database refuses by the name's index answers 200 with the stored template", async () => {
+      const id = await makeTemplate(one);
+      await refuseNames(database.db, "templates");
+
+      const again = await create(one, { id, name: "Weekly" });
+
+      expect(again.statusCode).toBe(200);
+      expect(again.json()).toMatchObject({ id, name: "Weekly", itemCount: 0 });
+    });
+
+    it("TPL-1.5: a taken name is 409 name_taken also when another user has a template with the ID", async () => {
+      const id = await makeTemplate(two, "Theirs");
+      await makeTemplate(one);
+
+      const response = await create(one, { id, name: "Weekly" });
+
+      expect(response.statusCode).toBe(409);
+      expect(response.json()).toMatchObject({ error: { code: "name_taken" } });
+    });
+
     it("TPL-1.5: 'weekly' beside 'Weekly' is 409 name_taken on create and rename; its own name in another case passes; a list may share it", async () => {
       const id = await makeTemplate(one, "Weekly");
       const other = await makeTemplate(one, "Party");
@@ -601,13 +625,47 @@ describe("the templates routes", () => {
       expect(batch.statusCode).toBe(404);
       const itemId = uuidv7();
       await addItem(one, id, { id: itemId, name: "Ok" });
-      const patched = await one.inject({
-        method: "PATCH",
-        url: `/api/templates/${id}/items/${itemId}`,
-        payload: { categoryId: foreign },
-      });
-      expect(patched.statusCode).toBe(404);
+      for (const [payload, code] of [
+        [{ categoryId: foreign }, "category_not_found"],
+        [{ unitId: foreign }, "unit_not_found"],
+      ] as const) {
+        const patched = await one.inject({
+          method: "PATCH",
+          url: `/api/templates/${id}/items/${itemId}`,
+          payload,
+        });
+        expect(patched.statusCode).toBe(404);
+        expect(patched.json()).toMatchObject({ error: { code } });
+      }
       expect(await count("template_items")).toBe(1);
+    });
+
+    it("#547: a PATCH says which is gone: the unit, the category or the item", async () => {
+      const id = await makeTemplate(one);
+      const itemId = uuidv7();
+      await addItem(one, id, { id: itemId, name: "Eggs" });
+      expect(
+        (await remove(one, `/api/catalog/units/${litreId}`)).statusCode,
+      ).toBe(204);
+      expect(
+        (await remove(one, `/api/catalog/categories/${dairyId}`)).statusCode,
+      ).toBe(204);
+
+      for (const [item, payload, code] of [
+        [itemId, { unitId: litreId }, "unit_not_found"],
+        [itemId, { categoryId: dairyId }, "category_not_found"],
+        [uuidv7(), { name: "X" }, "not_found"],
+      ] as const) {
+        const response = await one.inject({
+          method: "PATCH",
+          url: `/api/templates/${id}/items/${item}`,
+          payload,
+        });
+        expect(response.statusCode).toBe(404);
+        expect(response.json()).toEqual({
+          error: { code, message: "Not found" },
+        });
+      }
     });
 
     it("a batch that repeats an ID of another template is 404 and stores nothing", async () => {

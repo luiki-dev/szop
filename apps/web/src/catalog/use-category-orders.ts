@@ -4,10 +4,13 @@
 // Logic: the saved orders are not written to the cache before the server
 // answers (a dialog or the sheet waits for it); a change of an order's users
 // asks the server for the lists, the templates and the orders again, since the
-// positions of an order the client does not hold decide how a list sorts. Load
-// reads the order's positions, sends them level by level to the category
-// positions route and writes them into the cached catalog; its Undo sends the
-// positions the catalog had, and says so when the server refuses it as stale.
+// positions of an order the client does not hold decide how a list sorts.
+// Putting an order on lists stays pending until the lists and templates are
+// read again (or the read fails, or waits for the connection), so what closes
+// on success shows them sorted. Load reads the order's positions, sends them
+// level by level to the category positions route and writes them into the
+// cached catalog; its Undo sends the positions the catalog had, and says so
+// when the server refuses it as stale.
 // Exports: `useCategoryOrders`, `useSaveOrder`, `useOverwriteOrder`,
 // `useRenameOrder`, `useDeleteOrder`, `useAssignOrder` and `useLoadOrder`.
 
@@ -49,11 +52,15 @@ export function useCategoryOrders(enabled = true) {
 // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
 const networkMode = "always";
 
-// An order's users sort differently after a change of it.
+// An order's users sort differently after a change of it. Resolves when lists
+// and templates are read again, and also when a read fails or,
+// offline, waits.
 function refreshUsers(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: ["category-orders"] });
-  void queryClient.invalidateQueries({ queryKey: ["lists"] });
-  void queryClient.invalidateQueries({ queryKey: ["templates"] });
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["lists"] }),
+    queryClient.invalidateQueries({ queryKey: ["templates"] }),
+  ]);
 }
 
 // Saves the current order under a name; the dialog shows a refusal.
@@ -75,7 +82,7 @@ export function useOverwriteOrder() {
     mutationFn: (id: string) => updateCategoryOrder(id, { overwrite: true }),
     networkMode,
     onSuccess: () => {
-      refreshUsers(queryClient);
+      void refreshUsers(queryClient);
     },
     onError: (error) => {
       showNotSaved("The saved order", error);
@@ -90,7 +97,7 @@ export function useRenameOrder() {
       updateCategoryOrder(id, { name }),
     networkMode,
     onSuccess: () => {
-      refreshUsers(queryClient);
+      void refreshUsers(queryClient);
     },
   });
 }
@@ -102,7 +109,7 @@ export function useDeleteOrder() {
     mutationFn: deleteCategoryOrder,
     networkMode,
     onSuccess: () => {
-      refreshUsers(queryClient);
+      void refreshUsers(queryClient);
     },
     onError: (error) => {
       showNotSaved("The deletion", error);
@@ -129,9 +136,7 @@ export function useAssignOrder() {
           )
         : setListsCategoryOrder(owners, orderId),
     networkMode,
-    onSuccess: () => {
-      refreshUsers(queryClient);
-    },
+    onSuccess: () => refreshUsers(queryClient),
     onError: (error) => {
       showNotSaved("The categories order", error);
     },

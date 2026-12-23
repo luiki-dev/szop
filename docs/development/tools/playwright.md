@@ -49,13 +49,16 @@ Everything is in the `e2e/` folder, its own workspace package, `@szop/e2e` ([ADR
 |---|---|---|
 | `testDir` | `tests` | Where the tests are. `support/` holds helpers, not tests |
 | `fullyParallel` | `true` | Tests, even those in one file, run at the same time in several workers. Each test starts in a fresh browser context, so none depends on another |
+| `workers` | `4`; in CI the default, half the cores | How many tests run at the same time. On a machine with many cores the default opens too many browsers at once: a test failed at 8 and none at 4 |
 | `forbidOnly` | `true` when the `CI` variable is set | A forgotten `test.only` fails CI instead of passing while running one test |
 | `retries` | `1` in CI, `0` otherwise | Runs a failed test once more, which tells a flaky test from a broken one |
 | `failOnFlakyTests` | `true` in CI | A test that fails and then passes on its retry still fails the run |
 | `reporter` | locally `list` and `html`; in CI `github` and `html` | `list` prints one line per test. `github` puts failures on the PR as annotations. `html` writes the report in `e2e/playwright-report/` (`open: "never"` stops it from opening a browser by itself), which CI uploads |
 | `ignoreSnapshots` | `true` unless the `CI` variable is set | The screenshot comparison runs in CI only; locally `toHaveScreenshot` compares nothing, because a local machine draws the fonts differently from CI's |
+| `timeout` | `60_000` | A test may take 60 seconds, not the default 30. A long journey scans every step with axe, and on a busy machine Firefox needs about 3 seconds per scan |
 | `expect.toHaveScreenshot` | `animations: "disabled"`, `caret: "hide"`, `maxDiffPixels: 20` | CSS animations and the blinking caret are stopped, and at most 20 pixels of one picture may differ from its baseline |
 | `use.baseURL` | `http://127.0.0.1:3100` | Journeys say `page.goto("/")` |
+| `use.reducedMotion` | `reduce` | No fade between screens starts, so a click or a key right after a change of screen is not lost (React ignores events while it prepares a view transition). A test about motion calls `page.emulateMedia({ reducedMotion: "no-preference" })` |
 | `use.trace`, `use.screenshot` | `retain-on-failure`, `only-on-failure` | Every attempt of a test is traced and kept only if the test fails, together with a screenshot. No video |
 | `projects` | `desktop-chromium` (`devices["Desktop Chrome"]`), `desktop-firefox` (`devices["Desktop Firefox"]`), `pixel` (`devices["Pixel 7"]`) | Playwright's device list sets the viewport, user agent and touch support of each |
 | `webServer.command` | `node start-server.ts` | What Playwright starts before the tests and stops after them |
@@ -104,7 +107,7 @@ Exports `openMenu(page, isMobile)`, which returns the app shell's menu (its `nav
 
 ### `support/screenshot.ts`
 
-Exports `stablePage(page)` (fixes the clock), `masks(page)` (the locators of what changes from run to run: dates, the sent page's address, the menu's API status, and the load-error card's ID, which `extraMasks` adds for the one picture that shows it) and `shot(page, name, ready, extraMasks?)` (waits for the screen, the menu's status and the fonts, then calls `toHaveScreenshot` with the masks). The tests that use them are in `screenshots.spec.ts`, tagged `@screenshot` and run on the phone and desktop Chromium. How to write one, retake the baselines and read a failed comparison: the [testing guide](../testing.md#writing-a-screenshot-test); the workflow that takes the baselines: [CI/CD](../ci-cd.md#e2e-baselines-the-pictures-of-the-comparison).
+Exports `stablePage(page)` (fixes the clock), `masks(page)` (the locators of what changes from run to run: dates, the sent page's address, and the load-error card's ID, which `extraMasks` adds for the one picture that shows it) and `shot(page, name, ready, extraMasks?)` (waits for the screen, the menu's status and the fonts, then calls `toHaveScreenshot` with the masks). The tests that use them are in `screenshots.spec.ts`, tagged `@screenshot` and run on the phone and desktop Chromium. How to write one, retake the baselines and read a failed comparison: the [testing guide](../testing.md#writing-a-screenshot-test); the workflow that takes the baselines: [CI/CD](../ci-cd.md#e2e-baselines-the-pictures-of-the-comparison).
 
 ### The ESLint rule
 

@@ -14,17 +14,12 @@ export async function stablePage(page: Page) {
   await page.clock.setFixedTime(today);
 }
 
-// Whatever shows a date, an address the test did not pick, or a status line
-// whose words change from run to run (a count, a wait message): boxes in both
-// the baseline and the run.
+// Whatever shows a date or an address the test did not pick: boxes in both the
+// baseline and the run. CSS and text locators, not getByRole: an open overlay
+// hides the page behind it from the accessibility tree, and role locators then
+// miss it.
 export function masks(page: Page): Locator[] {
-  return [
-    page.locator("time"),
-    page.getByText(/@example\.com/),
-    // CSS, not getByRole: an open overlay hides the page behind it from the
-    // accessibility tree, and role locators then miss the sidebar.
-    page.locator('[role="status"]'),
-  ];
+  return [page.locator("time"), page.getByText(/@example\.com/)];
 }
 
 // One comparison: the fonts are loaded, the screen's own marker is visible

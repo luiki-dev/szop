@@ -75,6 +75,11 @@ test("CAT-2.1, CAT-1.6: a mouse drag reorders a level, and the list page shows t
   await expect(top.nth(2)).toHaveAccessibleName("Move Cheese");
   await expect(top.nth(3)).toHaveAccessibleName("Move Milk");
   await expect(top.nth(1)).toHaveAccessibleName("Move Dairy & eggs");
+  // The drag may have scrolled the page, and the title's row then covers part
+  // of the buttons under it, which axe takes for targets that are too small.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
   await expectAccessible(page);
 
   await page.getByRole("button", { name: "Done" }).click();

@@ -3,7 +3,7 @@
 // the page's title from its route, a place in the desktop header for the
 // page's own button (and a tinted title row for a page's mode), the redirect to /import, no leaving the page
 // while a change is being saved, the page's question before it is left, the
-// scroll position, the toasts and the fade between screens.
+// scroll position and the fade between screens (none under reduced motion).
 // Exports:
 // - `AppShell`: the frame, for the routes.
 // - `AppShellFallback`: the frame with the page's skeleton, shown on the first
@@ -38,10 +38,13 @@ import { useImportRedirect } from "../import/use-import-redirect.ts";
 import type { RouteHandle } from "../routes.tsx";
 import { LeaveQuestionContext } from "./leave-question.tsx";
 import { Menu } from "./menu.tsx";
-import { Toasts } from "./toasts.tsx";
 import { useRememberOrigin } from "../registration/use-cancel.ts";
 import { HeaderModeSetter, HeaderSlot } from "./header-slot.ts";
-import { desktopQuery, useMediaQuery } from "./use-media-query.ts";
+import {
+  desktopQuery,
+  reducedMotionQuery,
+  useMediaQuery,
+} from "./use-media-query.ts";
 
 function isRouteHandle(handle: unknown): handle is RouteHandle {
   return typeof handle === "object" && handle !== null;
@@ -69,6 +72,14 @@ function useRouteHandle(): RouteHandle {
   };
 }
 
+// The router swaps the first load's frame for the shell's own, a new one, so
+// the menu's open state is handed over: a menu opened while the page loads
+// must not close when the page comes.
+interface FirstLoadMenu {
+  menuLeftOpen?: () => boolean;
+  onMenuOpenChange?: (open: boolean) => void;
+}
+
 // The phone's header bar: ☰ and the page's title, with the menu in a
 // drawer. Its open state lives here, so it goes when the screen grows past
 // lg and the drawer never reopens by itself when it shrinks again.
@@ -76,16 +87,22 @@ function PhoneHeader({
   title,
   mode,
   slotRef,
+  menuLeftOpen,
+  onMenuOpenChange,
 }: {
   title: string | undefined;
   // The page's mode: the row is tinted, says the mode and has no ☰.
   mode: string | null;
   slotRef: (element: HTMLElement | null) => void;
-}) {
-  const [menuOpen, setMenuOpen] = useState(false);
+} & FirstLoadMenu) {
+  const [menuOpen, setMenuOpen] = useState(() => menuLeftOpen?.() ?? false);
+  const changeMenu = (open: boolean) => {
+    setMenuOpen(open);
+    onMenuOpenChange?.(open);
+  };
 
   return (
-    <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+    <Sheet open={menuOpen} onOpenChange={changeMenu}>
       <header
         className={cn(
           "flex items-center gap-2 px-2 pt-2",
@@ -122,7 +139,7 @@ function PhoneHeader({
         <nav aria-label="Menu" className="h-full overflow-y-auto">
           <Menu
             onNavigate={() => {
-              setMenuOpen(false);
+              changeMenu(false);
             }}
           />
         </nav>
@@ -141,17 +158,19 @@ function PhoneHeader({
 function Frame({
   children,
   after,
+  ...menu
 }: {
   children: ReactNode;
   after?: ReactNode;
-}) {
+} & FirstLoadMenu) {
   const desktop = useMediaQuery(desktopQuery);
   const { title, header, action } = useRouteHandle();
   // The desktop header's place for a page's own button (see header-slot.ts).
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [mode, setMode] = useState<string | null>(null);
 
-  useEffect(() => {
+  // A layout effect: the title comes in the same commit as the page.
+  useLayoutEffect(() => {
     // A page with its own header sets the tab's title itself.
     if (header) return;
     document.title = title ? `${title} · Szop` : "Szop";
@@ -167,7 +186,9 @@ function Frame({
           </nav>
         </aside>
       ) : (
-        !header && <PhoneHeader title={title} mode={mode} slotRef={setSlot} />
+        !header && (
+          <PhoneHeader title={title} mode={mode} slotRef={setSlot} {...menu} />
+        )
       )}
       <main
         // Focusable by script only: the place the focus falls back to when
@@ -224,7 +245,10 @@ function Frame({
 }
 
 // The app shell around every page (ADR 0013, decision 17; ADR 0049).
-export function AppShell({ onMounted }: { onMounted?: () => void }) {
+export function AppShell({
+  onMounted,
+  menuLeftOpen,
+}: { onMounted?: () => void } & Pick<FirstLoadMenu, "menuLeftOpen">) {
   useRememberOrigin();
   useImportRedirect();
 
@@ -273,17 +297,20 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
   useLayoutEffect(() => {
     shownPath.current = pathname;
   }, [pathname]);
-  // eslint-disable-next-line react-hooks/refs -- the path last drawn, set after each commit, so a render left unfinished does not change it
-  const fade = shownPath.current === pathname ? "none" : "auto";
+  // Under reduced motion none may start at all, even with its animation off.
+  const still = useMediaQuery(reducedMotionQuery);
+  const fade =
+    // eslint-disable-next-line react-hooks/refs -- the path last drawn, set after each commit, so a render left unfinished does not change it
+    still || shownPath.current === pathname ? "none" : "auto";
 
   return (
     <Frame
+      {...(menuLeftOpen && { menuLeftOpen })}
       after={
         <>
           <NavigationBar />
           {/* A new page starts at the top; Back and Forward restore the scroll. */}
           <ScrollRestoration />
-          <Toasts />
         </>
       }
     >
@@ -300,10 +327,12 @@ export function AppShell({ onMounted }: { onMounted?: () => void }) {
 // What the router draws while the app's first page loads: the frame and the
 // title at once, then the page's placeholder, which shows only if the load
 // is slow (NFR-3.4). A list has its own header, so it gets its bare one.
-export function AppShellFallback() {
+export function AppShellFallback(
+  props: Pick<FirstLoadMenu, "onMenuOpenChange">,
+) {
   const { header, skeleton } = useRouteHandle();
   return (
-    <Frame>
+    <Frame {...props}>
       {header && <ListHeader field={null} />}
       <Skeleton loading>{skeleton}</Skeleton>
     </Frame>

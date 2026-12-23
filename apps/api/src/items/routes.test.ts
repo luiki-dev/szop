@@ -13,11 +13,13 @@
 //   - APP-3.1: Undo's create brings back every field, checkedAt included
 //   - ORD-5.1: the list's sort setting is saved
 //   - NFR-4.10: another workspace's list, category, unit or item, and another
-//     list's item, are one 404
+//     list's item, are 404; a PATCH's foreign category or unit has its own code
 //   - LIM-2.1: the API refuses a name over 100 and a note over 500
 //   - UNT-1.3: a unit on a PATCH or a create clears the label, and so does a
 //     PATCH's null; a create's null or no unit keeps it; a deleted unit's ID
 //     is 404 and the label stays
+//   - #547: a PATCH says which is gone: unit_not_found, category_not_found,
+//     else not_found
 //   - ACC-1.5: a guest's item with a default category and unit is saved
 //   - ITM-5.3: a batch answers in the request's order and a repeat keeps it
 //   - NFR-4.10: a batch with a foreign category, another list's ID or another
@@ -295,7 +297,7 @@ describe("the items routes", () => {
     expect(empty.statusCode).toBe(400);
   });
 
-  it("NFR-4.10: another workspace's list, category, unit or item, and another list's item, are one 404", async () => {
+  it("NFR-4.10: another workspace's list, category, unit or item, and another list's item, are 404", async () => {
     const mine = await makeList(one);
     const theirs = await makeList(two);
     const otherList = await makeList(one);
@@ -326,8 +328,6 @@ describe("the items routes", () => {
         name: "X",
         unitId: foreignUnit,
       }),
-      await update(one, mine, id, { categoryId: foreignCategory }),
-      await update(one, mine, id, { unitId: foreignUnit }),
       await update(one, theirs, theirItem, { name: "Hijack" }),
       await update(one, theirs, theirItem, { checked: true }),
       await remove(one, theirs, theirItem),
@@ -340,6 +340,17 @@ describe("the items routes", () => {
     for (const response of responses) {
       expect(response.statusCode).toBe(404);
       expect(response.json()).toEqual(notFound);
+    }
+    // Another user's category or unit reads as a missing one (#547).
+    for (const [payload, code] of [
+      [{ categoryId: foreignCategory }, "category_not_found"],
+      [{ unitId: foreignUnit }, "unit_not_found"],
+    ] as const) {
+      const response = await update(one, mine, id, payload);
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual({
+        error: { code, message: "Not found" },
+      });
     }
     expect(await read(two, theirs)).toMatchObject({
       items: [{ id: theirItem, name: "Theirs", checkedAt: null }],
@@ -425,6 +436,35 @@ describe("the items routes", () => {
     expect(response.statusCode).toBe(404);
     const items = (await read(one, listId)).items;
     expect(items[0]).toMatchObject({ unitId: null, unitLabel: "l" });
+  });
+
+  it("#547: a PATCH says which is gone: the unit, the category or the item", async () => {
+    const listId = await makeList(one);
+    const id = randomUUID();
+    await create(one, listId, { id, name: "Eggs" });
+    for (const url of [
+      `/api/catalog/units/${litre?.id ?? ""}`,
+      `/api/catalog/categories/${dairy?.id ?? ""}`,
+    ]) {
+      const removed = await app.inject({
+        method: "DELETE",
+        url,
+        headers: { ...noBody, cookie: one.cookie },
+      });
+      expect(removed.statusCode).toBe(204);
+    }
+
+    for (const [itemId, payload, code] of [
+      [id, { unitId: litre?.id }, "unit_not_found"],
+      [id, { categoryId: dairy?.id }, "category_not_found"],
+      [randomUUID(), { name: "X" }, "not_found"],
+    ] as const) {
+      const response = await update(one, listId, itemId, payload);
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual({
+        error: { code, message: "Not found" },
+      });
+    }
   });
 
   it("ACC-1.5: a guest's item with a default category and unit is saved", async () => {

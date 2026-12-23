@@ -107,6 +107,7 @@ const registration = () => import("./registration/pages.ts");
 // Every page sits in the shell, a layout route without a path of its own.
 export function createRoutes(queryClient: QueryClient): RouteObject[] {
   let firstLoadEnded = false;
+  let menuLeftOpen = false;
   const prefetch = makePrefetch(queryClient, () => firstLoadEnded);
   // A change of the address's state or search (selecting, a sort) moves
   // nowhere: the cache has what the page needs, so nothing runs again.
@@ -119,9 +120,16 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           onMounted={() => {
             firstLoadEnded = true;
           }}
+          menuLeftOpen={() => menuLeftOpen && !firstLoadEnded}
         />
       ),
-      HydrateFallback: AppShellFallback,
+      HydrateFallback: () => (
+        <AppShellFallback
+          onMenuOpenChange={(open) => {
+            menuLeftOpen = open;
+          }}
+        />
+      ),
       children: [
         {
           // A page whose chunk fails to load shows the error inside the shell.

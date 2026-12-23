@@ -10,6 +10,10 @@
 //   - answers HEAD on a client-side route like GET, without a body
 //   - treats a dot in a folder name as a page, not a file
 //   - serves the app for a page address whose encoded ID holds dots
+//   - answers an address with a dot with index.html when the request accepts
+//     HTML: a browser's GET and HEAD
+//   - answers a missing file asked for as an image, and a missing asset asked
+//     for as HTML, with the JSON 404 [Not found]
 //   - serves only the files found at startup
 //   - ignores the query string when it decides
 //   - answers unknown /api paths, missing files and a POST to a page with the
@@ -137,6 +141,45 @@ describe("serving the SPA", () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.body).toBe(webRootFiles["index.html"]);
+  });
+
+  // What a browser sends when the address is typed or followed.
+  const browserAccept = "text/html,application/xhtml+xml,*/*;q=0.8";
+
+  it.each([
+    ["GET", "/v1.2"],
+    ["GET", "/foo.bar"],
+    ["HEAD", "/foo.bar"],
+  ] as const)(
+    "answers %s %s with index.html when it accepts HTML",
+    async (method, url) => {
+      const response = await start().inject({
+        method,
+        url,
+        headers: { accept: browserAccept },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.headers["content-type"]).toMatch(/^text\/html/);
+      expect(response.headers["cache-control"]).toBe("no-cache");
+      expect(response.body).toBe(
+        method === "HEAD" ? "" : webRootFiles["index.html"],
+      );
+    },
+  );
+
+  it.each([
+    ["/foo.png", "image/avif,image/webp,image/*,*/*;q=0.8"],
+    ["/assets/x.js", browserAccept],
+  ])("answers a missing %s with the JSON 404", async (url, accept) => {
+    const response = await start().inject({
+      method: "GET",
+      url,
+      headers: { accept },
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(apiErrorSchema.parse(response.json()).error.code).toBe("not_found");
   });
 
   it("serves only the files found at startup", async () => {

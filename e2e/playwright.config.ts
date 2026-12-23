@@ -1,6 +1,6 @@
 // Purpose: the settings of the end-to-end tests.
 // Logic: starts the app through start-server.ts and says in which browsers and
-// screen sizes the tests run.
+// screen sizes the tests run. All run with reduced motion.
 // Exports: the config, as the default export that Playwright loads.
 
 import { defineConfig, devices } from "@playwright/test";
@@ -19,6 +19,9 @@ export default defineConfig({
   // Each test starts in a fresh browser context, a fresh guest, so the tests
   // run in parallel (ADR 0007, decision 15).
   fullyParallel: true,
+  // Half the cores, the default, opens too many browsers at once on a machine
+  // with many cores: a test failed at 8 and none at 4. CI keeps the default.
+  workers: ci ? undefined : 4,
   // A forgotten test.only would pass CI while running one test.
   forbidOnly: ci,
   // In CI, one retry tells a flaky test from a broken one, and a test that
@@ -34,6 +37,9 @@ export default defineConfig({
   // caret are off. Compared in CI only: a local machine renders fonts up to
   // 243 px apart from CI's baselines, so locally the journeys run unchecked.
   ignoreSnapshots: !ci,
+  // A long journey with an axe scan per step takes over 30 s in Firefox when
+  // the machine is busy.
+  timeout: 60_000,
   expect: {
     toHaveScreenshot: {
       animations: "disabled",
@@ -44,6 +50,9 @@ export default defineConfig({
   },
   use: {
     baseURL,
+    // No fade between screens: React ignores a click or a key while it
+    // prepares one. A test about motion sets no-preference itself.
+    reducedMotion: "reduce",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

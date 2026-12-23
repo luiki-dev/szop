@@ -20,6 +20,8 @@
 // - a page that has just loaded keeps what is typed into it at once, and
 //   starts no fade of its own
 // - a change of screen fades the whole screen in place, not the page's blocks
+// - under reduced motion, which every other test runs with, a change of screen
+//   starts no view transition, so a click and typing right after it are kept
 
 import { expectAccessible } from "../support/accessibility.ts";
 import { contrastRatio, readRoleColors } from "../support/contrast.ts";
@@ -340,12 +342,6 @@ test("APP-1.10: a page opened from the menu starts at the top; Back returns to w
   // one whose height does not depend on data or on what was opened, so its
   // position can be restored.
   const scrolled = await scrollToBottom();
-  // A click during the screen's cross-fade lands on the transition's overlay,
-  // so Playwright scrolls the page and retries: the position it left would
-  // not be the one measured. A person's click would be lost, not scrolled.
-  await page.evaluate(() =>
-    Promise.allSettled(document.getAnimations().map((a) => a.finished)),
-  );
   await page.getByRole("link", { name: "Catalog" }).click();
   await expect(heading("Catalog")).toBeVisible();
   await page.goBack();
@@ -407,6 +403,7 @@ test("APP-3.1: a toast is centered on the content column, on a phone and a deskt
 test("a page that has just loaded keeps what is typed into it at once, and starts no fade of its own", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     const fades = { count: 0 };
     Object.assign(window, { fades });
@@ -440,6 +437,7 @@ test("a change of screen fades the whole screen in place, not the page's blocks 
   page,
   isMobile,
 }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     const animated: string[] = [];
     Object.assign(window, { animated });
@@ -470,4 +468,39 @@ test("a change of screen fades the whole screen in place, not the page's blocks 
   expect((await animated()).filter((name) => !name.endsWith("(root)"))).toEqual(
     [],
   );
+});
+
+// React ignores every event while it prepares a view transition, even one
+// whose animation is off: under reduced motion none may start.
+test("under reduced motion a click and typing right after a change of screen are kept, with no view transition", async ({
+  page,
+  isMobile,
+}) => {
+  await page.addInitScript(() => {
+    const fades = { count: 0 };
+    Object.assign(window, { fades });
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (...args) => {
+      fades.count += 1;
+      return start(...args);
+    };
+  });
+  await page.goto("/");
+  const menu = await openMenu(page, isMobile);
+  await menu.getByRole("link", { name: "Design system" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Design system" }),
+  ).toBeVisible();
+  const again = await openMenu(page, isMobile);
+  await again.getByRole("link", { name: "Lists", exact: true }).click();
+  await page.getByRole("link", { name: "New list" }).click();
+  const name = page.getByRole("textbox", { name: "Name" });
+  await name.fill("Groceries");
+  // A lost value shows only once the update that dropped it is drawn.
+  await page.waitForTimeout(1000);
+  await expect(name).toHaveValue("Groceries");
+  const fades = await page.evaluate(
+    () => (window as unknown as { fades: { count: number } }).fades.count,
+  );
+  expect(fades).toBe(0);
 });

@@ -43,6 +43,7 @@ import {
   registeredAddress,
   saveRegisteredAddress,
 } from "./registered-address.ts";
+import { Toasts } from "../shell/toasts.tsx";
 
 beforeEach(() => {
   localStorage.clear();
@@ -127,6 +128,7 @@ describe("VerifyPage", () => {
               initialEntries: ["/verify?token=abc"],
             })}
           />
+          <Toasts />
         </QueryClientProvider>
       </StrictMode>,
     );

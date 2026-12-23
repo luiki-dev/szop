@@ -8,7 +8,7 @@
 // Exports: `TemplatePage`, which the routes load as a separate chunk.
 
 import { ListOrdered, MoreVertical, Pencil, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router";
 import {
@@ -73,7 +73,8 @@ export function TemplatePage() {
   } | null>(null);
   const name = query.data?.name;
 
-  useEffect(() => {
+  // A layout effect, as in the shell: the title comes with the page.
+  useLayoutEffect(() => {
     document.title = name ? `${name} · Szop` : "Szop";
   }, [name]);
   // A deleted template leaves the cache once this screen no longer observes it:

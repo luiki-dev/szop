@@ -5,7 +5,7 @@
 // its items, unchecked, in its order, with its sort and categories order.
 // Adding an item twice with one ID keeps the first; a reference to a category
 // or unit that is not there gives null (a batch throws `ItemNotFound` instead,
-// to roll back).
+// to roll back, and an item's change a 404 [Not found] that names which one).
 // Exports: for the templates routes and the access layer: `findTemplate`,
 // `listTemplates`, `insertTemplate`, `copyFromList`, `updateTemplate`,
 // `deleteTemplate`, `deleteTemplates`, `templateItemsOf`, `insertTemplateItem`,
@@ -22,7 +22,11 @@ import {
 import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
 import type { Executor, WorkspaceContext } from "../access/workspace.ts";
 import { listItems, lists, templateItems, templates } from "../db/schema.ts";
-import { isForeignKeyViolation, ItemNotFound } from "../items/repository.ts";
+import {
+  isForeignKeyViolation,
+  ItemNotFound,
+  refusedReference,
+} from "../items/repository.ts";
 import { copiedFields, differs } from "../lists/repository.ts";
 
 // A list item without the check.
@@ -100,7 +104,8 @@ export async function findTemplate(
 }
 
 // A repeated ID keeps the stored template (a retried request is not an
-// error); a name another template has throws the unique index's 23505.
+// error); a name another template has throws the unique index's 23505, and so
+// may the same ID and name at the same time, which the route settles.
 export async function insertTemplate(
   db: Executor,
   context: WorkspaceContext,
@@ -343,7 +348,7 @@ export async function insertTemplateItems(
   };
 }
 
-// Null when no item matched, or the database refuses a reference.
+// Null when no item matched; a refused unit or category throws.
 export async function updateTemplateItem(
   db: Executor,
   context: WorkspaceContext,
@@ -364,7 +369,7 @@ export async function updateTemplateItem(
       .returning();
     return row ? toItem(row) : null;
   } catch (error) {
-    if (isForeignKeyViolation(error)) return null;
+    if (isForeignKeyViolation(error)) return refusedReference(error);
     throw error;
   }
 }

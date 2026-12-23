@@ -34,6 +34,7 @@ How Szop is tested **now**: the layers, how to run them, how to write each kind 
   - [Each check](#each-check)
   - [When it does not connect](#when-it-does-not-connect)
 - [Rules](#rules)
+- [Potential troublemakers](#potential-troublemakers)
 - [Coverage](#coverage)
 
 ## The layers today
@@ -70,7 +71,8 @@ pnpm test:coverage              # every project, plus a coverage report
 ```
 
 - `pnpm test` ends with Vitest's `Test Files … passed` and `Tests … passed` lines. A failure prints the test's name, the line that failed and, for `expect`, the expected and the received value side by side.
-- A filter is a piece of a file path, not a test name: `pnpm test config` runs `config.test.ts`. If it matches nothing, Vitest says `No test files found`.
+- **One file:** `pnpm test <part of its path>` from the root, such as `pnpm test items/routes`. The packages have no `test` script of their own, so `pnpm --filter @szop/api test` runs nothing. A filter is a piece of a file path, not a test name: `pnpm test config` runs `config.test.ts`. If it matches nothing, Vitest says `No test files found`.
+- **The time limits are long on purpose,** so that a busy machine does not turn a run red: 20 s for an API or web test, 5 s for `findBy…` and `waitFor`, 60 s for an E2E test, and 4 browsers at once locally ([Vitest](tools/vitest.md#configuration), [Playwright](tools/playwright.md#playwrightconfigts)). A limit that is never reached costs nothing. Don't set a shorter one in a test.
 - `pnpm test:coverage` is defined as `pnpm test --coverage`, so it always runs the same tests as `pnpm test`, with measuring switched on. It prints a table in the terminal and writes `coverage/index.html`, a report you open in a browser. See [Coverage](#coverage).
 - In VS Code, the Vitest extension lists every test in the Testing view and runs one from the green arrow next to it. See [VS Code](tools/vscode.md).
 
@@ -477,7 +479,7 @@ A screenshot test compares a picture of a screen with a **baseline** (a picture 
 - **Light, and dark for six screens.** Pictures are light; Lists, a list, login, the category mode, the Units page and the haul's drawer also have a dark one, taken with `page.emulateMedia({ colorScheme: "dark" })` before the first `goto`.
 - **`stablePage(page)`** in `beforeEach`, before the first `goto`: it fixes the clock (`page.clock.setFixedTime`), so nothing printed from the date changes between runs.
 - **`shot(page, name, ready, extraMasks?)`** takes the picture. It waits for `ready`, a locator for something that shows only when the screen is in the state to capture (the data, the open overlay), then for the menu's API status to finish loading and for the fonts, and then compares. A name is a file: `shot(page, "lists-dark", …)` is `lists-dark.png`, kept per project.
-- **Masks.** A mask paints a box over what changes from run to run, in the baseline and in the picture alike. `masks(page)` covers `time`, any text with `@example.com` and `[role="status"]` (the menu's API status: its version and schema change with releases). A screen with its own random value passes `extraMasks`, such as the list's ID in a load error's message. The locators are CSS or text ones on purpose: while an overlay is open, the page behind it is hidden from the accessibility tree, and `getByRole` would miss the sidebar.
+- **Masks.** A mask paints a box over what changes from run to run, in the baseline and in the picture alike. `masks(page)` covers `time` and any text with `@example.com`, and nothing that stays the same, since a change under a mask passes unseen. A screen with its own random value passes `extraMasks`, such as the list's ID in a load error's message. The locators are CSS or text ones on purpose: while an overlay is open, the page behind it is hidden from the accessibility tree, and `getByRole` would miss the sidebar.
 - **Fixed data, no randomness a mask must cover.** Lists and items are made through the screen with fixed names. A random value should be shaped so that its box is the same every run: the sent page's address is 16 letters from b, d, p and q, which share one width in the font, so its mask never changes size.
 - **Where it compares.** `ignoreSnapshots: !ci` in the config: the comparison happens only when the `CI` variable is set. Locally the same tests run as journeys and compare nothing, because a local machine draws the fonts differently from CI's (up to 243 pixels in one picture), so a local comparison would fail on every picture. Do not commit pictures taken locally.
 - **The tolerance** is `maxDiffPixels: 20`, the number of pixels that may differ in one picture. Two CI runs agree to 0 pixels, except `/import` (5 to 6); changing `--radius-control` from 12 to 10 px moved 21 to 124 pixels on 21 of the 45 pictures. A ratio of the picture's size was tried first (0.002, up to 1843 pixels) and let that change pass; zero would fail `/import` ([ADR 0086](../decisions/0086-visual-design-standard-phase-details.md), item 31). A token that touches only a few pixels can pass; the comparison is a net, not a proof.
@@ -557,13 +559,26 @@ These follow [ADR 0007](../decisions/0007-testing-strategy.md), decision 16, unl
 - **A handler that returns a valid health body is typed with the shared schema** (`satisfies Health`), so a fake that drifts from the contract fails the type check. The two rows of the page's `it.each` that return invalid bodies on purpose are the exception.
 - **A request nobody wrote a handler for fails the test**, naming the request, and never reaches a real network. `src/test/setup.ts` records each such request in an `onUnhandledFrame` callback and fails the test in `afterEach`; MSW 3's ready-made `"error"` strategy alone would only print an error and reject the request, which a test expecting the "Can't reach the API" state would not notice. Keep both halves ([MSW](tools/msw.md)).
 - **No snapshot tests of markup.** Too easy to "update the snapshot" without reading it.
-- **Flaky tests are bugs.** Fix or delete them promptly; never just re-run.
+- **Flaky tests are bugs.** Fix or delete them promptly; never just re-run. One that nobody can reproduce goes on the list of [potential troublemakers](#potential-troublemakers).
 - **Every journey imports `test` and `expect` from `support/test.ts`,** so the CSP guard runs in it. ESLint enforces it.
 - **No axe rule is turned off for all pages.** A rule skipped for one page is passed to that one `expectAccessible` call, with a comment saying why.
 - **Test-driven development (TDD) for domain rules, services and routes**, and every bug fix starts with a failing test that reproduces it ([ADR 0007](../decisions/0007-testing-strategy.md), decision 3).
 - **A test that covers an acceptance criterion starts its name with the criterion's ID and a colon** (`it('APR-1.2: …')`), or lists several (`'APR-1.2, APR-1.3: …'`); a `describe` can carry it for every test inside. A check that is not a test names the ID in a comment at its assertion. `grep -rn 'APR-1.2[:,]'` finds them. A criterion is ✅ only when such a test exists ([ADR 0051](../decisions/0051-acceptance-criteria.md), decision 4).
 - **Every `*.ts` and `*.tsx` test file starts with a summary: what is tested and the list of its cases** (the format is in [`file-summaries.md`](../../.claude/rules/file-summaries.md)). Adding, renaming or removing a test changes the list in the same commit. A criterion's ID in that list is not a test: the search above finds the list too, so look for the `it` or `test` line.
 - **Entry points are checked by hand.** `server.ts` only reads the environment, listens and shuts down. Everything it calls is tested, so what is left untested is a few lines of wiring; the manual checks (it starts and `/api/health` answers, a missing or invalid setting stops it with a message naming the variable, a taken port, Ctrl+C shuts it down gracefully, an edit restarts it) are recorded in the phase's pull request ([ADR 0019](../decisions/0019-api-skeleton-details.md), decision 10).
+
+## Potential troublemakers
+
+Tests that failed at random and could not be made to fail again: each ran at least 20 times on a loaded machine. Nobody knows their cause, so nothing in them was changed. **When one fails again,** add the date and the run to its row, look for the cause with the new trace, and the owner and Claude decide: rewrite it or delete it. A test leaves the list when its cause is fixed or the test is deleted.
+
+| Test | Date | Error | Run |
+|---|---|---|---|
+| `loading.spec.ts`, "logging out from a list shows no skeleton" | 2026-12-22 or just before | Not kept | Local, 8 browsers at once ([#560](https://github.com/luiki-dev/szop/issues/560)) |
+| `loading.spec.ts`, "logging in with guest lists goes to /import…", `pixel` | 2026-12-22 | The empty Lists page showed for a moment. The commit is older than `382d5530`, which may have fixed it | [CI](https://github.com/luiki-dev/szop/actions/runs/51014941674) |
+| `frame.spec.ts`, "on a desktop the empty list's raccoon peeks in…", `desktop-firefox` | 2026-12-22 | The address stayed `/lists/new` after the click on "Create list". Perhaps the click was lost in the fade between screens, which the tests no longer have | [CI](https://github.com/luiki-dev/szop/actions/runs/51171774211) |
+| `templates.spec.ts`, "a guest saves a list as a template…", `pixel` | 2026-12-22 | axe: `color-contrast` in the light scheme, on 2 elements, on the retry too | [CI](https://github.com/luiki-dev/szop/actions/runs/51158926607) |
+| `list-page.test.tsx`, "removing an item from its edit sheet offers Undo…" | 2026-12-22, three times | Not kept | Local, two of them under load ([#560](https://github.com/luiki-dev/szop/issues/560)) |
+| `catalog-page.test.tsx`, the focus after Cancel and Save | 2026-12-16, 2026-12-20 | The focus was not on the expected element. Perhaps the wait's old limit of 1 s, though it also failed once without load | CI, [the later run](https://github.com/luiki-dev/szop/actions/runs/50668478121) |
 
 ## Coverage
 
