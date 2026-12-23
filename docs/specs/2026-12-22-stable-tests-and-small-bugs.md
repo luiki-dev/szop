@@ -251,4 +251,42 @@ None.
 
 ### 4.6 The summary
 
-Written by `/finish-phase`.
+**Delivered.** The tests pass on a busy machine: 3 idle and 5 loaded unit runs and 3 E2E runs, all green without retries, and every repaired test 20 times ([log 4.3](2026-12-22-stable-tests-and-small-bugs/2026-12-22-stable-tests-and-small-bugs.log.md), point 12). In the app:
+
+1. The same product or template sent twice at once answers 201 [Created] and 200 [OK], never "already in the catalog".
+2. Edit item says at its field that the category was deleted, and closes when the item, its list or its template is gone (#547).
+3. "Categories order" closes over the list already in its new order (#564).
+4. A typed address with a dot, such as `/v1.2`, shows the app's "Nothing here" (#383).
+5. Found on the way: a menu opened, or a message shown, while the first page loads no longer disappears, and the tab's title changes together with the page.
+
+The decisions are in [ADR 0095](../decisions/0095-stable-tests.md).
+
+**Decided alone** ([log 4.1](2026-12-22-stable-tests-and-small-bugs/2026-12-22-stable-tests-and-small-bugs.log.md)): the E2E tests run with reduced motion, so the taps you accepted to lose cannot turn a test red (point 3); the two defects of the first load were fixed in the branch without an issue (point 4).
+
+**Deviations** ([log 4.2](2026-12-22-stable-tests-and-small-bugs/2026-12-22-stable-tests-and-small-bugs.log.md)): the double send is tested by forcing the conflict, not by 20 rounds, which would have been flaky themselves (point 1); the preload of the first screen's picture was measured and dropped, so #387 stays open (point 2). Against 1.4 point 3, which kept the deleted unit's case "as today": its extra toast "Check your connection and try again" is gone, since it contradicted the message at the field (log 4.3, point 13).
+
+**Significant changes:**
+
+1. `apps/api/src/catalog/routes.ts` and `apps/api/src/templates/routes.ts`: a taken name first looks the ID up in the caller's workspace.
+2. `apps/api/src/items/repository.ts`: `unit_not_found` and `category_not_found`, told apart by the foreign key.
+3. `apps/api/src/web/routes.ts`: an address with a dot gets the app when the request accepts HTML.
+4. `apps/web/src/lists/items/edit-item.tsx` and `apps/web/src/lists/use-items.ts`: the form's own messages, with no toast beside them.
+5. `apps/web/src/catalog/use-category-orders.ts` and `apps/web/src/lists/categories-order-dialog.tsx`: Apply waits for the sorted list.
+6. `apps/web/src/shell/app-shell.tsx` and `apps/web/src/app.tsx`: no view transition under reduced motion, the menu survives the first load, and the toasts live outside the shell.
+7. `apps/web/src/test/setup.ts`, the two `vitest.config.ts` and `e2e/playwright.config.ts`: the limits, and a test's late requests kept out of the next one.
+8. `e2e/support/screenshot.ts`: the mask no longer hides the catalog's count line.
+
+**Findings** ([log 4.3](2026-12-22-stable-tests-and-small-bugs/2026-12-22-stable-tests-and-small-bugs.log.md)): the whole-branch review found nothing 🔴 Critical or 🟠 Important.
+
+- ✅ Fixed: its three ⚪ Minor findings (point 13), the late title (point 11), and the tasks' findings in points 2 to 8 except those below.
+- ✖️ Dropped, with the reasons in the log: Back during a pending Apply (point 5); a save without a unit when the unit and the category are both deleted (point 6); other spellings of `/api` and `/assets/` (point 7).
+- ⏳ [#387](https://github.com/luiki-dev/szop/issues/387): the lists page's LCP is 3.0 s, above 2.5 s (point 8).
+- ➖ Not reproduced: six rows in [potential troublemakers](../development/testing.md#potential-troublemakers).
+
+**Hand checks of 1.6:** `/v1.2` shows "Nothing here"; a list given another categories order is sorted as the dialog closes. `/demo-check` runs them with those the diff calls for. Not checked by anyone: closing the "Categories order" sheet by a swipe on a real phone while it saves.
+
+**Waiting for the owner:** the click of 4.4. Until the new pictures are in, the PR's E2E fails on four: `list-catalog-browser` and `catalog-product-form`, on `desktop-chromium` and `pixel`.
+
+**Checks on the final head:** ✅ 2026-12-23 on `07faeb77`: lint, format, types and 2697 of 2697 unit tests; E2E 399 passed, 60 skipped, none failed (the skipped ones include the screenshots, which run only in CI). Only documents and one code comment changed after it.
+
+**Weekly limit:** 🟢 on track: 32% of the week was used at the last reading.

@@ -20,9 +20,9 @@ export interface WebRoutesOptions {
 // changed file gets a new name and the old one can be cached for good.
 const immutable = "public, max-age=31536000, immutable";
 
-// Serves the built SPA (ADR 0013, decision 5; ADR 0023, decisions 5 and 6):
-// the .br or .gz copy the request accepts, cache headers by path, and
-// index.html for any path that is a page of the app. A dot in the last segment
+// Serves the built SPA (ADR 0013, decision 5; ADR 0023, decisions 5 and 6;
+// ADR 0095, decision 6): the .br or .gz copy the request accepts, cache headers
+// by path, and index.html for any path that is a page of the app. A dot in the last segment
 // marks a file, unless a browser asks for HTML there (a typed address).
 export async function webRoutes(
   app: FastifyInstance,
