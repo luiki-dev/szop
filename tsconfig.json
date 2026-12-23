@@ -13,7 +13,6 @@
     "*.mjs",
     "*.ts",
     ".claude/hooks/**/*.ts",
-    "scripts/**/*.ts",
-    "sandbox/**/*.ts"
+    "scripts/**/*.ts"
   ]
 }

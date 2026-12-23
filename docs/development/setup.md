@@ -1,6 +1,6 @@
 # Setup guide
 
-How to get from a clean Windows machine to a Szop checkout whose checks pass. It is steps only: each tool's page, linked from its step, explains what the tool is and why Szop uses it. Szop is developed in Windows Subsystem for Linux (WSL) with Ubuntu ([ADR 0005](../decisions/0005-development-environment.md)); every command below runs in the Ubuntu terminal unless a step says otherwise. A Claude Code session in the cloud needs a different setup, in [section 13](#13-claude-code-sessions-in-the-cloud).
+How to get from a clean Windows machine to a Szop checkout whose checks pass. It is steps only: each tool's page, linked from its step, explains what the tool is and why Szop uses it. Szop is developed in Windows Subsystem for Linux (WSL) with Ubuntu ([ADR 0005](../decisions/0005-development-environment.md)); every command below runs in the Ubuntu terminal unless a step says otherwise. Claude Code works in a WSL distribution of its own, `Claude-Ubuntu`, which the [Claude on WSL runbook](../operations/claude-wsl.md) sets up. A Claude Code session in the cloud needs a different setup, in [section 13](#13-claude-code-sessions-in-the-cloud).
 
 ## Contents
 
@@ -10,7 +10,7 @@ How to get from a clean Windows machine to a Szop checkout whose checks pass. It
 - [4. pnpm](#4-pnpm)
 - [5. VS Code](#5-vs-code)
 - [6. Clone and install](#6-clone-and-install)
-- [7. Docker Desktop and the database](#7-docker-desktop-and-the-database)
+- [7. Docker and the database](#7-docker-and-the-database)
 - [8. Terraform, tflint and the AWS CLI](#8-terraform-tflint-and-the-aws-cli)
 - [9. actionlint, zizmor and uv](#9-actionlint-zizmor-and-uv)
   - [Optional: graphify](#optional-graphify)
@@ -93,19 +93,33 @@ cp apps/api/.env.example apps/api/.env
 
 `apps/api/.env` is the API's local configuration. Every variable in it is required (the API refuses to start without one), and `.env.example` documents each. `.env` is git-ignored and never committed.
 
+**These steps make the main checkout.** Each branch an agent works on gets a worktree beside it, with its own `.env` and database, from one command: `pnpm worktree:add <type>/<name>` ([Git workflow](git-workflow.md#1-start-a-branch)).
+
 **An `.env` copied before a setting existed lacks it.** The Redis settings `REDIS_HOST`, `REDIS_PORT`, `REDIS_TLS` and `REDIS_KEY_PREFIX`, added in [PH-39](../roadmap.md#ph-39-redis-in-the-stack), are the latest: an existing `apps/api/.env` needs all four lines from `.env.example`. Before them came the email settings `EMAIL_TRANSPORT`, `EMAIL_FROM`, `SMTP_HOST` and `SMTP_PORT`, added in [PH-18a](../roadmap.md#ph-18a-sending-email): an existing `apps/api/.env` needs all four lines from `.env.example`, or the API refuses to start naming them (locally they send to Mailpit, section 7). Before them came `BETTER_AUTH_SECRET` and `APP_ORIGIN`, added in PH-16a: an existing `apps/api/.env` needs both lines from `.env.example` (any secret of 32 or more characters works locally; the origin is the address the browser opens, `http://localhost:5173` under `pnpm dev`). Before them came `GIT_COMMIT`, added in [PH-12d](../roadmap.md#ph-12d-safe-redeploys): an existing `apps/api/.env` needs the line `GIT_COMMIT=unknown` from `.env.example` (the container image sets the real commit when it is built). Before it came `DATABASE_TLS`, added in [PH-12a](../roadmap.md#ph-12a-app-ready-for-the-cloud): an existing `apps/api/.env` needs the line `DATABASE_TLS=none` from `.env.example` (the local database container has no TLS; the demo uses `verify-full`, [ADR 0033](../decisions/0033-app-ready-for-the-cloud-details.md), decision 5). Before it came `TRUSTED_PROXIES`, added in [PH-06b](../roadmap.md#ph-06b-web-security-baseline), which needs the line `TRUSTED_PROXIES=none` (no proxy sits in front of the API on your machine; [ADR 0025](../decisions/0025-web-security-baseline-details.md), decision 7). Without such a line, the API and the API tests, which read the database settings from the same file, stop with `Invalid configuration` and, for example, `DATABASE_TLS: missing`.
 
 `pnpm install` also sets up the git hooks. Pushing over HTTPS needs credentials: run `gh auth login` (GitHub CLI) or set up Git Credential Manager. If it stops with `ERR_PNPM_IGNORED_BUILDS`, a dependency wants to run an install script; see [pnpm](tools/pnpm.md) before allowing it.
 
-## 7. Docker Desktop and the database
+## 7. Docker and the database
 
-Install Docker Desktop for Windows (not in Ubuntu): <https://docs.docker.com/desktop/setup/install/windows-install/>. In *Settings → Resources → WSL integration*, turn it on for the Ubuntu distribution, and keep Docker Desktop running. Then, from the repository root:
+Install Docker Engine in Ubuntu, from Docker's apt repository (<https://docs.docker.com/engine/install/ubuntu/>):
+
+```bash
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+. /etc/os-release
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $VERSION_CODENAME stable" | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker "$USER"    # then open a new shell
+docker run --rm hello-world
+```
+
+**⚠️ Don't** install Docker Desktop on a machine that has `Claude-Ubuntu`: every WSL distribution can reach its API, and through it all of `C:` ([the design](../operations/claude-wsl.md#the-design)). Then, from the repository root:
 
 ```bash
 pnpm db:up
 ```
 
-`pnpm db:up` runs `docker compose up -d --wait`. It downloads the PostgreSQL, Redis and Mailpit images the first time, starts all three, and ends with a `Healthy` line for each, such as `Container szop-postgres-1 Healthy`. **Redis** holds the counters of the rate limits ([Redis](tools/redis.md)). **Mailpit** catches every email the API sends locally and delivers none; its web UI, at <http://localhost:8025>, shows each one ([Mailpit](tools/mailpit.md)). The database keeps running across restarts of Docker Desktop until `pnpm db:down` (`docker compose stop`), and its data survives `docker compose down`. Details, and how to open `psql`, are in [Docker Compose and PostgreSQL](tools/docker-compose.md).
+`pnpm db:up` runs `docker compose up -d --wait`. It downloads the PostgreSQL, Redis and Mailpit images the first time, starts all three, and ends with a `Healthy` line for each, such as `Container szop-postgres-1 Healthy`. **Redis** holds the counters of the rate limits ([Redis](tools/redis.md)). **Mailpit** catches every email the API sends locally and delivers none; its web UI, at <http://localhost:8025>, shows each one ([Mailpit](tools/mailpit.md)). The database keeps running across restarts of Docker until `pnpm db:down` (`docker compose stop`), and its data survives `docker compose down`. Details, and how to open `psql`, are in [Docker Compose and PostgreSQL](tools/docker-compose.md).
 
 ## 8. Terraform, tflint and the AWS CLI
 
@@ -294,7 +308,7 @@ The API finds the build through `WEB_ROOT` in `apps/api/.env`, the folder `pnpm 
 
 ### Run the container image
 
-The container image is how the app will run on AWS: the API and the built page in one image, run by Docker ([Docker](tools/docker.md)). With Docker Desktop running (section 7):
+The container image is how the app will run on AWS: the API and the built page in one image, run by Docker ([Docker](tools/docker.md)). With Docker running (section 7):
 
 ```bash
 pnpm check:image
@@ -488,24 +502,7 @@ The script is pasted into the environment's settings, so this page is its master
 
 ## 14. Claude Code's configuration backup
 
-Claude Code's memory, its user settings and the statistics of past sessions are kept in the private repository `luiki-dev/claude-config`, so a lost machine or sandbox loses none of them ([ADR 0076](../decisions/0076-docker-sandbox-setup-phase-details.md), decisions 5 and 10). On WSL:
-
-```bash
-git clone https://github.com/luiki-dev/claude-config.git ~/claude-config
-mkdir -p ~/.claude/hooks
-cp ~/workspace/szop/sandbox/base/files/claude-backup.sh ~/workspace/szop/sandbox/base/files/strip-transcripts.py ~/.claude/hooks/
-```
-
-Then add two hooks to `~/.claude/settings.json`, next to any already there:
-
-```json
-"hooks": {
-  "SessionStart": [{ "hooks": [{ "type": "command", "command": "bash ~/.claude/hooks/claude-backup.sh start", "timeout": 120 }] }],
-  "SessionEnd": [{ "hooks": [{ "type": "command", "command": "bash ~/.claude/hooks/claude-backup.sh end", "timeout": 120 }] }]
-}
-```
-
-Szop's `.claude/settings.json` points the memory into the clone (`autoMemoryDirectory`), so nothing else is needed. Run `~/.claude/hooks/claude-backup.sh end` once by hand: the first run copies every transcript, the next ones only the changed. The hook scripts are copied again by hand when they change in `sandbox/base/files/`, never taken from the configuration repository. What the hook copies, and how to resolve a conflict: [Docker Sandboxes, the backup hook](tools/docker-sandboxes.md#the-backup-hook). Building the sandbox Claude works in, and going back to WSL from it: the [Docker Sandbox runbook](../operations/docker-sandbox.md).
+Claude Code's memory, its user settings and the statistics of past sessions are kept in the private repository `luiki-dev/claude-config`, so a lost machine loses none of them. Claude Code works in `Claude-Ubuntu`, so the backup is set up there: the [Claude on WSL runbook](../operations/claude-wsl.md), [step 5](../operations/claude-wsl.md#5-claude-codes-configuration) and [the backup hook](../operations/claude-wsl.md#the-backup-hook).
 
 ## 15. Coming later
 

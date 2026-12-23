@@ -1,10 +1,12 @@
 # What the image never needs (ADR 0028). Keeping it out also keeps the build
 # context small and the COPY . . layer stable.
 
-# Version control, editors and Claude Code
+# Version control, editors and the coding agents
 .git
 .github
 .claude
+.agents
+.codex
 .superpowers
 .sessions
 .husky

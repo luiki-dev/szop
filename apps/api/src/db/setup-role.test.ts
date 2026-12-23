@@ -33,7 +33,7 @@ import { resolve } from "node:path";
 import pg from "pg";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { testDatabaseSettings } from "../test/database.ts";
+import { testDatabaseName, testDatabaseSettings } from "../test/database.ts";
 import { resetDatabase } from "../test/reset-database.ts";
 import { createDatabase, type Database } from "./database.ts";
 import { runMigrations } from "./migrate.ts";
@@ -244,9 +244,9 @@ describe("setupAppRole", () => {
   beforeEach(async () => {
     const worker = process.env.VITEST_POOL_ID;
     if (!worker) throw new Error("these tests run only under Vitest");
-    databaseName = `szop_setup_${worker}`;
-    adminName = `szop_setup_admin_${worker}`;
-    appName = `szop_setup_app_${worker}`;
+    databaseName = testDatabaseName(`setup_${worker}`);
+    adminName = testDatabaseName(`admin_${worker}`);
+    appName = testDatabaseName(`app_${worker}`);
     opened = [];
     // No DROP DATABASE (see resetDatabase): the database goes back to the
     // admin and empty, then the app roles, which now own nothing, are dropped.

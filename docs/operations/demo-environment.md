@@ -292,7 +292,7 @@ This is a copy of `ci_plan_denies` in [`infra/base/ci_roles.tf`](../../infra/bas
 
 ### The profile
 
-Add this to `~/.aws/config`, with the same account ID and portal URL as the `szop` profile. Its SSO session is its own: the two users' tokens must not overwrite each other. Your terminal keeps `AWS_PROFILE=szop`; Claude Code's settings choose this profile for its sessions.
+The profile is in `~/.aws/config` in `Claude-Ubuntu`, with the same account ID and portal URL as the `szop` profile; the [Claude on WSL runbook](claude-wsl.md#4-the-logins) copies it there from the configuration repository. Its SSO session is its own: the two users' tokens must not overwrite each other. Your terminal keeps `AWS_PROFILE=szop`; Claude Code's settings choose this profile for its sessions.
 
 ```ini
 [profile claude-readonly]
@@ -308,7 +308,7 @@ sso_region = eu-central-1
 sso_registration_scopes = sso:account:access
 ```
 
-Sign in, in your own terminal. The command prints a URL and a code: open the URL **in a private window** and sign in as `claude`. A normal window would approve the login as your own user, and the profile would then fail with `No access`.
+Sign in, in a terminal of `Claude-Ubuntu`. The command prints a URL and a code: open the URL **in a private window** and sign in as `claude`. A normal window would approve the login as your own user, and the profile would then fail with `No access`.
 
 ```bash
 aws sso login --profile claude-readonly --use-device-code --no-browser
@@ -329,17 +329,17 @@ aws s3api get-object --profile claude-readonly --bucket szop-tfstate-ntrtcr --ke
 #   AccessDenied ... with an explicit deny
 ```
 
-The login lasts up to 8 hours. When it has expired, a session's `aws` commands fail with `Token has expired`: run the `aws sso login` line above again, in your own terminal.
+The login lasts up to 8 hours. When it has expired, a session's `aws` commands fail with `Token has expired`: run the `aws sso login` line above again, in a terminal of `Claude-Ubuntu`.
 
 ### Signing in as the administrator
 
 Keep that sign-in as short as the work ([ADR 0074](../decisions/0074-read-only-aws-access-phase-details.md), decision 9):
 
-1. `aws sso login --profile szop`, in your own terminal on WSL, not with `!` in a session.
+1. `aws sso login --profile szop`, in your own terminal in `Ubuntu`, never in `Claude-Ubuntu`.
 2. Do the work.
-3. `aws sso logout` on WSL.
+3. `aws sso logout`, there too.
 
-Claude Code's sessions run in the Docker Sandbox (sbx), which has its own `~/.aws`: the `szop` token on WSL is out of their reach, and the logout on WSL leaves the sandbox's `claude-readonly` login as it is ([The logins and the setup](docker-sandbox.md#4-the-logins-and-the-setup)). When Claude Code runs on WSL again ([Going back to WSL](docker-sandbox.md#going-back-to-wsl)), the two tokens share `~/.aws/sso/cache`: while you are signed in as the administrator, a running session could use it, and only the deny rules in `.claude/settings.json` stand in the way, which catch a mistake, not a determined command (ADR 0074, decision 8). There, `aws sso logout` clears **every** profile's token, so sign in as `claude-readonly` again ([The profile](#the-profile)) before a session needs AWS.
+Claude Code's sessions run in another WSL distribution, `Claude-Ubuntu`, which has its own `~/.aws` ([the logins](claude-wsl.md#4-the-logins)). So the `szop` token in `Ubuntu` is out of their reach, and the logout in `Ubuntu` leaves their `claude-readonly` login as it is.
 
 ## Applying bootstrap
 

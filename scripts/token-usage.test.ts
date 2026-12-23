@@ -29,7 +29,10 @@ import { expect, test } from "vitest";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
 const script = join(repo, "scripts/token-usage.py");
-const fixture = join(repo, "sandbox/base/files/fixtures/projects/-home-x-szop");
+const fixture = join(
+  repo,
+  "scripts/claude-backup/fixtures/projects/-home-x-szop",
+);
 
 test("the default --projects comes from the repository's root", () => {
   const root = spawnSync("git", ["rev-parse", "--show-toplevel"], {

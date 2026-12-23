@@ -37,6 +37,7 @@ Once the branch's own ADR is pushed, the command counts it, so it prints that nu
   - when it names a decision, a line at the bottom of that decision's cell in the earlier ADR: `<br>✏️ **Refined by [ADR NNNN](…), decision N:** …`, oldest first. The icon follows the writing style: ✏️ refined, ➕ extended, 🧩 completed, 🔍 revisited, 🔁 superseded.
 - **The earlier ADR's status line gets a note only when the whole ADR is superseded or deprecated** (🔁 Superseded, ⛔ Deprecated).
 - **These notes count as mechanical changes.**
+- **An ADR never says which phase or issue an open point or a bug went to:** GitHub holds that, and it changes later.
 
 ## Tracking
 
@@ -47,4 +48,4 @@ Once the branch's own ADR is pushed, the command counts it, so it prints that nu
   ```
 
   The body is as in [ADR issues](../../../docs/development/project-tracking.md#adr-issues). Add the issue to the project with the `item-add` command in [phase-tracking, Commands](../phase-tracking/SKILL.md#commands).
-- **Inside a phase:** the phase ADR is written by `/finish-phase` at the end of the build, from the spec's key decisions and its log, and has no issue of its own ([ADR 0087](../../../docs/decisions/0087-autonomous-phases.md); [`docs/specs/CLAUDE.md`](../../../docs/specs/CLAUDE.md)).
+- **Inside a phase:** the phase ADR is written by `/finish-phase` at the end of the build, from the spec's key decisions and its log, and has no issue of its own ([ADR 0087](../../../docs/decisions/0087-autonomous-phases.md); [`docs/specs/AGENTS.md`](../../../docs/specs/AGENTS.md)).

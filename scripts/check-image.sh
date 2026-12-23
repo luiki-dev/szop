@@ -15,6 +15,8 @@ export GIT_COMMIT
 
 compose=(docker compose --profile app)
 
+scripts/refuse-foreign.sh app "docker compose --profile app rm --stop --force app"
+
 # Always remove the app's container; PostgreSQL keeps running.
 cleanup() { "${compose[@]}" rm --stop --force app > /dev/null 2>&1 || true; }
 trap cleanup EXIT

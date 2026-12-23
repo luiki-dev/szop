@@ -186,7 +186,7 @@ The `/phase-tracking` skill (`.claude/skills/phase-tracking/`) holds the steps a
 | An item is dropped | Closed as not planned with the reason as a comment; Status → ✖️ Dropped | Claude |
 | A phase is split | New phase issues; the old one closed as not planned with a comment; its open points re-parented | Claude; the owner adds *Relates to* |
 | A candidate is picked up | `candidate` removed; a phase issue created | Claude |
-| A bug is filed | By the owner: the form sets `bug`, and the workflow sets ❔ New. By Claude: the issue with the form's headings, triaged at once, with the owner when in the conversation and alone during a build, against [the stops](../specs/CLAUDE.md#stops); mentioned, as a link, where it came up | Owner or Claude |
+| A bug is filed | By the owner: the form sets `bug`, and the workflow sets ❔ New. By Claude: the issue with the form's headings, triaged at once, with the owner when in the conversation and alone during a build, against [the stops](../specs/AGENTS.md#stops); mentioned, as a link, where it came up | Owner or Claude |
 | The triage, when a phase's brainstorm starts | Every item in ❔ New: a bug gets its Severity, a parent and the phase's status, or `cannot-reproduce` and ⬜ Backlog | Claude, with the owner |
 | A bug is 🔴 Critical | A sub-issue of the phase in progress, or a blocked-by link on the next phase | Claude |
 | An ADR is made outside a phase | An `adr` issue, closed by its PR | Claude |
