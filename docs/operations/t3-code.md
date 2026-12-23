@@ -158,7 +158,15 @@ All in **T3**:
 | Settings → Threads → New threads → **Workspace** | **Current checkout**, the default | **New worktree** makes a branch named `t3/…`, against [Szop's branch names](../development/git-workflow.md#1-start-a-branch), and without the settings and database that `pnpm worktree:add` makes. The branch is [picked in the thread](#a-thread-for-each-branch) |
 | Settings → Worktrees → **Cleanup** | Off, the default | The worktrees are removed with `pnpm worktree:remove` |
 | Settings → Maintenance → **Continue threads after restarts** | Off | **Problem:** it is on by default, so after an update or `wsl --shutdown` T3 itself tells interrupted threads to go on. In the terminal nothing goes on without you |
-| Settings → General → Privacy & telemetry | **Off**, if you like | The default sends usage events, without prompts or file contents |
+
+**Telemetry,** if you want it off: T3 sends usage events by default, and 0.1.17 has no setting for it in the app. **claude,** when no thread is working, since it restarts the server:
+
+```bash
+echo 'T3CODE_TELEMETRY_ENABLED=false' >>~/.t3/service.env
+t3 service restart
+```
+
+The desktop app has its own: set the same variable in Windows' user environment variables and restart the app.
 
 **One worktree, one session:** a T3 thread and a terminal session in the same worktree share the branch and the files, like two terminals do.
 
