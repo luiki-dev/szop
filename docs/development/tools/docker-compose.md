@@ -43,11 +43,12 @@ docker compose ps                            # is it running?
 pnpm db:down                                 # stop it; pnpm db:up brings it back (docker compose stop)
 docker compose logs postgres                 # the server's log
 docker compose logs mailpit                  # Mailpit's log; its UI is http://localhost:8025
-docker compose exec postgres psql -U szop    # a SQL prompt
+docker compose exec postgres psql -U szop    # a SQL prompt, in the main checkout's database
 docker compose down                          # remove the container, keep the data
 docker compose down -v                       # remove the data too
 ```
 
+- **Every worktree uses these same containers,** since `compose.yaml` fixes the project's name, and has its own databases in PostgreSQL ([Git workflow](../git-workflow.md#1-start-a-branch)). So `stop`, `down` and `down -v` act on all of them, and an agent runs none of the three; `pnpm db:reset` empties one worktree's database.
 - **In `psql`:** `\l` lists the databases, `\c szop_test_1` switches to one, `\dt` lists its tables, `\dt drizzle.*` those of the migration bookkeeping, and `\q` quits.
 - **`down -v`** gives a fresh, empty database on the next `up`.
 - **Commands without `--profile app` ignore the `app` service.** After `docker compose --profile app up`, a plain `down` removes PostgreSQL but not the app, and warns that the network `szop_default` is still in use; `docker compose --profile app down` (`pnpm image:down`) removes both.

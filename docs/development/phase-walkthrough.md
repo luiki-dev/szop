@@ -82,13 +82,13 @@ Time flows left to right. `●` is a commit, `M` a merge commit.
 ```
  main ──●  v0.3.0
          \
-          ●───●            git switch main && git pull
-          1   2            git switch -c feat/templates
+          ●───●            pnpm worktree:add feat/templates
+          1   2            cd ../szop-templates
           feat/templates   commit 1: the spec, its plan in part 3   (/start-phase)
                            commit 2: the approval of part 1         (the owner)
 ```
 
-- The branch name is `type/short-description`; a phase that adds a capability is `feat/…`.
+- The branch name is `type/short-description`; a phase that adds a capability is `feat/…`. It has its own worktree beside the main checkout ([Git workflow](git-workflow.md#1-start-a-branch)).
 - `/start-phase` runs the brainstorm with the owner, writes the spec and gets part 1 approved ([ADR 0087](../decisions/0087-autonomous-phases.md)). A small phase has a short spec, never none.
 - When the brainstorm starts, the phase's issue moves to 🚧 In progress with its Started date, and the spec's link goes into its Spec field when it is committed ([project tracking](project-tracking.md#how-items-move)).
 
@@ -261,8 +261,8 @@ Locally, afterwards:
 
 ```bash
 git switch main && git pull
-git branch -d feat/templates
 git fetch --prune
+pnpm worktree:remove ../szop-templates
 ```
 
 ### Step 10 — The release PR waits

@@ -36,12 +36,24 @@ One **roadmap phase** is one branch and one PR. A change outside a phase (a foun
 Branch names are `type/short-description`, using the commit types below. The one exception is release-please's own branch, `release-please--branches--main--components--szop` ([8. Release](#8-release)).
 
 ```bash
-git switch main
-git pull
-git switch -c feat/shopping-lists
+pnpm worktree:add feat/shopping-lists
+cd ../szop-shopping-lists
 ```
 
-Work happens in the main checkout, on a plain branch, by default. A git worktree (a second working directory for another branch) is used when the owner asks for one or runs a second session at the same time, so the two do not share a checkout ([ADR 0072](../decisions/0072-phase-approach-per-phase.md), decision 4). Each needs its own `pnpm install`, `.env` and Docker Compose ports, which is why it is not the default.
+**Every branch an agent works on has its own worktree** (a second working directory of the repository, with another branch checked out), so two sessions, or the owner and a session, never switch each other's branch. The main checkout is the owner's.
+
+`pnpm worktree:add <type>/<name>` ([`scripts/worktree.sh`](../../scripts/worktree.sh)) makes it in one step: the folder `szop-<name>` beside the main checkout, on the branch when it exists and otherwise on a new one from `origin/main`; the dependencies; `apps/api/.env` with a database of its own, `szop_<name>`; and the code graph, when graphify is installed.
+
+The rules for an agent:
+
+1. **It works only in its branch's worktree.** In the main checkout it does not switch branches, edit files or run the app. A cloud session has its own clone and needs no worktree.
+2. **`/start-phase` makes the worktree** when the bundle is agreed, since the branch's name is known then, and moves the session into it.
+3. **The build runs in a session started in the worktree.** Claude Code takes the hooks from the folder where the session started, so a build started from the main checkout would lose its guard when the owner switches branches there.
+4. **The containers are shared.** `docker compose down`, `pnpm db:down` and `pnpm image:down` stop the database of every worktree: an agent does not run them. `pnpm db:reset` empties only the database of the worktree it runs in.
+5. **A port that is taken may belong to another worktree:** 3000 and 5173 (`pnpm dev`), 3100 (an end-to-end run that was killed), 8080 to 8082 (`prodlike:up`, `image:up`). Look at the process's folder (`readlink /proc/<pid>/cwd`) or at `docker ps`, and stop only what you started yourself; otherwise do the rest of the work first and try again.
+6. **`pnpm test` may run in several worktrees at once.** `pnpm test:e2e` and the image checks wait for each other by themselves ([`scripts/one-at-a-time.sh`](../../scripts/one-at-a-time.sh)), so an agent runs them in the background, where waiting does not hit a command's time limit.
+
+**To look at an agent's branch in the main checkout,** the owner runs `git switch --detach origin/<branch>` and `pnpm install`: git does not check out one branch in two places.
 
 ## 2. Commit
 
@@ -128,8 +140,8 @@ A fork's branch can change the husky hooks and the scripts in `package.json`, an
 If `main` moves while a branch is open (for example, a release PR was merged), bring it in by **merging `main` into the branch**, which is what GitHub's *Update branch* button does:
 
 ```bash
-git switch feat/shopping-lists
-git merge main
+git fetch
+git merge origin/main   # in the branch's worktree
 ```
 
 Rebasing the branch onto `main` would also work, but it gives every commit a new hash; merging keeps them.
@@ -147,9 +159,11 @@ The only merge method is a **merge commit**. GitHub deletes the remote branch af
 ```bash
 git switch main
 git pull
-git branch -d feat/shopping-lists
 git fetch --prune   # forget remote branches that no longer exist
+pnpm worktree:remove ../szop-shopping-lists
 ```
+
+`worktree:remove` takes away the folder, the local branch and the worktree's databases. It refuses the main checkout, a worktree with uncommitted changes and a branch that is not in `origin/main`. What git ignores goes with the folder, `.sessions/` with its handoffs and notes included. `/finish-phase` names the command for its branch, and `/start-phase` offers to remove the worktrees that are already merged.
 
 ## 7. Read the history
 

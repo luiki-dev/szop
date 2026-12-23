@@ -97,7 +97,7 @@ A phase has three moves ([ADR 0087](../decisions/0087-autonomous-phases.md)), an
 | Build | Claude alone | the spec's part 3 | every task committed and pushed, part 4 kept |
 | Finish | Claude, then the owner | `/finish-phase` | the PR with the summary; the owner validates and merges |
 
-The build starts in the same session as the approval when its context is small, or in a new one with `/session-handoff resume <branch>`. During a build Claude does not stop for the context: a subagent-driven build keeps the coordinator's context small, auto-compact at 200k is the net, and the spec's part 4 holds the state.
+The build starts in the same session as the approval when its context is small and it was started in the branch's worktree, otherwise in a new one, started there, with `/session-handoff resume <branch>` ([why](git-workflow.md#1-start-a-branch), rule 3). During a build Claude does not stop for the context: a subagent-driven build keeps the coordinator's context small, auto-compact at 200k is the net, and the spec's part 4 holds the state.
 
 **The 5-hour window:** at about 95% of it, Claude finishes the task, writes the state into part 4, sets a one-shot task (`CronCreate`) for the reset time plus 2 minutes, and sends a phone notification with that time. The task lives only in the session: a closed terminal, a restart of WSL or a sleeping machine drops it, and then the owner resumes with `/session-handoff resume <branch>` ([Limits](../specs/AGENTS.md#limits)).
 
@@ -123,7 +123,7 @@ A subagent-driven build also keeps superpowers' ledger in `.sessions/sdd/<plan>/
 
 ### Restart or compact
 
-- **With the owner in the conversation** (the start, the finish): when the context passes 150k, Claude reminds the owner to run `/compact` or `/session-handoff`, and a new session starts with `/session-handoff resume <branch>`. Before the spec exists, the handoff file holds the whole state; after, the spec's part 4 does. At the approval of part 1, a context of 60k or more gets the same reminder, so the build starts in a fresh session; below 60k it starts in the same one.
+- **With the owner in the conversation** (the start, the finish): when the context passes 150k, Claude reminds the owner to run `/compact` or `/session-handoff`, and a new session starts with `/session-handoff resume <branch>`. Before the spec exists, the handoff file holds the whole state; after, the spec's part 4 does. At the approval of part 1, a context of 60k or more gets the same reminder, so the build starts in a fresh session; below 60k it starts in the same one, if that one was started in the branch's worktree.
 - **During a build:** no stop and no reminder; auto-compact at 200k is the net. A new session is fine whenever the last task was just committed and pushed.
 - **Never in the middle of an edit** that is not committed: finish the step or the task first.
 
@@ -246,7 +246,7 @@ The timestamp and the reset time of the 5-hour window (`five_hour_resets_at`, ad
 | `python3 scripts/token-usage.py --by-phase` | one row per phase: cost, main sessions, peak context, first and last call |
 | `python3 scripts/token-usage.py` | everything in the transcripts |
 
-`--projects` and `--usage-log` point it at another transcript directory or log. `--projects ~/claude-config/transcripts` reads the stripped copies the backup hook keeps, those of the earlier setups (`wsl`, `sandbox`) included, the same report on fewer bytes ([ADR 0076](../decisions/0076-docker-sandbox-setup-phase-details.md), decision 10). A call found in two transcripts, as after a resumed session, counts once, for the transcript first in path order. A main session belongs to the phase whose `ph-NN` branch it was on most often, and its subagents go with it; a session on no phase branch counts in the totals but in no phase. Sessions in a worktree, on another machine or in the cloud are not in these transcripts, so a phase worked there is under-counted.
+`--projects` and `--usage-log` point it at another transcript directory or log. `--projects ~/claude-config/transcripts` reads the stripped copies the backup hook keeps, those of the earlier setups (`wsl`, `sandbox`) included, the same report on fewer bytes ([ADR 0076](../decisions/0076-docker-sandbox-setup-phase-details.md), decision 10). A call found in two transcripts, as after a resumed session, counts once, for the transcript first in path order. A main session belongs to the phase whose `ph-NN` branch it was on most often, and its subagents go with it; a session on no phase branch counts in the totals but in no phase. Each worktree has its own folder of transcripts, so run the script in the branch's worktree; once that is removed, add `--projects ~/.claude/projects`, which reads the folders of all of them. Sessions on another machine or in the cloud are in none of them, so a phase worked there is under-counted.
 
 An example, for [PH-37](../roadmap.md#ph-37-two-tasks):
 

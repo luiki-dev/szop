@@ -39,7 +39,7 @@ The reviews of tasks 3 and 4 (Sonnet 5.5), 2026-12-23. Task 4 had no findings. T
 12. ✅ ⚪ A redirection written against a command hid it (`gh run rerun>log`, `>/dev/null gh pr merge 1`).
 13. ✅ ⚪ A command named `constructor` crashed the guard with exit 1, which blocks in Claude Code but not in Codex.
 14. ✅ ⚪ Found while fixing: `/usr/bin/env -S` was not seen as `env -S`.
-15. ✖️ ⚪ The guard does not see into the string of `eval` or `sh -c`, into backticks, or a profile flag split over two lines. The file's comment names the first two; it is a seatbelt, and the owner's own rights on GitHub and AWS are the boundary ([ADR 0065](../../decisions/0065-safeguards-on-wsl.md)).
+15. ✖️ ⚪ The guard does not see into the string of `eval` or `sh -c`, into backticks, or a profile flag split over two lines. The file's comment names the first two; it is a seatbelt, and the owner's own rights on GitHub and AWS are the boundary ([ADR 0065](../../decisions/0065-minor-security-fixes.md)).
 
 Task 7, the trial with a second worktree, 2026-12-23:
 

@@ -21,7 +21,8 @@ The roles the instructions and skills name ([ADR 0087](../../docs/decisions/0087
 
 ## Sessions and context
 
-- **Sessions by context, not by stage:** a new session when the context nears 150k tokens or the next step would cross it. When the owner is in the conversation, remind them at 150k to run `/compact` or `/session-handoff`, and at the approval of a spec when the context holds 60k or more: then the owner runs `/session-handoff` and the build starts in a fresh session; below 60k it goes on in the same one.
+- **Sessions by context, not by stage:** a new session when the context nears 150k tokens or the next step would cross it. When the owner is in the conversation, remind them at 150k to run `/compact` or `/session-handoff`, and at the approval of a spec when the context holds 60k or more: then the owner runs `/session-handoff` and the build starts in a fresh session; below 60k it goes on in the same one, if that one was started in the branch's worktree. Say in which folder to start the new session: the hooks are taken from there.
+- **Into the branch's worktree:** after `pnpm worktree:add`, move the session with `EnterWorktree` and its `path`, never with a `name`, which would make another worktree under `.claude/worktrees/`.
 - **During a build, no stop for the context:** auto-compact at 200k is the net and the spec holds the state.
 - **Before a break longer than an hour with the owner in the conversation,** end the session or hand it off: the prompt cache lives one hour.
 - **In the cloud** (`CLAUDE_CODE_REMOTE` is set) a local file does not survive the session: a handoff goes into the prompt, as the session-handoff skill says.

@@ -42,7 +42,9 @@ Follow [ADR 0009](docs/decisions/0009-git-workflow.md) and the guide in `docs/de
 - **Never merge a PR**, including release-please's release PR. Only the owner merges; the merge is the approval.
 - **Never trigger `demo-up` or `demo-down`** unless the owner asks ([ADR 0010](docs/decisions/0010-ci-cd.md), consequences).
 - **Don't work around the deny rules in `.claude/settings.json`, the command guard in `.claude/hooks/` or the git hooks in `.husky/`** ([ADR 0012](docs/decisions/0012-security-baseline.md), decision 19; [ADR 0015](docs/decisions/0015-git-push-guard-hook.md)). They back the rules above; if one blocks something the owner asked for, say so and let the owner run it.
-- **Work on a plain branch in the main checkout by default; a worktree only when the owner asks for one or runs a second session at the same time** (ADR 0009, decision 5; [ADR 0072](docs/decisions/0072-phase-approach-per-phase.md), decision 4). Never take a worktree a superpowers skill offers without the owner's yes, and never take a local merge. Finish a branch with `/finish-phase`, not the superpowers finishing skill ([ADR 0059](docs/decisions/0059-session-skills.md)).
+- **Work only in the branch's own worktree,** made with `pnpm worktree:add <type>/<name>` and removed after the merge with `pnpm worktree:remove <folder>` ([the rules](docs/development/git-workflow.md#1-start-a-branch)). The main checkout is the owner's: don't switch branches, edit files or run the app there. A cloud session has its own clone and needs no worktree. Never take a worktree a superpowers skill offers, and never a local merge.
+- **The worktrees share one set of containers:** never run `docker compose down`, `pnpm db:down` or `pnpm image:down`, and stop only a process you started yourself.
+- **Finish a branch with `/finish-phase`**, not the superpowers finishing skill ([ADR 0059](docs/decisions/0059-session-skills.md)).
 
 ## Project tracking
 

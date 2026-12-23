@@ -53,13 +53,13 @@ Two modes, after [ADR 0059](../../../docs/decisions/0059-session-skills.md), dec
    ````
 
    **In the cloud:** when the owner says the next session runs in the cloud, or this one does (Claude Code: `CLAUDE_CODE_REMOTE` is set), a local file does not survive. Then do not write the file: the prompt carries the file's whole content after the first line, plus, before a spec exists, what the brainstorm's decisions file holds that the next session needs.
-4. **Say where the file is** (its full path) and that the session can be closed.
+4. **Say where the file is** (its full path), that the session can be closed, and the folder to start the next one in: the branch's worktree.
 
 ## Resuming
 
 The first message of a new session is `/session-handoff resume <branch>`, with the stage and next step on the second line. The branch is given with `/`; find the file under the name with `/` replaced by `-`.
 
-1. **`git status -sb`:** the checkout is clean and on the named branch. If not, stop and tell the owner. Never switch branches in a checkout that holds someone else's changes.
+1. **`git status -sb`:** the checkout is clean and on the named branch. If not, stop and tell the owner; when `git worktree list` shows the branch in another folder, name that folder as the one to start the session in. Never switch branches in a checkout that holds someone else's changes.
 2. **Read `.sessions/session-handoff/<branch>.md`**, or the content in the prompt. If neither is there, work from the prompt's second line and the stage's documents. Compare the file's head commit with `git log -1`: on a mismatch, stop, say what the file says and what git says, and wait for the owner to say which to trust.
 3. **Read the documents** under **Read first**, in order.
 4. **Taking over a build from another agent:** write your name and the time into the spec's 4.5, commit and push that before the first change ([Taking over](../../../docs/specs/AGENTS.md#taking-over)). When 4.5 says that another agent took over from you, stop and tell the owner.
