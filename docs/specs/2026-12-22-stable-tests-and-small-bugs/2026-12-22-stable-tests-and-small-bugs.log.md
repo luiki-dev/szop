@@ -55,3 +55,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-22-stable-tests-and-small-bugs.md).
    | `frame` 101 in Firefox | The click on "Create list" sent no request. It may have been lost in the fade, which task 5 removed from the tests; not proven, 60 runs with the fade on did not lose it | ➖ Not reproduced; no change |
    | `loading` 174 (now 180) on `pixel` | The empty Lists showed for a moment after a login. The failed run's commit is older than `382d5530`, which opens the import straight after a login | ➖ Not reproduced; no change |
    | `templates` 15 on `pixel` | axe `color-contrast`, on the retry too, on a feature branch | ➖ Not reproduced; no change |
+
+5. Task 6, the review's findings, all ⚪ Minor:
+   - Two lines of the header comments were not wrapped, and the comments did not say that the dialog also closes when the read fails or waits for the connection. ✅ Fixed.
+   - "Back during a pending Apply leaves the Lists page" (from reading the code, not reproduced). ✖️ Rejected: the shell blocks every navigation while a change is being saved (`useBlocker` in `app-shell.tsx`), and the Apply now counts as one until the lists are read again.
+   - Checked and no problem: when the connection drops after the Apply, the dialog closes at once. With a server that does not answer it stays locked for about 20 s at most (10 s for the save, 10 s for the read).

@@ -185,13 +185,16 @@ Part 1 approved by the owner on 2026-12-22. Order: tasks 1, 2, 3, 5, 4, then 6 t
 ### Task 6: Apply closes over the sorted list (#564)
 
 - **Files:** Modify `apps/web/src/catalog/use-category-orders.ts`, `apps/web/src/lists/categories-order-dialog.tsx`; Test the dialog's test file.
-- [ ] Tests: with the list's answer held back, Apply is busy and the dialog open; after it, closed and sorted; Review Focus 4. Fail, fix, pass, commit.
+- [x] Tests: with the list's answer held back, Apply is busy and the dialog open; after it, closed and sorted; Review Focus 4. Fail, fix, pass, commit.
 - **Method and model:** subagent, Sonnet 5.5.
+- **Record:** `7047fc60` and the comments' correction after it; Sonnet 5.6; one fix round (comments only, by the main model); ✅ 76 tests of the dialog, the saved orders and the lists page, and `categories-orders.spec.ts` in all three projects. Review: approved, three minor findings (log 4.3 point 5).
 
 ### Task 7: which thing was deleted (#547)
 
 - **Files:** Modify `packages/shared/src/api-error.ts`, `apps/api/src/items/repository.ts`, `items/routes.ts`, `apps/api/src/templates/repository.ts`, `templates/routes.ts`, `apps/web/src/lists/items/edit-item.tsx`; Test their test files.
 - **Interfaces:** the codes `unit_not_found`, `category_not_found` (404).
+- **Read:** 1.4 point 3, 2.3 point 2, 3.1 point 3.
+- **Decided before the start:** nothing beyond them.
 - [ ] API tests: a deleted unit, a deleted category, a missing item, for lists and templates. Fail, fix, pass, commit.
 - [ ] Web tests: the three cases of 1.4 point 3 and Review Focus 3; the helper `refused` answers with a code. Fail, fix, pass, commit.
 - **Method and model:** subagent, Sonnet 5.5.
