@@ -227,7 +227,8 @@ export function findViolation(command: string): string | null {
   return null;
 }
 
-// import.meta.main needs Node 24.2 or later (engines in package.json).
+// import.meta.main works here from Node 24.3 on (engines in package.json); before
+// it the check never runs and the hook ends with 0.
 if (import.meta.main) {
   const input = JSON.parse(readFileSync(0, "utf8")) as HookInput;
   const violation = findViolation(input.tool_input?.command ?? "");

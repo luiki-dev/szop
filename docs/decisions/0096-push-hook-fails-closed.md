@@ -29,4 +29,5 @@ Tried in Claude Code 2.1.357 with a harmless `git log`: without `node`, and with
 - **A Claude Code older than 2.1.295 does not have the setting,** so the old behavior is what to expect there.
 - **The link helps login shells only,** since `~/.profile` is what puts `~/.local/bin` on the `PATH`. Claude started from a shell that is neither a login nor an interactive one still has no `node`; now that shows as a refusal, not as a missing guard.
 - **The link needs a new target when Node is updated;** the setup guide's update step does it.
-- **In a login shell the link comes before nvm's own folder on the `PATH`,** so after `nvm use <another version>` there `node` is still version 24. Szop uses only Node 24. A project that needs another version has to take this into account.
+- **In a login shell the link comes before nvm's own folder on the `PATH`.** There `nvm current` says `system`, `nvm use <another version>` leaves `node` at version 24, and `npm install -g` installs for the Node the link points to. Szop uses only Node 24. A project that needs another version has to take this into account.
+- **One gap stays:** on some Node versions, 23.11.1, 24.1.0 and 24.2.0 among those tried, `import.meta.main` is not set, so the hook ends with 0 without checking anything, and Claude Code sees no failure. `engines.node` (`>=24.12 <25`) rules these versions out.
