@@ -26,6 +26,8 @@
 //   - adds, adds several, edits and removes; a retried ID keeps the first
 //   - a foreign category or unit, or a foreign template's ID, is 404 and a
 //     batch stores nothing
+//   - #547: a PATCH says which is gone: unit_not_found, category_not_found,
+//     else not_found
 //   - a bad item or batch is 400; a checkedAt is not part of it
 //   - a sent unit replaces the label
 // - TPL-1.3, TPL-3.3: the list by name with counts, one and several deletes
@@ -630,6 +632,34 @@ describe("the templates routes", () => {
       });
       expect(patched.statusCode).toBe(404);
       expect(await count("template_items")).toBe(1);
+    });
+
+    it("#547: a PATCH says which is gone: the unit, the category or the item", async () => {
+      const id = await makeTemplate(one);
+      const itemId = uuidv7();
+      await addItem(one, id, { id: itemId, name: "Eggs" });
+      expect(
+        (await remove(one, `/api/catalog/units/${litreId}`)).statusCode,
+      ).toBe(204);
+      expect(
+        (await remove(one, `/api/catalog/categories/${dairyId}`)).statusCode,
+      ).toBe(204);
+
+      for (const [item, payload, code] of [
+        [itemId, { unitId: litreId }, "unit_not_found"],
+        [itemId, { categoryId: dairyId }, "category_not_found"],
+        [uuidv7(), { name: "X" }, "not_found"],
+      ] as const) {
+        const response = await one.inject({
+          method: "PATCH",
+          url: `/api/templates/${id}/items/${item}`,
+          payload,
+        });
+        expect(response.statusCode).toBe(404);
+        expect(response.json()).toEqual({
+          error: { code, message: "Not found" },
+        });
+      }
     });
 
     it("a batch that repeats an ID of another template is 404 and stores nothing", async () => {

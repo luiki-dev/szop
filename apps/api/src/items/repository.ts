@@ -1,7 +1,8 @@
 // Purpose: the database queries of the items on a list.
 // Logic: every query is limited to the caller's workspace. Adding an item twice
 // with one ID keeps the first; a reference to a category or unit that is not
-// there gives null instead of an error (a batch throws instead, to roll back).
+// there gives null instead of an error (a batch throws instead, to roll back,
+// and an item's change throws a 404 [Not found] that names which one).
 // An increase is one UPDATE, so two at once add up.
 // Exports:
 // - `listItemsOf`: the items of a list, for the lists routes
@@ -11,6 +12,8 @@
 //   transaction back
 // - `isForeignKeyViolation`: recognizes the database's refusal, for the items
 //   and catalog repositories and the tests
+// - `refusedReference`: names the refused unit or category, for the changes of
+//   list and template items
 
 import {
   itemLimits,
@@ -21,6 +24,7 @@ import {
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Executor, WorkspaceContext } from "../access/workspace.ts";
 import { listItems } from "../db/schema.ts";
+import { ClientError } from "../errors.ts";
 
 function toItem(row: typeof listItems.$inferSelect): ListItem {
   return {
@@ -42,6 +46,22 @@ export function isForeignKeyViolation(error: unknown): boolean {
   const code = (e: unknown) => (e as { code?: unknown } | null)?.code;
   const cause = (error as { cause?: unknown } | null)?.cause;
   return code(error) === "23503" || code(cause) === "23503";
+}
+
+// For a foreign-key violation of an item's change: throws unit_not_found or
+// category_not_found by the constraint's name, else null. A missing and a
+// foreign row read the same.
+export function refusedReference(error: unknown): null {
+  const { constraint, cause } = error as {
+    constraint?: string;
+    cause?: { constraint?: string };
+  };
+  const name = constraint ?? cause?.constraint;
+  for (const what of ["unit", "category"]) {
+    if (name?.endsWith(`_${what}_id_fkey`))
+      throw new ClientError(404, `${what}_not_found`, "Not found");
+  }
+  return null;
 }
 
 const inList = ({ workspaceId }: WorkspaceContext, listId: string) =>
@@ -186,7 +206,7 @@ export async function increaseItem(
 }
 
 // Every check stores the time of that call (ITM-7.4). Null when no item
-// matched, or the database refuses a reference.
+// matched; a refused unit or category throws (`refusedReference`).
 export async function updateItem(
   db: Executor,
   context: WorkspaceContext,
@@ -210,7 +230,7 @@ export async function updateItem(
       .returning();
     return row ? toItem(row) : null;
   } catch (error) {
-    if (isForeignKeyViolation(error)) return null;
+    if (isForeignKeyViolation(error)) return refusedReference(error);
     throw error;
   }
 }
