@@ -34,6 +34,7 @@ import {
   insertProduct,
   isNameTaken,
   readCatalog,
+  readCurrency,
   readTimesListed,
   storedNameOf,
   updateProduct,
@@ -73,14 +74,13 @@ export function catalogRoutes(
     { schema: { response: { 200: catalogResponseSchema } } },
     async (request) => {
       const context = await findOwnWorkspace(db, request.user);
-      // shortcut: every workspace answers the default currency, until the
-      // workspace stores its own (PH-29 spec, task 2).
-      const currency = defaultCurrency;
-      if (!context) return { ...seed, timesListed: {}, currency };
+      if (!context) {
+        return { ...seed, timesListed: {}, currency: defaultCurrency };
+      }
       return {
         ...(await readCatalog(db, context)),
         timesListed: await readTimesListed(db, context),
-        currency,
+        currency: await readCurrency(db, context),
       };
     },
   );

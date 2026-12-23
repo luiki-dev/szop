@@ -17,6 +17,7 @@ import {
   validatorCompiler,
 } from "fastify-type-provider-zod";
 import { cappedSender } from "./email/capped.ts";
+import { accountRoutes } from "./account/routes.ts";
 import { createEmailSender, type EmailSender } from "./email/sender.ts";
 import { createAuth } from "./auth/auth.ts";
 import { authRoutes } from "./auth/routes.ts";
@@ -175,6 +176,13 @@ export function buildApp({
     auth,
     limiter,
     secret: config.betterAuthSecret,
+  });
+
+  app.register(accountRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
   });
 
   app.register(catalogRoutes, {

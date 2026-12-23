@@ -11,6 +11,7 @@
 //     transaction, so a failure leaves the account unverified
 //   - ACC-2.7: ticked, the guest's workspace with its lists, catalog and
 //     categories is the account's
+//   - ACC-5.2: the guest's currency goes along with the workspace
 //   - ACC-2.7: with no workspace at sign-up and a list added before
 //     verification, the list is the account's
 //   - ACC-2.10: unticked, the account starts with the default catalog and no
@@ -232,6 +233,29 @@ describe("verify-email", () => {
     const seen = await lists(cookieOf(response));
     expect(seen.json<{ lists: { id: string }[] }>().lists[0]?.id).toBe(listId);
     expect(await count("workspaces", account)).toBe(1);
+  });
+
+  it("ACC-5.2: the guest's currency goes along with the workspace", async () => {
+    start();
+    const { cookie } = await guestWithList();
+    const chosen = await app.inject({
+      method: "PATCH",
+      url: "/api/workspace",
+      headers: { ...sameOrigin, cookie },
+      payload: { currency: "PLN" },
+    });
+    expect(chosen.statusCode).toBe(204);
+    const body = { ...register(), keepGuestData: true };
+    const { token } = await registerAndGetLink(app, fake, body, { cookie });
+
+    const response = await verify(token);
+
+    const catalog = await app.inject({
+      method: "GET",
+      url: "/api/catalog",
+      headers: { cookie: cookieOf(response) },
+    });
+    expect(catalog.json()).toMatchObject({ currency: "PLN" });
   });
 
   it("ACC-2.7: with no workspace at sign-up and a list added before verification, the list is the account's", async () => {

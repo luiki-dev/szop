@@ -9,6 +9,7 @@
 
 // The Drizzle schema: every table the API stores, which `pnpm db:generate`
 // turns into migrations in ../../drizzle/. Conventions: ADR 0057, decision 14.
+import type { CurrencyCode } from "@szop/shared";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -36,6 +37,9 @@ export const workspaces = pgTable(
       .default(sql`uuidv7()`)
       .primaryKey(),
     userId: uuid("user_id").notNull(),
+    // The list of codes is Zod's; the check holds only the shape, so a new
+    // currency needs no migration.
+    currency: text("currency").$type<CurrencyCode>().default("EUR").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -51,6 +55,7 @@ export const workspaces = pgTable(
       columns: [table.userId],
       foreignColumns: [users.id],
     }).onDelete("cascade"),
+    check("workspaces_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
   ],
 );
 

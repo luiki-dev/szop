@@ -71,6 +71,13 @@
       "when": 1797810056409,
       "tag": "0009_simple_harpoon",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798067638950,
+      "tag": "0010_worried_franklin_richards",
+      "breakpoints": true
     }
   ]
 }

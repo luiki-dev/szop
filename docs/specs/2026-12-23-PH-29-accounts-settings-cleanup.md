@@ -241,10 +241,10 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Create `apps/api/src/account/routes.ts`, `apps/api/drizzle/0010_*.sql` (`pnpm --filter @szop/api db:generate`). Modify `apps/api/src/db/schema.ts`, `apps/api/src/catalog/routes.ts`, `apps/api/src/app.ts`. Test `apps/api/src/account/routes.test.ts`, `apps/api/src/catalog/routes.test.ts`, `apps/api/src/import/routes.test.ts`, the test of the registration's guest data.
 - **Interfaces:** consumes `updateWorkspaceSchema`, `defaultCurrency`. Produces `accountRoutes` (a plugin with the options of the other route plugins), `PATCH /api/workspace`, `currency` in `GET /api/catalog`.
 - **Steps:**
-  - [ ] ACC-5.4: a visitor's and a new guest's catalog answers `EUR`. ACC-5.2: after `PATCH {currency: "PLN"}` it answers `PLN`; `JPY` is 400. ACC-5.5: a guest without a workspace gets one with the currency; without a session 401 and no workspace. Another user's workspace is untouched.
-  - [ ] ACC-5.3: an item's and a product's price read the same number after the change.
-  - [ ] ACC-5.2: a guest with `PLN` who registers and confirms keeps `PLN`; an import into an account with `EUR` leaves `EUR`.
-  - [ ] The migration, read before the commit; the route; the catalog's answer.
+  - [x] ACC-5.4: a visitor's and a new guest's catalog answers `EUR`. ACC-5.2: after `PATCH {currency: "PLN"}` it answers `PLN`; `JPY` is 400. ACC-5.5: a guest without a workspace gets one with the currency; without a session 401 and no workspace. Another user's workspace is untouched.
+  - [x] ACC-5.3: an item's and a product's price read the same number after the change.
+  - [x] ACC-5.2: a guest with `PLN` who registers and confirms keeps `PLN`; an import into an account with `EUR` leaves `EUR`.
+  - [x] The migration, read before the commit; the route; the catalog's answer.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.1 points 1 and 4; 2.3 (the last two rows); `docs/development/tools/drizzle.md`, "Hand-edited migrations" and "Migrations and rolling deploys"; `apps/api/src/access/workspace.ts` (`ownWorkspace`); `apps/api/src/auth/verify.test.ts` for the registration's guest data.
 - **Decided before the start:**

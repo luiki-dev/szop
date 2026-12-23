@@ -29,6 +29,7 @@
 //   - a converted guest's lists are not offered
 //   - GET /api/import answers 401 without a session and 404 for a guest's
 //     session
+//   - ACC-5.2: an import leaves the account's currency as it was
 //   - two browsers with their own guests each see their own guest's lists
 
 import { randomUUID } from "node:crypto";
@@ -475,5 +476,38 @@ describe("the import routes", () => {
     expect(b.lists.map((l) => l.id).sort()).toEqual(
       [...second.guest.listIds].sort(),
     );
+  });
+
+  it("ACC-5.2: an import leaves the account's currency as it was", async () => {
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake, {
+      itemCounts: [1],
+    });
+    const send = (
+      method: "PATCH" | "POST",
+      url: string,
+      who: string,
+      payload: object,
+    ) =>
+      app.inject({
+        method,
+        url,
+        headers: { ...sameOrigin, cookie: who },
+        payload,
+      });
+    await send("PATCH", "/api/workspace", guest.cookie, { currency: "PLN" });
+    await send("PATCH", "/api/workspace", cookie, { currency: "EUR" });
+
+    const imported = await send("POST", "/api/import", cookie, {
+      listIds: guest.listIds,
+      templateIds: [],
+    });
+
+    expect(imported.statusCode).toBe(200);
+    const catalog = await app.inject({
+      method: "GET",
+      url: "/api/catalog",
+      headers: { cookie },
+    });
+    expect(catalog.json()).toMatchObject({ currency: "EUR" });
   });
 });

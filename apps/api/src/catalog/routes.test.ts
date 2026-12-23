@@ -5,6 +5,7 @@
 // Cases:
 // - GET /api/catalog:
 //   - PRD-2.1, ACC-1.2: answers GET /api/catalog with the catalog
+//   - ACC-5.4: answers a new guest, with and without a workspace, in EUR
 //   - ACC-1.3: sets no cookie
 //   - UNT-1.8: gives a visitor the seed's units in alphabetical order
 //   - ACC-1.2: is read-only, POST, PUT and DELETE answer 404 [Not found]
@@ -107,6 +108,21 @@ describe("GET /api/catalog", () => {
       timesListed: {},
       currency: "EUR",
     });
+  });
+
+  it("ACC-5.4: answers a new guest, with and without a workspace, in EUR", async () => {
+    start();
+    const cookie = await signIn(app);
+    const [withWorkspace] = await twoWorkspaces(app, database.db, testCatalog);
+
+    for (const who of [cookie, withWorkspace.cookie]) {
+      const response = await app.inject({
+        method: "GET",
+        url: "/api/catalog",
+        headers: { cookie: who },
+      });
+      expect(response.json()).toMatchObject({ currency: "EUR" });
+    }
   });
 
   it("UNT-1.8: gives a visitor the seed's units in alphabetical order", async () => {
