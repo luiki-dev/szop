@@ -8,8 +8,8 @@ The roles the instructions and skills name ([ADR 0087](../../docs/decisions/0087
 
 | Role | Claude's model | Used for |
 |---|---|---|
-| The main model | Opus 5.5 | The brainstorm, the spec and coordinating the build; a subagent only with a reason, written in the spec's part 3 |
-| The standard model | Sonnet 5.5 | Subagents |
+| The main model | Opus 5.6 | The brainstorm, the spec and coordinating the build; a subagent only with a reason, written in the spec's part 3 |
+| The standard model | Sonnet 5.6 | Subagents |
 | The small model | Haiku 5.5 | Small, well-defined tasks |
 | The exceptional model | Fable 5.2 | Only an exceptional, hard case, named in the spec's part 1 |
 

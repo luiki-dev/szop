@@ -216,7 +216,7 @@ Check your harness. Change nothing. Answer as a short table:
 |---|---|
 | 🔴 1 | `~/.claude/CLAUDE.md`, the owner's file it imports, Szop's `CLAUDE.md` or `AGENTS.md` (one file, through a symlink) and `.claude/rules/claude-code.md` are listed |
 | 2 | `/home/claude/claude-config/memory/szop`, and the owner's language |
-| 3 | `demo-check`, `finish-phase`, `new-adr`, `phase-tracking`, `session-handoff`, `start-phase`; superpowers and ponytail among the plugins |
+| 3 | `demo-check`, `finish-phase`, `new-adr`, `phase-tracking`, `session-handoff`, `start-phase`; superpowers and ponytail among the plugins. `context7-mcp`, a skill its MCP server serves, may be listed only in the terminal: fine when point 4 passes |
 | 4 | `context7` and `chrome-devtools` are there, besides T3's own server. If `context7` asks for a login: Settings → Tools → **Sign in**. Write down which of the four tools are missing |
 | 🔴 5 | Opus, and auto mode |
 | 🔴 6 | Node 24, a path for every tool, `claude-readonly \| sonnet \| unix:///run/user/1500/docker.sock`, `rootless`, the account `luiki-dev-claude`, and the worktree's folder, not `~/workspace/szop` |
