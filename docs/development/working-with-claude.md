@@ -111,7 +111,7 @@ A brainstorm takes many decisions over a long conversation, and a `/compact` or 
 
 ### Opening prompts
 
-A new session needs only a short prompt naming the stage and its document. CLAUDE.md, the memory and the skills load by themselves. The memory lives in `~/claude-config/memory/szop/`, a clone of the private configuration repository that `.claude/settings.json` names in `autoMemoryDirectory`; [the backup hook](../operations/claude-wsl.md#the-backup-hook) pulls it at a session's start and pushes it at its end.
+A new session needs only a short prompt naming the stage and its document. The instructions (`AGENTS.md`, through the symlink `CLAUDE.md`), the memory and the skills load by themselves. The memory lives in `~/claude-config/memory/szop/`, a clone of the private configuration repository that `.claude/settings.json` names in `autoMemoryDirectory`; [the backup hook](../operations/claude-wsl.md#the-backup-hook) pulls it at a session's start and pushes it at its end.
 
 | Move | Opening prompt | What the session reads first |
 |---|---|---|
