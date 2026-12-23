@@ -12,6 +12,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-22-stable-tests-and-small-bugs.md).
 ## 4.2 Deviations
 
 1. Task 1: no test of 20 rounds. Even 20 rounds of eight creates hit the race in one run of five, so the test would have been flaky itself. A trigger raises the same error of the database instead (`refuseNames`), and the test failed with 409 [Conflict] before the fix every time.
+2. Task 9: the median fell, and the preload was dropped all the same. `index.html` serves every screen, so each one without the raccoon would download it for nothing, and Chrome would warn in the console that it was not used (seen on `/catalog`). `e2e/prodlike/screens.spec.ts` expects an empty console and could fail on a slow machine. The gain, 122 ms with overlapping runs, does not reach 2.5 s and is not worth that.
 
 ## 4.3 Findings
 
@@ -69,3 +70,13 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-22-stable-tests-and-small-bugs.md).
    - A comment in `web/routes.ts` still said that a missing file never gets the page. ✅ Fixed.
    - Other spellings of `/api` and `/assets/` (encoded, `//`, upper case) with a dot at the end now get the page when a browser asks for HTML. ✖️ Left as it is: without a dot they got it before too, and [ADR 0023](../../decisions/0023-production-build-and-serving-details.md) accepts rules on the raw address.
    - Checked and no problem: no `Vary: Accept` is needed, since nothing in front of the app caches.
+8. Task 9, Lighthouse 13.5.0, its mobile profile, `/` of the production-like environment on 2026-12-23. LCP is Largest Contentful Paint, when the largest element shows; FCP is First Contentful Paint, when the first content does. Both in ms:
+
+   | Run | LCP before | LCP with the preload | FCP before | FCP with the preload |
+   |---|---|---|---|---|
+   | 1 | 2929 | 2979 | 2443 | 2610 |
+   | 2 | 3010 | 2877 | 2554 | 2554 |
+   | 3 | 3009 | 2886 | 2554 | 2555 |
+   | **Median** | **3009** | **2886** | **2554** | **2555** |
+
+   **Problem that stays:** LCP is above the 2.5 s of [NFR-3.3](../../requirements/NFR-non-functional-requirements.md#nfr-3), and so is FCP, so loading the picture earlier cannot be enough. ⏳ [#387](https://github.com/luiki-dev/szop/issues/387) stays open; it needs a smaller first bundle, which 1.2 puts out of scope.
