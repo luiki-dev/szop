@@ -240,8 +240,8 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 
 - **Files:** Modify `.claude/hooks/guard-git-push.ts`, `.claude/hooks/guard-git-push.test.ts`.
 - **Interfaces:** produces the inputs and answers of 2.3 for task 5.
-- [ ] Failing tests: a row in `blocked` for each match of 2.3, with a flag between the words, and through `env`, `command`, `timeout 60` and `nice -n 5`, also for `git push --force`; rows in `allowed`: `gh pr view 1 --json mergedAt`, `gh pr list`, `gh workflow list`, `gh run view 1`, `gh api repos/luiki-dev/szop/issues`, `aws s3 ls --profile claude-readonly`, `git commit -m "gh pr merge"`, `git push -u origin feat/x`. Process tests: each row of the table "Input and answer", broken JSON, `{}`, `{"tool_input":{}}`.
-- [ ] The code; the tests pass; the file summaries of both files; commit `feat(claude)`.
+- [x] Failing tests: a row in `blocked` for each match of 2.3, with a flag between the words, and through `env`, `command`, `timeout 60` and `nice -n 5`, also for `git push --force`; rows in `allowed`: `gh pr view 1 --json mergedAt`, `gh pr list`, `gh workflow list`, `gh run view 1`, `gh api repos/luiki-dev/szop/issues`, `aws s3 ls --profile claude-readonly`, `git commit -m "gh pr merge"`, `git push -u origin feat/x`. Process tests: each row of the table "Input and answer", broken JSON, `{}`, `{"tool_input":{}}`.
+- [x] The code; the tests pass; the file summaries of both files; commit `feat(claude)`.
 - **Method and model:** subagent, Sonnet 5.5, with a task review: security code.
 - **Read:** 2.3; 3.2; `.claude/rules/file-summaries.md`; `.claude/hooks/guard-git-push.ts` and its test; `.claude/hooks/graphify-guard.ts` only for its use of `parseSegments`; the `deny` list in `.claude/settings.json`.
 - **Decided before the start:**
@@ -252,12 +252,13 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
   5. The profile is searched in the raw text, so a commit message that names it is refused too, as the `deny` list does today.
   6. One command with several reasons returns the first; the text of the reason names the rule, not only the word.
   7. The guard is live while it is edited: a version that does not run refuses every Bash command. Edit it with the Edit tool, in steps that each leave it running, and repair it with the Edit tool. Test rows hold forbidden words, so write them with Edit or Write, not through Bash.
+- **Record:** `ee9aa144..1133d050` (Sonnet 5.5) and `a120b20d` (the fixes, Opus 5.6); one fix round; changes requested, then all four findings fixed (log 4.3 points 10 to 15). For task 6: the runbook names what the guard does not see.
 
 ### Task 4: `pre-push`
 
 - **Files:** Create `.husky/pre-push`, `.claude/hooks/pre-push.test.ts`.
-- [ ] Failing tests, each with a temporary bare repository and a clone whose `user.name` is set, the script run by `core.hooksPath`: for `luiki-dev-claude` a new branch and a fast-forward pass; a force push after an amended commit, a deletion, a tag, and two refs of which the second is a deletion are refused; for another name the same force push passes.
-- [ ] The script as 2.5; the tests pass; `shellcheck -s sh .husky/pre-push`; commit `feat(claude)`.
+- [x] Failing tests, each with a temporary bare repository and a clone whose `user.name` is set, the script run by `core.hooksPath`: for `luiki-dev-claude` a new branch and a fast-forward pass; a force push after an amended commit, a deletion, a tag, and two refs of which the second is a deletion are refused; for another name the same force push passes.
+- [x] The script as 2.5; the tests pass; `shellcheck -s sh .husky/pre-push`; commit `feat(claude)`.
 - **Method and model:** the same subagent as task 3, with a task review.
 - **Read:** 2.5; 3.2; `.husky/_/h` (how husky calls the script: `sh -e`, stdin passed on).
 - **Decided before the start:**
@@ -265,6 +266,7 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
   2. Git in the tests runs without the machine's configuration (`GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1`, no inherited `GIT_*`).
   3. One more case: a remote sha that the clone does not know (another clone pushed in between) is refused.
   4. The guard and the `deny` list refuse a force push typed into Bash; the pushes of the tests run inside Vitest, where neither looks. Nothing is pushed to GitHub by hand to try the hook.
+- **Record:** `1133d050..10b51788`; Sonnet 5.5; no fix round; approved, no findings.
 
 ### Task 5: Codex, Antigravity and the build's files
 
@@ -273,6 +275,7 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 - [x] The files; the tests, `pnpm format:check` and `pnpm check:workflows` pass; the detection step's pattern run on `.agents/hooks.json` and `.codex/config.toml` counts them as no app change; commit `feat(claude)`.
 - **Method and model:** native: small, coupled to task 3.
 - **Read:** 2.4.
+- **Record:** `10b51788..8f82c994`; Opus 5.6, native, no task review.
 
 ### Task 6: the runbook and the living documents
 
@@ -285,9 +288,9 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 ### Task 7: worktrees
 
 - **Files:** Create `scripts/worktree.sh`, `scripts/worktree.test.ts`, `scripts/db-reset.sh`, `scripts/one-at-a-time.sh`, `scripts/one-at-a-time.test.ts`; Modify `package.json`, `apps/api/src/test/database.ts`, `apps/api/src/test/database.test.ts`, `apps/api/src/db/migration-lock.test.ts`, `apps/api/src/db/setup-role.test.ts`, and the documents and skills of 2.8.
-- [ ] Failing tests: `testDatabaseName` with another `DATABASE_NAME`, with one in capitals and one of 41 characters; `worktree.sh remove` in a temporary repository, with `docker` and `pnpm` replaced by stubs, for the three refusals and for a merged, clean worktree; `one-at-a-time.sh` for a second command that waits, the exit code and the arguments passed on, and a holder killed with its child left behind.
-- [ ] The code; `shellcheck` on the three scripts; the tests pass; commit `feat(claude)`.
-- [ ] A second worktree made with `pnpm worktree:add chore/worktree-probe`: `pnpm test` in both at once passes; `pnpm db:reset` there leaves the list of the other databases the same; `pnpm worktree:remove` takes it away with its databases. When the connections run out, `max_connections` goes up in `compose.yaml`.
+- [x] Failing tests: `testDatabaseName` with another `DATABASE_NAME`, with one in capitals and one of 41 characters; `worktree.sh remove` in a temporary repository, with `docker` and `pnpm` replaced by stubs, for the three refusals and for a merged, clean worktree; `one-at-a-time.sh` for a second command that waits, the exit code and the arguments passed on, and a holder killed with its child left behind.
+- [x] The code; `shellcheck` on the three scripts; the tests pass; commit `feat(claude)`.
+- [x] A second worktree made with `pnpm worktree:add chore/worktree-probe`: `pnpm test` in both at once passes; `pnpm db:reset` there leaves the list of the other databases the same; `pnpm worktree:remove` takes it away with its databases. When the connections run out, `max_connections` goes up in `compose.yaml`.
 - [ ] The documents and skills; the link check; commit `docs(claude)`.
 - **Method and model:** native: the rule, the script and the skills describe one procedure.
 - **Read:** 2.8; `docs/development/testing.md`.

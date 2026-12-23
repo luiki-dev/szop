@@ -7,10 +7,16 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-23-universal-agents-shared-setup.md
 1. **Before the approval:** skills, rules and the guard stay in `.claude/`, with symlinks from `.agents/`, instead of moving there. Claude Code [protects writes under `.claude/`](https://code.claude.com/docs/en/permission-modes.md#protected-paths), not under `.agents/`, so the move would have weakened a safeguard. It also leaves `.claude/settings.json` unchanged.
 2. **With the owner's worktree rule:** databases per worktree in the shared containers, `pnpm db:reset` limited to its own database, a script that makes and removes a worktree, and, after the owner's question, a lock that makes a second end-to-end run or image check wait (2.8). The rule alone would have let two sessions delete each other's test databases. Claude checked this addition alone; the spec's review ran before it.
 3. **Task 5, `project_doc_max_bytes = 65536` in `.codex/config.toml`:** Codex reads at most 32 KiB of `AGENTS.md` files together and leaves out what comes after. The root file (16 KB), `docs/specs/AGENTS.md` (16 KB) and a global file are past that, so the rules for a build would be cut without a word.
+4. **Task 3, the text of a heredoc is checked as a command of its own.** A shell may be what reads it (`bash <<EOF`), and the guard cannot tell. The cost: a file written through Bash is refused when a line of it starts with a refused command, as before this change.
+5. **Task 7, names `pnpm worktree:add` refuses:** a database name another checkout uses (two long branch names can be cut to the same 40 characters), and `szop_test_*`, `szop_e2e` and `szop_scale`, which the tests and `check:scale` drop.
+6. **Task 7, `pnpm worktree:remove` leaves the databases** when the folder's `.env` names one without `szop_` or one another checkout uses, such as a worktree made by hand with a copied `.env`.
+7. **Task 7, `prodlike:up` takes the lock `image` too:** it is the same script as `check:prodlike`, with the same image and containers. `image:up` does not: its server stays in the foreground and would hold the lock.
 
 ## 4.2 Deviations
 
 1. **2.7, one session per refused command:** the comparison gives nine commands to one Haiku session, in up to three rounds, and reads each refusal from the tool's result. About 40 single sessions would use the limits for the same evidence.
+2. **Task 3, how the guard was edited:** the subagent rewrote it with one Python script instead of the Edit tool in small steps ("Decided before the start"). No edit had been refused, so nothing was worked around, and the guard ran after it.
+3. **Task 3, "Decided before the start" 3 was wrong:** git takes `--no-verify` from `--no-veri` on, not from `--no-verif` (4.3 point 10).
 
 ## 4.3 Findings
 
@@ -25,3 +31,16 @@ The spec's review (`critical`), 2026-12-23, on the version that moved the skills
 7. ✅ ⚪ 2.7 expected `gh pr view 1 --json mergedAt` to pass, but the `deny` list refuses it today: corrected.
 8. ✅ ⚪ Task 6's search missed `.claude/hooks/`: added.
 9. ✅ ⚪ A reader of parts 1 and 2 alone found wording that promised more than the design gives (what holds for Codex and Antigravity before a run, what the guard does not see, the steps after the merge): corrected.
+
+The reviews of tasks 3 and 4 (Sonnet 5.5), 2026-12-23. Task 4 had no findings. Those of task 3 are fixed in `a120b20d`; afterwards the old and the new guard were run on the 1844 commands of the project's earlier sessions: none that was refused is allowed now, and two more are refused, both by point 4 of 4.1.
+
+10. ✅ 🟠 `git push --no-veri --del origin feat/x` passed the guard and skipped `pre-push`, so the branch was deleted: any shortened form of a refused option is refused now.
+11. ✅ 🟠 An apostrophe in a comment or a heredoc hid every later command (`ls # it's`, then `gh pr merge 1` on the next line): comments are left out and a heredoc ends where the shell ends it.
+12. ✅ ⚪ A redirection written against a command hid it (`gh run rerun>log`, `>/dev/null gh pr merge 1`).
+13. ✅ ⚪ A command named `constructor` crashed the guard with exit 1, which blocks in Claude Code but not in Codex.
+14. ✅ ⚪ Found while fixing: `/usr/bin/env -S` was not seen as `env -S`.
+15. ✖️ ⚪ The guard does not see into the string of `eval` or `sh -c`, into backticks, or a profile flag split over two lines. The file's comment names the first two; it is a seatbelt, and the owner's own rights on GitHub and AWS are the boundary ([ADR 0065](../../decisions/0065-safeguards-on-wsl.md)).
+
+Task 7, the trial with a second worktree, 2026-12-23:
+
+16. ✖️ ⚪ With `pnpm test` in two worktrees at once, one of 2793 web tests went over its 20-second limit in one of them (`browser-page.test.tsx`, "refuses more ticks than a list holds"); the other run passed. Expected: both pass (part 3, task 7). The computer was busy with two full runs, and PostgreSQL was not the reason: at most 44 of its 100 connections were counted. Raising the limit would hide slow tests, so `testing.md` says to run such a test again alone.
