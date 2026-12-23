@@ -170,6 +170,7 @@ Used in the [functional requirements](requirements/functional-requirements.md), 
 | **Alias record (Route 53)** | An `A` record that holds the name of an AWS resource, such as a load balancer, instead of an IP address; Route 53 answers with the resource's current addresses. Allowed at a zone's root, where a CNAME is not, and free to query. `szop.dzwoniec.com` is one (see ADR 0034). |
 | **Anonymous session** | A session of an anonymous user, created by Better Auth's anonymous plugin on `POST /api/auth/sign-in/anonymous`, with no email or password. Lasts 30 days from the last renewal. |
 | **Anonymous user** | A server-side user without email or password, created automatically for a guest. Registering links it to a real account. |
+| **arm64 / amd64** | The two processor families a container image is built for: arm64 for ARM chips (AWS Graviton, Oracle's free machines, Apple computers), amd64 for Intel and AMD ones. An image runs only on the family it was built for; Szop's is amd64. |
 | **awsvpc** | The network mode of Szop's ECS tasks: each task gets its own network interface with a private IP address in a subnet, so a security group attaches to the task itself and a load balancer's target group can register it by IP address. |
 | **Backend (Terraform)** | Where a root module keeps its state. Szop's modules use the S3 backend: one bucket, one key per module. |
 | **Baseline (web features)** | A label for web features that work in all major browsers. "Widely available" means they have done so for at least 30 months; Vite's default build target is based on it. |
@@ -303,6 +304,7 @@ Used in the [functional requirements](requirements/functional-requirements.md), 
 | **Misconfiguration scanner** | A tool that reads infrastructure code (Terraform, a Dockerfile) and compares it with a library of security rules, such as "a security group should not admit the whole internet", before anything is applied. Szop uses Trivy's config scan; an accepted finding gets an inline exception with its reason (see ADR 0041). |
 | **Mixin (sbx)** | A kit that adds tools, files, setup hooks or network hosts on top of a workload. Szop's `sandbox/base` and `sandbox/szop` are mixins on Docker's Claude Code workload. |
 | **Monorepo** | One repository holding several packages (here: `apps/web`, `apps/api`, `packages/shared` and the `e2e/` tests, plus the Terraform code in `infra/`). |
+| **Multi-AZ** | An RDS option that keeps a standby copy of the database in a second availability zone and switches to it when the first fails, at about twice the price. Not used by the demo (see ADR 0036). |
 | **Multi-stage build** | A Dockerfile with several stages: one with the full toolchain compiles the app, and the final image copies only the result, staying small. |
 | **Mutant** | One small change StrykerJS makes to the code, such as `<` flipped to `<=` or a condition replaced by `true`. It is *killed* when a test fails on it, *survives* when all tests pass, and has *no coverage* when no test runs the changed line ([StrykerJS](development/tools/stryker.md)). |
 | **Mutation score** | The share of mutants the tests killed. Measured, never gated: no threshold fails the build ([ADR 0007](decisions/0007-testing-strategy.md), decision 19). |
@@ -316,6 +318,7 @@ Used in the [functional requirements](requirements/functional-requirements.md), 
 | **OpenAPI** | A standard, machine-readable description of a REST API, from which documentation and clients can be generated. |
 | **Optimistic update** | Updating the screen immediately as if a request succeeded, then correcting it if the server disagrees. |
 | **Origin** | The scheme, domain and port of a URL (`https://example.com`). Cookies and browser security rules work per origin. |
+| **p95 (percentile)** | The value that 95% of the measurements stay under, such as the response time of all but the slowest 5% of requests. It shows the slow cases that an average hides. |
 | **Peer dependency** | A package that a library needs but expects the project to install, rather than installing it itself. pnpm installs the non-optional ones, so they ship in the production image even when, as with `fastify-type-provider-zod`'s `@fastify/swagger` and `openapi-types`, only type files refer to them ([ADR 0050](decisions/0050-seed-catalog-phase-details.md), decision 22). |
 | **Performance budget** | Limits a project agrees not to exceed so it stays fast as it grows, such as "at most 200 KB of JavaScript" or "LCP at most 2.5 s". |
 | **Permission set** | In IAM Identity Center, a named set of permissions a user is given on an account, such as `AdministratorAccess`. Signing in creates a role from it in the account. |
