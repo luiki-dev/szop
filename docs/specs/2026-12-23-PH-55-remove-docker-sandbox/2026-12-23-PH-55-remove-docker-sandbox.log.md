@@ -8,4 +8,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-23-PH-55-remove-docker-sandbox.md).
 
 ## 4.2 Deviations
 
+1. Six documents of task 4 linked to the two moved files, so they were changed in task 3's commit, to keep every commit's links whole.
+2. The backup hook stages only `memory/`, `transcripts/`, `usage-log/` and `user/`, so it does not commit `README.md` of the configuration repository, as 2.7 assumed. The change is committed there by hand; the hook pushes the commit at the session's end.
+3. The threat model's row of the compromised dependency names the credentials of `claude` too, which 2.5 did not list.
+
 ## 4.3 Findings

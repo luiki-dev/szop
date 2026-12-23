@@ -3,7 +3,7 @@
 # repository (PH-49, ADR 0076, decisions 5, 10 and 11). Wired as user hooks:
 # SessionStart runs `start`, SessionEnd runs `end`.
 #
-#   claude-backup.sh start   pull what the other environment pushed
+#   claude-backup.sh start   pull what is new on GitHub
 #   claude-backup.sh end     copy, commit and push this environment's part
 #
 # `end` copies only named paths: the stripped transcripts, the usage log and,

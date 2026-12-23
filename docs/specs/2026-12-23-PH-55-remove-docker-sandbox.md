@@ -199,10 +199,11 @@ Written by `/finish-phase`, from the runbook's design table and 1.3. It supersed
 ### Task 5: outside the repository, and the tracking
 
 - **Files:** Modify `~/claude-config/README.md`, `~/claude-config/memory/szop/sbx-vs-sandbox-wording.md`, its line in `MEMORY.md`.
-- [ ] 2.7.
-- [ ] GitHub, by `/phase-tracking`: the new open point; [OP-144](https://github.com/luiki-dev/szop/issues/430) and [OP-146](https://github.com/luiki-dev/szop/issues/437) closed as not planned with the reason; PH-29's **Also** on [#58](https://github.com/luiki-dev/szop/issues/58) with the files OP-152 lists. OP-147, OP-152 and OP-178 close with the PR.
-- [ ] `pnpm check` and `pnpm test` on the final head; then `/finish-phase`.
+- [x] 2.7.
+- [x] GitHub, by `/phase-tracking`: the new open point; [OP-144](https://github.com/luiki-dev/szop/issues/430) and [OP-146](https://github.com/luiki-dev/szop/issues/437) closed as not planned with the reason; PH-29's **Also** on [#58](https://github.com/luiki-dev/szop/issues/58) with the files OP-152 lists. OP-147, OP-152 and OP-178 close with the PR.
+- [x] `pnpm check` and `pnpm test` on the final head; then `/finish-phase`.
 - **Method and model:** native.
+- **Record:** `README.md`, the memory note and its line in `MEMORY.md` committed in `~/claude-config` (`540c1c3`). GitHub: [OP-184](https://github.com/luiki-dev/szop/issues/577) filed (⬜ Backlog, no phase), OP-144 and OP-146 ✖️ dropped with the reason, PH-29's issue has the mutation testing with its files. The checks on the final head are `/finish-phase`'s.
 
 ## 4. Log
 
