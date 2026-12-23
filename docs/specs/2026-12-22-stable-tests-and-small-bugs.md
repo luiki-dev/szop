@@ -216,14 +216,15 @@ Part 1 approved by the owner on 2026-12-22. Order: tasks 1, 2, 3, 5, 4, then 6 t
 - **Decided before the start:** the median of LCP (Largest Contentful Paint, when the largest element shows) decides. If it does not fall, no change to the code, and the numbers still go to the log.
 - [x] Three Lighthouse runs before, the preload, three after, on `pnpm check:prodlike --keep`; keep it only if the median falls; the numbers go to the log; commit.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Record:** `33edd6cb`, taken back by the commit after it; Sonnet 5.6; no reviewer, since no code stays. Median LCP 3009 ms before and 2886 ms after, still above 2.5 s; the preload was dropped for its cost (log 4.2 point 2, numbers in 4.3 point 8). #387 stays open with the new numbers.
+- **Record:** `33edd6cb`, taken back inside `7e0cb043`, a docs commit, because commitlint has no `revert` type; Sonnet 5.6; no reviewer, since no code stays. Median LCP 3009 ms before and 2886 ms after, still above 2.5 s; the preload was dropped for its cost (log 4.2 point 2, numbers in 4.3 point 8). #387 stays open with the new numbers.
 
 ### Task 10: the mask, the one-file command and the docs
 
 - **Files:** Modify `e2e/support/screenshot.ts`, `docs/development/testing.md`, `docs/development/tools/playwright.md`, `docs/development/tools/vitest.md`, `docs/specs/CLAUDE.md`.
 - **Read:** 2.3 points 7 and 8; 2.4; the log's 4.3 points 2 to 4 (the list).
-- [ ] The mask; the docs of 2.4 with the list of potential troublemakers; commit.
+- [x] The mask; the docs of 2.4 with the list of potential troublemakers; commit.
 - **Method and model:** native: small.
+- **Record:** the commit "test(e2e): mask only what changes from run to run"; Opus 5.6; no reviewer: one line of test code and docs; ✅ the pictures match between two local runs without the mask (4.3 points 9 and 10). Task 12: four pictures change, the catalog browser and the product form, each on both screens.
 
 ### Task 11: the proof
 

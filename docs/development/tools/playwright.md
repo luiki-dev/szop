@@ -49,6 +49,7 @@ Everything is in the `e2e/` folder, its own workspace package, `@szop/e2e` ([ADR
 |---|---|---|
 | `testDir` | `tests` | Where the tests are. `support/` holds helpers, not tests |
 | `fullyParallel` | `true` | Tests, even those in one file, run at the same time in several workers. Each test starts in a fresh browser context, so none depends on another |
+| `workers` | `4`; in CI the default, half the cores | How many tests run at the same time. On a machine with many cores the default opens too many browsers at once: a test failed at 8 and none at 4 |
 | `forbidOnly` | `true` when the `CI` variable is set | A forgotten `test.only` fails CI instead of passing while running one test |
 | `retries` | `1` in CI, `0` otherwise | Runs a failed test once more, which tells a flaky test from a broken one |
 | `failOnFlakyTests` | `true` in CI | A test that fails and then passes on its retry still fails the run |
@@ -106,7 +107,7 @@ Exports `openMenu(page, isMobile)`, which returns the app shell's menu (its `nav
 
 ### `support/screenshot.ts`
 
-Exports `stablePage(page)` (fixes the clock), `masks(page)` (the locators of what changes from run to run: dates, the sent page's address, the menu's API status, and the load-error card's ID, which `extraMasks` adds for the one picture that shows it) and `shot(page, name, ready, extraMasks?)` (waits for the screen, the menu's status and the fonts, then calls `toHaveScreenshot` with the masks). The tests that use them are in `screenshots.spec.ts`, tagged `@screenshot` and run on the phone and desktop Chromium. How to write one, retake the baselines and read a failed comparison: the [testing guide](../testing.md#writing-a-screenshot-test); the workflow that takes the baselines: [CI/CD](../ci-cd.md#e2e-baselines-the-pictures-of-the-comparison).
+Exports `stablePage(page)` (fixes the clock), `masks(page)` (the locators of what changes from run to run: dates, the sent page's address, and the load-error card's ID, which `extraMasks` adds for the one picture that shows it) and `shot(page, name, ready, extraMasks?)` (waits for the screen, the menu's status and the fonts, then calls `toHaveScreenshot` with the masks). The tests that use them are in `screenshots.spec.ts`, tagged `@screenshot` and run on the phone and desktop Chromium. How to write one, retake the baselines and read a failed comparison: the [testing guide](../testing.md#writing-a-screenshot-test); the workflow that takes the baselines: [CI/CD](../ci-cd.md#e2e-baselines-the-pictures-of-the-comparison).
 
 ### The ESLint rule
 

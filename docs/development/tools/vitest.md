@@ -24,6 +24,8 @@ Vitest is the test runner: it finds the test files, runs them and reports which 
 
 **`apps/web/vitest.config.ts`** is the `web` project: `defineProject` with `name: "web"`, `environment: "jsdom"`, `include: ["src/**/*.test.{ts,tsx}"]` and `setupFiles: ["src/test/setup.ts"]`. A **setup file** runs before each test file; this one registers the `jest-dom` matchers, runs the [MSW](msw.md) server and cleans up after each test ([Testing Library](testing-library.md)). The project also lists `@vitejs/plugin-react`, the same plugin as `vite.config.ts`, so `.tsx` files compile as in the app; whether the tests would work without it was not tried. There are still no globals: tests import `describe`, `it` and `expect` from `vitest`.
 
+**The time limits** are longer than the defaults, because a busy machine runs a test several times slower: `testTimeout: 20_000` in both projects (5 s by default), `hookTimeout: 30_000` in `api` (10 s by default), and in the web's setup file `configure({ asyncUtilTimeout: 5000 })`, the longest that Testing Library's `findBy…` and `waitFor` wait (1 s by default).
+
 **`coverage/`** holds the generated report. It is git-ignored, and [ESLint](eslint.md) and [Prettier](prettier.md) skip it.
 
 ### jsdom

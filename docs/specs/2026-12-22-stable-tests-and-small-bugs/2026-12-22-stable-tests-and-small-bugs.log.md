@@ -80,3 +80,9 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-22-stable-tests-and-small-bugs.md).
    | **Median** | **3009** | **2886** | **2554** | **2555** |
 
    **Problem that stays:** LCP is above the 2.5 s of [NFR-3.3](../../requirements/NFR-non-functional-requirements.md#nfr-3), and so is FCP, so loading the picture earlier cannot be enough. ⏳ [#387](https://github.com/luiki-dev/szop/issues/387) stays open; it needs a smaller first bundle, which 1.2 puts out of scope.
+
+9. Task 10, the mask: `[role="status"]` is out of `masks`, and no narrower mask replaces it. It hid the count line of the catalog ("21 categories · …", "2 selected"), which never changes by itself; the menu's Server line has no such role any more. Two local runs without it, on `desktop-chromium` and `pixel`: 65 passed, 1 skipped, the second compared with the first's pictures. Against the committed pictures four differ: `list-catalog-browser` and `catalog-product-form`, on both.
+10. Task 10, the list of potential troublemakers:
+    - `items` 460/464 is not on it, against point 3: the comment in [#515](https://github.com/luiki-dev/szop/issues/515) says it is the list items journey in Firefox at the 30 s limit, the cause found for 581. ✅ Covered by `timeout: 60_000`.
+    - `add-bar` ITM-3.1 "an offer made while the form of another is open" failed once in CI on 2026-12-22, on a dependency update's branch: the focus did not reach Name within the wait's 1 s. ✅ Covered by the longer wait of task 2: 20 of 20 runs pass under load.
+    - `catalog-page`, the focus after Cancel and Save, is on it: 20 of 20 pass under load, but it once failed without load too, so the limit may not be the whole cause.
