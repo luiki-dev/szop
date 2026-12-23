@@ -90,6 +90,7 @@ The reasons and details are in `docs/development/working-with-claude.md` ([ADR 0
 | `docs/glossary.md` | a niche acronym or term is first used |
 | `docs/operations/demo-environment.md` | an infrastructure step changes |
 | `docs/operations/claude-wsl.md` | a step of `Claude-Ubuntu`'s setup or a script in `scripts/claude-backup/` changes |
+| `docs/operations/codex-and-antigravity.md` | a file in `.codex/` or `.agents/`, the command guard or `.husky/pre-push` changes, or one of the two tools is installed |
 | `docs/development/testing.md`: read it before writing or changing tests | a test layer or tool changes |
 | `docs/development/ci-cd.md` | a workflow changes |
 | `docs/development/github-settings.md` | a GitHub setting changes |
