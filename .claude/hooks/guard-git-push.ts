@@ -22,7 +22,9 @@
 // real boundary. ADR 0015 (docs/decisions/0015-git-push-guard-hook.md).
 //
 // Input: the tool call as JSON on stdin. Exit 2 blocks the command and shows
-// stderr to Claude; exit 0 leaves the decision to the permission rules.
+// stderr to Claude; exit 0 leaves the decision to the permission rules. Any other
+// end, such as a crash or no `node`, blocks too: `onFailure` in settings.json
+// (ADR 0096).
 //
 // It imports only node: modules, so it runs before `pnpm install`, and Node runs
 // it directly by stripping the types (ADR 0016).

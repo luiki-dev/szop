@@ -2,7 +2,7 @@
 # The one way Claude starts in the sandbox (PH-49, ADR 0076): the environment
 # file's entrypoint and the `claude` alias both run it. In the project, so its
 # settings and hooks load; in auto mode, never bypass; with node on the PATH,
-# or the push hook lets everything through.
+# or the push hook refuses every command (ADR 0096).
 set -euo pipefail
 export PATH="/usr/local/bin:$PATH"
 claude="$HOME/.claude"
