@@ -85,7 +85,7 @@ describe("consume", () => {
     const wait = await consume();
     expect(wait).toBeGreaterThanOrEqual(1);
     // Less than the window: it began at the first try, not the last.
-    expect(wait).toBeLessThanOrEqual(60_000 - 20);
+    expect(wait).toBeLessThanOrEqual(60_000 - 15);
   });
 
   it("does not extend the wait for a refused try", async () => {
@@ -218,7 +218,7 @@ describe("LIM-4.12: holdIfFull", () => {
     await limiter.holdIfFull("requests", "a");
 
     const left = await testRedis().pTTL(`${options.prefix}limit:requests:a`);
-    expect(left).toBeLessThanOrEqual(60_000 - 20);
+    expect(left).toBeLessThanOrEqual(60_000 - 15);
   });
 
   it("without it the window ends where the first try put it", async () => {

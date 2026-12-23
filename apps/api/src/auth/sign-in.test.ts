@@ -582,7 +582,7 @@ describe("sign-in and sign-out", () => {
 
   describe("LIM-4.11: Redis down", () => {
     const failed = () =>
-      log.lines().filter((line) => line.msg === "Limit refund failed");
+      log.lines().filter((line) => line.msg === "Limit update failed");
 
     it("a count that cannot be cleared is logged, and the login answers 200", async () => {
       start();

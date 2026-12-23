@@ -159,7 +159,7 @@ export function authRoutes(
               await limiter.refund(name, subject);
             }
           } catch (error) {
-            request.log.warn({ err: error }, "Limit refund failed");
+            request.log.warn({ err: error }, "Limit update failed");
           }
         }
       }
