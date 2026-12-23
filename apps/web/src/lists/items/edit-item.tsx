@@ -65,6 +65,9 @@ const stepper =
   // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS; the 48 px height is checked in E2E "ITM-6.1: Quantity is as tall as the other fields (#413)"
   "-my-0.5 h-12 w-12 shrink-0 outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-40 inline-flex items-center justify-center";
 
+const codeOf = (error: unknown) =>
+  error instanceof ApiRequestError ? error.code : undefined;
+
 // "Edit item" (ITM-6).
 export function EditItem({
   listId,
@@ -189,7 +192,14 @@ function EditForm({
   picking: boolean;
   setPicking: (picking: boolean) => void;
 }) {
-  const update = useUpdateItem(listId, item.id);
+  // The form stays open only for a save with a unit, and then says these itself.
+  const update = useUpdateItem(
+    listId,
+    item.id,
+    (error, { unitId }) =>
+      Boolean(unitId) &&
+      ["unit_not_found", "category_not_found"].includes(codeOf(error) ?? ""),
+  );
   const queryClient = useQueryClient();
   const saveProduct = useSaveProduct();
   // The name of the unit a save found deleted; the item keeps it as its label.
@@ -287,7 +297,10 @@ function EditForm({
             if (!values.unitId) {
               const saved = update.mutateAsync(values);
               onOpenChange(false);
-              saved.then(saveCatalogPrice, () => undefined);
+              saved.then(saveCatalogPrice, (error: unknown) => {
+                if (codeOf(error) === "category_not_found")
+                  void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+              });
               return;
             }
             // A save with a unit waits, Save busy: a unit or category deleted
@@ -301,8 +314,7 @@ function EditForm({
               setWaiting(false);
               // One message at a time: the last refusal's.
               setCategoryDeleted(false);
-              const code =
-                error instanceof ApiRequestError ? error.code : undefined;
+              const code = codeOf(error);
               if (code === "unit_not_found") {
                 // The server keeps the deleted unit's name as the label.
                 const name = units.find(

@@ -12,7 +12,11 @@
 //     catalog again, and a pick takes the message away
 //   - #547: a unit and a category deleted: one message at a time, whichever is
 //     refused first
-//   - #547: an item, list or template that is gone closes the form
+//   - #547: a deleted unit or category that the form shows brings no toast
+//   - #547: a save without a unit, refused for a deleted category, says so in
+//     a toast and reads the catalog again
+//   - #547: an item, list or template that is gone closes the form, with a
+//     toast
 //   - ITM-6.2: a save answering 404 sends no catalog price
 //   - a save that sends no unit closes at once, and its catalog price goes
 //     only after the item's save succeeded
@@ -102,11 +106,12 @@ import { smallCatalog } from "../../test/catalog.ts";
 import { stubMatchMedia } from "../../test/match-media.ts";
 import { server } from "../../test/server.ts";
 import { desktopQuery } from "../../shell/use-media-query.ts";
-import { Toasts } from "../../shell/toasts.tsx";
+import { Toasts, toastManager } from "../../shell/toasts.tsx";
 import { EditItem } from "./edit-item.tsx";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 function setup(
@@ -332,7 +337,36 @@ describe("EditItem", () => {
     },
   );
 
-  it("#547: an item, list or template that is gone closes the form", async () => {
+  it.each([
+    ["unit_not_found", unitGone],
+    ["category_not_found", categoryGone],
+  ])("#547: %s, shown by the form, brings no toast", async (code, text) => {
+    const toast = vi.spyOn(toastManager, "add");
+    const item = { ...bananas, unitId: "u3", categoryId: "c5" };
+    setup(item);
+    refused(item.id, code);
+    await save();
+
+    expect(await screen.findByText(text)).toBeVisible();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("#547: a save without a unit, refused for a deleted category, says so in a toast and reads the catalog again", async () => {
+    const toast = vi.spyOn(toastManager, "add");
+    const item = { ...bananas, categoryId: "c5" };
+    const { client } = setup(item);
+    client.setQueryData(["catalog"], smallCatalog);
+    refused(item.id, "category_not_found");
+    await save();
+
+    await waitFor(() => {
+      expect(client.getQueryState(["catalog"])?.isInvalidated).toBe(true);
+    });
+    expect(toast).toHaveBeenCalledOnce();
+  });
+
+  it("#547: an item, list or template that is gone closes the form, with a toast", async () => {
+    const toast = vi.spyOn(toastManager, "add");
     const item = { ...bananas, unitId: "u3" };
     const { onOpenChange } = setup(item);
     refused(item.id, "not_found");
@@ -341,6 +375,7 @@ describe("EditItem", () => {
     await waitFor(() => {
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
+    expect(toast).toHaveBeenCalledOnce();
     expect(screen.queryByText(unitGone)).not.toBeInTheDocument();
   });
 

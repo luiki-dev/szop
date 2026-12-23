@@ -98,3 +98,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-22-stable-tests-and-small-bugs.md).
     | The repaired E2E tests, 20 times in each project | 03:17 | 11 min | 360 of 360 |
 
     The skipped E2E tests include the screenshots, which run only in CI (task 12).
+13. The whole-branch review of `/finish-phase` (Opus 5.5), 2026-12-23 on `dfc7e54d`: no 🔴 Critical and no 🟠 Important finding, three ⚪ Minor:
+    - **Problem:** when Edit item said at its field that the category was deleted, a red toast said at the same time "Bananas wasn't saved. Check your connection and try again.", against [APP-3.1](../../requirements/APP-app-wide-behavior.md#app-3): the two contradict each other. The deleted unit's message had the same toast before this branch. ✅ Fixed for both: a refusal the form shows brings no toast.
+    - **Problem:** a save without a unit, refused for a deleted category, left that category in the picker, so the next try failed the same way. ✅ Fixed: the catalog is read again, as after a save with a unit. The toast stays, as 1.4 point 3 says.
+    - Two lines of the header comments in `app.tsx` and `toasts.tsx` were longer than 80 characters. ✅ Fixed.

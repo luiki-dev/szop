@@ -1,7 +1,7 @@
 // Purpose: the application's root component.
 // Logic: wiring only: the query client, the router made from routes.tsx, the
-// toasts, and Base UI told to add no style elements, which the content security policy
-// forbids.
+// toasts, and Base UI told to add no style elements, which the content security
+// policy forbids.
 // Exports: `App`, which main.tsx mounts.
 
 // Stryker disable all: wiring: builds the providers and the router, no logic a test should check
