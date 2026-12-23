@@ -252,4 +252,6 @@ The decisions are in [ADR 0097](../decisions/0097-claude-in-its-own-wsl-distribu
 2. Read the [accepted risks](../architecture/threat-model.md#risks-accepted-on-purpose), the new one about running Claude's branches in `Ubuntu` among them.
 3. The merge; then, in `Claude-Ubuntu`: `cd ~/workspace/szop && git switch main && git pull && cp scripts/claude-backup/{claude-backup.sh,strip-transcripts.py} ~/.claude/hooks/`.
 
+**Checks on the final head:** ✅ 2026-12-23 on `9b18ceb7`: `pnpm check` (2694 of 2694 unit tests) and `pnpm check:workflows`. The E2E tests ran on `7f004b25`: 399 passed, 60 skipped, none failed; after it only documents changed.
+
 **Weekly limit:** 🟢 on track: 43% of the week was used at the last reading.
