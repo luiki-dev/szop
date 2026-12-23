@@ -23,6 +23,7 @@ At the approval, from the owner's correction (a right password sets the count of
 From the build.
 
 11. **The reset link's token is only checked to be there** (`z.string().min(1)`): the spec gives no format, and the lookup refuses a wrong one.
+12. **The new error codes (2.2 point 5) have no shared list:** codes are plain strings in the routes and in the web code today, so each task that answers one (4, 5 and 6) writes it itself.
 
 ## 4.2 Deviations
 
@@ -35,3 +36,10 @@ From task 1's review, all ⚪ minor:
 1. **`updateWorkspaceSchema` has no test of its own,** though 2.2 point 4 asks for strict objects: an extra field let through would go unnoticed. ✅ Added to task 2, at the route that uses it.
 2. **The limits of a password that is only checked (2.2 point 4: 1 to 128 characters) are half tested:** nothing checks 129 characters or an empty `currentPassword`. ✅ Added to task 5, at its two routes.
 3. **The names of the currencies are not asserted.** ✖️ Dropped: the test would repeat the table of the file it checks; task 9 shows them on the page.
+
+From task 2's review, all ⚪ minor:
+
+4. **The import test for ACC-5.2 can pass without checking anything:** it does not look at the answers of its two `PATCH` requests, and the account's `EUR` is also the default, so it would pass if the guest's currency had never been set. ✅ Added to task 5.
+5. **A line of the file summary in `catalog/repository.ts` has 93 characters,** where `file-summaries.md` allows 80. ✅ Added to task 5.
+6. **`workspaces_currency_check` has no test,** while `db/schema.test.ts` tests the other constraints: losing it in a later migration would go unnoticed. ✅ Added to task 5.
+7. **The API's tests print pg's `DeprecationWarning`** ("client.query() when the client is already executing a query"), so their output is not clean. ✖️ Dropped here: it was there before this branch (PH-27's log, 4.3 point 26), and this change adds no parallel query.

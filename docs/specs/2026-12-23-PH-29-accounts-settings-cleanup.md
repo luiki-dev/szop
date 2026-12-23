@@ -251,7 +251,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   1. `PATCH {currency: "PLN", name: "x"}` is 400 [Bad Request] and changes nothing (4.3 point 1).
   2. Task 1 left `defaultCurrency` in the catalog's answer, marked `shortcut:`; the column replaces it and the mark goes.
   3. The route sits behind `sessionHook`, like the other routes of a workspace; the `/api/account…` and `/api/guest` routes come in task 5, not here.
-- **Record:**
+- **Record:** 538e60f0..49d6afce; Sonnet 5.6; no fix round; ✅ approved. Beyond the file list: `catalog/repository.ts` (`readCurrency`). `PATCH /api/workspace` is in the new `account/routes.ts`, `accountRoutes`, whose hook is `sessionHook`. Findings: 4.3 points 4 to 7; task 5 fixes the first three.
 
 ### Task 3: one limit for wrong passwords
 
@@ -265,8 +265,12 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] `clear` lets the next try through; on a missing key it does nothing.
   - [ ] The two scripts; the login calls `holdIfFull` for this counter on a 401 and `clear` on a 200; the rename; `git grep loginFailuresPerEmail` finds only frozen documents.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 2.4 points 1 to 3; [LIM-4](../requirements/LIM-limits.md#lim-4).
+- **Read:** 3.2; 2.4 points 1 to 3; [LIM-4](../requirements/LIM-limits.md#lim-4); `docs/development/testing.md`; `apps/api/src/limits/limiter.ts` and `apps/api/src/auth/routes.ts`, whole; `apps/api/src/auth/sign-in.test.ts`, the cases of LIM-4.3 and LIM-4.11.
 - **Decided before the start:**
+  1. Exactly one of the three outcomes of 2.4 point 1 runs for each try: a 200 [OK] clears and does not refund as well, since a refund after the `DEL` would touch a count that started anew.
+  2. Existing cases that expect the old rule (a right password only gives its own try back) change with it; name each of them in the report.
+  3. `clear` and `holdIfFull` that fail are logged as a refund's failure and the login's answer stays as it was; one case for each, beside LIM-4.11's.
+  4. The end-to-end start (`e2e/start-server.ts`) only gets the new name; its numbers stay.
 - **Record:**
 
 ### Task 4: the reset by email
@@ -301,6 +305,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Read:** 3.2; 2.3; 2.4 points 1, 2, 4 and 6.
 - **Decided before the start:**
   1. A checked password of 129 characters and an empty `currentPassword` are 400 [Bad Request] at both routes and take no try from the limit (4.3 point 2).
+  2. Three fixes from task 2, in a commit of their own (4.3 points 4 to 6): the ACC-5.2 case in `import/routes.test.ts` gives the account `USD` and the guest `PLN` and checks that both requests answer 204 [No Content]; `db/schema.test.ts` gets a case for `workspaces_currency_check` (`pln` is refused); the summary of `catalog/repository.ts` is wrapped at 80 characters.
 - **Record:**
 
 ### Task 6: a session that ended says so
