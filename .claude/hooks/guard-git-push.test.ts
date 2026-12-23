@@ -8,8 +8,9 @@
 // - blocks: force, mirror, delete, prune and tags, also when quoted, behind a
 //   wrapper, a subshell or a keyword, in `env -S` and behind an alias set with
 //   `git -c`; the owner's `gh` commands and `gh api` paths; the administrator's
-//   AWS profile; a push that skips the pre-push hook; any of them after a
-//   comment or a heredoc, or next to a redirection
+//   AWS profile; a push that skips the pre-push hook, and a changed
+//   core.hooksPath; any of them after a comment or a heredoc, next to a
+//   redirection, or in $(...) inside double quotes
 // - hook exits 2 with the reason on stderr for a blocked push
 // - hook exits 0 with no output for an allowed command
 // - hook answers Antigravity with a deny decision
@@ -62,6 +63,13 @@ const allowed: string[] = [
   "git push --progress --verbose --dry-run",
   "git commit -F - <<'EOF'\nfix: it's done\nEOF\ngit push",
   "constructor -x",
+  "git config core.hooksPath",
+  "git config --get core.hooksPath",
+  "git config get core.hooksPath",
+  "git config user.name x",
+  'echo "$(git status) and $((1 + (2)))"; git push',
+  'echo "\\$(git push -f)"',
+  'git commit -m "$(cat <<\'EOF\'\nfix: say "it\'s done"\n\nThe guard refuses git push --force (and gh pr merge).\nEOF\n)" && git push',
 ];
 
 const blocked: [command: string, reason: string][] = [
@@ -183,6 +191,22 @@ const blocked: [command: string, reason: string][] = [
   ["git push 2>/dev/null -f", "force"],
   ["cat <<< x; git push -f", "force"],
   ["diff <(git push -f) x", "force"],
+  // in $(...) inside double quotes, and after it
+  ['out="$(git push --force 2>&1)"; echo $out', "force"],
+  ['echo "$(gh pr merge 1)"', "gh pr merge"],
+  ['echo "a $(echo "$(git push -f)") b"', "force"],
+  ['echo "$( (true); git push -f)"', "force"],
+  ['echo "$(echo ")")"; git push -f', "force"],
+  [
+    'git commit -m "$(cat <<\'EOF\'\nfix: say "it\'s done"\nEOF\n)" && gh pr merge 1',
+    "gh pr merge",
+  ],
+  // turning the git hooks off for good
+  ["git config core.hooksPath /dev/null && git push", "hooks"],
+  ["git config --local core.hookspath x", "hooks"],
+  ["git config set core.hooksPath x", "hooks"],
+  ["git config --unset core.hooksPath", "hooks"],
+  ["git -C . config unset core.hooksPath", "hooks"],
   // names that every JavaScript object has
   ["constructor -x; gh pr merge 1", "gh pr merge"],
   ["/usr/bin/env -S 'git push -f'", "env -S"],

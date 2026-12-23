@@ -9,6 +9,7 @@
 //   - takes a branch that exists only on origin
 //   - keeps the database's name within 40 characters
 //   - refuses a name whose database another checkout or a suite uses
+//   - says how to go on when a step fails half-way
 // - remove:
 //   - refuses the main checkout, uncommitted changes and an unmerged branch
 //   - removes a merged, clean worktree, its branch, databases and roles
@@ -146,12 +147,32 @@ describe("add", () => {
 
   it("refuses a name whose database another checkout or a suite uses", () => {
     expect(run(["add", "feat/one.two"]).status).toBe(0);
-    for (const branch of ["fix/one-two", "feat/e2e", "feat/test-1"]) {
+    for (const branch of [
+      "fix/one-two",
+      "feat/e2e",
+      "feat/test-1",
+      "feat/x-test-1",
+      "feat/x-test",
+    ]) {
       const { status, stderr, calls } = run(["add", branch]);
       expect(status, branch).toBe(1);
       expect(stderr).toContain("is taken");
       expect(calls).toBe("");
     }
+  });
+
+  it("says how to go on when a step fails half-way", () => {
+    writeFileSync(join(root, "bin/pnpm"), "#!/bin/bash\nexit 1\n");
+    const failed = run(["add", "feat/one"]);
+    expect(failed.status).toBe(1);
+    const dir = join(root, "szop-one");
+    expect(failed.stderr).toContain(`git worktree remove ${dir}`);
+
+    writeFileSync(join(root, "bin/pnpm"), "#!/bin/bash\n");
+    git(main, "worktree", "remove", dir);
+    const again = run(["add", "feat/one"]);
+    expect(again.status, again.stderr).toBe(0);
+    expect(again.stderr).not.toContain("git worktree remove");
   });
 });
 

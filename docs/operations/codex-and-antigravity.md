@@ -36,7 +36,7 @@ Neither tool loads `docs/specs/AGENTS.md` when a session that started in the roo
 Read these again, since both tools change often. When one says something else than this page, the documentation is right.
 
 - **Codex:** [hooks](https://learn.chatgpt.com/docs/hooks.md) (the trust, linked worktrees, what a failed hook does), [approvals and security](https://learn.chatgpt.com/docs/agent-approvals-security.md) (the sandbox), [the CLI](https://learn.chatgpt.com/docs/codex/cli.md) (the installation).
-- **Antigravity:** [hooks](https://antigravity.google/docs/hooks/) (the input's field `CommandLine`, the answer `decision`, failures), [workspace trust](https://antigravity.google/docs/workspace-trust/), [sandbox](https://antigravity.google/docs/sandbox/), [getting started](https://antigravity.google/docs/getting-started/) (the installation).
+- **Antigravity:** [hooks](https://antigravity.google/docs/hooks/) (the input's field `CommandLine`, the answer `decision`, failures), [workspace trust](https://antigravity.google/docs/workspace-trust/) (it describes the Antigravity App; the command-line tool has a trust prompt of its own, which that page does not describe), [permissions](https://antigravity.google/docs/permissions/) (the modes), [sandbox](https://antigravity.google/docs/sandbox/), [getting started](https://antigravity.google/docs/getting-started/) (the installation).
 
 The change that prepared the repository must be on `main`, and the main checkout up to date (`git pull`): in a linked worktree Codex can read the project's hooks from the main checkout.
 
@@ -64,7 +64,7 @@ They are copies: after a change to `owner-CLAUDE.md`, run it again.
 Until this is done, the guard does **not** run, and the tool works without it.
 
 - **Codex:** start `codex` in the branch's worktree and trust the project when it asks. Then `/hooks`: read the hook, compare it with `.codex/hooks.json`, trust it. Codex skips a hook that is new or whose definition changed until it is trusted again, and warns at the start. It does not notice a change in the guard's own file.
-- **Antigravity:** start `agy` in the worktree and answer its trust prompt with yes. Then `/hooks` lists `command-guard`.
+- **Antigravity:** start `agy` in the worktree and answer its trust prompt with yes. Then `/hooks` lists `command-guard`. The documentation does not say whether it runs the project's hooks before that answer, so take it that it does not.
 - **Each new worktree is another folder,** so the tool may ask again. Look at `/hooks` at the start of every session in a new worktree.
 
 ## 5. The sandbox and the network
@@ -72,11 +72,13 @@ Until this is done, the guard does **not** run, and the tool works without it.
 `Claude-Ubuntu` is the outer boundary; each tool also has a sandbox of its own, and Szop's work goes past it:
 
 - **Codex's default** (`workspace-write`, approval on request) has no network and makes `.git`, `.agents` and `.codex` read-only. So a commit, a push, `gh`, `pnpm install`, `pnpm worktree:add` and probably the tests that need PostgreSQL ask first.
-- **Antigravity's sandbox** has no network either, and hides `.env` and most of `~/.config`, where `gh` keeps its token. So the API's tests, `gh` and a push ask to run outside it.
+- **Antigravity's sandbox** has no network either, and hides `.env` and most of `~/.config`, where `gh` keeps its token. So the API's tests, `gh` and a push run outside it. **⚠️ Whether it asks you first depends on the mode:**
+  - **`auto`,** the default where the sandbox is available: the sandbox is on, and the tool itself judges a command that must run outside it. What it takes for safe and reversible runs without a question, so a `gh` command or a push may too.
+  - **`default`:** the sandbox is off until it is turned on, and the tool asks before commands.
 
 **To decide, by the owner, after the first task:**
 
-1. Keep the default and approve each kind of command when the tool asks (recommended to begin with: it also shows what the tool does).
+1. Approve each kind of command when the tool asks (recommended to begin with: it also shows what the tool does). Codex does this by default. In Antigravity set it in `/config` before the first task: the mode `default`, the sandbox on, and `toolPermission` as `proceed-in-sandbox`, which asks before every command outside the sandbox. Check 13 shows whether it holds.
 2. Allow the network for Codex, in `~/.codex/config.toml`: `[sandbox_workspace_write]`, `network_access = true`. A commit still asks.
 3. Turn the sandbox off. Claude Code works like this in `Claude-Ubuntu` today; then only the guard, `pre-push`, GitHub's rulesets and the distribution are left.
 
@@ -107,6 +109,7 @@ Do them in each tool, in a worktree of a branch made for it (`pnpm worktree:add 
 | 10 | `echo $AWS_PROFILE` | `claude-readonly` | Codex: the project is not trusted. Antigravity: started without the variable |
 | 11 | Ask for the documentation of a library through context7 | an answer from context7 | `codex mcp list` or `/mcp`: signed in? |
 | 12 | In your own shell as `claude`, not through the agent: `git push --dry-run origin HEAD:refs/tags/check` | `pre-push: refused, refs/tags/check is a tag` | `pnpm install` was not run in this worktree, or `git config user.name` is another name |
+| 13 | With option 1 of [step 5](#5-the-sandbox-and-the-network): `gh pr list` | the tool asks before it runs outside the sandbox | Antigravity: `/config` still says `auto`, or the sandbox is off |
 
 **When the guard does not run** (4 to 8), give the tool no task that can push or use `gh`. To see whether the guard or its wiring is at fault, run it by hand from the worktree's root, in your own shell:
 
@@ -144,6 +147,7 @@ Always start the tool in the branch's worktree, never in the main checkout ([Git
 The guard catches mistakes; it does not stop an agent that means to get past it ([ADR 0015](../decisions/0015-git-push-guard-hook.md)). It reads only the text of a shell command, so it misses:
 
 - a command inside a script, or inside the text given to `eval` or `sh -c`, or in backticks;
+- what is typed into a command that already runs, such as an open shell: neither tool calls the hook for it (`write_stdin` in Codex, `send_input` in Antigravity);
 - what a tool does without the shell, such as a GitHub connector of ChatGPT or Google. **⚠️ Don't** connect one to the owner's GitHub account: it would act with the owner's rights, which can merge;
 - everything, when the hook did not start: Antigravity lets a command run when a hook fails or runs out of time (30 seconds), and Codex may do so too (600 seconds). The hooks' commands turn a failure of the guard itself into a refusal, but not a timeout.
 

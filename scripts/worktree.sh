@@ -44,8 +44,9 @@ add() {
   database=szop_${name//[^a-z0-9]/_}
   database=${database:0:40}
   [[ ! -e "$dir" ]] || fail "$dir already exists"
-  # The last three belong to the tests, the end-to-end suite and check:scale.
-  if other_databases "" | grep -Fxq "$database" || [[ "$database" =~ ^szop_(test_.*|e2e|scale)$ ]]; then
+  # Also refused: names of the tests' databases, of this worktree or another, the
+  # end-to-end suite's and check:scale's.
+  if other_databases "" | grep -Fxq "$database" || [[ "$database" =~ ^szop_(e2e|scale)$|_test(_|$) ]]; then
     fail "The database name $database is taken: give the branch another name"
   fi
 
@@ -58,6 +59,9 @@ add() {
     git worktree add --no-track -b "$branch" "$dir" origin/main
   fi
 
+  unfinished=$dir
+  # A second run would find the folder and stop, so it says how to go on.
+  trap 'echo "Not finished. Settle the error above, run: git worktree remove $unfinished, then this command again" >&2' EXIT
   cd "$dir"
   sed "s/^DATABASE_NAME=.*/DATABASE_NAME=$database/" apps/api/.env.example > apps/api/.env
   pnpm install
@@ -69,6 +73,7 @@ add() {
     cp -r "$main/graphify-out" .
     graphify update .
   fi
+  trap - EXIT
   echo "Ready: $dir (branch $branch, database $database)"
 }
 

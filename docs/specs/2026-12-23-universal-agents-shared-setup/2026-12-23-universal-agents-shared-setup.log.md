@@ -65,3 +65,14 @@ Task 7, the trial with a second worktree, 2026-12-23:
 Found while closing, 2026-12-23:
 
 17. ✅ ⚪ The command in `docs/specs/AGENTS.md` that prints single points of a log looks for `### 4.1`, but most logs, this one included, have `## 4.1`, so it printed nothing and an agent would think the point is missing. It takes both now.
+
+The whole-branch review (Opus, on `1ed8f8f5`), 2026-12-23: nothing 🔴 Critical, three 🟠 Important, five ⚪ Minor, all fixed in one commit. Afterwards the old and the new guard were run on the repository's 1659 commit messages and on 4946 commands of earlier sessions: the new one misses nothing the old one refused.
+
+18. ✅ 🟠 An image check in one worktree silently replaced the environment another one had left up, such as the one the owner checks a PR on (8443), so an approval could rest on another branch's code. `check:image`, `check:prodlike` and `prodlike:up` now refuse and name the folder.
+19. ✅ 🟠 The runbook said Antigravity asks before it leaves its sandbox. By default it decides that itself. The runbook names both modes, the settings that ask, and a check of it.
+20. ✅ 🟠 The guard did not look into `"$(…)"`, so `out="$(git push --force)"` passed, and point 11 was fixed only in part: with a quoted word and an apostrophe in a commit message given by `"$(cat <<'EOF' …)"`, a later `gh pr merge 1` passed. It passed before this branch too. The cost of the fix: such a message is refused when a line of it starts with a refused command (1 of the 1659), as in point 4 of 4.1.
+21. ✅ ⚪ `git config core.hooksPath …` turned the git hooks off in every worktree and passed the guard. Refused now; reading it is allowed.
+22. ✅ ⚪ The runbook and the guard's comment did not say that input typed into a running command is not checked.
+23. ✅ ⚪ A branch such as `feat/x-test-1` could get a database that the tests of worktree `x` drop: `worktree:add` refuses every name with `_test`.
+24. ✅ ⚪ A `worktree:add` that failed half-way left a folder without a database, and a second run said only that it exists. It now says how to go on.
+25. ✅ ⚪ The runbook and the threat model took the page about trust in the Antigravity App for one about its command-line tool.

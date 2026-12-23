@@ -1,9 +1,10 @@
 // Purpose: agent hook that refuses commands which are the owner's to run or
 // which skip a guard: forced pushes, some `gh` commands, the admin AWS profile.
 // Logic: splits the shell command into segments, skips keywords, wrappers and
-// assignments, and checks each `git push` and `gh` command; the AWS profile is
-// searched in the whole text. It also refuses a push alias set with `git -c`
-// and `env -S`, which it cannot read. Exit code 2 blocks the command.
+// assignments, and checks each `git push`, `git config` and `gh` command; the
+// AWS profile is searched in the whole text. It also refuses a push alias set
+// with `git -c` and `env -S`, which it cannot read. Exit code 2 blocks the
+// command.
 // Exports: `parseSegments` (the shell splitter, also used by graphify-guard.ts)
 // and `findViolation` (the check itself, for its tests).
 
@@ -12,14 +13,15 @@
 // Refused: a `git push` that forces, deletes, pushes tags or skips the pre-push
 // hook (--no-verify, core.hooksPath, HUSKY=0); `gh pr merge` and `review`,
 // `gh workflow run`, `gh run rerun` and the `gh api` paths behind them; the
-// administrator's AWS profile.
+// administrator's AWS profile; `git config` that changes core.hooksPath.
 //
 // It also sees through backslash escapes and $'...' quoting, wrappers (env,
-// command, time, nohup, xargs, timeout, nice, stdbuf, builtin), subshells and
-// braces, shell keywords (if, then, do, !) and `git -c alias.x=...push...`. It
-// does not see into scripts, the string of `eval` or `sh -c`, backticks, `gh`
-// aliases, aliases from the git configuration or `curl`. Still a seatbelt, not a
-// boundary (ADR 0065).
+// command, time, nohup, xargs, timeout, nice, stdbuf, builtin), subshells,
+// $(...) and braces, shell keywords (if, then, do, !) and
+// `git -c alias.x=...push...`. It does not see into scripts, the string of
+// `eval` or `sh -c`, backticks, `gh` aliases, aliases from the git configuration
+// or `curl`, nor input sent to a command that already runs. Still a seatbelt,
+// not a boundary (ADR 0065).
 //
 // It backs the deny rules in .claude/settings.json where a pattern cannot reach,
 // and stands in for them in tools that do not read them. GitHub's rulesets are
@@ -110,10 +112,22 @@ const WRAPPERS: Record<string, Set<string>> = {
 // Splits a shell command into segments (at ; & | ( ) and newlines) of words,
 // honouring quotes and backslash escapes (including $'...'). Subshells and
 // expansions are not interpreted. Comments are left out, the file of a
-// redirection stands at its segment's end, and the text of a heredoc is split as
-// a command of its own, since a shell may be what reads it.
+// redirection stands at its segment's end, and the text of a heredoc, or of a
+// $(...) inside double quotes, is split as a command of its own: a shell may be
+// what reads the first, and runs the second.
 export function parseSegments(command: string): string[][] {
+  return split(Array.from(command), 0, false).segments;
+}
+
+// Splits from `start` to the end or, for a substitution, to the `)` that closes
+// it, and returns where it stopped.
+function split(
+  chars: string[],
+  start: number,
+  substitution: boolean,
+): { segments: string[][]; end: number } {
   const segments: string[][] = [];
+  let depth = 0; // of the parentheses opened inside a substitution
   let words: string[] = [];
   let word: string | null = null;
   let quote: string | null = null; // ', ", or $ for $'...'
@@ -134,8 +148,7 @@ export function parseSegments(command: string): string[][] {
     files = [];
     redirected = false;
   };
-  const chars = Array.from(command);
-  for (let i = 0; i < chars.length; i++) {
+  for (let i = start; i < chars.length; i++) {
     const char = chars[i] as string;
     const next = chars[i + 1] ?? "";
     if (quote === "'") {
@@ -152,6 +165,12 @@ export function parseSegments(command: string): string[][] {
       else if (char === "\\" && '"\\$`'.includes(next) && next) {
         word = (word ?? "") + next;
         i++;
+      } else if (char === "$" && next === "(") {
+        // Its text also stays in the word, as the other expansions do.
+        const inner = split(chars, i + 2, true);
+        segments.push(...inner.segments);
+        word = (word ?? "") + chars.slice(i, inner.end + 1).join("");
+        i = inner.end;
       } else word = (word ?? "") + char;
     } else if (char === "\\" && next === "\n") {
       i++; // line continuation: bash removes both characters
@@ -212,6 +231,9 @@ export function parseSegments(command: string): string[][] {
       i += Array.from(lines.slice(0, read).join("\n")).length + 1;
     } else if (";&|()\n".includes(char)) {
       endSegment();
+      if (char === "(") depth++;
+      if (char === ")" && --depth < 0 && substitution)
+        return { segments, end: i };
     } else if (/\s/.test(char)) {
       endWord();
     } else {
@@ -220,7 +242,7 @@ export function parseSegments(command: string): string[][] {
     }
   }
   endSegment();
-  return segments;
+  return { segments, end: chars.length };
 }
 
 const isAssignment = (word: string | undefined) =>
@@ -257,7 +279,19 @@ function commandStart(
   return { start: i, huskyOff: words.slice(0, i).includes("HUSKY=0") };
 }
 
-// Checks the words after `git`: only a push, and an alias that would push.
+// Whether the words after `git config` change core.hooksPath, not only read it.
+function changesHooksPath(words: string[]): boolean {
+  const key = words.findIndex((word) => /^core\.hookspath$/i.test(word));
+  if (key < 0 || words.some((word) => /^(--)?get(-all)?$/.test(word)))
+    return false;
+  return (
+    key < words.length - 1 ||
+    words.some((word) => /^(--)?unset(-all)?$/.test(word))
+  );
+}
+
+// Checks the words after `git`: a push, an alias that would push, and a change
+// of core.hooksPath in the configuration.
 function checkGit(words: string[], huskyOff: boolean): string | null {
   let i = 0;
   let hooksPathSet = false;
@@ -272,6 +306,9 @@ function checkGit(words: string[], huskyOff: boolean): string | null {
     // git reads the key in any letter case.
     if (/^core\.hookspath(=|$)/i.test(config)) hooksPathSet = true;
     i += GIT_OPTIONS_WITH_VALUE.has(option) ? 2 : 1;
+  }
+  if (words[i] === "config" && changesHooksPath(words.slice(i + 1))) {
+    return "changing core.hooksPath turns the git hooks off in every worktree";
   }
   if (words[i] !== "push") return null;
   if (hooksPathSet) return "core.hooksPath on a push skips the pre-push hook";
