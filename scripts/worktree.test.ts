@@ -1,0 +1,213 @@
+// What is tested: worktree.sh, which makes and removes a branch's worktree, in
+// a repository made for each test, with docker and pnpm replaced by stubs that
+// write down their arguments.
+// Run with: pnpm test --project scripts
+//
+// Cases:
+// - add:
+//   - makes the worktree, its settings and its database for a new branch
+//   - takes a branch that exists only on origin
+//   - keeps the database's name within 40 characters
+//   - refuses a name whose database another checkout or a suite uses
+// - remove:
+//   - refuses the main checkout, uncommitted changes and an unmerged branch
+//   - removes a merged, clean worktree, its branch, databases and roles
+//   - leaves a database that another checkout uses alone
+
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { beforeEach, describe, expect, it } from "vitest";
+
+const script = fileURLToPath(new URL("worktree.sh", import.meta.url));
+
+let root: string;
+let main: string;
+let log: string;
+
+function git(cwd: string, ...args: string[]): string {
+  const result = spawnSync(
+    "git",
+    ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args],
+    { cwd, encoding: "utf8" },
+  );
+  if (result.status !== 0) throw new Error(result.stderr);
+  return result.stdout.trim();
+}
+
+// What docker answers to a query: the databases and roles named here.
+function run(args: string[], server = { databases: "", roles: "" }) {
+  writeFileSync(log, "");
+  const result = spawnSync("bash", [script, ...args], {
+    cwd: main,
+    encoding: "utf8",
+    env: {
+      HOME: root,
+      PATH: `${join(root, "bin")}:/usr/bin:/bin`,
+      LOG: log,
+      DATABASES: server.databases,
+      ROLES: server.roles,
+    },
+  });
+  return { ...result, calls: readFileSync(log, "utf8") };
+}
+
+function commit(cwd: string, file: string): void {
+  writeFileSync(join(cwd, file), "x");
+  git(cwd, "add", ".");
+  git(cwd, "commit", "-m", file);
+}
+
+beforeEach(() => {
+  root = realpathSync(mkdtempSync(join(tmpdir(), "worktree-")));
+  main = join(root, "szop");
+  log = join(root, "calls.log");
+  mkdirSync(join(root, "bin"));
+  writeFileSync(
+    join(root, "bin/docker"),
+    `#!/bin/bash
+echo "docker $*" >> "$LOG"
+case "$*" in
+  *"SELECT datname"*) echo "$DATABASES" ;;
+  *"SELECT string_agg"*) echo "$ROLES" ;;
+esac
+`,
+  );
+  writeFileSync(
+    join(root, "bin/pnpm"),
+    `#!/bin/bash\necho "pnpm $*" >> "$LOG"\n`,
+  );
+  chmodSync(join(root, "bin/docker"), 0o755);
+  chmodSync(join(root, "bin/pnpm"), 0o755);
+
+  git(root, "init", "--bare", "-b", "main", "origin.git");
+  git(root, "clone", "origin.git", "szop");
+  git(main, "checkout", "-B", "main");
+  mkdirSync(join(main, "apps/api"), { recursive: true });
+  writeFileSync(
+    join(main, "apps/api/.env.example"),
+    "PORT=3000\nDATABASE_NAME=szop\n",
+  );
+  writeFileSync(join(main, ".gitignore"), ".env\n");
+  commit(main, "first");
+  git(main, "push", "-u", "origin", "main");
+  writeFileSync(join(main, "apps/api/.env"), "DATABASE_NAME=szop\n");
+});
+
+describe("add", () => {
+  it("makes the worktree, its settings and its database for a new branch", () => {
+    const { status, stderr, calls } = run(["add", "feat/ph-21-List.sharing"]);
+    expect(status, stderr).toBe(0);
+    const dir = join(root, "szop-ph-21-List.sharing");
+    expect(git(dir, "branch", "--show-current")).toBe(
+      "feat/ph-21-List.sharing",
+    );
+    expect(readFileSync(join(dir, "apps/api/.env"), "utf8")).toBe(
+      "PORT=3000\nDATABASE_NAME=szop_ph_21__ist_sharing\n",
+    );
+    expect(calls).toContain("pnpm install");
+    expect(calls).toContain("docker compose up -d --wait");
+    expect(calls).toContain("CREATE DATABASE szop_ph_21__ist_sharing");
+  });
+
+  it("takes a branch that exists only on origin", () => {
+    git(main, "checkout", "-b", "fix/there");
+    commit(main, "there");
+    git(main, "push", "origin", "fix/there");
+    git(main, "checkout", "main");
+    git(main, "branch", "-D", "fix/there");
+    git(main, "update-ref", "-d", "refs/remotes/origin/fix/there");
+
+    const { status, stderr } = run(["add", "fix/there"]);
+    expect(status, stderr).toBe(0);
+    expect(existsSync(join(root, "szop-there/there"))).toBe(true);
+  });
+
+  it("keeps the database's name within 40 characters", () => {
+    const { status, stderr } = run(["add", `feat/${"a".repeat(50)}`]);
+    expect(status, stderr).toBe(0);
+    expect(
+      readFileSync(
+        join(root, `szop-${"a".repeat(50)}`, "apps/api/.env"),
+        "utf8",
+      ),
+    ).toContain(`DATABASE_NAME=szop_${"a".repeat(35)}\n`);
+  });
+
+  it("refuses a name whose database another checkout or a suite uses", () => {
+    expect(run(["add", "feat/one.two"]).status).toBe(0);
+    for (const branch of ["fix/one-two", "feat/e2e", "feat/test-1"]) {
+      const { status, stderr, calls } = run(["add", branch]);
+      expect(status, branch).toBe(1);
+      expect(stderr).toContain("is taken");
+      expect(calls).toBe("");
+    }
+  });
+});
+
+describe("remove", () => {
+  const add = (branch: string): string => {
+    const { status, stderr } = run(["add", branch]);
+    expect(status, stderr).toBe(0);
+    return join(root, `szop-${branch.split("/")[1] ?? ""}`);
+  };
+
+  it("refuses the main checkout, uncommitted changes and an unmerged branch", () => {
+    const refused = (dir: string, reason: string): void => {
+      const { status, stderr, calls } = run(["remove", dir]);
+      expect(status, reason).toBe(1);
+      expect(stderr).toContain(reason);
+      expect(calls).toBe("");
+      expect(existsSync(dir)).toBe(true);
+    };
+    refused(main, "main checkout");
+
+    const dir = add("feat/one");
+    writeFileSync(join(dir, "new"), "x");
+    refused(dir, "uncommitted changes");
+
+    commit(dir, "new");
+    refused(dir, "not in origin/main");
+  });
+
+  it("removes a merged, clean worktree, its branch, databases and roles", () => {
+    const dir = add("feat/one");
+    commit(dir, "new");
+    // Merged on GitHub: this checkout learns of it only through a fetch.
+    git(dir, "push", "origin", "feat/one:main");
+    git(main, "update-ref", "refs/remotes/origin/main", "main");
+
+    const { status, stderr, calls } = run(["remove", dir], {
+      databases: "szop_one\nszop_one_test_1",
+      roles: "szop_one_test_admin_1, szop_one_test_app_1",
+    });
+    expect(status, stderr).toBe(0);
+    expect(existsSync(dir)).toBe(false);
+    expect(git(main, "branch", "--list", "feat/one")).toBe("");
+    expect(calls).toContain("DROP DATABASE szop_one WITH (FORCE)");
+    expect(calls).toContain("DROP DATABASE szop_one_test_1 WITH (FORCE)");
+    expect(calls).toContain(
+      "DROP ROLE szop_one_test_admin_1, szop_one_test_app_1",
+    );
+  });
+
+  it("leaves a database that another checkout uses alone", () => {
+    const dir = add("feat/one");
+    writeFileSync(join(dir, "apps/api/.env"), "DATABASE_NAME=szop\n");
+
+    const { status, stderr, calls } = run(["remove", dir]);
+    expect(status, stderr).toBe(0);
+    expect(existsSync(dir)).toBe(false);
+    expect(calls).not.toContain("DROP");
+  });
+});
