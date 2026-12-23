@@ -399,7 +399,7 @@ Then in VS Code connected to `Ubuntu`, uninstall the Claude Code extension.
 
 ## Working on two distributions
 
-- **Claude works only in `Claude-Ubuntu`:** its Windows Terminal profile, or VS Code connected to it. Start it by hand in the project's folder: `cd ~/workspace/szop && claude --permission-mode auto`.
+- **Claude works only in `Claude-Ubuntu`:** its Windows Terminal profile, or VS Code connected to it. Start it by hand in the project's folder: `cd ~/workspace/szop && claude --permission-mode auto`. A graphical client, also from the phone, is on trial: [T3 Code runbook](t3-code.md).
 - **The owner's own work**, Terraform with the administrator's profile among it, stays in `Ubuntu`, in its own checkout. The two checkouts meet only through GitHub.
 - **Edit `claude`'s files as `claude`:** through VS Code connected to `Claude-Ubuntu`; files move between Windows and `claude` by dragging them in or out of its explorer. Windows' Explorer does not reach `Claude-Ubuntu`: `\\wsl.localhost\Claude-Ubuntu` answers only while `automount` is on, which would give `claude` all of `C:`. `code` does not work inside `Claude-Ubuntu` (no interop): open VS Code from Windows.
 - **Root only for the system:** `wsl.exe -d Claude-Ubuntu -u root`, for `apt` and the like. **⚠️ Don't** create files in `/home/claude` as root: `claude` cannot change or remove them. If it happens: `chown -R claude:claude <path>`.
@@ -426,6 +426,7 @@ claude update
 | System packages, Docker, `gh`, Chrome | **root:** `apt update && apt full-upgrade -y`; then `systemctl --user restart docker` | Weekly; `gh` names a new version a few hours before its apt repository has it |
 | Claude Code | Updates itself in the background; `claude update` at once, `claude doctor` when unsure | When the status line or `claude doctor` says so |
 | Claude's plugins | In Claude, `/plugin`, the marketplaces, update | When a plugin's notes ask for it |
+| T3 Code, if installed | `t3 update`, when no thread is working; then the checks marked 🔴 in the [T3 Code runbook](t3-code.md#3-check-the-harness) | When the app says so |
 | Node | In this order: `nvm install 24` (the newest 24.x), `ln -sf "$(nvm which 24)" ~/.local/bin/node` (the link of [step 4](#4-the-users-tools)), `npm install -g pnpm`, then `nvm uninstall <old version>`. The link hides nvm's own Node in a login shell, so nvm's `--reinstall-packages-from=current` fails there, and npm installs for the Node the link points to | A Node security release, or `engines.node` changes |
 | pnpm | Global: `npm install -g pnpm`. In a project the version pinned in `package.json` (`packageManager`) runs, so its "update available" notice there is not for this machine: the pin changes in the repository | Rarely; the global one only starts the pinned one |
 | nvm | The install command of [step 4](#4-the-users-tools) with the version from nvm's README | Rarely |

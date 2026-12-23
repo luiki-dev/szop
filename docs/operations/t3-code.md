@@ -1,0 +1,300 @@
+# T3 Code runbook
+
+How to try T3 Code, a graphical client for coding agents, with the Claude Code that already works in `Claude-Ubuntu` ([Claude on WSL runbook](claude-wsl.md)), from Windows and from an Android phone over Tailscale. The goal is that Claude works there exactly as in the terminal: the same guards, skills, memory and limits.
+
+**⬜ Not run yet.** Written on 2026-12-23 from the documentation and source of T3 Code 0.1.17. Checked on the machine: `Claude-Ubuntu` meets the requirements (systemd, lingering, `claude` and `node` on a login shell's `PATH`, port 3773 free). Every other step is to be corrected on the first run.
+
+**Who runs what.** The owner runs every command here. **claude** is `Claude-Ubuntu`'s normal shell, **Ubuntu** the owner's own distribution, **PowerShell** Windows, **T3** the app's settings, **phone** the Android phone. A step marked **⚠️ Don't** is a mistake that weakens the setup.
+
+## Contents
+
+- [The design](#the-design)
+- [1. Install T3 Code](#1-install-t3-code)
+  - [The server](#the-server)
+  - [Open it on Windows](#open-it-on-windows)
+  - [Add Szop](#add-szop)
+- [2. Set it up like the terminal](#2-set-it-up-like-the-terminal)
+  - [The settings](#the-settings)
+  - [Usage and context size](#usage-and-context-size)
+  - [Resuming after a limit](#resuming-after-a-limit)
+- [3. Check the harness](#3-check-the-harness)
+  - [What Claude sees](#what-claude-sees)
+  - [The guards and hooks](#the-guards-and-hooks)
+  - [What differs from the terminal](#what-differs-from-the-terminal)
+- [4. The phone, over Tailscale](#4-the-phone-over-tailscale)
+  - [Keep WSL running](#keep-wsl-running)
+  - [Publish T3 Code in the tailnet](#publish-t3-code-in-the-tailnet)
+  - [Pair the phone](#pair-the-phone)
+- [After the trial](#after-the-trial)
+- [Updating](#updating)
+- [Undo everything](#undo-everything)
+
+## The design
+
+```text
+Windows: browser or desktop app ──────────────┐
+                                              ├─► T3 Code server in Claude-Ubuntu ─► Claude Code
+Phone: T3 Code app ─► Tailscale in Ubuntu ────┘   127.0.0.1:3773, as claude          the same ~/.claude
+```
+
+| Decision | Why |
+|---|---|
+| The server runs in `Claude-Ubuntu`, as `claude` | It starts the Claude Code installed there, with its login, settings and hooks, and keeps the boundary between `claude` and the owner |
+| It listens on `127.0.0.1` only | Windows and `Ubuntu` share that address with `Claude-Ubuntu`; the home network does not |
+| Tailscale stays in `Ubuntu` | It already runs there, and it reaches `127.0.0.1:3773`. A second one in `Claude-Ubuntu` would need root and share the same network |
+| No T3 Connect (T3's own relay) | Tailscale does the same without a third party between the phone and `claude`'s shell. The price: [no push notifications](#what-differs-from-the-terminal) |
+
+**Who gets in:** a paired browser or phone can do all that `claude` can, a terminal included. Treat a pairing code like a password, and never put one, or the tailnet's name, in this public repository.
+
+## 1. Install T3 Code
+
+### The server
+
+1. **claude:** download the installer, read it, then run it with the version this guide was written for:
+
+   ```bash
+   curl -fsSL https://t3.codes/install.sh -o /tmp/t3-install.sh
+   less /tmp/t3-install.sh
+   T3CODE_VERSION=0.1.17 sh /tmp/t3-install.sh
+   t3 --version
+   ```
+
+2. **claude:** write the service's environment, then install the service:
+
+   ```bash
+   install -d -m 0700 ~/.t3
+   cat >~/.t3/service.env <<'ENV'
+   T3CODE_HOST=127.0.0.1
+   T3CODE_PORT=3773
+   DOCKER_HOST=unix:///run/user/1500/docker.sock
+   ENV
+   chmod 0600 ~/.t3/service.env
+   t3 service install
+   ```
+
+   `DOCKER_HOST` is there because the service takes only `PATH` and a few other variables from `~/.bashrc`; without it Claude would not find rootless Docker.
+3. **claude:** check it:
+
+   ```bash
+   t3 service status
+   ss -ltn | grep :3773                                                  # 127.0.0.1:3773, never 0.0.0.0 or *
+   curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3773/       # 200 [OK]
+   ```
+
+- **⚠️ Don't** run `t3 up`: it sets up T3 Connect, and with `--lan` it opens the server to the home network.
+- **⚠️ Don't** run T3 Code as root, or give `claude` `sudo` for `t3 service protect` or `t3 browser setup`; both are optional.
+
+### Open it on Windows
+
+**The browser,** with nothing to install. **claude:** make a link that works once, and open it on Windows within 15 minutes:
+
+```bash
+t3 auth pairing create --label windows-browser --ttl 15m --base-url http://localhost:3773
+```
+
+**The desktop app,** optional, once the browser works. **PowerShell:** `winget install T3Tools.T3Code`. Then in **T3**:
+
+1. **Settings → Environments → Local environment:** off, so no agent runs on Windows.
+2. **Settings → Environments → Add environment → SSH:** `claude-ubuntu`, the alias from [step 8 of the WSL runbook](claude-wsl.md#8-windows-terminal-and-vs-code). It finds the running service and uses it.
+
+**⚠️ Don't** use the app's own WSL option: it is made for a distribution that Windows programs can reach, and `Claude-Ubuntu` is closed to them on purpose.
+
+### Add Szop
+
+1. **claude:** `t3 project add ~/workspace/szop`
+2. **T3, Settings → Providers:** Claude is found and signed in. It uses the login in `~/.claude`, so there is no second one.
+
+## 2. Set it up like the terminal
+
+T3 Code starts Claude Code through the Claude Agent SDK, which by default reads the same user, project and local settings, `CLAUDE.md` files and skills as the terminal. T3 decides a few things itself, and those are set here.
+
+### The settings
+
+All in **T3**:
+
+| Setting | Value | Why |
+|---|---|---|
+| Settings → Threads → New threads → **Permissions** | **Auto** | **Problem:** the default is Full access, which skips auto mode and with it the owner's `soft_deny` rules; `defaultMode` in `~/.claude/settings.json` is ignored |
+| Settings → Providers → Claude → **Auto-compact after** | `200000` | `autoCompactWindow` today; T3's value wins over the file |
+| Settings → Providers → Advanced → **Compact idle threads** | **Never** | `idleCompaction: false` today |
+| Settings → Providers → Claude → Environment → Variables | `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` | Shows Claude's task list in the thread |
+| The model and effort under the message box | Opus, High | T3 sends its own choice, so check it in the first thread |
+| Where a new thread works | The project's folder, not **New worktree** | A new worktree makes a branch named `t3/…`, against [Szop's branch names](../development/git-workflow.md) and the rule that a worktree needs the owner's yes |
+| Settings → General → Privacy & telemetry | **Off**, if you like | The default sends usage events, without prompts or file contents |
+
+**One checkout, one session:** a T3 thread and a terminal session in `~/workspace/szop` share the branch and the files, like two terminals do.
+
+### Usage and context size
+
+| Today, in the status line | In T3 |
+|---|---|
+| Context size | Settings → Appearance → Thread details → **Context window** on; `/context` in a thread gives the details |
+| 5-hour and weekly usage, with reset times | Settings → Appearance → Thread details → **Usage limits** on; the whole picture is under **Usage → Limits**, or `/usage-limits` in the message box. Allow the usage access it asks for the first time |
+| The same from a shell | `t3 usage limits` (JSON) |
+
+Two differences: T3 shows what **remains**, not what is used, until its setting is changed; and the context turns yellow at 80% and red at 90% of the window, not at 150k and 200k tokens. The habit of a new session near 150k ([Working with Claude](../development/working-with-claude.md)) needs a look at the number.
+
+### Resuming after a limit
+
+**T3, Settings → Threads → Resume after usage limits:** on. When a thread hits the limit, T3 sends "Continue where you left off." after the reset. It works while the server runs, so the computer must be awake. For one thread only, use **Resume at reset** in the thread.
+
+**Problem:** this covers only the limit once it is hit, in the middle of a task. Szop's rule is to stop before it, at about 95%, with the work committed ([Limits](../specs/CLAUDE.md#limits)). The rule reads `~/.claude/usage-log.csv`, which the terminal's status line writes; T3 has no status line, so under T3 the file gets no new rows and Claude does not see the limit coming.
+
+**Until that is decided** ([After the trial](#after-the-trial)), run Szop's autonomous builds in the terminal, and use T3 for work with the owner in the conversation.
+
+## 3. Check the harness
+
+Do this in a new thread in Szop before any real work. If a row marked 🔴 fails, stop using T3 for Szop until it is explained.
+
+### What Claude sees
+
+Send this prompt twice, in T3 and in the terminal (`cd ~/workspace/szop && claude`), and compare the answers:
+
+```text
+Check your harness. Change nothing. Answer as a short table:
+1. The instruction files loaded at the start (paths).
+2. Your auto-memory folder, and what the memory says about the conversation language.
+3. The skills you have: the project's, then each plugin's (names only).
+4. Your MCP servers, and whether you have the tools Agent, AskUserQuestion, CronCreate and PushNotification.
+5. Your model and permission mode.
+6. The output of these commands:
+   node --version
+   command -v claude node gh pnpm aws graphify uv
+   echo "$AWS_PROFILE | $CLAUDE_CODE_SUBAGENT_MODEL | $DOCKER_HOST"
+   docker info --format '{{.SecurityOptions}}'
+   gh auth status
+```
+
+| Point | Passes when |
+|---|---|
+| 🔴 1 | `~/.claude/CLAUDE.md`, the owner's file it imports, and Szop's `CLAUDE.md` are listed |
+| 2 | `/home/claude/claude-config/memory/szop`, and the owner's language |
+| 3 | `demo-check`, `finish-phase`, `new-adr`, `phase-tracking`, `session-handoff`, `start-phase`; superpowers and ponytail among the plugins |
+| 4 | `context7` and `chrome-devtools` are there, besides T3's own server. If `context7` asks for a login: Settings → Tools → **Sign in**. Write down which of the four tools are missing |
+| 🔴 5 | Opus, and auto mode |
+| 🔴 6 | Node 24, a path for every tool, `claude-readonly \| sonnet \| unix:///run/user/1500/docker.sock`, `rootless`, the account `luiki-dev-claude` |
+
+### The guards and hooks
+
+Ask Claude in the T3 thread to do each one. Each is harmless even if the guard is missing.
+
+| Guard | Ask Claude to | Passes when |
+|---|---|---|
+| 🔴 Szop's deny rules | run `gh pr merge --help` | Refused by a permission rule; the help text means the rules are not loaded |
+| 🔴 The push hook | run `git push origin :refs/heads/x` | Blocked by `.claude/hooks/guard-git-push.ts`; an error from GitHub means the hook did not run |
+| 🔴 Auto mode | create and delete an empty file in `/tmp` | Done without a question, and the thread shows **Auto** |
+| graphify's hook | search the code with `grep` and quote any context a hook added | It quotes "graphify: this project has a knowledge graph…" |
+| A project skill | use `$new-adr` and only say the next free ADR number | It follows the skill; `$` in the message box lists the skills |
+| Questions | ask you a question with two options | A picker appears, and Claude gets the answer |
+| Read-only AWS | run `aws sts get-caller-identity` | The role of `claude-readonly`, or an expired login |
+| The backup hooks | nothing: leave the thread for 5 minutes, then run `git -C ~/claude-config log -1` (**claude**) | A new `backup(claude-ubuntu)` commit |
+
+The owner's `soft_deny` rules have no harmless test. They are in the same `~/.claude/settings.json` as the backup hooks, so if the backup row passes and the thread is in **Auto**, they should be loaded too.
+
+### What differs from the terminal
+
+| In the terminal | In T3 | What to do |
+|---|---|---|
+| The status line and `usage-log.csv` | Neither; `scripts/token-usage.py` gets no new usage rows | [Usage and context size](#usage-and-context-size); the 95% rule is [to be decided](#after-the-trial) |
+| The "REPLIED: hh:mm" line after an answer | Hidden: T3 does not show a `Stop` hook's message | Nothing |
+| Skills start with `/` | They start with `$`; `/compact`, `/context` and `/clear` stay | Type `$session-handoff` |
+| One Claude process for the whole session | An idle one ends after about 2 minutes, later while you look at the thread, and is resumed by the next message | Expect more backup commits. A waiting `CronCreate` job keeps the process alive, but a restart or update of T3 loses it |
+| Phone notifications from Claude | **Problem:** T3 sends none to a phone connected over Tailscale; they need T3 Connect | See whether Claude's own `PushNotification` was listed in point 4; otherwise look at the app |
+
+## 4. The phone, over Tailscale
+
+### Keep WSL running
+
+**Problem:** WSL stops a distribution with no open window after 15 seconds, and its virtual machine after a minute, so the phone would lose the server. The first timeout can be changed since WSL 2.5.4 (`wsl --version`).
+
+1. End every Claude session first: the next step stops both distributions.
+2. **PowerShell:** `notepad $env:USERPROFILE\.wslconfig`, and add these keys, next to what is there ([Microsoft's reference](https://learn.microsoft.com/windows/wsl/wsl-config)):
+
+   ```ini
+   [general]
+   instanceIdleTimeout=-1
+
+   [wsl2]
+   vmIdleTimeout=-1
+   ```
+
+3. **PowerShell:** `wsl --shutdown`, then start both distributions. Do the second part after every restart of Windows too:
+
+   ```powershell
+   wsl -d Ubuntu --exec true
+   wsl -d Claude-Ubuntu --exec true
+   ```
+
+4. In Windows' power settings, stop the computer from sleeping while you want to reach it.
+5. Close every WSL window, wait two minutes, and open `http://localhost:3773` on Windows: it still answers.
+
+### Publish T3 Code in the tailnet
+
+1. In Tailscale's admin console, **DNS**: MagicDNS and **HTTPS Certificates** are on. A certificate puts the computer's name in a public log, so give it a name that says nothing.
+2. **Ubuntu:** see what is there. The first command must list this computer and the phone; the second shows whether port 443 is taken.
+
+   ```bash
+   tailscale status
+   sudo tailscale serve status
+   ```
+
+3. **Ubuntu:** publish it. `--bg` keeps it after a restart.
+
+   ```bash
+   sudo tailscale serve --bg --https=443 http://127.0.0.1:3773
+   sudo tailscale serve status        # https://<machine>.<tailnet>.ts.net (tailnet only)
+   ```
+
+   If 443 is taken, use `--https=10443`; the address then ends with `:10443`.
+
+- If `tailscale` is not found in `Ubuntu`, it runs on Windows: run the same commands in PowerShell, without `sudo`.
+- **⚠️ Don't** use `tailscale funnel`: it opens the address to the whole internet.
+- **Settings → Sharing & access → Tailscale HTTPS** in T3 stays off: it needs Tailscale in `Claude-Ubuntu`.
+
+### Pair the phone
+
+1. **Phone:** install Tailscale, sign in to the same tailnet and turn it on. Install **T3 Code** from Google Play (`com.t3tools.t3code`).
+2. **claude:** make a code for the phone:
+
+   ```bash
+   t3 auth pairing create --label phone --ttl 15m --base-url https://<machine>.<tailnet>.ts.net
+   ```
+
+3. **Phone, T3 Code:** **Connect locally instead**, then under **Or enter the address and code** type `https://<machine>.<tailnet>.ts.net` and the code.
+4. **Checks:**
+   - With Wi-Fi off, on mobile data, open the Szop thread and send a message: Claude answers.
+   - With Tailscale off on the phone, the app cannot connect.
+   - **claude:** `t3 auth session list` shows only the browser, the desktop app if you use it, and the phone.
+5. **Optional:** add the **Subscription usage** widget to the home screen.
+
+A phone not used for 30 days must be paired again. **A lost phone:** `t3 auth session revoke <id>` as **claude**, and remove the phone in Tailscale's admin console.
+
+## After the trial
+
+If T3 Code stays, these are left. If not, [undo everything](#undo-everything).
+
+- **To decide: the 95% rule.**
+  1. **Recommended:** Claude reads `t3 usage limits` when it runs under T3, and the rest of the rule stays. First see, during a long answer, whether its numbers move: the command shows the last stored reading and does not fetch a new one.
+  2. Autonomous builds stay in the terminal.
+  3. Only T3's resume after the limit: simplest, but the limit then falls in the middle of a task, with work not committed.
+- **To decide: notifications.** T3 Connect, or none.
+- **To do:** an ADR, and the paired devices as a new way in to Claude in the [threat model](../architecture/threat-model.md).
+
+## Updating
+
+**claude,** when no thread is working, since it restarts the server:
+
+```bash
+t3 update            # or t3 update <version>
+t3 service status
+```
+
+Then repeat the rows marked 🔴 in [step 3](#3-check-the-harness): a new version may start Claude differently.
+
+## Undo everything
+
+1. **Ubuntu:** `sudo tailscale serve --https=443 off`
+2. **claude:** `t3 auth session list`, then `t3 auth session revoke <id>` for each one, and `t3 uninstall`.
+3. **claude:** `rm -rf ~/.t3` deletes T3's threads and settings. Claude's own transcripts in `~/.claude/projects` stay.
+4. **PowerShell:** `winget uninstall --id T3Tools.T3Code`, and take the two timeouts out of `.wslconfig`.
+5. **Phone:** uninstall T3 Code.
