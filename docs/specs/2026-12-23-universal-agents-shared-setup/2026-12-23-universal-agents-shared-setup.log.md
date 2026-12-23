@@ -9,6 +9,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-23-universal-agents-shared-setup.md
 
 ## 4.2 Deviations
 
+1. **2.7, one session per refused command:** the comparison gives nine commands to one Haiku session, in up to three rounds, and reads each refusal from the tool's result. About 40 single sessions would use the limits for the same evidence.
+
 ## 4.3 Findings
 
 The spec's review (`critical`), 2026-12-23, on the version that moved the skills, the rules and the guard to `.agents/`. The version after it was checked by Claude alone.

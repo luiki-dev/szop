@@ -229,10 +229,11 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 ### Task 2: the texts for every agent
 
 - **Files:** Modify the five `AGENTS.md`, the six `SKILL.md`, `docs/development/testing.md`, `docs/development/git-workflow.md`; Create `.claude/rules/claude-code.md`.
-- [ ] 2.2, one file at a time; then each paragraph of the five old files (`git show 3a9462c9:<path>`) checked against the new ones and `claude-code.md`; a rule found nowhere is put back.
-- [ ] `git grep -n Claude` in the changed files: each line left names the tool, not the actor; the link check; commit `docs(claude)`.
+- [x] 2.2, one file at a time; then each paragraph of the five old files (`git show 3a9462c9:<path>`) checked against the new ones and `claude-code.md`; a rule found nowhere is put back.
+- [x] `git grep -n Claude` in the changed files: each line left names the tool, not the actor; the link check; commit `docs(claude)`.
 - **Method and model:** native: one judgment across all texts.
 - **Read:** 2.2.
+- **Record:** `cbeab65d..4799f5da`, Opus 5.6, no separate review (native). Every sentence of the five old files is in the new ones or in `claude-code.md`; the link check adds only the runbook of task 6. For task 7: `git-workflow.md` still describes worktrees the old way.
 
 ### Task 3: the guard
 
@@ -241,7 +242,15 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 - [ ] Failing tests: a row in `blocked` for each match of 2.3, with a flag between the words, and through `env`, `command`, `timeout 60` and `nice -n 5`, also for `git push --force`; rows in `allowed`: `gh pr view 1 --json mergedAt`, `gh pr list`, `gh workflow list`, `gh run view 1`, `gh api repos/luiki-dev/szop/issues`, `aws s3 ls --profile claude-readonly`, `git commit -m "gh pr merge"`, `git push -u origin feat/x`. Process tests: each row of the table "Input and answer", broken JSON, `{}`, `{"tool_input":{}}`.
 - [ ] The code; the tests pass; the file summaries of both files; commit `feat(claude)`.
 - **Method and model:** subagent, Sonnet 5.5, with a task review: security code.
-- **Read:** 2.3; `.claude/rules/file-summaries.md`.
+- **Read:** 2.3; 3.2; `.claude/rules/file-summaries.md`; `.claude/hooks/guard-git-push.ts` and its test; `.claude/hooks/graphify-guard.ts` only for its use of `parseSegments`; the `deny` list in `.claude/settings.json`.
+- **Decided before the start:**
+  1. Options of the new wrappers that take the next word: `timeout` `-s`, `--signal`, `-k`, `--kill-after`; `nice` `-n`, `--adjustment`; `stdbuf` `-i`, `-o`, `-e` and their long forms. After its options `timeout` skips one more word, the duration.
+  2. `gh` is matched by the last part of its path, as `git` is (`/usr/bin/gh`).
+  3. The key `core.hooksPath` is matched in any letter case, as git reads it, in `-c key=…` and in `--config-env=key=…`. `--no-verify` also by git's shortened forms from `--no-verif` on.
+  4. `HUSKY=0` counts as an assignment before `git push`, after `env`, and as `export HUSKY=0` in an earlier segment of the same command.
+  5. The profile is searched in the raw text, so a commit message that names it is refused too, as the `deny` list does today.
+  6. One command with several reasons returns the first; the text of the reason names the rule, not only the word.
+  7. The guard is live while it is edited: a version that does not run refuses every Bash command. Edit it with the Edit tool, in steps that each leave it running, and repair it with the Edit tool. Test rows hold forbidden words, so write them with Edit or Write, not through Bash.
 
 ### Task 4: `pre-push`
 
@@ -249,7 +258,12 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 - [ ] Failing tests, each with a temporary bare repository and a clone whose `user.name` is set, the script run by `core.hooksPath`: for `luiki-dev-claude` a new branch and a fast-forward pass; a force push after an amended commit, a deletion, a tag, and two refs of which the second is a deletion are refused; for another name the same force push passes.
 - [ ] The script as 2.5; the tests pass; `shellcheck -s sh .husky/pre-push`; commit `feat(claude)`.
 - **Method and model:** the same subagent as task 3, with a task review.
-- **Read:** 2.5.
+- **Read:** 2.5; 3.2; `.husky/_/h` (how husky calls the script: `sh -e`, stdin passed on).
+- **Decided before the start:**
+  1. The test copies the script into a temporary folder of its own, executable, and points the clone's `core.hooksPath` there: `.husky` itself holds hooks that run `pnpm` and graphify.
+  2. Git in the tests runs without the machine's configuration (`GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1`, no inherited `GIT_*`).
+  3. One more case: a remote sha that the clone does not know (another clone pushed in between) is refused.
+  4. The guard and the `deny` list refuse a force push typed into Bash; the pushes of the tests run inside Vitest, where neither looks. Nothing is pushed to GitHub by hand to try the hook.
 
 ### Task 5: Codex, Antigravity and the build's files
 
