@@ -173,11 +173,12 @@ Written by `/finish-phase`, from the runbook's design table and 1.3. It supersed
 ### Task 2: sbx leaves the code, CI and Claude's settings
 
 - **Files:** Delete and Modify as the table in 2.2; Modify `vitest.config.ts`, `tsconfig.json`.
-- [ ] The table's rows, except `.claude/settings.json`; `pnpm check`, `pnpm check:workflows` and `pnpm test` pass; commit `chore(claude)`.
-- [ ] The detection step's shell run on two lists of files, one of Markdown only and one with `apps/web/vite.config.ts`: every output has a value, `true` where it should.
-- [ ] `pnpm dev`: `ss -ltn` shows port 5173 on `127.0.0.1` only (WSL forwards that address to Windows, as it does for the SSH server, but `::1` is not proven), and the page answers on `http://localhost:5173`.
-- [ ] `.claude/settings.json`: before and after, `jq '.permissions.deny'` without the entries that match `sbx` is the same list, and no entry matches `sbx`; commit `chore(claude)` on its own. If the edit is refused, it is not tried another way: it goes to 4.4 with the command for the owner.
+- [x] The table's rows, except `.claude/settings.json`; `pnpm check`, `pnpm check:workflows` and `pnpm test` pass; commit `chore(claude)`.
+- [x] The detection step's shell run on two lists of files, one of Markdown only and one with `apps/web/vite.config.ts`: every output has a value, `true` where it should.
+- [x] `pnpm dev`: `ss -ltn` shows port 5173 on `127.0.0.1` only (WSL forwards that address to Windows, as it does for the SSH server, but `::1` is not proven), and the page answers on `http://localhost:5173`.
+- [x] `.claude/settings.json`: before and after, `jq '.permissions.deny'` without the entries that match `sbx` is the same list, and no entry matches `sbx`; commit `chore(claude)` on its own. If the edit is refused, it is not tried another way: it goes to 4.4 with the command for the owner.
 - **Method and model:** native: one search drives it.
+- **Record:** `chore(claude): remove the Docker Sandbox from the code and CI` and `chore(claude): drop the sbx permission rules`; Opus 5.6; `pnpm check` (2694 tests) and `pnpm check:workflows` pass; the detection step gives every output a value for Markdown only, `vite.config.ts`, a backup script, `ci.yml` and a push; Vite listens on `127.0.0.1:5173` only and answers 200 [OK] on `localhost`; the other 30 `deny` rules and the rest of the settings are the same. The edit of the settings was not refused.
 
 ### Task 3: the runbook, the archive and the setup guide
 
