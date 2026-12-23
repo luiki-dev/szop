@@ -29,7 +29,7 @@ const limitsSchema = z.strictObject({
   resendsPerIp: rateLimit,
   resendsPerEmail: rateLimit,
   loginsPerIp: rateLimit,
-  loginFailuresPerEmail: rateLimit,
+  passwordFailuresPerEmail: rateLimit,
   // Every API request, per session or else per address.
   requests: rateLimit,
   // Every email the app sends, to anyone.
@@ -68,7 +68,7 @@ export const defaultLimits: Limits = {
   resendsPerIp: { max: 5, seconds: hour },
   resendsPerEmail: { max: 3, seconds: hour },
   loginsPerIp: { max: 10, seconds: hour / 4 },
-  loginFailuresPerEmail: { max: 10, seconds: hour / 4 },
+  passwordFailuresPerEmail: { max: 10, seconds: hour / 4 },
   requests: { max: 300, seconds: 60 },
   emails: { max: 150, seconds: 24 * hour },
   lists: 200,

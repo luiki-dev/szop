@@ -24,6 +24,7 @@ From the build.
 
 11. **The reset link's token is only checked to be there** (`z.string().min(1)`): the spec gives no format, and the lookup refuses a wrong one.
 12. **The new error codes (2.2 point 5) have no shared list:** codes are plain strings in the routes and in the web code today, so each task that answers one (4, 5 and 6) writes it itself.
+13. **A count that cannot be cleared or held is logged as "Limit refund failed",** the refund's own message, since 2.4 asks for it to be logged as a refund's. It costs a log line that names the wrong step.
 
 ## 4.2 Deviations
 

@@ -258,12 +258,12 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Modify `apps/api/src/limits/{limits,limiter}.ts`, `apps/api/src/auth/routes.ts`, `e2e/start-server.ts`. Test `apps/api/src/limits/{limits,limiter}.test.ts`, the login's limit tests.
 - **Interfaces:** produces `passwordFailuresPerEmail` (renamed), `RateLimiter.clear` and `RateLimiter.holdIfFull`, both `(name: CounterName, subject: string): Promise<void>`.
 - **Steps:**
-  - [ ] LIM-4.12: with `max` 3 and a window of 2 s, a try at 0 s and two at 1.5 s, each followed by `holdIfFull`: the next one, right after, is refused with a wait above 1500 ms, and `holdIfFull` below `max` leaves the window as it was. Without `holdIfFull` the same tries wait at most 500 ms, the rest of the window from the first one.
-  - [ ] LIM-4.12, `limiter.test.ts`: a refund after the last allowed try frees one try; a refused try does not move the window's end.
-  - [ ] LIM-4.12, the login, each try from a new IP address: after nine wrong passwords a right one logs in, then ten wrong ones are all checked (401 [Unauthorized]) and the next try is 429 [Too Many Requests]. After ten wrong ones a right one is 429 and clears nothing. After nine wrong ones and a 403 (the right password of an unconfirmed address) one wrong one is checked and the next is 429: a 403 gives only its own try back.
-  - [ ] LIM-4.3: a right password does not clear `loginsPerIp`: ten logins from one address, right or wrong, then 429.
-  - [ ] `clear` lets the next try through; on a missing key it does nothing.
-  - [ ] The two scripts; the login calls `holdIfFull` for this counter on a 401 and `clear` on a 200; the rename; `git grep loginFailuresPerEmail` finds only frozen documents.
+  - [x] LIM-4.12: with `max` 3 and a window of 2 s, a try at 0 s and two at 1.5 s, each followed by `holdIfFull`: the next one, right after, is refused with a wait above 1500 ms, and `holdIfFull` below `max` leaves the window as it was. Without `holdIfFull` the same tries wait at most 500 ms, the rest of the window from the first one.
+  - [x] LIM-4.12, `limiter.test.ts`: a refund after the last allowed try frees one try; a refused try does not move the window's end.
+  - [x] LIM-4.12, the login, each try from a new IP address: after nine wrong passwords a right one logs in, then ten wrong ones are all checked (401 [Unauthorized]) and the next try is 429 [Too Many Requests]. After ten wrong ones a right one is 429 and clears nothing. After nine wrong ones and a 403 (the right password of an unconfirmed address) one wrong one is checked and the next is 429: a 403 gives only its own try back.
+  - [x] LIM-4.3: a right password does not clear `loginsPerIp`: ten logins from one address, right or wrong, then 429.
+  - [x] `clear` lets the next try through; on a missing key it does nothing.
+  - [x] The two scripts; the login calls `holdIfFull` for this counter on a 401 and `clear` on a 200; the rename; `git grep loginFailuresPerEmail` finds only frozen documents.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.4 points 1 to 3; [LIM-4](../requirements/LIM-limits.md#lim-4); `docs/development/testing.md`; `apps/api/src/limits/limiter.ts` and `apps/api/src/auth/routes.ts`, whole; `apps/api/src/auth/sign-in.test.ts`, the cases of LIM-4.3 and LIM-4.11.
 - **Decided before the start:**

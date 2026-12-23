@@ -28,7 +28,10 @@
 //     - per email: 10 wrong passwords from new addresses, then 429 for the
 //       right one too
 //     - the lock is the same for an address with no account
-//     - 9 wrong, one right, then one more wrong is still a 401
+//     - LIM-4.12: a right password after 9 wrong ones starts the count again
+//     - LIM-4.12: after 10 wrong ones a right one is refused and clears nothing
+//     - LIM-4.12: the 10th wrong one starts the 15 minutes again
+//     - LIM-4.12: a 403 gives only its own try back
 //     - an email that is an array or an object takes nothing from the email
 //       counter
 //     - a 400 and a 403 are given back to the email counter
@@ -37,13 +40,14 @@
 //     - holds with another spelling of the path: a trailing slash, a query
 //       string, a dot segment, an encoded letter, a double slash
 //   - LIM-4.11: Redis down:
+//     - a count that cannot be cleared or held is logged, and the answer stays
 //     - answers 503 on both sign-in endpoints; get-session and sign-out work
 
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../app.ts";
 import { nextIp, sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
@@ -66,7 +70,10 @@ describe("sign-in and sign-out", () => {
   let log: ReturnType<typeof captureLog>;
   let work = 0;
 
+  let prefix: string;
+
   afterEach(async () => {
+    vi.restoreAllMocks();
     await app.close();
   });
 
@@ -74,8 +81,10 @@ describe("sign-in and sign-out", () => {
     fake = fakeEmail();
     log = captureLog();
     work = 0;
+    const config = testConfig({ logLevel: "info" });
+    prefix = config.redis.keyPrefix;
     app = buildApp({
-      config: testConfig({ logLevel: "info" }),
+      config,
       db: database.db,
       catalog: testCatalog,
       email: fake.sender,
@@ -440,13 +449,56 @@ describe("sign-in and sign-out", () => {
       }
     });
 
-    it("9 wrong, one right, then one more wrong is still a 401", async () => {
+    it("LIM-4.12: a right password after 9 wrong ones starts the count again", async () => {
       const account = await accountOf();
       await tries(account.email, wrong, 9);
 
       expect((await signInRequest(app, account)).statusCode).toBe(200);
 
-      expect(await tries(account.email, wrong, 1)).toEqual([401]);
+      expect(await tries(account.email, wrong, 11)).toEqual([
+        ...Array<number>(10).fill(401),
+        429,
+      ]);
+    });
+
+    it("LIM-4.12: after 10 wrong ones a right one is refused and clears nothing", async () => {
+      const account = await accountOf();
+      await tries(account.email, wrong, 10);
+
+      expect((await signInRequest(app, account)).statusCode).toBe(429);
+      expect(await tries(account.email, wrong, 1)).toEqual([429]);
+    });
+
+    it("LIM-4.12: the 10th wrong one starts the 15 minutes again", async () => {
+      const account = await accountOf();
+      await tries(account.email, wrong, 9);
+      // As if almost all of the window had passed.
+      const keys = await testRedis().keys(
+        `${prefix}limit:passwordFailuresPerEmail:*`,
+      );
+      expect(keys).toHaveLength(1);
+      await testRedis().pExpire(String(keys[0]), 5000);
+
+      await tries(account.email, wrong, 1);
+
+      const refused = await signInRequest(app, account);
+      expect(Number(refused.headers["retry-after"])).toBeGreaterThan(890);
+    });
+
+    it("LIM-4.12: a 403 gives only its own try back", async () => {
+      start();
+      const unverified = {
+        email: `${randomUUID()}@example.com`,
+        password: "correct horse battery",
+      };
+      await registerAndGetLink(app, fake, { name: "U", ...unverified });
+      await tries(unverified.email, wrong, 9);
+
+      expect(await tries(unverified.email, unverified.password, 1)).toEqual([
+        403,
+      ]);
+
+      expect(await tries(unverified.email, wrong, 2)).toEqual([401, 429]);
     });
 
     it.each([
@@ -529,6 +581,47 @@ describe("sign-in and sign-out", () => {
   });
 
   describe("LIM-4.11: Redis down", () => {
+    const failed = () =>
+      log.lines().filter((line) => line.msg === "Limit refund failed");
+
+    it("a count that cannot be cleared is logged, and the login answers 200", async () => {
+      start();
+      const account = await verifiedAccount(app, fake);
+      const del = vi
+        .spyOn(testRedis(), "del")
+        .mockRejectedValue(new Error("down"));
+
+      expect((await signInRequest(app, account)).statusCode).toBe(200);
+
+      expect(del).toHaveBeenCalledOnce();
+      await vi.waitFor(() => {
+        expect(failed()).toHaveLength(1);
+      });
+    });
+
+    it("a count that cannot be held is logged, and the login answers 401", async () => {
+      start();
+      const account = await verifiedAccount(app, fake);
+      const redis = testRedis();
+      const run = redis.eval.bind(redis);
+      // The script that only sets an expiry is holdIfFull's.
+      vi.spyOn(redis, "eval").mockImplementation((script, options) =>
+        String(script).includes("PEXPIRE") && !/INCR|ZADD/.test(String(script))
+          ? Promise.reject(new Error("down"))
+          : run(script, options),
+      );
+
+      const response = await signInRequest(app, {
+        ...account,
+        password: "wrong horse battery",
+      });
+
+      expect(response.statusCode).toBe(401);
+      await vi.waitFor(() => {
+        expect(failed()).toHaveLength(1);
+      });
+    });
+
     it("answers 503 on both sign-in endpoints; get-session and sign-out work", async () => {
       start();
       const cookie = await signIn(app);

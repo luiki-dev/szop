@@ -1,7 +1,8 @@
 // Purpose: the routes under /api/auth, which hand requests over to Better Auth.
 // Logic: lets only the listed endpoints through, counts tries per IP address
-// and per email and gives some of them back, turns the Fastify request into a
-// Fetch request and copies Better Auth's status, body and cookies to the reply.
+// and per email and gives some of them back (a right password clears the
+// email's count of wrong ones), turns the Fastify request into a Fetch request
+// and copies Better Auth's status, body and cookies to the reply.
 // Exports: `authRoutes`, the plugin registered by app.ts.
 
 import { fromNodeHeaders } from "better-auth/node";
@@ -26,7 +27,8 @@ const allowed = new Set([
 ]);
 
 // A counter taken for a request, and whether the answer's status gives it
-// back (PH-39 spec, 2.4).
+// back (PH-39 spec, 2.4). The password's counter is also cleared or held
+// (PH-29 spec, 2.4).
 interface Count {
   name: CounterName;
   subject: string;
@@ -74,10 +76,10 @@ export function authRoutes(
         const email = (request.body as { email?: unknown } | null)?.email;
         if (typeof email === "string") {
           counts.push({
-            name: "loginFailuresPerEmail",
+            name: "passwordFailuresPerEmail",
             // Taken before the password check, so parallel tries cannot pass.
             subject: emailSubject(secret, email),
-            refundIf: (status) => status !== 401,
+            refundIf: (status) => status !== 401 && status !== 200,
           });
         }
       } else if (key === "POST /api/auth/sign-up/email") {
@@ -144,10 +146,18 @@ export function authRoutes(
         if (cookies.length > 0) reply.header("set-cookie", cookies);
         return await reply.send(await response.text());
       } finally {
-        for (const count of taken) {
-          if (!count.refundIf(status)) continue;
+        for (const { name, subject, refundIf } of taken) {
+          const password = name === "passwordFailuresPerEmail";
           try {
-            await limiter.refund(count.name, count.subject);
+            // Only a 200 says the password was right: Better Auth answers 403
+            // also before it looks at it.
+            if (password && status === 200) {
+              await limiter.clear(name, subject);
+            } else if (password && status === 401) {
+              await limiter.holdIfFull(name, subject);
+            } else if (refundIf(status)) {
+              await limiter.refund(name, subject);
+            }
           } catch (error) {
             request.log.warn({ err: error }, "Limit refund failed");
           }

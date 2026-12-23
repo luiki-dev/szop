@@ -406,6 +406,8 @@ describe("/api/auth", () => {
       limiter: {
         consume: () => Promise.resolve(0),
         refund: () => Promise.reject(new Error("redis went away")),
+        clear: () => Promise.resolve(),
+        holdIfFull: () => Promise.resolve(),
         takeEmail: () => Promise.resolve(true),
       },
       secret: "s".repeat(32),

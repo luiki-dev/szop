@@ -107,7 +107,7 @@ const limits: Limits = {
   resendsPerIp: { max: tries, seconds: 3600 },
   resendsPerEmail: { max: tries, seconds: 3600 },
   loginsPerIp: { max: tries, seconds: 900 },
-  loginFailuresPerEmail: { max: tries, seconds: 900 },
+  passwordFailuresPerEmail: { max: tries, seconds: 900 },
   requests: { max: tries, seconds: 60 },
   emails: { max: tries, seconds: 86_400 },
   lists: 200,
