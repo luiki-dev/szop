@@ -126,7 +126,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-git-push.ts"
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-git-push.ts",
+            "onFailure": "block"
           }
         ]
       },

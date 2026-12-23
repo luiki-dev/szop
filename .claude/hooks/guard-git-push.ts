@@ -22,7 +22,9 @@
 // real boundary. ADR 0015 (docs/decisions/0015-git-push-guard-hook.md).
 //
 // Input: the tool call as JSON on stdin. Exit 2 blocks the command and shows
-// stderr to Claude; exit 0 leaves the decision to the permission rules.
+// stderr to Claude; exit 0 leaves the decision to the permission rules. Any other
+// end, such as a crash or no `node`, blocks too: `onFailure` in settings.json
+// (ADR 0096).
 //
 // It imports only node: modules, so it runs before `pnpm install`, and Node runs
 // it directly by stripping the types (ADR 0016).
@@ -225,7 +227,8 @@ export function findViolation(command: string): string | null {
   return null;
 }
 
-// import.meta.main needs Node 24.2 or later (engines in package.json).
+// import.meta.main works here from Node 24.3 on (engines in package.json); before
+// it the check never runs and the hook ends with 0.
 if (import.meta.main) {
   const input = JSON.parse(readFileSync(0, "utf8")) as HookInput;
   const violation = findViolation(input.tool_input?.command ?? "");

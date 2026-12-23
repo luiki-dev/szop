@@ -17,7 +17,8 @@ check() {
   fi
 }
 
-# The hook exits 2 to block; any other code, 0 among them, lets the push through.
+# The hook exits 2 when it refuses a push. Any other failure blocks too (ADR 0096),
+# but does not show that the check itself works.
 push_hook_blocks() {
   printf '%s' '{"tool_input":{"command":"git push origin :refs/heads/x"}}' |
     node .claude/hooks/guard-git-push.ts

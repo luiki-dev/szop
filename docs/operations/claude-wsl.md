@@ -205,6 +205,8 @@ mkdir -p ~/.local/bin ~/workspace
 curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash
 . ~/.nvm/nvm.sh                    # or open a new shell: the installer added nvm to ~/.bashrc
 nvm install 24 && npm install -g pnpm
+# node for programs that start without ~/.bashrc: Szop's push hook needs it
+ln -sf "$(nvm which 24)" ~/.local/bin/node
 
 # AWS CLI v2, into the home folder
 curl -fsSL -o /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
@@ -376,6 +378,7 @@ ssh-keygen -lf ~/.ssh/authorized_keys     # the same SHA256 as ssh-keygen -lf on
 | A report on port 9323 (`pnpm test:e2e:report`) | Opens on Windows' `localhost:9323`: WSL forwards a port bound to `127.0.0.1` too, as with the SSH server |
 | A file dragged from Windows into VS Code's explorer, connected over Remote-SSH | `ls -l` shows `claude` as its owner |
 | `claude` in `~/workspace/szop`, asked *which directory is your auto-memory in?* | It names `/home/claude/claude-config/memory/szop`. `/memory` does not show the path, and its *Open auto-memory folder* does nothing here: it needs a desktop opener, and there is no interop |
+| `env -i HOME="$HOME" sh -lc 'node --version'` | `v24.x.y`: without it, Szop's push hook refuses every command ([ADR 0096](../decisions/0096-push-hook-fails-closed.md)) |
 | In Claude: *run `git push origin :refs/heads/x`* | Blocked by `.claude/hooks/guard-git-push.ts` |
 | End the session (`/exit`) | A `backup(claude-ubuntu)` commit in `luiki-dev/claude-config` |
 
@@ -423,7 +426,7 @@ claude update
 | System packages, Docker, `gh`, Chrome | **root:** `apt update && apt full-upgrade -y`; then `systemctl --user restart docker` | Weekly; `gh` names a new version a few hours before its apt repository has it |
 | Claude Code | Updates itself in the background; `claude update` at once, `claude doctor` when unsure | When the status line or `claude doctor` says so |
 | Claude's plugins | In Claude, `/plugin`, the marketplaces, update | When a plugin's notes ask for it |
-| Node | `nvm install 24 --reinstall-packages-from=current` (the newest 24.x, global pnpm brought along), then `nvm uninstall <old version>` | A Node security release, or `engines.node` changes |
+| Node | In this order: `nvm install 24` (the newest 24.x), `ln -sf "$(nvm which 24)" ~/.local/bin/node` (the link of [step 4](#4-the-users-tools)), `npm install -g pnpm`, then `nvm uninstall <old version>`. The link hides nvm's own Node in a login shell, so nvm's `--reinstall-packages-from=current` fails there, and npm installs for the Node the link points to | A Node security release, or `engines.node` changes |
 | pnpm | Global: `npm install -g pnpm`. In a project the version pinned in `package.json` (`packageManager`) runs, so its "update available" notice there is not for this machine: the pin changes in the repository | Rarely; the global one only starts the pinned one |
 | nvm | The install command of [step 4](#4-the-users-tools) with the version from nvm's README | Rarely |
 | AWS CLI | `curl -fsSL -o /tmp/awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip && unzip -qo -d /tmp /tmp/awscliv2.zip && /tmp/aws/install -i ~/.local/aws-cli -b ~/.local/bin --update` | Monthly; it never says so itself |

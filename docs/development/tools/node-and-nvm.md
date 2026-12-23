@@ -21,7 +21,7 @@ nvm use            # switch the current shell to it
 node --version     # check: v24.x.y
 ```
 
-Run `nvm use` in each new shell, or after a new 24.x appears, run `nvm install` again. pnpm is installed per Node version, so after installing a new Node version run `npm install -g pnpm` once more (see [pnpm](pnpm.md)).
+Run `nvm use` in each new shell, or after a new 24.x appears, run `nvm install` again. pnpm is installed per Node version, so after installing a new Node version run `npm install -g pnpm` once more (see [pnpm](pnpm.md)). On `Claude-Ubuntu`, where a link puts `node` on the `PATH`, update Node as [its setup guide](../../operations/claude-wsl.md#keeping-the-tools-current) says instead.
 
 Node 24 can run `.ts` files directly by deleting the type annotations before running them (**type stripping**, see the [glossary](../../glossary.md)); it does not check types. The git push guard hook (`.claude/hooks/`) runs this way, and so does the API in production: `pnpm start` runs `node --env-file=.env src/server.ts`, with no build step ([ADR 0023](../../decisions/0023-production-build-and-serving-details.md), decision 1). Node refuses to strip types in files under `node_modules`; `@szop/shared` still works because pnpm links it to its source in `packages/shared/src/`, outside `node_modules`. In development, [tsx](tsx.md) runs the API instead, for its watch mode.
 
