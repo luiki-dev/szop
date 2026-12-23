@@ -21,7 +21,7 @@ graphify is a command-line tool that builds a map of a code base (a knowledge gr
 - **`.gitignore`:** `graphify-out/`, where the graph and its reports are written, is not committed.
 - **The four husky hooks:** `.husky/post-commit`, `post-checkout`, `post-merge` and `post-rewrite` are graphify's own output (`graphify hook install`), and rebuild the graph in the background after the git operation they are named for. Each has one line added after the shebang, the **guard line**: `command -v graphify >/dev/null 2>&1 || exit 0`. Without it, a machine without graphify would print a warning on every commit. The pinned interpreter path inside the hooks is graphify's first probe and falls through to the others on any other machine, so it stays.
 - **The guard wrapper:** graphify's own `hook-guard` nudges a session to query the graph before a search or a read. `.claude/hooks/graphify-guard.ts` runs it only when a path the call touches is in the graph, and prints nothing when every path is ignored by `.graphifyignore`. It is wired in `.claude/settings.json` next to the push guard: `Bash|Grep` with the argument `search` and `Read|Glob` with `read`, each with `timeout: 10`. It fails open: if graphify or git is missing or anything goes wrong, the call goes on without the nudge. A known limit: a Bash call that names a path outside the project loses the nudge. The guard line also skips the rebuild where graphify is installed but not on `PATH` (for example a GUI git client). A Bash command starting with `cd <project root>;` always reaches graphify's guard, since the `cd` target resolves to `.`, which is not ignored, so subagents, which prefix commands that way, get nudged even on docs-only work (graphify caps the nudge at 5).
-- **The `CLAUDE.md` rule:** the `## graphify` section of the root `CLAUDE.md` tells sessions to run `graphify query` before their first search or source read, and to run `graphify update .` first when code changed since the last commit.
+- **The `AGENTS.md` rule:** the `## graphify` section of the root `AGENTS.md` tells sessions to run `graphify query` before their first search or source read, and to run `graphify update .` first when code changed since the last commit.
 
 ## What was left out
 
@@ -29,7 +29,7 @@ graphify is a command-line tool that builds a map of a code base (a knowledge gr
 - **The `/graphify` skill** and **`.claude/CLAUDE.md`**: they build the graph from documents with a model.
 - **graphify's own entries in `.claude/settings.json`:** the wrapper replaces them.
 
-`graphify claude install` is never run again in the repository. Version 0.9.97 writes its `CLAUDE.md` section with no markers, so it cannot be told from the edited one, and it leaves a `.claude/settings.json.graphify-bak` file behind.
+`graphify claude install`, `graphify codex install` and the like are never run in the repository. Version 0.9.97 writes its section of the instructions with no markers, so it cannot be told from the edited one, and it leaves a `.claude/settings.json.graphify-bak` file behind.
 
 ## The owner's steps
 

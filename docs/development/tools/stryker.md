@@ -32,7 +32,7 @@ Stryker copies the repository into `.stryker-tmp/` (the **sandbox**) and mutates
 
 ## The test databases
 
-Stryker runs several processes at once, and each runs the API's test setup. `testDatabaseName` in `apps/api/src/test/database.ts` gives each process its own names, `szop_test_s<n>_template` and `szop_test_s<n>_<worker>`, from the `STRYKER_MUTATOR_WORKER` variable Stryker sets, so no process drops another's databases. Under `pnpm test` the names stay `szop_test_template`, `szop_test_1`, …. Nothing is dropped afterwards; the next run drops what it needs.
+Stryker runs several processes at once, and each runs the API's test setup. `testDatabaseName` in `apps/api/src/test/database.ts` gives each process its own names, `szop_test_s<n>_template` and `szop_test_s<n>_<worker>`, from the `STRYKER_MUTATOR_WORKER` variable Stryker sets, so no process drops another's databases. In a worktree, `szop` is its own database's name. Under `pnpm test` the names stay `szop_test_template`, `szop_test_1`, …. Nothing is dropped afterwards; the next run drops what it needs.
 
 ## Everyday use
 

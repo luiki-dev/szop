@@ -109,7 +109,7 @@ Checked by hand: [LIM-3.1](../requirements/LIM-limits.md#lim-3), [LIM-4.8](../re
 1. **Method and models.** Opus 5.5 coordinates. Subagents on Sonnet 5.5 build the API and web tasks. Opus 5.5 subagents build the IAM and token task and the limiter's core: a mistake there is a security hole that tests may not show. Haiku 5.5 does the two small documentation points. Native: the two measurements, the living docs and the mutation run, which need the whole picture. The whole-branch review runs on Opus 5.5.
 2. **Review level: `critical`**, because the work touches secrets, IAM and login.
 3. **Mutation testing: yes,** one narrow run on the limiter and quota files: an off-by-one there is easy to miss.
-4. **Approved with this part, so not stops in the build:** the ElastiCache resources and their security group, the token, the IAM changes of 1.3 rows 3 and 4, ElastiCache's service-linked role, the dependency `redis`. Anything else on the [stops' list](CLAUDE.md#stops) still stops.
+4. **Approved with this part, so not stops in the build:** the ElastiCache resources and their security group, the token, the IAM changes of 1.3 rows 3 and 4, ElastiCache's service-linked role, the dependency `redis`. Anything else on the [stops' list](AGENTS.md#stops) still stops.
 5. **Time:** 16 tasks, 4 to 6 five-hour windows, over 2026-12-12 and 13. If it runs late, it continues after the window resets; nothing is cut without asking.
 6. **Weekly limit:** 🟢 on track (9% used on 2026-12-12); this work takes about 30 to 40%.
 7. **Risks:**

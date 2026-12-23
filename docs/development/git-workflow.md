@@ -36,12 +36,24 @@ One **roadmap phase** is one branch and one PR. A change outside a phase (a foun
 Branch names are `type/short-description`, using the commit types below. The one exception is release-please's own branch, `release-please--branches--main--components--szop` ([8. Release](#8-release)).
 
 ```bash
-git switch main
-git pull
-git switch -c feat/shopping-lists
+pnpm worktree:add feat/shopping-lists
+cd ../szop-shopping-lists
 ```
 
-Work happens in the main checkout, on a plain branch, by default. A git worktree (a second working directory for another branch) is used when the owner asks for one or runs a second session at the same time, so the two do not share a checkout ([ADR 0072](../decisions/0072-phase-approach-per-phase.md), decision 4). Each needs its own `pnpm install`, `.env` and Docker Compose ports, which is why it is not the default.
+**Every branch an agent works on has its own worktree** (a second working directory of the repository, with another branch checked out), so two sessions, or the owner and a session, never switch each other's branch. The main checkout is the owner's.
+
+`pnpm worktree:add <type>/<name>` ([`scripts/worktree.sh`](../../scripts/worktree.sh)) makes it in one step: the folder `szop-<name>` beside the main checkout, on the branch when it exists and otherwise on a new one from `origin/main`; the dependencies; `apps/api/.env` with a database of its own, `szop_<name>`; and the code graph, when graphify is installed.
+
+The rules for an agent:
+
+1. **It works only in its branch's worktree.** In the main checkout it does not switch branches, edit files or run the app. A cloud session has its own clone and needs no worktree.
+2. **`/start-phase` makes the worktree** when the bundle is agreed, since the branch's name is known then, and moves the session into it.
+3. **The build runs in a session started in the worktree.** Claude Code takes the hooks from the folder where the session started, so a build started from the main checkout would lose its guard when the owner switches branches there.
+4. **The containers are shared.** `docker compose down`, `pnpm db:down` and `pnpm image:down` stop the database of every worktree: an agent does not run them. `pnpm db:reset` empties only the database of the worktree it runs in.
+5. **A port that is taken may belong to another worktree:** 3000 and 5173 (`pnpm dev`), 3100 (an end-to-end run that was killed), 8080 (`image:up`), 8082 and 8443 (`prodlike:up`). Look at the process's folder (`readlink /proc/<pid>/cwd`) or at `docker ps`, and stop only what you started yourself; otherwise do the rest of the work first and try again.
+6. **`pnpm test` may run in several worktrees at once.** `pnpm test:e2e` and the image checks wait for each other by themselves ([`scripts/one-at-a-time.sh`](../../scripts/one-at-a-time.sh)), so an agent runs them in the background, where waiting does not hit a command's time limit. An environment left up with `prodlike:up`, `check:prodlike --keep` or `image:up` holds no lock: `check:image` and `check:prodlike` then refuse to start in another worktree and name the folder it belongs to. Someone may be checking a PR on it, so an agent asks the owner before removing it.
+
+**To look at an agent's branch in the main checkout,** the owner runs `git switch --detach origin/<branch>` and `pnpm install`: git does not check out one branch in two places.
 
 ## 2. Commit
 
@@ -90,7 +102,7 @@ Two git hooks run on every commit: the **pre-commit** hook formats and lints the
 
 ## 3. Open a pull request
 
-Before opening the PR, Claude reviews its own changes (the superpowers code review step) and fixes what it finds. Then:
+Before opening the PR, the agent reviews its own changes (the superpowers code review step) and fixes what it finds. Then:
 
 ```bash
 git push -u origin feat/shopping-lists
@@ -108,10 +120,11 @@ CI then checks the PR: what runs and how to read a failed run are in [CI/CD](ci-
 
 ## 4. Review
 
-The owner reviews; Claude addresses the comments.
+The owner reviews; the agent addresses the comments.
 
 - **Review commit by commit** in the PR's *Commits* tab, or pick a commit from the *Files changed* tab's commit menu. Each commit is one task of the spec. Look at the whole diff last.
 - **Comments are answered with new commits on the branch**, not by rewriting existing ones. Rewriting history during a review (a rebase and force push) hides what changed since the last look, and changes the hashes of commits whose images may already have been checked.
+- **Before pushing a follow-up, check that the PR is still open:** `gh pr list --head <branch> --state all`. The owner may have merged it already, and a push to a merged branch reaches nobody; then the follow-up gets a new branch and PR.
 - **Every conversation must be resolved** before the merge button unlocks, so no comment is skipped by accident.
 
 ### Reviewing a fork's PR
@@ -127,8 +140,8 @@ A fork's branch can change the husky hooks and the scripts in `package.json`, an
 If `main` moves while a branch is open (for example, a release PR was merged), bring it in by **merging `main` into the branch**, which is what GitHub's *Update branch* button does:
 
 ```bash
-git switch feat/shopping-lists
-git merge main
+git fetch
+git merge origin/main   # in the branch's worktree
 ```
 
 Rebasing the branch onto `main` would also work, but it gives every commit a new hash; merging keeps them.
@@ -146,9 +159,11 @@ The only merge method is a **merge commit**. GitHub deletes the remote branch af
 ```bash
 git switch main
 git pull
-git branch -d feat/shopping-lists
 git fetch --prune   # forget remote branches that no longer exist
+pnpm worktree:remove ../szop-shopping-lists
 ```
+
+`worktree:remove` takes away the folder, the local branch and the worktree's databases. It refuses the main checkout, a worktree with uncommitted changes and a branch that is not in `origin/main`. What git ignores goes with the folder, `.sessions/` with its handoffs and notes included. `/finish-phase` names the command for its branch, and `/start-phase` offers to remove the worktrees that are already merged.
 
 ## 7. Read the history
 
@@ -203,7 +218,7 @@ A version marks a state of the code; it deploys nothing. The demo environment ca
 | No new high or critical code scanning alerts | Ruleset for `main` (code scanning results) | [PH-02](../roadmap.md#ph-02-ci-checks) |
 | PR title follows Conventional Commits | CI check | [PH-02](../roadmap.md#ph-02-ci-checks) |
 | Workflow files are correct and free of known security mistakes | CI checks (actionlint, zizmor) and CodeQL | [PH-02](../roadmap.md#ph-02-ci-checks) |
-| Claude never merges a PR | `CLAUDE.md`, backed by a deny rule in `.claude/settings.json` | ADR 0009's merge; the deny rule from ADR 0012's merge |
-| Claude never triggers `demo-up` or `demo-down` unless asked | `CLAUDE.md`, backed by a deny rule in `.claude/settings.json` | ADR 0011's merge; the deny rule from ADR 0012's merge |
-| Claude never force-pushes, deletes remote branches or pushes tags | Deny rules in `.claude/settings.json` and the `.claude/hooks/guard-git-push.ts` hook for the forms they miss (and the rulesets, for `main` and `v*` tags). A hook that cannot run refuses every shell command ([ADR 0096](../decisions/0096-push-hook-fails-closed.md)) | ADR 0012's merge; the hook from ADR 0015's merge |
+| An agent never merges a PR | `AGENTS.md`, backed by the command guard, `.claude/hooks/guard-git-push.ts`, and for Claude also by a deny rule in `.claude/settings.json` | ADR 0009's merge; the deny rule from ADR 0012's merge |
+| An agent never triggers `demo-up` or `demo-down` unless asked | `AGENTS.md`, backed by the same guard and deny rules | ADR 0011's merge; the deny rule from ADR 0012's merge |
+| An agent never force-pushes, deletes remote branches or pushes tags | The deny rules, the command guard for the forms they miss, and `.husky/pre-push`, which git runs for every push of `luiki-dev-claude`, also from a script (and the rulesets, for `main` and `v*` tags). A guard that cannot run refuses every shell command in Claude Code ([ADR 0096](../decisions/0096-push-hook-fails-closed.md)); the other tools are [not verified yet](../operations/codex-and-antigravity.md) | ADR 0012's merge; the hook from ADR 0015's merge |
 | Every deploy is approved by the owner | Required reviewer on the `demo` environment; the teardown's `demo-teardown` environment is usable from `main` only | [PH-11](../roadmap.md#ph-11-ci-access-to-aws-and-the-teardown-safety-net) and [PH-12b](../roadmap.md#ph-12b-network-and-the-demo-up-button) |

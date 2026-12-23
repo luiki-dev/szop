@@ -1,7 +1,10 @@
 ---
+description: The summary comment every TypeScript file starts with. Read before creating or changing a .ts or .tsx file.
 paths:
   - "**/*.ts"
   - "**/*.tsx"
+trigger: glob
+globs: "**/*.ts, **/*.tsx"
 ---
 
 # File summaries in code

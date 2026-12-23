@@ -82,7 +82,7 @@ The database's migrations do not match this code's:
 Reset the database: `pnpm db:reset` locally; on the demo, `demo-down` then `demo-up`.
 ```
 
-- **Locally:** `pnpm db:reset` wipes the database ([scripts](../scripts.md#the-database-and-the-container-image)); the next start migrates the empty one.
+- **Locally:** `pnpm db:reset` wipes this checkout's database, not those of other worktrees ([scripts](../scripts.md#the-database-and-the-container-image)); the next start migrates the empty one.
 - **On the demo:** `demo-down`, then `demo-up`, which the owner triggers.
 
 The remedy belongs to the environment, not to the check. Both environments keep no data worth saving today; once one does, it needs a different remedy, such as fixing the migrations by hand ([OP-097](https://github.com/luiki-dev/szop/issues/224)).

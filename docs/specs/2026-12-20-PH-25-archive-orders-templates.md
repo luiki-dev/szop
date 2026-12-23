@@ -81,7 +81,7 @@ Not decided in the brainstorm; Claude's proposals, approved with part 1 or chang
 2. **Review level: `critical`,** because the data model changes: four new tables (templates, their items, saved orders and their positions) and three new columns on lists.
 3. **Mutation testing: yes,** one narrow run on the archive guard, the copies, the saved orders' order and the import of templates and products (task 18).
 4. **Time:** 8 to 10 five-hour windows, over several days. When it runs late, the fade of screen changes is the first thing trimmed (dialogs, sheets and menus still fade), then the bulk "Order…".
-5. **Weekly limit:** at this pace it runs out on 2026-12-21: 85% is used and the build needs about 50%. The build stops there with the state in part 4 and resumes as [Limits](CLAUDE.md#limits) says, after 12:00 the next day.
+5. **Weekly limit:** at this pace it runs out on 2026-12-21: 85% is used and the build needs about 50%. The build stops there with the state in part 4 and resumes as [Limits](AGENTS.md#limits) says, after 12:00 the next day.
 6. **Risks:** the item fields now live in two tables, so a later change to items must touch both; the one queue per list for bug #551 must not undo another item's change on a failure; the question before deleting a category must count template items too.
 7. **Lenses:**
    1. Does it need building: templates share the item fields' contract and the list screen's parts; the fade uses Base UI's transition states and the browser's View Transitions, with no new dependency.

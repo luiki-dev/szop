@@ -51,6 +51,7 @@ finish() {
     remove
   fi
 }
+scripts/refuse-foreign.sh nginx-prodlike "pnpm prodlike:down"
 trap finish EXIT
 
 fail() {

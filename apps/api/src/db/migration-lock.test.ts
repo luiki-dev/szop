@@ -24,14 +24,14 @@ import {
   it,
 } from "vitest";
 import { resetDatabase } from "../test/reset-database.ts";
-import { testDatabaseSettings } from "../test/database.ts";
+import { testDatabaseName, testDatabaseSettings } from "../test/database.ts";
 import { createDatabase, type Database } from "./database.ts";
 import { withMigrationLock } from "./migration-lock.ts";
 
 // The audit's check A, as a test: two migrators started at once on one
 // database (ADR 0036, decision 2). Without the lock, a pending data migration
 // runs twice, or both create Drizzle's schema and one fails.
-const name = `szop_test_lock_${process.env.VITEST_POOL_ID ?? "0"}`;
+const name = testDatabaseName(`lock_${process.env.VITEST_POOL_ID ?? "0"}`);
 
 const migrations = [
   {

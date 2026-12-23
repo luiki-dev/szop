@@ -80,7 +80,7 @@ jobs:
             if grep -qv '\.md$' <<<"$files"; then code=true; else code=false; fi
             # The journeys run unless every file is one that cannot reach the
             # built app or the suite (ADR 0092, decision 1).
-            if grep -qvE '(\.md$|^(docs|infra|scripts|\.claude)/|\.test\.tsx?$)' <<<"$files"; then e2e=true; else e2e=false; fi
+            if grep -qvE '(\.md$|^(docs|infra|scripts|\.claude|\.agents|\.codex)/|\.test\.tsx?$)' <<<"$files"; then e2e=true; else e2e=false; fi
             if grep -qE '^\.github/(workflows/|actions/|dependabot\.ya?ml$|zizmor\.ya?ml$)' <<<"$files"; then workflows=true; else workflows=false; fi
             if grep -qE '^(infra/|\.terraform-version$|scripts/check-infra\.sh$|\.github/workflows/ci\.yml$)' <<<"$files"; then infra=true; else infra=false; fi
           fi
