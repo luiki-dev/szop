@@ -111,11 +111,13 @@ t3 auth pairing create --label windows-browser --ttl 15m --base-url http://local
 
 Every branch an agent works on has its own worktree, and the main checkout is the owner's ([Git workflow](../development/git-workflow.md#1-start-a-branch)). T3 follows this only when the thread starts on the right branch:
 
-1. **claude,** in `~/workspace/szop`: `pnpm worktree:add <type>/<name>`, unless the branch has its worktree already.
-2. **T3:** in a new thread, before the first message, pick that branch under the message box. T3 finds its worktree and works there. **⚠️ Don't** pick a branch without a worktree: T3 then switches the branch in the main checkout.
-3. When the branch is merged, remove the worktree with `pnpm worktree:remove <folder>`, not from T3: the script also removes its databases.
+1. **The worktree is made by Claude,** in a thread where no branch was picked, which works in the main checkout:
+   - **A phase:** `$start-phase` makes it once the bundle is agreed.
+   - **Any other branch:** ask Claude to run `pnpm worktree:add <type>/<name>`, or run it yourself as **claude** in `~/workspace/szop`.
+2. **T3:** for the build, or any other work on the branch, start a new thread and, before the first message, pick that branch under the message box. T3 finds its worktree and works there. **⚠️ Don't** pick a branch without a worktree: T3 then switches the branch in the main checkout.
+3. **After the merge,** the next `$start-phase` lists the merged worktrees and removes them after your yes. To do it sooner, ask Claude in a thread on the main checkout to run `pnpm worktree:remove <folder>`. **⚠️ Don't** remove them from T3: the script also removes their databases.
 
-A thread where no branch was picked works in the main checkout. Use one only for questions and for `/start-phase`, which makes the worktree itself; then start the build in a new thread on that branch.
+Apart from that, use a thread without a picked branch only for questions.
 
 ## 2. Set it up like the terminal
 
