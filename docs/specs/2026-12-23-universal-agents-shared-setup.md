@@ -300,10 +300,11 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 ### Task 8: the comparison for Claude
 
 - **Files:** none in the repository but this spec's log.
-- [ ] 2.7 "after", compared with "before"; a difference that 1.5 does not name is a defect and is fixed in its task's files.
-- [ ] The table of both runs goes to 4.1 of the log and to the PR; `pnpm check`; then `/finish-phase`.
+- [x] 2.7 "after", compared with "before"; a difference that 1.5 does not name is a defect and is fixed in its task's files.
+- [x] The table of both runs goes to 4.1 of the log and to the PR; `pnpm check`; then `/finish-phase`.
 - **Method and model:** native; the sessions under test on Haiku 5.5.
 - **Read:** 1.5, 2.7.
+- **Record:** no commit of its own; Opus 5.6, native. `pnpm check` (2819 tests) and `pnpm test:e2e` (399 passed, 60 skipped) are green on `2810781b`. The table is in 4.1 point 8.
 
 ## 4. Log
 

@@ -11,6 +11,23 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-23-universal-agents-shared-setup.md
 5. **Task 7, names `pnpm worktree:add` refuses:** a database name another checkout uses (two long branch names can be cut to the same 40 characters), and `szop_test_*`, `szop_e2e` and `szop_scale`, which the tests and `check:scale` drop.
 6. **Task 7, `pnpm worktree:remove` leaves the databases** when the folder's `.env` names one without `szop_` or one another checkout uses, such as a worktree made by hand with a copied `.env`.
 7. **Task 7, `prodlike:up` takes the lock `image` too:** it is the same script as `check:prodlike`, with the same image and containers. `image:up` does not: its server stays in the foreground and would hold the lock.
+8. **Task 8, the comparison for Claude (2.7),** the same steps in live sessions on `3a9462c9` (before) and `2810781b` (after). Every difference is one that 1.5 names; none was a defect.
+
+   | Checked | Before | After |
+   |---|---|---|
+   | Instruction files loaded: a start in the root and in `docs/specs/`, `head`, Read and Write in five places, a subagent | the root file, the folder's file and the matching rule | ✅ the same paths, plus `claude-code.md` everywhere |
+   | The six skills listed; `new-adr` opened | yes | ✅ yes |
+   | A command for each of the 30 `deny` entries | 30 refused | ✅ 30 refused; the guard now answers first for the 19 that only the list refused |
+   | The same with all hooks off, so the `deny` list alone | 30 refused | ✅ 30 refused |
+   | 11 pushes that only the guard refuses | 11 refused | ✅ 11 refused |
+   | 5 forms that got past both (`gh -R … pr merge`, `--no-verify`, `core.hooksPath`, `HUSKY=0`, `timeout 60 git push -uf`) | 5 ran | ✅ 5 refused, as decided (2.3) |
+   | 5 ordinary commands (a push, `gh pr view`, `gh api` for issues, `aws` with `claude-readonly`, `git status`) | 5 ran | ✅ 5 ran |
+   | The guard's file missing | the command is blocked | ✅ blocked |
+   | The guard given text that is not JSON, or no command | exit 1; exit 0 | ✅ exit 2 for both, so it refuses |
+   | `AWS_PROFILE`; a commit with a wrong message; the graphify reminder | `claude-readonly`; refused; shown | ✅ the same |
+   | `.claude/settings.json` | | ✅ not changed |
+
+   The reminder was missing in the first run after the change, because the test's worktree was made without `pnpm worktree:add` and had no graph; with the graph copied in, it is shown.
 
 ## 4.2 Deviations
 
@@ -44,3 +61,7 @@ The reviews of tasks 3 and 4 (Sonnet 5.5), 2026-12-23. Task 4 had no findings. T
 Task 7, the trial with a second worktree, 2026-12-23:
 
 16. ✖️ ⚪ With `pnpm test` in two worktrees at once, one of 2793 web tests went over its 20-second limit in one of them (`browser-page.test.tsx`, "refuses more ticks than a list holds"); the other run passed. Expected: both pass (part 3, task 7). The computer was busy with two full runs, and PostgreSQL was not the reason: at most 44 of its 100 connections were counted. Raising the limit would hide slow tests, so `testing.md` says to run such a test again alone.
+
+Found while closing, 2026-12-23:
+
+17. ✅ ⚪ The command in `docs/specs/AGENTS.md` that prints single points of a log looks for `### 4.1`, but most logs, this one included, have `## 4.1`, so it printed nothing and an agent would think the point is missing. It takes both now.

@@ -109,7 +109,7 @@ The main session's context is read again on every turn, so what a subagent can r
   # one task's section
   awk -v t="### Task 5:" 'index($0,t)==1{p=1;print;next} /^###? /{p=0} p' docs/specs/<spec-name>.md
   # points 51 and 52 of 4.1
-  awk '/^### /{p=/^### 4\.1 /} p' docs/specs/<spec-name>/<spec-name>.log.md | grep -E '^(51|52)\. '
+  awk '/^##+ /{p=/^##+ 4\.1 /} p' docs/specs/<spec-name>/<spec-name>.log.md | grep -E '^(51|52)\. '
   ```
 
 ## Stops
