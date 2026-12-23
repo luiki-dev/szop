@@ -228,8 +228,9 @@ Part 1 approved by the owner on 2026-12-22. Order: tasks 1, 2, 3, 5, 4, then 6 t
 
 ### Task 11: the proof
 
-- [ ] The runs of 1.4 point 2 on the final code; dates, times and results in the log; commit.
+- [x] The runs of 1.4 point 2 on the final code; dates, times and results in the log; commit.
 - **Method and model:** native: it needs the machine to itself.
+- **Record:** `7becc04e` (the title fix) and the commit "docs(spec): record the proof"; Opus 5.6; ✅ all green on the second count (4.3 point 12); the first found one more flaky test, whose cause was in the app (4.3 point 11).
 
 ### Task 12: the baselines
 
@@ -242,7 +243,7 @@ Sections 4.1 to 4.3 are in [the log file](2026-12-22-stable-tests-and-small-bugs
 
 ### 4.4 Questions waiting for the owner
 
-None.
+1. Task 12: run the `e2e-baselines` workflow on this branch (1.6 point 1).
 
 ### 4.5 The state at a limit stop
 

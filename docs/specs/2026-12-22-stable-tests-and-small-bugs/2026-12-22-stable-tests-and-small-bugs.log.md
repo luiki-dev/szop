@@ -87,3 +87,14 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-22-stable-tests-and-small-bugs.md).
     - `add-bar` ITM-3.1 "an offer made while the form of another is open" failed once in CI on 2026-12-22, on a dependency update's branch: the focus did not reach Name within the wait's 1 s. ✅ Covered by the longer wait of task 2: 20 of 20 runs pass under load.
     - `catalog-page`, the focus after Cancel and Save, is on it: 20 of 20 pass under load, but it once failed without load too, so the limit may not be the whole cause.
 11. Task 11, the first count, 2026-12-23 on `2ed31613`, 01:53 to 02:40: 3 idle and 5 loaded unit runs (2693 of 2693 each) and 3 E2E runs (399 passed, 60 skipped each) were green. The repeats of the repaired tests were not: 1 of 20 unit runs failed "follows a link to the design system" in `shell.test.tsx`. **Problem:** the page's heading was on the screen while the tab still had the last page's title ([APP-2.1](../../requirements/APP-app-wide-behavior.md#app-2)), because the title was set in an effect that runs a moment after the page is drawn. A user would hardly see it; a test that reads the title at once does. ✅ Fixed where the title is set: a layout effect, which runs together with the page, in the shell, the list, the catalog browser and the template. A new test catches the moment itself and failed every time before the fix. The count starts again.
+12. Task 11, the second count, 2026-12-23 on `7becc04e`, no retries, "under load" meaning beside 16 busy processes. ✅ All green:
+
+    | Run | Start | Time | Result |
+    |---|---|---|---|
+    | `pnpm test`, idle, 1 to 3 | 02:42, 02:43, 02:44 | 56 s each | 2694 of 2694 each |
+    | `pnpm test`, under load, 1 to 5 | 02:45, 02:47, 02:48, 02:50, 02:51 | 92 to 94 s | 2694 of 2694 each |
+    | `pnpm test:e2e`, 1 to 3 | 02:53, 02:59, 03:04 | 337 to 347 s | 399 passed, 60 skipped each |
+    | The files of the repaired unit tests, 20 times | 03:10 | 7 min | 284 of 284 each |
+    | The repaired E2E tests, 20 times in each project | 03:17 | 11 min | 360 of 360 |
+
+    The skipped E2E tests include the screenshots, which run only in CI (task 12).
