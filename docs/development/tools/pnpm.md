@@ -9,7 +9,7 @@ pnpm is Szop's package manager: it installs the dependencies and runs scripts ac
 
 ## Configuration
 
-**`packageManager`** in the root `package.json` is `pnpm@12.8.1`, the exact version every developer and CI use.
+**`packageManager`** in the root `package.json` is `pnpm@12.29.0`, the exact version every developer and CI use.
 
 **`pnpm-workspace.yaml`:**
 
