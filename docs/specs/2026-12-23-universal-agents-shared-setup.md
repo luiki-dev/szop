@@ -291,9 +291,10 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 - [x] Failing tests: `testDatabaseName` with another `DATABASE_NAME`, with one in capitals and one of 41 characters; `worktree.sh remove` in a temporary repository, with `docker` and `pnpm` replaced by stubs, for the three refusals and for a merged, clean worktree; `one-at-a-time.sh` for a second command that waits, the exit code and the arguments passed on, and a holder killed with its child left behind.
 - [x] The code; `shellcheck` on the three scripts; the tests pass; commit `feat(claude)`.
 - [x] A second worktree made with `pnpm worktree:add chore/worktree-probe`: `pnpm test` in both at once passes; `pnpm db:reset` there leaves the list of the other databases the same; `pnpm worktree:remove` takes it away with its databases. When the connections run out, `max_connections` goes up in `compose.yaml`.
-- [ ] The documents and skills; the link check; commit `docs(claude)`.
+- [x] The documents and skills; the link check; commit `docs(claude)`.
 - **Method and model:** native: the rule, the script and the skills describe one procedure.
 - **Read:** 2.8; `docs/development/testing.md`.
+- **Record:** `8f82c994..4f39f429` (the code) and `f8bd934d` (the documents); Opus 5.6, native, no task review: the whole-branch review covers it. The trial with a second worktree is in the log, 4.3 point 16; the calls are 4.1 points 5 to 7.
 
 ### Task 8: the comparison for Claude
 
