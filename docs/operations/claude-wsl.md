@@ -1,8 +1,8 @@
 # Claude on WSL runbook
 
-How to set up and use a separate WSL distribution, `Claude-Ubuntu`, where Claude Code works as the user `claude`, apart from the owner's own distribution `Ubuntu`. It took over from the Docker Sandbox, whose documents are in the [archive](../archive/docker-sandbox/docker-sandbox.md). The setup is generic: any project can be worked on in it; Szop is the first.
+How to set up and use a separate WSL distribution, `Claude-Ubuntu`, where Claude Code works as the user `claude`, apart from the owner's own distribution `Ubuntu`. It took over from the Docker Sandbox ([ADR 0097](../decisions/0097-claude-in-its-own-wsl-distribution.md)), whose documents are in the [archive](../archive/docker-sandbox/docker-sandbox.md). The setup is generic: any project can be worked on in it; Szop is the first.
 
-**Who runs what.** The owner runs every command here. A command marked **root** runs in a shell opened with `wsl.exe -d Claude-Ubuntu -u root`; one marked **claude** in the distribution's normal shell (its Windows Terminal profile, or VS Code connected to it); one marked **PowerShell** on Windows; one marked **Ubuntu** in the owner's own distribution, with `sudo`. A step marked **⚠️ Don't** is a mistake that is hard to undo.
+**Who runs what.** The owner runs every command here. A command marked **root** runs in a shell opened with `wsl.exe -d Claude-Ubuntu -u root`; one marked **claude** in the distribution's normal shell (its Windows Terminal profile, or VS Code connected to it); one marked **PowerShell** on Windows. A step marked **⚠️ Don't** is a mistake that is hard to undo.
 
 ## Contents
 
@@ -41,9 +41,10 @@ To create `Claude-Ubuntu` again, remove the old one first, and everything in it 
 - `.sessions/` in a project's folder: handoffs, brainstorms and the build's working files;
 - the full transcripts in `~/.claude/projects/` (the backup keeps them [without their text](#the-backup-hook));
 - the notes in `~/.claude/CLAUDE.md` below the import;
+- hooks of your own in `~/.claude/settings.json`, such as `Stop`: the backup leaves all hooks out;
 - the local database.
 
-1. **Look for what is not pushed. claude:**
+1. **Look for what is not pushed,** in every project and in each worktree that `git worktree list` prints. **claude:**
 
    ```bash
    cd ~/workspace/szop
@@ -205,7 +206,7 @@ A project's own tools come in [step 6](#6-a-project-szop).
 
 ## 4. The logins
 
-None of the owner's credentials enters `Claude-Ubuntu`. **⚠️ Don't** copy `~/.config/gh`, `~/.aws` or `~/.claude/.credentials.json` from `Ubuntu`.
+None of the owner's GitHub or AWS credentials enters `Claude-Ubuntu`; only the claude.ai login is the owner's. **⚠️ Don't** copy `~/.config/gh`, `~/.aws` or `~/.claude/.credentials.json` from `Ubuntu`.
 
 **claude:**
 
@@ -224,12 +225,14 @@ git clone https://github.com/luiki-dev/szop.git ~/workspace/szop
 
 # AWS: the read-only profile only, from the configuration repository
 install -D -m 0600 ~/claude-config/user/aws-config ~/.aws/config
-aws sso login --use-device-code --profile claude-readonly    # open the link on Windows
+aws sso login --use-device-code --profile claude-readonly    # open the link in a private window, sign in as claude
 aws sts get-caller-identity --profile claude-readonly
 
 # Claude: start it, then /login
 claude
 ```
+
+**⚠️ Don't** open the AWS link in a normal browser window: it approves the login as your own user, whose token then lies in `claude`'s home and can open every role of that user, the administrator's too. `No access` from the next command means that it happened: run `aws sso logout`, then sign in again ([the profile](demo-environment.md#the-profile)).
 
 ## 5. Claude Code's configuration
 
@@ -241,11 +244,12 @@ mkdir -p ~/.claude/hooks ~/.claude/themes
 cp user/CLAUDE.md ~/.claude/owner-CLAUDE.md
 printf '@~/.claude/owner-CLAUDE.md\n' >~/.claude/CLAUDE.md
 cp user/statusline-command.sh ~/.claude/
+[ -f usage-log/claude-ubuntu.csv ] && cp usage-log/claude-ubuntu.csv ~/.claude/usage-log.csv    # or the first backup overwrites the old statistics
 [ -d user/themes ] && cp -r user/themes/. ~/.claude/themes/
 cp ~/workspace/szop/scripts/claude-backup/{claude-backup.sh,strip-transcripts.py} ~/.claude/hooks/
 
-# The owner's settings, plus this distribution's: the backup hooks and the clone as a working folder
-jq '. * {
+# The owner's settings without any hook, plus this distribution's: the backup hooks and the clone as a working folder
+jq 'del(.hooks) * {
   permissions: { additionalDirectories: ["~/claude-config"] },
   hooks: {
     SessionStart: [{ hooks: [{ type: "command", command: "CLAUDE_BACKUP_ENV=claude-ubuntu bash ~/.claude/hooks/claude-backup.sh start", timeout: 120 }] }],
@@ -254,6 +258,7 @@ jq '. * {
 }' user/settings.json >~/.claude/settings.json
 ```
 
+- **After a suspected compromise,** read what changed in `user/` before copying it (`git log -p -- user/`): the status line is a script Claude Code runs, and the settings name the plugins installed below, which can bring hooks.
 - **What travels back:** [the backup hook](#the-backup-hook) copies `~/.claude/settings.json` (without `hooks`), `owner-CLAUDE.md`, `statusline-command.sh` and `themes/` to `user/` at every session's end. So the owner's global instructions go in `owner-CLAUDE.md`; `CLAUDE.md` holds only the import and notes for this machine, which stay here.
 - **The memory:** a project's `.claude/settings.json` points `autoMemoryDirectory` into the clone (Szop: `~/claude-config/memory/szop`), so it is there at once.
 - **Chrome for the DevTools MCP server, optional:** as root, Google Chrome's `.deb`; then add the "Browser automation" notes of `Ubuntu`'s `~/.claude/CLAUDE.md` to this `~/.claude/CLAUDE.md`, under the import.
@@ -373,7 +378,7 @@ ssh-keygen -lf ~/.ssh/authorized_keys     # the same SHA256 as ssh-keygen -lf on
 ## Working on two distributions
 
 - **Claude works only in `Claude-Ubuntu`:** its Windows Terminal profile, or VS Code connected to it. Start it by hand in the project's folder: `cd ~/workspace/szop && claude --permission-mode auto`.
-- **The owner's own work**, Terraform with the administrator's profile among it, stays in `Ubuntu`, in its own checkout. The two checkouts meet only through GitHub.
+- **The owner's own work**, Terraform with the administrator's profile among it, stays in `Ubuntu`, in its own checkout. The two checkouts meet only through GitHub, but a branch of Claude's checked out in `Ubuntu` runs with the owner's rights: read its diff first ([threat model](../architecture/threat-model.md#risks-accepted-on-purpose)).
 - **Edit `claude`'s files as `claude`:** through VS Code connected to `Claude-Ubuntu`; files move between Windows and `claude` by dragging them in or out of its explorer. Windows' Explorer does not reach `Claude-Ubuntu`: `\\wsl.localhost\Claude-Ubuntu` answers only while `automount` is on, which would give `claude` all of `C:`. `code` does not work inside `Claude-Ubuntu` (no interop): open VS Code from Windows.
 - **Root only for the system:** `wsl.exe -d Claude-Ubuntu -u root`, for `apt` and the like. **⚠️ Don't** create files in `/home/claude` as root: `claude` cannot change or remove them. If it happens: `chown -R claude:claude <path>`.
 - **⚠️ Don't** give `claude` `sudo` or the `docker` group, turn interop or automount on in its `wsl.conf`, or install Docker Desktop again: its API in `/mnt/wsl` reaches every distribution.

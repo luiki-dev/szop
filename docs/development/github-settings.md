@@ -145,7 +145,7 @@ They are variables, not secrets: an ARN is a name, not a credential, and what pr
 | ↳ Dismiss stale pull request approvals when new commits are pushed | On | A commit the machine account pushes after the owner's approval takes the approval away, so the merged code is the approved code. ADR 0076, "Settled while building". |
 | ↳ Require conversation resolution before merging | On | No review comment can be skipped by accident. ADR 0009, decision 13. |
 | ↳ Allowed merge methods | **Merge** only | Matches the repository setting above. ADR 0009, decision 6. |
-| ↳ Require an additional approval for unattributed Copilot pull requests | On (GitHub's default) | Applies only to PRs that Copilot opens under its own app identity, not on behalf of a person; those need one approval more than configured. Szop's PRs are opened by the owner's account, so it never applies, and if Copilot ever opened a PR by itself, the owner's approval would be asked for. The API calls it `require_extra_approval_for_unattributed_changes`. |
+| ↳ Require an additional approval for unattributed Copilot pull requests | On (GitHub's default) | Applies only to PRs that Copilot opens under its own app identity, not on behalf of a person; those need one approval more than configured. None of Szop's PRs is opened by Copilot, so it never applies, and if Copilot ever opened a PR by itself, the owner's approval would be asked for. The API calls it `require_extra_approval_for_unattributed_changes`. |
 | **Require status checks to pass** | **On** | A PR whose checks fail cannot be merged. ADR 0009, decision 13; [ADR 0018](../decisions/0018-ci-details.md). |
 | ↳ Require branches to be up to date before merging | On | The checks must have run on a merge with the current `main`. ADR 0009, decision 13. |
 | ↳ Status checks | `ci-ok` and `pr-title`, source **GitHub Actions** | Matched by job name: renaming a job means updating this list. See [CI/CD](ci-cd.md#ci-ok-and-the-required-checks). |
@@ -178,7 +178,7 @@ Leave every other rule off.
 |---|---|---|
 | Ruleset name | `version-tags` | — |
 | Enforcement status | **Active** | — |
-| Bypass list | **Only the App `szop-release`** (*Add bypass* → *Apps*), from PH-13; empty before it | release-please creates the tags through the App ([ADR 0011](../decisions/0011-design-sanity-check-follow-ups.md), decision 8). The owner is not on the list: Claude pushes with the owner's credentials, so a bypass for the owner would be one for Claude too. |
+| Bypass list | **Only the App `szop-release`** (*Add bypass* → *Apps*), from PH-13; empty before it | release-please creates the tags through the App ([ADR 0011](../decisions/0011-design-sanity-check-follow-ups.md), decision 8). The owner is not on the list: no version tag is made or moved by hand, so a bypass would only let a mistake through. |
 | Target tags | *Add target* → **Include by pattern** → `v*` | Every version tag, such as `v0.1.0`. |
 | **Restrict creations** | On | Only release-please, through the App on the bypass list, creates version tags. A stray `git push --tags` or a hand-made `v*` tag is refused, instead of becoming a tag that cannot be moved or deleted and that release-please later collides with. ADR 0011, decision 8. |
 | **Restrict updates** | On | A version tag can never be moved to another commit, matching the immutable image tags in ECR. ADR 0009, decision 13; ADR 0008, decision 13. |
