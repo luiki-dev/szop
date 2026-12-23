@@ -105,6 +105,7 @@ import { stubMatchMedia } from "../test/match-media.ts";
 import { smallCatalog, longName } from "../test/catalog.ts";
 import { server } from "../test/server.ts";
 import { desktopQuery } from "../shell/use-media-query.ts";
+import { Toasts } from "../shell/toasts.tsx";
 
 // The real route table, as in shell.test.tsx; a phone unless a test says
 // otherwise (setup.ts). The shell's menu asks /api/health only on a desktop.
@@ -116,6 +117,7 @@ async function renderApp(path = "/catalog", held = false) {
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
+      <Toasts />
     </QueryClientProvider>,
   );
   // The frame draws at once; the page, once the loaders are done (a test that

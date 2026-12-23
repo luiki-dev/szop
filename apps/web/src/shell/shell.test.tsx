@@ -40,6 +40,8 @@
 // - AppShellFallback:
 //   - NFR-3.4: its placeholder is the deepest one a route gives, past a route
 //     that gives none
+//   - APP-3.1: a message shown while the first page loads stays when the page
+//     comes
 //   - APP-1.1: the menu opened or closed while the first page loads stays so
 //     when the page comes, and does not open again after a desktop's width
 
@@ -64,6 +66,7 @@ import { createRoutes } from "../routes.tsx";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { renderApp as renderHeld } from "../test/render-app.tsx";
 import { desktopQuery, reducedMotionQuery } from "./use-media-query.ts";
+import { showError } from "./toasts.tsx";
 
 // The real route table; the menu's status asks the API, which MSW answers
 // as healthy. setup.ts stubs matchMedia as a phone before each test.
@@ -514,6 +517,30 @@ describe("AppShellFallback", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("APP-3.1: a message shown while the first page loads stays when the page comes", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("/api/lists", async () => {
+        await gate;
+        return HttpResponse.json({ lists: [] });
+      }),
+    );
+    await renderHeld("/", [], true);
+    act(() => {
+      showError("Logging out failed.");
+    });
+    // Its spoken copy is the role="alert"; the toast itself is hidden from it.
+    const toast = () => screen.getByRole("alertdialog", { hidden: true });
+    expect(toast()).toHaveTextContent("Logging out failed.");
+
+    release();
+    await screen.findByText("Create your first list");
+    expect(toast()).toHaveTextContent("Logging out failed.");
   });
 
   it.each([true, false])(

@@ -138,6 +138,7 @@ import { server } from "../test/server.ts";
 import { storeHandedness } from "../shell/handedness.ts";
 import { askQuantityKey, storeAskQuantity } from "../shell/ask-quantity.ts";
 import { forgetCreated, isCreated, markCreated } from "./created-list.ts";
+import { Toasts } from "../shell/toasts.tsx";
 
 const id = "0198a000-0000-7000-8000-0000000000aa";
 const list = {
@@ -180,6 +181,7 @@ function setup(items: ListItem[] = [], read?: Parameters<typeof http.get>[1]) {
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+      <Toasts />
     </QueryClientProvider>,
   );
   return { router, patches, queryClient };

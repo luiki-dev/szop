@@ -22,6 +22,7 @@ import { createRoutes } from "../routes.tsx";
 import { bananas, listWith } from "../test/items.ts";
 import { threeLists } from "../test/lists.ts";
 import { server } from "../test/server.ts";
+import { Toasts } from "../shell/toasts.tsx";
 
 const lidl = "0192b1a0-0000-7000-8000-000000000001";
 const orders = [{ id: lidl, name: "Lidl", listCount: 1, templateCount: 0 }];
@@ -60,6 +61,7 @@ function open(path: string) {
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
+      <Toasts />
     </QueryClientProvider>,
   );
 }

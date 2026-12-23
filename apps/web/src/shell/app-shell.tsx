@@ -3,8 +3,7 @@
 // the page's title from its route, a place in the desktop header for the
 // page's own button (and a tinted title row for a page's mode), the redirect to /import, no leaving the page
 // while a change is being saved, the page's question before it is left, the
-// scroll position, the toasts and the fade between screens (none under reduced
-// motion).
+// scroll position and the fade between screens (none under reduced motion).
 // Exports:
 // - `AppShell`: the frame, for the routes.
 // - `AppShellFallback`: the frame with the page's skeleton, shown on the first
@@ -39,7 +38,6 @@ import { useImportRedirect } from "../import/use-import-redirect.ts";
 import type { RouteHandle } from "../routes.tsx";
 import { LeaveQuestionContext } from "./leave-question.tsx";
 import { Menu } from "./menu.tsx";
-import { Toasts } from "./toasts.tsx";
 import { useRememberOrigin } from "../registration/use-cancel.ts";
 import { HeaderModeSetter, HeaderSlot } from "./header-slot.ts";
 import {
@@ -312,7 +310,6 @@ export function AppShell({
           <NavigationBar />
           {/* A new page starts at the top; Back and Forward restore the scroll. */}
           <ScrollRestoration />
-          <Toasts />
         </>
       }
     >

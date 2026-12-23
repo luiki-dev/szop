@@ -23,6 +23,7 @@ import { RouterProvider } from "react-router/dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { createRoutes } from "../routes.tsx";
 import { server } from "../test/server.ts";
+import { Toasts } from "../shell/toasts.tsx";
 
 const dairyId = "0198d000-0000-7000-8000-000000000001";
 const bakeryId = "0198d000-0000-7000-8000-000000000002";
@@ -55,6 +56,7 @@ async function openSheet(list = orders) {
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
+      <Toasts />
     </QueryClientProvider>,
   );
   await userEvent.click(

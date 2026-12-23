@@ -2,7 +2,7 @@
 // Logic: one toast at a time, for 10 seconds; a failure is announced at once;
 // when a limit refused the request, its own reason replaces the text about the
 // connection.
-// Exports: `Toasts`, the region the shell draws, and what shows a toast:
+// Exports: `Toasts`, the region app.tsx draws beside the router, and what shows a toast:
 // `showError`, `showNotice`, `showNotSaved`, `showSortNotSaved`, and
 // `toastManager` for a toast with its own content. The list hooks, the account
 // box and several pages call them. `toastTimeout`, how long a toast stays, is
