@@ -74,6 +74,7 @@ What is built in which order, and how far along it is. Each **phase** is a brain
   - [PH-33 Live updates](#ph-33-live-updates)
   - [PH-38 Autoscaling](#ph-38-autoscaling)
   - [PH-53 Categories and products icons](#ph-53-categories-and-products-icons)
+  - [PH-56 Alternative hosting and Szop 24/7](#ph-56-alternative-hosting-and-szop-247)
 - [Candidates](#candidates)
 
 ## How it works
@@ -765,6 +766,7 @@ PH-32 and PH-33 are rough: each is split into smaller phases once the MVP is don
 | [PH-33 Live updates](#ph-33-live-updates) | ⬜ Not started | — | — | — | [#62](https://github.com/luiki-dev/szop/issues/62) |
 | [PH-38 Autoscaling](#ph-38-autoscaling) | ⬜ Not started | — | — | — | [#234](https://github.com/luiki-dev/szop/issues/234) |
 | [PH-53 Categories and products icons](#ph-53-categories-and-products-icons) | ⬜ Not started | — | — | — | [#539](https://github.com/luiki-dev/szop/issues/539) |
+| [PH-56 Alternative hosting and Szop 24/7](#ph-56-alternative-hosting-and-szop-247) | ⬜ Not started | — | — | — | [#573](https://github.com/luiki-dev/szop/issues/573) |
 
 ### PH-45 Internationalization
 
@@ -811,6 +813,15 @@ PH-32 and PH-33 are rough: each is split into smaller phases once the MVP is don
 - **Expected path:** full.
 - **Open points:** the sub-issues of [#539](https://github.com/luiki-dev/szop/issues/539).
 
+### PH-56 Alternative hosting and Szop 24/7
+
+- **Goal:** Szop runs all the time at a small monthly cost, on a host other than today's AWS setup, from the same image; the AWS demo stays as it is.
+- **Delivers:** to be settled in the brainstorm, which starts from the [analysis of 2026-12-23](audits/2026-12-23-alternative-hosting-analysis.md): the hosts, their costs for 15, 1000 and more users, what to unplug from AWS, and the [questions to decide first](audits/2026-12-23-alternative-hosting-analysis.md#where-the-brainstorm-starts). It proposes a virtual private server at about €5 a month, with the image in GitHub's registry, a deployment folder for that host, database backups with a tried restore and an outage alarm.
+- **Depends on:** —
+- **Owner steps:** none known yet; at least choosing the host and opening the account there.
+- **Expected path:** full.
+- **Open points:** the sub-issues of [#573](https://github.com/luiki-dev/szop/issues/573).
+
 ## Candidates
 
 Optional technical phases that change no behavior, in no particular order. A candidate becomes a phase, with the next free ID, when the owner decides to do it ([ADR 0014](decisions/0014-roadmap.md), decision 13). Feature ideas are not listed here: they live in the [future extensions](requirements/functional-requirements.md#future-extensions-ideas-not-committed) of the functional requirements.
@@ -820,5 +831,4 @@ Optional technical phases that change no behavior, in no particular order. A can
 | Load testing | k6 runs against the demo environment | [OP-029](https://github.com/luiki-dev/szop/issues/114) |
 | Supply-chain provenance | Signed attestations, a software bill of materials (SBOM) and an OpenSSF Scorecard | [OP-030](https://github.com/luiki-dev/szop/issues/115) |
 | Storybook | A workshop and documentation for the components; to look at again after the first few feature phases | [OP-060](https://github.com/luiki-dev/szop/issues/117) |
-| Always-on readiness | What an always-on deployment would need: backups and a Multi-AZ database, a content delivery network (CDN) with a web application firewall, alarms, SES production access, a privacy notice and more; only if one is ever planned | [OP-033](https://github.com/luiki-dev/szop/issues/116) |
 | Isolation from other apps | What a second app in the account would need: a stack of its own for the shared pieces (the hosted zone and its domain-wide records, the OIDC provider, the budget), a budget per app, SES identities per app, or an account per app | [OP-100](https://github.com/luiki-dev/szop/issues/236) |

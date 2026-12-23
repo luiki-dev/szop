@@ -1,0 +1,56 @@
+# The isolated stack of ../2026-12-23-alternative-hosting-analysis.md: Szop's
+# image with its own PostgreSQL and Redis, no AWS and no published ports. The
+# limits are raised so that the load generator is not refused. Never a
+# deployment: the passwords and the secret are placeholders.
+name: szopload
+services:
+  pg:
+    image: postgres:18.7
+    environment:
+      { POSTGRES_USER: szop, POSTGRES_PASSWORD: szop, POSTGRES_DB: szop }
+    cpus: "${PG_CPUS:-1}"
+    mem_limit: ${PG_MEM:-512m}
+    healthcheck:
+      {
+        test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "szop"],
+        interval: 2s,
+        retries: 20,
+      }
+  rd:
+    image: redis:8.12-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    mem_limit: 64m
+  app:
+    image: szop:local
+    depends_on: { pg: { condition: service_healthy } }
+    cpus: "${APP_CPUS:-0.25}"
+    mem_limit: ${APP_MEM:-512m}
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      LOG_LEVEL: info
+      DATABASE_HOST: pg
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: szop
+      DATABASE_USER: szop
+      DATABASE_PASSWORD: szop
+      DATABASE_TLS: none
+      TRUSTED_PROXIES: none
+      BETTER_AUTH_SECRET: development-only-secret-change-me-0123456789
+      APP_ORIGIN: http://app:3000
+      EMAIL_TRANSPORT: smtp
+      EMAIL_FROM: Szop <noreply@example.com>
+      SMTP_HOST: pg
+      SMTP_PORT: "1025"
+      REDIS_HOST: rd
+      REDIS_PORT: "6379"
+      REDIS_TLS: none
+      REDIS_KEY_PREFIX: "l:"
+      LIMITS: '{"guestsPerIp":{"max":10000000,"seconds":60},"requests":{"max":10000000,"seconds":60}}'
+  gen:
+    image: szop:local
+    profiles: [gen]
+    volumes: ["./load.mjs:/load.mjs:ro"]
+    environment:
+      { BASE: "http://app:3000", USERS: "${USERS:-1}", SECS: "${SECS:-20}" }
+    command: ["node", "/load.mjs"]
