@@ -271,7 +271,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   2. Existing cases that expect the old rule (a right password only gives its own try back) change with it; name each of them in the report.
   3. `clear` and `holdIfFull` that fail are logged as a refund's failure and the login's answer stays as it was; one case for each, beside LIM-4.11's.
   4. The end-to-end start (`e2e/start-server.ts`) only gets the new name; its numbers stay.
-- **Record:**
+- **Record:** 39d3ceab..94f3e58b; Sonnet 5.6; no fix round; ✅ approved. The case "9 wrong, one right" of LIM-4.3 is replaced by its LIM-4.12 version. Findings: 4.3 points 8 and 9; task 4 fixes both.
 
 ### Task 4: the reset by email
 
@@ -286,8 +286,14 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] `POST /api/auth/request-password-reset`, `POST /api/auth/reset-password` and `GET /api/auth/reset-password/x` stay 404 [Not found].
   - [ ] No email address and no token in the log.
 - **Method and model:** subagent, Opus 5.5: whoever gets this wrong hands out accounts.
-- **Read:** 3.2; 2.3 (the first two rows); 2.4 points 3, 5 and 6; 2.6 point 9; the mockup's `#emails`; `docs/development/tools/better-auth.md`.
+- **Read:** 3.2; 2.3 (the first two rows); 2.4 points 3, 5 and 6; 2.6 point 9; the mockup's `#emails`; `docs/development/tools/better-auth.md`; `docs/development/testing.md`; `apps/api/src/registration/routes.ts` and its test, the pattern to follow; `apps/api/src/auth/{auth,breach}.ts`; `apps/api/src/email/{background,templates}.ts`; Better Auth's `dist/api/routes/password.mjs` and `dist/utils/password.mjs`.
 - **Decided before the start:**
+  1. Two fixes from task 3, in a commit of their own (4.3 points 8 and 9): the margin in `limiter.test.ts`, and the text "Limit update failed" for a refund, a clear and a hold that fail, also in this task's own code.
+  2. A guest is known by `isAnonymous` on the user, not by the look of the address.
+  3. The reset answers `invalid_token` for Better Auth's `INVALID_TOKEN` and also for its `USER_NOT_FOUND` (a link whose account is gone); any other error stays an error and is not turned into a 400 [Bad Request].
+  4. `isBreached` gets the app's `breachFetch`, as the registration does, so no test asks the real service.
+  5. Two requests with the same link at the same time: one is 204 [No Content], the other `invalid_token`; one case.
+  6. The email and the clearing in `onPasswordReset` do not depend on each other: when one fails, the others still run.
 - **Record:**
 
 ### Task 5: the account's name, password and deletion

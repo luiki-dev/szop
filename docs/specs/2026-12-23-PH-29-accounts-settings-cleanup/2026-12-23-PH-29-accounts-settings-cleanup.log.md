@@ -24,7 +24,7 @@ From the build.
 
 11. **The reset link's token is only checked to be there** (`z.string().min(1)`): the spec gives no format, and the lookup refuses a wrong one.
 12. **The new error codes (2.2 point 5) have no shared list:** codes are plain strings in the routes and in the web code today, so each task that answers one (4, 5 and 6) writes it itself.
-13. **A count that cannot be cleared or held is logged as "Limit refund failed",** the refund's own message, since 2.4 asks for it to be logged as a refund's. It costs a log line that names the wrong step.
+13. **A count that cannot be cleared or held is logged as "Limit refund failed",** the refund's own message, since 2.4 asks for it to be logged as a refund's. It costs a log line that names the wrong step. Changed in task 4: 4.3 point 9.
 
 ## 4.2 Deviations
 
@@ -44,3 +44,8 @@ From task 2's review, all ⚪ minor:
 5. **A line of the file summary in `catalog/repository.ts` has 93 characters,** where `file-summaries.md` allows 80. ✅ Added to task 5.
 6. **`workspaces_currency_check` has no test,** while `db/schema.test.ts` tests the other constraints: losing it in a later migration would go unnoticed. ✅ Added to task 5.
 7. **The API's tests print pg's `DeprecationWarning`** ("client.query() when the client is already executing a query"), so their output is not clean. ✖️ Dropped here: it was there before this branch (PH-27's log, 4.3 point 26), and this change adds no parallel query.
+
+From task 3's review, both ⚪ minor:
+
+8. **A test of the window's end has no margin:** in `limiter.test.ts`, "leaves the window as it was below max" sleeps 20 ms and expects at least 20 ms less, so a timer that fires a little early fails it without a fault in the code. ✅ Added to task 4.
+9. **A count that cannot be cleared or held is logged as "Limit refund failed",** so whoever reads the log looks for a refund that never ran. 2.4 points 2 and 3 mean how it is logged, not the text. ✅ Added to task 4: one text for the three, "Limit update failed".
