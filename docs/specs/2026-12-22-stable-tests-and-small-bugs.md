@@ -234,8 +234,9 @@ Part 1 approved by the owner on 2026-12-22. Order: tasks 1, 2, 3, 5, 4, then 6 t
 
 ### Task 12: the baselines
 
-- [ ] Ask the owner for the click of 1.6 point 1; download `screenshot-baselines`; look at every picture; commit only the changed ones; the PR's E2E is green.
+- [x] Ask the owner for the click of 1.6 point 1; download `screenshot-baselines`; look at every picture; commit only the changed ones; the PR's E2E is green.
 - **Method and model:** native: it waits for the owner.
+- **Record:** `5e9208c7`; Opus 5.6; no reviewer: pictures only; ✅ four pictures changed, the ones Task 10 named, and each differs only by the count line in place of the mask; the other 61 are identical; the PR's CI is green, E2E included.
 
 ## 4. Log
 
@@ -243,7 +244,7 @@ Sections 4.1 to 4.3 are in [the log file](2026-12-22-stable-tests-and-small-bugs
 
 ### 4.4 Questions waiting for the owner
 
-1. Task 12: run the `e2e-baselines` workflow on this branch (1.6 point 1).
+None.
 
 ### 4.5 The state at a limit stop
 
@@ -283,10 +284,14 @@ The decisions are in [ADR 0095](../decisions/0095-stable-tests.md).
 - ⏳ [#387](https://github.com/luiki-dev/szop/issues/387): the lists page's LCP is 3.0 s, above 2.5 s (point 8).
 - ➖ Not reproduced: six rows in [potential troublemakers](../development/testing.md#potential-troublemakers).
 
-**Hand checks of 1.6:** `/v1.2` shows "Nothing here"; a list given another categories order is sorted as the dialog closes. `/demo-check` runs them with those the diff calls for. Not checked by anyone: closing the "Categories order" sheet by a swipe on a real phone while it saves.
+**Hand checks** (`/demo-check`, 2026-12-23, on `5e9208c7` in the production-like environment):
 
-**Waiting for the owner:** the click of 4.4. Until the new pictures are in, the PR's E2E fails on four: `list-catalog-browser` and `catalog-product-form`, on `desktop-chromium` and `pixel`.
+- ✅ By the owner: `/v1.2` shows "Nothing here"; a list given another categories order is sorted as the dialog closes; on a phone in Firefox for Android, a swipe does not close the "Categories order" sheet while it saves.
+- ✅ By Claude: `pnpm check:prodlike`.
+- ❌ Lighthouse on `/`, two runs: LCP 3.0 and 3.1 s, above 2.5 s, which is #387 above; CLS 0; TBT 120 and 140 ms.
 
-**Checks on the final head:** ✅ 2026-12-23 on `07faeb77`: lint, format, types and 2697 of 2697 unit tests; E2E 399 passed, 60 skipped, none failed (the skipped ones include the screenshots, which run only in CI). Only documents and one code comment changed after it.
+**Waiting for the owner:** the merge.
+
+**Checks on the final head:** ✅ 2026-12-23 on `07faeb77`: lint, format, types and 2697 of 2697 unit tests; E2E 399 passed, 60 skipped, none failed (the skipped ones include the screenshots, which run only in CI). After it, only documents, one code comment and the four pictures changed; CI is green on `5e9208c7`.
 
 **Weekly limit:** 🟢 on track: 32% of the week was used at the last reading.
