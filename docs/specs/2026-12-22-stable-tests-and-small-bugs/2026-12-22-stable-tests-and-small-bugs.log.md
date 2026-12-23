@@ -7,6 +7,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-22-stable-tests-and-small-bugs.md).
 1. The spec's review (Sonnet 5.5) settled, before the approval: a save without a unit stays optimistic, so the category message shows only for a save with a unit; the category is emptied after its refusal; the Categories order dialog cannot be closed while it waits; `Accept` decides only for an address with a dot.
 2. The review doubted `pointer-events: none` for bug #563. Tried on a small page in Playwright's Chromium and Firefox: clicks still lost in Chromium, so a CSS fade-in was proposed. The owner rejected it on a mockup: the cross-fade stays, and #563 is dropped (spec 1.4 point 5).
 3. The E2E tests run with reduced motion, and the shell then starts no view transition: the lost taps the owner accepts must not make a test red.
+4. Task 4: the two defects of the app it found (the menu and the toast of the first load) are small, so they are fixed in the branch without an issue.
 
 ## 4.2 Deviations
 
@@ -33,3 +34,24 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-22-stable-tests-and-small-bugs.md).
    | `browser-page` "refuses more ticks…" | 501 rows, against the 5 s limit | ✅ 2.7 s with the file alone and idle, so the test did not change; the longer limit of task 2 covers a loaded machine |
    | `list-page` ITM-7.3 | Not known: failed once in task 2's idle run. A request of an earlier test may explain it, not proven | ➖ Not reproduced in 200 repeats of the test (80 of them under load) nor in the 40 runs of its file; no change |
    | The other rows for `api` and `web` | The limits of 1 s and 5 s, by 2.2 | ➖ Not reproduced with the limits of task 2; no change |
+
+3. Task 4, the E2E tests of 2.2, 20 times in each project beside 16 busy processes. "Forced" means that the suspected cause was made to happen on purpose:
+
+   | Test | Cause | Outcome |
+   |---|---|---|
+   | `shell` APP-3.1, "Open menu" | **Problem:** a defect of the app. The frame of the first load is replaced by the page's, and the menu opened in it closed by itself ([APP-1.1](../../requirements/APP-app-wide-behavior.md#app-1) says the button opens it). Forced: 3 of 3 failed | ✅ Fixed in `app-shell.tsx`, with a unit test that failed before |
+   | `shell` APP-3.1, the toast | **Problem:** a defect of the app, of the same kind. The frame of the first load had no place for toasts, so a failure told in that moment (here Log out) was never shown. Seen once in 60 | ✅ `Toasts` moved from the shell to `app.tsx`; a unit test that failed before; 60 of 60 under load |
+   | `items` journey (578, 581) | The reload comes before the last save ends. Forced with saves 1.5 s late: 6 of 6 failed, 12 of 12 pass now | ✅ The test waits for the last save's response |
+   | `items` 581 and `categories` 85 in Firefox | The 30 s limit of a test: the traces show 190 to 213 steps with no hang, and about 3 s for each axe scan | ✅ `timeout: 60_000` |
+   | `categories` 43 in Firefox | The drag leaves the page scrolled, and the sticky title row covers part of "Collapse all". Forced with a scroll of 60 px: the same violation as in CI. It is no overlap at rest, so no defect of the layout | ✅ The scan starts from the top of the page |
+   | `loading` 136 | The machine's own slowness uses up the 300 ms | ✅ The test drives the page's clock: nothing at 299 ms. It fails when the delay is set to 200 ms |
+   | `quotas` 46 | As 2.2 suspected: in CI's trace the add is sent while the removal still runs. Commit `236368aa` of 2026-12-21 (one queue per list) already fixed it; it passes with saves 1.5 s late | ➖ No change |
+   | `items` 460/464, `loading` 112 | Not known | ➖ Not reproduced; no change |
+
+4. CI failures of 2026-12-22 that 2.2 does not list, run 20 times under load with the others:
+
+   | Test | What is known | Outcome |
+   |---|---|---|
+   | `frame` 101 in Firefox | The click on "Create list" sent no request. It may have been lost in the fade, which task 5 removed from the tests; not proven, 60 runs with the fade on did not lose it | ➖ Not reproduced; no change |
+   | `loading` 174 (now 180) on `pixel` | The empty Lists showed for a moment after a login. The failed run's commit is older than `382d5530`, which opens the import straight after a login | ➖ Not reproduced; no change |
+   | `templates` 15 on `pixel` | axe `color-contrast`, on the retry too, on a feature branch | ➖ Not reproduced; no change |

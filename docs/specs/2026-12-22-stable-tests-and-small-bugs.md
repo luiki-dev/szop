@@ -171,8 +171,9 @@ Part 1 approved by the owner on 2026-12-22. Order: tasks 1, 2, 3, 5, 4, then 6 t
 ### Task 4: the E2E tests
 
 - **Files:** Modify `e2e/tests/quotas.spec.ts`, `items.spec.ts`, `categories.spec.ts`, `loading.spec.ts`, and the code where the race is real.
-- [ ] Each row of 2.2 for E2E with `--repeat-each=20`; the cause; the fix; 20 green runs; a commit per cause.
+- [x] Each row of 2.2 for E2E with `--repeat-each=20`; the cause; the fix; 20 green runs; a commit per cause.
 - **Method and model:** native, as task 2.
+- **Record:** seven commits, from "keep the menu open when the first page comes" to "keep a toast when the first page comes"; Opus 5.6; ✅ under load, 12 tests 20 times in each project: 699 passed, 80 skipped, 1 failed (APP-3.1, a second defect of the app), and after its fix that test passed 60 of 60. The 13 files with toasts then passed once, idle (293 passed, 55 skipped). Causes: log 4.3 point 3.
 
 ### Task 5: no fade in the E2E tests
 

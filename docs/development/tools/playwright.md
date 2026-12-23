@@ -54,6 +54,7 @@ Everything is in the `e2e/` folder, its own workspace package, `@szop/e2e` ([ADR
 | `failOnFlakyTests` | `true` in CI | A test that fails and then passes on its retry still fails the run |
 | `reporter` | locally `list` and `html`; in CI `github` and `html` | `list` prints one line per test. `github` puts failures on the PR as annotations. `html` writes the report in `e2e/playwright-report/` (`open: "never"` stops it from opening a browser by itself), which CI uploads |
 | `ignoreSnapshots` | `true` unless the `CI` variable is set | The screenshot comparison runs in CI only; locally `toHaveScreenshot` compares nothing, because a local machine draws the fonts differently from CI's |
+| `timeout` | `60_000` | A test may take 60 seconds, not the default 30. A long journey scans every step with axe, and on a busy machine Firefox needs about 3 seconds per scan |
 | `expect.toHaveScreenshot` | `animations: "disabled"`, `caret: "hide"`, `maxDiffPixels: 20` | CSS animations and the blinking caret are stopped, and at most 20 pixels of one picture may differ from its baseline |
 | `use.baseURL` | `http://127.0.0.1:3100` | Journeys say `page.goto("/")` |
 | `use.reducedMotion` | `reduce` | No fade between screens starts, so a click or a key right after a change of screen is not lost (React ignores events while it prepares a view transition). A test about motion calls `page.emulateMedia({ reducedMotion: "no-preference" })` |
