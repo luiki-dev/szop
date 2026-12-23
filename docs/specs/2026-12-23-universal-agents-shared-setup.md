@@ -320,4 +320,39 @@ None.
 
 ### 4.6 Summary
 
-Written by `/finish-phase`.
+**Delivered.** Codex and Antigravity can work on Szop by the same instructions, skills and guard as Claude, and every branch has its own folder and databases:
+
+1. `AGENTS.md` holds the instructions, with `CLAUDE.md` as a symlink to it; what only Claude Code has is in `.claude/rules/claude-code.md`.
+2. One guard answers all three tools, and `pre-push` refuses the machine account's force pushes, deletions and tags whichever tool pushes.
+3. [The runbook](../operations/codex-and-antigravity.md) leads from installing the two tools to the checks that prove their setup.
+4. `pnpm worktree:add` makes a folder with its settings and database, and `pnpm worktree:remove` removes it after the merge. A second end-to-end run or image check waits for the first.
+
+For Claude everything works as before: [log 4.1](2026-12-23-universal-agents-shared-setup/2026-12-23-universal-agents-shared-setup.log.md), point 8, has the comparison. Nothing is proven for Codex and Antigravity until the runbook's checks pass. The decisions are in [ADR 0098](../decisions/0098-agent-setup-shared-by-three-tools.md).
+
+**Decided alone** ([log 4.1](2026-12-23-universal-agents-shared-setup/2026-12-23-universal-agents-shared-setup.log.md)): Codex may read 64 KiB of instructions, since its default would cut the rules for a build (point 3); the text of a heredoc is checked as commands, so a file written through Bash is sometimes refused by mistake (point 4); the names `pnpm worktree:add` refuses (point 5); `pnpm worktree:remove` leaves databases that may belong to someone else (point 6).
+
+**Deviations** ([log 4.2](2026-12-23-universal-agents-shared-setup/2026-12-23-universal-agents-shared-setup.log.md)): the comparison ran nine commands per session instead of one, to spare the limits (point 1); the subagent wrote the guard with a script instead of the Edit tool (point 2).
+
+**Significant changes:**
+
+1. `AGENTS.md`, `docs/specs/AGENTS.md` and three more: the real instruction files.
+2. `.claude/hooks/guard-git-push.ts`: the owner's `gh` commands, the ways around `pre-push`, and the answers for the other tools.
+3. `.husky/pre-push`: new.
+4. `.codex/` and `.agents/`: the other tools' settings and the symlinks.
+5. `scripts/worktree.sh`: new, a branch's folder and databases.
+6. `scripts/one-at-a-time.sh` and `scripts/refuse-foreign.sh`: new, what cannot run twice at once.
+7. `scripts/db-reset.sh`: `pnpm db:reset` resets only its own database.
+8. `apps/api/src/test/database.ts` and `global-setup.ts`: test databases named after the worktree's.
+
+**Findings** ([log 4.3](2026-12-23-universal-agents-shared-setup/2026-12-23-universal-agents-shared-setup.log.md)): the whole-branch review found nothing 🔴 Critical, three 🟠 Important and five ⚪ Minor.
+
+- ✅ Fixed: all eight (points 18 to 25), and the earlier ones except those below.
+- ✖️ Dropped, with the reasons in the log: what the guard cannot see, such as the string of `eval` (point 15); one slow web test that ran over its limit with two full runs at once (point 16).
+
+**Hand checks:** none (1.6).
+
+**Waiting for the owner:** the merge, then 1.6 points 3 and 4.
+
+**Checks on the final head:** ✅ 2026-12-23 on `70e42a97`: `pnpm check` with 2841 of 2841 tests; end-to-end 399 passed, 60 skipped, none failed. `pnpm check:image` and `pnpm check:prodlike` passed on the same code just before its commit. After it, only this summary and the log changed.
+
+**Weekly limit:** 🟢 on track: 50% of the week was used at the last reading.

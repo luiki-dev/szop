@@ -66,7 +66,7 @@ Found while closing, 2026-12-23:
 
 17. ✅ ⚪ The command in `docs/specs/AGENTS.md` that prints single points of a log looks for `### 4.1`, but most logs, this one included, have `## 4.1`, so it printed nothing and an agent would think the point is missing. It takes both now.
 
-The whole-branch review (Opus, on `1ed8f8f5`), 2026-12-23: nothing 🔴 Critical, three 🟠 Important, five ⚪ Minor, all fixed in one commit. Afterwards the old and the new guard were run on the repository's 1659 commit messages and on 4946 commands of earlier sessions: the new one misses nothing the old one refused.
+The whole-branch review (Opus, on `1ed8f8f5`), 2026-12-23: nothing 🔴 Critical, three 🟠 Important, five ⚪ Minor, all fixed in `70e42a97`. Afterwards the old and the new guard were run on the repository's 1659 commit messages and on 4946 commands of earlier sessions: the new one misses nothing the old one refused.
 
 18. ✅ 🟠 An image check in one worktree silently replaced the environment another one had left up, such as the one the owner checks a PR on (8443), so an approval could rest on another branch's code. `check:image`, `check:prodlike` and `prodlike:up` now refuse and name the folder.
 19. ✅ 🟠 The runbook said Antigravity asks before it leaves its sandbox. By default it decides that itself. The runbook names both modes, the settings that ask, and a check of it.
