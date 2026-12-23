@@ -39,7 +39,7 @@ The numbers in brackets are the brainstorm's (`.sessions/brainstorm/2026-12-23-p
 | 6 | After a reset you log in with the new password; you are not signed in by the link (18). | The link alone opens nothing, and the password manager saves the new password at once. | Signing in at once. |
 | 7 | A change and a reset both send "Your Szop password was changed" with "It wasn't me", which opens "Forgot password" (19, 33). | The owner of the address learns about a takeover and has the way back in hand. | No email. |
 | 8 | The reset link works once, for 1 hour, and does not confirm an unconfirmed address (23). | An hour is enough to open an email; confirming stays one path. | 24 hours, as the verification link. |
-| 9 | Every wrong password, wherever it is typed, counts towards one limit: after 10 within 15 minutes, no password is taken for the next 15 minutes (38). | A guesser cannot move from the login to the settings and start over. | A limit per form. |
+| 9 | Every wrong password, wherever it is typed, counts towards one limit: after 10 within 15 minutes, no password is taken for the next 15 minutes; a right password before that starts the count again (38, 39). | A guesser cannot move from the login to the settings and start over. | A limit per form. |
 | 10 | Deleting an account is immediate, after its password, in a dialog that lists what goes; a guest confirms without a password (20, 21). | It does what it says; there is no password to ask a guest for. | A grace period; an email with a link. |
 | 11 | The cleanup runs every hour inside the API; an account not confirmed for 7 days goes too (23, 28). | Nothing new on AWS, and one instance cleans at a time. | A scheduled task outside the API ([ADR 0036](../decisions/0036-scalability-and-isolation.md), decision 9). |
 
@@ -49,7 +49,7 @@ What I add beyond what you decided:
 
 1. **The second device goes to the login page.** Today a device whose session ended would quietly turn into a new, empty guest: the lists look gone. Instead it opens "Log in" with "You were logged out. Log in again.", in the look of the page's other messages. The same happens in the other tabs of a browser when one of them logs out. No mockup shows this line, so your approval of part 1 is the consent to it as text.
 2. **A reset lifts the block.** Whoever tried ten times and then set a new password from the email can log in at once, not after 15 minutes. The link proved the address is theirs. An address that was never confirmed is still asked to confirm. A reset and a change also cancel every other reset link sent before, so an old email opens nothing.
-3. **The 15 minutes run in full from the tenth wrong password.** Today they run from the first one, so ten mistakes spread over 14 minutes block for one. A right password is never counted.
+3. **The 15 minutes run in full from the tenth wrong password.** Today they run from the first one, so ten mistakes spread over 14 minutes block for one. A right password sets the count back to zero (39); once the block is on, only the 15 minutes or a reset by email end it.
 4. **Sessions last 31 days instead of 30.** The database notes a visit at most once a day, so with 30 a guest could lose their lists after 29 days.
 5. **The reset and the "Send the link again" of a registration share their limits,** as [LIM-4.4](../requirements/LIM-limits.md#lim-4) already says: 3 emails an hour for one address. Past that the page answers as always and nothing arrives, so the answer reveals nothing.
 6. **The rule for errors of fields:** clearing a field clears its error, and an empty field is judged when the form is sent.
@@ -79,7 +79,7 @@ What I add beyond what you decided:
    1. As a new guest: the panel is open, folds with the first list, opens from ⓘ. In Settings pick PLN and see the prices on the list, in the haul and in a product's form. "Delete my data" and land on an empty Lists.
    2. Register, log in on a second browser too. Change the password in one; the other lands on "Log in" at its next step.
    3. "Forgot password?" on the login page, the link from the email, a new password, log in. Open the same link again: "Link not valid".
-   4. Type a wrong password ten times, in the login and in settings mixed: the eleventh is refused for 15 minutes, a right one too.
+   4. Type a wrong password ten times, in the login of one browser and in the settings of another, with no right one in between, which would start the count again: the eleventh is refused for 15 minutes, a right one too.
    5. Delete the account; its login no longer works.
    6. The cleanup: I move a guest's and an unconfirmed account's dates in the local database, you restart the API and see them gone, and a guest one day younger stay.
 2. **AWS, about 10 minutes, on an Android phone:** the reset from a real email, the settings, the guest panel.
@@ -151,10 +151,13 @@ What I add beyond what you decided:
 
 ### 2.4 Passwords, limits and sessions
 
-1. **The counter** `loginFailuresPerEmail` becomes `passwordFailuresPerEmail` (10 per 15 minutes), keyed by `emailSubject(secret, email)` with the account's own address. As the login does today, the try is taken **before** the check and refunded unless the password was wrong, so parallel guesses cannot pass the limit. `loginsPerIp` stays the login's.
-2. **The full block, `RateLimiter.holdIfFull(name, subject)`:** called once a password proved wrong, it sets the key's expiry to the whole window again when the count is at `max`, and does nothing otherwise. After the check and not when the try is taken, so neither a right tenth password nor a refused try moves the end of the window. Only for this counter: the others keep their fixed window. A failure is logged, as a refund's.
-3. **`RateLimiter.clear(name, subject)`** (a `DEL`): a successful reset clears `passwordFailuresPerEmail` for the account, in `onPasswordReset`, which knows the user but not the request, and `loginsPerIp` for the request's IP address, in the route, which knows the request but not the user. Without the second the login would still be refused.
-4. **One helper,** `checkPassword(request, reply, password)` in `account/routes.ts`, for the change and the deletion: the account's email from `users`, the counter with its refund and `holdIfFull`, `auth.api.verifyPassword`.
+1. **The counter** `loginFailuresPerEmail` becomes `passwordFailuresPerEmail` (10 per 15 minutes), keyed by `emailSubject(secret, email)` with the account's own address. As the login does today, the try is taken **before** the check, so parallel guesses cannot pass the limit. `loginsPerIp` stays the login's, and no right password clears it: a guesser could log in to an own account between the guesses. What happens to the try afterwards:
+   1. **The password was wrong:** the try stays, and `holdIfFull` runs (point 2).
+   2. **The password was right:** `clear` (point 3), so the count starts from zero. At the login only an answer 200 [OK] says so. A 403 [Forbidden] does not: Better Auth also gives it before it looks at the password (a foreign origin or `callbackURL`), and clearing on it would let a guesser past the limit.
+   3. **Anything else** (an error, a 403): the try is refunded, as today.
+2. **The full block, `RateLimiter.holdIfFull(name, subject)`:** called once a password proved wrong, it sets the key's expiry to the whole window again when the count is at `max`, and does nothing otherwise. After the check and not when the try is taken, so a refused try does not move the end of the window. Only for this counter: the others keep their fixed window. A failure is logged, as a refund's.
+3. **`RateLimiter.clear(name, subject)`** (a `DEL`): a right password clears `passwordFailuresPerEmail` (point 1); a failure is logged, as a refund's. A successful reset clears `passwordFailuresPerEmail` for the account, in `onPasswordReset`, which knows the user but not the request, and `loginsPerIp` for the request's IP address, in the route, which knows the request but not the user. Without the second the login would still be refused.
+4. **One helper,** `checkPassword(request, reply, password)` in `account/routes.ts`, for the change and the deletion: the account's email from `users`, the counter with the three outcomes of point 1, `auth.api.verifyPassword`. A right password clears the count also when the request then fails for another reason, such as a breached new password.
 5. **Better Auth's options:** `resetPasswordTokenExpiresIn: 3600`, `revokeSessionsOnPasswordReset: true`, `sendResetPassword` (sends nothing to a guest's generated address; the link is ours, `${origin}/reset-password?token=…`), `onPasswordReset` (clears the account's counter, deletes its other reset links, sends "Your Szop password was changed"). Neither marks the address as confirmed. Both send with `sendInBackground`, since Better Auth waits for the callback and the time of the answer would tell which accounts exist. `onPasswordReset` runs after the password is already written, so it catches and logs its own errors and never fails the reset.
 6. **The other reset links:** `deleteResetLinks(db, userId)` in `password/reset-links.ts` deletes the `verifications` with that `value` and an `identifier` starting with `reset-password:`. Better Auth spends only the link that was used, and `verifications` has no foreign key to the user, so the reset, the change and the deletion each call it.
 7. **An ended session says so.** When the cookie carries our signature (`sessionSubject` is not null) but no session, `sessionHook` and `GET /api/auth/get-session` answer 401 `session_ended` and clear the cookie; every other route (login, registration, `/api/password/…`, health) ignores the dead cookie.
@@ -195,11 +198,11 @@ The mockup holds the look and every text; here is what it does not say.
 
 ### 2.8 Living docs
 
-`architecture.md` (activity tracking and cleanup, the passwords' flow, the data model, the limits), `threat-model.md` (the reset link, the deletion, the block by a stranger), `visual-design.md` (`Section`, the guest's panel, the menu's footer, the errors' rule in "Forms and focus"), `stack-overview.md` and `tools/better-auth.md` (31 days, the reset), `tools/redis.md` (the counter's name), the requirements and the roadmap. The ADR at the end notes that it supersedes [ADR 0003](../decisions/0003-abuse-protection.md)'s decision 4.
+`architecture.md` (activity tracking and cleanup, the passwords' flow, the data model, the limits), `threat-model.md` (the reset link, the deletion, the block by a stranger, the count a right password clears), `visual-design.md` (`Section`, the guest's panel, the menu's footer, the errors' rule in "Forms and focus"), `stack-overview.md` and `tools/better-auth.md` (31 days, the reset), `tools/redis.md` (the counter's name), the requirements and the roadmap. The ADR at the end notes that it supersedes [ADR 0003](../decisions/0003-abuse-protection.md)'s decision 4.
 
 ## 3. Plan and progress
 
-**Approval of part 1:** ⬜ waiting for the owner.
+**Approval of part 1:** ✅ approved by the owner on 2026-12-24, with one correction, carried into 1.3 point 9, 1.4 point 3, 1.6 and 2.4: a right password sets the count of wrong ones back to zero.
 
 ### 3.1 Review Focus
 
@@ -230,7 +233,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] The code; the fixtures and the API's placeholder.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.2.
-- **Decided before the start:**
+- **Decided before the start:** nothing beyond 2.2.
 - **Record:**
 
 ### Task 2: migration 0010 and the currency in the API
@@ -253,9 +256,11 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Interfaces:** produces `passwordFailuresPerEmail` (renamed), `RateLimiter.clear` and `RateLimiter.holdIfFull`, both `(name: CounterName, subject: string): Promise<void>`.
 - **Steps:**
   - [ ] LIM-4.12: with `max` 3 and a window of 2 s, a try at 0 s and two at 1.5 s, each followed by `holdIfFull`: the next one, right after, is refused with a wait above 1500 ms, and `holdIfFull` below `max` leaves the window as it was. Without `holdIfFull` the same tries wait at most 500 ms, the rest of the window from the first one.
-  - [ ] LIM-4.12: a refund after the last allowed try frees one try. LIM-4.3: a right password as the tenth try logs in, is not counted and does not move the window's end; a refused try does not either.
+  - [ ] LIM-4.12, `limiter.test.ts`: a refund after the last allowed try frees one try; a refused try does not move the window's end.
+  - [ ] LIM-4.12, the login, each try from a new IP address: after nine wrong passwords a right one logs in, then ten wrong ones are all checked (401 [Unauthorized]) and the next try is 429 [Too Many Requests]. After ten wrong ones a right one is 429 and clears nothing. After nine wrong ones and a 403 (the right password of an unconfirmed address) one wrong one is checked and the next is 429: a 403 gives only its own try back.
+  - [ ] LIM-4.3: a right password does not clear `loginsPerIp`: ten logins from one address, right or wrong, then 429.
   - [ ] `clear` lets the next try through; on a missing key it does nothing.
-  - [ ] The two scripts; the login calls `holdIfFull` for this counter where it does not refund; the rename; `git grep loginFailuresPerEmail` finds only frozen documents.
+  - [ ] The two scripts; the login calls `holdIfFull` for this counter on a 401 and `clear` on a 200; the rename; `git grep loginFailuresPerEmail` finds only frozen documents.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.4 points 1 to 3; [LIM-4](../requirements/LIM-limits.md#lim-4).
 - **Decided before the start:**
@@ -281,14 +286,14 @@ What the spec implies and a task's own cases would most likely miss; each has it
 ### Task 5: the account's name, password and deletion
 
 - **Files:** Modify `apps/api/src/account/routes.ts`, `apps/api/src/import/repository.ts` (only if `deleteUser` has to move). Test `apps/api/src/account/routes.test.ts`.
-- **Interfaces:** consumes the schemas of task 1, `passwordFailuresPerEmail`, `holdIfFull`, `deleteResetLinks`, `passwordChangedEmail`. Produces the four `/api/account…` and `/api/guest` routes of 2.3.
+- **Interfaces:** consumes the schemas of task 1, `passwordFailuresPerEmail`, `holdIfFull`, `clear`, `deleteResetLinks`, `passwordChangedEmail`. Produces the four `/api/account…` and `/api/guest` routes of 2.3.
 - **Steps:**
   - [ ] ACC-5.1: the new name is in `get-session`; an empty one and 51 characters are 400; a guest gets 404, no session 401.
   - [ ] ACC-3.6: the new password logs in, the old one does not; a wrong current one is 400 `wrong_password` and changes nothing; ACC-3.7: 14 characters and a breached one are refused.
   - [ ] ACC-3.8: the account's second session is gone, the current one works, and its unanswered import question is still there. ACC-3.13: one email. A reset link sent before the change answers `invalid_token` after it.
   - [ ] ACC-6.1: a wrong or a missing password deletes nothing. ACC-6.2: after the deletion no row in any table refers to the user (read the tables from the schema, so a later table is covered; `verifications.value` counts too), the cookie is cleared, the login answers as for an unknown address, another account's data stays.
   - [ ] ACC-7.3: `DELETE /api/guest` removes the guest and its lists; an account gets 404 and keeps everything; without a session 204, and no user is created.
-  - [ ] LIM-4.12: four wrong passwords at the login (typed `ALA@Example.com`), three at the change and three at the deletion: the next try is 429 at all three, a right password too. Twenty parallel wrong tries: ten are checked. LIM-4.11: Redis down is 503 and nothing changes.
+  - [ ] LIM-4.12: four wrong passwords at the login (typed `ALA@Example.com`), three at the change and three at the deletion, with no right one in between: the next try is 429 at all three, a right password too. After nine wrong ones a right current password with a breached new one is 400 `password_breached`, and ten more wrong ones are checked before the 429. Twenty parallel wrong tries: ten are checked. LIM-4.11: Redis down is 503 and nothing changes.
 - **Method and model:** subagent, Opus 5.5: it deletes accounts and changes passwords.
 - **Read:** 3.2; 2.3; 2.4 points 1, 2, 4 and 6.
 - **Decided before the start:**

@@ -15,6 +15,11 @@ From the spec's review, before the approval; what the review corrected stands in
 7. **The reset checks the password against the breached ones before it checks the link,** so a made-up link can start that lookup. The general request limit covers it, and it sends out only five characters of a hash.
 8. **The marker of an account's session is in `localStorage`** and holds no data. A browser that blocks it behaves as today.
 
+At the approval, from the owner's correction (a right password sets the count of wrong ones back to zero):
+
+9. **At the login only an answer 200 [OK] clears the count,** so an unconfirmed address with its right password gets just its own try back. Better Auth answers 403 [Forbidden] there, and also before it looks at a password, so a 403 proves nothing. It costs whoever has not confirmed the address yet: their earlier mistakes count until the 15 minutes end.
+10. **Each login of the owner gives a stranger who guesses ten more tries,** since both share the count. With passwords of at least 15 characters it changes nothing for a guesser. For `threat-model.md`.
+
 ## 4.2 Deviations
 
 ## 4.3 Findings
