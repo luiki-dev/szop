@@ -12,7 +12,13 @@
 // Exports: `BrowserPage`, which the routes load as a separate chunk.
 
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import {
   itemLimits,
@@ -149,7 +155,8 @@ function Browser({
   const busy = add.isPending;
   const unitNames = new Map(catalog.units.map((u) => [u.id, u.name]));
 
-  useEffect(() => {
+  // A layout effect, as in the shell: the title comes with the page.
+  useLayoutEffect(() => {
     document.title = `Add to ${list.name} · Szop`;
   }, [list.name]);
 

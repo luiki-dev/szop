@@ -169,7 +169,8 @@ function Frame({
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [mode, setMode] = useState<string | null>(null);
 
-  useEffect(() => {
+  // A layout effect: the title comes in the same commit as the page.
+  useLayoutEffect(() => {
     // A page with its own header sets the tab's title itself.
     if (header) return;
     document.title = title ? `${title} · Szop` : "Szop";

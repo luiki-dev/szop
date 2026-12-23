@@ -175,7 +175,8 @@ export function ListPage() {
   const name = query.data?.name;
   const archivedAt = query.data?.archivedAt ?? null;
 
-  useEffect(() => {
+  // A layout effect, as in the shell: the title comes with the page.
+  useLayoutEffect(() => {
     document.title = name ? `${name} · Szop` : "Szop";
   }, [name]);
 

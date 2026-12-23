@@ -6,6 +6,7 @@
 //   - APP-1.2, APP-1.3, APP-2.1: shows Lists at / with its title and the menu
 //     in a sidebar on a desktop
 //   - APP-1.3, APP-2.1: follows a link to the design system
+//   - APP-2.1: the tab's title changes together with the page
 //   - APP-1.1, NFR-2.5: opens the menu from ☰ on a phone and closes it with
 //     Esc
 //   - APP-1.1: closes the drawer after following the Szop logo, Lists or Design
@@ -143,6 +144,24 @@ describe("AppShell", () => {
       "aria-current",
       "page",
     );
+  });
+
+  it("APP-2.1: the tab's title changes together with the page", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    await renderApp();
+    const titles: string[] = [];
+    const observer = new MutationObserver(() => {
+      if (screen.queryByRole("heading", { level: 1, name: "Design system" })) {
+        titles.push(document.title);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    fireEvent.click(screen.getByRole("link", { name: "Design system" }));
+    await screen.findByRole("heading", { level: 1, name: "Design system" });
+    observer.disconnect();
+
+    expect(titles[0]).toBe("Design system · Szop");
   });
 
   it("APP-1.1, NFR-2.5: opens the menu from ☰ on a phone and closes it with Esc", async () => {
