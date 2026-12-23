@@ -4,8 +4,8 @@
 // that is in force marked (none, for lists that differ, and Apply waits for a
 // pick). Apply sends one owner through its own update and many lists in one
 // batch; many lists get the toast "Categories order set for N lists". The
-// dialog stays open after a failure (the toast says it) and cannot be closed
-// while it sends. Offline, Apply is disabled.
+// dialog stays open after a failure (the toast says it). It closes when the
+// sorted data is read again, and until then cannot be closed. Offline, Apply is disabled.
 // Exports: `CategoriesOrderDialog`, for the list's and template's ⋮ menus and
 // the lists page's selection.
 
@@ -24,18 +24,19 @@ import { useOnline } from "../shell/use-online.ts";
 const current = "current";
 
 function OrderForm({
+  assign,
   owners,
   pick,
   onOpenChange,
   onApplied,
 }: {
+  assign: ReturnType<typeof useAssignOrder>;
   owners: string[];
   pick: string | null | undefined;
   onOpenChange: (open: boolean) => void;
   onApplied?: (() => void) | undefined;
 }) {
   const orders = useCategoryOrders();
-  const assign = useAssignOrder();
   const online = useOnline();
   const [chosen, setChosen] = useState<string | null | undefined>(pick);
   const value = chosen === undefined ? null : (chosen ?? current);
@@ -116,10 +117,14 @@ export function CategoriesOrderDialog({
   // After an Apply that the server took, for a selection to end.
   onApplied?: (() => void) | undefined;
 }) {
+  // Here and not in the form: the window's own ways to close wait for it too.
+  const assign = useAssignOrder();
   return (
     <FormWindow
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        if (next || !assign.isPending) onOpenChange(next);
+      }}
       title={
         owners.length > 1
           ? `Categories order for ${String(owners.length)} lists`
@@ -130,6 +135,7 @@ export function CategoriesOrderDialog({
     >
       {open && (
         <OrderForm
+          assign={assign}
           owners={owners}
           pick={pick}
           onOpenChange={onOpenChange}

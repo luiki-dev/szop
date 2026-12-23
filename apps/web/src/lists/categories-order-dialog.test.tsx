@@ -9,16 +9,21 @@
 //   - CAT-4.3: picking "Current order" sends null
 //   - CAT-4.3: offline, Apply is disabled
 //   - CAT-4.3: Cancel closes without a request
+//   - CAT-4.3: after Apply, stays busy and open until what it sorts is read
+//     again, for lists and for templates
+//   - CAT-4.3: closes with no "wasn't saved" when that read fails
 
 import {
   onlineManager,
   QueryClient,
   QueryClientProvider,
+  useQuery,
 } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Toasts } from "../shell/toasts.tsx";
 import { server } from "../test/server.ts";
 import { CategoriesOrderDialog } from "./categories-order-dialog.tsx";
 
@@ -29,7 +34,22 @@ const orders = [
   { id: lidl, name: "Lidl", listCount: 0, templateCount: 1 },
 ];
 
-function setup(owners: string[], pick: string | null | undefined) {
+// A page under the dialog: it shows what the server sends and reads it again
+// when the query is invalidated.
+function Page({ name }: { name: string }) {
+  const read = useQuery({
+    queryKey: [name],
+    queryFn: async () => (await fetch(`/api/${name}`)).text(),
+    retry: false,
+  });
+  return <output>{read.data}</output>;
+}
+
+function setup(
+  owners: string[],
+  pick: string | null | undefined,
+  page?: string,
+) {
   const onOpenChange = vi.fn();
   const sent: unknown[] = [];
   server.use(
@@ -45,12 +65,14 @@ function setup(owners: string[], pick: string | null | undefined) {
   );
   render(
     <QueryClientProvider client={new QueryClient()}>
+      {page !== undefined && <Page name={page} />}
       <CategoriesOrderDialog
         owners={owners}
         pick={pick}
         open
         onOpenChange={onOpenChange}
       />
+      <Toasts />
     </QueryClientProvider>,
   );
   return { sent, onOpenChange };
@@ -139,5 +161,67 @@ describe("CategoriesOrderDialog", () => {
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(sent).toEqual([]);
+  });
+
+  it.each(["lists", "templates"])(
+    "CAT-4.3: after Apply, stays busy and open until the %s are read again",
+    async (page) => {
+      let reads = 0;
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.use(
+        http.get(`/api/${page}`, async () => {
+          reads += 1;
+          if (reads === 1) return HttpResponse.text("unsorted");
+          await held;
+          return HttpResponse.text("sorted");
+        }),
+      );
+      const { onOpenChange } = setup(["a", "b"], lidl, page);
+      await screen.findByText("unsorted");
+      await radio("Lidl");
+      const apply = screen.getByRole("button", { name: "Apply" });
+      await userEvent.click(apply);
+      await waitFor(() => {
+        expect(reads).toBe(2);
+      });
+
+      await userEvent.keyboard("{Escape}");
+      for (const close of screen.getAllByRole("button", { name: "Close" }))
+        await userEvent.click(close);
+      expect(apply).toHaveAttribute("aria-busy", "true");
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      release();
+      await waitFor(() => {
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+      });
+      // The dialog is modal, so the page under it is out of the roles.
+      expect(screen.getByText("sorted")).toBeInTheDocument();
+    },
+  );
+
+  it(`CAT-4.3: closes with no "wasn't saved" when that read fails`, async () => {
+    let reads = 0;
+    server.use(
+      http.get("/api/lists", () => {
+        reads += 1;
+        return reads === 1
+          ? HttpResponse.text("unsorted")
+          : HttpResponse.error();
+      }),
+    );
+    const { onOpenChange } = setup(["a", "b"], lidl, "lists");
+    await screen.findByText("unsorted");
+    await radio("Lidl");
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+
+    await waitFor(() => {
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+    expect(reads).toBe(2);
+    expect(screen.queryByText(/wasn't saved/)).not.toBeInTheDocument();
   });
 });
