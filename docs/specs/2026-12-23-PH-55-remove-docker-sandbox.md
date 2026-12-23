@@ -142,7 +142,7 @@ Written by `/finish-phase`, from the runbook's design table and 1.3. It supersed
 
 ## 3. Plan and progress
 
-Part 1 waits for the owner's approval. Order: tasks 1 to 5.
+✅ The owner approved part 1 on 2026-12-23. Order: tasks 1 to 5.
 
 ### 3.1 Review Focus
 
