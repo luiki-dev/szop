@@ -68,6 +68,7 @@ The numbers in brackets are the decisions in `.sessions/brainstorm/2026-12-23-un
    1. `pnpm test` run at the same time in two worktrees passes in both.
    2. `pnpm db:reset` in one worktree leaves the databases of the others as they were.
    3. `pnpm worktree:remove` refuses the main checkout, a worktree with uncommitted changes and a branch that is not in `origin/main`.
+   4. A second `pnpm test:e2e` or image check says that it is waiting, starts when the first one ends, and starts also when the first one was killed.
 
 ### 1.6 How the owner validates
 
@@ -89,7 +90,7 @@ The numbers in brackets are the decisions in `.sessions/brainstorm/2026-12-23-un
    2. The open PR #575 (T3 Code) links to a section of `docs/specs/CLAUDE.md`: whichever is merged second corrects the link.
    3. Codex's documentation confirms symlinks for single skill folders, Antigravity's says nothing about them. A tool that does not follow them misses the skills and rules, though `AGENTS.md` names their paths; the runbook has the check.
    4. The automatic check of tool calls may refuse the edit of the guard; then you get the change to apply.
-   5. **Some things still run in one worktree at a time:** `pnpm dev`, `pnpm start`, the end-to-end tests and the image checks, because their ports and names are fixed. A second `dev`, `start` or end-to-end run stops with an error about the port. For the image checks it is only a rule: both would build the same image `szop:local`, and one could test the other's.
+   5. **Some things still run in one worktree at a time:** `pnpm dev`, `pnpm start`, the end-to-end tests and the image checks, because their ports and names are fixed. A second end-to-end run or image check waits by itself until the first one ends. A second `dev` or `start` stops with an error about the port, since the first may run for hours.
    6. **What git ignores goes with the worktree** when it is removed: handoffs and the brainstorm's decisions file. What matters from them is in the spec by then.
 7. **Lenses:** does it need building: `AGENTS.md` and the symlinks are standard features, only the guard and `pre-push` are code; future debt: a new skill or rule is visible to all three at once, and a folder that gets its own `AGENTS.md` needs a `CLAUDE.md` symlink beside it.
 
@@ -177,18 +178,20 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 
 **`pnpm db:reset`** becomes `scripts/db-reset.sh`: it drops and creates only the database that this checkout's `.env` names. Today it removes the volume with everyone's databases, and the API's own error message tells an agent to run it. Emptying everything is `docker compose down --volumes`, by the owner.
 
+**Waiting for the other worktree.** `scripts/one-at-a-time.sh <name> <command…>` runs the command under `flock -o /tmp/szop-<name>.lock`; when the lock is taken, it first prints that another worktree is running this and that it waits. The system releases the lock when its holder ends, also when it is killed, and `-o` keeps a server left behind from holding it. In `package.json`: `test:e2e` takes the lock `e2e` after its build, for Playwright only, so extra arguments still reach it; `check:image`, `check:scale`, `check:prodlike` and `check:scan` share the lock `image`, since all of them build `szop:local`. CI runs the check scripts directly, without the lock.
+
 **The rules,** in the root `AGENTS.md` in short and in `git-workflow.md` in full:
 
 1. An agent works only in its branch's worktree. In the main checkout it does not switch branches, edit files or run the app. A cloud session has its own clone and needs no worktree.
 2. `/start-phase` makes the worktree when the bundle is agreed, since the branch's name is known then, and moves the session into it (Claude: `EnterWorktree` with the path, in `claude-code.md`).
 3. The build runs in a session started in the worktree, also when the context is small: Claude Code takes the hooks from the folder where the session started, so a build started from the main checkout would lose its guard when the owner switches branches there.
 4. `docker compose down`, `pnpm db:down` and `pnpm image:down` stop the database of every worktree: an agent does not run them.
-5. A taken port (3000, 5173, 3100) may belong to another worktree: the agent looks at the process's folder (`readlink /proc/<pid>/cwd`) and stops it only when it is its own; otherwise it waits. Before an image check it looks at `docker ps` for another one.
+5. A port that is still taken (3000 and 5173 for `dev`, 3100 after a killed end-to-end run, 8080 to 8082 after `prodlike:up` or `image:up`) may belong to another worktree: the agent looks at the process's folder (`readlink /proc/<pid>/cwd`) or at `docker ps`, and stops only what it started itself; otherwise it does the rest of its work first and tries again. An agent runs an end-to-end run or an image check in the background, so waiting does not hit its command's time limit.
 6. `/finish-phase` names the command that removes the worktree after the merge; `/start-phase` lists worktrees whose branch is already in `origin/main` and removes them after the owner's yes.
 
 **Documents:** root `AGENTS.md`, `git-workflow.md` (section 1), `setup.md` (section 6), `scripts.md`, `testing.md` (the databases, port 3100), `glossary.md`, `phase-walkthrough.md`, the tool pages `docker-compose`, `drizzle` and `stryker`, the skills `start-phase` (steps 1, 3, 9, 12), `finish-phase` (step 9) and `session-handoff` (resuming), and `working-with-claude.md`: the token report of a removed worktree needs `--projects ~/.claude/projects`.
 
-**Measured on 2026-12-23:** one run of the API's tests uses at most 32 of PostgreSQL's 100 connections, so two fit; a session that enters a worktree takes its transcript there, so the token report run in the worktree finds it.
+**Measured on 2026-12-23:** one run of the API's tests uses at most 32 of PostgreSQL's 100 connections, so two fit; `flock -o` let a waiting command start 3 seconds later, when the first one ended, and at once after the first was killed while its child lived on; a session that enters a worktree takes its transcript there, so the token report run in the worktree finds it.
 
 ## 3. Plan and progress
 
@@ -266,9 +269,9 @@ A script in the scratchpad, not in the repository. **Before** runs in a detached
 
 ### Task 7: worktrees
 
-- **Files:** Create `scripts/worktree.sh`, `scripts/worktree.test.ts`, `scripts/db-reset.sh`; Modify `package.json`, `apps/api/src/test/database.ts`, `apps/api/src/test/database.test.ts`, `apps/api/src/db/migration-lock.test.ts`, `apps/api/src/db/setup-role.test.ts`, and the documents and skills of 2.8.
-- [ ] Failing tests: `testDatabaseName` with another `DATABASE_NAME`, with one in capitals and one of 41 characters; `worktree.sh remove` in a temporary repository, with `docker` and `pnpm` replaced by stubs, for the three refusals and for a merged, clean worktree.
-- [ ] The code; `shellcheck` on both scripts; the tests pass; commit `feat(claude)`.
+- **Files:** Create `scripts/worktree.sh`, `scripts/worktree.test.ts`, `scripts/db-reset.sh`, `scripts/one-at-a-time.sh`, `scripts/one-at-a-time.test.ts`; Modify `package.json`, `apps/api/src/test/database.ts`, `apps/api/src/test/database.test.ts`, `apps/api/src/db/migration-lock.test.ts`, `apps/api/src/db/setup-role.test.ts`, and the documents and skills of 2.8.
+- [ ] Failing tests: `testDatabaseName` with another `DATABASE_NAME`, with one in capitals and one of 41 characters; `worktree.sh remove` in a temporary repository, with `docker` and `pnpm` replaced by stubs, for the three refusals and for a merged, clean worktree; `one-at-a-time.sh` for a second command that waits, the exit code and the arguments passed on, and a holder killed with its child left behind.
+- [ ] The code; `shellcheck` on the three scripts; the tests pass; commit `feat(claude)`.
 - [ ] A second worktree made with `pnpm worktree:add chore/worktree-probe`: `pnpm test` in both at once passes; `pnpm db:reset` there leaves the list of the other databases the same; `pnpm worktree:remove` takes it away with its databases. When the connections run out, `max_connections` goes up in `compose.yaml`.
 - [ ] The documents and skills; the link check; commit `docs(claude)`.
 - **Method and model:** native: the rule, the script and the skills describe one procedure.

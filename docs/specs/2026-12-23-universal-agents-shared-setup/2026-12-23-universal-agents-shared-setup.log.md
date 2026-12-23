@@ -5,7 +5,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-23-universal-agents-shared-setup.md
 ## 4.1 Decided alone
 
 1. **Before the approval:** skills, rules and the guard stay in `.claude/`, with symlinks from `.agents/`, instead of moving there. Claude Code [protects writes under `.claude/`](https://code.claude.com/docs/en/permission-modes.md#protected-paths), not under `.agents/`, so the move would have weakened a safeguard. It also leaves `.claude/settings.json` unchanged.
-2. **With the owner's worktree rule:** databases per worktree in the shared containers, `pnpm db:reset` limited to its own database, and a script that makes and removes a worktree (2.8). The rule alone would have let two sessions delete each other's test databases. Claude checked this addition alone; the spec's review ran before it.
+2. **With the owner's worktree rule:** databases per worktree in the shared containers, `pnpm db:reset` limited to its own database, a script that makes and removes a worktree, and, after the owner's question, a lock that makes a second end-to-end run or image check wait (2.8). The rule alone would have let two sessions delete each other's test databases. Claude checked this addition alone; the spec's review ran before it.
 
 ## 4.2 Deviations
 
