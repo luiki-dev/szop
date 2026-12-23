@@ -1,8 +1,9 @@
 // Purpose: configures Better Auth, the library behind guests, accounts and
 // sessions.
 // Logic: maps it to our own tables, and sets the cookies, the 30-day sessions,
-// email and password login, the emails around an account, the extra guest fields
-// and the hooks around sign-up, sign-in, verification and a password reset.
+// email and password login, the emails around an account, the extra guest
+// fields and the hooks around sign-up, sign-in, verification and a password
+// reset.
 // Exports: `createAuth` (builds the instance for app.ts, cli.ts and some tests)
 // and the type `Auth` (for the routes and the session hook).
 

@@ -5,7 +5,7 @@
 // Auth for the link; its answer is the same for every email, so it does not
 // tell who has an account. "reset" refuses a breached password before the link
 // is used up, lets Better Auth set the password, and ends the block of the
-// caller's IP address. What else a reset does is in auth.ts (`onPasswordReset`).
+// caller's IP address. The rest of a reset is in auth.ts (`onPasswordReset`).
 // Exports: `passwordRoutes`, the plugin registered by app.ts.
 
 import { forgotPasswordSchema, resetPasswordSchema } from "@szop/shared";
