@@ -7,6 +7,8 @@ export default {
   vitest: { configFile: "vitest.config.ts" },
   // Runs only the tests that cover a mutant, not the whole suite.
   coverageAnalysis: "perTest",
+  // Symlinks to folders (AGENTS.md): Stryker copies one as a file and fails.
+  ignorePatterns: [".agents/skills", ".agents/rules"],
   // Application logic only: tests, test helpers, declarations and the one
   // shadcn/ui component that holds no Szop logic are left out (ADR 0086).
   mutate: [

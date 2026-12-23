@@ -1,6 +1,9 @@
 ---
+description: Style of Markdown documents. Read before writing or changing a Markdown file.
 paths:
   - "**/*.md"
+trigger: glob
+globs: "**/*.md"
 ---
 
 # Style of Markdown documents
