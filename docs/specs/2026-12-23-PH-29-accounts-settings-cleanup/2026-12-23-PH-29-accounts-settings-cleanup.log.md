@@ -31,6 +31,7 @@ From the build.
 ## 4.2 Deviations
 
 1. **The subagents run on Sonnet 5.6 and Opus 5.6,** where parts 1 and 3 say 5.5: the tool offers each family's current model only. The roles stay as planned.
+2. **2.3 and 2.4 points 5 and 6 changed after task 4's review** (4.3 points 10 and 11): the reset link's token is stored as a hash, `deleteResetLinks` finds the links by the user alone, and the request for a link answers without waiting for Better Auth.
 
 ## 4.3 Findings
 
@@ -51,3 +52,13 @@ From task 3's review, both ⚪ minor:
 
 8. **A test of the window's end has no margin:** in `limiter.test.ts`, "leaves the window as it was below max" sleeps 20 ms and expects at least 20 ms less, so a timer that fires a little early fails it without a fault in the code. ✅ Added to task 4.
 9. **A count that cannot be cleared or held is logged as "Limit refund failed",** so whoever reads the log looks for a refund that never ran. 2.4 points 2 and 3 mean how it is logged, not the text. ✅ Added to task 4: one text for the three, "Limit update failed".
+
+From task 4's review:
+
+10. 🟠 **The token of a reset link was stored in clear text.** ADR 0012, decision 9, and `threat-model.md` count on hashed tokens; as built, whoever read the `verifications` table or a fresh dump could ask for a reset of any account and take it over within the hour. ✅ Fixed in the task's fix round, with Better Auth's own `"hashed"`. A hash that keeps the prefix `reset-password:` would itself work as a token, since Better Auth also looks up the plain identifier.
+11. 🟠 **The time of the answer to "Forgot password" told which addresses have an account** (7.7 against 5.1 ms, measured in process), against ADR 0012, decision 12, and ACC-3.4. ✅ Fixed in the same round: the answer does not wait.
+12. ⚪ **A password write that fails leaves half a reset:** the link is spent and the sessions are gone, while the old password still works, since Better Auth's steps run without a transaction. ⏳ For the whole-branch review: `transaction: true` in the Drizzle adapter would also change the registration. The cost today is asking for a new link after a database error.
+13. ⚪ **A login with the old password in the tenth of a second around a reset can outlive it,** where ACC-3.8 wants every session gone: it checked the password before the write and writes its session after the deletion. ✖️ Accepted: it takes someone who knows the old password and hits that moment within ten tries, and closing it needs a lock around Better Auth's login. For `threat-model.md`.
+14. ⚪ **A token with a NUL character answered 500** [Internal Server Error] and logged an error, for anyone without a session; malformed input should be 400 [Bad Request]. ✅ Fixed in the same round, in `resetPasswordSchema`.
+15. ⚪ **A user with an expired link and a breached password is first told to choose another password.** ✖️ Dropped: 4.1 point 7 decided the order, so that a refused password does not spend the link.
+16. ⚪ **A guesser with an own account can clear `loginsPerIp` by resetting its password,** up to five times an hour from one address. ✖️ Accepted: 2.4 point 3 orders it, and the limit for each account still holds. For `threat-model.md`.
