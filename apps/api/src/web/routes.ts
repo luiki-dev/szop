@@ -65,7 +65,8 @@ export async function webRoutes(
       // Stryker disable next-line StringLiteral: an empty file name resolves to the root's index.html, the same file
       return reply.sendFile("index.html");
     }
-    // An API call or a missing file never gets the app's HTML.
+    // An API call, a missing asset or a file not asked for as HTML never gets
+    // the app's HTML.
     return sendError(
       reply,
       404,
