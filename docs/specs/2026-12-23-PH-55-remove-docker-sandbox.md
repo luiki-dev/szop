@@ -191,9 +191,10 @@ Written by `/finish-phase`, from the runbook's design table and 1.3. It supersed
 ### Task 4: the other living documents
 
 - **Files:** Modify those of 2.5 and 2.6 that task 3 does not.
-- [ ] The threat model as 2.5; commit `docs(claude)`.
-- [ ] The rest of 2.6; `git grep -niE "sbx|docker sandbox|docker desktop|sandbox/"` outside the history, each line left with its reason under criterion 1.5 point 2.1; the link check; commit `docs(claude)`.
+- [x] The threat model as 2.5; commit `docs(claude)`.
+- [x] The rest of 2.6; `git grep -niE "sbx|docker sandbox|docker desktop|sandbox/"` outside the history, each line left with its reason under criterion 1.5 point 2.1; the link check; commit `docs(claude)`.
 - **Method and model:** native, as task 3.
+- **Record:** the threat model has one actor for Claude Code, the configuration repository's flows for one environment and the new accepted risks (commit `68bef375`), the rest of 2.6 follows. Beyond the plan's list: in the threat model, the row of the compromised dependency names `claude`'s credentials too. The mentions the search leaves, each with its reason: `stack-overview.md` (one sentence with the archive's link: it is gone), `setup.md` and `claude-wsl.md` (Docker Desktop must not come back; the introduction says what the distribution replaced), the glossary (terms of the ADRs, in the past), `roadmap.md` (this phase, and the finished PH-03 to PH-49). "Sandbox" elsewhere is SES's, Stryker's, or part of a link's address; `claude-wsl.md` and `working-with-claude.md` name the old backup folders. The link check prints nothing beyond the baseline; Prettier passes.
 
 ### Task 5: outside the repository, and the tracking
 

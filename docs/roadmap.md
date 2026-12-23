@@ -692,9 +692,9 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 ### PH-55 Remove the Docker Sandbox
 
 - **Goal:** Claude Code works only in the WSL distribution `Claude-Ubuntu`, and nothing in the repository or its documents still describes the Docker Sandbox (sbx) as where it works.
-- **Delivers:** `sandbox/` removed, with the tag `rip-sandbox` on the last commit that has it; the living documents and the ADR of [OP-178](https://github.com/luiki-dev/szop/issues/552), the ADR superseding [ADR 0076](decisions/0076-docker-sandbox-setup-phase-details.md), decision 13; the [Claude on WSL runbook](operations/claude-wsl.md) without its "Progress" section.
+- **Delivers:** `sandbox/` and its CI job removed, with the tag `rip-sandbox` on the last commit that has them; the backup hook's scripts in `scripts/claude-backup/`; `sbx`'s permission rules dropped; the two documents of the sandbox in `docs/archive/`; the living documents and the ADR of [OP-178](https://github.com/luiki-dev/szop/issues/552), which supersedes [ADR 0076](decisions/0076-docker-sandbox-setup-phase-details.md), decision 13; the [Claude on WSL runbook](operations/claude-wsl.md) written for setting `Claude-Ubuntu` up again.
 - **Depends on:** the runbook's branch merged ([#553](https://github.com/luiki-dev/szop/pull/553)).
-- **Owner steps:** before the phase, Claude Code out of `Ubuntu` and sbx uninstalled (done); before the merge, push the tag `rip-sandbox`.
+- **Owner steps:** before the phase, Claude Code out of `Ubuntu` and sbx uninstalled (done); before the merge, push the tag `rip-sandbox`; after it, copy the hook scripts to `~/.claude/hooks/` again.
 - **Expected path:** bounded.
 - **Open points:** the sub-issues of [#554](https://github.com/luiki-dev/szop/issues/554).
 
@@ -725,6 +725,7 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 - **Owner steps:** none.
 - **Expected path:** full.
 - **Open points:** the sub-issues of [#58](https://github.com/luiki-dev/szop/issues/58).
+- **Also:** mutation testing of the authentication files that [PH-18b](#ph-18b-registration) skipped, left from [OP-152](https://github.com/luiki-dev/szop/issues/463).
 
 ### PH-30 Settings and account deletion
 
