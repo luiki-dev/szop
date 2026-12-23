@@ -219,4 +219,37 @@ None.
 
 ### 4.6 Summary
 
-Written by `/finish-phase`.
+**Delivered.** The repository holds one setup, the current one:
+
+1. `sandbox/`, `compose.sandbox.yaml`, the CI job `kits` and all 75 `sbx` permission rules are gone.
+2. The backup hook's scripts and tests are in `scripts/claude-backup/`.
+3. The [runbook](../operations/claude-wsl.md) is written for creating `Claude-Ubuntu` again, with what to save first; the two documents about sbx are in the [archive](../archive/docker-sandbox/docker-sandbox.md).
+4. The [threat model](../architecture/threat-model.md), the stack overview, the setup guide and the other living documents describe `Claude-Ubuntu` and Docker Engine.
+5. On GitHub: [OP-144](https://github.com/luiki-dev/szop/issues/430) and [OP-146](https://github.com/luiki-dev/szop/issues/437) are ✖️ dropped, [OP-184](https://github.com/luiki-dev/szop/issues/577) is new, and PH-18b's mutation testing is in [PH-29](../roadmap.md#ph-29-password-reset-and-change).
+
+The decisions are in [ADR 0097](../decisions/0097-claude-in-its-own-wsl-distribution.md). It says that your reason for leaving sbx is not written down anywhere; tell Claude if you want it there.
+
+**Decided alone** ([log 4.1](2026-12-23-PH-55-remove-docker-sandbox/2026-12-23-PH-55-remove-docker-sandbox.log.md)): one gap in the spec, closed before your approval. The ADR also notes the change on ADR 0005 (Docker Desktop) and ADR 0075, which 2.8 did not list.
+
+**Deviations** ([log 4.2](2026-12-23-PH-55-remove-docker-sandbox/2026-12-23-PH-55-remove-docker-sandbox.log.md)): six documents changed one task earlier; the README of `claude-config` is committed by hand, since the hook does not cover it; one more row of the threat model.
+
+**Significant changes:**
+
+1. `scripts/claude-backup/claude-backup.sh`: only `claude-ubuntu` writes `user/`; the environment `sandbox` is gone.
+2. `.claude/settings.json`: only the `sbx` rules left it.
+3. `.github/workflows/ci.yml`: no job `kits`.
+4. `apps/web/vite.config.ts`: the development server listens on `localhost` only.
+5. `docs/operations/claude-wsl.md`: the settings are merged without any hook from `user/`, and the usage log is brought back.
+6. `docs/architecture/threat-model.md`: the actor, the accepted risks and the configuration repository.
+
+**Findings** ([log 4.3](2026-12-23-PH-55-remove-docker-sandbox/2026-12-23-PH-55-remove-docker-sandbox.log.md)): the whole-branch review found nothing 🔴 Critical, three 🟠 Important and six ⚪ Minor; all nine are ✅ fixed. The Important ones were places where the documents promised more isolation than the steps gave.
+
+**Hand checks:** none planned (1.6). Not checked: the runbook (decision 6), and that a browser on Windows opens the development server at `http://localhost:5173` now that it listens on `localhost` only.
+
+**Waiting for the owner:**
+
+1. Before the merge, in `Ubuntu`: `git tag rip-sandbox 5e0c5369 && git push origin rip-sandbox`.
+2. Read the [accepted risks](../architecture/threat-model.md#risks-accepted-on-purpose), the new one about running Claude's branches in `Ubuntu` among them.
+3. The merge; then, in `Claude-Ubuntu`: `cd ~/workspace/szop && git switch main && git pull && cp scripts/claude-backup/{claude-backup.sh,strip-transcripts.py} ~/.claude/hooks/`.
+
+**Weekly limit:** 🟢 on track: 43% of the week was used at the last reading.

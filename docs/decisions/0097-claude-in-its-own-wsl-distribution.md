@@ -41,4 +41,4 @@ Decisions 1 to 7 were made with the move ([#553](https://github.com/luiki-dev/sz
 - **The setup is built by hand from the runbook,** not from source as `sbx` was. The owner chose not to check the runbook by a rebuild, so its first use for one is its test.
 - **The installed backup hook is a copy.** After a change in `scripts/claude-backup/`, the owner copies the scripts to `~/.claude/hooks/` ([the backup hook](../operations/claude-wsl.md#the-backup-hook)).
 - **Error reports and `/feedback` are no longer turned off:** `sbx`'s image set those variables, and `Claude-Ubuntu` does not.
-- **[OP-184](https://github.com/luiki-dev/szop/issues/577) holds what is left for other projects:** their memory has no backup, and nothing guards `git push` outside Szop.
+- **Problem left open:** projects other than Szop have no backup of their memory, and nothing guards `git push` in them.
