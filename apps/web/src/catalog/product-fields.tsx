@@ -24,6 +24,7 @@ import {
 import {
   FormField,
   OptionalMark,
+  fieldBox,
   fieldControl,
   noPasswordManager,
 } from "@/components/ui/form-field.tsx";
@@ -104,27 +105,21 @@ export function PriceField({
   children?: React.ReactNode;
 }) {
   const written = currencies.find((one) => one.code === currency);
-  // The symbol is not part of the input, so a tap on it focuses the input.
   const affix = (text: string | undefined) =>
     text && (
-      <span
-        aria-hidden="true"
-        onClick={(event) => {
-          event.currentTarget.parentElement?.querySelector("input")?.focus();
-        }}
-        className="shrink-0 text-muted-foreground"
-      >
+      <span aria-hidden="true" className="shrink-0 text-muted-foreground">
         {text.trim()}
       </span>
     );
   return (
     <FormField label="Price per unit" htmlFor={id} error={error} optional>
+      {/* The box looks like one field, so a tap anywhere in it, on the symbol
+          or the padding too, goes to the input. */}
       <div
-        className={cn(
-          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-          "flex min-h-12 items-center gap-2 rounded-control border-2 border-input bg-card px-3 focus-within:ring-3 focus-within:ring-ring",
-          error && "border-destructive",
-        )}
+        onClick={(event) => {
+          event.currentTarget.querySelector("input")?.focus();
+        }}
+        className={fieldBox}
       >
         {affix(written?.prefix)}
         <input

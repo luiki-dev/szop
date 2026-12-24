@@ -4,15 +4,22 @@
 // error; the error's ID is the control's ID with
 // "-error", for the control's `aria-describedby`.
 // Exports: `FormField`, `FieldRow` (fields side by side, their labels lined
-// up) and `fieldControl` (the class of a plain control), for the Edit item and
-// product forms, the add bar and the design page;
+// up), `fieldControl` (the class of a plain control) and `fieldBox` (the same
+// look around a bare input), for the forms and the design page;
 // `noPasswordManager`, for the fields that take the name of a thing.
 
 import { CircleAlert } from "lucide-react";
 
-export const fieldControl =
+const controlLook =
   // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-  "min-h-12 w-full rounded-control border-2 border-input bg-card px-3 outline-none focus:ring-3 focus:ring-ring aria-invalid:border-destructive";
+  "min-h-12 w-full rounded-control border-2 border-input bg-card px-3";
+
+// Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+export const fieldControl = `${controlLook} outline-none focus:ring-3 focus:ring-ring aria-invalid:border-destructive`;
+
+// The same look for a box around a bare input and what stands beside it.
+// Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+export const fieldBox = `${controlLook} flex items-center gap-2 focus-within:ring-3 focus-within:ring-ring has-aria-invalid:border-destructive`;
 
 // Password managers ignore autocomplete="off" and offer a login in a field that
 // looks like a name (#434). These are the opt-outs of 1Password, LastPass,

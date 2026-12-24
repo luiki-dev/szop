@@ -5,8 +5,10 @@
 // - PriceField:
 //   - ITM-1.3: the currency's symbol stands before or after the number, outside
 //     the input, and the label alone names the field
+//   - a tap anywhere in the field's box, the symbol included, focuses the input
 
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { PriceField } from "./product-fields.tsx";
 
@@ -49,4 +51,24 @@ describe("PriceField", () => {
       ).toBe(input);
     },
   );
+
+  it("a tap anywhere in the field's box, the symbol included, focuses the input", async () => {
+    render(
+      <PriceField
+        id="price"
+        currency="EUR"
+        registration={registration}
+        error={undefined}
+      />,
+    );
+    const input = screen.getByRole("textbox");
+    const symbol = screen.getByText("€");
+
+    await userEvent.click(symbol);
+    expect(input).toHaveFocus();
+    input.blur();
+    // The box's own padding and the gap beside the symbol.
+    await userEvent.click(symbol.parentElement as HTMLElement);
+    expect(input).toHaveFocus();
+  });
 });

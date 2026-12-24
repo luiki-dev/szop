@@ -4,13 +4,12 @@
 // Logic: gives up after 10 seconds and turns a failed answer into one kind of
 // error. When a write to lists, items, products or the currency gets a 401
 // [Unauthorized], it signs in as a guest, once for all tabs, and repeats the
-// call; a guest
-// that has become an account is sent to the login page, and so is an account
-// whose session ended (account-marker.ts). Reads and the import do not sign in;
-// a read answered session_ended without the marker is repeated once. A
-// "template/<id>" in the place of a list's ID (`templateOwner`) sends the list,
-// item and rename calls to /api/templates and gives the answers a list's shape,
-// so the template editor reuses the list's hooks.
+// call; a guest that has become an account is sent to the login page, and so is
+// an account whose session ended (account-marker.ts). Reads and the import do
+// not sign in; a read answered session_ended without the marker is repeated
+// once. A "template/<id>" in the place of a list's ID (`templateOwner`) sends
+// the list, item and rename calls to /api/templates and gives the answers a
+// list's shape, so the template editor reuses the list's hooks.
 // Exports: one function per call, used by the query hooks and the router, and
 // helpers: for sending (`send`, `deadline`, `failure`, `guestSignIn`, used by
 // auth.ts) and for telling the user about an error (`ApiRequestError`,

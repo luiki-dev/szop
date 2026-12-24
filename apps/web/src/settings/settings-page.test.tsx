@@ -7,6 +7,7 @@
 //   - ACC-5.2, ACC-5.3: a chosen currency shows at once and is sent
 //   - ACC-5.3: a failed save puts the old currency back and says so
 //   - two quick choices end with the later one
+//   - a failed save leaves a later choice on the screen
 //   - ACC-5.2: a visitor's first choice makes them a guest
 //   - says so when the catalog cannot be loaded, and offers to try again
 
@@ -106,14 +107,17 @@ describe("SettingsPage", () => {
   it("two quick choices end with the later one, on the screen and on the server", async () => {
     const hold = gate();
     const api = serveCurrency(async (currency) => {
-      if (currency !== "PLN") return undefined;
-      await hold.passed;
-      return new HttpResponse(null, { status: 500 });
+      if (currency === "PLN") await hold.passed;
+      return undefined;
     });
     await renderApp("/settings");
 
     await userEvent.selectOptions(await select(), "PLN");
     await userEvent.selectOptions(await select(), "CHF");
+    // The later save waits for the first, so the server cannot get them in the
+    // wrong order; the pause gives it the time to leave if it did not wait.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(api.sent).toEqual([{ currency: "PLN" }]);
     hold.open();
 
     await waitFor(() => {
@@ -121,6 +125,33 @@ describe("SettingsPage", () => {
     });
     expect(api.sent).toEqual([{ currency: "PLN" }, { currency: "CHF" }]);
     expect(await select()).toHaveValue("CHF");
+  });
+
+  it("a failed save leaves a later choice on the screen", async () => {
+    const first = gate();
+    const second = gate();
+    const api = serveCurrency(async (currency) => {
+      if (currency !== "PLN") {
+        await second.passed;
+        return undefined;
+      }
+      await first.passed;
+      return new HttpResponse(null, { status: 500 });
+    });
+    await renderApp("/settings");
+
+    await userEvent.selectOptions(await select(), "PLN");
+    await userEvent.selectOptions(await select(), "CHF");
+    first.open();
+
+    expect(
+      await screen.findAllByText(/The currency wasn't saved/),
+    ).not.toHaveLength(0);
+    expect(await select()).toHaveValue("CHF");
+    second.open();
+    await waitFor(() => {
+      expect(api.saved()).toBe("CHF");
+    });
   });
 
   it("ACC-5.2: a visitor's first choice makes them a guest", async () => {
