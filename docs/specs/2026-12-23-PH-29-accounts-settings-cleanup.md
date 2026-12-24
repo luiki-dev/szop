@@ -445,7 +445,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   6. **The two passwords are judged as at the registration** (`passwordError`, "The passwords don't match."), with `new-password`; the breached one's message stands at the first field.
   7. **`shownError` comes from task 10;** here it goes on the login, the registration, "Send a new link" and the new pages. The email the login passes on is what was typed, right or not.
   8. **A corrected password also judges the error shown at its repeat:** "The passwords don't match." goes as soon as the two match, whichever of them was corrected. On the reset page and at the registration, where today it stays; the settings' window has it from task 10.
-- **Record:**
+- **Record:** `f74eba43..fa47946f`; Sonnet 5.6; 1 fix round; ✅ approved. Findings: 4.3 points 38 to 41, and point 37 closed; decided alone: 4.1 points 31 to 33. New for later tasks: `usePasswordFields` (`registration/form.tsx`), which the registration, the reset page and the settings' window share; `requestReset` and `resetPassword` in `api/auth.ts`; `useImportRedirect` waits on the three new pages. Left to task 13: the three pages and the login's new link by eye against the mockup's `#forgot`, axe on them in both schemes, the login's screenshots to retake, the reset against the real API with a second tab, and the end-to-end tests of the login and the registration, not run again after the fix round. Left to the owner's check on a phone (1.6 point 4): a password manager on the reset page.
 
 ### Task 12: the information for guests
 
@@ -457,7 +457,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] It opens after `leaveAccount`.
   - [ ] No layout shift: with a guest's data the card is never drawn first and then folded.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 1.4 point 8; 2.6 points 4 and 5; the mockup's `#guest` and the text `guestText` in its script; sections 6 and 7 of `docs/architecture/visual-design.md`; `docs/development/testing.md`; Records of tasks 6, 10 and 11; `apps/web/src/shell/{app-shell,header-slot,use-session,leave-account}.ts*`; `makePrefetch` and the shell's route in `apps/web/src/routes.tsx`; `getWorkspace` in `apps/web/src/api/auth.ts` and its use in `registration/register-page.tsx`; where the toasts stand on a desktop (`shell/toasts.tsx`, `index.css`).
+- **Read:** 3.2; 1.4 point 8; 2.6 points 4 and 5; the mockup's `#guest` and the text `guestText` in its script; sections 6 and 7 of `docs/architecture/visual-design.md`; `docs/development/testing.md`; Records of tasks 6, 10 and 11; `apps/web/src/shell/{app-shell,header-slot,use-session,leave-account}.ts*`; `makePrefetch` and the shell's route in `apps/web/src/routes.tsx`; `apps/web/src/api/account-marker.ts`; `getWorkspace` in `apps/web/src/api/auth.ts` and its use in `registration/register-page.tsx`; where the toasts stand on a desktop (`shell/toasts.tsx`, `index.css`).
 - **Decided before the start:** 
   1. **The shell's loader runs once,** at the first load (`shouldRevalidate` false), and leaves `["workspace"]` out when the marker says there is an account (`hasAccount`), so an account asks nothing more than today. `GuestInfo` reads `["workspace"]` with an endless `staleTime`: the answer counts only for the first draw, after that `choice` decides. The registration page keeps asking again on its own, as today; its two comments "no other query uses this key" are no longer true.
   2. **Not known means folded:** when the session or the workspace could not be loaded, the panel does not open by itself. The icon shows only once the session is known to be no account's.
@@ -466,6 +466,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   5. **In a page's mode** (the tinted title row) neither the icon nor the card shows on a phone: that is not the ordinary title row.
   6. **On a desktop the panel stands under dialogs and toasts,** with the house's `z-` tokens. Look at it once in a browser, light and dark, at 390 and 1280 px.
   7. **The panel is open in every browser test that starts as a new visitor,** so the whole end-to-end suite runs here, without the screenshots. A button the panel covers on a desktop, or pushes out of a phone's reach, is a finding about the panel first; only then does the test fold it.
+  8. **The pages without the panel are the ones `onVisitorPage` names** (`api/account-marker.ts`): login, registration, `/verify` and the three of a forgotten password. The shell judges the router's path, not `window.location`, so split the check into one that takes a path; the list of paths stays in one place.
 - **Record:**
 
 ### Task 13: end to end

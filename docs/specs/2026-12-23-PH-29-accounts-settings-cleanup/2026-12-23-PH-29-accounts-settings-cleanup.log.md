@@ -119,4 +119,11 @@ From task 10's review:
 34. 🟠 **The test of a load still running when the account is left checked nothing:** it passed also without the line that stops the loads. Expected: a case that fails without it, since a late answer would put the account's lists or session back into memory. ✅ Fixed in `741f27f0`, for both.
 35. 🟠 **In the change-password window "The passwords don't match." stayed after the new password was corrected to match.** Expected: a shown error goes as soon as it is no longer true, as on the registration page's other fields; the window said something false. ✅ Fixed in `741f27f0`.
 36. ⚪ **Four files' summaries did not name the settings among their users.** ✅ Fixed in `741f27f0`.
-37. ⚪ **The registration form has the fault of point 35 too,** older than this branch. ⏳ Task 11 fixes it; it changes that form anyway.
+37. ⚪ **The registration form has the fault of point 35 too,** older than this branch. ✅ Fixed in `284ad2cd`.
+
+From task 11's review:
+
+38. 🟠 **The reset page copied the password fields' handling from the settings' window,** and the registration held a third version. Expected: one place for a rule that the forms share, since point 35 had to be fixed in each copy and the next change can miss one. ✅ Fixed in `fa47946f` (`usePasswordFields`, used by all three).
+39. ⚪ **Two checks of the reset by someone logged in could not fail:** the marker of the account went also without the page's own `forgetAccount()`. Expected: a case that fails without it, as the step asks. ✅ Fixed in `fa47946f`.
+40. ⚪ **The message of a breached password went when the field was left,** with the refused password still in it, on the reset page and at the registration. Expected: it stays until the value changes, as in the settings' window (4.1 point 29), or the user sends the same password again. ✅ Fixed in `fa47946f`.
+41. ⚪ **Someone logged in with an undecided import was taken from the three new pages to `/import`,** and a reset link's token was lost with the page. Expected: the pages work for someone logged in too (2.6 point 6). ✅ Fixed in `fa47946f` (4.1 point 33).
