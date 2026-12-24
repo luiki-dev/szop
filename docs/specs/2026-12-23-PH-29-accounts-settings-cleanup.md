@@ -378,7 +378,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   3. **The colors follow another tab on every page,** not only while `/settings` is open: the listener starts in `main.tsx`, beside the system setting's.
   4. **A cleared storage** sends a `storage` event whose key is null; it counts for both keys.
   5. **Comments and summaries that say "in the menu"** about the two settings are corrected in the same commit.
-- **Record:**
+- **Record:** `8289f220..ae366880` (without the spec's commit `e814b009`); Sonnet 5.6; 1 fix round; ✅ approved. Findings: 4.3 points 25 to 28; decided alone: 4.1 points 24 and 25. New for later tasks: `Section`, `SectionSkeleton` (`/settings` waits behind it), `followOtherTabs`. Left to task 13: `/settings` and its skeleton by eye against the mockup (the skeleton's height is an estimate), axe on `/settings`, the screenshots of `Section` and `menu-drawer`. Left to task 14: `Section` and the menu's footer in `visual-design.md`.
 
 ### Task 9: prices in the chosen currency
 
@@ -455,7 +455,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] Every new page and dialog passes the accessibility check, in both color schemes.
   - [ ] Screenshots for settings (guest and account), the guest's panel (phone and desktop), the reset's pages; the list of baselines to retake, for the owner's step in 1.6 point 3.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 1.6; 3.1; `docs/development/testing.md`, the end-to-end sections.
+- **Read:** 3.2; 1.6; 3.1; 4.3 point 21; Records of tasks 6 and 8 (what they left for this task); `docs/development/testing.md`, the end-to-end sections.
 - **Decided before the start:**
 - **Record:**
 
@@ -490,7 +490,7 @@ None.
 
 ### 4.5 The state at a limit stop
 
-Not stopped.
+⏳ Stopped on 2026-12-24 at 01:40 UTC by Claude Code, at 92% of the 5-hour window, which resets at 03:10 UTC. Tasks 1 to 8 are done, reviewed and recorded; nothing is half done. **Next:** task 9, whose Read and decisions are written; its base is the head of the branch. Claude Code resumes by itself at 03:12 UTC, if no other agent took over.
 
 ### 4.6 The summary
 

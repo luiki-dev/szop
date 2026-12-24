@@ -93,7 +93,7 @@ From task 7's review:
 
 From task 8's review:
 
-25. 🟠 **The listener for a change in another tab is written twice,** in `shell/color-scheme.ts` and `shell/handedness.ts`: the same check of the key, the cleared storage and the visit's own choice. Expected: one helper, since a later correction in one of them would leave the other wrong. 🚧 Task 8's fix round 1.
-26. ⚪ **Two cases in `handedness-control.test.tsx` name APR-2.4,** which is the order of the selection bar's actions, not another tab. 🚧 Task 8's fix round 1.
-27. ⚪ **`e2e/tests/shell.spec.ts` names a case differently in its summary and in its title.** 🚧 Task 8's fix round 1.
-28. ⚪ **The skeleton of `/settings` is a narrow centered card, and the page fills the column,** so on a desktop the box widens when the page arrives. Expected: a skeleton with the page's shape, so nothing jumps ([NFR-3.4](../../requirements/NFR-non-functional-requirements.md#nfr-3)). 🚧 Task 8's fix round 1.
+25. 🟠 **The listener for a change in another tab is written twice,** in `shell/color-scheme.ts` and `shell/handedness.ts`: the same check of the key, the cleared storage and the visit's own choice. Expected: one helper, since a later correction in one of them would leave the other wrong. ✅ Fixed in `ae366880`.
+26. ⚪ **Two cases in `handedness-control.test.tsx` name APR-2.4,** which is the order of the selection bar's actions, not another tab. ✅ Fixed in `ae366880`.
+27. ⚪ **`e2e/tests/shell.spec.ts` names a case differently in its summary and in its title.** ✅ Fixed in `ae366880`.
+28. ⚪ **The skeleton of `/settings` is a narrow centered card, and the page fills the column,** so on a desktop the box widens when the page arrives. Expected: a skeleton with the page's shape, so nothing jumps ([NFR-3.4](../../requirements/NFR-non-functional-requirements.md#nfr-3)). ✅ Fixed in `ae366880`.
