@@ -57,6 +57,7 @@ From the build.
 43. **A link with the `outline` button's classes had no outline** (the base's transparent border won over it): the guest's "Create account" in settings and "Add from the catalog" in the add bar. Repaired in `button.tsx`: the transparent border now belongs to the variants that want it, so no caller has to merge the classes.
 44. **The mutation run's second run went in two parts,** and with 4, 2 or 1 runners in the place of 15: at 15 and once at 4 it was stopped for low memory, and once a restart of WSL lost it.
 45. **The two "Ask the owner" rows of 4.3 point 50 keep what the code does today** and are not in 4.4: no user sees any of them.
+46. **The new screenshot baselines are accepted** (run 51674968210: 14 new, 52 changed, 13 the same). The changes come from this phase: the menu without the color scheme and the handedness, the guest's icon, "Forgot password?", the place of the € (point 26) and the outline of "Add from the catalog" (point 43). One has no known cause: under an open window the disabled "Add" was drawn in full green and is now at half strength. The new picture is the right one, since a disabled button is at half strength everywhere (`button.tsx`). Beside it a few texts differ by faint edges.
 
 ## 4.2 Deviations
 
