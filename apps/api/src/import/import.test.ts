@@ -64,7 +64,14 @@ import { randomUUID } from "node:crypto";
 import { importSummarySchema } from "@szop/shared";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+} from "vitest";
 import { buildApp } from "../app.ts";
 import type { Limits } from "../limits/limits.ts";
 import { sameOrigin, signIn } from "../test/auth.ts";
@@ -382,6 +389,10 @@ describe("POST /api/import", () => {
     );
     const accountWs = (await accountWorkspace(cookie, account.email)) ?? "";
     // Fails the last step, the deletion of this guest.
+    // Not a `finally`: a test that times out never reaches it.
+    onTestFinished(async () => {
+      await run(sql`DROP FUNCTION IF EXISTS fail_guest_delete CASCADE`);
+    });
     await run(
       sql.raw(`CREATE FUNCTION fail_guest_delete() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN
@@ -391,17 +402,10 @@ describe("POST /api/import", () => {
       sql`CREATE TRIGGER fail_guest_delete BEFORE DELETE ON users
         FOR EACH ROW EXECUTE FUNCTION fail_guest_delete()`,
     );
-    try {
-      const response = await request("POST", cookie, {
-        listIds: guest.listIds.slice(0, 2),
-      });
-      expect(response.statusCode).toBe(500);
-    } finally {
-      await run(
-        sql`DROP TRIGGER fail_guest_delete ON users`,
-        sql`DROP FUNCTION fail_guest_delete()`,
-      );
-    }
+    const response = await request("POST", cookie, {
+      listIds: guest.listIds.slice(0, 2),
+    });
+    expect(response.statusCode).toBe(500);
 
     const own = await rows(
       sql`SELECT 1 FROM lists WHERE workspace_id = ${accountWs}`,

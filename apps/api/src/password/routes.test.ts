@@ -28,6 +28,7 @@
 //     itself works
 //   - a link of a deleted account answers 400 invalid_token
 //   - an error that is not about the link answers 500
+//   - Better Auth's refusal with another code keeps its own answer
 //   - ACC-3.7: a breached password answers 400 password_breached, and the same
 //     link still works
 //   - answers 400 invalid_input to a short password and to a token with a
@@ -47,6 +48,7 @@
 // - no email address and no token reaches the log
 
 import { createHash, randomUUID } from "node:crypto";
+import { APIError } from "better-auth/api";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import Fastify from "fastify";
@@ -58,6 +60,7 @@ import { afterEach, describe, expect, it, vi, onTestFinished } from "vitest";
 import { buildApp } from "../app.ts";
 import type { Auth } from "../auth/auth.ts";
 import type { EmailSender } from "../email/sender.ts";
+import { errorHandler } from "../errors.ts";
 import { createRateLimiter } from "../limits/limiter.ts";
 import { defaultLimits } from "../limits/limits.ts";
 import { nextIp, sameOrigin, signIn } from "../test/auth.ts";
@@ -470,6 +473,34 @@ describe("the reset of a forgotten password", () => {
       );
 
       expect((await reset(token)).statusCode).toBe(500);
+    });
+
+    it("Better Auth's refusal with another code keeps its own answer", async () => {
+      // The route alone, over a fake Better Auth.
+      const resetPassword = vi.fn(() =>
+        Promise.reject(
+          APIError.from("FORBIDDEN", { code: "OTHER", message: "Other" }),
+        ),
+      );
+      app = Fastify();
+      app.setValidatorCompiler(validatorCompiler);
+      app.setSerializerCompiler(serializerCompiler);
+      app.setErrorHandler(errorHandler);
+      app.register(passwordRoutes, {
+        prefix: "/api",
+        auth: { api: { resetPassword } } as unknown as Auth,
+        limiter: createRateLimiter(testRedis(), {
+          limits: defaultLimits,
+          prefix: `test:${randomUUID()}:`,
+        }),
+        secret: "s".repeat(32),
+        breachFetch: () => Promise.resolve(new Response("")),
+      });
+
+      const response = await reset("any-token");
+
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toMatchObject({ error: { code: "forbidden" } });
     });
 
     it("ACC-3.7: a breached password answers 400 password_breached, and the same link still works", async () => {

@@ -94,7 +94,6 @@ export function passwordRoutes(
         });
       } catch (error) {
         if (
-          // Stryker disable next-line LogicalOperator: the schema refuses the passwords Better Auth's other errors are about
           isAPIError(error) &&
           // Stryker disable next-line OptionalChaining: every error of resetPassword has a body
           invalidLinkCodes.includes(error.body?.code)
