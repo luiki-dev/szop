@@ -151,7 +151,7 @@ From task 12's build and review:
 
 From task 13's look by eye:
 
-46. ⚪ **With the text at 200% on a phone, the Quantity stepper of "Edit item" breaks:** its + is drawn outside the field and the number's box is squeezed to nothing. Expected: a reasonable user's controls stay usable with larger text (WCAG 2.2 AA, 1.4.4). Older than this phase, which did not change the stepper. ⬜ Open.
+46. ⚪ **With the text at 200% on a phone, the Quantity stepper of "Edit item" breaks:** its + is drawn outside the field and the number's box is squeezed to nothing. Expected: a reasonable user's controls stay usable with larger text (WCAG 2.2 AA, 1.4.4). Older than this phase, which did not change the stepper. ⏳ Filed as [#582](https://github.com/luiki-dev/szop/issues/582), ⚪ minor, in the backlog.
 47. ⚪ **The settings page's first-load skeleton is one box of about 220 px, while the page has three or four cards,** so the page grows when it loads. ✖️ Dropped: a matter of taste. The loading rule of `visual-design.md` is kept (a skeleton on a first load only, after 300 ms), and the pages of one card have the same one.
 
 From task 13's review:
