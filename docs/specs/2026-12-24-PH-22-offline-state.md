@@ -1,0 +1,326 @@
+# Offline state (PH-22)
+
+The spec of the offline state: the app notices that it has no connection, says so in a banner and turns off what cannot be saved, and six open points about slow, lost or late answers are settled with it. The rules for this file are in [`CLAUDE.md`](CLAUDE.md).
+
+## Contents
+
+- [1. For the owner](#1-for-the-owner)
+- [2. Design](#2-design)
+- [3. Plan and progress](#3-plan-and-progress)
+- [4. Log](#4-log)
+
+## 1. For the owner
+
+### 1.1 Goal
+
+In a store with a weak signal you see at once that Szop has no connection, and you do not tick, add or write things that would be lost. When the connection is back, the banner goes by itself and everything works again, with what you had typed still there. With this [NET-1](../requirements/NET-connectivity.md#net-1) is complete.
+
+### 1.2 Scope
+
+1. **In:**
+   1. [PH-22](../roadmap.md#ph-22-offline-state), whole.
+   2. Open points: [OP-040](https://github.com/luiki-dev/szop/issues/99) (its last part, the end-to-end test with the network cut and with a network that hangs), [OP-135](https://github.com/luiki-dev/szop/issues/400) (a failed change brings back an item that was never added), [OP-136](https://github.com/luiki-dev/szop/issues/401) (a rename's answer undoes a newer sort), [OP-137](https://github.com/luiki-dev/szop/issues/402) (a screen's code that fails to load), [OP-140](https://github.com/luiki-dev/szop/issues/410) (the sort holds you on the screen), [OP-173](https://github.com/luiki-dev/szop/issues/526) (the catalog, the add field and the catalog browser after slow or lost answers).
+2. **Out:** changes made offline and sent later (rejected by [NET-1.3](../requirements/NET-connectivity.md#net-1)); opening Szop with no connection at all (the browser shows its own page, as today).
+
+### 1.3 Key decisions
+
+The numbers in brackets are the brainstorm's (`.sessions/brainstorm/2026-12-24-ph-22-offline-state/`). The approved mockup: [the file](2026-12-24-PH-22-offline-state/mockups/offline-banner.html), [the page](https://claude.ai/artifact/5WyTjp8mgqn4rdTJdTJAMa) (4).
+
+| # | Decision | Why | Rejected |
+|---|---|---|---|
+| 1 | Offline means: the browser says so, or a request got no answer and a quick check of the server got none either (1) | The browser alone does not notice a store's Wi-Fi without internet | The browser's word only; any single failed request |
+| 2 | While offline the app asks the server every few seconds and takes the banner away by itself (1) | Nobody has to reload or press anything | A "Try again" button in the banner |
+| 3 | The banner is the only visible reason, pinned at the top and over open windows too (2) | One place to look, on every screen | A line in each form; a message on a tap |
+| 4 | Its text: "No connection. Changes are off until it is back." (4) | It says what happened, what it means and that it ends by itself | — |
+| 5 | On a phone it pushes the page down; on a desktop it takes the content column, and the menu at the side stays as it is (4) | It never covers a header or a button | A banner over the page |
+| 6 | Every control that changes data is off, at half opacity; moving between screens, looking at things and typing in a field stay on, and what was typed can be saved later (4) | You can still read the list in the store | Locking the whole screen |
+| 7 | A list's name cannot be edited offline; if the connection goes while you edit it, leaving the field brings the old name back (4) | The name saves itself on leaving the field, so there is no button to turn off | Keeping an unsaved name on the screen |
+| 8 | "Log in" in the menu is off too (8, 11) | The form it opens cannot be sent | Leaving it on, as in the first mockup |
+| 9 | All six open points come along (3) | They touch the same code | Leaving some for later |
+
+### 1.4 Refinements against the conversation
+
+What I decided beyond your answers:
+
+1. **What else is off besides "Log in".** You left this to me. The rule I took: a control that only starts a change is off, like the change itself; a control that also shows something stays on. So "Create account", "New list", "New template", "Add product", the ⋮ menu's Rename, Duplicate, Delete, Categories order and Save as template, the openers of "Change password" and "Delete account", and "Log out" are off. Opening an item, a product or a category to look at it, "+N more" in the haul, selecting, the links between the login pages, and the settings kept on the device (colors, Handedness, "Ask for quantity") stay on.
+2. **The server's answer beats the browser's word.** Some computers claim to be offline when they are not (a virtual network card, for example). The banner shows at once, and the check that follows takes it away when the server does answer.
+3. **A network that hangs shows the banner after about 15 seconds:** 10 for the request that gets no answer and up to 5 for the check. Shorter limits would call a slow connection offline.
+4. **A screen opened offline for the first time** shows its skeleton under the banner and fills in by itself when the connection is back. When its code was never downloaded, it says "This page could not be loaded", and Reload is off until then: a reload with no connection would lose the app.
+5. **[NET-1.8](../requirements/NET-connectivity.md#net-1) gets an exception:** the list's sort setting no longer holds you on the screen ([OP-140](https://github.com/luiki-dev/szop/issues/410)), since its failure is a message that shows on any screen.
+6. **The catalog browser after a lost answer:** when the products were added after all, it says "The products were added." instead of silently clearing the ticks ([OP-173](https://github.com/luiki-dev/szop/issues/526)). The text is mine and has no mockup; it uses the line where that screen's error stands today.
+7. **No new screenshot baselines,** since only you can start the workflow that makes them. The end-to-end tests measure instead that the banner covers no header, menu or window.
+
+### 1.5 Acceptance criteria
+
+1. **Whole:** [NET-1.1, NET-1.2](../requirements/NET-connectivity.md#net-1), both reworded to say what 1.3 decided.
+2. **Changed:** [NET-1.8](../requirements/NET-connectivity.md#net-1) (1.4 point 5).
+3. **Outside the requirements:** the open points of 1.2.
+
+### 1.6 How the owner validates
+
+1. **Local, about 10 minutes.** Turn the connection off in the browser's developer tools (Network, "Offline"): turning the Wi-Fi off changes nothing locally, since the server is on the same computer.
+   1. On a list with a few things in the haul: go offline, look at the banner, try the checkboxes, Add, the haul and the ⋮ menu; type a name in the add field; go back online and add it.
+   2. Open an item, go offline with its window open, change the price, go back online, save.
+   3. Open the menu, the login page and the catalog offline.
+   4. Stop the API (Ctrl+C in its terminal) and tick an item: in development the web server still answers, so this shows the ordinary "not saved" message and no banner. That is right: a broken server is not a lost connection.
+2. **AWS or the local production build, about 5 minutes, on an Android phone:** airplane mode on and off, on a list and with the keyboard open.
+3. **Checked by hand:** the banner on a real phone with the keyboard open, and its announcement by a screen reader ([NET-1.1](../requirements/NET-connectivity.md#net-1)).
+
+### 1.7 How it is built, time and risks
+
+1. **Method and models:** 9 tasks. The detection (1) and the banner (2) natively on Opus 5.6, since every later task stands on them and the layout has to be looked at; the gates and the open points (3 to 6) by subagents on Sonnet 5.6, one after another, each reviewed; the end-to-end tests, the docs and the mutation run (7 to 9) natively. The whole-branch review on Opus 5.6.
+2. **Review level: `standard`.** The detection is new; there is no data model, no security and no AWS change.
+3. **Mutation testing: yes,** one narrow run on the detection and the files whose logic the open points change.
+4. **Time:** about 2 to 4 hours, most of it test runs, in one or two five-hour windows. When it runs late, the mutation run goes first, to an open point.
+5. **Weekly limit:** 75% used; you reset it this evening, so 🟢 on track.
+6. **Risks:**
+   1. **A control I miss** would fail as today: the change is undone and a message says so. A test per screen compares every control that stays on offline with a written list, so one added later is noticed too.
+   2. **A false banner** needs two failures in a row, the request and the check, and lasts until the next check, at most about 5 seconds after the server answers again.
+   3. The branch stands on [PH-29](../roadmap.md#ph-29-password-reset-and-change)'s, which is not merged yet: this one can be merged only after it.
+7. **Lenses:**
+   1. Does it need building: TanStack Query already keeps an online state, which about 25 buttons listen to; I feed it better and add the banner. No new dependency.
+   2. Cost: a request every 5 seconds from each open tab that is offline, to a route that touches no database.
+
+## 2. Design
+
+### 2.1 The connection's state (`apps/web/src/api/connection.ts`)
+
+1. The state itself stays in TanStack Query's `onlineManager`, which `useOnline()` reads and which pauses queries while offline and refetches the stale ones when it ends. The new module only feeds it.
+2. **`connectedFetch(input, init?)`** has `fetch`'s signature and result. A rejected `fetch` (no network, or the deadline of `client.ts`) starts a check and rethrows the same error. Any answer, a 5xx included, passes through untouched and starts nothing. Every `fetch(` in `api/client.ts` and `api/auth.ts` becomes `connectedFetch(`; the check itself calls `fetch`.
+3. **The check** is `fetch("/api/live")` with its own limit of 5 s (an `AbortController` with a timer, as `deadline()` in `client.ts`, because of Vitest's fake timers).
+   1. An answer, whatever its status: `setOnline(true)`, and no further check.
+   2. No answer: `setOnline(false)`, and the next check 5 s later.
+   3. One at a time: a call while one runs or is planned after a failure does nothing, except the browser's events (point 4), which drop the running one and start afresh. A dropped check's late result changes nothing.
+4. **`followConnection()`**, called once in `main.tsx`, replaces the manager's own listener through `onlineManager.setEventListener`:
+   1. the window's `offline`: `setOnline(false)` at once, then a fresh check;
+   2. the window's `online`: a fresh check; the state changes only with its answer, so the banner does not flicker;
+   3. at the start, `navigator.onLine === false` is treated as an `offline` event, since the manager starts as online without reading it.
+5. **The page's loaders** (`makePrefetch` in `routes.tsx`) skip their queries while offline: a paused query would hold the move for as long as the connection is lost. The page then draws its skeleton, and its own query runs when the connection is back.
+6. **The error screen** (`RouteError`) offline: the text "It can be loaded when the connection is back." in place of "Check your connection and try again.", and Reload disabled.
+
+### 2.2 The banner (`apps/web/src/shell/offline-banner.tsx`)
+
+1. `<OfflineBanner />` stands after `<Toasts />` in `app.tsx` and in `test/render-app.tsx`. Outside the router, so it outlives the first load's frame and an error screen.
+2. An element with `aria-live="polite"` that is always there, empty while online, so a screen reader announces the text when it comes. No `role="status"`: the tests and pages look their own status up by that role. Base UI hides everything but `aria-live` elements behind a modal window, so the banner stays readable over one.
+3. The look is the mockup's: `bg-warning text-warning-foreground`, Lucide's `WifiOff` at 20 px, 14 px text on 20 px lines, "No connection." in bold, `z-toast`, padding 10 px by 16 px. From 64rem: the content column's place and width (`--column-center`, `--column-width`), padding 24 px at the sides, the bottom corners with the surface's radius.
+4. **Its height** goes into `--banner-height` on `html`, measured by a `ResizeObserver` as `useBarOffset()` does, since the text wraps at 320 px or with a large font. The default is `0px` in `:root`.
+5. What uses the variable, so that nothing is under the banner:
+
+   | Place | With the banner |
+   |---|---|
+   | `Frame` on a phone | the page starts under it; a page with its own header is as high as the rest of the screen |
+   | `Frame` on a desktop | `main`'s top padding grows by it; a mode's row keeps `top: 0` and grows by it too, so its color shows behind the banner's round corners |
+   | `html`'s `scroll-padding-top`, with and without a mode's row | grows by it |
+   | The loading bar | starts under it |
+   | The left drawer | starts under it, to the bottom of the screen |
+   | The tall sheets and windows (`h-sheet-tall`, `max-h-sheet-tall`, the bottom sheet's 90dvh) | at most the screen without the banner |
+   | Centered windows (`form-window`, `alert-dialog`) | centered in the screen without the banner |
+   | The guest's panel (`guest-panel-fit`) | its greatest height shrinks by it |
+
+### 2.3 What is off while offline
+
+1. **The pattern** is the one about 25 controls use today: `const online = useOnline()` and `disabled={!online || …}`. No new prop on the house elements. A disabled submit button also stops Enter in its form.
+2. **A link that opens a form** ("New list", "Log in", "Create account") gets `inertLink`, one props object exported by `components/ui/text-action.tsx`: `aria-disabled`, `tabIndex: -1` and an `onClick` that prevents the move, with half opacity; `CardFooterLine` uses the same object for its own disabled state.
+3. **An action in a toast** (every one of them is an Undo that writes) is off in one place, `ToastList`.
+4. **The add field:** Add is off; Enter and a tapped suggestion do nothing and keep the text. **The quantity after an add:** Done and Enter do nothing; leaving the field saves nothing and keeps the step open with the number, so it can be saved later.
+5. **The title field** (`TitleField`, on a list and a template): `readOnly` when the connection was lost before the focus; when it is lost during the editing, leaving the field or Enter puts the last saved name back.
+6. **Off,** by screen. Controls already off today are not listed.
+
+   | Screen | Off |
+   |---|---|
+   | Lists, Archive | New list; Delete in the selection and in its window; the archive's and the template's Undo |
+   | New list | Create list |
+   | A list | the checkboxes; the title; in ⋮: Sort by category, Categories order, Duplicate, Save as template, Rename, Delete; in the add bar: Add, a suggestion's tap, Done, Increase, Add separately, Save to catalog; the haul's chips and ↶ |
+   | Edit item | Save, Remove item, and what saves a product from it |
+   | The catalog browser | its Add button |
+   | Templates, a template | New template; the title; in ⋮: Sort by category, Categories order, Rename, Delete; Delete in the selection and in its window |
+   | Catalog, categories, units, saved orders | the product form's Save and Remove, the removal's window |
+   | Settings | the currency; Save name; the openers and the submit buttons of Change password, Delete account and Delete my data; a guest's Create account |
+   | Import | Import, Discard and its window |
+   | Login, registration, reset, verification | every submit and "send again" button |
+   | The menu, the guest's panel | Log in, Create account, Log out |
+
+7. **On:** what 1.4 point 1 names, every Cancel and Close, and "Try again" on a load error, which reads.
+8. **The safety net stays:** a change that slips through fails with its message, as [NET-1.3](../requirements/NET-connectivity.md#net-1) says.
+
+### 2.4 The open points
+
+1. **[OP-135](https://github.com/luiki-dev/szop/issues/400),** `use-items.ts`, `useItemMutation`'s `onError`: when the item is not in the cache any more and the failed change is not a removal, the item stays out.
+2. **[OP-136](https://github.com/luiki-dev/szop/issues/401),** `use-lists.ts`, `useRenameList`'s `onSuccess`: only `name` and `createdAt` of the answer go into `["lists", id]`; a create still keeps the whole answer.
+3. **[OP-137](https://github.com/luiki-dev/szop/issues/402):** the pages' own chunks already end in `RouteError`, which gets a test. **Problem:** "New template" in the desktop header is a `lazy()` component outside the `errorElement`, so its failed chunk breaks the whole shell. **To do:** the Templates page draws the button into the header's slot (`useHeaderSlot()` and `createPortal`, as `units-page.tsx`), and `routes.tsx` loses the `lazy()` and the action. The two `lazy()` windows of `lists-page.tsx` fail into `RouteError`, inside the shell: they stay.
+4. **[OP-140](https://github.com/luiki-dev/szop/issues/410):** `useSortByCategory` gets `meta: { mayLeave: true }`, and one predicate `holdsScreen` (a mutation without that flag), exported by `shell/holds-screen.ts`, is used in the three places that hold the screen: the shell's `useBlocker`, `ListHeader`'s ← and the add bar's catalog link.
+5. **[OP-173](https://github.com/luiki-dev/szop/issues/526):**
+   1. `useSaveProduct(productId?)` takes the product's ID as the mutation's scope, so two saves of one product go in order; a create has none.
+   2. `OfferForm` finds its item in the query cache at the moment of the answer, not through a ref of the bar, which may be gone.
+   3. `useAddItems` calls `refetchIfLast` when it settles, so an item change that failed beside a successful batch is loaded again.
+   4. The catalog browser: when an add failed and the list then holds the batch's items, the line at the bottom says "The products were added." until the next tick.
+   5. `use-entry-state.ts` takes a check of the stored value's shape and uses the initial value when it does not hold.
+
+### 2.5 Tests
+
+1. **Unit and component:** names start with NET-1.1, NET-1.2 or NET-1.8 where one applies. `test/server.ts` gets a default handler for `/api/live`, since a rejected request in any test now starts a check. A test that goes offline puts the manager back online in its cleanup.
+2. **The sweep,** `apps/web/src/offline.test.tsx`: for each screen of 2.3 point 6, opened with its data and its windows, it goes offline and compares the accessible names of all enabled buttons, links, checkboxes, switches and menu items in the page with a written list.
+3. **End to end,** `e2e/tests/offline.spec.ts`, on the shopping use case ([UC-3](../requirements/UC-use-cases.md#uc-3-shop-in-a-store)): the network cut (`context.setOffline`), a network that hangs (a route that never answers, the clock moved forward), the bounding boxes of 2.2 point 5, and axe with the banner in light and dark.
+
+### 2.6 Living docs
+
+[NET-connectivity.md](../requirements/NET-connectivity.md) and the requirements' index; [architecture.md](../architecture/architecture.md) (Offline, In flight, Chunks); [visual-design.md](../architecture/visual-design.md) (the banner as an element, layers, the haul's states, the rule of 1.4 point 1); [testing.md](../development/testing.md) (the sweep, going offline in a test); the roadmap; one ADR at the end.
+
+## 3. Plan and progress
+
+**Approval of part 1:** the owner asked on 2026-12-24 for the whole phase without this stop and reviews the spec, the decisions and the result at the end ("zrobił fazę PH-22 Offline state całkowicie sam"). The mockup was approved the same day, with the correction in 1.3 point 8.
+
+### 3.1 Review Focus
+
+What the spec implies and a task's own cases would most likely miss; each has its test in the task named:
+
+1. **A check that answers after the browser said offline:** started online, answered late, it must not take the banner away (task 1).
+2. **A move while offline** to a page never opened: the old page must not stay frozen until the connection is back (task 1).
+3. **The connection lost with a window open and text typed:** the window stays, the text stays, and the same press saves it once the connection is back (tasks 4 and 5).
+4. **The connection lost while the title is being edited,** then Escape, Enter and leaving the field: never a request, always the saved name (task 4).
+5. **A wrapped banner** (320 px, a large font) and a mode's row on a desktop: nothing under it (tasks 2 and 7).
+
+### 3.2 Rules for every task
+
+1. An implementer reads `CLAUDE.md` and its task's section, and runs `graphify query` before exploring code. A UI task also reads sections 6 and 7 of `visual-design.md`.
+2. Every step list ends with the same two steps, not repeated: `pnpm --filter @szop/web typecheck`, `pnpm exec eslint apps/web e2e`, `pnpm exec prettier --check` on the changed files and `pnpm test --project web` pass; commit and push, with the boxes ticked and part 4 updated.
+3. Test names start with the criterion's ID where one applies.
+4. A task runs the end-to-end tests its change can reach (`pnpm test:e2e tests/<file>`), except the screenshots, and repairs what it broke.
+5. Offline in a component test is `act(() => onlineManager.setOnline(false))`, as the existing tests do.
+
+### 3.3 Tasks
+
+### Task 1: the connection's state
+
+- **Files:** Create `apps/web/src/api/connection.ts`. Modify `apps/web/src/api/{client,auth}.ts`, `apps/web/src/main.tsx`, `apps/web/src/routes.tsx`, `apps/web/src/test/server.ts`. Test `apps/web/src/api/connection.test.ts`, `apps/web/src/routes.test.tsx`.
+- **Interfaces:** produces `connectedFetch(input: string, init?: RequestInit): Promise<Response>` and `followConnection(): void`.
+- **Steps:**
+  - [ ] `connection.test.ts`, NET-1.1: a rejected request whose check is answered leaves the app online; one whose check is not makes it offline; a 500 [Internal Server Error] starts no check; the error thrown is `fetch`'s own; a check that hangs is given up after 5 s; offline, the next check comes 5 s after the last and an answer ends it, with no further check; two requests rejected together start one check.
+  - [ ] The browser's events, NET-1.1: `offline` turns the state at once and an answered check turns it back; `online` changes nothing before the check's answer; a check started before `offline` and answered after it changes nothing; `navigator.onLine === false` at the start counts as `offline`.
+  - [ ] The module; `client.ts` and `auth.ts` through `connectedFetch`; `main.tsx`; the default `/api/live` handler.
+  - [ ] `routes.test.tsx`: offline, a move from Lists to Templates draws the Templates page's skeleton at once, and its data when the connection is back; the loader skips its queries.
+- **Method and model:** native, Opus 5.6: every later task stands on it.
+- **Read:** 2.1; `docs/decisions/0070-resilient-changes-phase-details.md`.
+- **Decided before the start:** nothing beyond 2.1.
+- **Record:**
+
+### Task 2: the banner
+
+- **Files:** Create `apps/web/src/shell/offline-banner.tsx`. Modify `apps/web/src/{app.tsx,index.css}`, `apps/web/src/test/render-app.tsx`, `apps/web/src/shell/app-shell.tsx`, `apps/web/src/components/ui/{navigation-bar,sheet,form-window,alert-dialog}.tsx`. Test `apps/web/src/shell/offline-banner.test.tsx`.
+- **Interfaces:** consumes `useOnline()`. Produces `<OfflineBanner />` and the CSS variable `--banner-height`.
+- **Steps:**
+  - [ ] `offline-banner.test.tsx`, NET-1.1: online, no text; offline, "No connection. Changes are off until it is back." in an `aria-live="polite"` element; back online, gone; with a modal window open it is still in the accessibility tree; `--banner-height` follows the measured height and goes with the component.
+  - [ ] The component and the layout of 2.2 point 5.
+  - [ ] Looked at in the browser against the mockup's eight pictures and at 320 px, and the boxes measured.
+- **Method and model:** native, Opus 5.6: the layout has to be looked at.
+- **Read:** 2.2; the mockup's pictures.
+- **Decided before the start:** nothing beyond 2.2.
+- **Record:**
+
+### Task 3: a screen that cannot load
+
+- **Files:** Modify `apps/web/src/shell/route-error.tsx`, `apps/web/src/routes.tsx`, `apps/web/src/templates/templates-page.tsx`. Test `apps/web/src/shell/route-error.test.tsx`, `apps/web/src/templates/templates-page.test.tsx`.
+- **Interfaces:** consumes `useOnline()`, `useHeaderSlot()`.
+- **Steps:**
+  - [ ] `route-error.test.tsx`: online, today's text and Reload on; offline, "It can be loaded when the connection is back." and Reload disabled; back online, Reload on.
+  - [ ] OP-137: a route whose `lazy` rejects shows `RouteError` inside the shell, with the menu still there.
+  - [ ] `templates-page.test.tsx`: on a desktop "New template" stands in the header's row, once; on a phone in the bottom bar, once.
+  - [ ] The code of 2.1 point 6 and 2.4 point 3.
+- **Method and model:** subagent, Sonnet 5.6.
+- **Read:** 3.2; 2.1 point 6; 2.4 point 3.
+- **Decided before the start:** nothing beyond them.
+- **Record:**
+
+### Task 4: a list offline
+
+- **Files:** Modify `apps/web/src/components/ui/text-action.tsx`, `apps/web/src/shell/toasts.tsx`, `apps/web/src/lists/{list-screen,list-page,lists-page,new-list-page,delete-lists-dialog}.tsx`, `apps/web/src/lists/items/{add-bar,suggestions,edit-item,haul,item-checkbox}.tsx`, `apps/web/src/lists/browser/browser-page.tsx`. Create `apps/web/src/offline.test.tsx`. Test also the files' own tests.
+- **Interfaces:** consumes `useOnline()`. Produces `inertLink` (2.3 point 2) and the sweep's table, which task 5 extends.
+- **Steps:**
+  - [ ] The sweep (2.5 point 2) for Lists with a selection, Archive, New list, a list with its ⋮ menu, a list with the haul's drawer open, Edit item, the add bar with suggestions, with the duplicate question, with the offer and with the quantity, the catalog browser with a tick. Each fails first on the controls of 2.3 point 6.
+  - [ ] The add field, NET-1.2: offline, Enter and a suggestion's tap send nothing and keep the text; back online Enter adds it. The quantity: Enter and leaving send nothing, the step and its number stay, Done saves it online.
+  - [ ] `TitleField`, NET-1.2: offline before the focus, `readOnly`; offline during it, Enter and leaving put the saved name back and send nothing; Escape as today.
+  - [ ] Edit item, NET-1.2: a price typed offline is still there online, and Save sends it.
+  - [ ] A toast's Undo is off offline and works online again.
+  - [ ] The gates.
+- **Method and model:** subagent, Sonnet 5.6.
+- **Read:** 3.2; 2.3; 2.5 points 1 and 2; 3.1 points 3 and 4.
+- **Decided before the start:** nothing beyond them.
+- **Record:**
+
+### Task 5: every other screen offline
+
+- **Files:** Modify `apps/web/src/templates/{template-page,templates-page,new-template,delete-templates-dialog}.tsx`, `apps/web/src/catalog/product-form.tsx`, `apps/web/src/settings/{prices-card,account-card,guest-data,delete-account,change-password}.tsx`, `apps/web/src/import/{import-page,discard-dialog}.tsx`, `apps/web/src/registration/{login,resend,forgot-password,sent,register,forgot-sent,reset-password,verify}-page.tsx`, `apps/web/src/shell/{account-box,guest-info}.tsx`. Test `apps/web/src/offline.test.tsx` and the files' own tests.
+- **Interfaces:** consumes `inertLink` and the sweep's table.
+- **Steps:**
+  - [ ] The sweep for Templates with a selection, a template with its ⋮ menu, the product form of a new and of an existing product, Units, Categories, Saved orders, Settings as a guest and as an account with each window open, Import with its discard window, the eight registration pages, the menu as a guest and as an account, the guest's panel.
+  - [ ] NET-1.2: a login form filled in offline keeps its text and is sent with the same press online.
+  - [ ] The gates.
+- **Method and model:** subagent, Sonnet 5.6.
+- **Read:** 3.2; 2.3; 2.5 points 1 and 2; 3.1 point 3.
+- **Decided before the start:** what task 4 settled about the sweep.
+- **Record:**
+
+### Task 6: the open points
+
+- **Files:** Create `apps/web/src/shell/holds-screen.ts`. Modify `apps/web/src/lists/{use-items,use-lists}.ts`, `apps/web/src/lists/list-screen.tsx`, `apps/web/src/lists/items/{add-bar,edit-item}.tsx`, `apps/web/src/lists/browser/{browser-page.tsx,use-ticks.ts}`, `apps/web/src/catalog/{use-products.ts,product-form.tsx,catalog-view.tsx}`, `apps/web/src/shell/{app-shell.tsx,use-entry-state.ts}`. Test the files' own tests.
+- **Interfaces:** produces `holdsScreen(mutation: Mutation): boolean`, `useSaveProduct(productId?: string)`, `useEntryState(name, initial, valid)`.
+- **Steps:**
+  - [ ] OP-135: an add and a tick of the same item, both failing, leave the list without it; a failed removal still puts the item back in its place.
+  - [ ] OP-136: a rename answered after a newer sort setting leaves the sort as it was set; the new name shows.
+  - [ ] OP-140, NET-1.8: with a sort on its way ← and the catalog link are on and the screen can be left; a failed sort then shows its message on the next screen; with a tick on its way the screen is still held.
+  - [ ] OP-173, one test per part of 2.4 point 5: two saves of one product are sent one after the other; an offer saved after the list was left still gives the item its category, unit and price; a failed item change beside a successful batch is loaded again; the browser says "The products were added." after a lost answer whose batch was stored, and the next tick takes the line away; a stored page state of a wrong shape gives the initial value.
+  - [ ] The code of 2.4 points 1, 2, 4 and 5.
+- **Method and model:** subagent, Sonnet 5.6.
+- **Read:** 3.2; 2.4 points 1, 2, 4 and 5; the issues' bodies (`gh issue view <N> --json title,body`).
+- **Decided before the start:** nothing beyond them.
+- **Record:**
+
+### Task 7: end to end
+
+- **Files:** Create `e2e/tests/offline.spec.ts`. Modify the tests the gates changed (`catalog-browser.spec.ts` first).
+- **Steps:**
+  - [ ] NET-1.1, NET-1.2, [UC-3](../requirements/UC-use-cases.md#uc-3-shop-in-a-store): on a list the network is cut; the banner shows, a checkbox and Add are off, a typed name stays; back online the banner goes, the name is added, an item is ticked, and both are there after a reload.
+  - [ ] NET-1.1, NET-1.4: every answer hangs; a tick is undone after 10 s and the banner shows after the check's 5; the answers come again and the banner goes within 5 s.
+  - [ ] The boxes: on a phone (390 and 320 px) the banner is above the header, the drawer, a tall sheet and a list's own header; on a desktop above the title's row, a mode's row and a form's window, and the side menu does not move.
+  - [ ] axe with the banner, light and dark.
+  - [ ] The whole suite passes on the three projects.
+- **Method and model:** native, Opus 5.6: it checks the layout of task 2.
+- **Read:** 2.2 point 5; 2.5 point 3.
+- **Decided before the start:** nothing beyond them.
+- **Record:**
+
+### Task 8: the living docs
+
+- **Files:** Modify the documents of 2.6 but the ADR.
+- **Steps:**
+  - [ ] Each document says what the code now does; the criteria stay 🚧 until `/finish-phase`.
+- **Method and model:** native, Opus 5.6: small, and it needs the whole picture.
+- **Read:** 2.6.
+- **Decided before the start:** nothing beyond it.
+- **Record:**
+
+### Task 9: the mutation run
+
+- **Files:** `apps/web/src/api/connection.ts`, `apps/web/src/shell/{offline-banner.tsx,holds-screen.ts,use-entry-state.ts}`, `apps/web/src/lists/{use-items,use-lists}.ts`, `apps/web/src/lists/browser/use-ticks.ts`, `apps/web/src/catalog/use-products.ts`; under [NET-1](../requirements/NET-connectivity.md#net-1) and [ADR 0070](../decisions/0070-resilient-changes-phase-details.md).
+- **Steps:**
+  - [ ] `pnpm exec stryker run --mutate <the files>`; every survivor triaged into 4.3.
+- **Method and model:** native, Opus 5.6.
+- **Read:** the "Mutation testing" section of `testing.md`.
+- **Decided before the start:** nothing beyond it.
+- **Record:**
+
+## 4. Log
+
+Sections 4.1 to 4.3 are in [the log](2026-12-24-PH-22-offline-state/2026-12-24-PH-22-offline-state.log.md).
+
+### 4.4 Questions waiting for the owner
+
+None.
+
+### 4.5 The state at a limit stop
+
+None yet.
+
+### 4.6 The summary
+
+Written by `/finish-phase`.
