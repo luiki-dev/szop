@@ -331,11 +331,11 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 - **Files:** `apps/web/src/api/connection.ts`, `apps/web/src/shell/{offline-banner.tsx,holds-screen.ts,use-entry-state.ts}`, `apps/web/src/lists/{use-items,use-lists}.ts`, `apps/web/src/catalog/use-products.ts`, `apps/web/src/components/ui/focus-fallback.tsx`; under [NET-1](../requirements/NET-connectivity.md#net-1) and [ADR 0070](../decisions/0070-resilient-changes-phase-details.md).
 - **Steps:**
-  - [ ] `pnpm exec stryker run --mutate <the files>`; every survivor triaged into 4.3.
+  - [x] `pnpm exec stryker run --mutate <the files>`; every survivor triaged into 4.3.
 - **Method and model:** native, Opus 5.6.
 - **Read:** the "Mutation testing" section of `testing.md`.
 - **Decided before the start:** `lists/browser/use-ticks.ts` is not in the run: the phase no longer changes it (task 6's Record). `apps/web/src/components/ui/focus-fallback.tsx`, new since the plan, is.
-- **Record:**
+- **Record:** `0c996266..b691cdb8`; Opus 5.6, native. 72 survivors in the first run, none in the second (4.3, points 26 to 31): 60 killed by tests or gone with needless code, 12 accepted with a comment. No fault found in the code. The first attempt with 15 workers ran out of memory beside another session's tests, so the runs used 4 and 2.
 
 ## 4. Log
 
@@ -347,7 +347,11 @@ None.
 
 ### 4.5 The state at a limit stop
 
-None yet.
+Stopped on 2026-12-24 at 13:45 UTC for the 5-hour limit, which resets at 14:40 UTC. Claude Code builds and resumes by itself at 14:42 UTC.
+
+- **Done:** tasks 1 to 9, all with a Record.
+- **Next:** merge the newest `origin/feat/ph-29-accounts-settings-cleanup` (or `origin/main` when it holds PH-29) into the branch, then `/finish-phase` from its first step.
+- **Not run since `b691cdb8`:** `pnpm check` and the end-to-end suite; both belong to that first step.
 
 ### 4.6 The summary
 
