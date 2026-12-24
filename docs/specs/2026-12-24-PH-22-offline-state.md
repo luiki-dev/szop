@@ -349,7 +349,7 @@ None.
 
 Stopped on 2026-12-24 at 13:40 UTC for the 5-hour limit, after task 9; resumed by Claude Code at 14:42 UTC and finished the same day.
 
-Handed over on 2026-12-24 at about 23:00 UTC, with [the PR](https://github.com/luiki-dev/szop/pull/584) open. Left: the flaky test (log 4.3, point 44); then the new baselines of [PH-29's PR](https://github.com/luiki-dev/szop/pull/583), which come with its branch or, once it is merged, with `main`; then a green CI run and the PR's text brought in line with it.
+The [PR](https://github.com/luiki-dev/szop/pull/584) was opened the same day. After it the flaky test was fixed (log 4.3, point 44) and [PH-29's branch](https://github.com/luiki-dev/szop/pull/583) merged in again, with its new screenshot baselines.
 
 ### 4.6 The summary
 
@@ -379,7 +379,7 @@ Handed over on 2026-12-24 at about 23:00 UTC, with [the PR](https://github.com/l
 9. `apps/web/src/components/ui/focus-fallback.tsx`: where the focus goes when a window closes and its opener is off.
 10. `apps/web/src/shell/route-error.tsx` and `routes.tsx`: a screen that cannot load stays inside the shell, with Reload off while offline.
 
-**Findings** ([log 4.3](2026-12-24-PH-22-offline-state/2026-12-24-PH-22-offline-state.log.md), 44 points): ✅ 36 fixed, ⬜ 1 open (44, a flaky test), ⏳ none deferred, ✖️ 7 dropped. The whole-branch review said "ready to merge with fixes" and found four 🟠 Important ones, all fixed in `67dceabc`: an empty page for a list first opened offline (32), a page whose code did not load without a check (33), waiting changes sent after the banner (34) and an unsaved change left on the screen (35).
+**Findings** ([log 4.3](2026-12-24-PH-22-offline-state/2026-12-24-PH-22-offline-state.log.md), 44 points): ✅ 37 fixed, ⏳ none deferred, ✖️ 7 dropped. The whole-branch review said "ready to merge with fixes" and found four 🟠 Important ones, all fixed in `67dceabc`: an empty page for a list first opened offline (32), a page whose code did not load without a check (33), waiting changes sent after the banner (34) and an unsaved change left on the screen (35).
 
 **Hand checks of 1.6** (`/demo-check` runs them with you): about 10 minutes locally with the browser's "Offline", and about 5 minutes on an Android phone with airplane mode, with the keyboard open and with a screen reader.
 
