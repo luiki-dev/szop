@@ -1,7 +1,7 @@
-// Purpose: the menu's Handedness setting, Left or Right.
+// Purpose: the Handedness setting on the Settings page, Left or Right.
 // Logic: stores the choice.
 // Exports:
-// - `HandednessControl`: the setting, for menu.tsx.
+// - `HandednessControl`: the setting, for device-card.tsx.
 // - `RowPicture`: the small picture of a row with its checkbox, for the tests.
 
 import { Radio } from "@base-ui/react/radio";
@@ -42,11 +42,8 @@ export function HandednessControl() {
   const side = useHandedness();
 
   return (
-    <div className="flex flex-col gap-2">
-      <p
-        id={labelId}
-        className="px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-      >
+    <div className="flex flex-col gap-1">
+      <p id={labelId} className="text-sm font-semibold">
         Handedness
       </p>
       <RadioGroup

@@ -566,12 +566,16 @@ test("ORD-5.1, ORD-5.2, ORD-5.3, APR-2.2, APR-2.3: a guest turns sorting off and
     (await page.getByRole("checkbox", { name: "Balloons" }).boundingBox())?.x ??
     0;
   const right = await box();
+  const list = page.url();
+  await page.goto("/settings");
   await page.getByRole("radio", { name: "Left" }).click();
-  expect(await box()).toBeLessThan(right);
-  await page.reload();
+  await page.goto(list);
+  await expect.poll(box).toBeLessThan(right);
+  await page.goto("/settings");
   await expect(page.getByRole("radio", { name: "Left" })).toBeChecked();
   await page.getByRole("radio", { name: "Right" }).click();
-  expect(await box()).toBeCloseTo(right, 0);
+  await page.goto(list);
+  await expect.poll(box).toBeCloseTo(right, 0);
 });
 
 for (const size of [

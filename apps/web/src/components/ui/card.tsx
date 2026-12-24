@@ -1,4 +1,5 @@
-// Purpose: the one card of the application.
+// Purpose: a page's one centered box. A page with several cards uses
+// `Section` (section.tsx).
 // Logic: little: it can be a form, and it can have a picture above its content.
 // Exports:
 // - `Card`: for the registration and import pages, the load error and the

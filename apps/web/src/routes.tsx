@@ -3,8 +3,8 @@
 // cache before the page opens and never throws; on the first load it also holds
 // the page until the skeleton has been up for its minimum time. A list's screen
 // and the registration pages, the catalog, the units and the add-from-catalog
-// page, a template's editor, and the Archive, Templates, New list, Import and
-// Design pages are loaded as separate chunks, which keeps the entry within the
+// page, a template's editor, and the Archive, Templates, New list, Import,
+// Settings and Design pages are loaded as separate chunks, which keeps the entry within the
 // first-screen budget (NFR-3.1).
 // Exports:
 // - `createRoutes`: makes the table, for app.tsx and for the tests' renderApp.
@@ -348,6 +348,19 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               handle: {
                 title: "Units",
                 skeleton: <CatalogSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "settings",
+              lazy: async () => ({
+                Component: (await import("./settings/settings-page.tsx"))
+                  .SettingsPage,
+              }),
+              shouldRevalidate: samePage,
+              loader: prefetch(session, catalog),
+              handle: {
+                title: "Settings",
+                skeleton: <CardSkeleton />,
               } satisfies RouteHandle,
             },
             {

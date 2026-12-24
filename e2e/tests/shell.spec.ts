@@ -4,6 +4,7 @@
 // Cases:
 // - the shell shows the menu, the Server dialog and the pages
 // - APR-1.4: the color scheme survives a reload and is set before the app runs
+// - bug #284: an open tab follows the color scheme chosen in another one
 // - APP-1.7: the content is at most 720 px wide on a wide screen
 // - NFR-2.3: every button and every link in the menu is at least 48 px high
 // - every box in the menu is 12 px from the edge and every text and icon 24 px
@@ -69,8 +70,12 @@ test("APR-1.4: the color scheme survives a reload and is set before the app runs
   const html = page.locator("html");
   await page.goto("/");
 
-  let menu = await openMenu(page, isMobile);
-  await menu.getByRole("radio", { name: "Dark" }).click();
+  const openSettings = async () => {
+    const menu = await openMenu(page, isMobile);
+    await menu.getByRole("link", { name: "Settings" }).click();
+  };
+  await openSettings();
+  await page.getByRole("radio", { name: "Dark" }).click();
   await expect(html).toHaveClass(/\bdark\b/);
   const [background] = Object.values(
     await readRoleColors(page, ["background"]),
@@ -89,12 +94,26 @@ test("APR-1.4: the color scheme survives a reload and is set before the app runs
   await page.unroute("**/assets/*.js");
 
   await page.reload();
-  menu = await openMenu(page, isMobile);
-  await menu.getByRole("radio", { name: "System" }).click();
+  await page.getByRole("radio", { name: "System" }).click();
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(html).toHaveClass(/\bdark\b/);
   await page.emulateMedia({ colorScheme: "light" });
   await expect(html).not.toHaveClass(/\bdark\b/);
+});
+
+test("APR-1.4: an open tab follows the color scheme chosen in another one", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto("/settings");
+
+  await other.getByRole("radio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await other.getByRole("radio", { name: "System" }).click();
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
 });
 
 // Criteria built in PH-14a and PH-14b without a test of their own, covered by
@@ -127,7 +146,7 @@ test("NFR-2.3: every button and every link in the menu is at least 48 px high", 
       ).toBeGreaterThanOrEqual(48);
     }
   };
-  for (const path of ["/", "/design"]) {
+  for (const path of ["/", "/design", "/settings"]) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -153,15 +172,14 @@ test("every box in the menu is 12 px from the edge and every text and icon 24 px
     const boxes = [
       nav.getByRole("link", { name: "Lists", exact: true }),
       nav.getByText("Keep your lists on every device.").locator(".."),
-      nav.getByRole("radiogroup").first(),
-      nav.getByRole("radiogroup").last(),
+      nav.getByRole("link", { name: "Settings" }),
     ];
     const texts = [
       nav.locator("img"),
       nav.getByRole("link", { name: "Lists", exact: true }).locator("svg"),
       nav.getByText("Setup"),
       nav.getByText("Keep your lists on every device."),
-      nav.getByText("Color scheme"),
+      nav.getByRole("link", { name: "Settings" }).locator("svg"),
     ];
     for (const [index, box] of boxes.entries()) {
       const x = (await box.boundingBox())?.x ?? NaN;

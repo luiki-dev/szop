@@ -35,6 +35,8 @@ From the build.
 21. **The test setup clears `localStorage` after each test,** and the case "account, guest, account" in `use-import-redirect.test.tsx` now forgets the marker as a log out does: without that it is an account whose session ended.
 22. **The cleanup deletes the ended sessions first,** then the guests with no session left. The rule is the one of 2.5 point 2. The order makes the cleanup wait for a session that is being renewed at that moment, so its guest stays, and the count of sessions includes the deleted guests' own.
 23. **A run that finds the lock taken logs nothing:** the task that holds it logs the counts.
+24. **A choice the storage refused to keep now wins over the stored value for the color scheme too,** as it already did for Handedness: the control reads the stored value on every change since bug #284's fix, and would otherwise jump back when only the write fails. A choice made in another tab replaces it.
+25. **A `storage` event for another key changes nothing;** only the two keys and a cleared storage (a null key) are read again, and a cleared storage gives System and Right.
 
 ## 4.2 Deviations
 

@@ -367,9 +367,9 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Create `apps/web/src/settings/settings-page.tsx`, `apps/web/src/settings/device-card.tsx`, `apps/web/src/components/ui/section.tsx`. Modify `apps/web/src/routes.tsx`, `apps/web/src/shell/{menu.tsx,color-scheme.ts,color-scheme-control.tsx,handedness.ts,handedness-control.tsx}`, `apps/web/src/design/design-page.tsx`, and the end-to-end tests that reached the colors or Handedness through the menu (`e2e/tests/{shell,items,categories-orders}.spec.ts` at least). Test beside each.
 - **Interfaces:** produces `SettingsPage` (route `settings`, the session and the catalog prefetched), `Section({ title, children })`, `useColorScheme(): [ColorScheme, (next: ColorScheme) => void]`.
 - **Steps:**
-  - [ ] The menu has "Settings" above the account box for a guest and an account, marked as the current page on `/settings`, and no color scheme or Handedness.
-  - [ ] APR-1.1, APR-2.1, ACC-5.5: "This device" offers both, saved at once, for a guest too.
-  - [ ] Bug #284: a `storage` event for either key changes the page's colors or side and the control's choice; an event for another key, or a cleared storage, falls back as a first visit does.
+  - [x] The menu has "Settings" above the account box for a guest and an account, marked as the current page on `/settings`, and no color scheme or Handedness.
+  - [x] APR-1.1, APR-2.1, ACC-5.5: "This device" offers both, saved at once, for a guest too.
+  - [x] Bug #284: a `storage` event for either key changes the page's colors or side and the control's choice; an event for another key, or a cleared storage, falls back as a first visit does.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.6 point 1; sections 6 and 7 of `docs/architecture/visual-design.md`; the mockup's `#page` and `#menu`; bug [#284](https://github.com/luiki-dev/szop/issues/284); `docs/development/testing.md`; `apps/web/src/components/ui/{card,radio-group,skeleton}.tsx`; `apps/web/src/routes.tsx` (`prefetch`, `session`, `catalog`, and how `units` uses them); `apps/web/src/shell/use-session.ts`; `apps/web/src/main.tsx`.
 - **Decided before the start:** 

@@ -2,7 +2,7 @@
 // elements, so that the styles can be checked by eye.
 // Logic: none but the ticks of its checkboxes and its open window; it lists the
 // colors, the type sizes, the buttons, the form elements, the icons, the
-// shapes and the elements of dragging a row.
+// shapes, the section card and the elements of dragging a row.
 // Exports: `DesignPage`, for the routes.
 
 // Stryker disable all: the colour-role page: class names and labels; design-page.test.tsx checks every entry shows
@@ -31,6 +31,7 @@ import {
   fieldControl,
 } from "@/components/ui/form-field.tsx";
 import { FormWindow } from "@/components/ui/form-window.tsx";
+import { Section as CardSection } from "@/components/ui/section.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { colorRoles } from "./roles.ts";
@@ -229,6 +230,15 @@ export function DesignPage() {
           Haul · 24 px top corners
         </div>
       </Section>
+
+      <div className="mt-6">
+        <CardSection title="Section">
+          <p className="text-sm">
+            One of several cards on a page, as on Settings. A page's one
+            centered box is a Card.
+          </p>
+        </CardSection>
+      </div>
 
       <Section title="Dragging">
         <div className="flex flex-col gap-2">
