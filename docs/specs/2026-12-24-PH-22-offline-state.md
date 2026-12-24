@@ -381,7 +381,7 @@ Stopped on 2026-12-24 at 13:40 UTC for the 5-hour limit, after task 9; resumed b
 
 **Hand checks of 1.6** (`/demo-check` runs them with you): about 10 minutes locally with the browser's "Offline", and about 5 minutes on an Android phone with airplane mode, with the keyboard open and with a screen reader.
 
-**Waiting for the owner:** ⬜ your look at this spec and the result; ⬜ the hand checks; ⬜ the merge, only after [PH-29's PR](https://github.com/luiki-dev/szop/pull/583), on which this branch stands. Until that PR's new baselines are in and its six CodeQL alerts are dismissed, both show as failed in this PR's CI too; this phase needs no baselines of its own (1.4, point 7).
+**Waiting for the owner:** ⬜ your look at this spec and the result; ⬜ the hand checks; ⬜ the merge, only after [PH-29's PR](https://github.com/luiki-dev/szop/pull/583), on which this branch stands. In [this phase's PR](https://github.com/luiki-dev/szop/pull/584) 66 screenshot tests fail in CI until that PR's new baselines are in (14 new, 52 changed); no other end-to-end test failed, and this phase needs no baselines of its own (1.4, point 7). ⬜ CodeQL fails there as on PH-29's PR, whose six alerts wait for you; the command guard keeps the agent from listing the alerts, so whether this PR has others is not checked.
 
 **Pictures:** five in [`screenshots/`](2026-12-24-PH-22-offline-state/screenshots/): the list, the menu, an open window and the catalog browser's message on a phone, and a window on a desktop. With a connection nothing looks different: the 79 pictures of the screenshot tests, taken on this machine from [PH-29](../roadmap.md#ph-29-password-reset-and-change)'s code and from this branch's, match with no differing pixel.
 
