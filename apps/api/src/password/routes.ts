@@ -22,7 +22,10 @@ import { emailSubject, ipSubject } from "../limits/subjects.ts";
 
 // What Better Auth answers for a link that is missing, old or used, and for
 // one whose account is gone.
-const invalidLinkCodes = ["INVALID_TOKEN", "USER_NOT_FOUND"];
+const invalidLinkCodes: (string | undefined)[] = [
+  "INVALID_TOKEN",
+  "USER_NOT_FOUND",
+];
 
 export function passwordRoutes(
   app: FastifyInstance,
@@ -91,8 +94,10 @@ export function passwordRoutes(
         });
       } catch (error) {
         if (
+          // Stryker disable next-line LogicalOperator: the schema refuses the passwords Better Auth's other errors are about
           isAPIError(error) &&
-          invalidLinkCodes.includes(error.body?.code ?? "")
+          // Stryker disable next-line OptionalChaining: every error of resetPassword has a body
+          invalidLinkCodes.includes(error.body?.code)
         ) {
           return sendError(
             reply,

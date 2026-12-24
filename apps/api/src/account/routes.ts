@@ -164,13 +164,13 @@ export function accountRoutes(
         // user's keeps another change and a deletion out, and the password's a
         // reset, which ends the sessions first and then writes it.
         await tx
-          .select({ id: users.id })
+          .select()
           .from(users)
           .innerJoin(accounts, eq(accounts.userId, users.id))
           .where(ownPassword)
           .for("update");
         const own = await tx
-          .select({ id: sessions.id })
+          .select()
           .from(sessions)
           .where(eq(sessions.id, account.sessionId));
         if (own.length === 0) return false;
@@ -238,9 +238,7 @@ export function accountRoutes(
     "/workspace",
     { schema: { body: updateWorkspaceSchema } },
     async (request, reply) => {
-      if (request.user === null) {
-        return sendError(reply, 401, "unauthorized", "Sign-in required");
-      }
+      // Without a session `ownWorkspace` answers 401, before it writes.
       await db.transaction(async (tx) => {
         const { workspaceId } = await ownWorkspace(tx, request.user, catalog);
         await tx

@@ -36,6 +36,7 @@ export function cleanUp(db: Database, now: Date): Promise<Cleaned | null> {
     const { rows } = await tx.execute<{ locked: boolean }>(
       sql`SELECT pg_try_advisory_xact_lock(${cleanupLockKey.toString()}) AS locked`,
     );
+    // Stryker disable next-line OptionalChaining: a SELECT without FROM always answers one row
     if (!rows[0]?.locked) return null;
 
     // Before the guests, whose DELETE then finds valid sessions only. This one
@@ -50,7 +51,7 @@ export function cleanUp(db: Database, now: Date): Promise<Cleaned | null> {
         lt(users.createdAt, ago(1)),
         notExists(
           tx
-            .select({ one: sql`1` })
+            .select()
             .from(sessions)
             .where(
               or(
