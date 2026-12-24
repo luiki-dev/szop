@@ -5,7 +5,7 @@
 // - sessionHook:
 //   - ACC-1.3: without a cookie there is no user and no Set-Cookie
 //   - answers the user's ID after sign-in
-//   - ACC-1.7: a session lasts 30 days
+//   - ACC-1.7: a session lasts 31 days
 //   - ACC-1.7: a read with 2 days left renews the session and the cookie
 //   - ACC-3.8: an expired session answers 401 session_ended
 //   - NFR-4.9, ACC-3.8: a deleted session answers 401 session_ended at once and
@@ -110,10 +110,10 @@ describe("sessionHook", () => {
     });
   });
 
-  it("ACC-1.7: a session lasts 30 days", async () => {
+  it("ACC-1.7: a session lasts 31 days", async () => {
     await signIn(app);
     expect(
-      Math.abs((await expiresAt()) - (Date.now() + 30 * day)),
+      Math.abs((await expiresAt()) - (Date.now() + 31 * day)),
     ).toBeLessThan(60_000);
   });
 
@@ -126,11 +126,11 @@ describe("sessionHook", () => {
     const response = await whoami(cookie);
 
     expect(
-      Math.abs((await expiresAt()) - (Date.now() + 30 * day)),
+      Math.abs((await expiresAt()) - (Date.now() + 31 * day)),
     ).toBeLessThan(60_000);
     const header = [response.headers["set-cookie"]].flat().join("\n");
     const maxAge = Number(/Max-Age=(\d+)/i.exec(header)?.[1]);
-    expect(Math.abs(maxAge - 30 * 24 * 3600)).toBeLessThan(120);
+    expect(Math.abs(maxAge - 31 * 24 * 3600)).toBeLessThan(120);
   });
 
   // Signed by another secret: nothing of ours.

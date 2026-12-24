@@ -33,6 +33,8 @@ From the build.
 19. **The pages for people without a session are matched by the address** (`onVisitorPage` in `account-marker.ts`), not passed in by each page: the other-tab listener and every request need the same list.
 20. **The marker's listener lives in `account-marker.ts`,** and `main.tsx` only starts it, so it has a test of its own.
 21. **The test setup clears `localStorage` after each test,** and the case "account, guest, account" in `use-import-redirect.test.tsx` now forgets the marker as a log out does: without that it is an account whose session ended.
+22. **The cleanup deletes the ended sessions first,** then the guests with no session left. The rule is the one of 2.5 point 2. The order makes the cleanup wait for a session that is being renewed at that moment, so its guest stays, and the count of sessions includes the deleted guests' own.
+23. **A run that finds the lock taken logs nothing:** the task that holds it logs the counts.
 
 ## 4.2 Deviations
 

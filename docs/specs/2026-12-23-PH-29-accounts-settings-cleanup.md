@@ -345,13 +345,13 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Create `apps/api/src/cleanup/cleanup.ts`. Modify `apps/api/src/auth/auth.ts` (31 days), `apps/api/src/server.ts`. Test `apps/api/src/cleanup/cleanup.test.ts`, the session length's test.
 - **Interfaces:** produces `cleanUp`, `Cleaned`, `cleanupLockKey`, `startCleanup` (2.5), `guestRetentionDays`.
 - **Steps:**
-  - [ ] ACC-7.2: a guest whose session ended goes with the workspace, lists, items, templates and saved orders; so does a converted one. One with a valid session stays, also at eight days old, and so does one created a minute ago without any. A guest whose own session ended stays with the lists while an account's valid session has them in `guest_user_id`, and goes once that one has ended too; the account stays.
-  - [ ] ACC-7.2: a guest who opened the app (a `GET /api/lists` with the row moved 2 days back) has a session until 31 days from now; `cleanUp` 30 days later leaves them, 31 days and a minute later deletes them.
-  - [ ] ACC-8.1: an unconfirmed account of 7 days and a minute goes, one of 6 days stays, a confirmed one without a session stays.
-  - [ ] Ended sessions and expired verifications go, valid ones stay.
-  - [ ] ADR 0036, decision 9: while another connection holds the lock, `cleanUp` returns null and deletes nothing; two at once: one counts the rows, the other returns null or zeros.
-  - [ ] `startCleanup` with fake timers: runs at once and after each hour; a run that throws logs a warning without the query's parameters and the next hour runs; the stop waits for a running one and starts no other.
-  - [ ] `server.ts`, by hand: the log line at the start; Ctrl+C ends within the deadline.
+  - [x] ACC-7.2: a guest whose session ended goes with the workspace, lists, items, templates and saved orders; so does a converted one. One with a valid session stays, also at eight days old, and so does one created a minute ago without any. A guest whose own session ended stays with the lists while an account's valid session has them in `guest_user_id`, and goes once that one has ended too; the account stays.
+  - [x] ACC-7.2: a guest who opened the app (a `GET /api/lists` with the row moved 2 days back) has a session until 31 days from now; `cleanUp` 30 days later leaves them, 31 days and a minute later deletes them.
+  - [x] ACC-8.1: an unconfirmed account of 7 days and a minute goes, one of 6 days stays, a confirmed one without a session stays.
+  - [x] Ended sessions and expired verifications go, valid ones stay.
+  - [x] ADR 0036, decision 9: while another connection holds the lock, `cleanUp` returns null and deletes nothing; two at once: one counts the rows, the other returns null or zeros.
+  - [x] `startCleanup` with fake timers: runs at once and after each hour; a run that throws logs a warning without the query's parameters and the next hour runs; the stop waits for a running one and starts no other.
+  - [x] `server.ts`, by hand: the log line at the start; Ctrl+C ends within the deadline.
 - **Method and model:** subagent, Opus 5.5: it deletes for good, with nobody watching.
 - **Read:** 3.2; 2.1 points 2 and 3; 2.5; 3.1 point 5; `docs/development/testing.md`; [ADR 0036](../decisions/0036-scalability-and-isolation.md), decision 9; `apps/api/src/db/migration-lock.ts` and its test; `apps/api/src/db/auth-schema.ts`; `apps/api/src/server.ts` and `shutdown.ts`; `apps/api/src/import/repository.ts` (`deleteUser`); `apps/api/src/test/{database,guest-then-account,workspaces}.ts`.
 - **Decided before the start:** 

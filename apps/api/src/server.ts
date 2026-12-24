@@ -1,7 +1,7 @@
 // Purpose: the entry point of the API: what `node` runs.
 // Logic: reads the settings, connects to PostgreSQL and Redis, builds the app,
-// handles shutdown signals, checks and runs the migrations under the lock, and
-// starts listening.
+// handles shutdown signals, checks and runs the migrations under the lock,
+// starts listening, and then starts the hourly cleanup.
 // Exports: nothing.
 
 // Stryker disable all: entry point, checked by hand (testing.md, Rules): it only reads the environment, listens and shuts down
@@ -9,6 +9,7 @@ import type { Catalog } from "@szop/shared";
 import { sql } from "drizzle-orm";
 import { buildApp } from "./app.ts";
 import { loadSeed } from "./catalog/seed.ts";
+import { startCleanup } from "./cleanup/cleanup.ts";
 import { loadConfig, type Config } from "./config.ts";
 import { createDatabase } from "./db/database.ts";
 import { runMigrations } from "./db/migrate.ts";
@@ -54,6 +55,9 @@ db.$client.on("error", (error: Error & { code?: string }) => {
   );
 });
 
+// Set once the API listens; a signal that comes before finds nothing to stop.
+let stopCleanup: (() => Promise<void>) | undefined;
+
 // Let requests in flight finish before exiting: on Ctrl+C, on tsx's
 // restarts, and when ECS stops the task.
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
@@ -71,6 +75,8 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     });
     app
       .close()
+      // Before the pool closes: a cleanup in progress needs its connection.
+      .then(() => stopCleanup?.())
       .then(() => db.$client.end())
       .then(() => {
         redis.destroy();
@@ -115,6 +121,7 @@ try {
     "migrations applied",
   );
   await app.listen({ host: config.host, port: config.port });
+  stopCleanup = startCleanup({ db, log: app.log });
 } catch (error) {
   app.log.error(error, "startup failed");
   // destroy, not close: close waits for replies a hung Redis never sends.

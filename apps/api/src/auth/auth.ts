@@ -1,11 +1,12 @@
 // Purpose: configures Better Auth, the library behind guests, accounts and
 // sessions.
-// Logic: maps it to our own tables, and sets the cookies, the 30-day sessions,
+// Logic: maps it to our own tables, and sets the cookies, the 31-day sessions,
 // email and password login, the emails around an account, the extra guest
 // fields and the hooks around sign-up, sign-in, verification and a password
 // reset.
-// Exports: `createAuth` (builds the instance for app.ts, cli.ts and some tests)
-// and the type `Auth` (for the routes and the session hook).
+// Exports: `createAuth` (builds the instance for app.ts, cli.ts and some
+// tests), `guestRetentionDays` (how long a guest's lists stay) and the type
+// `Auth` (for the routes and the session hook).
 
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -31,6 +32,10 @@ import { rememberGuest } from "./guest-at-sign-in.ts";
 import { registeringGuest, signUpAfter, signUpBefore } from "./sign-up.ts";
 
 const day = 24 * 60 * 60;
+
+// A guest's lists stay this long after the last time the guest opened Szop
+// (ACC-7.2): the cleanup deletes a guest without a valid session.
+export const guestRetentionDays = 30;
 
 // Better Auth over our Drizzle tables, with anonymous sessions only. Its
 // cookie is HttpOnly and SameSite=Lax by default, with no Domain. On an https
@@ -76,7 +81,12 @@ export function createAuth(options: {
         verifications: schema.verifications,
       },
     }),
-    session: { modelName: "sessions", expiresIn: 30 * day, updateAge: day },
+    session: {
+      modelName: "sessions",
+      // A day more: a session is renewed at most once per `updateAge`.
+      expiresIn: (guestRetentionDays + 1) * day,
+      updateAge: day,
+    },
     account: { modelName: "accounts" },
     // Hashed, so whoever reads the table holds no link that works.
     verification: { modelName: "verifications", storeIdentifier: "hashed" },

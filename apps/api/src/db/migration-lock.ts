@@ -9,8 +9,7 @@ import type { Database } from "./database.ts";
 
 // The advisory lock that lets one task at a time check and apply the
 // migrations: "Szop" in ASCII, then 1. A fixed number, plain to read in
-// pg_locks; PH-31's cleanup job takes another one beside it (PH-37 spec,
-// decision 7).
+// pg_locks; the cleanup takes another one beside it (PH-37 spec, decision 7).
 export const migrationLockKey = 0x537a6f7000000001n;
 
 // Runs `work` while holding the lock, so tasks that start together migrate one
