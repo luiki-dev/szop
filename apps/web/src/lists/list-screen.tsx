@@ -25,6 +25,7 @@ import {
 import { useIsMutating } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { listNameSchema } from "@szop/shared";
+import { holdsScreen } from "../shell/holds-screen.ts";
 import { useOnline } from "../shell/use-online.ts";
 import logo from "@/brand/logo.svg";
 import raccoon from "@/brand/raccoon.svg";
@@ -87,9 +88,9 @@ export function ListHeader({
   menu?: ReactNode;
   back?: { to: string; label: string } | undefined;
 }) {
-  // While a change is in flight ← looks and acts disabled; it stays a link, so
-  // it keeps its place in the tab order.
-  const busy = useIsMutating() > 0;
+  // While a change holds the screen ← looks and acts disabled; it stays a
+  // link, so it keeps its place in the tab order.
+  const busy = useIsMutating({ predicate: holdsScreen }) > 0;
   return (
     <header className="-ml-2 flex items-start gap-3 pt-2 md:-ml-4 lg:ml-0 lg:pt-0">
       <Link

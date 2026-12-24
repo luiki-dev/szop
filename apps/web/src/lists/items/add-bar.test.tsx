@@ -150,6 +150,8 @@
 //   - ITM-3.1: an offer made while the form of another is open stays after its
 //     Save
 //   - ITM-3.1: an offer goes with a list that is gone, and Save changes no item
+//   - ITM-3.2: a save answered after the bar is gone changes no item that was
+//     taken off meanwhile
 //   - ORD-1.8: a press on the offer keeps the focus in the field, and leaving
 //     the bar is told
 //   - APP-6.1: Esc in the field while the form is open closes the form and
@@ -820,6 +822,12 @@ function smartSetup(
   );
   const { rerender } = render(page());
   return {
+    // The list page takes the bar away: the list is archived now.
+    removeBar: () => {
+      rerender(
+        <QueryClientProvider client={client}>{null}</QueryClientProvider>,
+      );
+    },
     loadCatalog: (next: CatalogResponse) => {
       client.setQueryData(["catalog"], next);
       rerender(page());
@@ -2474,6 +2482,39 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     await settle();
     expect(products).toHaveLength(1);
     expect(patches).toEqual([]);
+  });
+
+  it("ITM-3.2: a save answered after the bar is gone changes no item that was taken off meanwhile", async () => {
+    const view = await offered();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.post("/api/catalog/products", async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        await gate;
+        return HttpResponse.json(body, { status: 201 });
+      }),
+    );
+    await userEvent.click(button("Save to catalog"));
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "kg",
+    );
+    await userEvent.click(button("Save"));
+
+    view.removeBar();
+    act(() => {
+      view.client.setQueryData(["lists", listId], listWith());
+    });
+    release();
+
+    await waitFor(() => {
+      expect(view.client.isMutating()).toBe(0);
+    });
+    await settle();
+    expect(view.patches).toEqual([]);
   });
 
   it("ITM-3.1: an increase takes away an offer that waits under a refusal", async () => {

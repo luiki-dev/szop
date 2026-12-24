@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils.ts";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ListHeader } from "../lists/list-screen.tsx";
+import { holdsScreen } from "./holds-screen.ts";
 import { GuestInfo } from "./guest-info.tsx";
 import { useGuestInfo, type GuestInfoState } from "./use-guest-info.ts";
 import { useImportRedirect } from "../import/use-import-redirect.ts";
@@ -270,7 +271,7 @@ export function AppShell({
   useImportRedirect();
   const guest = useGuestInfo();
 
-  // While a change is in flight the screen cannot be left: Back and every
+  // While a change holds the screen (holdsScreen) it cannot be left: Back and every
   // in-app link do nothing. A function, read at the moment of the navigation,
   // so a change that just ended (and navigates from its onSuccess) is not
   // counted.
@@ -287,7 +288,7 @@ export function AppShell({
   const wanted = useRef(false);
   const saving = useRef(false);
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
-    saving.current = queryClient.isMutating() > 0;
+    saving.current = queryClient.isMutating({ predicate: holdsScreen }) > 0;
     return (
       saving.current ||
       (wanted.current && currentLocation.pathname !== nextLocation.pathname)

@@ -26,6 +26,8 @@
 //     - LIM-1.8: Deselect all clears the box, which is not tied to a press
 //     - ITM-5.3: a stored batch whose answer is lost comes back as On the
 //       list, and a press sends nothing twice
+//     - ITM-5.3: after a lost answer whose batch was stored the page says so,
+//       until the next tick
 //     - a list deleted while the page was open shows not found after a failed
 //       press
 //     - ITM-5.3: while the save runs ticks, Deselect all, a second press and
@@ -572,6 +574,24 @@ describe("the catalog browser", () => {
       expect(screen.queryByRole("checkbox", { name: /^Bread/ })).toBeNull();
       expect(screen.getByRole("button", { name: "Add items" })).toBeDisabled();
       expect(posted).toHaveLength(1);
+    });
+
+    it("ITM-5.3: after a lost answer whose batch was stored the page says so, until the next tick", async () => {
+      const user = userEvent.setup();
+      setup({ lose: true });
+      await bread(user);
+      await add(user, /^Add 1 item/);
+
+      expect(
+        await screen.findByText("The products were added."),
+      ).toHaveAttribute("role", "status");
+      expect(
+        screen.queryByText(/Check your connection and try again/),
+      ).toBeNull();
+      await tick(user, "Croissant");
+      expect(screen.queryByText("The products were added.")).toBeNull();
+      await tick(user, "Croissant");
+      expect(screen.queryByText("The products were added.")).toBeNull();
     });
 
     it("a list deleted while the page was open shows not found after a failed press", async () => {

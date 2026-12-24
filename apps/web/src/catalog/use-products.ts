@@ -3,7 +3,8 @@
 // catalog, so the page shows it before the refetch. A removal shows at once
 // and, when the server refuses it, puts the product back in its place and
 // tells the user; a restore refused for a taken name shows the server's
-// message; a removal and its restore of one product run one after the other.
+// message; the saves, removal and restore of one product run one after the
+// other.
 // The last write to settle asks the server for the catalog.
 // Exports: `useSaveProduct`, `useRemoveProduct`, `useRestoreProduct` (the
 // catalog page's, the product form's and the add bar's changes; the item
@@ -82,7 +83,9 @@ function useKeep() {
   };
 }
 
-export function useSaveProduct() {
+// Saves of one product (`productId`) go one after the other, or an older answer
+// could land last. A create has none.
+export function useSaveProduct(productId?: string) {
   const queryClient = useQueryClient();
   const keep = useKeep();
   return useMutation({
@@ -92,6 +95,7 @@ export function useSaveProduct() {
         : updateProduct(save.id, save.changes),
     networkMode,
     mutationKey: key,
+    scope: productId === undefined ? undefined : { id: productId },
     onSuccess: keep,
     onSettled: () => {
       refetchIfLast(queryClient);
@@ -99,7 +103,7 @@ export function useSaveProduct() {
   });
 }
 
-// A removal and its Undo share the product's scope, so TanStack Query sends
+// A removal and its Undo share the product's scope, as its saves do, so TanStack Query sends
 // the create only after the delete is answered; sent beside it, the server
 // would answer with the product still there and the delete would then remove it.
 

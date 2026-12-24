@@ -7,7 +7,9 @@
 // puts the products into the cached list and goes back (in history when the
 // page was opened from the list, else the address becomes the list's). A
 // refusal or a lost answer shows in a box and keeps the ticks; the box goes
-// with the next change of a tick or the next press. More ticks than a list
+// with the next change of a tick or the next press. When the answer was lost but
+// the list then holds the batch, the page says the products were added, until
+// the next tick. More ticks than a list
 // holds are refused on the page, without a request.
 // Offline, Add is disabled.
 // Exports: `BrowserPage`, which the routes load as a separate chunk.
@@ -219,10 +221,24 @@ function Browser({
     node.products.filter((p) => ticks.isTicked(p)).length +
     node.children.reduce((sum, child) => sum + selectedIn(child), 0);
 
-  const error = message && (
-    <FormError key={message.n} focus={false}>
-      {message.text}
-    </FormError>
+  // A lost answer whose batch was stored: the reload dropped its ticks, so say
+  // what happened. The server stores a batch whole or not at all.
+  const added =
+    add.isError &&
+    count === 0 &&
+    add.variables.items.every((one) =>
+      list.items.some((item) => item.id === one.id),
+    );
+  const error = added ? (
+    <p role="status" className="font-semibold">
+      The products were added.
+    </p>
+  ) : (
+    message && (
+      <FormError key={message.n} focus={false}>
+        {message.text}
+      </FormError>
+    )
   );
   const button = (
     <Button
@@ -246,7 +262,7 @@ function Browser({
       {button}
     </div>
   ) : (
-    <BottomBar tall={message !== undefined}>
+    <BottomBar tall={added || message !== undefined}>
       <div className="flex w-full flex-col gap-2">
         {error}
         {button}
@@ -307,6 +323,8 @@ function Browser({
               takenBy={ticks.takenBy(product)}
               onToggle={() => {
                 change(() => {
+                  // The next tick ends what was said about the last batch.
+                  add.reset();
                   ticks.toggle(product);
                 });
               }}

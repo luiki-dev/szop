@@ -10,6 +10,8 @@
 //     none is there twice
 //   - LST-1.1: a created list's screen starts with no items
 //   - LST-1.2: a renamed list is kept for its screen
+//   - LST-1.2: a rename answered after a newer sort setting leaves the sort as
+//     set
 //   - NET-1.4: renames of one list run one after the other, and an answer with
 //     more waiting does not overwrite them
 //   - NET-1.4: the answer of the last rename is kept, also when it differs from
@@ -243,6 +245,32 @@ describe("the lists hooks", () => {
       expect(client.getQueryData(["lists", id])).toMatchObject({
         name: "Server Second",
       });
+    });
+  });
+
+  it("LST-1.2: a rename answered after a newer sort setting leaves the sort as set", async () => {
+    server.use(
+      http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
+      http.patch(`/api/lists/${id}`, () =>
+        HttpResponse.json({ ...party, name: "Renamed", sortByCategory: true }),
+      ),
+      http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
+      http.get(`/api/lists/${id}`, () => new Promise(() => undefined)),
+    );
+    const client = new QueryClient();
+    client.setQueryData(["lists", id], {
+      ...listWith(),
+      sortByCategory: false,
+    });
+    const { result } = renderHook(() => useRenameList(id), {
+      wrapper: wrapper(client),
+    });
+
+    await act(() => result.current.mutateAsync("Renamed"));
+
+    expect(client.getQueryData(["lists", id])).toMatchObject({
+      name: "Renamed",
+      sortByCategory: false,
     });
   });
 

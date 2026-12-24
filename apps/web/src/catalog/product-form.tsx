@@ -89,7 +89,7 @@ export function ProductForm({
   const online = useOnline();
   const desktop = useMediaQuery(desktopQuery);
   const catalog = useCatalog().data as CatalogResponse;
-  const save = useSaveProduct();
+  const save = useSaveProduct(product?.id);
   const remove = useRemoveProduct(product?.id);
   const [picking, setPicking] = useState(false);
   const [refused, setRefused] = useState<string>();

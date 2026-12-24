@@ -286,11 +286,11 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Create `apps/web/src/shell/holds-screen.ts`. Modify `apps/web/src/lists/{use-items,use-lists}.ts`, `apps/web/src/lists/list-screen.tsx`, `apps/web/src/lists/items/{add-bar,edit-item}.tsx`, `apps/web/src/lists/browser/{browser-page.tsx,use-ticks.ts}`, `apps/web/src/catalog/{use-products.ts,product-form.tsx,catalog-view.tsx}`, `apps/web/src/shell/{app-shell.tsx,use-entry-state.ts}`. Test the files' own tests.
 - **Interfaces:** produces `holdsScreen(mutation: Mutation): boolean`, `useSaveProduct(productId?: string)`, `useEntryState(name, initial, valid)`.
 - **Steps:**
-  - [ ] OP-135: an add and a tick of the same item, both failing, leave the list without it; a failed removal still puts the item back in its place.
-  - [ ] OP-136: a rename answered after a newer sort setting leaves the sort as it was set; the new name shows.
-  - [ ] OP-140, NET-1.8: with a sort on its way ← and the catalog link are on and the screen can be left; a failed sort then shows its message on the next screen; with a tick on its way the screen is still held.
-  - [ ] OP-173, one test per part of 2.4 point 5: two saves of one product are sent one after the other; an offer saved after the list was left still gives the item its category, unit and price; a failed item change beside a successful batch is loaded again; the browser says "The products were added." after a lost answer whose batch was stored, and the next tick takes the line away; a stored page state of a wrong shape gives the initial value.
-  - [ ] The code of 2.4 points 1, 2, 4 and 5.
+  - [x] OP-135: an add and a tick of the same item, both failing, leave the list without it; a failed removal still puts the item back in its place.
+  - [x] OP-136: a rename answered after a newer sort setting leaves the sort as it was set; the new name shows.
+  - [x] OP-140, NET-1.8: with a sort on its way ← and the catalog link are on and the screen can be left; a failed sort then shows its message on the next screen; with a tick on its way the screen is still held.
+  - [x] OP-173, one test per part of 2.4 point 5: two saves of one product are sent one after the other; an offer saved after the list was left still gives the item its category, unit and price; a failed item change beside a successful batch is loaded again; the browser says "The products were added." after a lost answer whose batch was stored, and the next tick takes the line away; a stored page state of a wrong shape gives the initial value.
+  - [x] The code of 2.4 points 1, 2, 4 and 5.
 - **Method and model:** subagent, Sonnet 5.6.
 - **Read:** 3.2; 2.4 points 1, 2, 4 and 5; 3.1; 1.4 point 6; the issues' bodies (`gh issue view <N> --repo luiki-dev/szop --json title,body`: 400, 401, 410, 526).
 - **Decided before the start:**

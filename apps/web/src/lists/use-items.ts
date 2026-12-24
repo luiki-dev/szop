@@ -11,7 +11,7 @@
 // - `useAddItem`, `useUpdateItem`, `useIncreaseItem`, `useRemoveItem`,
 //   `useRestoreItem`: one change each, for the parts of the list page
 // - `useAddItems`: the catalog browser's batch
-// - `useSortByCategory`: the list's sort setting
+// - `useSortByCategory`: the list's sort setting, which holds no screen
 // - `othersWait`, `refetchIfLast`: the rule about the last change, also used by
 //   use-lists.ts
 
@@ -132,6 +132,9 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
         // In place when still there; else by ID, which is the list's order.
         if (rest.length < items.length)
           return items.map((item) => (item.id === itemId ? previous : item));
+        // Gone meanwhile (a failed add, say): only a failed removal brings it
+        // back.
+        if (change.kind !== "remove") return rest;
         // Stryker disable next-line EqualityOperator: `rest` never holds itemId, so `>=` finds the same place
         const at = rest.findIndex((item) => item.id > itemId);
         return rest.toSpliced(at < 0 ? rest.length : at, 0, previous);
@@ -211,17 +214,18 @@ export function useAddItems(listId: string) {
     // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
     networkMode: "always",
     mutationKey: listKey(listId),
-    // A lost answer may have been stored, and a deleted list answers 404:
-    // only the server's word says which, and the page shows it.
-    onError: () => {
-      refetchIfLast(queryClient, listId);
-    },
     onSuccess: async (added) => {
       await queryClient.cancelQueries({ queryKey: listKey(listId) });
       writeItems(queryClient, listId, (items) => [
         ...items,
         ...added.filter((one) => !items.some((item) => item.id === one.id)),
       ]);
+    },
+    // A lost answer may have been stored, a deleted list answers 404, and an
+    // item's change that failed beside this batch left its reload to the last
+    // one: only the server's word settles them.
+    onSettled: () => {
+      refetchIfLast(queryClient, listId);
     },
   });
 }
@@ -333,6 +337,7 @@ export function useSortByCategory(listId: string) {
     networkMode: "always",
     scope: { id: scope },
     mutationKey: listKey(listId),
+    meta: { mayLeave: true },
     onMutate: async (value: boolean) => {
       await queryClient.cancelQueries({ queryKey: listKey(listId) });
       // Stryker disable next-line OptionalChaining: the sort setting is changed from a list on the screen, so it is cached

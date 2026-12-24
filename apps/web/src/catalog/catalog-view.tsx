@@ -225,6 +225,13 @@ interface ViewProps {
   revealedCategory?: CatalogCategory | undefined;
 }
 
+// The shapes of what the page remembers.
+const isText = (value: unknown): value is string => typeof value === "string";
+const isIds = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every(isText);
+const isIdsOrNull = (value: unknown): value is string[] | null =>
+  value === null || isIds(value);
+
 // Which categories are open lives in the history entry's memory
 // (useEntryState), as plain arrays, since it keeps JSON.
 export function CatalogView({
@@ -248,10 +255,10 @@ export function CatalogView({
   );
   // Closing a category leaves its children in the set, so opening it again
   // restores what was open inside.
-  const [openIds, setOpenIds] = useEntryState<string[]>("open", []);
+  const [openIds, setOpenIds] = useEntryState<string[]>("open", [], isIds);
   const open = useMemo(() => new Set(openIds), [openIds]);
 
-  const [text, setText] = useEntryState("search", "");
+  const [text, setText] = useEntryState("search", "", isText);
   const input = useRef<HTMLInputElement>(null);
   const trimmed = text.trim();
   const result = useMemo(() => searchTree(nodes, trimmed), [nodes, trimmed]);
@@ -261,6 +268,7 @@ export function CatalogView({
   const [toggledIds, setToggledIds] = useEntryState<string[] | null>(
     "search-open",
     null,
+    isIdsOrNull,
   );
   const searchOpen = useMemo(
     () => result && (toggledIds ? new Set(toggledIds) : result.open),

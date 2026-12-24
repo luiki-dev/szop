@@ -6,6 +6,7 @@
 // - the product hooks:
 //   - a created product is in the cache after the answer, before the refetch
 //   - a changed product replaces its entry in the cache
+//   - two saves of one product are sent one after the other
 //   - a refusal with name_taken reaches the caller and shows no toast
 //   - a removed product leaves the cache at once
 //   - a failed remove puts the product back in its place and shows the "not
@@ -101,6 +102,42 @@ describe("the product hooks", () => {
 
     expect(products().find((one) => one.id === first.id)?.price).toBe(99);
     expect(products()).toHaveLength(smallCatalog.products.length);
+  });
+
+  it("two saves of one product are sent one after the other", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const sent: unknown[] = [];
+    server.use(
+      http.patch(`/api/catalog/products/${first.id}`, async ({ request }) => {
+        sent.push(await request.json());
+        await gate;
+        return HttpResponse.json(first);
+      }),
+    );
+    const { client, wrapper } = setup();
+    const { result } = renderHook(
+      () => ({
+        one: useSaveProduct(first.id),
+        two: useSaveProduct(first.id),
+      }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.one.mutate({ id: first.id, changes: { price: 1 } });
+      result.current.two.mutate({ id: first.id, changes: { price: 2 } });
+    });
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(sent).toEqual([{ price: 1 }]);
+    release();
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(sent).toEqual([{ price: 1 }, { price: 2 }]);
   });
 
   it("a refusal with name_taken reaches the caller and shows no toast", async () => {

@@ -8,6 +8,7 @@
 //   - starts empty on a new entry of the same page
 //   - starts empty on another path with the same entry key
 //   - takes a function update
+//   - gives the initial value for a stored value of a wrong shape
 //   - still works as plain state when the storage throws
 
 import {
@@ -23,7 +24,11 @@ import { describe, expect, it, vi } from "vitest";
 import { useEntryState } from "./use-entry-state.ts";
 
 function Page() {
-  const [text, setText] = useEntryState("text", "");
+  const [text, setText] = useEntryState(
+    "text",
+    "",
+    (value) => typeof value === "string",
+  );
   return (
     <>
       <input
@@ -109,6 +114,18 @@ describe("useEntryState", () => {
     fireEvent.click(screen.getByRole("button", { name: "bang" }));
 
     expect(field().value).toBe("milk!!");
+  });
+
+  it("gives the initial value for a stored value of a wrong shape", async () => {
+    const router = setup();
+    type("milk");
+    for (const key of Object.keys(sessionStorage))
+      sessionStorage.setItem(key, "[1]");
+
+    await act(() => router.navigate("/other"));
+    await act(() => router.navigate(-1));
+
+    expect(field().value).toBe("");
   });
 
   it("still works as plain state when the storage throws", () => {

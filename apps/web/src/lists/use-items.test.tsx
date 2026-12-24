@@ -16,6 +16,10 @@
 //   - a failed update with a remove of the same item queued ends with the item
 //     gone
 //   - a removed item leaves the list and comes back when the remove fails
+//   - APP-7.2: an add and a tick of the same item, both failing, leave the
+//     list without it
+//   - APP-7.2: a failed tick of an item that left the list meanwhile does not
+//     bring it back
 //   - a restored item is sent with every field
 //   - ORD-1.1: the sort setting shows at once and goes back, with its own
 //     words, when refused
@@ -59,6 +63,7 @@
 // - the batch add:
 //   - a refetch still open when the batch answers is cancelled, so its older
 //     answer does not take the added items out
+//   - APP-7.2: a failed item change beside a successful batch is loaded again
 //   - an answered item the cache already holds is not put in twice
 
 import {
@@ -457,6 +462,68 @@ describe("the item hooks", () => {
       expect(result.current.isError).toBe(true);
     });
     expect(items()).toEqual([bananas, milk]);
+  });
+
+  it("APP-7.2: an add and a tick of the same item, both failing, leave the list without it", async () => {
+    server.use(
+      withSession,
+      http.post(`${listPath}/items`, () => HttpResponse.error()),
+      http.patch(itemPath(bananas.id), () => HttpResponse.error()),
+      http.get(listPath, () => HttpResponse.error()),
+    );
+    const { client, wrapper, items } = setup(listWith(milk));
+    const { result } = renderHook(
+      () => ({
+        add: useAddItem(listId, bananas.id),
+        tick: useUpdateItem(listId, bananas.id),
+      }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.add.mutate({ name: "Bananas" });
+      result.current.tick.mutate({ checked: true });
+    });
+
+    await waitFor(() => {
+      expect(result.current.add.isError).toBe(true);
+    });
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(items()).toEqual([milk]);
+  });
+
+  it("APP-7.2: a failed tick of an item that left the list meanwhile does not bring it back", async () => {
+    const refusal = gate();
+    server.use(
+      withSession,
+      http.patch(itemPath(bananas.id), async () => {
+        await refusal.opened;
+        return HttpResponse.error();
+      }),
+      http.get(listPath, () => HttpResponse.error()),
+    );
+    const { client, wrapper, items } = setup(listWith(bananas, milk));
+    const { result } = renderHook(() => useUpdateItem(listId, bananas.id), {
+      wrapper,
+    });
+    act(() => {
+      result.current.mutate({ checked: true });
+    });
+    await waitFor(() => {
+      expect(items()?.[0]?.checkedAt).not.toBeNull();
+    });
+
+    act(() => {
+      client.setQueryData(key, listWith(milk));
+    });
+    refusal.open();
+
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+    expect(items()).toEqual([milk]);
   });
 
   it("a restored item is sent with every field", async () => {
@@ -1352,6 +1419,54 @@ describe("the batch add", () => {
     await refetch;
 
     expect(items()?.map((item) => item.id)).toEqual([bananas.id]);
+  });
+
+  it("APP-7.2: a failed item change beside a successful batch is loaded again", async () => {
+    const batch = gate();
+    let loads = 0;
+    server.use(
+      withSession,
+      http.post(`${listPath}/items/batch`, async () => {
+        await batch.opened;
+        return HttpResponse.json({ items: [bananas] }, { status: 201 });
+      }),
+      http.patch(itemPath(milk.id), () => HttpResponse.error()),
+      http.get(listPath, () => {
+        loads += 1;
+        return HttpResponse.json(listWith(milk, bananas));
+      }),
+    );
+    const { client, wrapper } = setup(listWith(milk));
+    const { result } = renderHook(
+      () => ({
+        // A screen that observes the list, so an invalidation loads it.
+        list: useQuery({
+          queryKey: key,
+          queryFn: () => getList(listId),
+          staleTime: Infinity,
+        }),
+        batch: useAddItems(listId),
+        update: useUpdateItem(listId, milk.id),
+      }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.batch.mutate({ items: [bananas] });
+      result.current.update.mutate({ note: "two" });
+    });
+    await waitFor(() => {
+      expect(result.current.update.isError).toBe(true);
+    });
+    expect(loads).toBe(0);
+    batch.open();
+
+    await waitFor(() => {
+      expect(loads).toBe(1);
+    });
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
   });
 
   it("an answered item the cache already holds is not put in twice", async () => {

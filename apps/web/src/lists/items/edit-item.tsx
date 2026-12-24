@@ -210,7 +210,6 @@ function EditForm({
       ["unit_not_found", "category_not_found"].includes(codeOf(error) ?? ""),
   );
   const queryClient = useQueryClient();
-  const saveProduct = useSaveProduct();
   // The name of the unit a save found deleted; the item keeps it as its label.
   const [deletedUnit, setDeletedUnit] = useState<string | null>(null);
   const [categoryDeleted, setCategoryDeleted] = useState(false);
@@ -247,6 +246,7 @@ function EditForm({
   // write to it. Compared as numbers: 1.5 and 1.50 are the same; an unreadable
   // price counts as no change.
   const product = findProduct(catalog, nameText);
+  const saveProduct = useSaveProduct(product?.id);
   const differs =
     product !== undefined &&
     price.ok &&

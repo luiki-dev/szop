@@ -48,13 +48,18 @@ export function useList(id: string, enabled = true) {
 }
 
 // The list is known now: keep it for its screen (its items stay; a new list
-// has none), refresh the lists page.
-function remember(queryClient: QueryClient, list: List) {
+// has none), refresh the lists page. `fields` is what the answer may write over
+// a list already cached.
+function remember(
+  queryClient: QueryClient,
+  list: List,
+  fields: Partial<List> = list,
+) {
   queryClient.setQueryData<ListWithItems>(["lists", list.id], (old) => ({
     items: [],
     categoryOrder: null,
-    ...old,
-    ...list,
+    ...(old ?? list),
+    ...fields,
   }));
   return queryClient.invalidateQueries({ queryKey: ["lists"], exact: true });
 }
@@ -107,8 +112,12 @@ export function useRenameList(id: string) {
       setName(name);
       return { previous };
     },
+    // Only the name: the answer's sort setting may be older than one on its
+    // way.
     onSuccess: (list) => {
-      if (!othersWait(queryClient, scope)) return remember(queryClient, list);
+      const { name, createdAt } = list;
+      if (!othersWait(queryClient, scope))
+        return remember(queryClient, list, { name, createdAt });
     },
     // The answer may have been lost on its way: the refetches ask what the
     // server holds (NET-1.5).
