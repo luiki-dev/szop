@@ -21,6 +21,7 @@ import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { Section } from "@/components/ui/section.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
+import { cn } from "@/lib/utils.ts";
 import { deleteGuest } from "../api/auth.ts";
 import { refusalText } from "../api/client.ts";
 import { leaveAccount } from "../shell/leave-account.ts";
@@ -62,7 +63,10 @@ export function GuestData() {
         Only this browser can open it. If you don&apos;t open Szop for 30 days,
         it is deleted.
       </p>
-      <Link to="/register" className={buttonVariants({ variant: "outline" })}>
+      <Link
+        to="/register"
+        className={cn(buttonVariants({ variant: "outline" }))}
+      >
         Create account
       </Link>
       <TextAction
