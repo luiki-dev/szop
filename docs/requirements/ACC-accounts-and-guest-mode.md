@@ -28,7 +28,7 @@ A guest can use the app without registering. Until their first change, they see 
 | ACC-1.4 | A visitor's first change, such as creating a list, creates their workspace from the default data and then applies the change, with nothing more asked of them. | ✅ [PH-16b](../roadmap.md#ph-16b-workspace-from-the-default-data) |
 | ACC-1.5 | The first change succeeds when it refers to default data, such as an item with a default category or unit. | ✅ [PH-17](../roadmap.md#ph-17-list-items) · [OP-048](https://github.com/luiki-dev/szop/issues/101) |
 | ACC-1.6 | Two tabs that make their first change at the same moment end up in one workspace. | ✅ [PH-16d](../roadmap.md#ph-16d-resilient-changes) · [OP-120](https://github.com/luiki-dev/szop/issues/329); one user's concurrent first changes make one workspace since [PH-16b](../roadmap.md#ph-16b-workspace-from-the-default-data) |
-| ACC-1.7 | A guest's browser keeps access to their workspace for as long as [ACC-7](#acc-7) keeps the workspace. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) · 30 days, renewed on use |
+| ACC-1.7 | A guest's browser keeps access to their workspace for as long as [ACC-7](#acc-7) keeps the workspace. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) · 31 days, renewed on use |
 | ACC-1.8 | Clearing the browser's cookies loses access to the guest workspace. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) |
 | ACC-1.9 | A change to the default data reaches only workspaces created after it; existing workspaces keep their copy. | ✅ [PH-16b](../roadmap.md#ph-16b-workspace-from-the-default-data) |
 

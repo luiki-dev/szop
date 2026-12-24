@@ -27,6 +27,7 @@ docker compose restart redis                                    # forget every c
 ```
 
 - **"Too many tries" while developing:** restart Redis, as above, or raise the limit with `LIMITS` in `apps/api/.env`.
+- **An account locked by wrong passwords:** its counter is `<prefix>limit:passwordFailuresPerEmail:<hash of the address>`, shared by the login and the settings. A password reset clears it, and it ends by itself 15 minutes after the tenth wrong password. The hash does not say whose it is, so in development restart Redis rather than look for the key.
 - **`Cannot reach Redis at 127.0.0.1:6379` in a test run:** Redis is not running; start it with `pnpm db:up`.
 - **Login answers 503 [Service Unavailable] but the lists work:** the API cannot reach Redis. `/api/health` says `"redis":{"status":"down"}`, and the API's log says why. It reconnects by itself.
 
