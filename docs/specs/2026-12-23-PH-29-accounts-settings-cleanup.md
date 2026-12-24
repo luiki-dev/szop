@@ -473,12 +473,12 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 - **Files:** Create `e2e/tests/{password,settings,guest-info}.spec.ts`. Modify `e2e/tests/{login,registration,screenshots}.spec.ts` and `e2e/support/`.
 - **Steps:**
-  - [ ] ACC-3.3, 3.8: a reset with the link from Mailpit, while a second browser context is logged in; the second lands on "Log in" with its message.
-  - [ ] ACC-3.6, LIM-4.12: a change in settings; ten wrong passwords across the login and the settings block the next one.
-  - [ ] ACC-5.2, ITM-1.3: PLN in settings, `zł` on the list, in the haul and in the price field; at 360 px the prices of 3.1 point 4 cause no sideways scroll.
-  - [ ] ACC-6.1, ACC-7.3: an account and a guest's data deleted; Lists is empty and the panel open.
-  - [ ] Every new page and dialog passes the accessibility check, in both color schemes.
-  - [ ] Screenshots for settings (guest and account), the guest's panel (phone and desktop), the reset's pages; the list of baselines to retake, for the owner's step in 1.6 point 3.
+  - [x] ACC-3.3, 3.8: a reset with the link from Mailpit, while a second browser context is logged in; the second lands on "Log in" with its message.
+  - [x] ACC-3.6, LIM-4.12: a change in settings; ten wrong passwords across the login and the settings block the next one.
+  - [x] ACC-5.2, ITM-1.3: PLN in settings, `zł` on the list, in the haul and in the price field; at 360 px the prices of 3.1 point 4 cause no sideways scroll.
+  - [x] ACC-6.1, ACC-7.3: an account and a guest's data deleted; Lists is empty and the panel open.
+  - [x] Every new page and dialog passes the accessibility check, in both color schemes.
+  - [x] Screenshots for settings (guest and account), the guest's panel (phone and desktop), the reset's pages; the list of baselines to retake, for the owner's step in 1.6 point 3.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 1.6; 3.1; 4.3 point 21; Records of tasks 6 and 8 to 12 (what they left for this task); `docs/development/testing.md`, the end-to-end sections and "Writing a screenshot test"; `e2e/support/{mailpit,registration,list,menu,screenshot,accessibility}.ts`; `e2e/start-server.ts` for its limits; the mockup, for the look by eye.
 - **Decided before the start:** 

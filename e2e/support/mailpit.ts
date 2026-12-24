@@ -1,9 +1,9 @@
 // Purpose: test helper: reads the emails that the app has sent to Mailpit, the
 // local mail catcher.
-// Logic: searches by the recipient; `latestEmail` waits until the email arrives
-// and takes the verification link out of it.
-// Exports: `latestEmail` and `emailCount`, used by support/registration.ts and
-// the login spec.
+// Logic: searches by the recipient and the subject; `latestEmail` waits until
+// that kind of email arrives and takes its link out of it.
+// Exports: `latestEmail` and `emailCount`, used by support/registration.ts, the
+// login spec and the password spec.
 
 // The newest email Mailpit (docker compose, http://localhost:8025) caught for
 // an address, polled until it arrives (ADR 0078). Each journey registers its
@@ -20,14 +20,21 @@ export async function emailCount(to: string): Promise<number> {
   return ((await search.json()) as { messages: unknown[] }).messages.length;
 }
 
+// The newest email of one kind: an account's address also holds the
+// registration's own email, which may still be the last one when the next is
+// on its way. `link` is its link to the page `page`.
 export async function latestEmail(
   to: string,
-  { timeoutMs = 10_000 }: { timeoutMs?: number } = {},
-): Promise<{ subject: string; text: string; verifyLink: string }> {
+  {
+    subject = "Confirm your email for Szop",
+    page = "verify",
+    timeoutMs = 10_000,
+  }: { subject?: string; page?: string; timeoutMs?: number } = {},
+): Promise<{ subject: string; text: string; link: string }> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     const search = await fetch(
-      `${mailpit}/search?query=${encodeURIComponent(`to:${to}`)}`,
+      `${mailpit}/search?query=${encodeURIComponent(`to:${to} subject:"${subject}"`)}`,
     );
     if (!search.ok)
       throw new Error(`Mailpit search answered ${String(search.status)}`);
@@ -41,22 +48,18 @@ export async function latestEmail(
         Subject: string;
         Text: string;
       };
-      const verifyLink = /https?:\/\/\S+\/verify\?token=\S+/.exec(
+      const link = new RegExp(`https?://\\S+/${page}\\?token=\\S+`).exec(
         message.Text,
       )?.[0];
-      if (verifyLink === undefined)
+      if (link === undefined)
         throw new Error(
-          `The email to ${to} holds no /verify?token= link:\n${message.Text}`,
+          `The email to ${to} holds no /${page}?token= link:\n${message.Text}`,
         );
-      return {
-        subject: message.Subject,
-        text: message.Text,
-        verifyLink,
-      };
+      return { subject: message.Subject, text: message.Text, link };
     }
     if (Date.now() > deadline)
       throw new Error(
-        `No email for ${to} reached Mailpit in ${String(timeoutMs)} ms`,
+        `No "${subject}" email for ${to} reached Mailpit in ${String(timeoutMs)} ms`,
       );
     await new Promise((resolve) => setTimeout(resolve, 250));
   }

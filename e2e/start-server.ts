@@ -97,8 +97,8 @@ try {
 }
 
 // Every limit, set here so the suite never depends on the API's defaults
-// (OP-046): the rate limits out of the journeys' way, and few enough items a
-// list for a journey to fill one.
+// (OP-046): the rate limits out of the journeys' way (all but one), and few
+// enough items a list for a journey to fill one.
 const tries = 10_000;
 const limits: Limits = {
   guestsPerIp: { max: tries, seconds: 3600 },
@@ -107,7 +107,9 @@ const limits: Limits = {
   resendsPerIp: { max: tries, seconds: 3600 },
   resendsPerEmail: { max: tries, seconds: 3600 },
   loginsPerIp: { max: tries, seconds: 900 },
-  passwordFailuresPerEmail: { max: tries, seconds: 900 },
+  // The API's own number: a journey reaches it, and it counts by the email,
+  // which every test has its own of (LIM-4.12).
+  passwordFailuresPerEmail: { max: 10, seconds: 900 },
   requests: { max: tries, seconds: 60 },
   emails: { max: tries, seconds: 86_400 },
   lists: 200,

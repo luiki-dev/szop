@@ -53,6 +53,8 @@ From the build.
 39. **The mockup's login and forgot-password pictures show the folded icon; it is not there:** 2.6 point 5 and task 12 point 8 say those pages have none.
 40. **While the panel is open, a desktop page has room under it** (`main::after`, 26rem, before a list's sticky block) **and `scroll-padding-bottom` of the same, never more than the window less 5rem.** So what the panel covers scrolls clear and a focused control comes into view; nothing moves on a page that was not scrolled. The limit: on a list at 720 px height the haul leaves no 56 px row of space above the panel, so a focused row is in view but its right end can be partly under it (never entirely, WCAG 2.4.11 AA).
 41. **In a low window the desktop panel stops 1rem under the top and scrolls inside** (`guest-panel-fit`), and the room under the page is then the window less 1rem. The limit: on a list in a very low window the haul leaves the panel only a few rows of height.
+42. **`CHF 999999.99` and `999999.99 zł` are reached as 11 × 90909.09 in the browser tests,** since one unit costs 99999.99 at most. The price field is tried with the longer text too, which it refuses, so it is measured with its currency and error border.
+43. **The guest's "Create account" in settings had no outline** (the button's transparent border won over the outline's): `cn()` around `buttonVariants`, as in the guest's panel. A difference from the mockup, repaired here since it is one class.
 
 ## 4.2 Deviations
 
@@ -99,7 +101,7 @@ From task 6's review:
 18. ⚪ **A move inside the app to `/login` or `/register` can open `/login?ended` instead.** Expected (2.4 point 7): these pages remove the marker and stay. The route's loader asks for the session before the address changes, so the check sees the page being left. ✖️ Rejected: it needs an account whose session has just ended and that nothing has asked about since, the message is then true, and the second try works.
 19. ⚪ **A request in flight during a log out can open `/login?ended`.** Expected (2.4 point 7): a deliberate log out never ends there. The marker goes only after the log out's answer, so a request refused in between still finds it. ✖️ Rejected: the window is one answer long and nothing is lost. Removing the marker first would send the other tabs to the login page also when the log out fails.
 20. ⚪ **A case in `account-box.test.tsx` restores the replaced `location` in its last line,** not in an `afterEach`: when it fails, the later cases fail too, for a reason that is not theirs. ✅ Fixed in task 10.
-21. ⚪ **No browser test opens `/login?ended`,** and jsdom cannot show that one tab's log out reaches another, or that the cleared cookie is gone before the read is repeated. ⏳ Task 13: beside its second browser, a second tab of the same one, and a guest with a dead cookie.
+21. ⚪ **No browser test opens `/login?ended`,** and jsdom cannot show that one tab's log out reaches another, or that the cleared cookie is gone before the read is repeated. ✅ `e2e/tests/password.spec.ts`: beside its second browser, a second tab of the same one, and a guest with a dead cookie.
 
 From task 7's review:
 
@@ -142,3 +144,7 @@ From task 12's build and review:
 43. 🟠 **A guest who had already become an account was sent from `/forgot-password` and `/verify` to `/login`,** since the panel's loader asked for their lists there; a link's token was lost with the page. Expected: the pages work whoever is in the browser (2.6 point 6). ✅ Fixed in `6db0c0e8` (4.1 point 34).
 44. ⚪ **In a low window the panel's title and ✕ went past the top edge,** where a fixed box cannot be scrolled to. ✅ Fixed in `6db0c0e8` (4.1 point 41).
 45. ⚪ **Two of the pages without the panel and one running load after `leaveAccount` had no case.** ✅ Fixed in `6db0c0e8`.
+
+From task 13's look by eye:
+
+46. ⚪ **With the text at 200% on a phone, the Quantity stepper of "Edit item" breaks:** its + is drawn outside the field and the number's box is squeezed to nothing. Expected: a reasonable user's controls stay usable with larger text (WCAG 2.2 AA, 1.4.4). Older than this phase, which did not change the stepper. ⬜ Open.

@@ -2,10 +2,18 @@
 // Logic: adds two things to each browser: a client address of its own, so that
 // the limits of one test do not stop another, and a guard that fails the test
 // when the page breaks the Content Security Policy.
-// Exports: `test` and `expect` (for every spec), `guardContext` (for a spec
-// that opens another browser context) and the type `CspViolation`.
+// Exports: `test` and `expect` (for every spec), `guardContext` and
+// `inOtherBrowser` (for a spec that opens another browser context) and the type
+// `CspViolation`.
 
-import { test as base, expect, type BrowserContext } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  type Page,
+} from "@playwright/test";
 
 // What the browser reported about one blocked resource.
 export interface CspViolation {
@@ -59,6 +67,22 @@ export async function guardContext(
     }
     expect(cspViolations, "the browser reported CSP violations").toEqual([]);
   };
+}
+
+// A second browser beside the test's own, guarded like it and closed after.
+export async function inOtherBrowser(
+  browser: Browser,
+  use: BrowserContextOptions,
+  run: (page: Page) => Promise<void>,
+) {
+  const context = await browser.newContext(use);
+  const check = await guardContext(context, []);
+  try {
+    await run(await context.newPage());
+    await check();
+  } finally {
+    await context.close();
+  }
 }
 
 // Every journey imports test and expect from here, never from
