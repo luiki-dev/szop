@@ -444,6 +444,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   5. **"Link not valid" after a submit takes the focus to its heading:** the form that held it is gone. A reset whose answer was lost ends there on the next try; its text already says "you may have used it already".
   6. **The two passwords are judged as at the registration** (`passwordError`, "The passwords don't match."), with `new-password`; the breached one's message stands at the first field.
   7. **`shownError` comes from task 10;** here it goes on the login, the registration, "Send a new link" and the new pages. The email the login passes on is what was typed, right or not.
+  8. **A corrected password also judges the error shown at its repeat:** "The passwords don't match." goes as soon as the two match, whichever of them was corrected. On the reset page and at the registration, where today it stays; the settings' window has it from task 10.
 - **Record:**
 
 ### Task 12: the information for guests
@@ -464,6 +465,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   4. **Not in the first load's frame** (`AppShellFallback`): the panel comes with the page, in the same draw.
   5. **In a page's mode** (the tinted title row) neither the icon nor the card shows on a phone: that is not the ordinary title row.
   6. **On a desktop the panel stands under dialogs and toasts,** with the house's `z-` tokens. Look at it once in a browser, light and dark, at 390 and 1280 px.
+  7. **The panel is open in every browser test that starts as a new visitor,** so the whole end-to-end suite runs here, without the screenshots. A button the panel covers on a desktop, or pushes out of a phone's reach, is a finding about the panel first; only then does the test fold it.
 - **Record:**
 
 ### Task 13: end to end
@@ -477,8 +479,13 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] Every new page and dialog passes the accessibility check, in both color schemes.
   - [ ] Screenshots for settings (guest and account), the guest's panel (phone and desktop), the reset's pages; the list of baselines to retake, for the owner's step in 1.6 point 3.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 1.6; 3.1; 4.3 point 21; Records of tasks 6, 8 and 9 (what they left for this task); `docs/development/testing.md`, the end-to-end sections.
-- **Decided before the start:**
+- **Read:** 3.2; 1.6; 3.1; 4.3 point 21; Records of tasks 6 and 8 to 12 (what they left for this task); `docs/development/testing.md`, the end-to-end sections and "Writing a screenshot test"; `e2e/support/{mailpit,registration,list,menu,screenshot,accessibility}.ts`; `e2e/start-server.ts` for its limits; the mockup, for the look by eye.
+- **Decided before the start:** 
+  1. **The limit of ten wrong passwords is tried with the server's own value:** if `LIMITS` in `e2e/start-server.ts` sets it out of a journey's reach, that one limit goes back to 10 there, since it counts by the email and every test has its own.
+  2. **The newest email is not enough for a reset:** the registration's own email may still be the last one. The helper waits for the email of the kind it needs.
+  3. **No picture taken locally is committed.** New screenshot tests stay without baselines until the owner's step in 1.6 point 3, and the report lists every picture to retake, new or changed.
+  4. **The look by eye** covers what the Records left here, on a phone (390 and 360 px) and a desktop (1280 px), light and dark, against the mockup. A difference goes into the report as a finding and is not repaired here, unless it is a line of CSS.
+  5. **Both color schemes for the accessibility check** go through one loop over the pages and dialogs, not through a copy of each journey.
 - **Record:**
 
 ### Task 14: the living docs
