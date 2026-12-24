@@ -27,6 +27,9 @@ From the build.
 13. **A count that cannot be cleared or held is logged as "Limit refund failed",** the refund's own message, since 2.4 asks for it to be logged as a refund's. It costs a log line that names the wrong step. Changed in task 4: 4.3 point 9.
 14. **The plain text of two emails differs from the mockup,** which shows the HTML only. "Your Szop password was changed" says "with the link above", since the plain text has no button, and "You already have a Szop account" ends with the second link on a line of its own.
 15. **Finding 8 of 4.3 is fixed in two cases, not one:** "allows max tries and then gives the wait until the window ends" slept and compared the same way.
+16. **The change of the password locks the password's row too, not only the account's** (task 5's point 6 names the account's). Better Auth's reset never takes the account's row: it ends the sessions and then writes the password. With the account's row alone, a reset between the change's look at its session and its write would lose to the change. With both, the reset always wins; one case holds a reset open in that moment.
+17. **An account deleted a moment before its own request answers 401** [Unauthorized] at the change and the deletion: the session was still there when the request came, but there is no email to count the try under.
+18. **The case of [ACC-6.2](../../requirements/ACC-accounts-and-guest-mode.md#acc-6) fails for a table that it does not fill:** a later table without a row of the account would prove nothing, so whoever adds one adds a row to `fill` in `account/routes.test.ts`.
 
 ## 4.2 Deviations
 

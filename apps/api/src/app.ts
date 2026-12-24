@@ -141,6 +141,9 @@ export function buildApp({
     secret: config.betterAuthSecret,
   });
 
+  // Every email goes through this one, so that the daily cap counts it.
+  const capped = cappedSender(email, limiter);
+
   // Better Auth over this app's database. Null until a session hook sets it.
   app.decorateRequest("user", null);
   const auth = createAuth({
@@ -148,7 +151,7 @@ export function buildApp({
     secret: config.betterAuthSecret,
     origin: config.appOrigin,
     trustedProxies: config.trustedProxies,
-    email: cappedSender(email, limiter),
+    email: capped,
     limiter,
     log: app.log,
     breachFetch,
@@ -193,6 +196,10 @@ export function buildApp({
     db,
     auth,
     catalog,
+    limiter,
+    secret: config.betterAuthSecret,
+    email: capped,
+    breachFetch,
   });
 
   app.register(catalogRoutes, {

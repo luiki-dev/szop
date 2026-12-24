@@ -1,7 +1,7 @@
 // Purpose: the texts of the emails that Szop sends.
 // Logic: fills in the plain text and the HTML version, with the link escaped in
 // the HTML.
-// Exports, all used by auth.ts:
+// Exports, all used by auth.ts (the third by account/routes.ts too):
 // - `verificationEmail`: confirm your address
 // - `resetPasswordEmail`: set a new password
 // - `passwordChangedEmail`: your password was changed

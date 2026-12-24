@@ -1,13 +1,18 @@
 // Purpose: finds out who sent a request.
 // Logic: reads the session cookie through Better Auth, sets `request.user`,
 // passes a renewed cookie on, and answers 401 [Unauthorized] guest_converted
-// when the guest has become an account. It also adds `user` to Fastify's
-// request type.
-// Exports: `sessionHook` (added by the catalog, lists, items and import routes;
-// the items routes run it on onRequest, the others on preHandler)
-// and the type `SessionUser` (for the access layer and the import).
+// when the guest has become an account. It also ends a session, and adds
+// `user` to Fastify's request type.
+// Exports: `sessionHook` (added by the account, catalog, lists, items and
+// import routes; the items routes run it on onRequest, the others on
+// preHandler), `endSession` (for the account routes) and the type
+// `SessionUser` (for the access layer, the account routes and the import).
 
-import type { preHandlerAsyncHookHandler } from "fastify";
+import type {
+  FastifyReply,
+  FastifyRequest,
+  preHandlerAsyncHookHandler,
+} from "fastify";
 import { fromNodeHeaders } from "better-auth/node";
 import { sql } from "drizzle-orm";
 import type { Database } from "../db/database.ts";
@@ -64,4 +69,21 @@ export function sessionHook(
         }
       : null;
   };
+}
+
+// Ends the request's session, also one whose user is already deleted, and
+// clears its cookie on the answer.
+export async function endSession(
+  auth: Auth,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const { headers } = await auth.api.signOut({
+    headers: fromNodeHeaders(request.headers),
+    returnHeaders: true,
+  });
+  // Fastify adds a second Set-Cookie to the first, and sessionHook may have
+  // put a renewed cookie there.
+  reply.removeHeader("set-cookie");
+  reply.header("set-cookie", headers.getSetCookie());
 }

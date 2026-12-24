@@ -6,7 +6,7 @@
 // in chunks, and deletes the guest.
 // Exports: seven functions, all used by import/routes.ts: `findImportGuest`,
 // `readSummary`, `readGuestLists`, `readGuestTemplates`, `insertCopies`,
-// `countGuestLists`, `deleteUser`.
+// `countGuestLists`, `deleteUser` (used by account/routes.ts too).
 
 import { uuidv7, type Catalog, type ImportSummary } from "@szop/shared";
 import {
