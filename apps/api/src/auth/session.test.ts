@@ -23,7 +23,14 @@
 
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+} from "vitest";
 import { buildApp } from "../app.ts";
 import {
   nextIp,
@@ -172,12 +179,15 @@ describe("sessionHook", () => {
 
   it("a database that fails is 500, not session_ended", async () => {
     const cookie = await signIn(app);
+    // Not a `finally`: a test that times out never reaches it.
+    onTestFinished(async () => {
+      await database.db.execute(
+        sql`ALTER TABLE IF EXISTS gone RENAME TO sessions`,
+      );
+    });
     await database.db.execute(sql`ALTER TABLE sessions RENAME TO gone`);
-    try {
-      expect((await whoami(cookie)).statusCode).toBe(500);
-    } finally {
-      await database.db.execute(sql`ALTER TABLE gone RENAME TO sessions`);
-    }
+
+    expect((await whoami(cookie)).statusCode).toBe(500);
   });
 
   describe("an ended session on the real routes", () => {

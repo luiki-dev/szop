@@ -34,7 +34,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { APIError } from "better-auth/api";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, onTestFinished } from "vitest";
 import { buildApp } from "../app.ts";
 import type { Email, EmailSender } from "../email/sender.ts";
 import { nextIp, sameOrigin, signIn } from "../test/auth.ts";
@@ -429,26 +429,26 @@ describe("sign-up", () => {
   it("a guest that cannot be created is an error, not a made-up account", async () => {
     start();
     // The insert answers no row, the one way to Better Auth's own code here.
+    // Not a `finally`: a test that times out never reaches it.
+    onTestFinished(async () => {
+      await database.db.execute(sql`DROP FUNCTION IF EXISTS no_row CASCADE`);
+    });
     await database.db.execute(
       sql`CREATE FUNCTION no_row() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NULL; END'`,
     );
     await database.db.execute(
       sql`CREATE TRIGGER no_row BEFORE INSERT ON users FOR EACH ROW EXECUTE FUNCTION no_row()`,
     );
-    try {
-      const response = await app.inject({
-        method: "POST",
-        url: "/api/auth/sign-in/anonymous",
-        headers: { ...sameOrigin, "x-forwarded-for": nextIp() },
-        payload: {},
-      });
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/auth/sign-in/anonymous",
+      headers: { ...sameOrigin, "x-forwarded-for": nextIp() },
+      payload: {},
+    });
 
-      expect(response.statusCode).toBe(500);
-      expect(response.json()).toMatchObject({
-        code: "FAILED_TO_CREATE_USER",
-      });
-    } finally {
-      await database.db.execute(sql`DROP FUNCTION no_row CASCADE`);
-    }
+    expect(response.statusCode).toBe(500);
+    expect(response.json()).toMatchObject({
+      code: "FAILED_TO_CREATE_USER",
+    });
   });
 });

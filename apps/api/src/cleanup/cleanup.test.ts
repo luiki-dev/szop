@@ -33,7 +33,15 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  onTestFinished,
+} from "vitest";
 import type { Executor } from "../access/workspace.ts";
 import { buildApp } from "../app.ts";
 import {
@@ -478,13 +486,16 @@ describe("startCleanup", () => {
   });
 
   it("logs a failed run by its code, without the message, and runs again after an hour", async () => {
+    // Not a `finally`: a test that times out never reaches it.
+    onTestFinished(async () => {
+      await database.db.execute(
+        sql`ALTER TABLE IF EXISTS gone RENAME TO sessions`,
+      );
+    });
     await database.db.execute(sql`ALTER TABLE sessions RENAME TO gone`);
-    try {
-      start();
-      await logged("warn", 1);
-    } finally {
-      await database.db.execute(sql`ALTER TABLE gone RENAME TO sessions`);
-    }
+    start();
+    await logged("warn", 1);
+    await database.db.execute(sql`ALTER TABLE gone RENAME TO sessions`);
     // PostgreSQL's "undefined_table".
     expect(log.warn.mock.calls).toEqual([
       [{ name: "error", code: "42P01" }, "cleanup failed"],

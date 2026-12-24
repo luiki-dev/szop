@@ -71,6 +71,7 @@
 // - ACC-3.8: a session that ended:
 //   - with the marker, a read, a write (also a 401 without a code) and two
 //     requests at once open /login?ended; no guest, no repeat
+//   - with the marker, a failure that is not a 401 opens no page
 //   - without the marker, or with a localStorage that throws, a read is
 //     repeated once and a write signs in as a guest
 //   - every read is repeated once, never in a loop
@@ -1283,6 +1284,18 @@ describe("ACC-3.8: a session that ended", () => {
     await Promise.allSettled([getLists(), getCatalog()]);
 
     expect(assign.mock.calls).toEqual([["/login?ended"], ["/login?ended"]]);
+  });
+
+  it("with the marker, a failure that is not a 401 opens no page", async () => {
+    localStorage.setItem("szop-account", "1");
+    const assign = stubLocation();
+    server.use(
+      http.get("/api/lists", () => new HttpResponse(null, { status: 500 })),
+    );
+
+    await expect(getLists()).rejects.toMatchObject({ status: 500 });
+
+    expect(assign).not.toHaveBeenCalled();
   });
 
   describe.each([

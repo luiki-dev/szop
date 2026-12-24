@@ -54,7 +54,7 @@ import {
   serializerCompiler,
   validatorCompiler,
 } from "fastify-type-provider-zod";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, onTestFinished } from "vitest";
 import { buildApp } from "../app.ts";
 import type { Auth } from "../auth/auth.ts";
 import type { EmailSender } from "../email/sender.ts";
@@ -159,7 +159,9 @@ describe("the reset of a forgotten password", () => {
     return rows.map((row) => row.identifier);
   }
 
-  const invalidToken = { error: { code: "invalid_token" } };
+  const invalidToken = {
+    error: { code: "invalid_token", message: "This link no longer works." },
+  };
 
   describe("POST /api/password/forgot", () => {
     it("ACC-3.4: the same status, body and headers for a known, an unknown, an unconfirmed and a guest's address; only the two accounts get an email", async () => {
@@ -250,17 +252,19 @@ describe("the reset of a forgotten password", () => {
       const failures = () =>
         log.lines().filter((line) => line.msg === "Reset link not sent");
       // The failed query has the address among its parameters.
+      // Not a `finally`: a test that times out never reaches it.
+      onTestFinished(async () => {
+        await database.db.execute(
+          sql`ALTER TABLE IF EXISTS users_gone RENAME TO users`,
+        );
+      });
       await database.db.execute(sql`ALTER TABLE users RENAME TO users_gone`);
 
-      let response;
-      try {
-        response = await forgot(email);
-        await vi.waitFor(() => {
-          expect(failures()).toHaveLength(1);
-        });
-      } finally {
-        await database.db.execute(sql`ALTER TABLE users_gone RENAME TO users`);
-      }
+      const response = await forgot(email);
+      await vi.waitFor(() => {
+        expect(failures()).toHaveLength(1);
+      });
+      await database.db.execute(sql`ALTER TABLE users_gone RENAME TO users`);
 
       expect(response.statusCode).toBe(204);
       expect(JSON.stringify(failures())).toContain("Failed query");
@@ -346,9 +350,9 @@ describe("the reset of a forgotten password", () => {
       await new Promise((resolve) => setTimeout(resolve, 100));
 
       expect(response.statusCode).toBe(503);
-      expect(log.lines().map((line) => line.msg)).toContain(
-        "Limit unavailable",
-      );
+      expect(
+        log.lines().find((line) => line.msg === "Limit unavailable"),
+      ).toHaveProperty("err");
       expect(await storedLinks()).toHaveLength(1);
       expect(fake.sent).toHaveLength(0);
     });
@@ -455,16 +459,17 @@ describe("the reset of a forgotten password", () => {
       start();
       const { email } = await verifiedAccount(app, fake);
       const token = await resetToken(email);
+      // Not a `finally`: a test that times out never reaches it.
+      onTestFinished(async () => {
+        await database.db.execute(
+          sql`ALTER TABLE IF EXISTS verifications_gone RENAME TO verifications`,
+        );
+      });
       await database.db.execute(
         sql`ALTER TABLE verifications RENAME TO verifications_gone`,
       );
 
-      const response = await reset(token);
-      await database.db.execute(
-        sql`ALTER TABLE verifications_gone RENAME TO verifications`,
-      );
-
-      expect(response.statusCode).toBe(500);
+      expect((await reset(token)).statusCode).toBe(500);
     });
 
     it("ACC-3.7: a breached password answers 400 password_breached, and the same link still works", async () => {
@@ -483,7 +488,10 @@ describe("the reset of a forgotten password", () => {
 
       expect(refused.statusCode).toBe(400);
       expect(refused.json()).toMatchObject({
-        error: { code: "password_breached" },
+        error: {
+          code: "password_breached",
+          message: "This password appears in known data leaks. Choose another.",
+        },
       });
       expect((await reset(token)).statusCode).toBe(204);
     });
@@ -614,7 +622,10 @@ describe("the reset of a forgotten password", () => {
       // The account's count and the address's.
       expect(
         log.lines().filter((line) => line.msg === "Limit update failed"),
-      ).toHaveLength(2);
+      ).toMatchObject([
+        { err: { message: "down" } },
+        { err: { message: "down" } },
+      ]);
       await vi.waitFor(() => {
         expect(changedEmails(email)).toHaveLength(1);
       });

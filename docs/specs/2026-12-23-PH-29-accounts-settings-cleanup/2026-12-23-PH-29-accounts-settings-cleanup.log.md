@@ -55,12 +55,15 @@ From the build.
 41. **In a low window the desktop panel stops 1rem under the top and scrolls inside** (`guest-panel-fit`), and the room under the page is then the window less 1rem. The limit: on a list in a very low window the haul leaves the panel only a few rows of height.
 42. **`CHF 999999.99` and `999999.99 zł` are reached as 11 × 90909.09 in the browser tests,** since one unit costs 99999.99 at most. The price field is tried with the longer text too, which it refuses, so it is measured with its currency and error border.
 43. **A link with the `outline` button's classes had no outline** (the base's transparent border won over it): the guest's "Create account" in settings and "Add from the catalog" in the add bar. Repaired in `button.tsx`: the transparent border now belongs to the variants that want it, so no caller has to merge the classes.
+44. **The mutation run's second run went in two parts,** and with 4, 2 or 1 runners in the place of 15: at 15 and once at 4 it was stopped for low memory, and once a restart of WSL lost it.
+45. **The three "Ask the owner" rows of 4.3 point 50 keep what the code does today** and are not in 4.4: no user sees any of them.
 
 ## 4.2 Deviations
 
 1. **The subagents run on Sonnet 5.6 and Opus 5.6,** where parts 1 and 3 say 5.5: the tool offers each family's current model only. The roles stay as planned.
 2. **2.3 and 2.4 points 5 and 6 changed after task 4's review** (4.3 points 10 and 11): the reset link's token is stored as a hash, `deleteResetLinks` finds the links by the user alone, and the request for a link answers without waiting for Better Auth.
 3. **2.5 point 5 changed after task 7's review** (4.3 point 23): a failed cleanup logs the error's name and code, and its message only when it has no code. PostgreSQL's own errors, whose text may hold a value, always have one.
+4. **Tests outside the task's new ones changed:** four test files restore the table or trigger they break in `onTestFinished`, not in `finally` (4.3 point 51).
 
 ## 4.3 Findings
 
@@ -163,7 +166,7 @@ From task 15's mutation run:
 | `account/routes.ts` 77, 78 | the answer to an account deleted a moment ago: the block, the condition and both texts | [2.3](../2026-12-23-PH-29-accounts-settings-cleanup.md#23-the-api): 401 without a session; [ACC-6.2](../../requirements/ACC-accounts-and-guest-mode.md#acc-6) | ✅ Kill it | "ACC-6.2: an account deleted answers 401" |
 | `account/routes.ts` 71, 132, 147, 216 | the early `return` after a refusal → never taken | 2.3: a refusal is answered once, and nothing else runs | ✅ Kill it | no warning or error is logged: the 401 and 404 cases, "ACC-3.6: a wrong current password…", "ACC-6.1: a wrong and a missing password…" |
 | `account/routes.ts` 92, 117 | `{ err: error }` → `{}` | [LIM-4.11](../../requirements/LIM-limits.md#lim-4) and [2.4](../2026-12-23-PH-29-accounts-settings-cleanup.md#24-passwords-limits-and-sessions): a failure of the store is logged with what failed | ✅ Kill it | the LIM-4.11 cases |
-| `account/routes.ts` 109 | `error.body?.code` → `error.body.code` | 2.3: a session ended a moment ago is 401, not 500 | ✅ Kill it | "ACC-3.8: a session ended answers 401" |
+| `account/routes.ts` 109 | `error.body?.code` → `error.body.code` | none: every error of `verifyPassword` has a body; the first run's kill was false (point 51) | ✅ Accept it | `// Stryker disable` on the line |
 | `account/routes.ts` 121, 153, 191, 230 | the messages of `wrong_password`, `password_breached`, 401 and 404 → `""` | 2.3, the API's error answers | ✅ Kill it | the whole answer is compared: ACC-3.6, ACC-3.7, the reset during the breach check, the guest's 404 |
 | `account/routes.ts` 167, 173 | the columns of two `SELECT … ` that are only counted or locked → `{}` | none: equivalent | ✅ Simplify the code | `44dfe213` |
 | `account/routes.ts` 241, 242 | the 401 guard of `PATCH /workspace`: the condition, the block and both texts | none: `ownWorkspace` gives the same 401 | ✅ Simplify the code | `44dfe213` |
@@ -216,3 +219,13 @@ From task 15's mutation run:
 | `client.ts` 391, 392 | a template's item is read as a list's, or loses its fields | the same | ✅ Kill it | "an added item comes back unchecked" |
 | `client.ts` 298, 299, 343, 344, 526, 527, 617, 618, 632, 633, 704, 705 | an answer in an unknown shape is let through, or says nothing | the web's rule that an unexpected answer is an error | ✅ Kill it | "a success in a shape this page does not know" |
 | `client.ts` 409, 426, 443, 456, 476, 505, 514, 523, 541, 553, 567, 577, 590, 603, 614, 628, 641, 668, 680, 693, 718, 731, 741, 754, 761, 774, 787, 801, 811, 826 | the method named in an error without a message → `""` | the web's own error messages name the request | ✅ Kill it | "a failure with no error body names the request" |
+
+51. 🟠 **Tests that broke the database could leave it broken,** and the mutation run then counted false kills. Expected: a test leaves the database as it found it. A test that renamed `sessions` or added a trigger restored it in `finally`, which a test that timed out never reached; the worker's database is only emptied between mutants, so every later test there failed and "killed" its mutant. ✅ Fixed: the restore is in `onTestFinished`. The runs after the fix, on all the files that had survivors, showed what had been hidden; one more survivor of the web came with them. Scores of those runs: the API 99.78% (460 mutants, one survived), the web with `limiter.ts` 99.85% (689 mutants, one survived); both survivors are rows here.
+
+| File and line | Mutant | What decides | Way out | Test or commit |
+|---|---|---|---|---|
+| `password/routes.ts` 106 | "This link no longer works." → `""` | [2.3](../2026-12-23-PH-29-accounts-settings-cleanup.md#23-the-api), the API's error answers | ✅ Kill it | the `invalidToken` cases compare the message |
+| `password/routes.ts` 61, 115 | `{ err: error }` → `{}` | [LIM-4.11](../../requirements/LIM-limits.md#lim-4) | ✅ Kill it | "a count that cannot be cleared is logged…" and the LIM-4.11 case |
+| `password/routes.ts` 88 | the message of `password_breached` → `""` | [ACC-3.7](../../requirements/ACC-accounts-and-guest-mode.md#acc-3) | ✅ Kill it | the ACC-3.7 case |
+| `limits/limiter.ts` 107 | the subject `"emails"` → `""` | none: equivalent, a key no counter uses counts the same | ✅ Accept it | `// Stryker disable` on the line |
+| `web/src/api/client.ts` 208 | any failure with the account marker goes to `/login?ended` | [ACC-3.8](../../requirements/ACC-accounts-and-guest-mode.md#acc-3): only an ended session does | ✅ Kill it | "with the marker, a failure that is not a 401 opens no page" |

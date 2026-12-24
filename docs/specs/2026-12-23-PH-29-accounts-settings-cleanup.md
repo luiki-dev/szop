@@ -510,8 +510,8 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 - **Files, with their requirements:** left from PH-18b: `apps/api/src/auth/{sign-up,verify,breach,session}.ts`, `apps/api/src/registration/routes.ts`, `apps/api/src/email/templates.ts`, `apps/web/src/api/{auth,client}.ts` ([ACC-2](../requirements/ACC-accounts-and-guest-mode.md#acc-2), [ACC-3](../requirements/ACC-accounts-and-guest-mode.md#acc-3), [ADR 0079](../decisions/0079-registration-phase-details.md)); new: `apps/api/src/{password,account}/routes.ts`, `apps/api/src/cleanup/cleanup.ts`, `apps/api/src/limits/limiter.ts` ([ACC-3](../requirements/ACC-accounts-and-guest-mode.md#acc-3), [ACC-5 to 8](../requirements/ACC-accounts-and-guest-mode.md#acc-5), [LIM-4](../requirements/LIM-limits.md#lim-4)).
 - **Steps:**
-  - [ ] `pnpm exec stryker run --mutate <the new files>`, then the ones from PH-18b, as a second run that can be cut (1.7 point 4).
-  - [ ] Each survivor triaged as `testing.md` says and listed in 4.3.
+  - [x] `pnpm exec stryker run --mutate <the new files>`, then the ones from PH-18b, as a second run that can be cut (1.7 point 4).
+  - [x] Each survivor triaged as `testing.md` says and listed in 4.3.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; the mutation section of `docs/development/testing.md`; `docs/development/tools/stryker.md`; Records of tasks 3 to 7 (the races accepted without a test).
 - **Decided before the start:** 
