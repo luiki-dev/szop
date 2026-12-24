@@ -338,7 +338,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   4. **The repeat of a read without the marker is one helper** that the reads in `client.ts` share, not a copy in each. A write needs none: it signs in as a guest and repeats as today.
   5. `guestSignIn`'s own `get-session` takes `session_ended` as "no session". The registration calls it directly.
   6. One fix from task 5, in a commit of its own: 4.3 point 17.
-- **Record:**
+- **Record:** 747a42f0..48b8dc3e; Sonnet 5.6; no fix round; ✅ approved. `account-marker.ts` also has `hasAccount`, `onVisitorPage` and `openEndedLogin`; `failure` in `client.ts` opens the login page for every 401 with the marker, so a call that means something else by a 401 looks at the status before it calls `failure`, as `signOut` does. Decisions: 4.1 points 19 to 21. Findings: 4.3 points 18 to 21; task 10 fixes 20, task 13 tests 21.
 
 ### Task 7: the cleanup
 
@@ -353,8 +353,13 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] `startCleanup` with fake timers: runs at once and after each hour; a run that throws logs a warning without the query's parameters and the next hour runs; the stop waits for a running one and starts no other.
   - [ ] `server.ts`, by hand: the log line at the start; Ctrl+C ends within the deadline.
 - **Method and model:** subagent, Opus 5.5: it deletes for good, with nobody watching.
-- **Read:** 3.2; 2.1 points 2 and 3; 2.5; 3.1 point 5; `apps/api/src/db/migration-lock.ts`.
-- **Decided before the start:**
+- **Read:** 3.2; 2.1 points 2 and 3; 2.5; 3.1 point 5; `docs/development/testing.md`; [ADR 0036](../decisions/0036-scalability-and-isolation.md), decision 9; `apps/api/src/db/migration-lock.ts` and its test; `apps/api/src/db/auth-schema.ts`; `apps/api/src/server.ts` and `shutdown.ts`; `apps/api/src/import/repository.ts` (`deleteUser`); `apps/api/src/test/{database,guest-then-account,workspaces}.ts`.
+- **Decided before the start:** 
+  1. **`guest_user_id` is often null,** and `NOT IN` over a list with a null is never true, so the cleanup would delete nobody and say nothing. Use `NOT EXISTS`.
+  2. **`is_anonymous` may be null in the schema.** Such a row is neither a guest nor an account here and stays: when unsure, the cleanup keeps.
+  3. **The conditions are in the `DELETE` itself,** not in a list of IDs read before it: PostgreSQL then checks an account again that is being confirmed at that moment. One case holds a confirmation open while `cleanUp` runs.
+  4. **No index on `expires_at`:** one scan an hour of small tables needs none.
+  5. **The stop in `server.ts` runs after `app.close()` and before the pool's `end()`,** and a signal that comes before `listen` finds nothing to stop.
 - **Record:**
 
 ### Task 8: the settings page, with the colors and Handedness

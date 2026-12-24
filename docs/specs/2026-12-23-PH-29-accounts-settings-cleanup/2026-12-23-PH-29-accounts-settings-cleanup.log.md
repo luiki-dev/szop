@@ -72,3 +72,10 @@ From task 4's review:
 From task 5's review:
 
 17. ⚪ **The case "the tenth wrong one starts the 15 minutes again" in `account/routes.test.ts` can pick another test's Redis key,** since it searches every prefix and not only its own app's. With a login test running beside it, it could pass without checking anything and cut that test's window to 5 seconds. ✅ Fixed in `6d200020`: the app's own prefix and exactly one key, as `auth/sign-in.test.ts` does.
+
+From task 6's review:
+
+18. ⚪ **A move inside the app to `/login` or `/register` can open `/login?ended` instead.** Expected (2.4 point 7): these pages remove the marker and stay. The route's loader asks for the session before the address changes, so the check sees the page being left. ✖️ Rejected: it needs an account whose session has just ended and that nothing has asked about since, the message is then true, and the second try works.
+19. ⚪ **A request in flight during a log out can open `/login?ended`.** Expected (2.4 point 7): a deliberate log out never ends there. The marker goes only after the log out's answer, so a request refused in between still finds it. ✖️ Rejected: the window is one answer long and nothing is lost. Removing the marker first would send the other tabs to the login page also when the log out fails.
+20. ⚪ **A case in `account-box.test.tsx` restores the replaced `location` in its last line,** not in an `afterEach`: when it fails, the later cases fail too, for a reason that is not theirs. ⏳ Task 10 fixes it; it changes that file anyway.
+21. ⚪ **No browser test opens `/login?ended`,** and jsdom cannot show that one tab's log out reaches another, or that the cleared cookie is gone before the read is repeated. ⏳ Task 13: beside its second browser, a second tab of the same one, and a guest with a dead cookie.
