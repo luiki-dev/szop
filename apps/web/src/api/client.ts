@@ -12,8 +12,9 @@
 // list's shape, so the template editor reuses the list's hooks.
 // Exports: one function per call, used by the query hooks and the router, and
 // helpers: for sending (`send`, `deadline`, `failure`, `errorCode`,
-// `guestSignIn`, used by auth.ts) and for telling the user about an error (`ApiRequestError`,
-// `notSaved`, `refusalText`, used by the hooks and screens).
+// `guestSignIn`, used by auth.ts) and for telling the user about an error
+// (`ApiRequestError`, `notSaved`, `refusalText`, used by the hooks and
+// screens).
 
 import { z } from "zod";
 import {

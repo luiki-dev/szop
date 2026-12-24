@@ -1,8 +1,7 @@
 // Purpose: the browser's entry point, where the application starts.
 // Logic: loads the Zod configuration, the font and the CSS, starts following
 // the color scheme (the system's, and another tab's choice) and the account's
-// marker, and mounts the
-// application in #root.
+// marker, and mounts the application in #root.
 // Exports: nothing; index.html loads the file.
 
 // Stryker disable all: wiring: mounts the app, no logic a test should check

@@ -2,8 +2,8 @@
 // local mail catcher.
 // Logic: searches by the recipient and the subject; `latestEmail` waits until
 // that kind of email arrives and takes its link out of it.
-// Exports: `latestEmail` and `emailCount`, used by support/registration.ts, the
-// login spec and the password spec.
+// Exports: `latestEmail` and `emailCount`, used by support/registration.ts and
+// the login, password and settings specs.
 
 // The newest email Mailpit (docker compose, http://localhost:8025) caught for
 // an address, polled until it arrives (ADR 0078). Each journey registers its

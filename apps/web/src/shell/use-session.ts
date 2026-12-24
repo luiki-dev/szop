@@ -6,8 +6,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { getSession } from "../api/auth.ts";
 
-// The session's user (null for a guest or while it loads, which `loading` tells;
-// `known` once an answer came). The key is the one the registration page reads,
+// The session's user (null for a guest or while it loads, which `loading`
+// tells; `known` once an answer came). The key is the one the registration page reads,
 // so the two share one answer.
 export function useSession() {
   const { data, isPending } = useQuery({
