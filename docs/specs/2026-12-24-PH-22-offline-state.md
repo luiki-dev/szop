@@ -349,6 +349,8 @@ None.
 
 Stopped on 2026-12-24 at 13:40 UTC for the 5-hour limit, after task 9; resumed by Claude Code at 14:42 UTC and finished the same day.
 
+Handed over on 2026-12-24 at about 23:00 UTC, with [the PR](https://github.com/luiki-dev/szop/pull/584) open. Left: the flaky test (log 4.3, point 44); then the new baselines of [PH-29's PR](https://github.com/luiki-dev/szop/pull/583), which come with its branch or, once it is merged, with `main`; then a green CI run and the PR's text brought in line with it.
+
 ### 4.6 The summary
 
 **Delivered.** When the connection is lost, an amber banner says "No connection. Changes are off until it is back.", at the top and over open windows, and goes by itself. Every control that changes data is off meanwhile; moving, looking and typing stay on. This completes [NET-1](../requirements/NET-connectivity.md#net-1). All six open points are settled: [OP-040](https://github.com/luiki-dev/szop/issues/99), [OP-135](https://github.com/luiki-dev/szop/issues/400), [OP-136](https://github.com/luiki-dev/szop/issues/401), [OP-137](https://github.com/luiki-dev/szop/issues/402), [OP-140](https://github.com/luiki-dev/szop/issues/410) and [OP-173](https://github.com/luiki-dev/szop/issues/526). The decisions are in [ADR 0100](../decisions/0100-offline-state-phase-details.md).
@@ -377,11 +379,11 @@ Stopped on 2026-12-24 at 13:40 UTC for the 5-hour limit, after task 9; resumed b
 9. `apps/web/src/components/ui/focus-fallback.tsx`: where the focus goes when a window closes and its opener is off.
 10. `apps/web/src/shell/route-error.tsx` and `routes.tsx`: a screen that cannot load stays inside the shell, with Reload off while offline.
 
-**Findings** ([log 4.3](2026-12-24-PH-22-offline-state/2026-12-24-PH-22-offline-state.log.md), 43 points): ✅ 36 fixed, ⏳ none deferred, ✖️ 7 dropped. The whole-branch review said "ready to merge with fixes" and found four 🟠 Important ones, all fixed in `67dceabc`: an empty page for a list first opened offline (32), a page whose code did not load without a check (33), waiting changes sent after the banner (34) and an unsaved change left on the screen (35).
+**Findings** ([log 4.3](2026-12-24-PH-22-offline-state/2026-12-24-PH-22-offline-state.log.md), 44 points): ✅ 36 fixed, ⬜ 1 open (44, a flaky test), ⏳ none deferred, ✖️ 7 dropped. The whole-branch review said "ready to merge with fixes" and found four 🟠 Important ones, all fixed in `67dceabc`: an empty page for a list first opened offline (32), a page whose code did not load without a check (33), waiting changes sent after the banner (34) and an unsaved change left on the screen (35).
 
 **Hand checks of 1.6** (`/demo-check` runs them with you): about 10 minutes locally with the browser's "Offline", and about 5 minutes on an Android phone with airplane mode, with the keyboard open and with a screen reader.
 
-**Waiting for the owner:** ⬜ your look at this spec and the result; ⬜ the hand checks; ⬜ the merge, only after [PH-29's PR](https://github.com/luiki-dev/szop/pull/583), on which this branch stands. In [this phase's PR](https://github.com/luiki-dev/szop/pull/584) 66 screenshot tests fail in CI until that PR's new baselines are in (14 new, 52 changed); no other end-to-end test failed, and this phase needs no baselines of its own (1.4, point 7). ⬜ CodeQL fails there as on PH-29's PR, whose six alerts wait for you; the command guard keeps the agent from listing the alerts, so whether this PR has others is not checked.
+**Waiting for the owner:** ⬜ your look at this spec and the result; ⬜ the hand checks; ⬜ the merge, only after [PH-29's PR](https://github.com/luiki-dev/szop/pull/583), on which this branch stands. The 66 screenshot tests that fail in this PR's CI wait for that PR's new baselines, which are on its branch since the evening of 2026-12-24; this phase needs none of its own (1.4, point 7). CodeQL passes on both PRs.
 
 **Pictures:** five in [`screenshots/`](2026-12-24-PH-22-offline-state/screenshots/): the list, the menu, an open window and the catalog browser's message on a phone, and a window on a desktop. With a connection nothing looks different: the 79 pictures of the screenshot tests, taken on this machine from [PH-29](../roadmap.md#ph-29-password-reset-and-change)'s code and from this branch's, match with no differing pixel.
 
