@@ -8,6 +8,7 @@
 //   - NET-1.1: the check gets no answer either: offline
 //   - NET-1.1: a check that hangs is given up after 5 seconds
 //   - NET-1.1: any answer to the check counts, a 503 too
+//   - NET-1.1: an answer from the browser's cache does not count
 //   - two requests that fail together start one check
 //   - the caller gets the error of its own request
 // - an answer of any status starts no check
@@ -98,6 +99,14 @@ describe("after a request with no answer", () => {
 
     expect(checks()).toHaveLength(1);
     expect(onlineManager.isOnline()).toBe(true);
+  });
+
+  it("NET-1.1: an answer from the browser's cache does not count", async () => {
+    // Firefox answers from its cache while it is offline.
+    answer = (_, init) => (init?.cache === "no-store" ? lost() : ok());
+    await loseOne();
+
+    expect(onlineManager.isOnline()).toBe(false);
   });
 
   it("two requests that fail together start one check", async () => {

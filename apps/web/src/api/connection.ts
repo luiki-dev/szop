@@ -25,7 +25,11 @@ async function check(): Promise<void> {
   const limit = setTimeout(() => {
     mine.abort();
   }, checkLimit);
-  const answered = await fetch("/api/live", { signal: mine.signal }).then(
+  const answered = await fetch("/api/live", {
+    // An offline Firefox would answer from its cache.
+    cache: "no-store",
+    signal: mine.signal,
+  }).then(
     () => true,
     () => false,
   );
