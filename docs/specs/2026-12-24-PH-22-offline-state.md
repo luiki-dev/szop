@@ -258,7 +258,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   6. **A menu's items:** `disabled` on `DropdownMenuItem` and `DropdownMenuCheckboxItem`, as Archive has it. "Ask for quantity" is kept on the device and stays on.
   7. **Windows already open** (Delete, Edit item, Save as template): Cancel and Close work, only the button that sends is off, and what was typed or picked stays.
   8. **The gate is not repeated:** a handler gets a check only where no `disabled` can stop it (the title, leaving the quantity).
-- **Record:**
+- **Record:** `da2b2309..a61d6d03`; Sonnet 5.6, one fix round (native, Opus 5.6); review verdict: approved, all four minor findings fixed (the log's 4.3 points 13 to 16). End to end: offline, catalog-browser, items, smart-input, lists, archive and templates pass. For task 5: the sweep's form and `inertLink`'s classes, in its own section; for task 7: `catalog-browser.spec.ts` is already rewritten for the gates.
 
 ### Task 5: every other screen offline
 
@@ -269,8 +269,16 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] NET-1.2: a login form filled in offline keeps its text and is sent with the same press online.
   - [ ] The gates.
 - **Method and model:** subagent, Sonnet 5.6.
-- **Read:** 3.2; 2.3; 2.5 points 1 and 2; 3.1 point 3.
-- **Decided before the start:** what task 4 settled about the sweep.
+- **Read:** 3.2; 2.3; 2.5 points 1 and 2; 3.1 point 3; 1.4 point 1; sections 6 and 7 of [`visual-design.md`](../architecture/visual-design.md); the Record of task 4.
+- **Decided before the start:**
+  1. **Openers that only start a change are off,** as 1.4 point 1 says: "Discard them" on the import, "Delete my data", "Delete my account", "Change password", "Add product". A window already open when the connection goes stays, with its text, its Cancel on and its sending button off.
+  2. **Moves stay on:** "Decide later" on the import, "Forgot password?", "Send a new link", "Log in" and "Create account" on the login pages' own footers, a template's row itself.
+  3. **`onNavigate` in the menu:** `inertLink` stands after the link's own `onClick`, so a press on "Log in" or "Create account" offline neither moves nor closes the menu.
+  4. **The verification page** sends its check by itself when it opens; that stays. When it fails, "Try again" is off until the connection is back.
+  5. **The gate is not repeated** in a handler that a `disabled` button already protects.
+  6. **The sweep's form:** a row of `screens` in `offline.test.tsx` is `{ name, open, on }`; `open` serves the data and opens the window while online, `on` lists the enabled controls as "role: name", and the test sorts both. A window does not hide the page behind it from jsdom in every case, so a window's row may list controls of the page too; those must be ones that stay on by 2.3.
+  7. **`inertLink` brings its own `className`:** a link with classes of its own joins them, `className={cn(…, inert?.className)}`, as `NewListLink` in `lists-page.tsx` does; the spread stands after the link's own `onClick`.
+  8. **A toast's action** needs nothing more: `ToastList` turns it off, unless the toast's `data` has `opens: true`.
 - **Record:**
 
 ### Task 6: the open points
