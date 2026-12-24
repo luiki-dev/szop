@@ -1,6 +1,7 @@
 // Purpose: the React hooks that load and change the shopping lists.
 // Logic: keep the cached overview and the cached single lists in step after
-// each change.
+// each change. A failed rename puts back the last name the server is known to
+// hold (pass-on.ts).
 // Exports: `useLists`, `useList`, `useCreateList`, `useRenameList`,
 // `useDeleteLists`, `useArchiveLists`, `useUnarchiveLists`, used by the list
 // pages and dialogs.
@@ -23,6 +24,7 @@ import {
   renameList,
   unarchiveLists,
 } from "../api/client.ts";
+import { passOn } from "../lib/pass-on.ts";
 import { showNotice, showNotSaved, toastManager } from "../shell/toasts.tsx";
 import { othersWait, refetchIfLast } from "./use-items.ts";
 
@@ -64,8 +66,8 @@ function remember(
   return queryClient.invalidateQueries({ queryKey: ["lists"], exact: true });
 }
 
-// networkMode "always": the write is tried even when the browser thinks it is
-// offline, so the failure comes back as an error to show, not a silent pause.
+// networkMode "always": offline the write fails at once (`send`), so an error
+// comes back to show, not a silent pause.
 export function useCreateList() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -123,7 +125,9 @@ export function useRenameList(id: string) {
     // server holds (NET-1.5).
     onError: (error, name, context) => {
       // Stryker disable next-line OptionalChaining: onMutate always returns a context; the `?` only guards a failed onMutate
-      setName(context?.previous);
+      const previous = context?.previous;
+      setName(previous);
+      passOn(queryClient, scope, previous);
       showNotSaved(name, error);
       void queryClient.invalidateQueries({ queryKey: ["lists"], exact: true });
     },

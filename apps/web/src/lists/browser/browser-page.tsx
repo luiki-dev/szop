@@ -7,11 +7,10 @@
 // puts the products into the cached list and goes back (in history when the
 // page was opened from the list, else the address becomes the list's). A
 // refusal or a lost answer shows in a box and keeps the ticks; the box goes
-// with the next change of a tick or the next press. When the answer was lost but
-// the list then holds the batch, the page says the products were added, until
-// the next tick. More ticks than a list
-// holds are refused on the page, without a request.
-// Offline, Add is disabled.
+// with the next change of a tick or the next press. When the answer was lost
+// but the list then holds the batch, the page says the products were added,
+// until the next tick. More ticks than a list holds are refused on the page,
+// without a request. Offline, Add is disabled.
 // Exports: `BrowserPage`, which the routes load as a separate chunk.
 
 import { ArrowLeft } from "lucide-react";

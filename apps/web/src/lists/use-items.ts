@@ -1,9 +1,10 @@
 // Purpose: the React hooks that change the items of a list.
 // Logic: show the change at once, send it in order with the list's other
-// changes, and on a failure put the old value back and tell the user. An add
-// that fails takes the item's waiting updates with it, and one refused by the
-// quota all its waiting changes. The list is loaded again only when the last
-// change has finished.
+// changes, and on a failure put the old value back and tell the user: the last
+// state the server is known to hold, also when changes waiting behind each
+// other fail (pass-on.ts). An add that fails takes the item's waiting updates
+// with it, and one refused by the quota all its waiting changes. The list is
+// loaded again only when the last change has finished.
 // `useAddItems` is the exception: the catalog browser's batch waits for the
 // answer and then writes the answered items into the list. A template has no
 // increase route: its Increase sends the quantity the screen already shows.
@@ -39,6 +40,7 @@ import {
   updateItem,
   updateList,
 } from "../api/client.ts";
+import { passOn, subjectOf } from "../lib/pass-on.ts";
 import { showNotSaved, showSortNotSaved } from "../shell/toasts.tsx";
 
 // Every change shows on the screen at once (onMutate), is sent in the order
@@ -68,13 +70,11 @@ export function refetchIfLast(queryClient: QueryClient, listId: string) {
 }
 
 // True when more changes of this item (or scope) wait behind the one that just
-// ended: its answer must not put an older state back over theirs. An item's
-// changes carry its ID in their meta, since they share the list's scope.
+// ended: its answer must not put an older state back over theirs.
 export function othersWait(queryClient: QueryClient, id: string) {
   return (
     queryClient.isMutating({
-      predicate: (mutation) =>
-        (mutation.meta?.itemId ?? mutation.options.scope?.id) === id,
+      predicate: (mutation) => subjectOf(mutation) === id,
     }) > 1
   );
 }
@@ -118,7 +118,11 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
       return { previous };
     },
     onSuccess: (answer) => {
-      if (!answer || othersWait(queryClient, itemId)) return;
+      if (!answer) return;
+      if (othersWait(queryClient, itemId)) {
+        passOn(queryClient, itemId, answer);
+        return;
+      }
       writeItems(queryClient, listId, (items) =>
         items.map((item) => (item.id === answer.id ? answer : item)),
       );
@@ -126,6 +130,7 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
     onError: (error, variables, context) => {
       // Stryker disable next-line OptionalChaining: onMutate always returns a context; the `?` only guards a failed onMutate
       const previous = context?.previous;
+      if (previous) passOn(queryClient, itemId, previous);
       writeItems(queryClient, listId, (items) => {
         const rest = items.filter((item) => item.id !== itemId);
         if (!previous) return rest;
@@ -353,7 +358,9 @@ export function useSortByCategory(listId: string) {
     },
     onError: (_, __, context) => {
       // Stryker disable next-line OptionalChaining: onMutate always returns a context; the `?` only guards a failed onMutate
-      setSort(context?.previous);
+      const previous = context?.previous;
+      setSort(previous);
+      passOn(queryClient, scope, previous);
       showSortNotSaved();
     },
     onSettled: () => {

@@ -14,13 +14,14 @@
 //     set
 //   - NET-1.4: renames of one list run one after the other, and an answer with
 //     more waiting does not overwrite them
+//   - NET-1.5: two renames that both fail end at the name before them
 //   - NET-1.4: the answer of the last rename is kept, also when it differs from
 //     the name sent
 //   - NET-1.4: a rename waits for no rename of another list
 //   - NET-1.4: a rename cancels the reads of its own list only
 //   - ITM-1.1: a rename keeps the items of the list on its screen
-//   - a write fails with its error, not a pause, while the browser says it is
-//     offline
+//   - NET-1.2: offline a write fails with an error, not a pause, and is not
+//     sent
 //   - LST-1.3: a deleted list leaves the cache, the other lists stay
 
 import {
@@ -31,7 +32,7 @@ import {
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "../test/server.ts";
 import { bananas, listWith } from "../test/items.ts";
 import { threeLists } from "../test/lists.ts";
@@ -274,6 +275,42 @@ describe("the lists hooks", () => {
     });
   });
 
+  it("NET-1.5: two renames that both fail end at the name before them", async () => {
+    let answer = (): void => undefined;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
+      http.patch(`/api/lists/${id}`, async () => {
+        await answered;
+        return new HttpResponse(null, { status: 500 });
+      }),
+      http.get(`/api/lists/${id}`, () => new Promise(() => undefined)),
+    );
+    const client = new QueryClient();
+    client.setQueryData(["lists", id], listWith());
+    const { result } = renderHook(() => useRenameList(id), {
+      wrapper: wrapper(client),
+    });
+
+    act(() => {
+      result.current.mutate("First");
+      result.current.mutate("Second");
+    });
+    await waitFor(() => {
+      expect(client.getQueryData(["lists", id])).toMatchObject({
+        name: "Second",
+      });
+    });
+    answer();
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(client.getQueryData(["lists", id])).toMatchObject({
+      name: party?.name,
+    });
+  });
+
   it("NET-1.4: the answer of the last rename is kept, also when it differs from the name sent", async () => {
     server.use(
       http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
@@ -390,22 +427,12 @@ describe("the lists hooks", () => {
     });
   });
 
-  it("a write fails with its error, not a pause, while the browser says it is offline", async () => {
+  it("NET-1.2: offline a write fails with an error, not a pause, and is not sent", async () => {
     onlineManager.setOnline(false);
+    const sent = vi.fn(() => HttpResponse.json({}));
     server.use(
-      http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
-      http.post("/api/lists", () =>
-        HttpResponse.json(
-          { error: { code: "internal_error", message: "Boom" } },
-          { status: 500 },
-        ),
-      ),
-      http.patch(`/api/lists/${id}`, () =>
-        HttpResponse.json(
-          { error: { code: "internal_error", message: "Boom" } },
-          { status: 500 },
-        ),
-      ),
+      http.post("/api/lists", sent),
+      http.patch(`/api/lists/${id}`, sent),
     );
     const { result } = renderHook(
       () => ({ create: useCreateList(), rename: useRenameList(id) }),
@@ -416,9 +443,10 @@ describe("the lists hooks", () => {
     result.current.rename.mutate("X");
 
     await waitFor(() => {
-      expect(result.current.create.error?.message).toBe("Boom");
-      expect(result.current.rename.error?.message).toBe("Boom");
+      expect(result.current.create.isError).toBe(true);
+      expect(result.current.rename.isError).toBe(true);
     });
+    expect(sent).not.toHaveBeenCalled();
   });
 
   it("LST-1.3: a deleted list leaves the cache, the other lists stay", async () => {

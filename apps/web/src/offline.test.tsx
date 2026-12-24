@@ -16,14 +16,14 @@
 //   sends it
 // - NET-1.2: a toast's Undo is off offline and works online again; Open stays
 //   on
-// - NET-1.2: offline, only the listed controls are enabled (one case per screen:
-//   the lists and the archive with a selection, the Delete window, New list, a
-//   list and an archived list with its menu,
-//   with the haul's drawer and with Edit item, the add bar with suggestions,
-//   the duplicate question, the offer and the quantity, the catalog browser,
-//   Templates and their Delete window, a template with its menu, the Catalog
-//   and its windows, Units, Categories, Saved orders, Settings and its windows,
-//   Import, the registration pages, the menu and the guest's panel)
+// - NET-1.2: offline, only the listed controls are enabled (one case per
+//   screen: the lists and the archive with a selection, the Delete window, New
+//   list, a list and an archived list with its menu, with the haul's drawer and
+//   with Edit item, the add bar with suggestions, the duplicate question, the
+//   offer and the quantity, the catalog browser, Templates and their Delete
+//   window, a template with its menu, the Catalog and its windows, Units,
+//   Categories, Saved orders, Settings and its windows, Import, the
+//   registration pages, the menu and the guest's panel)
 // - NET-1.2: offline, Cancel moves the focus to the page when what opened the
 //   window is off (the templates' Delete window, the product form, Change
 //   password and Delete account)

@@ -50,8 +50,8 @@ function refetchIfLast(queryClient: QueryClient) {
     void queryClient.invalidateQueries({ queryKey: key });
 }
 
-// networkMode "always": the write is tried even when the browser thinks it is
-// offline, so the failure comes back as an error to show, not a silent pause.
+// networkMode "always": offline the write fails at once (`send`), so an error
+// comes back to show, not a silent pause.
 // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
 const networkMode = "always";
 

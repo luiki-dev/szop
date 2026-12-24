@@ -7,6 +7,7 @@
 // - name_taken, too_deep and inside_itself reach the caller and show no toast
 // - a reorder is in the cache before the answer
 // - a failed reorder puts the old order back and shows the "not saved" toast
+// - NET-1.5: two reorders that both fail end at the order before them
 // - order_stale puts the old order back, refetches the catalog and says why
 // - a removed category leaves the cache with its subcategories only when the
 //   answer comes
@@ -193,6 +194,37 @@ describe("the category hooks", () => {
       "Check your connection",
     );
     shown.mockRestore();
+  });
+
+  it("NET-1.5: two reorders that both fail end at the order before them", async () => {
+    let answer = (): void => undefined;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.put("/api/catalog/categories/order", async () => {
+        await answered;
+        return new HttpResponse(null, { status: 500 });
+      }),
+      neverRefetch,
+    );
+    const { client, wrapper, level } = setup();
+    const before = level(null);
+    const { result } = renderHook(() => useReorderCategories(null), {
+      wrapper,
+    });
+
+    act(() => {
+      result.current.mutate(topLevel);
+      result.current.mutate(topLevel.toReversed());
+    });
+    await waitFor(() => {
+      expect(level(null)).toEqual(topLevel.toReversed());
+    });
+    answer();
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(level(null)).toEqual(before);
   });
 
   it("order_stale puts the old order back, refetches the catalog and says why", async () => {

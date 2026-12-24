@@ -6,8 +6,9 @@
 // is answered. The browser's own word starts a check too: its "offline" counts
 // at once, its "online" only when the server answers. The state itself is in
 // the query library's `onlineManager`.
-// Exports: `connectedFetch`, the `fetch` of every call to the API, and
-// `followConnection`, which main.tsx calls once.
+// Exports: `connectedFetch`, the `fetch` of every call to the API;
+// `checkConnection`, for a failure `connectedFetch` does not see (a page's code
+// that did not load); and `followConnection`, which main.tsx calls once.
 
 import { onlineManager } from "@tanstack/react-query";
 
@@ -46,8 +47,12 @@ async function check(): Promise<void> {
   }, checkPause);
 }
 
-// `fetch`, with the same result; one that gets no answer starts a check,
-// unless one runs already.
+// Starts a check, unless one runs already.
+export function checkConnection(): void {
+  if (!current) void check();
+}
+
+// `fetch`, with the same result; one that gets no answer starts a check.
 export async function connectedFetch(
   input: string,
   init?: RequestInit,
@@ -55,7 +60,7 @@ export async function connectedFetch(
   try {
     return await fetch(input, init);
   } catch (error) {
-    if (!current) void check();
+    checkConnection();
     throw error;
   }
 }

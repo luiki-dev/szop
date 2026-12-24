@@ -2,19 +2,21 @@
 // products, the workspace's currency, lists, templates, saved orders, items
 // and the import.
 // Logic: gives up after 10 seconds and turns a failed answer into one kind of
-// error. When a write to lists, items, products or the currency gets a 401
-// [Unauthorized], it signs in as a guest, once for all tabs, and repeats the
-// call; a guest that has become an account is sent to the login page, and so is
-// an account whose session ended (account-marker.ts). Reads and the import do
-// not sign in; a read answered session_ended without the marker is repeated
-// once. A "template/<id>" in the place of a list's ID (`templateOwner`) sends
-// the list, item and rename calls to /api/templates and gives the answers a
-// list's shape, so the template editor reuses the list's hooks.
+// error. Offline a write fails without being sent. When a write to lists,
+// items, products or the currency gets a 401 [Unauthorized], it signs in as a
+// guest, once for all tabs, and repeats the call; a guest that has become an
+// account is sent to the login page, and so is an account whose session ended
+// (account-marker.ts). Reads and the import do not sign in; a read answered
+// session_ended without the marker is repeated once. A "template/<id>" in the
+// place of a list's ID (`templateOwner`) sends the list, item and rename calls
+// to /api/templates and gives the answers a list's shape, so the template
+// editor reuses the list's hooks.
 // Exports: one function per call, used by the query hooks and the router, and
 // helpers: for sending (`send`, `deadline`, `failure`, `guestSignIn`, used by
 // auth.ts) and for telling the user about an error (`ApiRequestError`,
 // `notSaved`, `refusalText`, used by the hooks and screens).
 
+import { onlineManager } from "@tanstack/react-query";
 import { z } from "zod";
 import {
   apiErrorSchema,
@@ -161,13 +163,17 @@ const json = { "content-type": "application/json" };
 
 // The API refuses writes that are not JSON, so every write with a body sends
 // the header. A DELETE has no body and must not claim one: Fastify answers 400
-// to JSON with nothing in it.
+// to JSON with nothing in it. Offline nothing is sent, so a change that waited
+// for another does not go out after the banner said that changes are off
+// (NET-1.2).
 export function send(
   method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   body: unknown,
   signal: AbortSignal,
-) {
+): Promise<Response> {
+  if (!onlineManager.isOnline())
+    return Promise.reject(new Error("There is no connection."));
   return body === undefined
     ? connectedFetch(path, { method, signal })
     : connectedFetch(path, {

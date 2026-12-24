@@ -8,6 +8,7 @@
 //   - ACC-5.3: a failed save puts the old currency back and says so
 //   - two quick choices end with the later one
 //   - a failed save leaves a later choice on the screen
+//   - NET-1.5: two quick choices that both fail end at the currency before them
 //   - ACC-5.2: a visitor's first choice makes them a guest
 //   - says so when the catalog cannot be loaded, and offers to try again
 
@@ -152,6 +153,29 @@ describe("SettingsPage", () => {
     await waitFor(() => {
       expect(api.saved()).toBe("CHF");
     });
+  });
+
+  it("NET-1.5: two quick choices that both fail end at the currency before them", async () => {
+    const hold = gate();
+    const api = serveCurrency(async () => {
+      await hold.passed;
+      return new HttpResponse(null, { status: 500 });
+    });
+    await renderApp("/settings");
+    // The reload after the last failure would say the truth; it never comes.
+    server.use(http.get("/api/catalog", () => new Promise(() => undefined)));
+
+    await userEvent.selectOptions(await select(), "PLN");
+    await userEvent.selectOptions(await select(), "CHF");
+    hold.open();
+
+    await waitFor(() => {
+      expect(api.sent).toHaveLength(2);
+    });
+    await waitFor(async () => {
+      expect(await select()).not.toHaveValue("CHF");
+    });
+    expect(await select()).toHaveValue("EUR");
   });
 
   it("ACC-5.2: a visitor's first choice makes them a guest", async () => {

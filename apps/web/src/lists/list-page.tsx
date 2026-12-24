@@ -247,6 +247,9 @@ export function ListPage() {
       <>
         <h1 className="sr-only">List</h1>
         <ListHeader field={null} />
+        <Skeleton loading>
+          <ItemCardsSkeleton />
+        </Skeleton>
       </>
     );
   }

@@ -46,9 +46,17 @@
 //     with it
 //   - APP-7.2: after a failed update, a waiting update of the same item is
 //     still sent
+//   - APP-7.2: two changes of one item that both fail leave it as it was before
+//     the first (an update, an increase, a removal behind an update, a restore
+//     behind a removal)
+//   - APP-7.2: a change that fails behind an answered one goes back to the
+//     answer
+//   - NET-1.2: a change still waiting when the connection is lost is not sent,
+//     and goes back with its message
 //   - ITM-7.4: a rename shows at once and keeps the item checked
 //   - ORD-1.1: two sort changes are sent in order, and the first answer does
 //     not undo the second
+//   - ORD-1.1: two sort changes that both fail end at the setting before them
 //   - ORD-1.1: the server's word on the sort setting wins, whatever else is in
 //     flight elsewhere
 //   - ORD-1.1: an item's change waiting behind the sort change does not hold
@@ -73,6 +81,7 @@
 //   - an answered item the cache already holds is not put in twice
 
 import {
+  onlineManager,
   QueryClient,
   QueryClientProvider,
   useMutation,
@@ -1076,6 +1085,180 @@ describe("the item hooks, edge by edge", () => {
     },
   );
 
+  // Every request about the item waits for `answer`, then fails.
+  function failing(answer: Promise<void>) {
+    const refuse = async () => {
+      await answer;
+      return new HttpResponse(null, { status: 500 });
+    };
+    server.use(
+      withSession,
+      http.patch(itemPath(bananas.id), refuse),
+      http.delete(itemPath(bananas.id), refuse),
+      http.post(`${listPath}/items`, refuse),
+      http.post(`${itemPath(bananas.id)}/increase`, refuse),
+      http.get(listPath, () => delay("infinite")),
+    );
+  }
+  const useChanges = () => ({
+    update: useUpdateItem(listId, bananas.id),
+    increase: useIncreaseItem(listId, bananas.id),
+    remove: useRemoveItem(listId, bananas.id),
+    restore: useRestoreItem(listId, bananas.id),
+  });
+  type Changes = ReturnType<typeof useChanges>;
+
+  it.each<[string, (one: Changes) => void, (one: Changes) => void]>([
+    [
+      "a tick and its untick",
+      (one) => {
+        one.update.mutate({ checked: true });
+      },
+      (one) => {
+        one.update.mutate({ checked: false });
+      },
+    ],
+    [
+      "two increases",
+      (one) => {
+        one.increase.mutate(1000);
+      },
+      (one) => {
+        one.increase.mutate(1000);
+      },
+    ],
+    [
+      "a rename and a removal",
+      (one) => {
+        one.update.mutate({ name: "Plantains" });
+      },
+      (one) => {
+        one.remove.mutate();
+      },
+    ],
+    [
+      "a removal and its Undo",
+      (one) => {
+        one.remove.mutate();
+      },
+      (one) => {
+        one.restore.mutate(bananas);
+      },
+    ],
+  ])(
+    "APP-7.2: %s, both failing, leave the item as it was before them",
+    async (_, first, second) => {
+      const answer = gate();
+      failing(answer.opened);
+      const before = { ...bananas, quantity: 1000 };
+      const { client, wrapper, items } = setup(listWith(before, milk));
+      const { result } = renderHook(useChanges, { wrapper });
+
+      act(() => {
+        first(result.current);
+      });
+      await waitFor(() => {
+        expect(items()).not.toEqual([before, milk]);
+      });
+      act(() => {
+        second(result.current);
+      });
+      await waitFor(() => {
+        expect(client.isMutating()).toBe(2);
+      });
+      answer.open();
+
+      await waitFor(() => {
+        expect(client.isMutating()).toBe(0);
+      });
+      // Undo puts the item last until the list is loaded again.
+      expect(items()?.toSorted((a, b) => (a.id < b.id ? -1 : 1))).toEqual([
+        before,
+        milk,
+      ]);
+    },
+  );
+
+  it("APP-7.2: a change that fails behind an answered one goes back to the answer", async () => {
+    const answer = gate();
+    let sent = 0;
+    server.use(
+      withSession,
+      http.post(`${itemPath(milk.id)}/increase`, async () => {
+        sent += 1;
+        await answer.opened;
+        return sent === 2
+          ? HttpResponse.json({ ...milk, quantity: 2000 })
+          : new HttpResponse(null, { status: 500 });
+      }),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { client, wrapper, items } = setup(
+      listWith({ ...milk, quantity: 1000 }),
+    );
+    const { result } = renderHook(() => useIncreaseItem(listId, milk.id), {
+      wrapper,
+    });
+
+    act(() => {
+      result.current.mutate(1000);
+      result.current.mutate(1000);
+      result.current.mutate(1000);
+    });
+    await waitFor(() => {
+      expect(items()?.[0]?.quantity).toBe(4000);
+    });
+    answer.open();
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(sent).toBe(3);
+    expect(items()?.[0]?.quantity).toBe(2000);
+  });
+
+  it("NET-1.2: a change still waiting when the connection is lost is not sent, and goes back with its message", async () => {
+    const shown = vi.spyOn(toasts, "showNotSaved");
+    const answer = gate();
+    const sent: unknown[] = [];
+    server.use(
+      withSession,
+      http.patch(itemPath(bananas.id), async ({ request }) => {
+        sent.push(await request.json());
+        await answer.opened;
+        return HttpResponse.error();
+      }),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { client, wrapper, items } = setup(listWith(bananas));
+    const { result } = renderHook(() => useUpdateItem(listId, bananas.id), {
+      wrapper,
+    });
+
+    act(() => {
+      result.current.mutate({ quantity: 1000 });
+      result.current.mutate({ quantity: 2000 });
+      result.current.mutate({ quantity: 3000 });
+    });
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    onlineManager.setOnline(false);
+    try {
+      answer.open();
+      await waitFor(() => {
+        expect(client.isMutating()).toBe(0);
+      });
+    } finally {
+      onlineManager.setOnline(true);
+    }
+
+    expect(sent).toEqual([{ quantity: 1000 }]);
+    expect(items()).toEqual([bananas]);
+    expect(shown).toHaveBeenCalledTimes(3);
+    shown.mockRestore();
+  });
+
   it("ITM-7.4: a rename shows at once and keeps the item checked", async () => {
     const checked = { ...bananas, checkedAt: "2026-01-02T03:04:05.000Z" };
     server.use(
@@ -1140,6 +1323,41 @@ describe("the item hooks, edge by edge", () => {
     expect(sorted()).toBe(true);
 
     second.open();
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(sorted()).toBe(true);
+  });
+
+  it("ORD-1.1: two sort changes that both fail end at the setting before them", async () => {
+    const answer = gate();
+    server.use(
+      withSession,
+      http.patch(listPath, async () => {
+        await answer.opened;
+        return new HttpResponse(null, { status: 500 });
+      }),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { client, wrapper } = setup(listWith(bananas));
+    const sorted = () =>
+      client.getQueryData<ListWithItems>(key)?.sortByCategory;
+    const { result } = renderHook(() => useSortByCategory(listId), { wrapper });
+
+    act(() => {
+      result.current.mutate(false);
+    });
+    await waitFor(() => {
+      expect(sorted()).toBe(false);
+    });
+    act(() => {
+      result.current.mutate(true);
+    });
+    await waitFor(() => {
+      expect(sorted()).toBe(true);
+    });
+    answer.open();
+
     await waitFor(() => {
       expect(client.isMutating()).toBe(0);
     });

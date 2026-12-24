@@ -9,6 +9,8 @@
 //   the items sent
 // - a second call waits for the first one's answer, and the first one's
 //   answer does not undo it
+// - NET-1.5: calls that all fail end at the times before them, also for an
+//   item only some of them hold
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
@@ -168,5 +170,33 @@ describe("useCheckItems", () => {
     expect(client.getQueryData<ListWithItems>(key)?.items[0]?.checkedAt).toBe(
       at,
     );
+  });
+
+  it("NET-1.5: calls that all fail end at the times before them, also for an item only some of them hold", async () => {
+    const later = "2026-12-19T11:00:00.000Z";
+    server.use(
+      http.patch(path, () => new HttpResponse(null, { status: 500 })),
+      neverRefetch,
+    );
+    const { wrapper, client } = setup();
+    const before = client.getQueryData<ListWithItems>(key)?.items;
+    const { result } = renderHook(() => useCheckItems(listId), { wrapper });
+    const both = (checkedAt: string | null) => ({
+      items: [bananas, milk].map(({ id }) => ({ id, checkedAt })),
+    });
+
+    act(() => {
+      result.current.mutate(both(later));
+      result.current.mutate({ items: [{ id: milk.id, checkedAt: null }] });
+      result.current.mutate(both(null));
+    });
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(3);
+    });
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(client.getQueryData<ListWithItems>(key)?.items).toEqual(before);
   });
 });

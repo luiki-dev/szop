@@ -3,6 +3,8 @@
 // connection.
 // Cases:
 // - a chunk that fails to load shows the error with Reload, inside the shell
+// - NET-1.1: with no connection it finds that out by itself: Reload goes off
+//   though no request of the app failed, and one check runs
 // - offline it says so and Reload is off; back online, Reload is on
 // - on a desktop a failed Templates chunk keeps the menu (OP-137)
 
@@ -12,10 +14,12 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRoutes } from "../routes.tsx";
 import { stubMatchMedia } from "../test/match-media.ts";
+import { server } from "../test/server.ts";
 import { desktopQuery } from "./use-media-query.ts";
 
 vi.mock("../lists/archive-page.tsx", () => {
@@ -60,6 +64,32 @@ describe("RouteError", () => {
     expect(reload()).toBeInTheDocument();
     expect(screen.getByRole("main")).toBeInTheDocument();
   });
+
+  it("NET-1.1: with no connection it finds that out by itself, and Reload goes off", async () => {
+    let checks = 0;
+    server.use(
+      http.get("/api/live", () => {
+        checks += 1;
+        return HttpResponse.error();
+      }),
+    );
+    open("/archive");
+
+    await failed();
+    await waitFor(() => {
+      expect(reload()).toBeDisabled();
+    });
+    expect(checks).toBe(1);
+
+    // Ends the running check, which would go on into the next test.
+    server.use(http.get("/api/live", () => HttpResponse.json({})));
+    await waitFor(
+      () => {
+        expect(reload()).toBeEnabled();
+      },
+      { timeout: 7_000 },
+    );
+  }, 10_000);
 
   it("NET-1.2: offline it says so and Reload is off; back online, Reload is on", async () => {
     open("/archive");

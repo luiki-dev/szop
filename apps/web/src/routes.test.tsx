@@ -20,6 +20,8 @@
 //   - NFR-3.4: a move to /import keeps the old page until the answer is in
 //   - NET-1.1: offline, a move opens the page at once with its skeleton, and
 //     its data comes when the connection is back
+//   - NET-1.1: offline, a list and a template never opened show their skeleton
+//     under the header, and their items when the connection is back
 //   - APP-2.1: /register/resend and /verify have their titles in the tab
 
 import {
@@ -39,6 +41,7 @@ import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRoutes } from "./routes.tsx";
+import { bananas, listWith } from "./test/items.ts";
 import { threeLists } from "./test/lists.ts";
 import { desktopQuery } from "./shell/use-media-query.ts";
 import { stubMatchMedia } from "./test/match-media.ts";
@@ -463,6 +466,50 @@ describe("route loaders", () => {
 
     expect(await screen.findByText(breakfast.name)).toBeVisible();
   });
+
+  it.each([
+    ["list", "/lists", "List name"],
+    ["template", "/templates", "Template name"],
+  ])(
+    "NET-1.1: offline, a %s never opened shows its skeleton under the header, and its items when the connection is back",
+    async (_, path, field) => {
+      server.use(
+        http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
+        http.get(`/api/lists/${first.id}`, () =>
+          HttpResponse.json({ ...listWith(bananas), id: first.id }),
+        ),
+        http.get(`/api/templates/${first.id}`, () =>
+          HttpResponse.json({
+            ...listWith(bananas),
+            id: first.id,
+            createdAt: "2026-12-18T12:00:00.000Z",
+          }),
+        ),
+      );
+      const router = start();
+      await row(first.name);
+      act(() => {
+        onlineManager.setOnline(false);
+      });
+
+      try {
+        await act(() => router.navigate(`${path}/${first.id}`));
+
+        expect(screen.getByRole("link", { name: /^Back to/ })).toBeVisible();
+        expect(await screen.findAllByTestId("skeleton-card")).not.toHaveLength(
+          0,
+        );
+      } finally {
+        act(() => {
+          onlineManager.setOnline(true);
+        });
+      }
+
+      expect(await screen.findByText(bananas.name)).toBeVisible();
+      expect(screen.getByRole("textbox", { name: field })).toBeVisible();
+      expect(screen.queryByTestId("skeleton-card")).toBeNull();
+    },
+  );
 
   it.each([
     ["/register/resend", "Send a new link · Szop"],

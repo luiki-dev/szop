@@ -26,8 +26,8 @@ export function useTemplates(enabled = true) {
   });
 }
 
-// networkMode "always": the write is tried even when the browser thinks it is
-// offline, so the failure comes back as an error to show, not a silent pause.
+// networkMode "always": offline the write fails at once (`send`), so an error
+// comes back to show, not a silent pause.
 export function useCreateTemplate(toast = true) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();

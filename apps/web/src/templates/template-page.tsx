@@ -127,6 +127,9 @@ export function TemplatePage() {
       <>
         <h1 className="sr-only">Template</h1>
         <ListHeader field={null} back={back} />
+        <Skeleton loading>
+          <ItemCardsSkeleton />
+        </Skeleton>
       </>
     );
   }
