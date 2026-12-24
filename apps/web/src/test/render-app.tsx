@@ -10,6 +10,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { createRoutes } from "../routes.tsx";
+import { OfflineBanner } from "../shell/offline-banner.tsx";
 import { Toasts } from "../shell/toasts.tsx";
 
 // The real route table; a phone unless a test says otherwise (setup.ts).
@@ -27,6 +28,7 @@ export async function renderApp(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
       <Toasts />
+      <OfflineBanner />
     </QueryClientProvider>,
   );
   // The frame draws at once; the page, once the loaders are done (a test that

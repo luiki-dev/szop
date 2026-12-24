@@ -51,8 +51,8 @@ function SheetContent({
           ? // transform, not translate: Base UI's inline transform while swiping
             // replaces it rather than doubling it (#404), so the centering is a
             // negative margin, not a translate.
-            "bottom-0 left-(--column-center) ml-[calc(var(--column-width)/-2)] max-h-[90dvh] w-(--column-width) [transform:translateY(var(--drawer-swipe-movement-y))] rounded-t-sheet p-4 data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] motion-safe:transition-[transform]"
-          : "inset-y-0 left-0 h-full border-r border-border data-ending-style:-translate-x-full data-starting-style:-translate-x-full motion-safe:transition-[translate] motion-safe:ease-out",
+            "bottom-0 left-(--column-center) ml-[calc(var(--column-width)/-2)] max-h-sheet-tall w-(--column-width) [transform:translateY(var(--drawer-swipe-movement-y))] rounded-t-sheet p-4 data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] motion-safe:transition-[transform]"
+          : "top-(--banner-height) bottom-0 left-0 border-r border-border data-ending-style:-translate-x-full data-starting-style:-translate-x-full motion-safe:transition-[translate] motion-safe:ease-out",
         haul ? "bg-haul text-haul-foreground" : "bg-card",
         className,
       )}

@@ -70,7 +70,7 @@ export function FormWindow({
             className={cn(
               // Centered on the column beside the 16rem sidebar (#406).
               // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-              "fixed top-1/2 left-(--column-center) z-overlay max-h-sheet-tall w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-(--duration-fade)",
+              "fixed top-window left-(--column-center) z-overlay max-h-sheet-tall w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-(--duration-fade)",
               // The picker keeps one height while its results change (#406).
               // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
               hideEdit && "h-sheet-tall",

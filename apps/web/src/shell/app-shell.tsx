@@ -186,7 +186,7 @@ function Frame({
 
   return (
     // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-    <div className={desktop ? "flex min-h-dvh" : undefined}>
+    <div className={desktop ? "flex min-h-dvh" : "pt-(--banner-height)"}>
       {desktop ? (
         <aside className="sticky top-0 h-dvh w-64 shrink-0 overflow-y-auto bg-card text-card-foreground">
           <nav aria-label="Menu" className="h-full">
@@ -214,10 +214,10 @@ function Frame({
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           "outline-none",
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-          header && "flex min-h-dvh flex-col",
+          header && "flex min-h-page flex-col",
           desktop
             ? // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-              "mx-auto w-full max-w-column px-6 py-6"
+              "mx-auto w-full max-w-column px-6 pt-page-top pb-6"
             : // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
               "mx-auto max-w-column px-4 pb-6 md:px-6",
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
@@ -235,7 +235,7 @@ function Frame({
             className={cn(
               "mb-4 flex min-h-12 items-center gap-4",
               mode &&
-                "sticky top-0 z-raised -mx-6 -mt-6 rounded-b-surface bg-accent px-6 pt-6 pb-2 text-accent-foreground",
+                "sticky top-0 z-raised -mx-6 -mt-page-top rounded-b-surface bg-accent px-6 pt-page-top pb-2 text-accent-foreground",
             )}
           >
             <h1

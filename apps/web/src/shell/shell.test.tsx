@@ -366,13 +366,13 @@ describe("AppShell title", () => {
     renderWith({ title: "Party" });
     expect(screen.getByRole("main")).toHaveClass("pt-4");
     expect(screen.getByRole("main")).not.toHaveClass("flex");
-    expect(screen.getByRole("main")).not.toHaveClass("min-h-dvh");
+    expect(screen.getByRole("main")).not.toHaveClass("min-h-page");
     cleanup();
 
     renderWith({ header: "list" });
     expect(screen.getByRole("main")).toHaveClass(
       "flex",
-      "min-h-dvh",
+      "min-h-page",
       "flex-col",
     );
     expect(screen.getByRole("main")).not.toHaveClass("pt-4");

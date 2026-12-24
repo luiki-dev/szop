@@ -210,13 +210,13 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Create `apps/web/src/shell/offline-banner.tsx`. Modify `apps/web/src/{app.tsx,index.css}`, `apps/web/src/test/render-app.tsx`, `apps/web/src/shell/app-shell.tsx`, `apps/web/src/components/ui/{navigation-bar,sheet,form-window,alert-dialog}.tsx`. Test `apps/web/src/shell/offline-banner.test.tsx`.
 - **Interfaces:** consumes `useOnline()`. Produces `<OfflineBanner />` and the CSS variable `--banner-height`.
 - **Steps:**
-  - [ ] `offline-banner.test.tsx`, NET-1.1: online, no text; offline, "No connection. Changes are off until it is back." in an `aria-live="polite"` element; back online, gone; with a modal window open it is still in the accessibility tree; `--banner-height` follows the measured height and goes with the component.
-  - [ ] The component and the layout of 2.2 point 5.
-  - [ ] Looked at in the browser against the mockup's eight pictures and at 320 px, and the boxes measured.
+  - [x] `offline-banner.test.tsx`, NET-1.1: online, no text; offline, "No connection. Changes are off until it is back." in an `aria-live="polite"` element; back online, gone; with a modal window open it is still in the accessibility tree; `--banner-height` follows the measured height and goes with the component.
+  - [x] The component and the layout of 2.2 point 5.
+  - [x] Looked at in the browser against the mockup's eight pictures and at 320 px, and the boxes measured.
 - **Method and model:** native, Opus 5.6: the layout has to be looked at.
 - **Read:** 2.2; the mockup's pictures.
 - **Decided before the start:** nothing beyond 2.2.
-- **Record:**
+- **Record:** `8cd88922..` the task's commit "feat(web): show that the connection is lost"; Opus 5.6, native; no fix rounds. The end-to-end file of task 7 starts here, with the case that measures the boxes (4.2 point 1). On a phone an open window keeps the banner readable and pressable around it; `renderApp` draws the banner, so a page's test finds it by "No connection.".
 
 ### Task 3: a screen that cannot load
 
@@ -228,8 +228,12 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] `templates-page.test.tsx`: on a desktop "New template" stands in the header's row, once; on a phone in the bottom bar, once.
   - [ ] The code of 2.1 point 6 and 2.4 point 3.
 - **Method and model:** subagent, Sonnet 5.6.
-- **Read:** 3.2; 2.1 point 6; 2.4 point 3.
-- **Decided before the start:** nothing beyond them.
+- **Read:** 3.2; 2.1 point 6; 2.4 point 3; sections 6 and 7 of `docs/architecture/visual-design.md`.
+- **Decided before the start:**
+  1. Offline, `RouteError` keeps its heading, "This page could not be loaded", and changes only the sentence and the button.
+  2. On a desktop the button is in the header's row always, as today: while the templates load, after a failed load, with no template, with rows and while selecting. So both returns of the page draw it. The phone's bottom bar stays as it is.
+  3. `templates-page.tsx` imports `NewTemplateButton` already, for the phone; `routes.tsx` loses the `lazy()`, its comment and the `Suspense` around it, and `lazy`/`Suspense` from its imports when nothing else uses them.
+  4. `RouteHandle.action` stays: "New list" uses it.
 - **Record:**
 
 ### Task 4: a list offline

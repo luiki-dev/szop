@@ -47,7 +47,7 @@ describe("Sheet", () => {
 
   it("a sheet is a side menu by default: a hidden title, a corner close button, no handle", () => {
     sheet({});
-    expect(popup()).toHaveClass("inset-y-0", "bg-card");
+    expect(popup()).toHaveClass("left-0", "bg-card");
     expect(popup()).not.toHaveClass("bg-haul");
     expect(screen.getByRole("heading", { name: "Menu" })).toHaveClass(
       "sr-only",
@@ -60,7 +60,7 @@ describe("Sheet", () => {
 
   it("a bottom sheet draws a handle and a visible title, with the close button in the row", () => {
     sheet({ side: "bottom" });
-    expect(popup()).not.toHaveClass("inset-y-0");
+    expect(popup()).not.toHaveClass("left-0");
     expect(popup()).toHaveClass("bottom-0", "bg-card");
     expect(handle()).toHaveClass("bg-border");
     expect(screen.getByRole("heading", { name: "Menu" })).not.toHaveClass(

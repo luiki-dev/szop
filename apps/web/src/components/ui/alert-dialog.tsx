@@ -67,7 +67,7 @@ function AlertDialogContent({
         data-size={size}
         className={cn(
           // Centered on the column beside the 16rem sidebar (#406).
-          "group/alert-dialog-content fixed top-1/2 left-(--column-center) z-overlay grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-surface bg-card p-4 text-card-foreground outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 data-[size=default]:max-w-xs data-[size=sm]:max-w-xs motion-safe:transition-opacity motion-safe:duration-(--duration-fade) data-[size=default]:sm:max-w-sm",
+          "group/alert-dialog-content fixed top-window left-(--column-center) z-overlay grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-surface bg-card p-4 text-card-foreground outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 data-[size=default]:max-w-xs data-[size=sm]:max-w-xs motion-safe:transition-opacity motion-safe:duration-(--duration-fade) data-[size=default]:sm:max-w-sm",
           className,
         )}
         {...props}

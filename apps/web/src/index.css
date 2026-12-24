@@ -70,13 +70,22 @@
   z-index: 60;
 }
 
-/* Sheet heights: a tall sheet (the category picker, the editor beside it)
-   and a middle one (the haul). */
+/* A page with its own header fills the screen under the offline banner. */
+@utility min-h-page {
+  min-height: calc(100dvh - var(--banner-height));
+}
+/* The middle of the screen under the offline banner, for a centered window. */
+@utility top-window {
+  top: calc(50% + var(--banner-height) / 2);
+}
+
+/* Sheet heights: a tall sheet (the category picker, the editor beside it),
+   which never reaches the offline banner, and a middle one (the haul). */
 @utility h-sheet-tall {
-  height: 90dvh;
+  height: min(90dvh, 100dvh - var(--banner-height));
 }
 @utility max-h-sheet-tall {
-  max-height: 90dvh;
+  max-height: min(90dvh, 100dvh - var(--banner-height));
 }
 @utility h-sheet-mid {
   height: 75dvh;
@@ -100,7 +109,9 @@
 }
 /* In a low window the panel stops 1rem under the top and scrolls inside. */
 @utility guest-panel-fit {
-  max-height: calc(100dvh - var(--toast-offset, 0px) - 5.5rem);
+  max-height: calc(
+    100dvh - var(--toast-offset, 0px) - 5.5rem - var(--banner-height)
+  );
   overflow-y: auto;
   & > * {
     flex-shrink: 0;
@@ -182,6 +193,9 @@
      haul) center on these. */
   --column-center: 50%;
   --column-width: min(100%, 720px);
+  /* The offline banner's height, set while it is shown (offline-banner.tsx):
+     what stands at the top of the screen starts under it. */
+  --banner-height: 0px;
 }
 
 @media (min-width: 64rem) {
@@ -269,6 +283,8 @@
   --color-destructive-text: var(--destructive-text);
   --color-destructive-surface: var(--destructive-surface);
   --color-backdrop: var(--backdrop);
+  /* The space above a desktop page's title. */
+  --spacing-page-top: calc(1.5rem + var(--banner-height));
 }
 
 /* A screen change runs in a view transition (React's `<ViewTransition>` in the
@@ -317,6 +333,7 @@ body * {
       var(--toast-offset, 0px),
       var(--bar-offset, 0px)
     );
+    scroll-padding-top: var(--banner-height);
   }
   /* The guest's panel floats over a desktop page (data-guest-panel). While it
      is open the page has its height and corner (26rem, less in a window the
@@ -328,7 +345,7 @@ body * {
        its top. */
     scroll-padding-bottom: min(
       calc(var(--toast-offset, 0px) + 26rem),
-      100dvh - 5rem
+      100dvh - 5rem - var(--banner-height)
     );
   }
   html:has([data-guest-panel]) main::after {
@@ -355,7 +372,7 @@ body * {
      the 48 px row and 8 below. A focused row scrolls into view below it,
      with 8 px to spare (WCAG 2.4.11, focus not obscured). */
   html:has([data-mode-bar]) {
-    scroll-padding-top: 5.5rem;
+    scroll-padding-top: calc(5.5rem + var(--banner-height));
   }
   /* A dialog's scroll lock removes the scrollbar, but its gutter stays, and
      a fixed backdrop cannot paint there: only the page's own background

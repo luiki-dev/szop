@@ -29,7 +29,7 @@ export function NavigationBar() {
     <div
       aria-hidden="true"
       data-slot="navigation-bar"
-      className="fixed top-0 left-(--column-center) z-toast h-1 w-(--column-width) -translate-x-1/2 overflow-hidden"
+      className="fixed top-(--banner-height) left-(--column-center) z-toast h-1 w-(--column-width) -translate-x-1/2 overflow-hidden"
     >
       <div className="h-full w-2/5 bg-primary motion-safe:animate-bar-slide" />
     </div>
