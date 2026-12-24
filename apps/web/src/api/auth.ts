@@ -1,11 +1,14 @@
 // Purpose: the calls to the API about the account: sign up, log in, log out,
-// verify the email.
+// verify the email, change the name and the password, delete the account or
+// the guest.
 // Logic: turns each answer into a result that a screen can show, and an
 // unexpected one into an error. `getSession` keeps the marker of an account's
-// session (account-marker.ts).
+// session (account-marker.ts). None of these signs in a guest; a call that ends
+// a session counts a 401 [Unauthorized] as done.
 // Exports: one function per call (`signUp`, `signIn`, `signOut`, `resendLink`,
-// `getSession`, `getWorkspace`, `verifyEmail`) and the result types. The
-// registration pages, the account box, use-session.ts and the router use them.
+// `getSession`, `getWorkspace`, `verifyEmail`, `updateName`, `changePassword`,
+// `deleteAccount`, `deleteGuest`) and the result types. The registration pages,
+// the account box, the settings, use-session.ts and the router use them.
 
 import { z } from "zod";
 import { listsResponseSchema, type Registration } from "@szop/shared";
@@ -52,13 +55,44 @@ export async function signIn(
   throw error;
 }
 
-// Ends this browser's session. 401 means it was already gone: logged out too.
-export async function signOut(): Promise<void> {
-  const path = "/api/auth/sign-out";
-  const response = await send("POST", path, {}, deadline());
+// Ends this browser's session. 401 means it was already gone: done too. The
+// status is read before `failure`, which would open /login?ended.
+async function endSession(
+  method: "POST" | "DELETE",
+  path: string,
+  body?: unknown,
+): Promise<void> {
+  const response = await send(method, path, body, deadline());
   if (!response.ok && response.status !== 401) {
-    throw await failure("POST", path, response);
+    throw await failure(method, path, response);
   }
+}
+
+export function signOut(): Promise<void> {
+  return endSession("POST", "/api/auth/sign-out", {});
+}
+
+export function deleteAccount(password: string): Promise<void> {
+  return endSession("POST", "/api/account/delete", { password });
+}
+
+export function deleteGuest(): Promise<void> {
+  return endSession("DELETE", "/api/guest");
+}
+
+export async function updateName(displayName: string): Promise<void> {
+  const path = "/api/account";
+  const response = await send("PATCH", path, { displayName }, deadline());
+  if (!response.ok) throw await failure("PATCH", path, response);
+}
+
+export async function changePassword(body: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<void> {
+  const path = "/api/account/password";
+  const response = await send("POST", path, body, deadline());
+  if (!response.ok) throw await failure("POST", path, response);
 }
 
 // 204 whatever the address; 400 and 429 answer in the app's shape.

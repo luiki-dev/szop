@@ -30,7 +30,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buttonVariants } from "@/components/ui/button.tsx";
 import { getCatalog } from "../api/client.ts";
 import { ListsPage } from "../lists/lists-page.tsx";
@@ -38,6 +38,11 @@ import { smallCatalog } from "../test/catalog.ts";
 import { server } from "../test/server.ts";
 import { AccountBox } from "./account-box.tsx";
 import { Toasts } from "./toasts.tsx";
+
+// Some cases replace `location`.
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 function renderBox(path = "/") {
   const queryClient = new QueryClient();
@@ -203,7 +208,6 @@ describe("PH-18c: Log out", () => {
       // ACC-3.8: ended on purpose.
       expect(localStorage.getItem("szop-account")).toBeNull();
       expect(assign).not.toHaveBeenCalled();
-      vi.unstubAllGlobals();
     },
   );
 

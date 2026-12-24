@@ -6,6 +6,7 @@
 // - `RegisterPage`: the page, through pages.ts.
 // - `emailError`: the check of an email address, also for the login and resend
 //   pages.
+// - `passwordError`: the check of a new password, also for the settings.
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -47,7 +48,7 @@ export function emailError(email: string): string | undefined {
 
 // The password's length is counted in UTF-16 code units, as the server counts
 // it (the schema's own refinements), so an emoji counts as 2.
-function passwordError(password: string): string | undefined {
+export function passwordError(password: string): string | undefined {
   if (password.length < passwordLimits.min)
     return "Use at least 15 characters.";
   const issue =

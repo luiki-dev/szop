@@ -39,6 +39,9 @@ From the build.
 25. **A `storage` event for another key changes nothing;** only the two keys and a cleared storage (a null key) are read again, and a cleared storage gives System and Right.
 26. **The price field is one bordered row: the currency's symbol and the input side by side.** The row carries the border and the focus ring, so the number cannot run under a long symbol; a tap on the symbol focuses the input. The design page is unchanged, though task 9 lists it: nothing on it takes a currency.
 27. **A failed save of the currency puts the old one back only while the screen still shows the failed one,** so it never overwrites a later choice. The limit: when two choices in a row both fail and the catalog cannot be loaded either, the first one stays on the screen until it loads. The same holds for three quick choices of which the first and the third are the same currency and the first fails: the old currency shows until the catalog is loaded again after the last save.
+28. **`leaveAccount` removes the account's answers once, before the move.** The page being left is drawn a moment longer and may load its own answer again (the catalog on `/catalog`); that answer is fetched after the session ended, so it is the new visitor's and stays.
+29. **A password the server refused is not sent again:** its message stays at the field until the value changes, so a second click spends none of the limited tries.
+30. **The name's Save sends an unchanged name too** and answers with the same toast, so a click always gets an answer.
 
 ## 4.2 Deviations
 
@@ -84,7 +87,7 @@ From task 6's review:
 
 18. ⚪ **A move inside the app to `/login` or `/register` can open `/login?ended` instead.** Expected (2.4 point 7): these pages remove the marker and stay. The route's loader asks for the session before the address changes, so the check sees the page being left. ✖️ Rejected: it needs an account whose session has just ended and that nothing has asked about since, the message is then true, and the second try works.
 19. ⚪ **A request in flight during a log out can open `/login?ended`.** Expected (2.4 point 7): a deliberate log out never ends there. The marker goes only after the log out's answer, so a request refused in between still finds it. ✖️ Rejected: the window is one answer long and nothing is lost. Removing the marker first would send the other tabs to the login page also when the log out fails.
-20. ⚪ **A case in `account-box.test.tsx` restores the replaced `location` in its last line,** not in an `afterEach`: when it fails, the later cases fail too, for a reason that is not theirs. ⏳ Task 10 fixes it; it changes that file anyway.
+20. ⚪ **A case in `account-box.test.tsx` restores the replaced `location` in its last line,** not in an `afterEach`: when it fails, the later cases fail too, for a reason that is not theirs. ✅ Fixed in task 10.
 21. ⚪ **No browser test opens `/login?ended`,** and jsdom cannot show that one tab's log out reaches another, or that the cleared cookie is gone before the read is repeated. ⏳ Task 13: beside its second browser, a second tab of the same one, and a guest with a dead cookie.
 
 From task 7's review:

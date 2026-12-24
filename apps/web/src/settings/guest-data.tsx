@@ -1,0 +1,109 @@
+// Purpose: the "Your data as a guest" card and the confirmation before a
+// guest's data is deleted.
+// Logic: no password, since a guest has none. The dialog cannot be closed while
+// it waits and stays open after a failure; a deletion leaves the guest
+// (leave-account.ts) and says so.
+// Exports: `GuestData`, for the settings page.
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { ActionRow } from "@/components/ui/action-row.tsx";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog.tsx";
+import { Button, buttonVariants } from "@/components/ui/button.tsx";
+import { FormError } from "@/components/ui/form-error.tsx";
+import { Section } from "@/components/ui/section.tsx";
+import { TextAction } from "@/components/ui/text-action.tsx";
+import { deleteGuest } from "../api/auth.ts";
+import { refusalText } from "../api/client.ts";
+import { leaveAccount } from "../shell/leave-account.ts";
+import { showNotice } from "../shell/toasts.tsx";
+import { DeletedData } from "./delete-account.tsx";
+
+export function GuestData() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string>();
+  const cancel = useRef<HTMLButtonElement>(null);
+
+  const remove = async () => {
+    setBusy(true);
+    setFailed(undefined);
+    try {
+      await deleteGuest();
+    } catch (error) {
+      setFailed(
+        refusalText(
+          error,
+          "Deleting your data isn't working right now. Try again in a few minutes.",
+        ) ?? "Couldn't delete your data. Check your connection and try again.",
+      );
+      setBusy(false);
+      return;
+    }
+    await leaveAccount(queryClient, navigate);
+    showNotice("Your data was deleted.");
+    // The button that opened the dialog is gone: keep the focus in the page.
+    document.querySelector("main")?.focus();
+  };
+
+  return (
+    <Section title="Your data as a guest">
+      <p className="text-sm">
+        Only this browser can open it. If you don&apos;t open Szop for 30 days,
+        it is deleted.
+      </p>
+      <Link to="/register" className={buttonVariants({ variant: "outline" })}>
+        Create account
+      </Link>
+      <TextAction
+        tone="destructive"
+        className="self-start"
+        onClick={() => {
+          setFailed(undefined);
+          setOpen(true);
+        }}
+      >
+        Delete my data
+      </TextAction>
+      <AlertDialog open={open} busy={busy} onOpenChange={setOpen}>
+        <AlertDialogContent initialFocus={cancel}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete your data?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This can&apos;t be undone. It deletes at once:
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <DeletedData />
+          <p className="text-sm">You can keep using Szop and start again.</p>
+          {failed && <FormError>{failed}</FormError>}
+          <ActionRow
+            cancel={
+              <AlertDialogCancel ref={cancel} disabled={busy}>
+                Cancel
+              </AlertDialogCancel>
+            }
+            primary={
+              <Button
+                variant="destructive"
+                busy={busy}
+                onClick={() => void remove()}
+              >
+                Delete my data
+              </Button>
+            }
+          />
+        </AlertDialogContent>
+      </AlertDialog>
+    </Section>
+  );
+}
