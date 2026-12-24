@@ -109,10 +109,11 @@ describe("leaveAccount", () => {
     },
   );
 
-  // The two that are set, not removed: only the cancel stops a late answer.
+  // The three that are set, not removed: only the cancel stops a late answer.
   it.each([
     ["lists", []],
     ["session", null],
+    ["workspace", { lists: 0, hasWorkspace: false }],
   ])("a load of %s still running does not fill it again", async (key, left) => {
     const client = new QueryClient();
     let answer: (value: string) => void = () => undefined;

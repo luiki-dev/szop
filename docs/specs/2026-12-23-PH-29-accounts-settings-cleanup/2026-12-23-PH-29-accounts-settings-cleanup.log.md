@@ -45,13 +45,14 @@ From the build.
 31. **Another failure of "Set the password" reads "The password wasn't set. Check your connection and try again."**, and a 503 [Service unavailable] "Setting the password isn't working right now. Try again in a few minutes."; the mockup has no text for either.
 32. **Another failure of "Send the link again" is the error toast** "The link wasn't sent. Check your connection and try again.", as the sent page of a registration does it; a 429 [Too many requests] and a 503 stand in the page's red box.
 33. **The import's redirect waits on `/forgot-password`, `/forgot-password/sent` and `/reset-password`** and happens on the next page (2.6 point 6: all three work for someone logged in): the token is out of the address by then, so a replaced reset page could not be opened again.
-34. **The guest panel's loader does not ask for `["workspace"]` on `/reset-password` either:** a converted guest would be sent to `/login` and lose the reset link's token.
+34. **The shell's loader does not ask for `["workspace"]` on any page of `isVisitorPath`:** the panel is hidden there, and for a converted guest the answer sends the browser to `/login`, losing a link's token. The registration page asks on its own.
 35. **The panel only reads `["workspace"]`** (`enabled: false`), instead of an endless `staleTime`: a load that failed is not asked again, so the panel never opens late.
 36. **A change folds the panel by the mutation cache's events,** not by `useIsMutating`, which misses a save that ends before the next draw.
 37. **The panel's state is in `shell/use-guest-info.ts`, called by the shell,** so it lasts over the change between the phone's and the desktop's layout and over a list's own screen. The request to open it is ignored on Back.
 38. **On a desktop the corner stands above the toasts' offset** (`guest-corner` in `index.css`), so it never covers a list's add bar or haul.
 39. **The mockup's login and forgot-password pictures show the folded icon; it is not there:** 2.6 point 5 and task 12 point 8 say those pages have none.
 40. **While the panel is open, a desktop page has room under it** (`main::after`, 26rem, before a list's sticky block) **and `scroll-padding-bottom` of the same, never more than the window less 5rem.** So what the panel covers scrolls clear and a focused control comes into view; nothing moves on a page that was not scrolled. The limit: on a list at 720 px height the haul leaves no 56 px row of space above the panel, so a focused row is in view but its right end can be partly under it (never entirely, WCAG 2.4.11 AA).
+41. **In a low window the desktop panel stops 1rem under the top and scrolls inside** (`guest-panel-fit`), and the room under the page is then the window less 1rem. The limit: on a list in a very low window the haul leaves the panel only a few rows of height.
 
 ## 4.2 Deviations
 

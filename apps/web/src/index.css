@@ -98,6 +98,14 @@
 @utility guest-corner-panel {
   bottom: calc(var(--toast-offset, 0px) + 4.5rem);
 }
+/* In a low window the panel stops 1rem under the top and scrolls inside. */
+@utility guest-panel-fit {
+  max-height: calc(100dvh - var(--toast-offset, 0px) - 5.5rem);
+  overflow-y: auto;
+  & > * {
+    flex-shrink: 0;
+  }
+}
 
 /* The toasts' row: above the add bar, as wide as 75% of the column (60% on a
    desktop). */
@@ -311,7 +319,8 @@ body * {
     );
   }
   /* The guest's panel floats over a desktop page (data-guest-panel). While it
-     is open the page has its height and corner (26rem) as room to scroll
+     is open the page has its height and corner (26rem, less in a window the
+     panel does not fit) as room to scroll
      clear of it, and a focused control stops above it (WCAG 2.4.11). The room
      comes before a sticky block, which stays at the bottom. */
   html:has([data-guest-panel]) {
@@ -326,7 +335,7 @@ body * {
     content: "";
     display: block;
     flex: none;
-    height: 26rem;
+    height: min(26rem, 100dvh - var(--toast-offset, 0px) - 1rem);
   }
   main > :is([data-bottom-block], [data-pinned-bar]) {
     order: 1;

@@ -16,7 +16,7 @@ import { lazy, Suspense, type ReactNode } from "react";
 import type { LoaderFunctionArgs, RouteObject } from "react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { listSchema, templateSchema } from "@szop/shared";
-import { hasAccount } from "./api/account-marker.ts";
+import { hasAccount, isVisitorPath } from "./api/account-marker.ts";
 import { getSession, getWorkspace } from "./api/auth.ts";
 import {
   getCatalog,
@@ -99,10 +99,10 @@ const NewTemplateButton = lazy(async () => ({
 
 const session = (): Query => [["session"], getSession];
 const catalog = (): Query => [["catalog"], getCatalog];
-// An account has no guest's panel. Not on the reset page: a converted guest
-// would be sent to /login from it, and the link's token lost.
+// An account has no guest's panel, nor do the visitor's pages: from them a
+// converted guest would be sent to /login, and a link's token lost.
 const workspace = ({ request }: LoaderFunctionArgs): Query | null =>
-  hasAccount() || new URL(request.url).pathname === "/reset-password"
+  hasAccount() || isVisitorPath(new URL(request.url).pathname)
     ? null
     : [["workspace"], getWorkspace];
 

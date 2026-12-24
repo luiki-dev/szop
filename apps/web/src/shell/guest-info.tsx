@@ -72,7 +72,7 @@ export function GuestInfo({
               data-guest-panel={desktop ? "" : undefined}
               className={cn(
                 "flex flex-col gap-2 rounded-surface bg-card p-4 text-sm text-card-foreground",
-                desktop && "shadow-lg",
+                desktop && "guest-panel-fit shadow-lg",
               )}
             >
               <div className="flex items-start gap-2">

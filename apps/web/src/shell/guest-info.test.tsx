@@ -7,7 +7,8 @@
 //   - ACC-7.3: is folded for a guest with a workspace, and never drawn open
 //   - ACC-7.3: is absent for an account, which asks nothing about a workspace
 //   - ACC-7.3: is absent on the pages of the login, the registration and the
-//     forgotten password; a reset link asks nothing about a workspace
+//     forgotten password, where the shell asks nothing about a workspace
+//   - ACC-7.3: does not send a converted guest away from those pages
 //   - ACC-7.3: on a list's own screen is absent on a phone, not on a desktop
 //   - ACC-7.3: is absent on a phone in a page's mode
 //   - ACC-7.3: stays folded when the session or the workspace did not load
@@ -20,7 +21,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { smallCatalog } from "../test/catalog.ts";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { renderApp } from "../test/render-app.tsx";
@@ -103,9 +104,12 @@ describe("GuestInfo", () => {
   });
 
   it.each([
-    ["/login", 1],
+    ["/login", 0],
+    // The registration page asks on its own; the shell does not.
     ["/register", 1],
-    ["/forgot-password", 1],
+    ["/verify", 0],
+    ["/forgot-password", 0],
+    ["/forgot-password/sent", 0],
     ["/reset-password", 0],
   ])("ACC-7.3: is absent on %s", async (path, asks) => {
     const asked = workspace(false);
@@ -114,9 +118,36 @@ describe("GuestInfo", () => {
 
     expect(icon()).toBeNull();
     expect(panel()).toBeNull();
-    // The registration page asks again on its own.
-    expect(asked.lists).toBe(path === "/register" ? asks + 1 : asks);
+    expect(asked.lists).toBe(asks);
   });
+
+  it.each(["/forgot-password", "/verify?token=abc"])(
+    "ACC-7.3: does not send a converted guest away from %s",
+    async (path) => {
+      const assign = vi.fn();
+      vi.stubGlobal("location", {
+        href: window.location.href,
+        pathname: path.split("?")[0],
+        assign,
+      });
+      server.use(
+        http.get("/api/auth/verify-email", () =>
+          HttpResponse.json({}, { status: 400 }),
+        ),
+        http.get("/api/lists", () =>
+          HttpResponse.json(
+            { error: { code: "guest_converted", message: "Log in again." } },
+            { status: 401 },
+          ),
+        ),
+      );
+      await renderApp(path);
+      await screen.findByRole("heading", { level: 1 });
+
+      expect(assign).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
+    },
+  );
 
   it.each([
     ["phone", false],
