@@ -320,6 +320,11 @@ Line by line:
 - **Find elements by role and text.** `getByRole("status")` finds the element that announces the page's state; `getByText` finds a line in it. Never by test ID ([Testing Library](tools/testing-library.md)).
 - **`findBy` for what appears after a request.** The answer arrives after the first render, so `await screen.findByText(…)` waits for it, where `getByText` would fail at once. Once one `findBy` has passed, the other texts of the same answer are there, and `getBy` is enough. `getByRole("status")` right after `render` finds the element synchronously, so "Checking the API…" can be asserted before the answer.
 
+What a page does without a connection has its own way:
+
+- **Offline, by the query library's switch.** `act(() => { onlineManager.setOnline(false); })` puts the app offline as a lost connection does, and an `afterEach` puts it back. Going online again loads every query that has no data yet, so its handler must be there.
+- **The offline sweep** (`apps/web/src/offline.test.tsx`) has one row per screen or window: `open` brings it up while online, `on` lists the controls that stay enabled when the connection goes. It fails when a new control that should be off stays on, and when one is turned off by mistake. **A new screen, window or menu gets its row,** with `on` written from [the offline rule](../architecture/visual-design.md#feedback), never copied from what the test prints.
+
 A relative address such as `/api/health` works as it is; no test resolves it against a host. When the second page's test arrives, move `renderApp` to `src/test/` and share it; the states a test needs come from `server.use`.
 
 ## Writing a unit test

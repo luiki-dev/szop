@@ -321,11 +321,11 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 - **Files:** Modify the documents of 2.6 but the ADR.
 - **Steps:**
-  - [ ] Each document says what the code now does; the criteria stay 🚧 until `/finish-phase`.
+  - [x] Each document says what the code now does; the criteria stay 🚧 until `/finish-phase`.
 - **Method and model:** native, Opus 5.6: small, and it needs the whole picture.
 - **Read:** 2.6.
 - **Decided before the start:** nothing beyond it.
-- **Record:**
+- **Record:** the commit `docs: describe the offline state (task 8)`; Opus 5.6, native, no fix round. Beyond 2.6: `stack-overview.md` (how the app knows that the connection is lost) and `tools/vite.md` (the New template button is no chunk of its own any more). Every relative link and anchor in the changed documents was checked. The requirements, the roadmap and the ADR stay for `/finish-phase`.
 
 ### Task 9: the mutation run
 
