@@ -195,14 +195,17 @@ describe("the account's name, password and deletion", () => {
   let checks: number;
   // What the breach service answers; a case replaces it after the setup.
   let breach: () => Promise<string>;
+  let prefix: string;
 
   function start(redis = testRedis(), limits: Partial<Limits> = {}) {
     fake = fakeEmail();
     log = captureLog();
     checks = 0;
     breach = () => Promise.resolve("");
+    const config = testConfig({ logLevel: "info", limits });
+    prefix = config.redis.keyPrefix;
     app = buildApp({
-      config: testConfig({ logLevel: "info", limits }),
+      config,
       db: database.db,
       catalog: testCatalog,
       email: fake.sender,
@@ -802,14 +805,13 @@ describe("the account's name, password and deletion", () => {
     it("LIM-4.12: the tenth wrong one starts the 15 minutes again", async () => {
       const { cookie, password } = await signedIn();
       const redis = testRedis();
-      const known = new Set(
-        await redis.keys("*limit:passwordFailuresPerEmail:*"),
-      );
       for (let i = 0; i < 9; i++) await change(cookie, wrong);
-      const keys = await redis.keys("*limit:passwordFailuresPerEmail:*");
-      const [key = ""] = keys.filter((name) => !known.has(name));
       // As if almost all of the window had passed.
-      await redis.pExpire(key, 5000);
+      const keys = await redis.keys(
+        `${prefix}limit:passwordFailuresPerEmail:*`,
+      );
+      expect(keys).toHaveLength(1);
+      await redis.pExpire(String(keys[0]), 5000);
 
       await change(cookie, wrong);
 
