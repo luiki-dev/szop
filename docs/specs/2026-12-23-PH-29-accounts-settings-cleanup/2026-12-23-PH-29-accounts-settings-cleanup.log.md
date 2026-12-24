@@ -101,7 +101,7 @@ From task 6's review:
 18. ⚪ **A move inside the app to `/login` or `/register` can open `/login?ended` instead.** Expected (2.4 point 7): these pages remove the marker and stay. The route's loader asks for the session before the address changes, so the check sees the page being left. ✖️ Rejected: it needs an account whose session has just ended and that nothing has asked about since, the message is then true, and the second try works.
 19. ⚪ **A request in flight during a log out can open `/login?ended`.** Expected (2.4 point 7): a deliberate log out never ends there. The marker goes only after the log out's answer, so a request refused in between still finds it. ✖️ Rejected: the window is one answer long and nothing is lost. Removing the marker first would send the other tabs to the login page also when the log out fails.
 20. ⚪ **A case in `account-box.test.tsx` restores the replaced `location` in its last line,** not in an `afterEach`: when it fails, the later cases fail too, for a reason that is not theirs. ✅ Fixed in task 10.
-21. ⚪ **No browser test opens `/login?ended`,** and jsdom cannot show that one tab's log out reaches another, or that the cleared cookie is gone before the read is repeated. ✅ `e2e/tests/password.spec.ts`: beside its second browser, a second tab of the same one, and a guest with a dead cookie.
+21. ⚪ **No browser test opens `/login?ended`,** and jsdom cannot show that one tab's log out reaches another, or that the cleared cookie is gone before the read is repeated. ✅ Tested in `1e10fe5d` (`e2e/tests/password.spec.ts`): beside its second browser, a second tab of the same one, and a guest with a dead cookie.
 
 From task 7's review:
 
