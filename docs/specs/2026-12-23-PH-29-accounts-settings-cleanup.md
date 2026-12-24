@@ -390,8 +390,14 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] The price field: the prefix at the left or the suffix at the right, the number never under it, for `CHF`, `€` and `Kč`; the label still names it for a screen reader.
   - [ ] ACC-5.2, 5.3: choosing PLN in "Prices" changes the cached catalog at once and sends it; a failure goes back and shows a toast; a visitor's first choice makes them a guest.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 2.2 points 1 to 3; 2.6 point 2; the mockup's `#prices` and `#page`.
-- **Decided before the start:**
+- **Read:** 3.2; 2.2 points 1 to 3; 2.6 points 1, 2 and 5; the mockup's `#prices` and `#page`; sections 6 and 7 of `docs/architecture/visual-design.md`; `docs/development/testing.md`; Record of task 2; `packages/shared/src/currencies.ts`; `apps/web/src/catalog/{use-catalog,use-categories,use-units}.ts` and `product-fields.tsx`; `apps/web/src/settings/`; `showNotSaved` in `apps/web/src/shell/toasts.tsx`; how `apps/web/src/api/client.ts` signs in as a guest and repeats a change.
+- **Decided before the start:** 
+  1. **The files above are not all that show a price:** `lists/browser/browser-page.tsx`, `lists/items/{suggestions,add-bar,item-cards}.tsx`, `catalog/{catalog-tree,catalog-view,catalog-page}.tsx`, `lists/list-page.tsx` and `templates/template-page.tsx` pass the currency on. The type of `formatPrice` finds every one: its second argument has no default.
+  2. **The save follows `use-categories.ts`:** the same mutation key and network mode, the other loads of `["catalog"]` cancelled first, the old currency back after a failure and only the currency, and the catalog loaded again after the last save. Two quick choices end with the later one, on the screen and on the server.
+  3. **Without a catalog in the cache** (its load failed) nothing is written there; the load after the save brings the currency.
+  4. **The control waits for the catalog** behind the page's skeleton, so it never shows Euro first and the right one after it; a catalog that could not load leaves the page usable, with the card saying so as the house does it.
+  5. **The room beside the number in the price field grows with the symbol's length and with the text size;** nothing is measured in JavaScript.
+  6. **Comments with an example in `€`** get another wording, so the step's `git grep` finds what it says.
 - **Record:**
 
 ### Task 10: the account in settings, and leaving
