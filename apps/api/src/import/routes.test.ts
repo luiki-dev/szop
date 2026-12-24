@@ -494,8 +494,13 @@ describe("the import routes", () => {
         headers: { ...sameOrigin, cookie: who },
         payload,
       });
-    await send("PATCH", "/api/workspace", guest.cookie, { currency: "PLN" });
-    await send("PATCH", "/api/workspace", cookie, { currency: "EUR" });
+    for (const [who, currency] of [
+      [guest.cookie, "PLN"],
+      [cookie, "USD"],
+    ] as const) {
+      const chosen = await send("PATCH", "/api/workspace", who, { currency });
+      expect(chosen.statusCode).toBe(204);
+    }
 
     const imported = await send("POST", "/api/import", cookie, {
       listIds: guest.listIds,
@@ -508,6 +513,6 @@ describe("the import routes", () => {
       url: "/api/catalog",
       headers: { cookie },
     });
-    expect(catalog.json()).toMatchObject({ currency: "EUR" });
+    expect(catalog.json()).toMatchObject({ currency: "USD" });
   });
 });

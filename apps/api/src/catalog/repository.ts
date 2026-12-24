@@ -1,13 +1,13 @@
 // Purpose: the database queries of the catalog (categories, products, units).
 // Logic: copies a whole catalog into a new workspace, reads a workspace's
 // catalog back in the shape of the API (units in alphabetical order), reads the
-// workspace's currency, counts
-// how often each product is on the lists, and creates, changes and deletes one
-// product, always inside the given workspace.
+// workspace's currency, counts how often each product is on the lists, and
+// creates, changes and deletes one product, always inside the given workspace.
 // Exports: `insertCatalog` (used by the access layer when it creates a
 // workspace), `readCatalog` (used by the catalog route and the import) and,
-// for the catalog routes, `readCurrency`, `readTimesListed`, `findProduct`, `insertProduct`,
-// `updateProduct`, `deleteProduct`, `storedNameOf` and `isNameTaken`.
+// for the catalog routes, `readCurrency`, `readTimesListed`, `findProduct`,
+// `insertProduct`, `updateProduct`, `deleteProduct`, `storedNameOf` and
+// `isNameTaken`.
 
 import {
   compareNames,
