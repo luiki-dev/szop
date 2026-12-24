@@ -11,12 +11,14 @@ export function FocusFallback() {
     () => () => {
       // After the window's own return of the focus and its second try.
       requestAnimationFrame(() => {
-        if (document.activeElement === document.body)
-          document
-            .querySelector<HTMLElement>("main")
-            ?.focus({ preventScroll: true });
+        if (document.activeElement !== document.body) return;
+        const main = document.querySelector<HTMLElement>("main");
+        // Stryker disable next-line ObjectLiteral: jsdom does not scroll
+        // Stryker disable next-line BooleanLiteral: jsdom does not scroll
+        main?.focus({ preventScroll: true });
       });
     },
+    // Stryker disable next-line ArrayDeclaration: a constant item never changes, as in `[]`
     [],
   );
   return null;

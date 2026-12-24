@@ -33,6 +33,7 @@ async function check(): Promise<void> {
     () => true,
     () => false,
   );
+  // Stryker disable next-line CallExpression: a late abort of an answered check changes nothing
   clearTimeout(limit);
   if (current !== mine) return;
   onlineManager.setOnline(answered);

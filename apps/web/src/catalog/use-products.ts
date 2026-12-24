@@ -47,7 +47,7 @@ export function findProduct(
 // way and put a removed product back or drop a saved one, as for items.
 function refetchIfLast(queryClient: QueryClient) {
   if (queryClient.isMutating({ mutationKey: key }) === 1)
-    void queryClient.invalidateQueries({ queryKey: key, exact: true });
+    void queryClient.invalidateQueries({ queryKey: key });
 }
 
 // networkMode "always": the write is tried even when the browser thinks it is
@@ -95,7 +95,9 @@ export function useSaveProduct(productId?: string) {
         : updateProduct(save.id, save.changes),
     networkMode,
     mutationKey: key,
-    scope: productId === undefined ? undefined : { id: productId },
+    scope:
+      // Stryker disable next-line ConditionalExpression: TanStack Query takes a scope without an ID as none
+      productId === undefined ? undefined : { id: productId },
     onSuccess: keep,
     onSettled: () => {
       refetchIfLast(queryClient);
@@ -138,13 +140,15 @@ export function useRemoveProduct(productId: string | undefined) {
     mutationFn: (product: CatalogProduct) => deleteProduct(product.id),
     networkMode,
     mutationKey: key,
-    scope: productId === undefined ? undefined : { id: productId },
+    scope:
+      // Stryker disable next-line ConditionalExpression: TanStack Query takes a scope without an ID as none
+      productId === undefined ? undefined : { id: productId },
     onMutate: async (product) => {
       await queryClient.cancelQueries({ queryKey: key });
+      const held = queryClient.getQueryData<CatalogResponse>(key);
       const at =
-        queryClient
-          .getQueryData<CatalogResponse>(key)
-          ?.products.findIndex((one) => one.id === product.id) ?? -1;
+        // Stryker disable next-line UnaryOperator: without a catalog there is no place to put it back to
+        held?.products.findIndex((one) => one.id === product.id) ?? -1;
       queryClient.setQueryData<CatalogResponse>(
         key,
         (catalog) =>

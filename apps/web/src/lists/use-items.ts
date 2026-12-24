@@ -270,6 +270,7 @@ export function useIncreaseItem(listId: string, itemId: string) {
     send: (by) =>
       isTemplateOwner(listId)
         ? updateItem(listId, itemId, {
+            // Stryker disable next-line OptionalChaining: the item is on the screen, so the cache holds it
             quantity: queryClient
               .getQueryData<ListWithItems>(listKey(listId))
               ?.items.find((item) => item.id === itemId)?.quantity,

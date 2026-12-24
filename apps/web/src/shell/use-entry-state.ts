@@ -20,6 +20,7 @@ type Guard<T> = (value: unknown) => value is T;
 function read<T>(entry: string, name: string, initial: T, valid: Guard<T>): T {
   try {
     const stored = sessionStorage.getItem(storageKey(entry, name));
+    // Stryker disable next-line ConditionalExpression: `null` parses to `null`, which a guard refuses or which is the initial value
     if (stored === null) return initial;
     const value: unknown = JSON.parse(stored);
     return valid(value) ? value : initial;
@@ -36,6 +37,7 @@ export function useEntryState<T>(
 ): [T, (value: SetStateAction<T>) => void] {
   const location = useLocation();
   const entry = `${location.key}:${location.pathname}`;
+  // Stryker disable next-line ObjectLiteral: a state of no entry is read again below
   const [state, setState] = useState(() => ({
     entry,
     value: read(entry, name, initial, valid),
