@@ -3,7 +3,7 @@
 //
 // Cases:
 // - ResetPasswordPage:
-//   - ACC-3.3: the token leaves the address after the first draw
+//   - ACC-3.3, NFR-4.8: the token leaves the address after the first draw
 //   - ACC-3.7: the errors stand at their fields and make no call
 //   - ACC-3.7: a breached password is refused at the first field
 //   - ACC-3.7: a corrected password takes the mismatch away from the repeat
@@ -64,7 +64,7 @@ async function fillAndSend(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("ResetPasswordPage", () => {
-  it("ACC-3.3: the token leaves the address after the first draw", async () => {
+  it("ACC-3.3, NFR-4.8: the token leaves the address after the first draw", async () => {
     await open();
     await first();
     expect(window.location.pathname).toBe("/reset-password");

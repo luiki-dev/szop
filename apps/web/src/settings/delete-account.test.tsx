@@ -4,11 +4,13 @@
 // - DeleteAccount:
 //   - ACC-6.1: the dialog says what goes; an empty and a wrong password stay
 //     in it
-//   - ACC-6.1: the deletion opens Lists with a toast; any 401 counts as
-//     deleted and does not open /login?ended; the focus is on the page's main
-//     part
+//   - ACC-6.1: the deletion opens Lists with a toast; the focus is on the
+//     page's main part
+//   - a 401 on a first try deletes nothing: /login?ended, no toast, no error
 //   - a deletion whose answer was lost: the error, then the next try's 401
 //     counts as deleted
+//   - a try answered 500 is not a lost answer: a 401 after it opens
+//     /login?ended
 //   - busy while it waits
 
 import { screen, waitFor, within } from "@testing-library/react";
@@ -85,37 +87,77 @@ describe("DeleteAccount", () => {
     expect(router.state.location.pathname).toBe("/settings");
   });
 
-  it.each([204, 401])(
-    "ACC-6.1: an answer %i opens Lists with a toast, not /login?ended",
-    async (code) => {
-      const assign = vi.fn();
-      vi.stubGlobal("location", {
-        href: window.location.href,
-        origin: window.location.origin,
-        pathname: "/settings",
-        assign,
-      });
-      const { router, field, confirm } = await open(
-        code === 204
-          ? () => new HttpResponse(null, { status: 204 })
-          : status(code),
-      );
+  function stubLocation() {
+    const assign = vi.fn();
+    vi.stubGlobal("location", {
+      href: window.location.href,
+      origin: window.location.origin,
+      pathname: "/settings",
+      assign,
+    });
+    return assign;
+  }
 
-      await userEvent.type(field(), "secret");
-      await confirm();
+  it("ACC-6.1: the deletion opens Lists with a toast, not /login?ended", async () => {
+    const assign = stubLocation();
+    const { router, field, confirm } = await open(
+      () => new HttpResponse(null, { status: 204 }),
+    );
 
-      await waitFor(() => {
-        expect(router.state.location.pathname).toBe("/");
-      });
-      expect(router.state.location.state).toEqual({ guestInfo: true });
-      expect(
-        await screen.findAllByText("Your account was deleted."),
-      ).not.toHaveLength(0);
-      expect(localStorage.getItem("szop-account")).toBeNull();
-      expect(assign).not.toHaveBeenCalled();
-      expect(screen.getByRole("main")).toHaveFocus();
-    },
-  );
+    await userEvent.type(field(), "secret");
+    await confirm();
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
+    expect(router.state.location.state).toEqual({ guestInfo: true });
+    expect(
+      await screen.findAllByText("Your account was deleted."),
+    ).not.toHaveLength(0);
+    expect(localStorage.getItem("szop-account")).toBeNull();
+    expect(assign).not.toHaveBeenCalled();
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  // Nothing left the account, and the dialog waits for the page load.
+  async function expectEnded(
+    assign: ReturnType<typeof stubLocation>,
+    { router, dialog }: Awaited<ReturnType<typeof open>>,
+  ) {
+    await waitFor(() => {
+      expect(assign).toHaveBeenCalledWith("/login?ended");
+    });
+    await delay(50);
+    expect(router.state.location.pathname).toBe("/settings");
+    expect(screen.queryByText("Your account was deleted.")).toBeNull();
+    expect(dialog.queryByRole("alert")).toBeNull();
+    expect(
+      dialog.getByRole("button", { name: "Delete account" }),
+    ).toHaveAttribute("aria-busy", "true");
+    expect(localStorage.getItem("szop-account")).not.toBeNull();
+  }
+
+  it("a 401 on a first try deletes nothing and opens /login?ended", async () => {
+    const assign = stubLocation();
+    const opened = await open(status(401));
+
+    await userEvent.type(opened.field(), "secret");
+    await opened.confirm();
+
+    await expectEnded(assign, opened);
+  });
+
+  it("a 401 after a try answered 500 does not count as deleted", async () => {
+    const assign = stubLocation();
+    const opened = await open(status(500), status(401));
+
+    await userEvent.type(opened.field(), "secret");
+    await opened.confirm();
+    expect(await opened.dialog.findByRole("alert")).toBeInTheDocument();
+    await opened.confirm();
+
+    await expectEnded(assign, opened);
+  });
 
   it("a deletion whose answer was lost counts as done on the next try", async () => {
     const { router, dialog, field, confirm } = await open(

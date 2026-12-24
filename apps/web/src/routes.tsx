@@ -6,8 +6,8 @@
 // loader runs on the first load only, for the guest's panel. A list's screen
 // and the registration pages, the catalog, the units and the add-from-catalog
 // page, a template's editor, and the Archive, Templates, New list, Import,
-// Settings and Design pages are loaded as separate chunks, which keeps the entry within the
-// first-screen budget (NFR-3.1).
+// Settings and Design pages are loaded as separate chunks, which keeps the
+// entry within the first-screen budget (NFR-3.1).
 // Exports:
 // - `createRoutes`: makes the table, for app.tsx and for the tests' renderApp.
 // - `RouteHandle`: what a route tells the shell about its page (title, own

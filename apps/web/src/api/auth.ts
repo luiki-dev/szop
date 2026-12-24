@@ -1,11 +1,12 @@
 // Purpose: the calls to the API about the account: sign up, log in, log out,
-// verify the email, reset a forgotten
-// password, change the name and the password, delete the account or
-// the guest.
+// verify the email, reset a forgotten password, change the name and the
+// password, delete the account or the guest.
 // Logic: turns each answer into a result that a screen can show, and an
 // unexpected one into an error. `getSession` keeps the marker of an account's
-// session (account-marker.ts). None of these signs in a guest; a call that ends
-// a session counts a 401 [Unauthorized] as done.
+// session (account-marker.ts). None of these signs in a guest. A call that ends
+// a session counts a 401 [Unauthorized] as done only where that is true: a log
+// out; an account's deletion after a try with no answer; a guest's deletion,
+// but for a converted guest.
 // Exports: one function per call (`signUp`, `signIn`, `signOut`, `resendLink`,
 // `getSession`, `getWorkspace`, `verifyEmail`, `requestReset`,
 // `resetPassword`, `updateName`, `changePassword`,
@@ -21,7 +22,7 @@ import {
   openEndedLogin,
   rememberAccount,
 } from "./account-marker.ts";
-import { deadline, failure, guestSignIn, send } from "./client.ts";
+import { deadline, errorCode, failure, guestSignIn, send } from "./client.ts";
 import { connectedFetch } from "./connection.ts";
 
 // Plain fetch, not better-auth/client, to keep the JavaScript small. Better
@@ -58,29 +59,43 @@ export async function signIn(
   throw error;
 }
 
-// Ends this browser's session. 401 means it was already gone: done too. The
-// status is read before `failure`, which would open /login?ended.
+// Ends this browser's session. `isDone` says whether a 401 with that code means
+// the wanted end. Asked before `failure`, which would open /login?ended.
 async function endSession(
   method: "POST" | "DELETE",
   path: string,
-  body?: unknown,
+  body: unknown,
+  isDone: (code: string | undefined) => boolean,
 ): Promise<void> {
   const response = await send(method, path, body, deadline());
-  if (!response.ok && response.status !== 401) {
-    throw await failure(method, path, response);
-  }
+  if (response.ok) return;
+  if (response.status === 401 && isDone(await errorCode(response))) return;
+  throw await failure(method, path, response);
 }
 
+// A 401: the session was already gone.
 export function signOut(): Promise<void> {
-  return endSession("POST", "/api/auth/sign-out", {});
+  return endSession("POST", "/api/auth/sign-out", {}, () => true);
 }
 
-export function deleteAccount(password: string): Promise<void> {
-  return endSession("POST", "/api/account/delete", { password });
+// A 401 means deleted only if an earlier try may have done it: one that got no
+// answer. Else the session ended elsewhere and nothing was deleted.
+export function deleteAccount(
+  password: string,
+  answerLost: boolean,
+): Promise<void> {
+  const body = { password };
+  return endSession("POST", "/api/account/delete", body, () => answerLost);
 }
 
+// A converted guest's lists are in the account now: not deleted.
 export function deleteGuest(): Promise<void> {
-  return endSession("DELETE", "/api/guest");
+  return endSession(
+    "DELETE",
+    "/api/guest",
+    undefined,
+    (code) => code !== "guest_converted",
+  );
 }
 
 export async function updateName(displayName: string): Promise<void> {

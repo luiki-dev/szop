@@ -2,7 +2,8 @@
 // guest's data is deleted.
 // Logic: no password, since a guest has none. The dialog cannot be closed while
 // it waits and stays open after a failure; a deletion leaves the guest
-// (leave-account.ts) and says so.
+// (leave-account.ts) and says so. A converted guest waits, busy, for the login
+// page to load.
 // Exports: `GuestData`, for the settings page.
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -23,7 +24,7 @@ import { Section } from "@/components/ui/section.tsx";
 import { inertLink, TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { deleteGuest } from "../api/auth.ts";
-import { refusalText } from "../api/client.ts";
+import { ApiRequestError, refusalText } from "../api/client.ts";
 import { leaveAccount } from "../shell/leave-account.ts";
 import { showNotice } from "../shell/toasts.tsx";
 import { DeletedData } from "./delete-account.tsx";
@@ -45,6 +46,13 @@ export function GuestData() {
     try {
       await deleteGuest();
     } catch (error) {
+      // /login?confirmed is loading: nothing to say.
+      if (
+        error instanceof ApiRequestError &&
+        error.code === "guest_converted"
+      ) {
+        return;
+      }
       setFailed(
         refusalText(
           error,

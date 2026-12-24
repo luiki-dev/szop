@@ -10,8 +10,8 @@ import type { Query, QueryClient } from "@tanstack/react-query";
 import type { NavigateFunction } from "react-router";
 import { forgetAccount } from "../api/account-marker.ts";
 
-// The session, the lists and the workspace are set, not removed, so Lists and the
-// guest's panel draw at once (NFR-3.4); the health is nobody's.
+// The session, the lists and the workspace are set, not removed, so Lists and
+// the guest's panel draw at once (NFR-3.4); the health is nobody's.
 function accounts({ queryKey: [first, second] }: Query): boolean {
   return !(
     first === "session" ||

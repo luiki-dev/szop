@@ -156,6 +156,22 @@ import {
   timeoutMessage,
 } from "./client.ts";
 
+function stubLocation(pathname = "/") {
+  const assign = vi.fn();
+  vi.stubGlobal("location", {
+    href: window.location.href,
+    pathname,
+    assign,
+  });
+  return assign;
+}
+
+// Here, not in a test's last lines, which a failed assertion skips.
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
 describe("getHealth", () => {
   it("names the status it did not expect", async () => {
     server.use(
@@ -1055,8 +1071,7 @@ describe("ACC-2.11: a converted guest", () => {
     );
 
   it("from a write and from a read goes to /login?confirmed and signs in no guest", async () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", { href: window.location.href, assign });
+    const assign = stubLocation();
     let signIns = 0;
     server.use(
       http.post("/api/lists", converted),
@@ -1085,22 +1100,15 @@ describe("ACC-2.11: a converted guest", () => {
     });
     expect(assign).toHaveBeenCalledWith("/login?confirmed");
     expect(signIns).toBe(0);
-    vi.unstubAllGlobals();
   });
 
   it("does not go to /login again when it is there already", async () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", {
-      href: window.location.href,
-      pathname: "/login",
-      assign,
-    });
+    const assign = stubLocation("/login");
     server.use(http.get("/api/lists", converted));
 
     await expect(getLists()).rejects.toMatchObject({ code: "guest_converted" });
 
     expect(assign).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
   });
 });
 
@@ -1221,16 +1229,6 @@ describe("ACC-3.8: a session that ended", () => {
   const [party] = threeLists;
   const newList = { id: party?.id ?? "", name: "Party" };
 
-  function stubLocation() {
-    const assign = vi.fn();
-    vi.stubGlobal("location", {
-      href: window.location.href,
-      pathname: "/",
-      assign,
-    });
-    return assign;
-  }
-
   // POST /api/lists answers `first` once, then 201; every call is recorded.
   function stubWrite(first: () => Response) {
     const calls: string[] = [];
@@ -1263,7 +1261,6 @@ describe("ACC-3.8: a session that ended", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    vi.unstubAllGlobals();
   });
 
   it("with the marker, a read opens /login?ended and is not repeated", async () => {
@@ -1417,18 +1414,12 @@ describe("which answers the client acts on", () => {
   });
 
   it("ACC-2.11: only a 401 with guest_converted goes to /login", async () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", {
-      href: window.location.href,
-      pathname: "/",
-      assign,
-    });
+    const assign = stubLocation();
     countReads(answer(403, "guest_converted"));
 
     await expect(getLists()).rejects.toMatchObject({ status: 403 });
 
     expect(assign).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
   });
 
   it("NET-1.4: a repeated read with no answer fails after the limit", async () => {
@@ -1445,7 +1436,6 @@ describe("which answers the client acts on", () => {
     await vi.advanceTimersByTimeAsync(timeLimit);
 
     expect(await result).toEqual(new Error(timeoutMessage));
-    vi.useRealTimers();
   });
 });
 
