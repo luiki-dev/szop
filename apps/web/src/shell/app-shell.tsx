@@ -3,7 +3,8 @@
 // the page's title from its route, a place in the desktop header for the
 // page's own button (and a tinted title row for a page's mode), the redirect to /import, no leaving the page
 // while a change is being saved, the page's question before it is left, the
-// scroll position and the fade between screens (none under reduced motion).
+// scroll position, the fade between screens (none under reduced motion) and the
+// information for guests (guest-info.tsx).
 // Exports:
 // - `AppShell`: the frame, for the routes.
 // - `AppShellFallback`: the frame with the page's skeleton, shown on the first
@@ -34,6 +35,8 @@ import { cn } from "@/lib/utils.ts";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ListHeader } from "../lists/list-screen.tsx";
+import { GuestInfo } from "./guest-info.tsx";
+import { useGuestInfo, type GuestInfoState } from "./use-guest-info.ts";
 import { useImportRedirect } from "../import/use-import-redirect.ts";
 import type { RouteHandle } from "../routes.tsx";
 import { LeaveQuestionContext } from "./leave-question.tsx";
@@ -87,6 +90,7 @@ function PhoneHeader({
   title,
   mode,
   slotRef,
+  guest,
   menuLeftOpen,
   onMenuOpenChange,
 }: {
@@ -94,6 +98,7 @@ function PhoneHeader({
   // The page's mode: the row is tinted, says the mode and has no ☰.
   mode: string | null;
   slotRef: (element: HTMLElement | null) => void;
+  guest: GuestInfoState | undefined;
 } & FirstLoadMenu) {
   const [menuOpen, setMenuOpen] = useState(() => menuLeftOpen?.() ?? false);
   const changeMenu = (open: boolean) => {
@@ -105,7 +110,7 @@ function PhoneHeader({
     <Sheet open={menuOpen} onOpenChange={changeMenu}>
       <header
         className={cn(
-          "flex items-center gap-2 px-2 pt-2",
+          "flex flex-wrap items-center gap-2 px-2 pt-2",
           mode && "rounded-b-surface bg-accent pb-2 text-accent-foreground",
         )}
       >
@@ -134,6 +139,7 @@ function PhoneHeader({
         </h1>
         {/* No box of its own: the page's buttons are flex items of the row. */}
         <div ref={slotRef} className="contents" />
+        {!mode && guest && <GuestInfo {...guest} />}
       </header>
       <SheetContent title="Menu" closeLabel="Close menu" className="w-menu">
         <nav aria-label="Menu" className="h-full overflow-y-auto">
@@ -158,10 +164,12 @@ function PhoneHeader({
 function Frame({
   children,
   after,
+  guest,
   ...menu
 }: {
   children: ReactNode;
   after?: ReactNode;
+  guest?: GuestInfoState | undefined;
 } & FirstLoadMenu) {
   const desktop = useMediaQuery(desktopQuery);
   const { title, header, action } = useRouteHandle();
@@ -187,7 +195,13 @@ function Frame({
         </aside>
       ) : (
         !header && (
-          <PhoneHeader title={title} mode={mode} slotRef={setSlot} {...menu} />
+          <PhoneHeader
+            title={title}
+            mode={mode}
+            slotRef={setSlot}
+            guest={guest}
+            {...menu}
+          />
         )
       )}
       <main
@@ -239,6 +253,9 @@ function Frame({
           <HeaderSlot value={slot}>{children}</HeaderSlot>
         </HeaderModeSetter>
       </main>
+      {desktop && guest && (
+        <GuestInfo {...guest} desktop listScreen={!!header} />
+      )}
       {after}
     </div>
   );
@@ -251,6 +268,7 @@ export function AppShell({
 }: { onMounted?: () => void } & Pick<FirstLoadMenu, "menuLeftOpen">) {
   useRememberOrigin();
   useImportRedirect();
+  const guest = useGuestInfo();
 
   // While a change is in flight the screen cannot be left: Back and every
   // in-app link do nothing. A function, read at the moment of the navigation,
@@ -306,6 +324,7 @@ export function AppShell({
   return (
     <Frame
       {...(menuLeftOpen && { menuLeftOpen })}
+      guest={guest}
       after={
         <>
           <NavigationBar />

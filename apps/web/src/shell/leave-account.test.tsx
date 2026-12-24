@@ -100,7 +100,11 @@ describe("leaveAccount", () => {
           JSON.stringify(client.getQueryData([key]) ?? null),
         ).not.toContain("The account's");
       });
-      expect(client.getQueryData(["workspace"])).toBeUndefined();
+      // Set, not removed: the guest's panel opens from it.
+      expect(client.getQueryData(["workspace"])).toEqual({
+        lists: 0,
+        hasWorkspace: false,
+      });
       expect(client.getQueryData(["templates"])).toBeUndefined();
     },
   );

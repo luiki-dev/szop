@@ -45,6 +45,12 @@ From the build.
 31. **Another failure of "Set the password" reads "The password wasn't set. Check your connection and try again."**, and a 503 [Service unavailable] "Setting the password isn't working right now. Try again in a few minutes."; the mockup has no text for either.
 32. **Another failure of "Send the link again" is the error toast** "The link wasn't sent. Check your connection and try again.", as the sent page of a registration does it; a 429 [Too many requests] and a 503 stand in the page's red box.
 33. **The import's redirect waits on `/forgot-password`, `/forgot-password/sent` and `/reset-password`** and happens on the next page (2.6 point 6: all three work for someone logged in): the token is out of the address by then, so a replaced reset page could not be opened again.
+34. **The guest panel's loader does not ask for `["workspace"]` on `/reset-password` either:** a converted guest would be sent to `/login` and lose the reset link's token.
+35. **The panel only reads `["workspace"]`** (`enabled: false`), instead of an endless `staleTime`: a load that failed is not asked again, so the panel never opens late.
+36. **A change folds the panel by the mutation cache's events,** not by `useIsMutating`, which misses a save that ends before the next draw.
+37. **The panel's state is in `shell/use-guest-info.ts`, called by the shell,** so it lasts over the change between the phone's and the desktop's layout and over a list's own screen. The request to open it is ignored on Back.
+38. **On a desktop the corner stands above the toasts' offset** (`guest-corner` in `index.css`), so it never covers a list's add bar or haul.
+39. **The mockup's login and forgot-password pictures show the folded icon; it is not there:** 2.6 point 5 and task 12 point 8 say those pages have none.
 
 ## 4.2 Deviations
 

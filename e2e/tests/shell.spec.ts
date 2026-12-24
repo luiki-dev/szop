@@ -109,6 +109,8 @@ test("APR-1.4: an open tab follows the color scheme chosen in another one", asyn
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const other = await context.newPage();
   await other.goto("/settings");
+  // A new visitor's guest panel covers the controls under the corner.
+  await other.getByRole("button", { name: "Close" }).click();
 
   await other.getByRole("radio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);

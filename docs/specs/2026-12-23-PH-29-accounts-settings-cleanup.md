@@ -452,10 +452,10 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Create `apps/web/src/shell/guest-info.tsx`. Modify `apps/web/src/shell/app-shell.tsx`, `apps/web/src/routes.tsx` (the shell's loader fills `["session"]` and `["workspace"]`, so the panel is there on the first draw). Test `apps/web/src/shell/guest-info.test.tsx`.
 - **Interfaces:** consumes `useSession`, `getWorkspace`, the state `{ guestInfo: true }`. Produces `GuestInfo`, placed by the shell: the phone's title row and a card under it, the desktop's corner and a 320 px panel above it.
 - **Steps:**
-  - [ ] ACC-7.3: open on a first visit, with the text of 1.4 point 8 and its two links; folded for a guest with a workspace; absent for an account, on the login and registration pages, and on a phone on a list's own screen.
-  - [ ] It folds on ✕ (the focus goes to the icon), on a move to another path and when a change starts, also when it was opened by hand; the icon opens it again; a reload without data opens it.
-  - [ ] It opens after `leaveAccount`.
-  - [ ] No layout shift: with a guest's data the card is never drawn first and then folded.
+  - [x] ACC-7.3: open on a first visit, with the text of 1.4 point 8 and its two links; folded for a guest with a workspace; absent for an account, on the login and registration pages, and on a phone on a list's own screen.
+  - [x] It folds on ✕ (the focus goes to the icon), on a move to another path and when a change starts, also when it was opened by hand; the icon opens it again; a reload without data opens it.
+  - [x] It opens after `leaveAccount`.
+  - [x] No layout shift: with a guest's data the card is never drawn first and then folded.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 1.4 point 8; 2.6 points 4 and 5; the mockup's `#guest` and the text `guestText` in its script; sections 6 and 7 of `docs/architecture/visual-design.md`; `docs/development/testing.md`; Records of tasks 6, 10 and 11; `apps/web/src/shell/{app-shell,header-slot,use-session,leave-account}.ts*`; `makePrefetch` and the shell's route in `apps/web/src/routes.tsx`; `apps/web/src/api/account-marker.ts`; `getWorkspace` in `apps/web/src/api/auth.ts` and its use in `registration/register-page.tsx`; where the toasts stand on a desktop (`shell/toasts.tsx`, `index.css`).
 - **Decided before the start:** 

@@ -92,6 +92,15 @@
 }
 /* The toasts' row: above the add bar, as wide as 75% of the column (60% on a
    desktop). */
+/* The guest's icon and panel in a desktop's corner, above a list's add bar and
+   haul (--toast-offset, 0 elsewhere). */
+@utility guest-corner {
+  bottom: calc(var(--toast-offset, 0px) + 1rem);
+}
+@utility guest-corner-panel {
+  bottom: calc(var(--toast-offset, 0px) + 4.5rem);
+}
+
 @utility toast-viewport {
   bottom: calc(var(--toast-offset, 5.25rem) + 0.75rem);
   width: calc(var(--column-width) * 0.75);

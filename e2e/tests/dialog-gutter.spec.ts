@@ -81,6 +81,8 @@ test("#476: the open menu dims a short page evenly, below its content too", asyn
   await page.setViewportSize({ width: 412, height: 915 });
   await page.goto("/");
   await expect(page.getByText("Create your first list")).toBeVisible();
+  // The colors below are the page's own: no guest panel over it.
+  await page.getByRole("button", { name: "Close" }).click();
   await page.getByRole("button", { name: "Open menu" }).click();
   await expect(page.locator('[data-slot="sheet-overlay"]')).toBeVisible();
 

@@ -77,8 +77,7 @@ export function RegisterPage() {
     retry: false,
   });
   const workspace = useQuery({
-    // Stryker disable next-line ArrayDeclaration: no other query uses this key, so any other unique key behaves the same
-    // Stryker disable next-line StringLiteral: no other query uses this key, so any other unique key behaves the same
+    // The shell's guest panel reads this key too (use-guest-info.ts).
     queryKey: ["workspace"],
     queryFn: getWorkspace,
     // Stryker disable next-line BooleanLiteral: a retry only repeats a failed request a second later; the page reads the same

@@ -1,7 +1,8 @@
 // Purpose: the one table of routes, used by the application and by the tests.
 // Logic: each page's path, title, skeleton and loader. A loader fills the query
 // cache before the page opens and never throws; on the first load it also holds
-// the page until the skeleton has been up for its minimum time. A list's screen
+// the page until the skeleton has been up for its minimum time. The shell's own
+// loader runs on the first load only, for the guest's panel. A list's screen
 // and the registration pages, the catalog, the units and the add-from-catalog
 // page, a template's editor, and the Archive, Templates, New list, Import,
 // Settings and Design pages are loaded as separate chunks, which keeps the entry within the
@@ -15,7 +16,8 @@ import { lazy, Suspense, type ReactNode } from "react";
 import type { LoaderFunctionArgs, RouteObject } from "react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { listSchema, templateSchema } from "@szop/shared";
-import { getSession } from "./api/auth.ts";
+import { hasAccount } from "./api/account-marker.ts";
+import { getSession, getWorkspace } from "./api/auth.ts";
 import {
   getCatalog,
   getImportSummary,
@@ -97,6 +99,12 @@ const NewTemplateButton = lazy(async () => ({
 
 const session = (): Query => [["session"], getSession];
 const catalog = (): Query => [["catalog"], getCatalog];
+// An account has no guest's panel. Not on the reset page: a converted guest
+// would be sent to /login from it, and the link's token lost.
+const workspace = ({ request }: LoaderFunctionArgs): Query | null =>
+  hasAccount() || new URL(request.url).pathname === "/reset-password"
+    ? null
+    : [["workspace"], getWorkspace];
 
 // The list's screen is its own chunk (items, haul, edit sheet and their
 // libraries), which keeps the entry chunk within the NFR-3.1 budget; the
@@ -124,6 +132,9 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           menuLeftOpen={() => menuLeftOpen && !firstLoadEnded}
         />
       ),
+      // So the guest's panel is there, open or folded, on the first draw.
+      loader: prefetch(session, workspace),
+      shouldRevalidate: () => false,
       HydrateFallback: () => (
         <AppShellFallback
           onMenuOpenChange={(open) => {
