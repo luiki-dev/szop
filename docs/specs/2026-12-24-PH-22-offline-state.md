@@ -94,7 +94,8 @@ What I decided beyond your answers:
 4. **`followConnection()`**, called once in `main.tsx`, replaces the manager's own listener through `onlineManager.setEventListener`:
    1. the window's `offline`: `setOnline(false)` at once, then a fresh check;
    2. the window's `online`: a fresh check; the state changes only with its answer, so the banner does not flicker;
-   3. at the start, `navigator.onLine === false` is treated as an `offline` event, since the manager starts as online without reading it.
+   3. at the start, `navigator.onLine === false` is treated as an `offline` event, since the manager starts as online without reading it;
+   4. the setup returns a cleanup: without one the manager runs it again for every new subscriber.
 5. **The page's loaders** (`makePrefetch` in `routes.tsx`) skip their queries while offline: a paused query would hold the move for as long as the connection is lost. The page then draws its skeleton, and its own query runs when the connection is back.
 6. **The error screen** (`RouteError`) offline: the text "It can be loaded when the connection is back." in place of "Check your connection and try again.", and Reload disabled.
 
@@ -120,11 +121,11 @@ What I decided beyond your answers:
 ### 2.3 What is off while offline
 
 1. **The pattern** is the one about 25 controls use today: `const online = useOnline()` and `disabled={!online || …}`. No new prop on the house elements. A disabled submit button also stops Enter in its form.
-2. **A link that opens a form** ("New list", "Log in", "Create account") gets `inertLink`, one props object exported by `components/ui/text-action.tsx`: `aria-disabled`, `tabIndex: -1` and an `onClick` that prevents the move, with half opacity; `CardFooterLine` uses the same object for its own disabled state.
-3. **An action in a toast** (every one of them is an Undo that writes) is off in one place, `ToastList`.
+2. **A link that opens a form** ("New list", also in a template's row; "Log in" and "Create account" in the menu, the guest's panel and the settings, but not the links between the login pages) gets `inertLink`, one props object exported by `components/ui/text-action.tsx`: `aria-disabled`, `tabIndex: -1` and an `onClick` that prevents the move, with half opacity; `CardFooterLine` uses the same object for its own disabled state.
+3. **An action in a toast** is off in one place, `ToastList`: every one is an Undo that writes, except "Open" after Save as template, which only moves. That toast carries `data: { opens: true }` and its action stays on.
 4. **The add field:** Add is off; Enter and a tapped suggestion do nothing and keep the text. **The quantity after an add:** Done and Enter do nothing; leaving the field saves nothing and keeps the step open with the number, so it can be saved later.
 5. **The title field** (`TitleField`, on a list and a template): `readOnly` when the connection was lost before the focus; when it is lost during the editing, leaving the field or Enter puts the last saved name back.
-6. **Off,** by screen. Controls already off today are not listed.
+6. **Off,** by screen. A listed control that is already off today only needs its line in the sweep.
 
    | Screen | Off |
    |---|---|
@@ -133,8 +134,8 @@ What I decided beyond your answers:
    | A list | the checkboxes; the title; in ⋮: Sort by category, Categories order, Duplicate, Save as template, Rename, Delete; in the add bar: Add, a suggestion's tap, Done, Increase, Add separately, Save to catalog; the haul's chips and ↶ |
    | Edit item | Save, Remove item, and what saves a product from it |
    | The catalog browser | its Add button |
-   | Templates, a template | New template; the title; in ⋮: Sort by category, Categories order, Rename, Delete; Delete in the selection and in its window |
-   | Catalog, categories, units, saved orders | the product form's Save and Remove, the removal's window |
+   | Templates, a template | New template; "New list" in a template's row; the title; in ⋮: Sort by category, Categories order, Rename, Delete; Delete in the selection and in its window |
+   | Catalog, categories, units, saved orders | Add product; the product form's Save and Remove product; Save in a category's and a unit's form |
    | Settings | the currency; Save name; the openers and the submit buttons of Change password, Delete account and Delete my data; a guest's Create account |
    | Import | Import, Discard and its window |
    | Login, registration, reset, verification | every submit and "send again" button |
@@ -150,10 +151,10 @@ What I decided beyond your answers:
 3. **[OP-137](https://github.com/luiki-dev/szop/issues/402):** the pages' own chunks already end in `RouteError`, which gets a test. **Problem:** "New template" in the desktop header is a `lazy()` component outside the `errorElement`, so its failed chunk breaks the whole shell. **To do:** the Templates page draws the button into the header's slot (`useHeaderSlot()` and `createPortal`, as `units-page.tsx`), and `routes.tsx` loses the `lazy()` and the action. The two `lazy()` windows of `lists-page.tsx` fail into `RouteError`, inside the shell: they stay.
 4. **[OP-140](https://github.com/luiki-dev/szop/issues/410):** `useSortByCategory` gets `meta: { mayLeave: true }`, and one predicate `holdsScreen` (a mutation without that flag), exported by `shell/holds-screen.ts`, is used in the three places that hold the screen: the shell's `useBlocker`, `ListHeader`'s ← and the add bar's catalog link.
 5. **[OP-173](https://github.com/luiki-dev/szop/issues/526):**
-   1. `useSaveProduct(productId?)` takes the product's ID as the mutation's scope, so two saves of one product go in order; a create has none.
+   1. `useSaveProduct(productId?)` takes the product's ID as the mutation's scope, so two saves of one product go in order; a create has none. The product form gives `product?.id`; Edit item the ID of the product its name matches at the last draw, which is the one its save sends.
    2. `OfferForm` finds its item in the query cache at the moment of the answer, not through a ref of the bar, which may be gone.
    3. `useAddItems` calls `refetchIfLast` when it settles, so an item change that failed beside a successful batch is loaded again.
-   4. The catalog browser: when an add failed and the list then holds the batch's items, the line at the bottom says "The products were added." until the next tick.
+   4. The catalog browser: when an add failed and the list then holds the batch's items (all of its IDs: the server stores a batch whole or not at all; `use-ticks.ts` keeps them after the ticks fall), the line at the bottom says "The products were added." until the next tick.
    5. `use-entry-state.ts` takes a check of the stored value's shape and uses the initial value when it does not hold.
 
 ### 2.5 Tests
@@ -233,14 +234,14 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 ### Task 4: a list offline
 
-- **Files:** Modify `apps/web/src/components/ui/text-action.tsx`, `apps/web/src/shell/toasts.tsx`, `apps/web/src/lists/{list-screen,list-page,lists-page,new-list-page,delete-lists-dialog}.tsx`, `apps/web/src/lists/items/{add-bar,suggestions,edit-item,haul,item-checkbox}.tsx`, `apps/web/src/lists/browser/browser-page.tsx`. Create `apps/web/src/offline.test.tsx`. Test also the files' own tests.
+- **Files:** Modify `apps/web/src/components/ui/text-action.tsx`, `apps/web/src/shell/toasts.tsx`, `apps/web/src/lists/{list-screen,list-page,lists-page,new-list-page,delete-lists-dialog}.tsx`, `apps/web/src/lists/items/{add-bar,suggestions,edit-item,haul,item-checkbox}.tsx`, `apps/web/src/lists/browser/browser-page.tsx`, `apps/web/src/templates/use-templates.ts`. Create `apps/web/src/offline.test.tsx`. Test also the files' own tests.
 - **Interfaces:** consumes `useOnline()`. Produces `inertLink` (2.3 point 2) and the sweep's table, which task 5 extends.
 - **Steps:**
   - [ ] The sweep (2.5 point 2) for Lists with a selection, Archive, New list, a list with its ⋮ menu, a list with the haul's drawer open, Edit item, the add bar with suggestions, with the duplicate question, with the offer and with the quantity, the catalog browser with a tick. Each fails first on the controls of 2.3 point 6.
   - [ ] The add field, NET-1.2: offline, Enter and a suggestion's tap send nothing and keep the text; back online Enter adds it. The quantity: Enter and leaving send nothing, the step and its number stay, Done saves it online.
   - [ ] `TitleField`, NET-1.2: offline before the focus, `readOnly`; offline during it, Enter and leaving put the saved name back and send nothing; Escape as today.
   - [ ] Edit item, NET-1.2: a price typed offline is still there online, and Save sends it.
-  - [ ] A toast's Undo is off offline and works online again.
+  - [ ] A toast's Undo is off offline and works online again; "Open" after Save as template stays on.
   - [ ] The gates.
 - **Method and model:** subagent, Sonnet 5.6.
 - **Read:** 3.2; 2.3; 2.5 points 1 and 2; 3.1 points 3 and 4.
@@ -249,10 +250,10 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 ### Task 5: every other screen offline
 
-- **Files:** Modify `apps/web/src/templates/{template-page,templates-page,new-template,delete-templates-dialog}.tsx`, `apps/web/src/catalog/product-form.tsx`, `apps/web/src/settings/{prices-card,account-card,guest-data,delete-account,change-password}.tsx`, `apps/web/src/import/{import-page,discard-dialog}.tsx`, `apps/web/src/registration/{login,resend,forgot-password,sent,register,forgot-sent,reset-password,verify}-page.tsx`, `apps/web/src/shell/{account-box,guest-info}.tsx`. Test `apps/web/src/offline.test.tsx` and the files' own tests.
+- **Files:** Modify `apps/web/src/templates/{template-page,templates-page,new-template,delete-templates-dialog}.tsx`, `apps/web/src/catalog/{catalog-page,product-form,category-form}.tsx`, `apps/web/src/units/unit-form.tsx`, `apps/web/src/settings/{prices-card,account-card,guest-data,delete-account,change-password}.tsx`, `apps/web/src/import/{import-page,discard-dialog}.tsx`, `apps/web/src/registration/{login,resend,forgot-password,sent,register,forgot-sent,reset-password,verify}-page.tsx`, `apps/web/src/shell/{account-box,guest-info}.tsx`. Test `apps/web/src/offline.test.tsx` and the files' own tests.
 - **Interfaces:** consumes `inertLink` and the sweep's table.
 - **Steps:**
-  - [ ] The sweep for Templates with a selection, a template with its ⋮ menu, the product form of a new and of an existing product, Units, Categories, Saved orders, Settings as a guest and as an account with each window open, Import with its discard window, the eight registration pages, the menu as a guest and as an account, the guest's panel.
+  - [ ] The sweep for Templates with a selection, a template with its ⋮ menu, the Catalog, the product form of a new and of an existing product, a category's and a unit's form, Units, Categories, Saved orders, Settings as a guest and as an account with each window open, Import with its discard window, the eight registration pages, the menu as a guest and as an account, the guest's panel.
   - [ ] NET-1.2: a login form filled in offline keeps its text and is sent with the same press online.
   - [ ] The gates.
 - **Method and model:** subagent, Sonnet 5.6.

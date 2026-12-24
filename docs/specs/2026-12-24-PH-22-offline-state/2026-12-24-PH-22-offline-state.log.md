@@ -11,6 +11,18 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-24-PH-22-offline-state.md).
 5. **"Try again" on a load error stays on offline:** it only reads, and the query runs by itself when the connection is back.
 6. **No screenshot baselines** (the spec's 1.4 point 7).
 
+7. **What the spec's review asked** (4.3 points 1 and 2): "New list" in a template's row is off like the other openers of that form, the links between the login pages stay on, and "Open" after Save as template stays on, since it only moves.
+
 ## 4.2 Deviations
 
 ## 4.3 Findings
+
+### The spec's review (Sonnet, before the build)
+
+1. ✅ **Three rules of 2.3 could be read two ways:** which "Log in" and "Create account" links, "New list" in a template's row, and the toast's "Open", which the spec called an Undo. Settled in 2.3 points 2, 3 and 6.
+2. ✅ **"Add product" and Save in a category's and a unit's form** were in no table and no task, though 1.4 point 1 and [NET-1.2](../../requirements/NET-connectivity.md#net-1) turn them off. Added to 2.3 point 6 and task 5.
+3. ✅ **"The removal's window" of a product** does not exist: the form removes at once and offers Undo. Corrected in 2.3 point 6.
+4. ✅ **Two of [OP-173](https://github.com/luiki-dev/szop/issues/526)'s parts left a choice open:** which ID scopes a product's save, and where the batch's IDs come from. Settled in 2.4 point 5.
+5. ✅ **The manager runs a setup that returns no cleanup again for every subscriber.** Written into 2.1 point 4.
+6. ✖️ **"The registration pages' mutations pause offline and are sent later"**, against [NET-1.3](../../requirements/NET-connectivity.md#net-1): not so. The lines named are `useQuery`; the forms call `api/auth.ts` directly, and `useMutation` is not used in `registration/`.
+7. ✖️ **An add and its removal that both fail put the item back** until the next load of the list, though it may never have been stored. Expected: the list shows what the server holds. Left as it is: after a failed removal nobody knows whether the server has the item, the removal's own message says it failed, and the list is loaded again as soon as there is a connection.
