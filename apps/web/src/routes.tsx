@@ -13,7 +13,7 @@
 // - `RouteHandle`: what a route tells the shell about its page (title, own
 //   header, button in the header, skeleton), for app-shell.tsx.
 
-import { lazy, Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { LoaderFunctionArgs, RouteObject } from "react-router";
 import { onlineManager, type QueryClient } from "@tanstack/react-query";
 import { listSchema, templateSchema } from "@szop/shared";
@@ -29,8 +29,6 @@ import {
 } from "./api/client.ts";
 import { CatalogSkeleton } from "./catalog/catalog-skeleton.tsx";
 import { ListsPage, ListsSkeleton, NewListLink } from "./lists/lists-page.tsx";
-import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button.tsx";
 import { RouteError } from "./shell/route-error.tsx";
 import { NotFound } from "./not-found/not-found.tsx";
 import { AppShell, AppShellFallback } from "./shell/app-shell.tsx";
@@ -95,11 +93,6 @@ const makePrefetch = (queryClient: QueryClient, ended: () => boolean) => {
       return null;
     };
 };
-
-// Only the Templates page needs this button and its dialog, so they load with it.
-const NewTemplateButton = lazy(async () => ({
-  default: (await import("./templates/new-template.tsx")).NewTemplateButton,
-}));
 
 const session = (): Query => [["session"], getSession];
 const catalog = (): Query => [["catalog"], getCatalog];
@@ -185,18 +178,6 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               loader: prefetch(() => [["templates"], getTemplates]),
               handle: {
                 title: "Templates",
-                action: (
-                  <Suspense
-                    fallback={
-                      <Button disabled>
-                        <Plus aria-hidden="true" />
-                        New template
-                      </Button>
-                    }
-                  >
-                    <NewTemplateButton />
-                  </Suspense>
-                ),
                 skeleton: <ListsSkeleton />,
               } satisfies RouteHandle,
             },

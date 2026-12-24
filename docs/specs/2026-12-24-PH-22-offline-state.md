@@ -223,10 +223,10 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Modify `apps/web/src/shell/route-error.tsx`, `apps/web/src/routes.tsx`, `apps/web/src/templates/templates-page.tsx`. Test `apps/web/src/shell/route-error.test.tsx`, `apps/web/src/templates/templates-page.test.tsx`.
 - **Interfaces:** consumes `useOnline()`, `useHeaderSlot()`.
 - **Steps:**
-  - [ ] `route-error.test.tsx`: online, today's text and Reload on; offline, "It can be loaded when the connection is back." and Reload disabled; back online, Reload on.
-  - [ ] OP-137: a route whose `lazy` rejects shows `RouteError` inside the shell, with the menu still there.
-  - [ ] `templates-page.test.tsx`: on a desktop "New template" stands in the header's row, once; on a phone in the bottom bar, once.
-  - [ ] The code of 2.1 point 6 and 2.4 point 3.
+  - [x] `route-error.test.tsx`: online, today's text and Reload on; offline, "It can be loaded when the connection is back." and Reload disabled; back online, Reload on.
+  - [x] OP-137: a route whose `lazy` rejects shows `RouteError` inside the shell, with the menu still there.
+  - [x] `templates-page.test.tsx`: on a desktop "New template" stands in the header's row, once; on a phone in the bottom bar, once.
+  - [x] The code of 2.1 point 6 and 2.4 point 3.
 - **Method and model:** subagent, Sonnet 5.6.
 - **Read:** 3.2; 2.1 point 6; 2.4 point 3; sections 6 and 7 of `docs/architecture/visual-design.md`.
 - **Decided before the start:**

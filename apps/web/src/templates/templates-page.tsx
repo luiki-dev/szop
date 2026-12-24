@@ -3,12 +3,14 @@
 // a row opens the editor, its "New list" link opens New list with the template
 // picked. Select (also by a long press on a touch screen) offers Delete, which
 // asks first. Selecting lives in the history entry's state, as on the lists
-// page. The New template button is the shell's header action on a desktop and
-// pinned at the bottom on a phone.
+// page. The page draws the New template button into the header's row on a
+// desktop (always, a failed load included) and pins it at the bottom on a
+// phone.
 // Exports: `TemplatesPage`, for the route.
 
 import { ChevronRight, LoaderCircle, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router";
 import { compareNames, type Template } from "@szop/shared";
 import raccoon from "@/brand/raccoon.svg";
@@ -25,6 +27,7 @@ import {
   SelectionActions,
 } from "../lists/lists-page.tsx";
 import { useLongPress } from "../lists/use-long-press.ts";
+import { useHeaderSlot } from "../shell/header-slot.ts";
 import {
   coarseQuery,
   desktopQuery,
@@ -146,6 +149,7 @@ export function TemplatesPage() {
   const query = useTemplates();
   const orders = useCategoryOrders((query.data?.length ?? 0) > 0);
   const desktop = useMediaQuery(desktopQuery);
+  const slot = useHeaderSlot();
   const coarse = useMediaQuery(coarseQuery);
   const navigate = useNavigate();
   const loc = useLocation();
@@ -190,6 +194,9 @@ export function TemplatesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selecting, asking]);
 
+  const headerButton =
+    desktop && slot && createPortal(<NewTemplateButton />, slot);
+
   if (query.isLoadingError) {
     return (
       <>
@@ -200,6 +207,7 @@ export function TemplatesPage() {
             void query.refetch();
           }}
         />
+        {headerButton}
         {!desktop && (
           <BottomBar>
             <NewTemplateButton className="w-full" />
@@ -336,6 +344,7 @@ export function TemplatesPage() {
           ]}
         />
       )}
+      {headerButton}
       {!desktop && !selecting && (
         <BottomBar>
           <NewTemplateButton className="w-full" />

@@ -13,6 +13,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-24-PH-22-offline-state.md).
 7. **What the spec's review asked** (4.3 points 1 and 2): "New list" in a template's row is off like the other openers of that form, the links between the login pages stay on, and "Open" after Save as template stays on, since it only moves.
 
 8. **A pop-up that opens upward in a very low window** (a menu, a select's options) may reach under the banner's 40 px: Base UI keeps it inside the window, not under the banner. No such case at 320 × 568 or 1280 × 720, so nothing was added for it.
+9. **On the app's first load of Templates, "New template" comes with the page,** not before it: the page draws the button, so the header has none while the page's chunk loads (it had a disabled one, then the real one). Moves between pages do not change, since the old page stays. If wrong, the title row needs a placeholder of its own.
 
 ## 4.2 Deviations
 

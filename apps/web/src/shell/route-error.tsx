@@ -1,11 +1,14 @@
 // Purpose: what shows when a page's code could not be loaded or a page broke.
-// Logic: none: a message and a button that reloads the app, which fetches the
-// chunk again (a new deploy or a dropped connection is the usual cause).
+// Logic: a message and a button that reloads the app, which fetches the chunk
+// again (a new deploy or a dropped connection is the usual cause). Offline the
+// message says to wait for the connection, and the button is off.
 // Exports: `RouteError`, the error element of the routes inside the shell.
 
 import { Button } from "@/components/ui/button.tsx";
+import { useOnline } from "./use-online.ts";
 
 export function RouteError() {
+  const online = useOnline();
   return (
     <section
       role="alert"
@@ -13,10 +16,13 @@ export function RouteError() {
     >
       <h2 className="text-lg font-bold">This page could not be loaded</h2>
       <p className="text-muted-foreground">
-        Check your connection and try again.
+        {online
+          ? "Check your connection and try again."
+          : "It can be loaded when the connection is back."}
       </p>
       <Button
         className="mt-3 w-full max-w-100"
+        disabled={!online}
         onClick={() => {
           window.location.reload();
         }}
