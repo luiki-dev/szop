@@ -51,6 +51,7 @@ From the build.
 37. **The panel's state is in `shell/use-guest-info.ts`, called by the shell,** so it lasts over the change between the phone's and the desktop's layout and over a list's own screen. The request to open it is ignored on Back.
 38. **On a desktop the corner stands above the toasts' offset** (`guest-corner` in `index.css`), so it never covers a list's add bar or haul.
 39. **The mockup's login and forgot-password pictures show the folded icon; it is not there:** 2.6 point 5 and task 12 point 8 say those pages have none.
+40. **While the panel is open, a desktop page has room under it** (`main::after`, 26rem, before a list's sticky block) **and `scroll-padding-bottom` of the same, never more than the window less 5rem.** So what the panel covers scrolls clear and a focused control comes into view; nothing moves on a page that was not scrolled. The limit: on a list at 720 px height the haul leaves no 56 px row of space above the panel, so a focused row is in view but its right end can be partly under it (never entirely, WCAG 2.4.11 AA).
 
 ## 4.2 Deviations
 

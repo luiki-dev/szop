@@ -2,7 +2,8 @@
 // (ACC-7.3).
 // Logic: not a dialog, it blocks nothing; ✕ gives the focus back to the icon.
 // On a phone the icon stands in the title row and the panel under it; on a
-// desktop both stand in the bottom right corner, above a list's add bar.
+// desktop both stand in the bottom right corner, above a list's add bar, and
+// the page gets room to scroll clear of the open panel (index.css).
 // Exports: `GuestInfo`, placed by app-shell.tsx.
 
 import { Info, X } from "lucide-react";
@@ -34,6 +35,7 @@ export function GuestInfo({
         aria-label="About guest mode"
         aria-expanded={open}
         aria-controls={panelId}
+        data-guest-icon
         className={cn(
           "shrink-0 text-foreground aria-expanded:bg-accent",
           desktop && "fixed right-4 z-raised rounded-full bg-card shadow-lg",
@@ -66,6 +68,8 @@ export function GuestInfo({
           >
             <section
               aria-labelledby={titleId}
+              // index.css makes room for it under the page.
+              data-guest-panel={desktop ? "" : undefined}
               className={cn(
                 "flex flex-col gap-2 rounded-surface bg-card p-4 text-sm text-card-foreground",
                 desktop && "shadow-lg",
