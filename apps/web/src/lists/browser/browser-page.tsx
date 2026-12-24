@@ -299,7 +299,7 @@ function Browser({
               level={level}
               highlight={highlight}
               busy={busy}
-              unit={priceLabel(product, unitNames)}
+              unit={priceLabel(product, unitNames, catalog.currency)}
               ticked={ticks.isTicked(product)}
               takenBy={ticks.takenBy(product)}
               onToggle={() => {

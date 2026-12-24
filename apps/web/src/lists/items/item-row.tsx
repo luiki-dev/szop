@@ -9,6 +9,7 @@ import {
   formatPrice,
   formatQuantity,
   lineTotal,
+  type CurrencyCode,
   type ListItem,
 } from "@szop/shared";
 
@@ -18,11 +19,13 @@ import {
 export function ItemRow({
   item,
   unitName,
+  currency,
   onEdit,
   checkbox,
 }: {
   item: ListItem;
   unitName: string | null;
+  currency: CurrencyCode;
   // keyboard: opened by Enter or Space, whose click has no pointer (detail 0).
   onEdit: (keyboard: boolean, opener: HTMLElement) => void;
   checkbox?: ReactNode;
@@ -57,7 +60,7 @@ export function ItemRow({
             <span className="text-muted-foreground">{quantity}</span>
           )}
           {total !== null && (
-            <span className="font-bold">{formatPrice(total)}</span>
+            <span className="font-bold">{formatPrice(total, currency)}</span>
           )}
         </span>
       </button>

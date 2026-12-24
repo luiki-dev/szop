@@ -2,9 +2,10 @@
 // Logic: keeps them as whole numbers (thousandths and cents), so that no
 // rounding errors of decimal numbers appear.
 // Exports: `parseAmount` with its result type `ParsedAmount`, `formatQuantity`,
-// `formatPrice`, `formatAmountInput` and `lineTotal`, used by the list screens
-// and the item form.
+// `formatPrice` (in a currency), `formatAmountInput` and `lineTotal`, used by
+// the list, catalog and settings screens.
 
+import { currencies, type CurrencyCode } from "./currencies.ts";
 import type { ListItem } from "./items.ts";
 
 export type ParsedAmount = { ok: true; value: number | null } | { ok: false };
@@ -39,15 +40,22 @@ export function formatQuantity(thousandths: number): string {
   return trimmed === "" ? String(whole) : `${String(whole)}.${trimmed}`;
 }
 
-export function formatPrice(cents: number): string {
+const priceNumber = (cents: number) => {
   const [whole, fraction] = split(cents, 2);
-  return `€${String(whole)}.${fraction}`;
+  return `${String(whole)}.${fraction}`;
+};
+
+export function formatPrice(cents: number, currency: CurrencyCode): string {
+  // Every code is in the list; the fallback only satisfies the type.
+  const { prefix, suffix } =
+    currencies.find((one) => one.code === currency) ?? currencies[0];
+  return `${prefix}${priceNumber(cents)}${suffix}`;
 }
 
 // The text of a field: a price keeps its two decimals, a quantity drops
 // trailing zeros.
 export function formatAmountInput(value: number, decimals: 2 | 3): string {
-  return decimals === 2 ? formatPrice(value).slice(1) : formatQuantity(value);
+  return decimals === 2 ? priceNumber(value) : formatQuantity(value);
 }
 
 // price x quantity in cents, rounded half up (these values are not negative).

@@ -53,6 +53,7 @@ import {
 import { storeAskQuantity, useAskQuantity } from "../shell/ask-quantity.ts";
 import { forgetCreated, isCreated } from "./created-list.ts";
 import { useCatalog } from "../catalog/use-catalog.ts";
+import { useCurrency } from "../catalog/use-currency.ts";
 import { ApiRequestError } from "../api/client.ts";
 import { NotFound } from "../not-found/not-found.tsx";
 import { DeleteListsDialog } from "./delete-lists-dialog.tsx";
@@ -109,6 +110,7 @@ export function ListPage() {
   const valid = listSchema.shape.id.safeParse(id).success;
   const query = useList(id, valid);
   const catalog = useCatalog();
+  const currency = useCurrency();
   const rename = useRenameList(id);
   const unarchive = useUnarchiveLists({ undo: false });
   const archive = useArchiveLists();
@@ -514,6 +516,7 @@ export function ListPage() {
             listId={id}
             cards={cards}
             units={catalog.data.units}
+            currency={currency}
             onEdit={(item, keyboard, opener) => {
               setEditing({ item, keyboard, opener });
             }}
@@ -551,6 +554,7 @@ export function ListPage() {
               listId={id}
               items={query.data.items}
               catalog={catalog.data}
+              currency={currency}
               folded={barFocused && keyboardOpen}
               onRemoved={onRemoved}
             />
@@ -572,6 +576,7 @@ export function ListPage() {
           onRemoved={onRemoved}
           units={catalog.data.units}
           catalog={catalog.data}
+          currency={currency}
         />
       )}
       {removed && (

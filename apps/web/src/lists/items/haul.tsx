@@ -18,6 +18,7 @@ import {
   haulItems,
   lineTotal,
   type Catalog,
+  type CurrencyCode,
   type ListItem,
   type ListWithItems,
   unitText,
@@ -45,13 +46,21 @@ function usePutBack(listId: string, item: ListItem) {
   };
 }
 
-function ChipContent({ item }: { item: ListItem }) {
+function ChipContent({
+  item,
+  currency,
+}: {
+  item: ListItem;
+  currency: CurrencyCode;
+}) {
   const total = lineTotal(item);
   return (
     <>
       <span className="max-w-chip truncate font-bold">{item.name}</span>
       {total !== null && (
-        <span className="text-xs text-haul-muted">{formatPrice(total)}</span>
+        <span className="text-xs text-haul-muted">
+          {formatPrice(total, currency)}
+        </span>
       )}
     </>
   );
@@ -63,9 +72,11 @@ function Chip({
   listId,
   item,
   seen,
+  currency,
 }: {
   listId: string;
   item: ListItem;
+  currency: CurrencyCode;
   seen: ReadonlySet<string>;
 }) {
   const putBack = usePutBack(listId, item);
@@ -78,7 +89,7 @@ function Chip({
       // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
       className={`${chipClass} outline-none focus-visible:ring-3 focus-visible:ring-haul-accent ${animate ? "motion-safe:animate-chip-in" : ""}`}
     >
-      <ChipContent item={item} />
+      <ChipContent item={item} currency={currency} />
     </button>
   );
 }
@@ -87,11 +98,13 @@ function DrawerRow({
   listId,
   item,
   unitName,
+  currency,
   onEdit,
 }: {
   listId: string;
   item: ListItem;
   unitName: string | null;
+  currency: CurrencyCode;
   // keyboard: opened by Enter or Space, whose click has no pointer (detail 0).
   onEdit: (item: ListItem, keyboard: boolean, opener: HTMLElement) => void;
 }) {
@@ -130,7 +143,7 @@ function DrawerRow({
         <span className="flex shrink-0 flex-col items-end text-sm">
           {quantity && <span className="text-haul-muted">{quantity}</span>}
           {total !== null && (
-            <span className="font-bold">{formatPrice(total)}</span>
+            <span className="font-bold">{formatPrice(total, currency)}</span>
           )}
         </span>
       </button>
@@ -141,17 +154,19 @@ function DrawerRow({
 
 type Amounts = ReturnType<typeof haulAmounts>;
 
-// The header line: "€28.47 of €36.54", or the count when no item has a price.
-// With items lacking a price, "of €36.54" drops to a second line and the
-// count of those items stands at its left (mockup d3).
+// The header line: "<in the haul> of <the total>", or the count when no item
+// has a price. With items lacking a price, "of <the total>" drops to a second
+// line and the count of those items stands at its left (mockup d3).
 function Lead({
   title,
   count,
   amounts,
+  currency,
 }: {
   title?: string;
   count: string;
   amounts: Amounts;
+  currency: CurrencyCode;
 }) {
   const { total, inHaul, noPrice } = amounts;
   const muted = "text-xs font-normal text-haul-muted";
@@ -164,11 +179,11 @@ function Lead({
           <span className="font-bold">{count}</span>
         ) : noPrice === 0 ? (
           <span className="font-bold">
-            {formatPrice(inHaul)}{" "}
-            <span className={muted}>of {formatPrice(total)}</span>
+            {formatPrice(inHaul, currency)}{" "}
+            <span className={muted}>of {formatPrice(total, currency)}</span>
           </span>
         ) : (
-          <span className="font-bold">{formatPrice(inHaul)}</span>
+          <span className="font-bold">{formatPrice(inHaul, currency)}</span>
         )}
       </span>
       {total !== null && noPrice > 0 && (
@@ -177,7 +192,7 @@ function Lead({
             {String(noPrice)} {noPrice === 1 ? "item has" : "items have"} no
             price
           </span>
-          <span>of {formatPrice(total)}</span>
+          <span>of {formatPrice(total, currency)}</span>
         </span>
       )}
     </span>
@@ -185,12 +200,20 @@ function Lead({
 }
 
 // Under the bar: the items checked and the money still to go.
-function Beneath({ count, amounts }: { count: string; amounts: Amounts }) {
+function Beneath({
+  count,
+  amounts,
+  currency,
+}: {
+  count: string;
+  amounts: Amounts;
+  currency: CurrencyCode;
+}) {
   if (amounts.total === null) return null;
   return (
     <p className="mt-1 flex items-baseline justify-between gap-2 text-sm">
       <span>{count}</span>
-      <span>{formatPrice(amounts.toGo)} to go</span>
+      <span>{formatPrice(amounts.toGo, currency)} to go</span>
     </p>
   );
 }
@@ -220,12 +243,14 @@ export function Haul({
   listId,
   items,
   catalog,
+  currency,
   folded,
   onRemoved,
 }: {
   listId: string;
   items: ListItem[];
   catalog: Catalog;
+  currency: CurrencyCode;
   folded: boolean;
   onRemoved: (item: ListItem) => void;
 }) {
@@ -278,7 +303,7 @@ export function Haul({
     return () => {
       observer.disconnect();
     };
-  }, [names, folded]);
+  }, [names, currency, folded]);
 
   // Both can be undone, so they act at once and are silent while in flight;
   // only a failure speaks (visual-design.md, the save-state rule).
@@ -332,7 +357,8 @@ export function Haul({
   const shown = fit === null ? k : fit;
   const count = `${String(k)} of ${String(n)} items`;
   // With no price on the list the header says the count, as before.
-  const lead = amounts.total === null ? count : formatPrice(amounts.inHaul);
+  const lead =
+    amounts.total === null ? count : formatPrice(amounts.inHaul, currency);
   // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
   const tray = "rounded-t-surface bg-haul px-4 text-haul-foreground md:px-6";
 
@@ -380,10 +406,15 @@ export function Haul({
             className="block w-full touch-none py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-haul-accent"
           >
             <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-haul-chip" />
-            <Lead title="The haul" count={count} amounts={amounts} />
+            <Lead
+              title="The haul"
+              count={count}
+              amounts={amounts}
+              currency={currency}
+            />
           </button>
           <Progress k={k} n={n} />
-          <Beneath count={count} amounts={amounts} />
+          <Beneath count={count} amounts={amounts} currency={currency} />
           {k === 0 ? (
             <p className="mt-2 flex min-h-11 items-center text-sm text-haul-muted">
               Check items off to drop them here
@@ -391,7 +422,13 @@ export function Haul({
           ) : (
             <div ref={row} className="relative mt-2 flex gap-2 overflow-hidden">
               {haul.slice(0, shown).map((item) => (
-                <Chip key={item.id} listId={listId} item={item} seen={seen} />
+                <Chip
+                  key={item.id}
+                  listId={listId}
+                  item={item}
+                  seen={seen}
+                  currency={currency}
+                />
               ))}
               {shown < k && (
                 <button
@@ -414,7 +451,7 @@ export function Haul({
               >
                 {haul.map((item) => (
                   <span key={item.id} className={chipClass}>
-                    <ChipContent item={item} />
+                    <ChipContent item={item} currency={currency} />
                   </span>
                 ))}
                 <span className={chipClass}>+{k} more</span>
@@ -433,11 +470,11 @@ export function Haul({
           n === 0 ? document.querySelector<HTMLElement>("[data-add-bar]") : true
         }
       >
-        <Lead count={count} amounts={amounts} />
+        <Lead count={count} amounts={amounts} currency={currency} />
         <div className="mt-2">
           <Progress k={k} n={n} />
         </div>
-        <Beneath count={count} amounts={amounts} />
+        <Beneath count={count} amounts={amounts} currency={currency} />
         <p className="mt-2 pb-2 text-xs text-haul-muted">
           Newest first · ↶ puts an item back
         </p>
@@ -455,6 +492,7 @@ export function Haul({
                 setEditing({ item, keyboard, opener });
               }}
               unitName={unitText(item, unitNames) || null}
+              currency={currency}
             />
           ))}
         </ul>
@@ -484,6 +522,7 @@ export function Haul({
             onRemoved={onRemoved}
             units={catalog.units}
             catalog={catalog}
+            currency={currency}
             fallbackFocus={() => rows.current}
           />
         )}

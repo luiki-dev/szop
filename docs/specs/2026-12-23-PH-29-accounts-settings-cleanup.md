@@ -385,10 +385,10 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Create `apps/web/src/catalog/use-currency.ts`, `apps/web/src/settings/prices-card.tsx`. Modify `packages/shared/src/amounts.ts`, `apps/web/src/api/client.ts` (`updateWorkspace`), `apps/web/src/lists/items/{item-row,haul,edit-item}.tsx`, `apps/web/src/lists/items/item-form.ts`, `apps/web/src/catalog/{tree.ts,product-form.tsx,product-fields.tsx}`, `apps/web/src/design/design-page.tsx`. Test beside each and `packages/shared/src/{amounts,haul}.test.ts`.
 - **Interfaces:** consumes `currencies`, `PATCH /api/workspace`. Produces `formatPrice(cents, currency)`, `useCurrency(): CurrencyCode` (from `["catalog"]`, `defaultCurrency` until it is there). A page reads it once and passes it down as a prop; a row never subscribes on its own.
 - **Steps:**
-  - [ ] ITM-1.3: `formatPrice(250, …)` for all ten currencies as in 2.2; `0` and `99999999` cents; `formatAmountInput` gives the same text whatever the currency.
-  - [ ] ITM-1.3: with a catalog in `PLN`, the item's row, the haul's rows and totals, the editor's sum, the product's line and the suggestions show `zł`; no `€` is left (`git grep "€" apps/web/src` finds tests and the design page only).
-  - [ ] The price field: the prefix at the left or the suffix at the right, the number never under it, for `CHF`, `€` and `Kč`; the label still names it for a screen reader.
-  - [ ] ACC-5.2, 5.3: choosing PLN in "Prices" changes the cached catalog at once and sends it; a failure goes back and shows a toast; a visitor's first choice makes them a guest.
+  - [x] ITM-1.3: `formatPrice(250, …)` for all ten currencies as in 2.2; `0` and `99999999` cents; `formatAmountInput` gives the same text whatever the currency.
+  - [x] ITM-1.3: with a catalog in `PLN`, the item's row, the haul's rows and totals, the editor's sum, the product's line and the suggestions show `zł`; no `€` is left (`git grep "€" apps/web/src` finds tests and the design page only).
+  - [x] The price field: the prefix at the left or the suffix at the right, the number never under it, for `CHF`, `€` and `Kč`; the label still names it for a screen reader.
+  - [x] ACC-5.2, 5.3: choosing PLN in "Prices" changes the cached catalog at once and sends it; a failure goes back and shows a toast; a visitor's first choice makes them a guest.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 2.2 points 1 to 3; 2.6 points 1, 2 and 5; the mockup's `#prices` and `#page`; sections 6 and 7 of `docs/architecture/visual-design.md`; `docs/development/testing.md`; Record of task 2; `packages/shared/src/currencies.ts`; `apps/web/src/catalog/{use-catalog,use-categories,use-units}.ts` and `product-fields.tsx`; `apps/web/src/settings/`; `showNotSaved` in `apps/web/src/shell/toasts.tsx`; how `apps/web/src/api/client.ts` signs in as a guest and repeats a change.
 - **Decided before the start:** 

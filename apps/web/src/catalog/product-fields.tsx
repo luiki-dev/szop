@@ -3,7 +3,8 @@
 // Logic: none of them knows a form type: each takes the result of `register`,
 // the error's message and what it shows. The Category field gives the focus
 // back to itself when the picker closes; as the category form's Parent it is
-// required, says "Top level" for none and can show an error.
+// required, says "Top level" for none and can show an error. The price field
+// shows the currency's symbol beside the number, on the side it is written.
 // Exports: `NameField`, `UnitField` (with `labelOption`, its value for an
 // item's kept label), `PriceField` and `CategoryField`, for the Edit item form
 // and the product form; the category form uses `NameField` and
@@ -14,9 +15,11 @@ import { ChevronRight, CircleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import {
+  currencies,
   itemLimits,
   type CatalogCategory,
   type CatalogUnit,
+  type CurrencyCode,
 } from "@szop/shared";
 import {
   FormField,
@@ -89,24 +92,41 @@ export function UnitField({
 // takes its place.
 export function PriceField({
   id,
+  currency,
   registration,
   error,
   children,
 }: {
   id: string;
+  currency: CurrencyCode;
   registration: UseFormRegisterReturn;
   error: string | undefined;
   children?: React.ReactNode;
 }) {
+  const written = currencies.find((one) => one.code === currency);
+  // The symbol is not part of the input, so a tap on it focuses the input.
+  const affix = (text: string | undefined) =>
+    text && (
+      <span
+        aria-hidden="true"
+        onClick={(event) => {
+          event.currentTarget.parentElement?.querySelector("input")?.focus();
+        }}
+        className="shrink-0 text-muted-foreground"
+      >
+        {text.trim()}
+      </span>
+    );
   return (
     <FormField label="Price per unit" htmlFor={id} error={error} optional>
-      <div className="relative">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground"
-        >
-          €
-        </span>
+      <div
+        className={cn(
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+          "flex min-h-12 items-center gap-2 rounded-control border-2 border-input bg-card px-3 focus-within:ring-3 focus-within:ring-ring",
+          error && "border-destructive",
+        )}
+      >
+        {affix(written?.prefix)}
         <input
           id={id}
           {...registration}
@@ -115,8 +135,9 @@ export function PriceField({
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-          className={cn(fieldControl, "pl-8")}
+          className="-my-0.5 min-h-12 min-w-0 flex-1 bg-transparent outline-none"
         />
+        {affix(written?.suffix)}
       </div>
       {children}
     </FormField>

@@ -89,6 +89,7 @@ function Tree() {
         open={new Set(["d"])}
         onToggle={() => undefined}
         unitNames={new Map()}
+        currency="EUR"
         categoryMode
       />
     </>

@@ -23,7 +23,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { itemCards, orderCategories, type ListItem } from "@szop/shared";
+import {
+  itemCards,
+  orderCategories,
+  type CurrencyCode,
+  type ListItem,
+} from "@szop/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { smallCatalog } from "../../test/catalog.ts";
 import { bananas as bananasItem, milk as milkItem } from "../../test/items.ts";
@@ -43,6 +48,7 @@ function show(
   items = [bananas, milk],
   sort = true,
   onEdit: (item: unknown) => void = () => undefined,
+  currency: CurrencyCode = "EUR",
 ) {
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -50,6 +56,7 @@ function show(
         listId="list"
         cards={cards(items, sort)}
         units={smallCatalog.units}
+        currency={currency}
         onEdit={onEdit}
       />
     </QueryClientProvider>,
@@ -131,6 +138,12 @@ describe("ItemCards", () => {
     expect(screen.getByText("ripe")).toHaveClass("line-clamp-1");
   });
 
+  it("ITM-1.3: shows the line total in the workspace's currency", () => {
+    show([{ ...bananas, quantity: 6000, price: 33 }], true, undefined, "PLN");
+
+    expect(screen.getByText("1.98 zł")).toBeVisible();
+  });
+
   it("shows the quantity alone for an unknown unit", () => {
     show([
       {
@@ -158,6 +171,7 @@ describe("the checkboxes' side", () => {
       <ItemRow
         item={bananas}
         unitName={null}
+        currency="EUR"
         onEdit={() => undefined}
         checkbox={<input type="checkbox" aria-label="Bananas" />}
       />,
@@ -198,6 +212,7 @@ describe("the checkboxes' side", () => {
           listId="list"
           cards={cards(items)}
           units={smallCatalog.units}
+          currency="EUR"
           onEdit={() => undefined}
         />
       </QueryClientProvider>

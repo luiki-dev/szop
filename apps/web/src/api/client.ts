@@ -1,8 +1,10 @@
 // Purpose: all the other calls to the API: health, catalog, categories, units,
-// products, lists, templates, saved orders, items and the import.
+// products, the workspace's currency, lists, templates, saved orders, items
+// and the import.
 // Logic: gives up after 10 seconds and turns a failed answer into one kind of
-// error. When a write to lists, items or products gets a 401 [Unauthorized],
-// it signs in as a guest, once for all tabs, and repeats the call; a guest
+// error. When a write to lists, items, products or the currency gets a 401
+// [Unauthorized], it signs in as a guest, once for all tabs, and repeats the
+// call; a guest
 // that has become an account is sent to the login page, and so is an account
 // whose session ended (account-marker.ts). Reads and the import do not sign in;
 // a read answered session_ended without the marker is repeated once. A
@@ -43,6 +45,7 @@ import {
   type CategoryOrder,
   type CategoryOrderPositions,
   type CategoryPositions,
+  type CurrencyCode,
   type CheckItems,
   type CreateCategory,
   type CreateCategoryOrder,
@@ -464,6 +467,17 @@ async function expectNoContent(
   response: Response,
 ) {
   if (!response.ok) throw await failure(method, path, response);
+}
+
+export async function updateWorkspace(body: {
+  currency: CurrencyCode;
+}): Promise<void> {
+  const path = "/api/workspace";
+  await expectNoContent(
+    "PATCH",
+    path,
+    await withSession((signal) => send("PATCH", path, body, signal)),
+  );
 }
 
 export async function deleteList(id: string): Promise<void> {

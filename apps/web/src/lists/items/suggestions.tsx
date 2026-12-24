@@ -66,7 +66,7 @@ export function Suggestions({
               )}
             </span>
             <span className="shrink-0 text-sm text-muted-foreground">
-              {priceLabel(product, unitNames)}
+              {priceLabel(product, unitNames, catalog.currency)}
             </span>
           </Autocomplete.Item>
         );

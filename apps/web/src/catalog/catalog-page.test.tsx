@@ -471,6 +471,30 @@ describe("CatalogPage", () => {
     expect(screen.getByText("€1.29 / l")).toBeVisible();
   });
 
+  it("ITM-1.3: a product's line is in the workspace's currency", async () => {
+    serveCatalog({
+      ...smallCatalog,
+      currency: "PLN",
+      products: [
+        {
+          id: "p1",
+          name: "Candles",
+          categoryId: null,
+          unitId: "u2",
+          price: 129,
+        },
+      ],
+    });
+    await renderApp("/catalog");
+
+    await screen.findByRole("button", { name: /^No category/ });
+    fireEvent.click(category("No category"));
+
+    expect(
+      screen.getByRole("button", { name: "Candles, 1.29\u00a0zł / l" }),
+    ).toBeVisible();
+  });
+
   it("APP-1.10: Back restores the search and the open categories, a new entry starts empty", async () => {
     serveCatalog();
     const { router, client } = await renderApp();

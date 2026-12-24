@@ -82,6 +82,7 @@ import { http, HttpResponse } from "msw";
 import {
   itemCards,
   orderCategories,
+  type CurrencyCode,
   type ListItem,
   type ListWithItems,
 } from "@szop/shared";
@@ -111,8 +112,10 @@ const at = (minute: number) => `2026-11-06T10:0${String(minute)}:00.000Z`;
 // The list and the haul over one cache, as the list page wires them.
 function Screen({
   focused = false,
+  currency = "EUR",
   onRemoved,
 }: {
+  currency?: CurrencyCode;
   focused?: boolean;
   onRemoved: (item: ListItem) => void;
 }) {
@@ -132,12 +135,14 @@ function Screen({
           true,
         )}
         units={smallCatalog.units}
+        currency={currency}
         onEdit={() => undefined}
       />
       <Haul
         listId={listId}
         items={data.items}
         catalog={smallCatalog}
+        currency={currency}
         folded={focused}
         onRemoved={onRemoved}
       />
@@ -149,7 +154,11 @@ function setup(items: ListItem[], focused = false) {
   return mount(items, focused).patches;
 }
 
-function mount(items: ListItem[], focused = false) {
+function mount(
+  items: ListItem[],
+  focused = false,
+  currency: CurrencyCode = "EUR",
+) {
   const patches: unknown[] = [];
   const onRemoved = vi.fn();
   const deletes: string[] = [];
@@ -187,7 +196,7 @@ function mount(items: ListItem[], focused = false) {
   client.setQueryData(["lists", listId], listWith(...items));
   render(
     <QueryClientProvider client={client}>
-      <Screen focused={focused} onRemoved={onRemoved} />
+      <Screen focused={focused} currency={currency} onRemoved={onRemoved} />
     </QueryClientProvider>,
   );
   return { patches, client, onRemoved, deletes };
@@ -254,6 +263,27 @@ describe("Haul", () => {
     expect(
       screen.getByRole("button", { name: "Put Milk back" }),
     ).toHaveTextContent(/^Milk$/);
+  });
+
+  it("ITM-1.3: the chips, the totals and the drawer's rows are in the workspace's currency", async () => {
+    mount([{ ...caviar, checkedAt: at(1) }, bananas], false, "PLN");
+    const haul = screen.getByRole("region", { name: "The haul" });
+    expect(haul).toHaveTextContent("of 3.00 zł");
+    expect(
+      screen.getByRole("button", {
+        name: "Put Extremely long caviar name back",
+      }),
+    ).toHaveTextContent("3.00 zł");
+    expect(haul).not.toHaveTextContent("€");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /^The haul.*zł/ }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("0.00 zł to go");
+    expect(within(dialog).getByRole("listitem")).toHaveTextContent("3.00 zł");
+    expect(dialog).not.toHaveTextContent("€");
   });
 
   it("ORD-1.9: before any check the haul says to check items off", () => {

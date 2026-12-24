@@ -179,6 +179,7 @@ function CategoryMode({
               });
             }}
             unitNames={noUnits}
+            currency={catalog.currency}
             categoryMode
             categoryActions={actions}
             flashCategoryId={flash?.id}
@@ -431,6 +432,7 @@ export function CatalogView({
           open={searchOpen ?? open}
           onToggle={toggle}
           unitNames={unitNames}
+          currency={catalog.currency}
           highlight={result ? trimmed : undefined}
           renderProduct={renderProduct}
           onOpenProduct={onOpenProduct}

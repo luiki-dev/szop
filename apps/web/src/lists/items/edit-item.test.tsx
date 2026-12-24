@@ -151,6 +151,7 @@ function setup(
         onRemoved={onRemoved}
         units={catalog.units}
         catalog={catalog}
+        currency={catalog.currency}
       />
     </QueryClientProvider>,
   );
@@ -837,6 +838,18 @@ describe("EditItem", () => {
     expect(patches).toHaveLength(1);
   });
 
+  it("ITM-1.3: the line total and the catalog's price are in the workspace's currency", async () => {
+    setup(six, false, { ...priced, currency: "PLN" });
+    expect(screen.getByText("6 × 0.33 zł = 1.98 zł")).toBeInTheDocument();
+
+    const price = screen.getByLabelText("Price per unit (optional)");
+    await userEvent.clear(price);
+    await userEvent.type(price, "1.49");
+
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("€");
+    expect(screen.getByRole("dialog")).toHaveTextContent("zł");
+  });
+
   it("the line total shows under the price", () => {
     setup(six);
     expect(screen.getByText("6 × €0.33 = €1.98")).toBeInTheDocument();
@@ -1107,6 +1120,7 @@ describe("EditItem, the focus after closing (#415)", () => {
           onRemoved={() => undefined}
           units={smallCatalog.units}
           catalog={smallCatalog}
+          currency="EUR"
         />
       </QueryClientProvider>
     ) : null;

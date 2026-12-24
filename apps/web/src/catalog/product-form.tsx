@@ -237,6 +237,7 @@ export function ProductForm({
           />
           <PriceField
             id="product-price"
+            currency={catalog.currency}
             registration={register("price")}
             error={errors.price?.message}
           />

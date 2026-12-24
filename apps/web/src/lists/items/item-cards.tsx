@@ -17,6 +17,7 @@ import {
   type CatalogUnit,
   type ItemCard,
   type ListItem,
+  type CurrencyCode,
 } from "@szop/shared";
 import { ItemCheckbox } from "./item-checkbox.tsx";
 import { ItemRow } from "./item-row.tsx";
@@ -28,12 +29,14 @@ export function ItemCards({
   listId,
   cards,
   units,
+  currency,
   template = false,
   onEdit,
 }: {
   listId: string;
   cards: ItemCard[];
   units: readonly CatalogUnit[];
+  currency: CurrencyCode;
   template?: boolean;
   onEdit: (item: ListItem, keyboard: boolean, opener: HTMLElement) => void;
 }) {
@@ -65,6 +68,7 @@ export function ItemCards({
                 key={item.id}
                 item={item}
                 unitName={unitText(item, unitNames) || null}
+                currency={currency}
                 onEdit={(keyboard, opener) => {
                   onEdit(item, keyboard, opener);
                 }}

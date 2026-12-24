@@ -28,6 +28,7 @@ function renderTree(
       open={open}
       onToggle={() => {}}
       unitNames={unitNames}
+      currency="EUR"
     />,
   );
 }
@@ -90,6 +91,7 @@ describe("CatalogTree", () => {
         open={new Set(["c1"])}
         onToggle={() => {}}
         unitNames={unitNames}
+        currency="EUR"
         selectedIn={selectedIn}
       />,
     );
@@ -107,6 +109,7 @@ describe("CatalogTree", () => {
         open={new Set()}
         onToggle={() => {}}
         unitNames={unitNames}
+        currency="EUR"
         selectedIn={selectedIn}
       />,
     );

@@ -25,6 +25,7 @@ import {
   parseAmount,
   stepOf,
   type Catalog,
+  type CurrencyCode,
   type CatalogUnit,
   type ListItem,
   type UpdateItem,
@@ -79,6 +80,7 @@ export function EditItem({
   onRemoved,
   units,
   catalog,
+  currency,
   fallbackFocus,
 }: {
   listId: string;
@@ -90,6 +92,7 @@ export function EditItem({
   onRemoved: (item: ListItem) => void;
   units: CatalogUnit[];
   catalog: Catalog;
+  currency: CurrencyCode;
   // Where the focus goes when the item is gone, in place of the add bar or the
   // page: a window over another (the haul's drawer) keeps it inside.
   fallbackFocus?: () => HTMLElement | null;
@@ -113,6 +116,7 @@ export function EditItem({
       }}
       units={units}
       catalog={catalog}
+      currency={currency}
       desktop={desktop}
       picking={picking}
       setPicking={setPicking}
@@ -177,6 +181,7 @@ function EditForm({
   onRemoved,
   units,
   catalog,
+  currency,
   desktop,
   picking,
   setPicking,
@@ -188,6 +193,7 @@ function EditForm({
   onRemoved: (item: ListItem) => void;
   units: CatalogUnit[];
   catalog: Catalog;
+  currency: CurrencyCode;
   desktop: boolean;
   picking: boolean;
   setPicking: (picking: boolean) => void;
@@ -249,16 +255,17 @@ function EditForm({
   const unitName = (id: string | null) => units.find((u) => u.id === id)?.name;
   const priceLine = (cents: number | null, id: string | null) => {
     const name = unitName(id);
-    const text = cents === null ? "no price" : formatPrice(cents);
+    const text = cents === null ? "no price" : formatPrice(cents, currency);
     return name === undefined ? text : `${text} / ${name}`;
   };
-  // Empty (a no-break space) without both numbers: "€1.00 = €1.00" says nothing.
+  // Empty (a no-break space) without both numbers: "1.00 = 1.00" says nothing.
   const total =
     quantity.ok && quantity.value !== null && price.ok && price.value !== null
-      ? `${formatQuantity(quantity.value)} × ${formatPrice(price.value)} = ${formatPrice(
+      ? `${formatQuantity(quantity.value)} × ${formatPrice(price.value, currency)} = ${formatPrice(
           // A price that is there always has a total; the fallback only satisfies the type.
           lineTotal({ price: price.value, quantity: quantity.value }) ??
             price.value,
+          currency,
         )}`
       : "\u00a0";
 
@@ -415,6 +422,7 @@ function EditForm({
         </FieldRow>
         <PriceField
           id="edit-price"
+          currency={currency}
           registration={register("price")}
           error={errors.price?.message}
         >
