@@ -556,10 +556,18 @@ test("ORD-5.1, ORD-5.2, ORD-5.3, APR-2.2, APR-2.3: a guest turns sorting off and
   await expect(page.getByText("Everything's in the haul")).toBeVisible();
   await page.getByRole("button", { name: "Put Balloons back" }).click();
 
+  // A list's changes are sent one after another, so the last one's answer
+  // says that all are saved, before the page is left for the settings.
+  const allSaved = page.waitForResponse(
+    (r) =>
+      r.request().method() === "PATCH" &&
+      r.request().postData() === '{"sortByCategory":true}',
+  );
   await (await sortItem()).click();
   await expect(
     page.getByRole("heading", { name: "No category" }),
   ).toBeVisible();
+  expect((await allSaved).status()).toBe(200);
 
   // The checkboxes' side: Right by default, Left after the choice, kept on reload.
   const box = async () =>
