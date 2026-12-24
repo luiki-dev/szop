@@ -15,6 +15,7 @@
 // - the account's name, password and deletion:
 //   - 401 without a session and 404 [Not Found] to a guest, for the three
 //     account routes
+//     each refusal answered once and nothing logged as a failure
 //   - PATCH /api/account:
 //     - ACC-5.1: get-session answers the new name
 //     - ACC-5.1: refuses an empty name and one of 51 characters
@@ -29,6 +30,8 @@
 //     - ACC-3.9: a reset link sent before the change no longer works
 //     - a reset during the breach check wins, and one that is writing too
 //     - of two changes at once one wins and the other answers 401
+//     - ACC-6.2: an account deleted by another request a moment ago answers 401
+//     - ACC-3.8: a session ended by another request a moment ago answers 401
 //   - POST /api/account/delete:
 //     - ACC-6.1: a wrong and a missing password delete nothing
 //     - ACC-6.2: no row of any table refers to the account, another one's stay
@@ -196,6 +199,8 @@ describe("the account's name, password and deletion", () => {
   // What the breach service answers; a case replaces it after the setup.
   let breach: () => Promise<string>;
   let prefix: string;
+  // What another request does between the session's check and an account route.
+  let meanwhile: (() => Promise<unknown>) | undefined;
 
   function start(redis = testRedis(), limits: Partial<Limits> = {}) {
     fake = fakeEmail();
@@ -220,6 +225,13 @@ describe("the account's name, password and deletion", () => {
         },
       },
       redis,
+    });
+    meanwhile = undefined;
+    app.addHook("onRoute", (route) => {
+      if (!route.url.startsWith("/api/account/")) return;
+      route.preHandler = async () => {
+        await meanwhile?.();
+      };
     });
   }
 
@@ -275,6 +287,9 @@ describe("the account's name, password and deletion", () => {
       ? ""
       : response.json<{ error: { code: string } }>().error.code,
   ];
+  // The requests' warnings and errors: a refusal that ran on would leave one.
+  const failures = () =>
+    log.lines().filter((line) => line.reqId && Number(line.level) >= 40);
   const done = [204, ""];
   const wrongPassword = [400, "wrong_password"];
   const tooMany = [429, "too_many_requests"];
@@ -398,6 +413,7 @@ describe("the account's name, password and deletion", () => {
         sql`SELECT name FROM users WHERE is_anonymous`,
       );
       expect(rows).toEqual([{ name: "Anonymous" }]);
+      expect(failures()).toEqual([]);
     },
   );
 
@@ -461,9 +477,12 @@ describe("the account's name, password and deletion", () => {
 
       const response = await change(account.cookie, wrong);
 
-      expect(answerOf(response)).toEqual(wrongPassword);
+      expect(response.json()).toEqual({
+        error: { code: "wrong_password", message: "Wrong password." },
+      });
       expect(await isLoggedIn(second)).toBe(true);
       await expectUnchanged(account);
+      expect(failures()).toEqual([]);
     });
 
     it("ACC-3.7: refuses a new password of 14 characters and a breached one, and changes nothing", async () => {
@@ -476,10 +495,12 @@ describe("the account's name, password and deletion", () => {
           await change(account.cookie, account.password, "x".repeat(14)),
         ),
       ).toEqual([400, "invalid_input"]);
-      expect(answerOf(await change(account.cookie, account.password))).toEqual([
-        400,
-        "password_breached",
-      ]);
+      expect((await change(account.cookie, account.password)).json()).toEqual({
+        error: {
+          code: "password_breached",
+          message: "This password appears in known data leaks. Choose another.",
+        },
+      });
 
       await expectUnchanged(account);
     });
@@ -572,10 +593,9 @@ describe("the account's name, password and deletion", () => {
         return "";
       };
 
-      expect(answerOf(await change(cookie, password))).toEqual([
-        401,
-        "unauthorized",
-      ]);
+      expect((await change(cookie, password)).json()).toEqual({
+        error: { code: "unauthorized", message: "Sign-in required" },
+      });
 
       expect(await loginStatus(email, "yet another horse")).toBe(200);
       expect(await loginStatus(email, newPassword)).toBe(401);
@@ -647,6 +667,32 @@ describe("the account's name, password and deletion", () => {
     });
   });
 
+  describe("what another request did a moment ago", () => {
+    it.each([
+      [
+        "ACC-6.2: an account deleted",
+        sql`DELETE FROM users`,
+        "Sign-in required",
+      ],
+      // Better Auth words this one.
+      [
+        "ACC-3.8: a session ended",
+        sql`DELETE FROM sessions`,
+        expect.any(String) as string,
+      ],
+    ])("%s answers 401", async (_, statement, message) => {
+      const { cookie, password } = await signedIn();
+      meanwhile = () => database.db.execute(statement);
+
+      const response = await remove(cookie, password);
+
+      expect(response.statusCode).toBe(401);
+      expect(response.json()).toEqual({
+        error: { code: "unauthorized", message },
+      });
+    });
+  });
+
   describe("POST /api/account/delete", () => {
     it("ACC-6.1: a wrong and a missing password delete nothing", async () => {
       const account = await signedIn();
@@ -661,6 +707,8 @@ describe("the account's name, password and deletion", () => {
       ).toEqual([400, "invalid_input"]);
 
       expect(await rowsWith(texts)).toEqual(before);
+      await settle(app, fake);
+      expect(failures()).toEqual([]);
     });
 
     it("ACC-6.2: no row of any table refers to the account, and another one's stay", async () => {
@@ -746,7 +794,9 @@ describe("the account's name, password and deletion", () => {
 
       const response = await send("DELETE", "/api/guest", cookie);
 
-      expect(answerOf(response)).toEqual([404, "not_found"]);
+      expect(response.json()).toEqual({
+        error: { code: "not_found", message: "Not found" },
+      });
       expect(await rowsWith(texts)).toEqual(before);
       expect(await isLoggedIn(cookie)).toBe(true);
     });
@@ -890,9 +940,13 @@ describe("the account's name, password and deletion", () => {
       expect(checks).toBe(0);
       expect(fake.sent).toEqual([]);
       expect(await rowsWith(texts)).toEqual(before);
+      // Each with what failed.
       expect(
         log.lines().filter((line) => line.msg === "Limit unavailable"),
-      ).toHaveLength(2);
+      ).toEqual([
+        expect.objectContaining({ err: expect.anything() as unknown }),
+        expect.objectContaining({ err: expect.anything() as unknown }),
+      ]);
       down.destroy();
       await app.close();
       start();
@@ -907,7 +961,7 @@ describe("the account's name, password and deletion", () => {
 
       expect(
         log.lines().filter((line) => line.msg === "Limit update failed"),
-      ).toHaveLength(1);
+      ).toMatchObject([{ err: { message: "down" } }]);
       vi.restoreAllMocks();
       expect(await loginStatus(email, newPassword)).toBe(200);
     });

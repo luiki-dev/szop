@@ -14,6 +14,7 @@
 //     204
 //   - LIM-4.9: the 4th request for one email answers 204 without an email,
 //     resends counted in
+//   - LIM-4.9: a try refused for the address takes none from the email
 //   - LIM-4.11: with Redis down it answers 503 and sends no email
 // - POST /api/password/reset:
 //   - ACC-3.3: the emailed link sets a new password; the login takes it and
@@ -309,6 +310,24 @@ describe("the reset of a forgotten password", () => {
       expect(resetEmails(email)).toHaveLength(2);
     });
 
+    it("LIM-4.9: a try refused for the address takes none from the email", async () => {
+      start();
+      const { email } = await verifiedAccount(app, fake);
+      const ip = nextIp();
+      for (let i = 0; i < 5; i++) {
+        await forgot(`${randomUUID()}@example.com`, ip);
+      }
+      for (let i = 0; i < 3; i++) {
+        expect((await forgot(email, ip)).statusCode).toBe(429);
+      }
+
+      await forgot(email);
+
+      await vi.waitFor(() => {
+        expect(resetEmails(email)).toHaveLength(1);
+      });
+    });
+
     it("LIM-4.11: with Redis down it answers 503 and sends no email", async () => {
       start();
       const { email } = await verifiedAccount(app, fake);
@@ -327,6 +346,9 @@ describe("the reset of a forgotten password", () => {
       await new Promise((resolve) => setTimeout(resolve, 100));
 
       expect(response.statusCode).toBe(503);
+      expect(log.lines().map((line) => line.msg)).toContain(
+        "Limit unavailable",
+      );
       expect(await storedLinks()).toHaveLength(1);
       expect(fake.sent).toHaveLength(0);
     });

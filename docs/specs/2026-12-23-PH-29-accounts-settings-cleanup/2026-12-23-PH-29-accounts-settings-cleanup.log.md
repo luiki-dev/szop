@@ -153,3 +153,26 @@ From task 13's look by eye:
 From task 13's review:
 
 48. ⚪ **"Add from the catalog" in the add bar had no outline:** the house `outline` button draws its border, and this link got the base's transparent one instead, as the guest's "Create account" did. Older than this phase. ✅ Fixed in `d8fb720a` at the cause, in `button.tsx`, before the pictures are retaken.
+
+From task 15's mutation run:
+
+49. **The first run, on the new files** (`account/routes.ts`, `cleanup.ts`, `limiter.ts`, `reset-links.ts`, `password/routes.ts`, under `apps/api/src/`): 87.55% of all mutants and 89.34% of the covered ones; 249 mutants, 218 killed, 26 survived, 5 without coverage. Lines are those of `6a6d3fc3`. A test named here stands in the `.test.ts` beside its file; the last run of the task confirms the kills. The ways out are those of [`testing.md`](../../development/testing.md).
+
+| File and line | Mutant | What decides | Way out | Test or commit |
+|---|---|---|---|---|
+| `account/routes.ts` 77, 78 | the answer to an account deleted a moment ago: the block, the condition and both texts | [2.3](../2026-12-23-PH-29-accounts-settings-cleanup.md#23-the-api): 401 without a session; [ACC-6.2](../../requirements/ACC-accounts-and-guest-mode.md#acc-6) | ✅ Kill it | "ACC-6.2: an account deleted answers 401" |
+| `account/routes.ts` 71, 132, 147, 216 | the early `return` after a refusal → never taken | 2.3: a refusal is answered once, and nothing else runs | ✅ Kill it | no warning or error is logged: the 401 and 404 cases, "ACC-3.6: a wrong current password…", "ACC-6.1: a wrong and a missing password…" |
+| `account/routes.ts` 92, 117 | `{ err: error }` → `{}` | [LIM-4.11](../../requirements/LIM-limits.md#lim-4) and [2.4](../2026-12-23-PH-29-accounts-settings-cleanup.md#24-passwords-limits-and-sessions): a failure of the store is logged with what failed | ✅ Kill it | the LIM-4.11 cases |
+| `account/routes.ts` 109 | `error.body?.code` → `error.body.code` | 2.3: a session ended a moment ago is 401, not 500 | ✅ Kill it | "ACC-3.8: a session ended answers 401" |
+| `account/routes.ts` 121, 153, 191, 230 | the messages of `wrong_password`, `password_breached`, 401 and 404 → `""` | 2.3, the API's error answers | ✅ Kill it | the whole answer is compared: ACC-3.6, ACC-3.7, the reset during the breach check, the guest's 404 |
+| `account/routes.ts` 167, 173 | the columns of two `SELECT … ` that are only counted or locked → `{}` | none: equivalent | ✅ Simplify the code | `44dfe213` |
+| `account/routes.ts` 241, 242 | the 401 guard of `PATCH /workspace`: the condition, the block and both texts | none: `ownWorkspace` gives the same 401 | ✅ Simplify the code | `44dfe213` |
+| `cleanup.ts` 39 | `rows[0]?.locked` → `rows[0].locked` | none: a `SELECT` without `FROM` always answers one row | ✅ Accept it | `// Stryker disable` on the line |
+| `cleanup.ts` 53 | the column of the `notExists` subquery → `{}` or `""` | none: equivalent | ✅ Simplify the code | `44dfe213` |
+| `cleanup.ts` 93 | the default clock `now` → gives nothing | [ACC-7.2](../../requirements/ACC-accounts-and-guest-mode.md#acc-7) | ✅ Kill it | "ACC-7.2: without a clock of its own it cleans by the real time" |
+| `cleanup.ts` 99 | `if (cleaned)` → always | [ADR 0036](../../decisions/0036-scalability-and-isolation.md), decision 9: one instance cleans | ✅ Kill it | "ADR 0036, decision 9: logs no counts while another one holds the lock" |
+| `password/routes.ts` 51 | `if (perIp === 0)` → always | [LIM-4.9](../../requirements/LIM-limits.md#lim-4) and 2.3: a request refused for the address takes no try of the email | ✅ Kill it | "LIM-4.9: a try refused for the address takes none from the email" |
+| `password/routes.ts` 58 | `"Limit unavailable"` → `""` | [LIM-4.11](../../requirements/LIM-limits.md#lim-4) | ✅ Kill it | the LIM-4.11 case |
+| `password/routes.ts` 94 | `&&` → `\|\|` | none: the schema refuses the passwords Better Auth's other errors are about, and a test of a too long password gets `invalid_input` | ✅ Accept it | `// Stryker disable` on the line |
+| `password/routes.ts` 95 | `error.body?.code` → `error.body.code` | none: every error of `resetPassword` has a body | ✅ Accept it | `// Stryker disable` on the line |
+| `password/routes.ts` 95 | the fallback `?? ""` → another text | none: equivalent | ✅ Simplify the code | `44dfe213` |

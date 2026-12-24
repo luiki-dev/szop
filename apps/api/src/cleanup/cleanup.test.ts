@@ -22,6 +22,8 @@
 //   - ADR 0036, decision 9: of two at once only one counts the rows
 // - startCleanup:
 //   - runs at once and after each hour, and logs the counts
+//   - ACC-7.2: without a clock of its own it cleans by the real time
+//   - ADR 0036, decision 9: logs no counts while another one holds the lock
 //   - logs a failed run by its code, without the message, and runs again
 //     after an hour
 //   - logs the message of a failure without a code: a lost connection
@@ -449,6 +451,29 @@ describe("startCleanup", () => {
       [nothing, "cleanup done"],
       [nothing, "cleanup done"],
     ]);
+    expect(log.warn).not.toHaveBeenCalled();
+  });
+
+  it("ACC-7.2: without a clock of its own it cleans by the real time", async () => {
+    await addGuest(40 * day);
+
+    stop = startCleanup({ db: database.db, log });
+    await logged("info", 1);
+
+    expect(await userIds()).toEqual([]);
+  });
+
+  it("ADR 0036, decision 9: logs no counts while another one holds the lock", async () => {
+    await database.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(${cleanupLockKey.toString()})`,
+      );
+      start();
+      // Waits for the run in progress.
+      await stop();
+    });
+
+    expect(log.info).not.toHaveBeenCalled();
     expect(log.warn).not.toHaveBeenCalled();
   });
 
