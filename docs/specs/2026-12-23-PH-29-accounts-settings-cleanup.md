@@ -360,7 +360,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   3. **The conditions are in the `DELETE` itself,** not in a list of IDs read before it: PostgreSQL then checks an account again that is being confirmed at that moment. One case holds a confirmation open while `cleanUp` runs.
   4. **No index on `expires_at`:** one scan an hour of small tables needs none.
   5. **The stop in `server.ts` runs after `app.close()` and before the pool's `end()`,** and a signal that comes before `listen` finds nothing to stop.
-- **Record:**
+- **Record:** `eb826b47..4f52f7f3` (without the spec's commit `62201c2f`); Opus 5.6; 1 fix round; ✅ approved. Findings: 4.3 points 22 to 24; decided alone: 4.1 points 22 and 23, 4.2 point 3. Accepted, not tested: a guest who logs in at the last moment of a 31-day session while the cleanup deletes that guest loses the lists; a deadlock with a request that deletes the same rows ends one of the two (the cleanup runs again in an hour, a request answers 500 [Internal Server Error]).
 
 ### Task 8: the settings page, with the colors and Handedness
 
