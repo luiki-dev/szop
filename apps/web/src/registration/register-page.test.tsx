@@ -223,6 +223,12 @@ describe("RegisterPage", () => {
     expect(screen.getByLabelText("Password")).toHaveFocus();
     expect(router.state.location.pathname).toBe("/register");
     expect(registeredAddress()).toBeNull();
+
+    // Kept until the value changes.
+    await user.tab();
+    expect(screen.getByText(/known data leaks/)).toBeVisible();
+    await user.type(screen.getByLabelText("Password"), "x");
+    expect(screen.queryByText(/known data leaks/)).toBeNull();
   });
 
   it("shows another refusal, or an unreachable API, above the button", async () => {

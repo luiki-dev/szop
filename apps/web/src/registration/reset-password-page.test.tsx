@@ -99,6 +99,16 @@ describe("ResetPasswordPage", () => {
       ),
     ).toBeVisible();
     expect(await first()).toHaveFocus();
+
+    // Kept until the value changes.
+    await user.tab();
+    expect(
+      screen.getByText(
+        "This password appears in known data leaks. Choose another.",
+      ),
+    ).toBeVisible();
+    await user.type(await first(), "x");
+    expect(screen.queryByText(/known data leaks/)).toBeNull();
   });
 
   it("ACC-3.7: a corrected password takes the mismatch away from the repeat", async () => {
@@ -146,9 +156,12 @@ describe("ResetPasswordPage", () => {
   it("ACC-3.3: after the reset of a logged-in browser nothing of the account stays, and the login page does not say ?ended", async () => {
     const user = userEvent.setup();
     let ended = false;
+    // Held after the reset: a read of the session would remove the marker too.
+    const answered = Promise.withResolvers<undefined>();
     server.use(
-      http.get("/api/auth/get-session", () =>
-        ended
+      http.get("/api/auth/get-session", async () => {
+        if (ended) await answered.promise;
+        return ended
           ? HttpResponse.json(
               { error: { code: "session_ended", message: "ended" } },
               { status: 401 },
@@ -159,8 +172,8 @@ describe("ResetPasswordPage", () => {
                 email: "ala@example.com",
                 isAnonymous: false,
               },
-            }),
-      ),
+            });
+      }),
     );
     captureReset(() => {
       ended = true;
@@ -180,6 +193,10 @@ describe("ResetPasswordPage", () => {
       </QueryClientProvider>,
     );
     await fillAndSend(user);
+    await waitFor(() => {
+      expect(localStorage.getItem("szop-account")).toBeNull();
+    });
+    answered.resolve(undefined);
 
     expect(
       await screen.findByText(

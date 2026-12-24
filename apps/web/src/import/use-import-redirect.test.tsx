@@ -14,9 +14,11 @@
 //   - ACC-4.8: a later answer with lists does not send the app back to /import
 //   - ACC-4.8: a stale answer is not asked again when the window gets focus or
 //     the connection returns
+//   - ACC-3.3: the redirect waits on the pages of a forgotten password (each
+//     path) and happens on the next page
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
@@ -223,4 +225,25 @@ describe("the shell's import question", () => {
 
     expect(asked).toBe(1);
   });
+
+  it.each([
+    "/forgot-password",
+    "/forgot-password/sent",
+    "/reset-password?token=abc",
+  ])(
+    "ACC-3.3: the redirect waits on %s and happens on the next page",
+    async (path) => {
+      const { router } = setup(path);
+      await waitFor(() => {
+        expect(asked).toBe(1);
+      });
+      await settle();
+      expect(router.state.location.pathname).not.toBe("/import");
+
+      await act(() => router.navigate("/catalog"));
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe("/import");
+      });
+    },
+  );
 });

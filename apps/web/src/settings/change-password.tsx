@@ -16,15 +16,9 @@ import { FormWindow } from "@/components/ui/form-window.tsx";
 import { InfoLine } from "@/components/ui/info-line.tsx";
 import { changePassword } from "../api/auth.ts";
 import { ApiRequestError, refusalText } from "../api/client.ts";
-import { focusRefusal, shownError } from "../registration/form.tsx";
+import { focusRefusal, usePasswordFields } from "../registration/form.tsx";
 import { passwordError } from "../registration/register-page.tsx";
 import { showNotice } from "../shell/toasts.tsx";
-
-type Name = "current" | "next" | "repeat";
-type Values = Record<Name, string>;
-type Errors = Partial<Values>;
-
-const empty: Values = { current: "", next: "", repeat: "" };
 
 export function ChangePassword({ email }: { email: string }) {
   const [open, setOpen] = useState(false);
@@ -71,70 +65,18 @@ function ChangePasswordForm({
   sending: React.RefObject<boolean>;
   onClose: () => void;
 }) {
-  const [values, setValues] = useState(empty);
-  const [errors, setErrors] = useState<Errors>({});
+  const { values, errors, field, check, refuse } = usePasswordFields("next", {
+    current: (value) => (value === "" ? "Enter your password." : undefined),
+    next: passwordError,
+  });
   const [failed, setFailed] = useState<string>();
   const [busy, setBusy] = useState(false);
-  // The values the server refused, with what it said.
-  const [refused, setRefused] = useState<{
-    current?: string;
-    next?: { value: string; message: string };
-  }>({});
-
-  const verdict = (name: Name, all: Values, no = refused) => {
-    if (name === "current") {
-      if (all.current === "") return "Enter your password.";
-      return all.current === no.current ? "Wrong password." : undefined;
-    }
-    if (name === "next") {
-      return (
-        passwordError(all.next) ??
-        (all.next === no.next?.value ? no.next.message : undefined)
-      );
-    }
-    return all.repeat === all.next ? undefined : "The passwords don't match.";
-  };
-
-  const field = (name: Name) => ({
-    value: values[name],
-    error: errors[name],
-    onChange: (value: string) => {
-      const all = { ...values, [name]: value };
-      setValues(all);
-      const next: Errors = {
-        ...errors,
-        [name]: shownError("change", value, errors[name], verdict(name, all)),
-      };
-      // A shown mismatch is judged again with the new password; none appears.
-      if (name === "next" && errors.repeat) {
-        next.repeat = verdict("repeat", all);
-      }
-      setErrors(next);
-    },
-    onBlur: () => {
-      setErrors({
-        ...errors,
-        [name]: shownError(
-          "leave",
-          values[name],
-          errors[name],
-          verdict(name, values),
-        ),
-      });
-    },
-  });
-
   const submit = async (form: HTMLFormElement) => {
-    const found: Errors = {};
-    for (const name of ["current", "next", "repeat"] as const) {
-      const message = verdict(name, values);
-      if (message) found[name] = message;
-    }
-    flushSync(() => {
-      setErrors(found);
+    const passes = flushSync(() => {
       setFailed(undefined);
+      return check();
     });
-    if (Object.keys(found).length > 0) {
+    if (!passes) {
       focusRefusal(form);
       return;
     }
@@ -152,12 +94,9 @@ function ChangePasswordForm({
       const code = error instanceof ApiRequestError ? error.code : undefined;
       flushSync(() => {
         if (code === "wrong_password") {
-          setRefused({ ...refused, current: values.current });
-          setErrors({ current: "Wrong password." });
+          refuse("current", "Wrong password.");
         } else if (code === "password_breached") {
-          const message = (error as ApiRequestError).message;
-          setRefused({ ...refused, next: { value: values.next, message } });
-          setErrors({ next: message });
+          refuse("next", (error as ApiRequestError).message);
         } else {
           setFailed(
             refusalText(

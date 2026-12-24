@@ -44,6 +44,7 @@ From the build.
 30. **The name's Save sends an unchanged name too** and answers with the same toast, so a click always gets an answer.
 31. **Another failure of "Set the password" reads "The password wasn't set. Check your connection and try again."**, and a 503 [Service unavailable] "Setting the password isn't working right now. Try again in a few minutes."; the mockup has no text for either.
 32. **Another failure of "Send the link again" is the error toast** "The link wasn't sent. Check your connection and try again.", as the sent page of a registration does it; a 429 [Too many requests] and a 503 stand in the page's red box.
+33. **The import's redirect waits on `/forgot-password`, `/forgot-password/sent` and `/reset-password`** and happens on the next page (2.6 point 6: all three work for someone logged in): the token is out of the address by then, so a replaced reset page could not be opened again.
 
 ## 4.2 Deviations
 

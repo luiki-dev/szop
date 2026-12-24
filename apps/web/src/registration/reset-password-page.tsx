@@ -23,18 +23,9 @@ import { cn } from "@/lib/utils.ts";
 import { forgetAccount } from "../api/account-marker.ts";
 import { resetPassword } from "../api/auth.ts";
 import { refusalText } from "../api/client.ts";
-import { focusRefusal, shownError } from "./form.tsx";
+import { focusRefusal, usePasswordFields } from "./form.tsx";
 import { passwordError } from "./register-page.tsx";
 import { useCancel } from "./use-cancel.ts";
-
-type Name = "password" | "repeat";
-type Values = Record<Name, string>;
-type Errors = Partial<Values>;
-
-const verdict = (name: Name, { password, repeat }: Values) => {
-  if (name === "password") return passwordError(password);
-  return repeat === password ? undefined : "The passwords don't match.";
-};
 
 export function ResetPasswordPage() {
   const navigate = useNavigate();
@@ -43,8 +34,9 @@ export function ResetPasswordPage() {
   const [params] = useSearchParams();
   const [token] = useState(params.get("token"));
   const [invalid, setInvalid] = useState(!token);
-  const [values, setValues] = useState<Values>({ password: "", repeat: "" });
-  const [errors, setErrors] = useState<Errors>({});
+  const { values, field, check, refuse } = usePasswordFields("password", {
+    password: passwordError,
+  });
   const [failed, setFailed] = useState<string>();
   const [sending, setSending] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -86,46 +78,12 @@ export function ResetPasswordPage() {
     );
   }
 
-  const field = (name: Name) => ({
-    value: values[name],
-    error: errors[name],
-    onChange: (value: string) => {
-      const all = { ...values, [name]: value };
-      setValues(all);
-      const next: Errors = {
-        ...errors,
-        [name]: shownError("change", value, errors[name], verdict(name, all)),
-      };
-      // A shown mismatch is judged again with the new password; none appears.
-      if (name === "password" && errors.repeat) {
-        next.repeat = verdict("repeat", all);
-      }
-      setErrors(next);
-    },
-    onBlur: () => {
-      setErrors({
-        ...errors,
-        [name]: shownError(
-          "leave",
-          values[name],
-          errors[name],
-          verdict(name, values),
-        ),
-      });
-    },
-  });
-
   const submit = async (form: HTMLFormElement) => {
-    const found: Errors = {};
-    for (const name of ["password", "repeat"] as const) {
-      const message = verdict(name, values);
-      if (message) found[name] = message;
-    }
-    flushSync(() => {
-      setErrors(found);
+    const passes = flushSync(() => {
       setFailed(undefined);
+      return check();
     });
-    if (Object.keys(found).length > 0) {
+    if (!passes) {
       focusRefusal(form);
       return;
     }
@@ -142,10 +100,10 @@ export function ResetPasswordPage() {
         setInvalid(true);
       } else {
         flushSync(() => {
-          setErrors({
-            password:
-              "This password appears in known data leaks. Choose another.",
-          });
+          refuse(
+            "password",
+            "This password appears in known data leaks. Choose another.",
+          );
         });
         focusRefusal(form);
       }

@@ -26,17 +26,9 @@ import { Card } from "@/components/ui/card.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Field } from "@/components/ui/field.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
-import { focusRefusal, shownError } from "./form.tsx";
+import { focusRefusal, usePasswordFields } from "./form.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
-
-type Values = {
-  name: string;
-  email: string;
-  password: string;
-  repeat: string;
-};
-type Errors = Partial<Record<keyof Values, string>>;
 
 export function emailError(email: string): string | undefined {
   // Stryker disable next-line MethodExpression: a value of spaces alone never arrives: the field strips them, and the saved address that fills the login's field was trimmed and checked before it was saved
@@ -56,19 +48,9 @@ export function passwordError(password: string): string | undefined {
   return issue?.message;
 }
 
-const checks: { [K in keyof Values]: (values: Values) => string | undefined } =
-  {
-    name: ({ name }) => {
-      const issue = displayNameSchema.safeParse(name).error?.issues[0];
-      return issue?.message;
-    },
-    email: ({ email }) => emailError(email),
-    password: ({ password }) => passwordError(password),
-    repeat: ({ password, repeat }) =>
-      repeat === password ? undefined : "The passwords don't match.",
-  };
-
-const fields = Object.keys(checks) as (keyof Values)[];
+function nameError(name: string): string | undefined {
+  return displayNameSchema.safeParse(name).error?.issues[0]?.message;
+}
 
 const unreachable =
   "Couldn't create the account. Check your connection and try again.";
@@ -79,13 +61,11 @@ export function RegisterPage() {
   const navigate = useNavigate();
   const cancel = useCancel();
   const location = useLocation();
-  const [values, setValues] = useState<Values>({
-    name: (location.state as { name?: string } | null)?.name ?? "",
-    email: "",
-    password: "",
-    repeat: "",
-  });
-  const [errors, setErrors] = useState<Errors>({});
+  const { values, field, check, refuse } = usePasswordFields(
+    "password",
+    { name: nameError, email: emailError, password: passwordError },
+    { name: (location.state as { name?: string } | null)?.name ?? "" },
+  );
   const [keep, setKeep] = useState(true);
   const [failed, setFailed] = useState<string>();
   const [sending, setSending] = useState(false);
@@ -110,45 +90,12 @@ export function RegisterPage() {
     return <Navigate to="/" replace />;
   }
 
-  const change = (field: keyof Values) => (value: string) => {
-    const next = { ...values, [field]: value };
-    setValues(next);
-    // An error stays until the field is valid again or cleared.
-    const shown: Errors = {
-      ...errors,
-      [field]: shownError("change", value, errors[field], checks[field](next)),
-    };
-    // A shown mismatch is judged again with the new password; none appears.
-    if (field === "password" && errors.repeat) {
-      shown.repeat = checks.repeat(next);
-    }
-    setErrors(shown);
-  };
-  const leave = (field: keyof Values) => () => {
-    const verdict = checks[field](values);
-    setErrors({
-      ...errors,
-      [field]: shownError("leave", values[field], errors[field], verdict),
-    });
-  };
-  const field = (name: keyof Values) => ({
-    value: values[name],
-    error: errors[name],
-    onChange: change(name),
-    onBlur: leave(name),
-  });
-
   const submit = async (form: HTMLFormElement) => {
-    const found: Errors = {};
-    for (const name of fields) {
-      const message = checks[name](values);
-      if (message) found[name] = message;
-    }
-    flushSync(() => {
-      setErrors(found);
+    const passes = flushSync(() => {
       setFailed(undefined);
+      return check();
     });
-    if (Object.keys(found).length > 0) {
+    if (!passes) {
       focusRefusal(form);
       return;
     }
@@ -174,7 +121,7 @@ export function RegisterPage() {
           error instanceof ApiRequestError &&
           error.code === "password_breached"
         ) {
-          setErrors({ password: error.message });
+          refuse("password", error.message);
         } else {
           setFailed(
             refusalText(
