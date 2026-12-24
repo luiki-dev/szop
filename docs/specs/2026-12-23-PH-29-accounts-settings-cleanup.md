@@ -411,8 +411,16 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] OP-162: after a log out and after both deletions the cache holds only `["session"]`, `["lists"]`, `["health"]` and what Lists itself loads; none of `["workspace"]`, `["templates"]`, `["category-orders"]`, `["catalog"]`, `["import"]` with the account's data.
   - [ ] A guest sees no Account and no Delete account card; an account no guest data card.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 2.6 points 1 to 4; the mockup's `#page`, `#change` and `#delete`.
-- **Decided before the start:**
+- **Read:** 3.2; 2.3; 2.4 point 7; 2.6 points 1 to 4 and 8; the mockup's `#page`, `#change` and `#delete`; sections 6 and 7 of `docs/architecture/visual-design.md`; `docs/development/testing.md`; Records of tasks 5, 6, 8 and 9; `apps/web/src/shell/account-box.tsx` and its test; `apps/web/src/api/{account-marker,auth}.ts`, and `failure` and `withSession` in `client.ts`; `apps/web/src/components/ui/{form-window,alert-dialog,form-field,form-error,section}.tsx`; `apps/web/src/registration/{login-page,register-page,form}.tsx`; a dialog that waits for the server, such as the one that deletes lists; `apps/web/src/settings/`.
+- **Decided before the start:** 
+  1. **`leaveAccount` first cancels the running loads:** an answer of the account that comes later would fill the emptied cache again. It must also work when the page being left shows the catalog itself (`/settings`, `/catalog`), and what Lists loads for the new visitor stays.
+  2. **None of the four calls signs in a guest** (`withSession`): there is nothing to repeat as somebody else. A 401 [Unauthorized] at the name or the password goes through `failure` to `/login?ended`; the two deletions look at the status before `failure`, as `signOut` does.
+  3. **A deletion whose answer was lost** leaves the dialog open with the error; the next try gets the 401 and counts as deleted. One case.
+  4. **The current password is judged only for being empty,** with the login's text: an account's password is never told here that it is too short.
+  5. **The new name goes into `["session"]` in the cache,** and only the name; the server answers 204 [No Content].
+  6. **While the session loads, neither the account's nor the guest's cards show.**
+  7. The guest's cards may show on `/settings` for the moment of the move to Lists: accepted.
+  8. 4.3 point 20 (`afterEach` for the replaced `location` in `account-box.test.tsx`) goes along.
 - **Record:**
 
 ### Task 11: forgotten password

@@ -37,8 +37,8 @@ From the build.
 23. **A run that finds the lock taken logs nothing:** the task that holds it logs the counts.
 24. **A choice the storage refused to keep now wins over the stored value for the color scheme too,** as it already did for Handedness: the control reads the stored value on every change since bug #284's fix, and would otherwise jump back when only the write fails. A choice made in another tab replaces it.
 25. **A `storage` event for another key changes nothing;** only the two keys and a cleared storage (a null key) are read again, and a cleared storage gives System and Right.
-40. **The price field is one bordered row: the currency's symbol and the input side by side.** The row carries the border and the focus ring, so the number cannot run under a long symbol; a tap on the symbol focuses the input. The design page is unchanged, though task 9 lists it: nothing on it takes a currency.
-41. **A failed save of the currency puts the old one back only while the screen still shows the failed one,** so it never overwrites a later choice. The limit: when two choices in a row both fail and the catalog cannot be loaded either, the first one stays on the screen until it loads.
+26. **The price field is one bordered row: the currency's symbol and the input side by side.** The row carries the border and the focus ring, so the number cannot run under a long symbol; a tap on the symbol focuses the input. The design page is unchanged, though task 9 lists it: nothing on it takes a currency.
+27. **A failed save of the currency puts the old one back only while the screen still shows the failed one,** so it never overwrites a later choice. The limit: when two choices in a row both fail and the catalog cannot be loaded either, the first one stays on the screen until it loads. The same holds for three quick choices of which the first and the third are the same currency and the first fails: the old currency shows until the catalog is loaded again after the last save.
 
 ## 4.2 Deviations
 
