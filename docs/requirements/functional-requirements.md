@@ -205,7 +205,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
-| [NET-1](NET-connectivity.md#net-1) | 🎯 MVP | 🚧 In progress | 6 of 8 | ✅ Finalized |
+| [NET-1](NET-connectivity.md#net-1) | 🎯 MVP | ✅ Done | 8 of 8 | ✅ Finalized |
 
 ### Appearance (APR)
 

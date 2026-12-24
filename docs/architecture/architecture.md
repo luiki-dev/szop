@@ -373,7 +373,7 @@ Checking, adding, editing and removing items, and the sort setting, update the T
 
 ### Offline (NET-1)
 
-While the connection is lost, an amber banner says so and the controls that change data are off ([NET-1](../requirements/NET-connectivity.md#net-1)). Changes are blocked, not queued. Queueing is the "offline check-off" future extension.
+While the connection is lost, an amber banner says so and the controls that change data are off ([NET-1](../requirements/NET-connectivity.md#net-1)). Changes are blocked, not queued ([ADR 0100](../decisions/0100-offline-state-phase-details.md)). Queueing is the "offline check-off" future extension.
 
 - **One state.** "Offline" is TanStack Query's `onlineManager`, which also pauses the queries and loads the stale ones again when the connection is back. Components read it with `useOnline()` (`src/shell/use-online.ts`); only `src/api/connection.ts` sets it.
 - **What sets it.** Every request goes through `connectedFetch`. One that gets no answer starts a check, a request to `GET /api/live` with a limit of 5 seconds, sent past the browser's cache (an offline Firefox would answer it from there). No answer to the check means offline, and the check repeats every 5 seconds until one is answered; any answer, a 5xx included, means online. The browser's `offline` event sets offline at once and starts a check, so a browser that is wrong is corrected; its `online` event only starts a check, so the banner does not flicker. A page whose code did not load starts a check too (`checkConnection` in `RouteError`), since the browser loads it, not `connectedFetch`.
