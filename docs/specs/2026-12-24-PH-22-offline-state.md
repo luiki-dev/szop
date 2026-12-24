@@ -347,8 +347,44 @@ None.
 
 ### 4.5 The state at a limit stop
 
-Stopped on 2026-12-24 at 13:40 UTC for the 5-hour limit, after task 9; resumed by Claude Code at 14:42 UTC. Only `/finish-phase` is left.
+Stopped on 2026-12-24 at 13:40 UTC for the 5-hour limit, after task 9; resumed by Claude Code at 14:42 UTC and finished the same day.
 
 ### 4.6 The summary
 
-Written by `/finish-phase`.
+**Delivered.** When the connection is lost, an amber banner says "No connection. Changes are off until it is back.", at the top and over open windows, and goes by itself. Every control that changes data is off meanwhile; moving, looking and typing stay on. This completes [NET-1](../requirements/NET-connectivity.md#net-1). All six open points are settled: [OP-040](https://github.com/luiki-dev/szop/issues/99), [OP-135](https://github.com/luiki-dev/szop/issues/400), [OP-136](https://github.com/luiki-dev/szop/issues/401), [OP-137](https://github.com/luiki-dev/szop/issues/402), [OP-140](https://github.com/luiki-dev/szop/issues/410) and [OP-173](https://github.com/luiki-dev/szop/issues/526). The decisions are in [ADR 0100](../decisions/0100-offline-state-phase-details.md).
+
+**Decided alone** ([log 4.1](2026-12-24-PH-22-offline-state/2026-12-24-PH-22-offline-state.log.md), 18 points). The ones worth your look:
+
+1. **Which openers are off besides "Log in"** (point 1): "New list", "Add product", "New template" and the others that only start a change. What also shows something, like an item's window or a menu, still opens.
+2. **A list's name keeps its full opacity offline** and only loses the dotted underline (point 10).
+3. **A quantity left offline is not sent when the connection is back** (point 11): it waits, with the typed number, for Done.
+4. **"The products were added."** in the catalog browser, when the answer was lost but the list has them. The text had no mockup (1.4).
+5. **Nothing announces the end of the offline state to a screen reader** (point 4).
+6. **A change waiting behind another one is refused once the app is offline,** and two changes that both fail go back to what the server holds, in six places (points 16 and 17).
+
+**Deviations** (log 4.2): one. The end-to-end file was started in task 2, not 7, since the banner's layout cannot be measured in a component test.
+
+**Significant changes:**
+
+1. `apps/web/src/api/connection.ts`: finds out that the connection is lost and back; the only place that sets the state.
+2. `apps/web/src/shell/offline-banner.tsx` and `index.css` (`--banner-height`): the banner, and everything that starts below it.
+3. `apps/web/src/shell/use-online.ts` and `components/ui/text-action.tsx` (`inertLink`): how a button and a link turn off.
+4. `apps/web/src/offline.test.tsx`: the sweep. A new screen or window needs a row in it.
+5. `apps/web/src/api/client.ts` (`send`): offline no write leaves the browser.
+6. `apps/web/src/lib/pass-on.ts`: what a failed change goes back to when several wait.
+7. `apps/web/src/shell/holds-screen.ts`: the sort setting no longer keeps you on the screen.
+8. `apps/web/src/catalog/use-products.ts`: the saves of one product go in order.
+9. `apps/web/src/components/ui/focus-fallback.tsx`: where the focus goes when a window closes and its opener is off.
+10. `apps/web/src/shell/route-error.tsx` and `routes.tsx`: a screen that cannot load stays inside the shell, with Reload off while offline.
+
+**Findings** ([log 4.3](2026-12-24-PH-22-offline-state/2026-12-24-PH-22-offline-state.log.md), 43 points): ✅ 36 fixed, ⏳ none deferred, ✖️ 7 dropped. The whole-branch review said "ready to merge with fixes" and found four 🟠 Important ones, all fixed in `67dceabc`: an empty page for a list first opened offline (32), a page whose code did not load without a check (33), waiting changes sent after the banner (34) and an unsaved change left on the screen (35).
+
+**Hand checks of 1.6** (`/demo-check` runs them with you): about 10 minutes locally with the browser's "Offline", and about 5 minutes on an Android phone with airplane mode, with the keyboard open and with a screen reader.
+
+**Waiting for the owner:** ⬜ your look at this spec and the result; ⬜ the hand checks; ⬜ the merge, only after [PH-29's PR](https://github.com/luiki-dev/szop/pull/583), on which this branch stands. Until that PR's new baselines are in and its six CodeQL alerts are dismissed, both show as failed in this PR's CI too; this phase needs no baselines of its own (1.4, point 7).
+
+**Pictures:** five in [`screenshots/`](2026-12-24-PH-22-offline-state/screenshots/): the list, the menu, an open window and the catalog browser's message on a phone, and a window on a desktop. With a connection nothing looks different: the 79 pictures of the screenshot tests, taken on this machine from [PH-29](../roadmap.md#ph-29-password-reset-and-change)'s code and from this branch's, match with no differing pixel.
+
+**Checks on the final head** (`d9d23d60`, 2026-12-24; the later commits change documents only): the four parts of `pnpm check` ✅ passed (3351 unit and integration tests); `pnpm test:e2e` ✅ passed (465 passed, 69 skipped, none failed or flaky), without comparing the screenshots.
+
+**Weekly limit:** 🟢 on track: 72% when this phase started, 91% at its end, shared with the last steps of [PH-29](../roadmap.md#ph-29-password-reset-and-change); the owner resets it on the evening of 2026-12-24.
