@@ -6,6 +6,9 @@
 //   - ACC-3.4: the same status, body and headers for a known, an unknown, an
 //     unconfirmed and a guest's address; only the two accounts get an email
 //   - ACC-3.4: the answer does not wait for the email to leave
+//   - ACC-3.4: the answer does not wait for Better Auth
+//   - ACC-3.4: when Better Auth fails it answers 204 and logs one line without
+//     the address
 //   - answers 400 to an invalid address
 //   - LIM-4.4: the 6th request from one address answers 429, another address
 //     204
@@ -20,11 +23,14 @@
 //     other 400 invalid_token
 //   - ACC-3.9: using one of two links ends the other; another account's link
 //     still works
+//   - what the database holds of a link answers 400 invalid_token; the link
+//     itself works
 //   - a link of a deleted account answers 400 invalid_token
 //   - an error that is not about the link answers 500
 //   - ACC-3.7: a breached password answers 400 password_breached, and the same
 //     link still works
-//   - answers 400 invalid_input to a short password
+//   - answers 400 invalid_input to a short password and to a token with a
+//     control character
 //   - ACC-3.8: ends every session of the account, and none of another account
 //   - ACC-3.13: sends one email to the account, with the link to ask again
 //   - ACC-3.14: an unconfirmed account's login after a reset still asks to
@@ -42,9 +48,17 @@
 import { createHash, randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
+import Fastify from "fastify";
+import {
+  serializerCompiler,
+  validatorCompiler,
+} from "fastify-type-provider-zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../app.ts";
+import type { Auth } from "../auth/auth.ts";
 import type { EmailSender } from "../email/sender.ts";
+import { createRateLimiter } from "../limits/limiter.ts";
+import { defaultLimits } from "../limits/limits.ts";
 import { nextIp, sameOrigin, signIn } from "../test/auth.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
@@ -59,6 +73,7 @@ import {
   verifiedAccount,
 } from "../test/registration.ts";
 import { deleteResetLinks } from "./reset-links.ts";
+import { passwordRoutes } from "./routes.ts";
 
 // The real functions, which a case can make fail.
 vi.mock("./reset-links.ts", { spy: true });
@@ -135,6 +150,14 @@ describe("the reset of a forgotten password", () => {
     return decodeURIComponent(token);
   }
 
+  // What the database holds of the links that still work.
+  async function storedLinks(): Promise<string[]> {
+    const { rows } = await database.db.execute<{ identifier: string }>(
+      sql`SELECT identifier FROM verifications`,
+    );
+    return rows.map((row) => row.identifier);
+  }
+
   const invalidToken = { error: { code: "invalid_token" } };
 
   describe("POST /api/password/forgot", () => {
@@ -198,6 +221,51 @@ describe("the reset of a forgotten password", () => {
       });
     });
 
+    it("ACC-3.4: the answer does not wait for Better Auth", async () => {
+      // A fake Better Auth, whose call never finishes.
+      const requestPasswordReset = vi.fn(() => new Promise(() => undefined));
+      app = Fastify();
+      app.setValidatorCompiler(validatorCompiler);
+      app.setSerializerCompiler(serializerCompiler);
+      app.register(passwordRoutes, {
+        prefix: "/api",
+        auth: { api: { requestPasswordReset } } as unknown as Auth,
+        limiter: createRateLimiter(testRedis(), {
+          limits: defaultLimits,
+          prefix: `test:${randomUUID()}:`,
+        }),
+        secret: "s".repeat(32),
+      });
+
+      const response = await forgot(`${randomUUID()}@example.com`);
+
+      expect(response.statusCode).toBe(204);
+      expect(requestPasswordReset).toHaveBeenCalledOnce();
+    });
+
+    it("ACC-3.4: when Better Auth fails it answers 204 and logs one line without the address", async () => {
+      start();
+      const email = `${randomUUID()}@example.com`;
+      const failures = () =>
+        log.lines().filter((line) => line.msg === "Reset link not sent");
+      // The failed query has the address among its parameters.
+      await database.db.execute(sql`ALTER TABLE users RENAME TO users_gone`);
+
+      let response;
+      try {
+        response = await forgot(email);
+        await vi.waitFor(() => {
+          expect(failures()).toHaveLength(1);
+        });
+      } finally {
+        await database.db.execute(sql`ALTER TABLE users_gone RENAME TO users`);
+      }
+
+      expect(response.statusCode).toBe(204);
+      expect(JSON.stringify(failures())).toContain("Failed query");
+      expect(JSON.stringify(log.lines())).not.toContain(email);
+    });
+
     it("answers 400 to an invalid address", async () => {
       start();
 
@@ -244,6 +312,8 @@ describe("the reset of a forgotten password", () => {
     it("LIM-4.11: with Redis down it answers 503 and sends no email", async () => {
       start();
       const { email } = await verifiedAccount(app, fake);
+      await resetToken(email);
+      expect(await storedLinks()).toHaveLength(1);
       await app.close();
       const redis = testRedisAt({ port: await closedPort() });
       closers.push(() => {
@@ -253,12 +323,11 @@ describe("the reset of a forgotten password", () => {
 
       const response = await forgot(email);
 
+      // No signal exists for a link that is never made: a fixed wait.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
       expect(response.statusCode).toBe(503);
-      // No link either, so nothing is on its way to the sender.
-      const links = await database.db.execute(
-        sql`SELECT 1 FROM verifications WHERE identifier LIKE 'reset-password:%'`,
-      );
-      expect(links.rows).toHaveLength(0);
+      expect(await storedLinks()).toHaveLength(1);
       expect(fake.sent).toHaveLength(0);
     });
   });
@@ -287,9 +356,10 @@ describe("the reset of a forgotten password", () => {
       const used = await resetToken(email);
       await reset(used);
       const old = await resetToken(email);
-      await database.db.execute(
-        sql`UPDATE verifications SET expires_at = expires_at - interval '1 hour' WHERE identifier LIKE 'reset-password:%'`,
+      const aged = await database.db.execute(
+        sql`UPDATE verifications SET expires_at = expires_at - interval '1 hour' WHERE value = (SELECT id::text FROM users WHERE email = ${email})`,
       );
+      expect(aged.rowCount).toBe(1);
 
       for (const token of [used, old]) {
         const response = await reset(token, "yet another horse");
@@ -327,6 +397,24 @@ describe("the reset of a forgotten password", () => {
       expect(response.statusCode).toBe(400);
       expect(response.json()).toMatchObject(invalidToken);
       expect((await reset(others)).statusCode).toBe(204);
+    });
+
+    it("what the database holds of a link answers 400 invalid_token; the link itself works", async () => {
+      start();
+      const { email } = await verifiedAccount(app, fake);
+      const token = await resetToken(email);
+      const links = await storedLinks();
+      expect(links).toHaveLength(1);
+      const stored = links[0] ?? "";
+
+      // As it stands, and without the prefix that Better Auth puts before a
+      // token it stores in clear text.
+      for (const read of [stored, stored.replace("reset-password:", "")]) {
+        const response = await reset(read);
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toMatchObject(invalidToken);
+      }
+      expect((await reset(token)).statusCode).toBe(204);
     });
 
     it("a link of a deleted account answers 400 invalid_token", async () => {
@@ -378,15 +466,19 @@ describe("the reset of a forgotten password", () => {
       expect((await reset(token)).statusCode).toBe(204);
     });
 
-    it("answers 400 invalid_input to a short password", async () => {
+    it("answers 400 invalid_input to a short password and to a token with a control character", async () => {
       start();
 
-      const response = await reset("x", "short");
-
-      expect(response.statusCode).toBe(400);
-      expect(response.json()).toMatchObject({
-        error: { code: "invalid_input" },
-      });
+      // PostgreSQL refuses the NUL character in a text.
+      for (const response of [
+        await reset("x", "short"),
+        await reset("a\u0000b"),
+      ]) {
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toMatchObject({
+          error: { code: "invalid_input" },
+        });
+      }
     });
 
     it("ACC-3.8: ends every session of the account, and none of another account", async () => {

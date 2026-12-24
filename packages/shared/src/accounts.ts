@@ -2,7 +2,8 @@
 // the server.
 // Logic: checks the name, the email address and the length of a new password;
 // a password that is only checked against the stored one needs just to be there
-// and not over the limit. The forms other than the registration refuse extra
+// and not over the limit, and the token of a reset link to be there without
+// control characters. The forms other than the registration refuse extra
 // fields.
 // Exports: the forms' schemas with the type `Registration`,
 // `displayNameSchema`, `newPasswordSchema` and `passwordLimits`.
@@ -45,7 +46,8 @@ export type Registration = z.infer<typeof registrationSchema>;
 export const forgotPasswordSchema = z.strictObject({ email: z.email() });
 
 export const resetPasswordSchema = z.strictObject({
-  token: z.string().min(1),
+  // PostgreSQL refuses the NUL character in a text.
+  token: z.string().regex(/^\P{Cc}+$/u),
   password: newPasswordSchema,
 });
 

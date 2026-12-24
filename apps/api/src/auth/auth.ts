@@ -78,7 +78,8 @@ export function createAuth(options: {
     }),
     session: { modelName: "sessions", expiresIn: 30 * day, updateAge: day },
     account: { modelName: "accounts" },
-    verification: { modelName: "verifications" },
+    // Hashed, so whoever reads the table holds no link that works.
+    verification: { modelName: "verifications", storeIdentifier: "hashed" },
     advanced: {
       useSecureCookies: false,
       ipAddress: { trustedProxies: options.trustedProxies ?? [] },

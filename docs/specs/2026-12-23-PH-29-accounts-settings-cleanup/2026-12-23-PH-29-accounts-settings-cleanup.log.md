@@ -11,7 +11,7 @@ From the spec's review, before the approval; what the review corrected stands in
 3. **The current session keeps its token after a change of the password.** Better Auth would replace the session, and the import question would go with its row. Whoever stole this very cookie stays logged in; a log out ends it. For `threat-model.md`.
 4. **A reset clears the login counter of the request's IP address,** which gives whoever shares that address ten more logins. The limit per account still stands for every account but the one reset.
 5. **"Your password was changed" counts towards the cap of all emails a day.** Over the cap it is not sent, and the password is changed all the same.
-6. **"Forgot password" takes a little longer for an address that exists,** by the writing of one row, as the resend of the registration does. The email itself is sent in the background and adds nothing.
+6. **"Forgot password" takes a little longer for an address that exists,** by the writing of one row, as the resend of the registration does. The email itself is sent in the background and adds nothing. Changed in task 4: 4.2 point 2.
 7. **The reset checks the password against the breached ones before it checks the link,** so a made-up link can start that lookup. The general request limit covers it, and it sends out only five characters of a hash.
 8. **The marker of an account's session is in `localStorage`** and holds no data. A browser that blocks it behaves as today.
 
@@ -22,7 +22,7 @@ At the approval, from the owner's correction (a right password sets the count of
 
 From the build.
 
-11. **The reset link's token is only checked to be there** (`z.string().min(1)`): the spec gives no format, and the lookup refuses a wrong one.
+11. **The reset link's token is only checked to be there, without control characters:** the spec gives no format, and the lookup refuses a wrong one. PostgreSQL cannot look up a NUL character, hence the second check (4.3 point 14).
 12. **The new error codes (2.2 point 5) have no shared list:** codes are plain strings in the routes and in the web code today, so each task that answers one (4, 5 and 6) writes it itself.
 13. **A count that cannot be cleared or held is logged as "Limit refund failed",** the refund's own message, since 2.4 asks for it to be logged as a refund's. It costs a log line that names the wrong step. Changed in task 4: 4.3 point 9.
 14. **The plain text of two emails differs from the mockup,** which shows the HTML only. "Your Szop password was changed" says "with the link above", since the plain text has no button, and "You already have a Szop account" ends with the second link on a line of its own.

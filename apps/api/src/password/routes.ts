@@ -2,10 +2,11 @@
 // /api/password/forgot (send me a link) and POST /api/password/reset (set the
 // new password). Neither needs a session.
 // Logic: "forgot" counts tries per IP address and per email, then asks Better
-// Auth for the link; its answer is the same for every email, so it does not
-// tell who has an account. "reset" refuses a breached password before the link
-// is used up, lets Better Auth set the password, and ends the block of the
-// caller's IP address. The rest of a reset is in auth.ts (`onPasswordReset`).
+// Auth for the link and answers without waiting for it; the answer is the same
+// for every email, so it does not tell who has an account. "reset" refuses a
+// breached password before the link is used up, lets Better Auth set the
+// password, and ends the block of the caller's IP address. The rest of a reset
+// is in auth.ts (`onPasswordReset`).
 // Exports: `passwordRoutes`, the plugin registered by app.ts.
 
 import { forgotPasswordSchema, resetPasswordSchema } from "@szop/shared";
@@ -60,7 +61,13 @@ export function passwordRoutes(
       if (perIp > 0) return refuseTooMany(reply, perIp);
       // Over the address's limit: the usual answer, nothing sent.
       if (perEmail > 0) return reply.code(204).send();
-      await auth.api.requestPasswordReset({ body: { email } });
+      // Not waited for: it takes longer for an address that has an account, so
+      // the time of the answer would tell.
+      auth.api
+        .requestPasswordReset({ body: { email } })
+        .catch((error: unknown) => {
+          request.log.error({ err: error }, "Reset link not sent");
+        });
       return reply.code(204).send();
     },
   );

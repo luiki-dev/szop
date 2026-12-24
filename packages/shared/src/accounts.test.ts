@@ -11,6 +11,7 @@
 // - the account's other forms:
 //   - ACC-3.7: a new password is 15 to 128 characters, with the
 //     registration's messages
+//   - a reset's token is there and holds no control character
 //   - ACC-6.1: deleting needs a password
 //   - refuse an extra field
 
@@ -86,6 +87,16 @@ describe("the account's other forms", () => {
       );
       expect(parse("a".repeat(15)).success).toBe(true);
       expect(parse("a".repeat(128)).success).toBe(true);
+    }
+  });
+
+  it("a reset's token is there and holds no control character", () => {
+    const token = (value: string) =>
+      resetPasswordSchema.safeParse({ token: value, password: "a".repeat(15) })
+        .success;
+    expect(token("aB3-_x")).toBe(true);
+    for (const value of ["", "\u0000", "a\u0000b", "a\n", "\u007fa"]) {
+      expect(token(value)).toBe(false);
     }
   });
 
