@@ -294,7 +294,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   4. `isBreached` gets the app's `breachFetch`, as the registration does, so no test asks the real service.
   5. Two requests with the same link at the same time: one is 204 [No Content], the other `invalid_token`; one case.
   6. The email and the clearing in `onPasswordReset` do not depend on each other: when one fails, the others still run.
-- **Record:**
+- **Record:** 17c55cf2..8626c9d2; Opus 5.6; one fix round; ✅ approved. Findings: 4.3 points 10 to 16; 12 waits for the whole-branch review. Whoever turns on a Better Auth feature that stores the user's ID in `verifications` (its confirmation of a deletion, magic links, codes by email) must look at `deleteResetLinks` again.
 
 ### Task 5: the account's name, password and deletion
 
@@ -308,10 +308,15 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] ACC-7.3: `DELETE /api/guest` removes the guest and its lists; an account gets 404 and keeps everything; without a session 204, and no user is created.
   - [ ] LIM-4.12: four wrong passwords at the login (typed `ALA@Example.com`), three at the change and three at the deletion, with no right one in between: the next try is 429 at all three, a right password too. After nine wrong ones a right current password with a breached new one is 400 `password_breached`, and ten more wrong ones are checked before the 429. Twenty parallel wrong tries: ten are checked. LIM-4.11: Redis down is 503 and nothing changes.
 - **Method and model:** subagent, Opus 5.5: it deletes accounts and changes passwords.
-- **Read:** 3.2; 2.3; 2.4 points 1, 2, 4 and 6.
-- **Decided before the start:**
+- **Read:** 3.2; 2.3; 2.4 points 1 to 6; 2.6 point 9; `docs/development/testing.md`; `docs/development/tools/better-auth.md`; `apps/api/src/password/{routes,reset-links}.ts` and the test, the pattern to follow; `apps/api/src/auth/{auth,session,routes}.ts`; `apps/api/src/import/repository.ts` (`findImportGuest` with its lock, `deleteUser`); `apps/api/src/app.ts`; Better Auth's `dist/api/routes/password.mjs` (`verifyPassword`), `dist/utils/password.mjs` and `dist/api/routes/sign-out.mjs`.
+- **Decided before the start:** 
   1. A checked password of 129 characters and an empty `currentPassword` are 400 [Bad Request] at both routes and take no try from the limit (4.3 point 2).
   2. Three fixes from task 2, in a commit of their own (4.3 points 4 to 6): the ACC-5.2 case in `import/routes.test.ts` gives the account `USD` and the guest `PLN` and checks that both requests answer 204 [No Content]; `db/schema.test.ts` gets a case for `workspaces_currency_check` (`pln` is refused); the summary of `catalog/repository.ts` is wrapped at 80 characters.
+  3. Only Better Auth's `INVALID_PASSWORD` is a wrong password. Any other error of the check gives the try back and stays an error.
+  4. The new password is hashed with Better Auth's own hasher from the instance's context, so the tests' fast one counts too.
+  5. **The cookie is cleared by one helper in `auth/session.ts`,** through Better Auth's sign-out, so its attributes are never written twice; task 6 uses it too. `sessionHook` may have put a renewed cookie on the same answer: only the cleared one may leave. One case with a session old enough to be renewed.
+  6. **A reset during the change wins.** Between the check of the current password and the write the breach check asks an outside service, which can take seconds. So the transaction first locks the account's row in `users` and looks whether its own session is still there; when a reset or another change ended it, the answer is 401 [Unauthorized] and nothing changes. The account's row and not the session's, or two changes at once would wait for each other. One case, with a breach service that ends the session before it answers.
+  7. A login with the old password in the moment of the change can outlive it, as with the reset (4.3 point 13): accepted, no code.
 - **Record:**
 
 ### Task 6: a session that ended says so
