@@ -398,7 +398,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   4. **The control waits for the catalog** behind the page's skeleton, so it never shows Euro first and the right one after it; a catalog that could not load leaves the page usable, with the card saying so as the house does it.
   5. **The room beside the number in the price field grows with the symbol's length and with the text size;** nothing is measured in JavaScript.
   6. **Comments with an example in `€`** get another wording, so the step's `git grep` finds what it says.
-- **Record:**
+- **Record:** `689682e9..418f25d0` (without the spec's commit `ddf50ceb`); Sonnet 5.6; 1 fix round; ✅ approved. Findings: 4.3 points 29 to 33; decided alone: 4.1 points 26 and 27. New for later tasks: `formatPrice(cents, currency)`, `useCurrency` and `useSaveCurrency` (`catalog/use-currency.ts`), `updateWorkspace` in `client.ts`, the Prices card above "This device", `fieldBox` in `form-field.tsx` (a control's look around a bare input). Left to task 13: by eye, the Prices card, the haul's chip and the price field (`CHF`, `€`, `Kč`, its focus ring and error border, also with text at 200%); the screenshots that changed. Left to task 14: the price field's row in `visual-design.md`.
 
 ### Task 10: the account in settings, and leaving
 
@@ -421,6 +421,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   6. **While the session loads, neither the account's nor the guest's cards show.**
   7. The guest's cards may show on `/settings` for the moment of the move to Lists: accepted.
   8. 4.3 point 20 (`afterEach` for the replaced `location` in `account-box.test.tsx`) goes along.
+  9. **`shownError` (2.6 point 8) is written here,** in `registration/form.tsx`, since the settings' windows need it first; task 11 uses it on the other pages. Its rule: a shown error goes when its field is cleared; leaving an empty field changes nothing, so an error that Submit put there stays until something is typed; Submit judges every field.
 - **Record:**
 
 ### Task 11: forgotten password
@@ -434,8 +435,15 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] Someone logged in opens the three pages; after the reset nothing of the account is in the cache, the marker is gone and the login page shows the `?reset` message, not `?ended`.
   - [ ] OP-166, on login, registration, resend and the new pages: a shown error goes when the field is cleared and does not come back on leaving it empty; Submit with an empty field shows it.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 1.4 point 6; 2.4 point 7; 2.6 points 6 to 8; the mockup's `#forgot`; `verify-page.tsx` and `resend-page.tsx` as the patterns.
-- **Decided before the start:**
+- **Read:** 3.2; 1.4 point 6; 2.4 point 7; 2.6 points 6 to 8; the mockup's `#forgot` and the texts `forgot`, `sent`, `fresh`, `invalid` in its script; `docs/development/testing.md`; Records of tasks 4, 6 and 10; `apps/web/src/registration/` whole, with `verify-page.tsx`, `resend-page.tsx` and `sent-page.tsx` as the patterns; `apps/web/src/api/{auth,account-marker}.ts`, and `refusalText` and `failure` in `client.ts`; the registration routes in `apps/web/src/routes.tsx`; `apps/api/src/password/routes.ts` for the answers.
+- **Decided before the start:** 
+  1. **The titles:** "Forgot password", "Check your inbox", "Set a new password". The three paths join `journey` in `use-cancel.ts`, so Cancel leaves to the last page outside the journey.
+  2. **Any failure of "Send the link" keeps the form,** with "The link wasn't sent. Check your connection and try again." when it is neither a 429 [Too many requests] nor a 503 [Service unavailable]. Unlike "Send the link again" of a registration, which goes on: here the server answers 204 [No Content] for every address, so an error says nothing about it.
+  3. **"Send the link again"** answers with the toast "If this address has an account, a new link is on its way.", so it does not claim more than the page does.
+  4. **After the reset,** in this order: `forgetAccount()`, every query reset as the login does it, then `/login?reset` in place of the page in the history, since the link is spent. When the browser holds another account's session, the login page goes on to Lists as today, without the message: accepted.
+  5. **"Link not valid" after a submit takes the focus to its heading:** the form that held it is gone. A reset whose answer was lost ends there on the next try; its text already says "you may have used it already".
+  6. **The two passwords are judged as at the registration** (`passwordError`, "The passwords don't match."), with `new-password`; the breached one's message stands at the first field.
+  7. **`shownError` comes from task 10;** here it goes on the login, the registration, "Send a new link" and the new pages. The email the login passes on is what was typed, right or not.
 - **Record:**
 
 ### Task 12: the information for guests
@@ -448,8 +456,14 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] It opens after `leaveAccount`.
   - [ ] No layout shift: with a guest's data the card is never drawn first and then folded.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 1.4 point 8; 2.6 point 5; the mockup's `#guest`.
-- **Decided before the start:**
+- **Read:** 3.2; 1.4 point 8; 2.6 points 4 and 5; the mockup's `#guest` and the text `guestText` in its script; sections 6 and 7 of `docs/architecture/visual-design.md`; `docs/development/testing.md`; Records of tasks 6, 10 and 11; `apps/web/src/shell/{app-shell,header-slot,use-session,leave-account}.ts*`; `makePrefetch` and the shell's route in `apps/web/src/routes.tsx`; `getWorkspace` in `apps/web/src/api/auth.ts` and its use in `registration/register-page.tsx`; where the toasts stand on a desktop (`shell/toasts.tsx`, `index.css`).
+- **Decided before the start:** 
+  1. **The shell's loader runs once,** at the first load (`shouldRevalidate` false), and leaves `["workspace"]` out when the marker says there is an account (`hasAccount`), so an account asks nothing more than today. `GuestInfo` reads `["workspace"]` with an endless `staleTime`: the answer counts only for the first draw, after that `choice` decides. The registration page keeps asking again on its own, as today; its two comments "no other query uses this key" are no longer true.
+  2. **Not known means folded:** when the session or the workspace could not be loaded, the panel does not open by itself. The icon shows only once the session is known to be no account's.
+  3. **`leaveAccount` sets `["workspace"]` to a browser without data,** beside `["session"]` and `["lists"]`, so nothing is asked again.
+  4. **Not in the first load's frame** (`AppShellFallback`): the panel comes with the page, in the same draw.
+  5. **In a page's mode** (the tinted title row) neither the icon nor the card shows on a phone: that is not the ordinary title row.
+  6. **On a desktop the panel stands under dialogs and toasts,** with the house's `z-` tokens. Look at it once in a browser, light and dark, at 390 and 1280 px.
 - **Record:**
 
 ### Task 13: end to end
@@ -463,7 +477,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] Every new page and dialog passes the accessibility check, in both color schemes.
   - [ ] Screenshots for settings (guest and account), the guest's panel (phone and desktop), the reset's pages; the list of baselines to retake, for the owner's step in 1.6 point 3.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 1.6; 3.1; 4.3 point 21; Records of tasks 6 and 8 (what they left for this task); `docs/development/testing.md`, the end-to-end sections.
+- **Read:** 3.2; 1.6; 3.1; 4.3 point 21; Records of tasks 6, 8 and 9 (what they left for this task); `docs/development/testing.md`, the end-to-end sections.
 - **Decided before the start:**
 - **Record:**
 

@@ -99,3 +99,11 @@ From task 8's review:
 26. ⚪ **Two cases in `handedness-control.test.tsx` name APR-2.4,** which is the order of the selection bar's actions, not another tab. ✅ Fixed in `ae366880`.
 27. ⚪ **`e2e/tests/shell.spec.ts` names a case differently in its summary and in its title.** ✅ Fixed in `ae366880`.
 28. ⚪ **The skeleton of `/settings` is a narrow centered card, and the page fills the column,** so on a desktop the box widens when the page arrives. Expected: a skeleton with the page's shape, so nothing jumps ([NFR-3.4](../../requirements/NFR-non-functional-requirements.md#nfr-3)). ✅ Fixed in `ae366880`.
+
+From task 9's review:
+
+29. 🟠 **No test failed without the order of the currency's saves:** in the case of two quick choices the first save was refused, so it passed also when both were sent at once. Expected: a case that fails without the code that keeps the order, since nothing else stops a slow first save from overwriting the later choice on the server. ✅ Fixed in `418f25d0`.
+30. ⚪ **A failed first save can hide a later choice of the same currency** (PLN, CHF, PLN, and the first PLN fails): the old currency shows until the catalog is loaded again. ✖️ Rejected: three quick choices and a failure, and the load after the last save repairs it (4.1 point 27).
+31. ⚪ **A tap on the price field's padding, or on the gap beside the symbol, did not focus the input.** Expected: the whole box acts as the field, as it did before. ✅ Fixed in `418f25d0`, with a test.
+32. ⚪ **The price field wrote the look of a control a second time.** Expected: `form-field.tsx` alone owns it, so a change reaches every field. ✅ Fixed in `418f25d0` (`fieldBox`).
+33. ⚪ **The summary of `use-catalog.ts` did not name its new users.** ✅ Fixed in `418f25d0`.
