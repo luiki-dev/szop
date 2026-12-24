@@ -251,4 +251,4 @@ From the whole-branch review (Opus 5.6, `a00b37d4..245c8177`: ready to merge wit
     - **"Missing rate limiting", twice,** in `account/routes.ts` (145 and 211), the change of the password and the deletion of the account: both are under the limit of all requests (`request-limit.ts`) and under the count of wrong passwords ([LIM-4](../../requirements/LIM-limits.md#lim-4).12), which CodeQL does not recognize as limits.
     - **"Clear text storage of sensitive information", once,** in `registered-address.ts` (12): only the email address is kept in the browser, for "Send the link again". CodeQL follows it from `usePasswordFields`, which holds the password beside it.
 
-    ❔ Waiting for the owner, who alone dismisses alerts.
+    ✖️ Dismissed by the owner as no faults (2026-12-24); the CodeQL check has passed since.
