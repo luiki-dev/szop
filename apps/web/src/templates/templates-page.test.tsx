@@ -12,8 +12,11 @@
 // - the New template button: in the header's row on a desktop (with rows,
 //   while selecting and after a failed load), in the bottom bar on a phone;
 //   once each
+// - the New template window stays open with its text when a failed list loads
+//   after all, on a desktop and on a phone
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -281,4 +284,43 @@ describe("the New template button's place", () => {
     expect(buttons()).toHaveLength(1);
     expect(headerRow()).not.toContainElement(buttons()[0] ?? null);
   });
+
+  it.each([
+    { on: "a desktop", desktop: true },
+    { on: "a phone", desktop: false },
+  ])(
+    "TPL-1.1: on $on its window keeps the typed name when a failed list loads after all",
+    async ({ desktop }) => {
+      stubMatchMedia({ [desktopQuery]: desktop });
+      const user = userEvent.setup();
+      server.use(
+        http.get("/api/templates", () =>
+          HttpResponse.json(
+            { error: "x", message: "Broken." },
+            { status: 500 },
+          ),
+        ),
+      );
+      await renderApp("/templates");
+      await screen.findByText("The templates could not be loaded.");
+      await user.click(screen.getByRole("button", { name: "New template" }));
+      await user.type(
+        await screen.findByRole("textbox", { name: "Template name" }),
+        "Abc",
+      );
+
+      serve([weekly]);
+      act(() => {
+        onlineManager.setOnline(false);
+      });
+      act(() => {
+        onlineManager.setOnline(true);
+      });
+
+      await screen.findByText("Weekly");
+      expect(
+        screen.getByRole("textbox", { name: "Template name" }),
+      ).toHaveValue("Abc");
+    },
+  );
 });

@@ -194,8 +194,10 @@ export function TemplatesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selecting, asking]);
 
+  // Drawn by both returns below, at different places in them: the keys keep the
+  // button, and with it an open window and its text, when one follows the other.
   const headerButton =
-    desktop && slot && createPortal(<NewTemplateButton />, slot);
+    desktop && slot && createPortal(<NewTemplateButton />, slot, "header");
 
   if (query.isLoadingError) {
     return (
@@ -209,7 +211,7 @@ export function TemplatesPage() {
         />
         {headerButton}
         {!desktop && (
-          <BottomBar>
+          <BottomBar key="bottom">
             <NewTemplateButton className="w-full" />
           </BottomBar>
         )}
@@ -346,7 +348,7 @@ export function TemplatesPage() {
       )}
       {headerButton}
       {!desktop && !selecting && (
-        <BottomBar>
+        <BottomBar key="bottom">
           <NewTemplateButton className="w-full" />
         </BottomBar>
       )}
