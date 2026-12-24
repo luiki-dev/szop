@@ -532,11 +532,7 @@ None.
 
 ### 4.5 The state at a limit stop
 
-⏳ Stopped by Claude Code (Opus 5.6) on 2026-12-24 at 13:20 UTC, at 92% of the 5-hour window, which starts again at 14:40 UTC.
-
-- **Done:** tasks 1 to 14. Task 15 is built and pushed (`6a6d3fc3..1fe8b6b4`), not reviewed yet, and its **Record** is empty.
-- **Next step:** the review of task 15 (Sonnet), its fix rounds and its Record; then `/finish-phase`.
-- **For the review:** 4.3 points 49 to 51, 4.1 points 44 and 45, 4.2 point 4.
+Not stopped.
 
 ### 4.6 The summary
 
