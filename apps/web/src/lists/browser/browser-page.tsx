@@ -9,6 +9,7 @@
 // refusal or a lost answer shows in a box and keeps the ticks; the box goes
 // with the next change of a tick or the next press. More ticks than a list
 // holds are refused on the page, without a request.
+// Offline, Add is disabled.
 // Exports: `BrowserPage`, which the routes load as a separate chunk.
 
 import { ArrowLeft } from "lucide-react";
@@ -53,6 +54,7 @@ import { useCatalog } from "../../catalog/use-catalog.ts";
 import { NotFound } from "../../not-found/not-found.tsx";
 import { useLeaveQuestion } from "../../shell/leave-question.tsx";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
+import { useOnline } from "../../shell/use-online.ts";
 import { BottomBar, ListHeader, useBarOffset } from "../list-screen.tsx";
 import { useAddItems } from "../use-items.ts";
 import { useList } from "../use-lists.ts";
@@ -140,6 +142,7 @@ function Browser({
   const desktop = useMediaQuery(desktopQuery);
   const barRef = useBarOffset();
   const ticks = useTicks(catalog, list.items);
+  const online = useOnline();
   const add = useAddItems(list.id);
   const count = ticks.ticked.length;
   const question = useLeaveQuestion(count >= askFrom);
@@ -224,7 +227,7 @@ function Browser({
   const button = (
     <Button
       busy={busy}
-      disabled={count === 0}
+      disabled={!online || count === 0}
       onClick={press}
       className={desktop ? undefined : "w-full"}
     >

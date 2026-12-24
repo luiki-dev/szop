@@ -8,6 +8,7 @@
 // category deleted meanwhile refuses it (404), saying which at its field and,
 // for a category, emptying it and reading the catalog again. Decides where the
 // focus goes after closing.
+// Offline, Save and Remove item are disabled.
 // Exports: `EditItem`, for the list page and the haul's drawer.
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -52,6 +53,7 @@ import {
 import { findProduct, useSaveProduct } from "../../catalog/use-products.ts";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
 import { showNotSaved } from "../../shell/toasts.tsx";
+import { useOnline } from "../../shell/use-online.ts";
 import { useRemoveItem, useUpdateItem } from "../use-items.ts";
 import { CategoryPicker } from "./category-picker.tsx";
 import {
@@ -199,6 +201,7 @@ function EditForm({
   setPicking: (picking: boolean) => void;
 }) {
   // The form stays open only for a save with a unit, and then says these itself.
+  const online = useOnline();
   const update = useUpdateItem(
     listId,
     item.id,
@@ -479,6 +482,7 @@ function EditForm({
               <Button
                 type="submit"
                 busy={update.isPending}
+                disabled={!online}
                 blocked={Object.keys(errors).length > 0}
               >
                 Save
@@ -499,6 +503,7 @@ function EditForm({
             side={
               <TextAction
                 tone="destructive"
+                disabled={!online}
                 onClick={() => {
                   remove.mutate();
                   onRemoved(item);

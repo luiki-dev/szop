@@ -12,6 +12,7 @@
 // the template is deleted) and "order: …" (TPL-3.4). The list's saved
 // order, when it has one, decides the cards' order, and its menu's Categories
 // order opens the dialog that picks it (CAT-4.3).
+// Offline, the menu's items that send are disabled.
 // Exports: `ListPage`, which the routes load as a separate chunk, and
 // `useToastOffset`, which the template editor shares.
 
@@ -365,6 +366,7 @@ export function ListPage() {
               {archivedAt !== null ? (
                 <>
                   <DropdownMenuItem
+                    disabled={!online}
                     onClick={() => {
                       void navigate(`/lists/new?from=${id}`);
                     }}
@@ -373,6 +375,7 @@ export function ListPage() {
                     Duplicate
                   </DropdownMenuItem>
                   <DropdownMenuItem
+                    disabled={!online}
                     onClick={() => {
                       askTemplate.current = true;
                     }}
@@ -388,6 +391,7 @@ export function ListPage() {
               ) : (
                 <>
                   <DropdownMenuCheckboxItem
+                    disabled={!online}
                     // Stryker disable next-line BooleanLiteral: the screen is drawn only once the list is in, so the default is never read
                     checked={query.data?.sortByCategory ?? true}
                     onCheckedChange={(checked) => {
@@ -405,6 +409,7 @@ export function ListPage() {
                     Ask for quantity
                   </DropdownMenuCheckboxItem>
                   <DropdownMenuItem
+                    disabled={!online}
                     onClick={() => {
                       askOrder.current = true;
                     }}
@@ -419,6 +424,7 @@ export function ListPage() {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
+                    disabled={!online}
                     onClick={() => {
                       void navigate(`/lists/new?from=${id}`);
                     }}
@@ -427,6 +433,7 @@ export function ListPage() {
                     Duplicate
                   </DropdownMenuItem>
                   <DropdownMenuItem
+                    disabled={!online}
                     onClick={() => {
                       askTemplate.current = true;
                     }}
@@ -448,6 +455,7 @@ export function ListPage() {
                     Archive
                   </DropdownMenuItem>
                   <DropdownMenuItem
+                    disabled={!online}
                     onClick={() => {
                       renaming.current = true;
                     }}
@@ -458,6 +466,7 @@ export function ListPage() {
                 </>
               )}
               <DropdownMenuItem
+                disabled={!online}
                 className="text-destructive data-highlighted:text-destructive"
                 onClick={() => {
                   askDelete.current = true;

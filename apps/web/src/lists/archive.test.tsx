@@ -14,7 +14,7 @@
 //   - LST-3.2: Unarchive in the selection sends the lists, and Undo archives
 //     them again at their earlier date
 //   - LST-2.2: a date of another year shows the year
-//   - Archive and Unarchive are disabled offline
+//   - Archive, Unarchive and Delete are disabled offline
 // - an archived list:
 //   - LST-3.3: is read-only: no add bar, no checkboxes, no title field
 //   - LST-3.3: its header names the saved order
@@ -329,7 +329,7 @@ describe("an archived list", () => {
 });
 
 describe("Archive and Unarchive offline", () => {
-  it("disables the selection bar's Archive and Unarchive", async () => {
+  it("disables the selection bar's Archive, Unarchive and Delete", async () => {
     const user = userEvent.setup();
     serve([party]);
     await renderApp("/");
@@ -342,7 +342,7 @@ describe("Archive and Unarchive offline", () => {
     });
 
     expect(screen.getByRole("button", { name: "Archive" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
   });
 
   it("disables Unarchive on the Archive page and on an archived list", async () => {

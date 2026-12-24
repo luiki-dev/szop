@@ -241,12 +241,12 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Modify `apps/web/src/components/ui/text-action.tsx`, `apps/web/src/shell/toasts.tsx`, `apps/web/src/lists/{list-screen,list-page,lists-page,new-list-page,delete-lists-dialog}.tsx`, `apps/web/src/lists/items/{add-bar,suggestions,edit-item,haul,item-checkbox}.tsx`, `apps/web/src/lists/browser/browser-page.tsx`, `apps/web/src/templates/use-templates.ts`. Create `apps/web/src/offline.test.tsx`. Test also the files' own tests.
 - **Interfaces:** consumes `useOnline()`. Produces `inertLink` (2.3 point 2) and the sweep's table, which task 5 extends.
 - **Steps:**
-  - [ ] The sweep (2.5 point 2) for Lists with a selection, Archive, New list, a list with its ⋮ menu, a list with the haul's drawer open, Edit item, the add bar with suggestions, with the duplicate question, with the offer and with the quantity, the catalog browser with a tick. Each fails first on the controls of 2.3 point 6.
-  - [ ] The add field, NET-1.2: offline, Enter and a suggestion's tap send nothing and keep the text; back online Enter adds it. The quantity: Enter and leaving send nothing, the step and its number stay, Done saves it online.
-  - [ ] `TitleField`, NET-1.2: offline before the focus, `readOnly`; offline during it, Enter and leaving put the saved name back and send nothing; Escape as today.
-  - [ ] Edit item, NET-1.2: a price typed offline is still there online, and Save sends it.
-  - [ ] A toast's Undo is off offline and works online again; "Open" after Save as template stays on.
-  - [ ] The gates.
+  - [x] The sweep (2.5 point 2) for Lists with a selection, Archive, New list, a list with its ⋮ menu, a list with the haul's drawer open, Edit item, the add bar with suggestions, with the duplicate question, with the offer and with the quantity, the catalog browser with a tick. Each fails first on the controls of 2.3 point 6.
+  - [x] The add field, NET-1.2: offline, Enter and a suggestion's tap send nothing and keep the text; back online Enter adds it. The quantity: Enter and leaving send nothing, the step and its number stay, Done saves it online.
+  - [x] `TitleField`, NET-1.2: offline before the focus, `readOnly`; offline during it, Enter and leaving put the saved name back and send nothing; Escape as today.
+  - [x] Edit item, NET-1.2: a price typed offline is still there online, and Save sends it.
+  - [x] A toast's Undo is off offline and works online again; "Open" after Save as template stays on.
+  - [x] The gates.
 - **Method and model:** subagent, Sonnet 5.6.
 - **Read:** 3.2; 2.3; 2.5 points 1 and 2; 3.1 points 3 and 4; sections 6 and 7 of [`visual-design.md`](../architecture/visual-design.md); the Record of task 1 (the check a rejected request starts) and of task 3.
 - **Decided before the start:**

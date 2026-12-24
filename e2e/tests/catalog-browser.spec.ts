@@ -11,8 +11,8 @@
 // - ITM-5.4: a name on the list and one in the haul are marked and cannot be
 //   ticked
 // - ITM-5.6: 3 ticks leave by Back without a question, 4 ask
-// - ITM-5.2: offline the message shows and the ticks stay; online the next
-//   press adds them
+// - NET-1.2, ITM-5.2: offline Add is off and the ticks stay; online a press
+//   adds them
 // - ITM-5.3: a lost answer: the server holds the batch, the page marks the
 //   products as on the list; a repeat press sends the same IDs, so each
 //   product is stored once
@@ -218,7 +218,7 @@ test("ITM-5.6: 3 ticks leave by Back without a question, 4 ask", async ({
   await expect(itemNames(page)).toHaveCount(0);
 });
 
-test("ITM-5.2: offline the message shows and the ticks stay; online the next press adds them", async ({
+test("NET-1.2, ITM-5.2: offline Add is off and the ticks stay; online a press adds them", async ({
   context,
   page,
 }) => {
@@ -229,11 +229,9 @@ test("ITM-5.2: offline the message shows and the ticks stay; online the next pre
   await product(page, "Rye bread").click();
 
   await context.setOffline(true);
-  await page.getByRole("button", { name: "Add 2 items" }).click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "Not saved." }),
-  ).toHaveText("Not saved. Check your connection and try again.");
-  await expect(page).toHaveURL(/\/add$/);
+    page.getByRole("button", { name: "Add 2 items" }),
+  ).toBeDisabled();
   await expect(product(page, "Apples")).toBeChecked();
   await expect(product(page, "Rye bread")).toBeChecked();
 

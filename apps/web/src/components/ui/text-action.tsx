@@ -1,12 +1,14 @@
 // Purpose: an action that looks like a link: a real link, or a button.
-// Logic: while `busy` it shows a spinner and ignores clicks; a disabled link of
-// a card's footer cannot be used at all.
+// Logic: while `busy` it shows a spinner and ignores clicks; a link with
+// `inertLink` on it cannot be used at all.
 // Exports:
+// - `inertLink`: the props that turn a link off, also for a link that looks
+//   like a button.
 // - `TextAction`: the action, for many screens.
 // - `CardFooterLine`: the line below a card, such as "No account? Create
 //   account", for the registration and import pages.
 
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Link, type LinkProps } from "react-router";
 import { cn } from "@/lib/utils.ts";
@@ -82,6 +84,17 @@ export function TextAction(
   );
 }
 
+// A link has no `disabled`: these leave it inert and say so. Assistive
+// technology fires a click that CSS cannot stop.
+export const inertLink = {
+  "aria-disabled": true,
+  tabIndex: -1,
+  onClick: (event: MouseEvent) => {
+    event.preventDefault();
+  },
+  className: "pointer-events-none opacity-50",
+} as const;
+
 // The line under a card: "No account? Create account". On a page whose card
 // is a form it is a sibling of the card, never inside it.
 export function CardFooterLine({
@@ -93,7 +106,7 @@ export function CardFooterLine({
 }: {
   question: string;
   to: LinkProps["to"];
-  // A link has no `disabled`: it is left inert and says so.
+  // Leaves the link inert.
   disabled?: boolean;
   // The move waits for its data (ADR 0086, decision 7): a spinner, no more clicks.
   busy?: boolean;
@@ -102,17 +115,7 @@ export function CardFooterLine({
   return (
     <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1 text-center text-sm">
       {question}{" "}
-      <TextAction
-        to={to}
-        aria-disabled={disabled ? true : undefined}
-        busy={busy}
-        tabIndex={disabled ? -1 : undefined}
-        // Assistive technology fires a click that CSS cannot stop.
-        onClick={(event) => {
-          if (disabled) event.preventDefault();
-        }}
-        className={disabled ? "pointer-events-none opacity-50" : undefined}
-      >
+      <TextAction to={to} busy={busy} {...(disabled ? inertLink : {})}>
         {children}
       </TextAction>
     </p>

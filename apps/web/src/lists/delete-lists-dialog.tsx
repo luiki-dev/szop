@@ -1,7 +1,8 @@
 // Purpose: asks for a confirmation before one or more lists are deleted.
 // Logic: sends the request, cannot be closed while it runs, and stays open
 // after a failure. When the answer was lost but the lists read afterwards show
-// that the delete worked, it closes as after a success.
+// that the delete worked, it closes as after a success. Offline, Delete is
+// disabled.
 // Exports: `DeleteListsDialog`, for the lists page and the list page.
 
 import { useEffect, useRef } from "react";
@@ -19,6 +20,7 @@ import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { notSaved } from "../api/client.ts";
 import { useDeleteLists, useLists } from "./use-lists.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 // The confirmation before lists are deleted. It owns the request: while it
 // runs both buttons and Esc are off, and a failure keeps the dialog open.
@@ -33,6 +35,7 @@ export function DeleteListsDialog({
   onOpenChange: (open: boolean) => void;
   onDeleted: () => void;
 }) {
+  const online = useOnline();
   const remove = useDeleteLists();
   const cancel = useRef<HTMLButtonElement>(null);
   // Only lists fetched after the delete was sent can tell whether it was applied.
@@ -91,6 +94,7 @@ export function DeleteListsDialog({
             <Button
               variant="destructive"
               busy={remove.isPending}
+              disabled={!online}
               onClick={() => {
                 remove.mutate(
                   lists.map((list) => list.id),

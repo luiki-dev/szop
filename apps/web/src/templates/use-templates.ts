@@ -48,6 +48,7 @@ export function useCreateTemplate(toast = true) {
       if (!toast) return;
       const id = toastManager.add({
         description: `Template «${template.name}» saved`,
+        data: { opens: true },
         actionProps: {
           children: "Open",
           onClick: () => {

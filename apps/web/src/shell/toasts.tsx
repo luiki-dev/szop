@@ -1,7 +1,8 @@
 // Purpose: the application's toasts, the short messages at the bottom.
 // Logic: one toast at a time, for 10 seconds; a failure is announced at once;
 // when a limit refused the request, its own reason replaces the text about the
-// connection.
+// connection. Offline, a toast's action is off, unless the toast's data says
+// it only opens a page (`opens`).
 // Exports: `Toasts`, the region app.tsx draws beside the router, and what shows
 // a toast: `showError`, `showNotice`, `showNotSaved`, `showSortNotSaved`, and
 // `toastManager` for a toast with its own content. The list hooks, the account
@@ -12,6 +13,7 @@ import { Toast } from "@base-ui/react/toast";
 import { TriangleAlert, X } from "lucide-react";
 import { refusalText } from "../api/client.ts";
 import { TextAction } from "@/components/ui/text-action.tsx";
+import { useOnline } from "./use-online.ts";
 
 // The one toast manager: hooks that are not components add toasts through it.
 export const toastManager = Toast.createToastManager();
@@ -49,7 +51,8 @@ export function showSortNotSaved(): void {
 }
 
 function ToastList() {
-  const { toasts } = Toast.useToastManager();
+  const online = useOnline();
+  const { toasts } = Toast.useToastManager<{ opens?: boolean }>();
   // A toast over the limit is kept, marked limited: it is not shown.
   return toasts
     .filter((toast) => !toast.limited)
@@ -71,7 +74,12 @@ function ToastList() {
           {toast.actionProps && (
             // The toast is inverted, so the action keeps the toast's own color.
             <Toast.Action
-              render={<TextAction className="px-3 text-inherit" />}
+              render={
+                <TextAction
+                  disabled={!online && !toast.data?.opens}
+                  className="px-3 text-inherit"
+                />
+              }
             />
           )}
           <Toast.Close

@@ -5,7 +5,7 @@
 // removed meanwhile), says the amounts, opens the
 // drawer on a tap or a drag, opens an item's edit
 // over the drawer on a tap on its row, and folds to one line while an item is
-// being typed.
+// being typed. Offline, nothing can be put back.
 // Exports: `Haul`, for the list page.
 
 import { Undo2 } from "lucide-react";
@@ -79,15 +79,17 @@ function Chip({
   currency: CurrencyCode;
   seen: ReadonlySet<string>;
 }) {
+  const online = useOnline();
   const putBack = usePutBack(listId, item);
   const [animate] = useState(() => !seen.has(item.id));
   return (
     <button
       type="button"
       aria-label={`Put ${item.name} back`}
+      disabled={!online}
       onClick={putBack}
       // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-      className={`${chipClass} outline-none focus-visible:ring-3 focus-visible:ring-haul-accent ${animate ? "motion-safe:animate-chip-in" : ""}`}
+      className={`${chipClass} outline-none focus-visible:ring-3 focus-visible:ring-haul-accent disabled:opacity-50 ${animate ? "motion-safe:animate-chip-in" : ""}`}
     >
       <ChipContent item={item} currency={currency} />
     </button>
@@ -108,6 +110,7 @@ function DrawerRow({
   // keyboard: opened by Enter or Space, whose click has no pointer (detail 0).
   onEdit: (item: ListItem, keyboard: boolean, opener: HTMLElement) => void;
 }) {
+  const online = useOnline();
   const putBack = usePutBack(listId, item);
   const left = useHandedness() === "left";
   const total = lineTotal(item);
@@ -115,8 +118,9 @@ function DrawerRow({
     <button
       type="button"
       aria-label={`Put ${item.name} back`}
+      disabled={!online}
       onClick={putBack}
-      className="flex size-12 shrink-0 items-center justify-center rounded-control border border-haul-muted outline-none focus-visible:ring-3 focus-visible:ring-haul-accent"
+      className="flex size-12 shrink-0 items-center justify-center rounded-control border border-haul-muted outline-none focus-visible:ring-3 focus-visible:ring-haul-accent disabled:opacity-50"
     >
       <Undo2 aria-hidden="true" />
     </button>

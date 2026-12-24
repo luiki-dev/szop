@@ -12,7 +12,8 @@
 // saved before Add; while a change is being saved the button looks and acts
 // disabled. It also tells the page when the name's field, the
 // question, the offer or the quantity's field has the focus, and waits for the
-// end of a tap before it says the focus is gone.
+// end of a tap before it says the focus is gone. Offline, nothing is added or
+// saved: the typed text and the quantity stay, and so does the quantity's step.
 // The catalog button is left out for a template (the browser adds to lists).
 // Exports: `AddBar`, for the list page and the template editor.
 
@@ -55,6 +56,7 @@ import { ProductForm } from "../../catalog/product-form.tsx";
 import { pluralize } from "../../catalog/tree.ts";
 import { findProduct } from "../../catalog/use-products.ts";
 import { useAskQuantity } from "../../shell/ask-quantity.ts";
+import { useOnline } from "../../shell/use-online.ts";
 import { useAddItem, useIncreaseItem, useUpdateItem } from "../use-items.ts";
 import { BarPanel } from "./bar-panel.tsx";
 import { findDuplicate } from "./find-duplicate.ts";
@@ -188,6 +190,7 @@ function QuantityStep({
   onDone: () => void;
 }) {
   const id = useId();
+  const online = useOnline();
   const [text, setText] = useState("");
   const [error, setError] = useState<string>();
   const update = useUpdateItem(listId, item.id);
@@ -222,7 +225,8 @@ function QuantityStep({
         // From the field to Done and back is not leaving.
         if (event.currentTarget.contains(event.relatedTarget)) return;
         const quantity = itemFormSchema.shape.quantity.safeParse(text);
-        if (quantity.success) save(quantity.data);
+        // The gate no `disabled` can stop.
+        if (online && quantity.success) save(quantity.data);
         onFocusChange(false);
       }}
     >
@@ -261,6 +265,7 @@ function QuantityStep({
           </div>
           <Button
             type="submit"
+            disabled={!online}
             className="h-12 px-5"
             onMouseDown={(event) => {
               event.preventDefault();
@@ -302,6 +307,7 @@ function DuplicateQuestion({
   const increase = useIncreaseItem(listId, item.id);
   // What the button said when it was pressed. Only that press counts, and the
   // button keeps its words until the question closes.
+  const online = useOnline();
   const [pressed, setPressed] = useState<string>();
   const unitName = unitText(
     item,
@@ -316,7 +322,7 @@ function DuplicateQuestion({
   const unitKnown =
     item.unitId === null || units.some((unit) => unit.id === item.unitId);
   const separately = (
-    <Button variant="outline" onClick={onAddSeparately}>
+    <Button variant="outline" disabled={!online} onClick={onAddSeparately}>
       Add separately
     </Button>
   );
@@ -330,6 +336,7 @@ function DuplicateQuestion({
           <ActionRow
             primary={
               <Button
+                disabled={!online}
                 onClick={() => {
                   if (pressed) return;
                   setPressed(label);
@@ -368,6 +375,7 @@ function SaveOffer({
   onSave: (keyboard: boolean) => void;
   onClose: () => void;
 }) {
+  const online = useOnline();
   return (
     <BarPanel onClose={onClose}>
       <p id={textId} role="alert" className="inline">
@@ -375,6 +383,7 @@ function SaveOffer({
         {" isn't in your catalog."}
       </p>{" "}
       <TextAction
+        disabled={!online}
         onClick={(event) => {
           onSave(event.detail === 0);
         }}
@@ -485,6 +494,7 @@ export function AddBar({
   });
   const panelId = useId();
   const askQuantity = useAskQuantity();
+  const online = useOnline();
   const mounted = useRef(true);
   // Set for a moment after the press on "Increase"; a new question ends it.
   const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -522,7 +532,8 @@ export function AddBar({
   // Leaving the quantity ends its step.
   const reportFocus = useUnfoldAfterTap((has) => {
     setFocused(has);
-    if (!has) setStep(nameStep);
+    // Offline the quantity was not saved, so its step stays.
+    if (!has && online) setStep(nameStep);
     onFocusChange(has);
   });
 
@@ -900,7 +911,7 @@ export function AddBar({
                 <Button
                   type="submit"
                   className="h-12 px-5"
-                  disabled={!itemNameSchema.safeParse(text).success}
+                  disabled={!online || !itemNameSchema.safeParse(text).success}
                 >
                   Add
                 </Button>
