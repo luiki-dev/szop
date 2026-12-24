@@ -279,7 +279,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   6. **The sweep's form:** a row of `screens` in `offline.test.tsx` is `{ name, open, on }`; `open` serves the data and opens the window while online, `on` lists the enabled controls as "role: name", and the test sorts both. A window does not hide the page behind it from jsdom in every case, so a window's row may list controls of the page too; those must be ones that stay on by 2.3.
   7. **`inertLink` brings its own `className`:** a link with classes of its own joins them, `className={cn(…, inert?.className)}`, as `NewListLink` in `lists-page.tsx` does; the spread stands after the link's own `onClick`.
   8. **A toast's action** needs nothing more: `ToastList` turns it off, unless the toast's `data` has `opens: true`.
-- **Record:**
+- **Record:** `4f47ff9b..bd52be02`; Sonnet 5.6, one fix round (native, Opus 5.6); review verdict: one important finding (a missing row of the sweep) and two minor ones, all fixed (the log's 4.3 points 19 to 21). End to end: every file but the screenshots passes on the three projects. The connection check's fault in Firefox (4.3 point 18) was fixed beside it, and `e2e/tests/offline.spec.ts` already holds task 7's cases. For task 6: a new control or window on a screen of the sweep needs its row's `on` list looked at.
 
 ### Task 6: the open points
 
@@ -292,8 +292,15 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] OP-173, one test per part of 2.4 point 5: two saves of one product are sent one after the other; an offer saved after the list was left still gives the item its category, unit and price; a failed item change beside a successful batch is loaded again; the browser says "The products were added." after a lost answer whose batch was stored, and the next tick takes the line away; a stored page state of a wrong shape gives the initial value.
   - [ ] The code of 2.4 points 1, 2, 4 and 5.
 - **Method and model:** subagent, Sonnet 5.6.
-- **Read:** 3.2; 2.4 points 1, 2, 4 and 5; the issues' bodies (`gh issue view <N> --json title,body`).
-- **Decided before the start:** nothing beyond them.
+- **Read:** 3.2; 2.4 points 1, 2, 4 and 5; 3.1; 1.4 point 6; the issues' bodies (`gh issue view <N> --repo luiki-dev/szop --json title,body`: 400, 401, 410, 526).
+- **Decided before the start:**
+  1. **[OP-135](https://github.com/luiki-dev/szop/issues/400):** the condition is "the item is not in the cache and the failed change is not a removal". A tick that fails while a removal of the same item waits behind it leaves the item out too, which is right: the removal's own failure puts it back.
+  2. **[OP-136](https://github.com/luiki-dev/szop/issues/401):** the overview (`["lists"]`) is still loaded again after a rename, as today; only the single list's entry changes its merge.
+  3. **[OP-140](https://github.com/luiki-dev/szop/issues/410):** the flag holds only for the sort. A tick or an add that waits behind it still holds the screen, since `holdsScreen` looks at each mutation. `useIsMutating({ predicate: holdsScreen })` on the two screens, `queryClient.isMutating({ predicate: holdsScreen })` in the blocker.
+  4. **[OP-173](https://github.com/luiki-dev/szop/issues/526), the offer:** the shell holds the screen while the product is saved, so the bar goes from under an open offer another way: the list is loaded again and is archived now. The old copy still has the item, so "the item still gets its category, unit and price" passes before the change too and only guards it. The test that fails first: the bar is gone, the item is then taken off the list, the save answers, and no change of that item is sent. `latestItems` goes when nothing else reads it.
+  5. **[OP-173](https://github.com/luiki-dev/szop/issues/526), the browser's line:** a plain `<p role="status" className="font-semibold">` in the place of the red box, as the login page's notices. It shows only while the add has failed, no product is ticked and the list holds every ID of the batch, never after a success, when the page is about to leave. The next tick makes the hook forget that batch, so unticking does not bring the line back; a batch that is not stored keeps its IDs as today.
+  6. **[OP-173](https://github.com/luiki-dev/szop/issues/526), the stored state:** the third argument is a type guard, `(value: unknown) => value is T`; the three checks (an array of strings, a string, `null` or an array of strings) stand in `catalog-view.tsx`.
+  7. **Edit item's scope:** `useSaveProduct(product?.id)` moves below the `findProduct` line, since a hook needs the product first.
 - **Record:**
 
 ### Task 7: end to end
