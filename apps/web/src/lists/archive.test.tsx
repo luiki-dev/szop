@@ -8,11 +8,18 @@
 //     none
 //   - LST-3.1: Archive in the selection sends the lists, says so with Undo,
 //     and Undo unarchives them
+//   - LST-3.1: Archive and its Undo move only the chosen list, before the
+//     lists are loaded again
+//   - LST-3.1: Undo closes its message before the answer
+//   - APP-7.2: a failed Archive, and a failed Undo of it, say so
 // - the Archive page:
 //   - LST-2.2: orders lists by archive date, newest first, with the date
 //   - LST-2.2: an empty archive says nothing is archived
 //   - LST-3.2: Unarchive in the selection sends the lists, and Undo archives
 //     them again at their earlier date
+//   - LST-3.2: Undo of Unarchive brings the list back with its date before
+//     the lists are loaded again
+//   - APP-7.2: a failed Unarchive says so and keeps the list
 //   - LST-2.2: a date of another year shows the year
 //   - Archive, Unarchive and Delete are disabled offline
 // - an archived list:
@@ -30,7 +37,7 @@
 
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { onlineManager } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { List } from "@szop/shared";
@@ -105,6 +112,30 @@ function serve(initial: List[]) {
   return posts;
 }
 
+// From now on the lists are asked for but never answered.
+function holdLists() {
+  const reads = vi.fn(() => delay("infinite"));
+  server.use(http.get("/api/lists", reads));
+  return reads;
+}
+
+const refuse = (route: "archive" | "unarchive") => {
+  server.use(
+    http.post(`/api/lists/${route}`, () =>
+      HttpResponse.json({ error: { message: "x" } }, { status: 500 }),
+    ),
+  );
+};
+
+async function selectAnd(action: string, ...names: string[]) {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Select" }));
+  for (const name of names)
+    await user.click(screen.getByRole("checkbox", { name }));
+  await user.click(screen.getByRole("button", { name: action }));
+  return user;
+}
+
 describe("the lists page", () => {
   it("LST-2.1: a list's count is singular for one item and leaves out checked at none", async () => {
     serve([{ ...party, itemCount: 1 }]);
@@ -157,6 +188,62 @@ describe("the lists page", () => {
       });
     });
     expect(await screen.findByText("Party")).toBeInTheDocument();
+  });
+
+  it("LST-3.1: Archive and its Undo move only the chosen list, before the lists are loaded again", async () => {
+    serve([party, weekend]);
+    await renderApp("/");
+    const reads = holdLists();
+
+    const user = await selectAnd("Archive", "Party");
+
+    await screen.findByText("List archived");
+    await waitFor(() => {
+      expect(screen.queryByText("Party")).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("Weekend groceries")).toBeInTheDocument();
+    expect(reads).toHaveBeenCalledOnce();
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+
+    expect(await screen.findByText("Party")).toBeInTheDocument();
+    expect(screen.getByText("Weekend groceries")).toBeInTheDocument();
+  });
+
+  it("LST-3.1: Undo closes its message before the answer", async () => {
+    serve([party]);
+    await renderApp("/");
+    const user = await selectAnd("Archive", "Party");
+    await screen.findByText("List archived");
+    server.use(http.post("/api/lists/unarchive", () => delay("infinite")));
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("List archived")).not.toBeInTheDocument();
+    });
+  });
+
+  it("APP-7.2: a failed Archive, and a failed Undo of it, say so", async () => {
+    serve([party]);
+    await renderApp("/");
+    refuse("archive");
+    const user = await selectAnd("Archive", "Party");
+
+    expect(
+      (await screen.findAllByText(/^Archive wasn't saved\./)).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText("Party")).toBeInTheDocument();
+
+    serve([party]);
+    refuse("unarchive");
+    await user.click(screen.getByRole("button", { name: "Archive" }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+
+    expect(
+      (await screen.findAllByText(/^Undo wasn't saved\./)).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText("Party")).not.toBeInTheDocument();
   });
 });
 
@@ -221,6 +308,42 @@ describe("the Archive page", () => {
         },
       });
     });
+  });
+
+  it("LST-3.2: Undo of Unarchive brings the list back with its date before the lists are loaded again", async () => {
+    const posts = serve([archivedWeekend, archivedHardware]);
+    await renderApp("/archive");
+    holdLists();
+
+    const user = await selectAnd("Unarchive", "Hardware store");
+
+    await screen.findByText("List unarchived");
+    await waitFor(() => {
+      expect(screen.queryByText("Hardware store")).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("Weekend groceries")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+
+    expect(
+      await screen.findByRole("link", { name: /Hardware store/ }),
+    ).toHaveTextContent("18 Dec");
+    expect(posts[1]?.body).toEqual({
+      lists: [{ id: hardware.id, archivedAt: archivedHardware.archivedAt }],
+    });
+  });
+
+  it("APP-7.2: a failed Unarchive says so and keeps the list", async () => {
+    serve([archivedHardware]);
+    await renderApp("/archive");
+    refuse("unarchive");
+
+    await selectAnd("Unarchive", "Hardware store");
+
+    expect(
+      (await screen.findAllByText(/^Unarchive wasn't saved\./)).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText("Hardware store")).toBeInTheDocument();
   });
 });
 

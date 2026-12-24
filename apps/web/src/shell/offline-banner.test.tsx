@@ -63,15 +63,20 @@ describe("OfflineBanner", () => {
   });
 
   it("NET-1.1: sets --banner-height to its height, and clears it on leaving", () => {
-    const callbacks: (() => void)[] = [];
+    const callbacks = new Set<() => void>();
     vi.stubGlobal(
       "ResizeObserver",
       class {
+        callback: () => void;
         constructor(callback: () => void) {
-          callbacks.push(callback);
+          this.callback = callback;
         }
-        observe() {}
-        disconnect() {}
+        observe() {
+          callbacks.add(this.callback);
+        }
+        disconnect() {
+          callbacks.delete(this.callback);
+        }
       },
     );
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(60);
@@ -87,5 +92,6 @@ describe("OfflineBanner", () => {
 
     cleanup();
     expect(style.getPropertyValue("--banner-height")).toBe("");
+    expect(callbacks.size).toBe(0);
   });
 });

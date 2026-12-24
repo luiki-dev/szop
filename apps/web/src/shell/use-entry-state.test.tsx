@@ -8,7 +8,9 @@
 //   - starts empty on a new entry of the same page
 //   - starts empty on another path with the same entry key
 //   - takes a function update
+//   - a late function update of an entry already left stays with that entry
 //   - gives the initial value for a stored value of a wrong shape
+//   - gives the initial value for a stored value that is not JSON
 //   - still works as plain state when the storage throws
 
 import {
@@ -44,6 +46,15 @@ function Page() {
         }}
       >
         bang
+      </button>
+      <button
+        onClick={() => {
+          setTimeout(() => {
+            setText((previous) => previous + "!");
+          }, 20);
+        }}
+      >
+        late bang
       </button>
       <Link to="/other">other</Link>
       <Link to="/page">again</Link>
@@ -116,6 +127,32 @@ describe("useEntryState", () => {
     expect(field().value).toBe("milk!!");
   });
 
+  it("a late function update of an entry already left stays with that entry", async () => {
+    const router = setup();
+    type("milk");
+
+    fireEvent.click(screen.getByRole("button", { name: "late bang" }));
+    await act(() => router.navigate("/page"));
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(field().value).toBe("");
+    await act(() => router.navigate(-1));
+
+    expect(field().value).toBe("milk!");
+  });
+
+  it("gives the initial value for a stored value that is not JSON", async () => {
+    const router = setup();
+    type("milk");
+    for (const key of Object.keys(sessionStorage))
+      sessionStorage.setItem(key, "{");
+
+    await act(() => router.navigate("/other"));
+    await act(() => router.navigate(-1));
+    fireEvent.click(screen.getByRole("button", { name: "bang" }));
+
+    expect(field().value).toBe("!");
+  });
+
   it("gives the initial value for a stored value of a wrong shape", async () => {
     const router = setup();
     type("milk");
@@ -138,8 +175,9 @@ describe("useEntryState", () => {
     setup();
 
     type("milk");
+    fireEvent.click(screen.getByRole("button", { name: "bang" }));
 
-    expect(field().value).toBe("milk");
+    expect(field().value).toBe("milk!");
     vi.restoreAllMocks();
   });
 });

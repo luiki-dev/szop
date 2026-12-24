@@ -6,6 +6,7 @@
 // - the item hooks:
 //   - APP-7.1: an added item is in the list before the server answers
 //   - an answered add puts the server's item in the list
+//   - an added item shows its unit's label before the server answers
 //   - UNT-1.3: a change with no unit clears the label at once, one without
 //     the key keeps it
 //   - APP-7.2: a refused change goes back and says it wasn't saved
@@ -30,6 +31,7 @@
 //   - ITM-4.2: an increase sends the step and shows the new quantity at once,
 //     two steps from none, never past the largest
 //   - ITM-4.2: two increases at once are both sent and both count
+//   - an increase in a template sends the new quantity of that item
 //   - an increase waits for the item's add, starts from what the list holds
 //     then, and goes when the add fails
 //   - APP-7.2: a failed increase restores the quantity, with the toast, and is
@@ -40,7 +42,10 @@
 //     names it
 //   - APP-7.2: a refused update of one item restores that item, whether or not
 //     the cached items are in the order of their IDs
-//   - APP-7.2: a refused restore names the item
+//   - APP-7.2: a refused restore names the item, and takes its waiting update
+//     with it
+//   - APP-7.2: after a failed update, a waiting update of the same item is
+//     still sent
 //   - ITM-7.4: a rename shows at once and keeps the item checked
 //   - ORD-1.1: two sort changes are sent in order, and the first answer does
 //     not undo the second
@@ -58,11 +63,12 @@
 //   - LIM-3.1: one item below the limit, an add shows its row before the
 //     answer; at the limit it does not
 //   - LIM-3.1: when onRefused says it was not shown, the toast speaks
+//   - LIM-3.1: a 409 without a text is a toast, never an empty box
 //   - LIM-3.1: a 429 on an add is a toast with the reason, never the box
 //   - LIM-3.1: a refused undo says the quota's text in a toast
 // - the batch add:
 //   - a refetch still open when the batch answers is cancelled, so its older
-//     answer does not take the added items out
+//     answer does not take the added items out; another screen's query runs on
 //   - APP-7.2: a failed item change beside a successful batch is loaded again
 //   - an answered item the cache already holds is not put in twice
 
@@ -77,7 +83,7 @@ import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { itemLimits, type ListItem, type ListWithItems } from "@szop/shared";
-import { getList } from "../api/client.ts";
+import { getList, templateOwner } from "../api/client.ts";
 import { bananas, listId, listWith, milk } from "../test/items.ts";
 import { server } from "../test/server.ts";
 import * as toasts from "../shell/toasts.tsx";
@@ -158,6 +164,25 @@ describe("the item hooks", () => {
 
     await waitFor(() => {
       expect(items()?.[0]?.name).toBe("Bananas!");
+    });
+  });
+
+  it("an added item shows its unit's label before the server answers", async () => {
+    server.use(
+      withSession,
+      http.post(`${listPath}/items`, () => delay("infinite")),
+    );
+    const { wrapper, items } = setup(listWith());
+    const { result } = renderHook(() => useAddItem(listId, bananas.id), {
+      wrapper,
+    });
+
+    act(() => {
+      result.current.mutate({ name: "Bananas", unitLabel: "bunch" });
+    });
+
+    await waitFor(() => {
+      expect(items()?.[0]?.unitLabel).toBe("bunch");
     });
   });
 
@@ -710,6 +735,37 @@ describe("the item hooks, edge by edge", () => {
     },
   );
 
+  it("an increase in a template sends the new quantity of that item", async () => {
+    const owner = templateOwner("0198c000-0000-7000-8000-000000000001");
+    const sent: unknown[] = [];
+    server.use(
+      withSession,
+      http.patch(
+        `/api/${owner.replace("/", "s/")}/items/${milk.id}`,
+        async ({ request }) => {
+          sent.push(await request.json());
+          return delay("infinite");
+        },
+      ),
+    );
+    const { client, wrapper } = setup(listWith());
+    client.setQueryData(
+      ["lists", owner],
+      listWith({ ...bananas, quantity: 7000 }, { ...milk, quantity: 2000 }),
+    );
+    const { result } = renderHook(() => useIncreaseItem(owner, milk.id), {
+      wrapper,
+    });
+
+    act(() => {
+      result.current.mutate(500);
+    });
+
+    await waitFor(() => {
+      expect(sent).toEqual([{ quantity: 2500 }]);
+    });
+  });
+
   it("ITM-4.2: two increases at once are both sent and both count", async () => {
     let stored = 2000;
     const first = gate();
@@ -968,6 +1024,57 @@ describe("the item hooks, edge by edge", () => {
     });
     shown.mockRestore();
   });
+
+  it.each([
+    ["restore", "is dropped", 0],
+    ["update", "is still sent", 1],
+  ] as const)(
+    "APP-7.2: after a failed %s, a waiting update of the same item %s",
+    async (first, _, times) => {
+      const answer = gate();
+      const held = async () => {
+        await answer.opened;
+        return refuse();
+      };
+      const patched = vi.fn(() => HttpResponse.json(bananas));
+      server.use(
+        withSession,
+        http.post(`${listPath}/items`, held),
+        http.patch(itemPath(bananas.id), patched),
+        http.get(listPath, () => delay("infinite")),
+      );
+      if (first === "update")
+        server.use(http.patch(itemPath(bananas.id), held, { once: true }));
+      const { client, wrapper } = setup(
+        listWith(...(first === "update" ? [bananas] : [])),
+      );
+      const { result } = renderHook(
+        () => ({
+          restore: useRestoreItem(listId, bananas.id),
+          update: useUpdateItem(listId, bananas.id),
+          later: useUpdateItem(listId, bananas.id),
+        }),
+        { wrapper },
+      );
+
+      act(() => {
+        if (first === "restore") result.current.restore.mutate(bananas);
+        else result.current.update.mutate({ name: "Plantains" });
+      });
+      act(() => {
+        result.current.later.mutate({ quantity: 2000 });
+      });
+      await waitFor(() => {
+        expect(result.current.later.isPaused).toBe(true);
+      });
+      answer.open();
+
+      await waitFor(() => {
+        expect(client.isMutating()).toBe(0);
+      });
+      expect(patched).toHaveBeenCalledTimes(times);
+    },
+  );
 
   it("ITM-7.4: a rename shows at once and keeps the item checked", async () => {
     const checked = { ...bananas, checkedAt: "2026-01-02T03:04:05.000Z" };
@@ -1317,6 +1424,31 @@ describe("the item hooks, quota and rate refusals", () => {
     shown.mockRestore();
   });
 
+  it("LIM-3.1: a 409 without a text is a toast, never an empty box", async () => {
+    const shown = vi.spyOn(toasts.toastManager, "add");
+    server.use(
+      withSession,
+      http.post(`${listPath}/items`, () => answer(409, "quota_exceeded", "")),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { wrapper } = setup(listWith(milk));
+    const onRefused = vi.fn(() => true);
+    const { result } = renderHook(
+      () => useAddItem(listId, bananas.id, onRefused),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.mutate({ name: "Bananas" });
+    });
+
+    await waitFor(() => {
+      expect(shown).toHaveBeenCalledOnce();
+    });
+    expect(onRefused).not.toHaveBeenCalled();
+    shown.mockRestore();
+  });
+
   it("LIM-3.1: a 429 on an add is a toast with the reason, never the box", async () => {
     const shown = vi.spyOn(toasts.toastManager, "add");
     server.use(
@@ -1407,6 +1539,11 @@ describe("the batch add", () => {
         staleTime: 0,
       })
       .catch(() => undefined);
+    // A query of another screen, still waiting for its answer.
+    void client.query({
+      queryKey: ["elsewhere"],
+      queryFn: () => new Promise<string>(() => {}),
+    });
     const { result } = renderHook(() => useAddItems(listId), { wrapper });
 
     act(() => {
@@ -1419,6 +1556,7 @@ describe("the batch add", () => {
     await refetch;
 
     expect(items()?.map((item) => item.id)).toEqual([bananas.id]);
+    expect(client.getQueryState(["elsewhere"])?.fetchStatus).toBe("fetching");
   });
 
   it("APP-7.2: a failed item change beside a successful batch is loaded again", async () => {
