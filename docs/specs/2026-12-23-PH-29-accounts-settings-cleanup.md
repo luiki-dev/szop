@@ -166,7 +166,7 @@ What I add beyond what you decided:
    3. **With the marker,** any 401 but `guest_converted`, and a `getSession` on another page that finds no account's session, opens `/login?ended` with a full page load, so nothing stays in memory. No guest is signed in and the request is not repeated. The marker stays until the login page removes it, so requests running side by side all end there.
    4. **The other tabs:** the first answer clears the cookie they share, and a read without a cookie is a visitor's 200. So each tab listens for the `storage` event: the marker removed elsewhere opens `/login?ended` there too, except on the pages of point 2.
    5. **Without the marker,** or without a storage, the request is repeated once: the cookie is gone by then, so it is a visitor's request, and a write goes on as today.
-   6. **Calls that end a session or start one:** `signOut`, `deleteAccount` and `deleteGuest` count any 401 as done and never go to `/login?ended`. The login calls `getSession` first (it clears a dead cookie); there a `session_ended` is "no session" and the login goes on.
+   6. **Calls that end a session or start one:** `signOut` counts any 401 as done and never goes to `/login?ended`. `deleteAccount` counts one as done only after an earlier try in the same open dialog that got no answer; otherwise nothing was deleted and it opens `/login?ended`. `deleteGuest` counts one as done, except `guest_converted`: the lists are in the account then ([4.2](2026-12-23-PH-29-accounts-settings-cleanup/2026-12-23-PH-29-accounts-settings-cleanup.log.md#42-deviations) point 5). The login calls `getSession` first (it clears a dead cookie); there a `session_ended` is "no session" and the login goes on.
 
 ### 2.5 The cleanup (`apps/api/src/cleanup/cleanup.ts`)
 
