@@ -234,7 +234,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   2. On a desktop the button is in the header's row always, as today: while the templates load, after a failed load, with no template, with rows and while selecting. So both returns of the page draw it. The phone's bottom bar stays as it is.
   3. `templates-page.tsx` imports `NewTemplateButton` already, for the phone; `routes.tsx` loses the `lazy()`, its comment and the `Suspense` around it, and `lazy`/`Suspense` from its imports when nothing else uses them.
   4. `RouteHandle.action` stays: "New list" uses it.
-- **Record:**
+- **Record:** `f413e697..415178cb`; Sonnet 5.6, one fix round (native, Opus 5.6); review verdict: changes needed, all three findings fixed (the log's 4.3 points 9 to 11). For tasks 4 and 5: the page itself draws "New template" on a desktop too, through `useHeaderSlot()`, so a test finds it only once the page is in; and an element drawn by two returns of one component needs a key, or its state is lost when one return follows the other.
 
 ### Task 4: a list offline
 
@@ -248,8 +248,16 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] A toast's Undo is off offline and works online again; "Open" after Save as template stays on.
   - [ ] The gates.
 - **Method and model:** subagent, Sonnet 5.6.
-- **Read:** 3.2; 2.3; 2.5 points 1 and 2; 3.1 points 3 and 4.
-- **Decided before the start:** nothing beyond them.
+- **Read:** 3.2; 2.3; 2.5 points 1 and 2; 3.1 points 3 and 4; sections 6 and 7 of [`visual-design.md`](../architecture/visual-design.md); the Record of task 1 (the check a rejected request starts) and of task 3.
+- **Decided before the start:**
+  1. **The title offline:** `readOnly={!online && !focused}`, where a focus that starts offline does not count as `focused`, or the tap itself would make the field editable. While `readOnly` it loses its dotted underline, the only hint that it can be edited, and keeps its full opacity: it is the page's title (the log's 4.1 point 10).
+  2. **The suggestions:** `disabled` on `Autocomplete.Item`, with half opacity. In Base UI 1.9 a disabled item takes neither a tap nor Enter and does not change the field's text, which an early return in `onPick` would not stop. The sweep also compares the names of the enabled options.
+  3. **Enter in the add field:** the disabled Add button already stops it; `submit()` gets no check of its own unless a test shows that Enter still reaches it.
+  4. **The quantity:** one value of `online`, that of the render the blur comes from, decides both the save and whether the step stays, so a change sent just before the connection went still closes its step. Leaving still tells the page (`onFocusChange(false)`), so the haul unfolds.
+  5. **The offer and the duplicate question:** the panel stays and closes as today; only its buttons are off. The product form it opens is task 5's.
+  6. **A menu's items:** `disabled` on `DropdownMenuItem` and `DropdownMenuCheckboxItem`, as Archive has it. "Ask for quantity" is kept on the device and stays on.
+  7. **Windows already open** (Delete, Edit item, Save as template): Cancel and Close work, only the button that sends is off, and what was typed or picked stays.
+  8. **The gate is not repeated:** a handler gets a check only where no `disabled` can stop it (the title, leaving the quantity).
 - **Record:**
 
 ### Task 5: every other screen offline

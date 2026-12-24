@@ -14,6 +14,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-24-PH-22-offline-state.md).
 
 8. **A pop-up that opens upward in a very low window** (a menu, a select's options) may reach under the banner's 40 px: Base UI keeps it inside the window, not under the banner. No such case at 320 × 568 or 1280 × 720, so nothing was added for it.
 9. **On the app's first load of Templates, "New template" comes with the page,** not before it: the page draws the button, so the header has none while the page's chunk loads (it had a disabled one, then the real one). Moves between pages do not change, since the old page stays. If wrong, the title row needs a placeholder of its own.
+10. **Offline a list's name keeps its full opacity** and only loses its dotted underline, the hint that it can be edited: it is the page's title and not only a control, and half of it would be hard to read. If wrong, one class is added.
 
 ## 4.2 Deviations
 
@@ -34,3 +35,6 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-24-PH-22-offline-state.md).
 ### Found while building
 
 8. ✅ **`shell.spec.ts`, "a toast is centered on the content column", failed now and then** (once in task 1's run, on a desktop Chromium). Expected: a test fails only when the app is wrong ([`testing.md`](../../development/testing.md)). The test fakes an account's session, so the shell also asks `/api/import`; the real server answers 401 [Unauthorized] and the app goes to `/login?ended`. When that came between opening the menu and pressing Log out, the button was gone. Shown by holding that answer back until the menu was open: it failed the same way, and passed with the request answered by the test, which is the fix (task 2's commit).
+9. ✅ **The New template window closed by itself and lost the typed name** when a list of templates that had failed to load loaded after all, or the other way round (task 3's review). Expected: an open form's window stays until the user closes it or it succeeds. The page drew the button at different places of its two returns, so React made a new one. On a desktop it came with task 3, on a phone it was there before. Both have a key now, with a test for each (`415178cb`).
+10. ✅ **`shell/header-slot.ts` said that a page's button is not in the header after a failed load** (task 3's review), untrue since task 3. Expected: a file's summary is corrected with the change that makes it untrue. Corrected in `415178cb`.
+11. ✅ **The `RouteError` row of `visual-design.md` did not know the offline text** (task 3's review). Expected: the document is updated with the design system. Corrected in `415178cb`, not left to task 8.
