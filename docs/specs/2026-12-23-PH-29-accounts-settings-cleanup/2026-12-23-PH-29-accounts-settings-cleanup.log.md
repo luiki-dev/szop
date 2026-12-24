@@ -54,7 +54,7 @@ From the build.
 40. **While the panel is open, a desktop page has room under it** (`main::after`, 26rem, before a list's sticky block) **and `scroll-padding-bottom` of the same, never more than the window less 5rem.** So what the panel covers scrolls clear and a focused control comes into view; nothing moves on a page that was not scrolled. The limit: on a list at 720 px height the haul leaves no 56 px row of space above the panel, so a focused row is in view but its right end can be partly under it (never entirely, WCAG 2.4.11 AA).
 41. **In a low window the desktop panel stops 1rem under the top and scrolls inside** (`guest-panel-fit`), and the room under the page is then the window less 1rem. The limit: on a list in a very low window the haul leaves the panel only a few rows of height.
 42. **`CHF 999999.99` and `999999.99 zł` are reached as 11 × 90909.09 in the browser tests,** since one unit costs 99999.99 at most. The price field is tried with the longer text too, which it refuses, so it is measured with its currency and error border.
-43. **The guest's "Create account" in settings had no outline** (the button's transparent border won over the outline's): `cn()` around `buttonVariants`, as in the guest's panel. A difference from the mockup, repaired here since it is one class.
+43. **A link with the `outline` button's classes had no outline** (the base's transparent border won over it): the guest's "Create account" in settings and "Add from the catalog" in the add bar. Repaired in `button.tsx`: the transparent border now belongs to the variants that want it, so no caller has to merge the classes.
 
 ## 4.2 Deviations
 

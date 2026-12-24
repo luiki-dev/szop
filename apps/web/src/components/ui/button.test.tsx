@@ -3,6 +3,7 @@
 // Cases:
 // - Button:
 //   - styles each variant with its roles
+//   - draws the outline's border on a link too
 //   - is at least 48 px tall in every size
 //   - a busy button keeps its label, shows a spinner and is aria-busy
 //   - a busy button ignores clicks
@@ -43,6 +44,17 @@ describe("Button", () => {
     expect(classes("Delete")).toEqual(
       expect.arrayContaining(["bg-destructive", "text-destructive-foreground"]),
     );
+  });
+
+  // A link takes the classes unmerged, so a transparent border in the base
+  // would hide the outline's.
+  it("draws the outline's border on a link too", () => {
+    const classes = buttonVariants({ variant: "outline" }).split(" ");
+    expect(classes).not.toContain("border-transparent");
+    for (const variant of ["default", "ghost", "destructive"] as const)
+      expect(buttonVariants({ variant }).split(" ")).toContain(
+        "border-transparent",
+      );
   });
 
   it("is at least 48 px tall in every size", () => {

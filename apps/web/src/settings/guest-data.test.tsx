@@ -24,7 +24,7 @@ async function open(status: number) {
   );
   const register = card.getByRole("link", { name: "Create account" });
   expect(register).toHaveAttribute("href", "/register");
-  // Merged, or the button's transparent border hides the outline's.
+  // Or the button's transparent border hides the outline's.
   expect(register).not.toHaveClass("border-transparent");
   await userEvent.click(card.getByRole("button", { name: "Delete my data" }));
   const dialog = within(await screen.findByRole("alertdialog"));

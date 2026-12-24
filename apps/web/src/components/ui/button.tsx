@@ -18,15 +18,16 @@ import { cn } from "@/lib/utils.ts";
 // without focus, for the sample on /design.
 const buttonVariants = cva(
   // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-  "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-control border border-transparent text-base font-semibold whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 data-focused:ring-3 data-focused:ring-ring data-focused:ring-offset-2 data-focused:ring-offset-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-control border text-base font-semibold whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 data-focused:ring-3 data-focused:ring-ring data-focused:ring-offset-2 data-focused:ring-offset-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary-hover",
+        default:
+          "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover",
         outline: "border-input bg-card text-card-foreground hover:bg-hover",
-        ghost: "text-link hover:bg-hover",
+        ghost: "border-transparent text-link hover:bg-hover",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive-hover",
+          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive-hover",
       },
       size: {
         default: "min-h-12 px-4",
