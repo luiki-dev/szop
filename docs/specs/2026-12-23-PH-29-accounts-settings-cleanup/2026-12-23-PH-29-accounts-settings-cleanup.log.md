@@ -148,3 +148,8 @@ From task 12's build and review:
 From task 13's look by eye:
 
 46. ⚪ **With the text at 200% on a phone, the Quantity stepper of "Edit item" breaks:** its + is drawn outside the field and the number's box is squeezed to nothing. Expected: a reasonable user's controls stay usable with larger text (WCAG 2.2 AA, 1.4.4). Older than this phase, which did not change the stepper. ⬜ Open.
+47. ⚪ **The settings page's first-load skeleton is one box of about 220 px, while the page has three or four cards,** so the page grows when it loads. ✖️ Dropped: a matter of taste. The loading rule of `visual-design.md` is kept (a skeleton on a first load only, after 300 ms), and the pages of one card have the same one.
+
+From task 13's review:
+
+48. ⚪ **"Add from the catalog" in the add bar had no outline:** the house `outline` button draws its border, and this link got the base's transparent one instead, as the guest's "Create account" did. Older than this phase. ✅ Fixed in `d8fb720a` at the cause, in `button.tsx`, before the pictures are retaken.

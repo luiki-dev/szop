@@ -489,7 +489,9 @@ What the spec implies and a task's own cases would most likely miss; each has it
   5. **Both color schemes for the accessibility check** go through one loop over the pages and dialogs, not through a copy of each journey.
   6. **The panel's cases stand in one file:** the two that `shell.spec.ts` already has (a focused control scrolls clear of the panel, the low window) move to `guest-info.spec.ts`.
   7. **The pictures of today's screens** change where a guest's icon or panel now shows. A picture whose subject is another screen keeps the panel folded; only the new tests of the panel show it open.
-- **Record:**
+- **Record:** `8704b632..d8fb720a` (its spec commit `f26e2eda` included); Sonnet 5.6; 1 fix round, for a minor finding whose fix changes pictures; ✅ approved. Findings: 4.3 points 46 to 48; decided alone: 4.1 points 42 and 43. The whole end-to-end suite ran before the fix round (453 passed, 69 skipped, pictures not compared), after it only the tests it covers; `/finish-phase` runs everything on the final head. New in `e2e/support/`: `guest-panel.ts`, `registerVerified`, `inOtherBrowser`, `latestEmail` by its subject.
+
+  **The pictures to retake, for the owner's step in 1.6 point 3:** 66. New, on the desktop and the phone (14): `guest-panel`, `settings-guest`, `settings-account`, `forgot-password`, `forgot-sent`, `reset-password`, `reset-invalid`. Changed, all 32 of the desktop (the sidebar's "Settings"). Changed, 20 of the phone: `lists-{empty,light,dark,selection,load-error}`, `login-{light,dark}`, `list-{light,dark,item-editor,confirmation-dialog,duplicate-question,save-offer,suggestions,toast}`, `catalog-product-form`, `units-{light,dark}`, `not-found`, `menu-drawer`.
 
 ### Task 14: the living docs
 
@@ -498,7 +500,10 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] Each document of 2.8 says what was built; `git grep -n "last_active_at\|3-day\|3 days" docs/architecture docs/requirements` finds no plan that no longer holds.
 - **Method and model:** native, Opus 5.6: the coordinator knows what came out differently, and briefing someone costs more than writing it.
 - **Read:** 2.8; the Records; the log's 4.1 points 3, 9 and 10 and 4.3 points 13 and 16 (for `threat-model.md`). "30 days" for a session also stands where 2.8 does not say: `docs/glossary.md` ("Anonymous session", "Sliding expiration"), `architecture.md` and the note of [ACC-1.7](../requirements/ACC-accounts-and-guest-mode.md#acc-1).
-- **Decided before the start:**
+- **Decided before the start:** 
+  1. **Two documents that 2.8 does not name** change too, for the 31 days: `docs/glossary.md` and the note of [ACC-1.7](../requirements/ACC-accounts-and-guest-mode.md#acc-1).
+  2. **The delivered statuses of the requirements and `roadmap.md` are not this task's:** `/phase-tracking` sets them when the PR opens.
+  3. **The mockup is cited by its sections' titles,** since its sections have no numbers.
 - **Record:**
 
 ### Task 15: the mutation run
