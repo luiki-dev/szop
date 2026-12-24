@@ -429,11 +429,11 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Create `apps/web/src/registration/{forgot-password-page,forgot-sent-page,reset-password-page}.tsx`. Modify `apps/web/src/registration/{pages.ts,login-page.tsx,register-page.tsx,resend-page.tsx,form.tsx,use-cancel.ts}`, `apps/web/src/routes.tsx`, `apps/web/src/api/auth.ts`. Test beside each.
 - **Interfaces:** consumes task 4's routes. Produces `requestReset(email)`, `resetPassword(token, password): Promise<"done" | "invalid" | "breached">`. Consumes `shownError(event, value, shown, verdict)` of `form.tsx`, as task 10 built it.
 - **Steps:**
-  - [ ] ACC-3.3: from the login with a typed email to "Forgot password" with it filled in, "Check your inbox" with the address, "Send the link again"; a 429 and a 503 show their message; `/forgot-password/sent` opened by itself goes to `/forgot-password`.
-  - [ ] ACC-3.3, 3.7: the new password's page: the errors at their fields, then `/login?reset` with its message and an empty email; the token is gone from the address after the first draw.
-  - [ ] ACC-3.9: an invalid, a used and a missing token show "Link not valid" with "Send a new link"; a failed connection keeps the form and what was typed.
-  - [ ] Someone logged in opens the three pages; after the reset nothing of the account is in the cache, the marker is gone and the login page shows the `?reset` message, not `?ended`.
-  - [ ] OP-166, on login, registration, resend and the new pages: a shown error goes when the field is cleared and does not come back on leaving it empty; Submit with an empty field shows it.
+  - [x] ACC-3.3: from the login with a typed email to "Forgot password" with it filled in, "Check your inbox" with the address, "Send the link again"; a 429 and a 503 show their message; `/forgot-password/sent` opened by itself goes to `/forgot-password`.
+  - [x] ACC-3.3, 3.7: the new password's page: the errors at their fields, then `/login?reset` with its message and an empty email; the token is gone from the address after the first draw.
+  - [x] ACC-3.9: an invalid, a used and a missing token show "Link not valid" with "Send a new link"; a failed connection keeps the form and what was typed.
+  - [x] Someone logged in opens the three pages; after the reset nothing of the account is in the cache, the marker is gone and the login page shows the `?reset` message, not `?ended`.
+  - [x] OP-166, on login, registration, resend and the new pages: a shown error goes when the field is cleared and does not come back on leaving it empty; Submit with an empty field shows it.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; 1.4 point 6; 2.4 point 7; 2.6 points 6 to 8; the mockup's `#forgot` and the texts `forgot`, `sent`, `fresh`, `invalid` in its script; `docs/development/testing.md`; Records of tasks 4, 6 and 10; `apps/web/src/registration/` whole, with `verify-page.tsx`, `resend-page.tsx` and `sent-page.tsx` as the patterns; `apps/web/src/api/{auth,account-marker}.ts`, and `refusalText` and `failure` in `client.ts`; the registration routes in `apps/web/src/routes.tsx`; `apps/api/src/password/routes.ts` for the answers.
 - **Decided before the start:** 

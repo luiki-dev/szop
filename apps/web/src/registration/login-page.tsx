@@ -2,7 +2,8 @@
 // Logic: checks the fields, logs in, empties the cache of the guest's data, and
 // goes to /import when guest lists wait, otherwise to Lists. For an address
 // that is not confirmed it offers to send the link again. It words the errors,
-// and says why it opened (?confirmed, ?ended).
+// and says why it opened (?confirmed, ?ended, ?reset). It hands the typed email
+// to "Forgot password".
 // Exports: `LoginPage`, through pages.ts.
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,13 +12,13 @@ import { flushSync } from "react-dom";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { CardFooterLine } from "@/components/ui/text-action.tsx";
+import { CardFooterLine, TextAction } from "@/components/ui/text-action.tsx";
 import { getSession, resendLink, signIn } from "../api/auth.ts";
 import { getImportSummary, refusalText } from "../api/client.ts";
 import { Card } from "@/components/ui/card.tsx";
 import { Field } from "@/components/ui/field.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
-import { focusRefusal } from "./form.tsx";
+import { focusRefusal, shownError } from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import {
   forgetRegisteredAddress,
@@ -37,6 +38,7 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const confirmed = params.has("confirmed");
   const ended = params.has("ended");
+  const reset = params.has("reset");
   const [email, setEmail] = useState(
     (confirmed ? registeredAddress() : null) ?? "",
   );
@@ -76,8 +78,15 @@ export function LoginPage() {
     password: (value: string) =>
       value === "" ? "Enter your password." : undefined,
   };
-  const check = (field: "email" | "password", value: string) => {
-    setErrors((now) => ({ ...now, [field]: checks[field](value) }));
+  const check = (
+    event: "change" | "leave",
+    field: "email" | "password",
+    value: string,
+  ) => {
+    setErrors((now) => ({
+      ...now,
+      [field]: shownError(event, value, now[field], checks[field](value)),
+    }));
   };
 
   const submit = async (form: HTMLFormElement) => {
@@ -209,6 +218,11 @@ export function LoginPage() {
             You were logged out. Log in again.
           </p>
         )}
+        {reset && (
+          <p role="status" className="font-semibold">
+            Your password was changed. Log in with the new one.
+          </p>
+        )}
         {failed && <FormError>{failed}</FormError>}
         <Field
           label="Email"
@@ -218,10 +232,10 @@ export function LoginPage() {
           error={errors.email}
           onChange={(value) => {
             setEmail(value);
-            if (errors.email) check("email", value);
+            check("change", "email", value);
           }}
           onBlur={() => {
-            check("email", email);
+            check("leave", "email", email);
           }}
         />
         <Field
@@ -232,12 +246,19 @@ export function LoginPage() {
           error={errors.password}
           onChange={(value) => {
             setPassword(value);
-            if (errors.password) check("password", value);
+            check("change", "password", value);
           }}
           onBlur={() => {
-            check("password", password);
+            check("leave", "password", password);
           }}
         />
+        <TextAction
+          to="/forgot-password"
+          state={{ email }}
+          className="-mt-2 -mb-3 self-start text-sm"
+        >
+          Forgot password?
+        </TextAction>
         <div className="mt-3">
           <ActionRow
             primary={

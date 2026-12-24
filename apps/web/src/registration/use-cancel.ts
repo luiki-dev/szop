@@ -15,6 +15,9 @@ export const journey: readonly string[] = [
   "/register/sent",
   "/register/resend",
   "/login",
+  "/forgot-password",
+  "/forgot-password/sent",
+  "/reset-password",
   // Not a journey page, but not a page to go back to: its token is spent.
   "/verify",
 ];

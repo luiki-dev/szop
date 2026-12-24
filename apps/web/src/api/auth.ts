@@ -1,12 +1,14 @@
 // Purpose: the calls to the API about the account: sign up, log in, log out,
-// verify the email, change the name and the password, delete the account or
+// verify the email, reset a forgotten
+// password, change the name and the password, delete the account or
 // the guest.
 // Logic: turns each answer into a result that a screen can show, and an
 // unexpected one into an error. `getSession` keeps the marker of an account's
 // session (account-marker.ts). None of these signs in a guest; a call that ends
 // a session counts a 401 [Unauthorized] as done.
 // Exports: one function per call (`signUp`, `signIn`, `signOut`, `resendLink`,
-// `getSession`, `getWorkspace`, `verifyEmail`, `updateName`, `changePassword`,
+// `getSession`, `getWorkspace`, `verifyEmail`, `requestReset`,
+// `resetPassword`, `updateName`, `changePassword`,
 // `deleteAccount`, `deleteGuest`) and the result types. The registration pages,
 // the account box, the settings, use-session.ts and the router use them.
 
@@ -100,6 +102,28 @@ export async function resendLink(email: string): Promise<void> {
   const path = "/api/registration/resend";
   const response = await send("POST", path, { email }, deadline());
   if (!response.ok) throw await failure("POST", path, response);
+}
+
+// 204 whatever the address; 429 and 503 answer in the app's shape.
+export async function requestReset(email: string): Promise<void> {
+  const path = "/api/password/forgot";
+  const response = await send("POST", path, { email }, deadline());
+  if (!response.ok) throw await failure("POST", path, response);
+}
+
+// "invalid": the link is missing, old or used. "breached": the password is
+// known from a data leak, and the link still works.
+export async function resetPassword(
+  token: string,
+  password: string,
+): Promise<"done" | "invalid" | "breached"> {
+  const path = "/api/password/reset";
+  const response = await send("POST", path, { token, password }, deadline());
+  if (response.ok) return "done";
+  const error = await failure("POST", path, response);
+  if (error.code === "invalid_token") return "invalid";
+  if (error.code === "password_breached") return "breached";
+  throw error;
 }
 
 const sessionSchema = z

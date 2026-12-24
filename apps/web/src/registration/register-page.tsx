@@ -26,7 +26,7 @@ import { Card } from "@/components/ui/card.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Field } from "@/components/ui/field.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
-import { focusRefusal } from "./form.tsx";
+import { focusRefusal, shownError } from "./form.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
 
@@ -113,11 +113,23 @@ export function RegisterPage() {
   const change = (field: keyof Values) => (value: string) => {
     const next = { ...values, [field]: value };
     setValues(next);
-    // An error stays until the field is valid again, then goes at once.
-    if (errors[field]) setErrors({ ...errors, [field]: checks[field](next) });
+    // An error stays until the field is valid again or cleared.
+    const shown: Errors = {
+      ...errors,
+      [field]: shownError("change", value, errors[field], checks[field](next)),
+    };
+    // A shown mismatch is judged again with the new password; none appears.
+    if (field === "password" && errors.repeat) {
+      shown.repeat = checks.repeat(next);
+    }
+    setErrors(shown);
   };
   const leave = (field: keyof Values) => () => {
-    setErrors({ ...errors, [field]: checks[field](values) });
+    const verdict = checks[field](values);
+    setErrors({
+      ...errors,
+      [field]: shownError("leave", values[field], errors[field], verdict),
+    });
   };
   const field = (name: keyof Values) => ({
     value: values[name],

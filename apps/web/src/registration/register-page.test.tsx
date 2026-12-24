@@ -32,6 +32,9 @@
 //   - ACC-2.7: says what moves into the account (only the catalog, or one list
 //     and the catalog)
 //   - NFR-3.4: with an account's session the form is never drawn
+//   - OP-166: a cleared field loses its error, leaving it empty shows none,
+//     and Create account shows it
+//   - ACC-2.1: a corrected password takes the mismatch away from the repeat
 
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -383,16 +386,16 @@ describe("RegisterPage", () => {
     const refused = (field: HTMLElement) =>
       field.getAttribute("aria-invalid") === "true";
 
-    await user.click(name);
+    await user.type(name, "   ");
     await user.tab();
     expect(screen.getByText("Enter your name.")).toBeVisible();
     await user.type(name, "Ania");
     await user.tab();
     expect(refused(name)).toBe(false);
 
-    await user.type(email, "   ");
+    await user.type(email, "ania");
     await user.tab();
-    expect(screen.getByText("Enter an email address.")).toBeVisible();
+    expect(screen.getByText("Enter a valid email address.")).toBeVisible();
     await user.clear(email);
     await user.type(email, "ania@example.com");
     await user.tab();
@@ -528,5 +531,36 @@ describe("RegisterPage", () => {
     });
     watcher.disconnect();
     expect(seen).not.toHaveBeenCalled();
+  });
+
+  it("OP-166: a cleared field loses its error, leaving it empty shows none, and Create account shows it", async () => {
+    const user = userEvent.setup();
+    await renderApp("/register");
+    const field = await screen.findByLabelText("Email");
+    await user.type(field, "ania");
+    await user.tab();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    await user.clear(field);
+    expect(field).not.toHaveAttribute("aria-invalid");
+    await user.tab();
+    expect(field).not.toHaveAttribute("aria-invalid");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(field).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("ACC-2.1: a corrected password takes the mismatch away from the repeat", async () => {
+    const user = userEvent.setup();
+    await renderApp("/register");
+    const first = await screen.findByLabelText("Password");
+    await user.type(first, "a long enough phrasex");
+    await user.type(
+      screen.getByLabelText("Repeat password"),
+      "a long enough phrase",
+    );
+    await user.tab();
+    expect(screen.getByText("The passwords don't match.")).toBeVisible();
+
+    await user.type(first, "{Backspace}");
+    expect(screen.queryByText("The passwords don't match.")).toBeNull();
   });
 });

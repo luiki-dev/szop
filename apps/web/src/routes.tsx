@@ -302,6 +302,36 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               } satisfies RouteHandle,
             },
             {
+              path: "forgot-password",
+              lazy: async () => ({
+                Component: (await registration()).ForgotPasswordPage,
+              }),
+              handle: {
+                title: "Forgot password",
+                skeleton: <CardSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "forgot-password/sent",
+              lazy: async () => ({
+                Component: (await registration()).ForgotSentPage,
+              }),
+              handle: {
+                title: "Check your inbox",
+                skeleton: <CardSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "reset-password",
+              lazy: async () => ({
+                Component: (await registration()).ResetPasswordPage,
+              }),
+              handle: {
+                title: "Set a new password",
+                skeleton: <CardSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
               path: "login",
               lazy: async () => ({
                 Component: (await registration()).LoginPage,

@@ -2,8 +2,8 @@
 // Logic: after a refused submit, moves the focus to the first field with an
 // error or, when there is none, to the error box. A shown error goes when its
 // field is cleared; leaving an empty field changes nothing.
-// Exports: `focusRefusal`, for the login, register and resend pages and the
-// settings; `shownError`, for the settings.
+// Exports: `focusRefusal` and `shownError`, for the forms of the registration
+// pages and the settings.
 
 // After a refused submit, move focus to the reason: the first invalid field,
 // else the failure alert. Call it once the refusal is rendered (flushSync).

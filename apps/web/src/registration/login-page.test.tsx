@@ -32,8 +32,7 @@
 //   - ACC-3.11: shows, sends again and saves the address trimmed
 //   - shows an email error on leaving the field, and takes it away once the
 //     value is valid
-//   - shows a password error on leaving the field, and takes it away once the
-//     value is valid
+//   - OP-166: leaving the empty password shows no error
 //   - an invalid email, or an email with no password, makes no call and says
 //     why
 //   - makes Log in busy while the request is pending, ignores a second click,
@@ -47,9 +46,18 @@
 //   - Cancel goes to the last page visited inside the app, not the first
 //   - Cancel from a list page comes back to it with its search
 //   - Cancel on /login?confirmed, opened directly, goes to Lists
+//   - OP-166: a cleared field loses its error, leaving it empty shows none,
+//     and Log in shows it
+//   - ACC-3.3: /login?reset says the password was changed, and only there
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { createMemoryRouter } from "react-router";
@@ -564,17 +572,14 @@ describe("LoginPage", () => {
     expect(email).not.toBeInvalid();
   });
 
-  it("shows a password error on leaving the field, and takes it away once the value is valid", async () => {
+  it("OP-166: leaving the empty password shows no error", async () => {
     const user = userEvent.setup();
     await renderApp("/login");
     const field = await screen.findByLabelText("Password");
 
     await user.type(field, "x");
     await user.clear(field);
-    expect(screen.queryByText("Enter your password.")).toBeNull();
     await user.tab();
-    expect(screen.getByText("Enter your password.")).toBeVisible();
-    await user.type(field, "x");
 
     expect(screen.queryByText("Enter your password.")).toBeNull();
     // Still rendered: a throw while checking would unmount the page.
@@ -748,5 +753,28 @@ describe("LoginPage", () => {
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
 
     expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("OP-166: a cleared field loses its error, leaving it empty shows none, and Log in shows it", async () => {
+    const user = userEvent.setup();
+    await renderApp("/login");
+    const field = await screen.findByLabelText("Email");
+    await user.type(field, "ania");
+    await user.tab();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    await user.clear(field);
+    expect(field).not.toHaveAttribute("aria-invalid");
+    await user.tab();
+    expect(field).not.toHaveAttribute("aria-invalid");
+    await user.click(screen.getByRole("button", { name: "Log in" }));
+    expect(field).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("ACC-3.3: /login?reset says the password was changed, and only there", async () => {
+    const changed = "Your password was changed. Log in with the new one.";
+    const router = await renderApp("/login?reset");
+    expect(await screen.findByText(changed)).toBeVisible();
+    await act(() => router.navigate("/login"));
+    expect(screen.queryByText(changed)).toBeNull();
   });
 });

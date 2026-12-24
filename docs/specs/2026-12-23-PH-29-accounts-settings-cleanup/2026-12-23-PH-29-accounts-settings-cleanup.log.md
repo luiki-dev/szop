@@ -42,6 +42,8 @@ From the build.
 28. **`leaveAccount` removes the account's answers once, before the move.** The page being left is drawn a moment longer and may load its own answer again (the catalog on `/catalog`); that answer is fetched after the session ended, so it is the new visitor's and stays.
 29. **A password the server refused is not sent again:** its message stays at the field until the value changes, so a second click spends none of the limited tries.
 30. **The name's Save sends an unchanged name too** and answers with the same toast, so a click always gets an answer.
+31. **Another failure of "Set the password" reads "The password wasn't set. Check your connection and try again."**, and a 503 [Service unavailable] "Setting the password isn't working right now. Try again in a few minutes."; the mockup has no text for either.
+32. **Another failure of "Send the link again" is the error toast** "The link wasn't sent. Check your connection and try again.", as the sent page of a registration does it; a 429 [Too many requests] and a 503 stand in the page's red box.
 
 ## 4.2 Deviations
 
