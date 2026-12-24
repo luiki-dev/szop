@@ -5,7 +5,9 @@
 // - a created category is in the cache after the answer
 // - a moved category takes the answered parent and position
 // - name_taken, too_deep and inside_itself reach the caller and show no toast
-// - a reorder is in the cache before the answer
+// - a reorder is in the cache before the answer, the other levels as they
+//   were; another screen's query runs on
+// - a reorder sends the parent and the IDs
 // - a failed reorder puts the old order back and shows the "not saved" toast
 // - NET-1.5: two reorders that both fail end at the order before them
 // - order_stale puts the old order back, refetches the catalog and says why
@@ -24,7 +26,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { CatalogResponse } from "@szop/shared";
+import type { CatalogCategory, CatalogResponse } from "@szop/shared";
 import { ApiRequestError } from "../api/client.ts";
 import * as toasts from "../shell/toasts.tsx";
 import { listId, listWith } from "../test/items.ts";
@@ -132,13 +134,18 @@ describe("the category hooks", () => {
     },
   );
 
-  it("a reorder is in the cache before the answer", async () => {
+  it("a reorder is in the cache before the answer, the other levels as they were; another screen's query runs on", async () => {
     server.use(
       http.put("/api/catalog/categories/order", async () => {
         await delay("infinite");
       }),
     );
-    const { wrapper, level } = setup();
+    const { client, wrapper, categories, level } = setup();
+    let answerLists: (lists: string[]) => void = () => undefined;
+    const lists = client.query({
+      queryKey: ["lists"],
+      queryFn: () => new Promise<string[]>((done) => (answerLists = done)),
+    });
     const { result } = renderHook(() => useReorderCategories(null), {
       wrapper,
     });
@@ -150,6 +157,11 @@ describe("the category hooks", () => {
     await waitFor(() => {
       expect(level(null)).toEqual(topLevel);
     });
+    const below = (all: CatalogCategory[]) =>
+      all.filter((one) => one.parentId !== null);
+    expect(below(categories())).toEqual(below(smallCatalog.categories));
+    answerLists(["Party"]);
+    await expect(lists).resolves.toEqual(["Party"]);
   });
 
   it("a reorder sends the parent and the IDs", async () => {
@@ -180,18 +192,17 @@ describe("the category hooks", () => {
       ),
       neverRefetch,
     );
-    const { wrapper, level } = setup();
-    const before = level(null);
+    const { wrapper, categories } = setup();
     const { result } = renderHook(() => useReorderCategories(null), {
       wrapper,
     });
 
     await act(() => result.current.mutateAsync(topLevel).catch(() => null));
 
-    expect(level(null)).toEqual(before);
+    expect(categories()).toEqual(smallCatalog.categories);
     expect(shown).toHaveBeenCalledOnce();
-    expect(shown.mock.calls[0]?.[0].description).toContain(
-      "Check your connection",
+    expect(shown.mock.calls[0]?.[0].description).toBe(
+      "The order wasn't saved. Check your connection and try again.",
     );
     shown.mockRestore();
   });

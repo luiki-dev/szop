@@ -49,7 +49,9 @@ export function useSaveCurrency() {
     onError: (error, currency, context) => {
       // A later choice already on the screen stays.
       const shown = queryClient.getQueryData<CatalogResponse>(key)?.currency;
+      // Stryker disable next-line OptionalChaining: onMutate always returns a context; the `?` only guards a failed onMutate
       if (shown === currency && context?.previous) write(context.previous);
+      // Stryker disable next-line OptionalChaining: as above
       passOn(queryClient, scope, context?.previous);
       showNotSaved("The currency", error);
     },
@@ -57,7 +59,7 @@ export function useSaveCurrency() {
       // A refetch earlier than the last write would answer without the writes
       // still on their way.
       if (queryClient.isMutating({ mutationKey: key }) === 1)
-        void queryClient.invalidateQueries({ queryKey: key, exact: true });
+        void queryClient.invalidateQueries({ queryKey: key });
     },
   });
 }

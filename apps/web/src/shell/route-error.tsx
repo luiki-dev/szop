@@ -12,6 +12,7 @@ import { useOnline } from "./use-online.ts";
 
 export function RouteError() {
   const online = useOnline();
+  // Stryker disable next-line ArrayDeclaration: any constant list runs it once
   useEffect(checkConnection, []);
   return (
     <section

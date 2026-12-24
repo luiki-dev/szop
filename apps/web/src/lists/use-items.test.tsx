@@ -49,6 +49,7 @@
 //   - APP-7.2: two changes of one item that both fail leave it as it was before
 //     the first (an update, an increase, a removal behind an update, a restore
 //     behind a removal)
+//   - APP-7.2: changes of two items that both fail leave each as it was
 //   - APP-7.2: a change that fails behind an answered one goes back to the
 //     answer
 //   - NET-1.2: a change still waiting when the connection is lost is not sent,
@@ -1178,6 +1179,42 @@ describe("the item hooks, edge by edge", () => {
       ]);
     },
   );
+
+  it("APP-7.2: changes of two items that both fail leave each as it was", async () => {
+    const answer = gate();
+    failing(answer.opened);
+    server.use(
+      http.patch(
+        itemPath(milk.id),
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const { client, wrapper, items } = setup(listWith(bananas, milk));
+    const { result } = renderHook(
+      () => ({
+        bananas: useUpdateItem(listId, bananas.id),
+        milk: useUpdateItem(listId, milk.id),
+      }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.bananas.mutate({ name: "Plantains" });
+      result.current.milk.mutate({ name: "Oat milk" });
+    });
+    await waitFor(() => {
+      expect(items()?.map((one) => one.name)).toEqual([
+        "Plantains",
+        "Oat milk",
+      ]);
+    });
+    answer.open();
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(items()).toEqual([bananas, milk]);
+  });
 
   it("APP-7.2: a change that fails behind an answered one goes back to the answer", async () => {
     const answer = gate();

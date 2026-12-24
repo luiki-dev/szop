@@ -62,7 +62,7 @@ export function useCheckItems(listId: string) {
       );
     },
     onError: (_, __, context) => {
-      // Stryker disable next-line OptionalChaining: onMutate always returns a context; the `?` only guards a failed onMutate
+      // Stryker disable next-line ConditionalExpression: onMutate always returns a context; the check only guards a failed onMutate
       if (!context) return;
       setTimes(context.previous);
       passOnEach(queryClient, scope, context.previous);

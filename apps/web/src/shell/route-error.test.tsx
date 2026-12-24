@@ -3,6 +3,7 @@
 // connection.
 // Cases:
 // - a chunk that fails to load shows the error with Reload, inside the shell
+// - Reload loads the app again
 // - NET-1.1: with no connection it finds that out by itself: Reload goes off
 //   though no request of the app failed, and one check runs
 // - offline it says so and Reload is off; back online, Reload is on
@@ -14,6 +15,7 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -54,6 +56,7 @@ const reload = () => screen.getByRole("button", { name: "Reload" });
 
 describe("RouteError", () => {
   afterEach(() => {
+    vi.unstubAllGlobals();
     onlineManager.setOnline(true);
   });
 
@@ -63,6 +66,17 @@ describe("RouteError", () => {
     await failed();
     expect(reload()).toBeInTheDocument();
     expect(screen.getByRole("main")).toBeInTheDocument();
+  });
+
+  it("Reload loads the app again", async () => {
+    open("/archive");
+    await failed();
+    const again = vi.fn();
+    vi.stubGlobal("location", { reload: again });
+
+    await userEvent.click(reload());
+
+    expect(again).toHaveBeenCalledOnce();
   });
 
   it("NET-1.1: with no connection it finds that out by itself, and Reload goes off", async () => {

@@ -119,10 +119,12 @@ export function useReorderCategories(parentId: string | null) {
     onError: (error, _ids, context) => {
       writeCategories(queryClient, (categories) =>
         categories.map((one) => {
+          // Stryker disable next-line OptionalChaining: onMutate always returns a context; the `?` only guards a failed onMutate
           const position = context?.previous.get(one.id);
           return position === undefined ? one : { ...one, position };
         }),
       );
+      // Stryker disable next-line ConditionalExpression: onMutate always returns a context; the check only guards a failed onMutate
       if (context) passOnEach(queryClient, scope.id, context.previous);
       if (error instanceof ApiRequestError && error.code === "order_stale")
         showError(error.message);
