@@ -317,7 +317,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   5. **The cookie is cleared by one helper in `auth/session.ts`,** through Better Auth's sign-out, so its attributes are never written twice; task 6 uses it too. `sessionHook` may have put a renewed cookie on the same answer: only the cleared one may leave. One case with a session old enough to be renewed.
   6. **A reset during the change wins.** Between the check of the current password and the write the breach check asks an outside service, which can take seconds. So the transaction first locks the account's row in `users` and looks whether its own session is still there; when a reset or another change ended it, the answer is 401 [Unauthorized] and nothing changes. The account's row and not the session's, or two changes at once would wait for each other. One case, with a breach service that ends the session before it answers.
   7. A login with the old password in the moment of the change can outlive it, as with the reset (4.3 point 13): accepted, no code.
-- **Record:**
+- **Record:** 2fa2d703..6da05456; Opus 5.6; no fix round; ✅ approved. `endSession` in `auth/session.ts` clears the cookie. Decisions: 4.1 points 16 to 18. Findings: 4.3 point 17; task 6 fixes it. An import running while the same account is deleted answers 500 [Internal Server Error] and changes nothing, which is fine: there is nobody left to tell.
 
 ### Task 6: a session that ended says so
 
@@ -330,8 +330,14 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] Web, another tab: a `storage` event that removes the marker opens `/login?ended`; not on the login, registration and password pages, not for another key, and not for a marker that is set.
   - [ ] The existing tests of a lost session: each either has no cookie (stays) or a dead one (changes to the new answer), listed in the report.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 1.4 point 1; 2.4 point 7.
-- **Decided before the start:**
+- **Read:** 3.2; 1.4 point 1; 2.4 point 7; `docs/development/testing.md`; [ADR 0081](../decisions/0081-login-and-logout-phase-details.md)'s "Settled while building" point 6 (why the login asks `get-session` first); `apps/api/src/auth/{session,routes}.ts` and `apps/api/src/limits/subjects.ts` (`sessionSubject`); Better Auth's `dist/api/routes/session.mjs` (what a dead cookie gets); `apps/web/src/api/{client,auth}.ts`, above all `failure`, `guestSignIn` and `withSession`; `apps/web/src/shell/{use-session.ts,account-box.tsx}`; `apps/web/src/registration/login-page.tsx`; `apps/web/src/routes.tsx`.
+- **Decided before the start:** 
+  1. **Better Auth already clears a dead cookie on `getSession`,** and `sessionHook` passes that cookie on. So the API only adds the 401 [Unauthorized]; the secret comes from `auth.options`, and the hook's callers do not change. Task 5's `endSession` is not needed here.
+  2. **Only a missing session is `session_ended`.** A database that fails stays 500 [Internal Server Error], or an outage would log everybody out; one case.
+  3. **One place in the web opens `/login?ended`:** `failure`, beside `guest_converted`, for every 401 with the marker. `withSession` must ask for the marker before it signs in as a guest.
+  4. **The repeat of a read without the marker is one helper** that the reads in `client.ts` share, not a copy in each. A write needs none: it signs in as a guest and repeats as today.
+  5. `guestSignIn`'s own `get-session` takes `session_ended` as "no session". The registration calls it directly.
+  6. One fix from task 5, in a commit of its own: 4.3 point 17.
 - **Record:**
 
 ### Task 7: the cleanup

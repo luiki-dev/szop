@@ -65,3 +65,7 @@ From task 4's review:
 14. ⚪ **A token with a NUL character answered 500** [Internal Server Error] and logged an error, for anyone without a session; malformed input should be 400 [Bad Request]. ✅ Fixed in `8626c9d2`, in `resetPasswordSchema`.
 15. ⚪ **A user with an expired link and a breached password is first told to choose another password.** ✖️ Dropped: 4.1 point 7 decided the order, so that a refused password does not spend the link.
 16. ⚪ **A guesser with an own account can clear `loginsPerIp` by resetting its password,** up to five times an hour from one address. ✖️ Accepted: 2.4 point 3 orders it, and the limit for each account still holds. For `threat-model.md`.
+
+From task 5's review:
+
+17. ⚪ **The case "the tenth wrong one starts the 15 minutes again" in `account/routes.test.ts` can pick another test's Redis key,** since it searches every prefix and not only its own app's. With a login test running beside it, it could pass without checking anything and cut that test's window to 5 seconds. ⏳ Task 6 fixes it, in a commit of its own: the app's own prefix and exactly one key, as `auth/sign-in.test.ts` does.
