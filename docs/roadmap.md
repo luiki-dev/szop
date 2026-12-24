@@ -373,10 +373,10 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 | [PH-55 Remove the Docker Sandbox](#ph-55-remove-the-docker-sandbox) | 🚧 In progress | [Spec](specs/2026-12-23-PH-55-remove-docker-sandbox.md) | ➖ N/A: in the spec | [#578](https://github.com/luiki-dev/szop/pull/578) | [#554](https://github.com/luiki-dev/szop/issues/554) |
 | [PH-54 Categories order schemes](#ph-54-categories-order-schemes) | 🚧 In progress | [Spec](specs/2026-12-20-PH-25-archive-orders-templates.md) | ➖ N/A: in the spec | [#565](https://github.com/luiki-dev/szop/pull/565) | [#546](https://github.com/luiki-dev/szop/issues/546) |
 | [PH-28 Templates](#ph-28-templates) | 🚧 In progress | [Spec](specs/2026-12-20-PH-25-archive-orders-templates.md) | ➖ N/A: in the spec | [#565](https://github.com/luiki-dev/szop/pull/565) | [#57](https://github.com/luiki-dev/szop/issues/57) |
-| [PH-29 Password reset and change](#ph-29-password-reset-and-change) | 🚧 In progress | [Spec](specs/2026-12-23-PH-29-accounts-settings-cleanup.md) | ➖ N/A: in the spec | — | [#58](https://github.com/luiki-dev/szop/issues/58) |
-| [PH-30 Settings and account deletion](#ph-30-settings-and-account-deletion) | 🚧 In progress | [Spec](specs/2026-12-23-PH-29-accounts-settings-cleanup.md) | ➖ N/A: in the spec | — | [#59](https://github.com/luiki-dev/szop/issues/59) |
+| [PH-29 Password reset and change](#ph-29-password-reset-and-change) | 🚧 In progress | [Spec](specs/2026-12-23-PH-29-accounts-settings-cleanup.md) | ➖ N/A: in the spec | [#583](https://github.com/luiki-dev/szop/pull/583) | [#58](https://github.com/luiki-dev/szop/issues/58) |
+| [PH-30 Settings and account deletion](#ph-30-settings-and-account-deletion) | 🚧 In progress | [Spec](specs/2026-12-23-PH-29-accounts-settings-cleanup.md) | ➖ N/A: in the spec | [#583](https://github.com/luiki-dev/szop/pull/583) | [#59](https://github.com/luiki-dev/szop/issues/59) |
 | [PH-52 Keyboard navigation on desktop](#ph-52-keyboard-navigation-on-desktop) | ⬜ Not started | — | — | — | [#538](https://github.com/luiki-dev/szop/issues/538) |
-| [PH-31 Automatic cleanup](#ph-31-automatic-cleanup) | 🚧 In progress | [Spec](specs/2026-12-23-PH-29-accounts-settings-cleanup.md) | ➖ N/A: in the spec | — | [#60](https://github.com/luiki-dev/szop/issues/60) |
+| [PH-31 Automatic cleanup](#ph-31-automatic-cleanup) | 🚧 In progress | [Spec](specs/2026-12-23-PH-29-accounts-settings-cleanup.md) | ➖ N/A: in the spec | [#583](https://github.com/luiki-dev/szop/pull/583) | [#60](https://github.com/luiki-dev/szop/issues/60) |
 
 ### PH-14a Design system
 

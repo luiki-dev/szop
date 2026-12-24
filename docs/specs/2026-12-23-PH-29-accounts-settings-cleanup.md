@@ -536,4 +536,40 @@ Not stopped.
 
 ### 4.6 The summary
 
-Written by `/finish-phase`.
+**Delivered.** The password reset by an email's link and the change of the password, both logging out the other devices and telling the account's address; one limit of wrong passwords for the login, the change and the deletion; `/settings` with the name, the currency (ten), the color scheme, Handedness and the deletion of the account; the same page for guests, with "Delete my data"; the information for guests, a panel behind ⓘ; an hourly cleanup of guests, unconfirmed accounts, ended sessions and expired links; a session that ended elsewhere opens the login page and says so. Migration 0010 adds the workspace's currency. The decisions are in [ADR 0099](../decisions/0099-passwords-settings-and-cleanup-phase-details.md).
+
+**Decided alone** ([log 4.1](2026-12-23-PH-29-accounts-settings-cleanup/2026-12-23-PH-29-accounts-settings-cleanup.log.md)), what you may want to change:
+
+1. At the login only a full success clears the count of wrong passwords; for an address not confirmed yet, the earlier mistakes count until the 15 minutes end (point 9).
+2. After a change of the password the current device stays logged in with the same session, so a stolen cookie of this very session lives until a log out (point 3).
+3. "Your password was changed" counts towards the cap of all emails a day; over it, the email is not sent (point 5).
+4. The open panel for guests makes room under a desktop page, so everything it covers can be scrolled clear (point 40).
+5. "Add from the catalog" beside "Add item" now has the thin border its style always meant to have (point 43).
+
+**Deviations** ([log 4.2](2026-12-23-PH-29-accounts-settings-cleanup/2026-12-23-PH-29-accounts-settings-cleanup.log.md)): the subagents ran on Sonnet 5.6 and Opus 5.6 in the place of 5.5 (point 1); the reset link is stored as a hash and the request for one answers without waiting (point 2); a refused deletion no longer says "deleted" (point 5).
+
+**Significant changes:**
+
+1. `apps/api/src/password/routes.ts` and `reset-links.ts`: the request, the reset and the change, with the locks that let a reset win over a change.
+2. `apps/api/src/account/routes.ts`: the name and the deletion of an account or of a guest's data.
+3. `apps/api/src/limits/limiter.ts`: a count that is held for a full 15 minutes, and cleared by a right password.
+4. `apps/api/src/cleanup/cleanup.ts`, started in `server.ts`: the hourly job under a try-lock.
+5. `apps/api/src/db/schema.ts` and `apps/api/drizzle/0010_worried_franklin_richards.sql`: the workspace's currency.
+6. `packages/shared/src/currencies.ts` and `amounts.ts`: the ten currencies; `formatPrice` takes the currency.
+7. `apps/web/src/api/client.ts` and `account-marker.ts`: what a 401 [Unauthorized] means, and the marker of an account's session.
+8. `apps/web/src/settings/`: the page, its cards and the windows of the password and the deletion.
+9. `apps/web/src/registration/{forgot-password,forgot-sent,reset-password}-page.tsx` and `form.tsx`: the reset's pages, and the password fields shared with the registration and the settings.
+10. `apps/web/src/shell/guest-info.tsx` and `use-guest-info.ts`: the panel for guests.
+
+**Findings** (59 points of [log 4.3](2026-12-23-PH-29-accounts-settings-cleanup/2026-12-23-PH-29-accounts-settings-cleanup.log.md)): ✅ 44 fixed, ⏳ 1 deferred, ✖️ 12 dropped or accepted with a reason; the other two (49, 50) are the lists of the mutation runs' survivors.
+
+- ⏳ [#582](https://github.com/luiki-dev/szop/issues/582) bug: the Quantity stepper breaks on a phone with the text at 200% (point 46); it was there before this phase.
+- The 🟠 Important ones, all ✅ fixed: reset links stored in clear text (10); a time of the answer that told which addresses have an account (11); a listener written twice (25); tests that could not fail (29, 34); an error that stayed in the change-password window (35); the password fields' code copied (38); the panel over a short page's controls (42); a converted guest sent to a misleading page (43); tests that left the database broken (51); "Your account was deleted." after a refusal (55).
+
+**Hand checks of 1.6** (you run them with `/demo-check`): the local walk of about 25 minutes (the guest panel, PLN, "Delete my data"; a change of the password seen in a second browser; the reset link used twice; ten wrong passwords across the login and the settings; the deletion of the account; the cleanup with moved dates); about 10 minutes on AWS on an Android phone (the reset from a real email, the settings, the panel). By hand: the three emails in a real mail program ([ACC-3.3, 3.10 and 3.13](../requirements/ACC-accounts-and-guest-mode.md#acc-3)) and a password manager on Android ([ACC-3.6](../requirements/ACC-accounts-and-guest-mode.md#acc-3)) on AWS; the panel with a screen reader ([ACC-7.3](../requirements/ACC-accounts-and-guest-mode.md#acc-7)) locally.
+
+**Waiting for the owner:** ⬜ the `e2e-baselines` workflow on this branch, before the merge (14 new pictures, 52 changed; until then the screenshot tests fail in CI), then the agent checks the pictures; ⬜ the hand checks; ⬜ the merge.
+
+**Checks on the final head** (`0f6e9e8a`, 2026-12-24; later commits change documents only): `pnpm check` ✅ passed (3208 unit and integration tests); `pnpm test:e2e` ✅ passed (453 passed, 69 skipped, none failed), without comparing the screenshots, which wait for the new baselines.
+
+**Weekly limit:** 🟢 on track: 90% used, and it resets this evening.
