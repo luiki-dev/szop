@@ -347,11 +347,7 @@ None.
 
 ### 4.5 The state at a limit stop
 
-Stopped on 2026-12-24 at 13:45 UTC for the 5-hour limit, which resets at 14:40 UTC. Claude Code builds and resumes by itself at 14:42 UTC.
-
-- **Done:** tasks 1 to 9, all with a Record.
-- **Next:** merge the newest `origin/feat/ph-29-accounts-settings-cleanup` (or `origin/main` when it holds PH-29) into the branch, then `/finish-phase` from its first step.
-- **Not run since `b691cdb8`:** `pnpm check` and the end-to-end suite; both belong to that first step.
+Stopped on 2026-12-24 at 13:40 UTC for the 5-hour limit, after task 9; resumed by Claude Code at 14:42 UTC. Only `/finish-phase` is left.
 
 ### 4.6 The summary
 
