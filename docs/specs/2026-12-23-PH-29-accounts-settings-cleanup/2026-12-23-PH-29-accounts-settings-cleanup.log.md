@@ -40,6 +40,7 @@ From the build.
 
 1. **The subagents run on Sonnet 5.6 and Opus 5.6,** where parts 1 and 3 say 5.5: the tool offers each family's current model only. The roles stay as planned.
 2. **2.3 and 2.4 points 5 and 6 changed after task 4's review** (4.3 points 10 and 11): the reset link's token is stored as a hash, `deleteResetLinks` finds the links by the user alone, and the request for a link answers without waiting for Better Auth.
+3. **2.5 point 5 changed after task 7's review** (4.3 point 23): a failed cleanup logs the error's name and code, and its message only when it has no code. PostgreSQL's own errors, whose text may hold a value, always have one.
 
 ## 4.3 Findings
 
@@ -81,3 +82,9 @@ From task 6's review:
 19. ⚪ **A request in flight during a log out can open `/login?ended`.** Expected (2.4 point 7): a deliberate log out never ends there. The marker goes only after the log out's answer, so a request refused in between still finds it. ✖️ Rejected: the window is one answer long and nothing is lost. Removing the marker first would send the other tabs to the login page also when the log out fails.
 20. ⚪ **A case in `account-box.test.tsx` restores the replaced `location` in its last line,** not in an `afterEach`: when it fails, the later cases fail too, for a reason that is not theirs. ⏳ Task 10 fixes it; it changes that file anyway.
 21. ⚪ **No browser test opens `/login?ended`,** and jsdom cannot show that one tab's log out reaches another, or that the cleared cookie is gone before the read is repeated. ⏳ Task 13: beside its second browser, a second tab of the same one, and a guest with a dead cookie.
+
+From task 7's review:
+
+22. ⚪ **A database connection lost during a cleanup run ends the whole API process.** Expected (2.5 point 5): a warning, and the next run an hour later. pg-pool takes its `error` listener off a connection in use, so inside any `db.transaction` a lost connection has no listener, and Node exits. The reviewer reproduced it. Older than this task, but the cleanup now opens such a transaction every hour with nobody waiting for it. 🚧 Fixed on this branch, in `db/database.ts`, for every transaction.
+23. ⚪ **A failed cleanup without an error code logs nothing that tells the reason:** a lost connection gives only the name "Error". 2.5 point 5 asks for the name and the code, which was meant to keep a query's values out of the log. 🚧 Fixed on this branch: the message too, only when there is no code (4.2 point 3).
+24. ⚪ **The test query "does something wait for a lock" now stands in five test files.** Expected: one helper in `apps/api/src/test/`. ✖️ Rejected here: four of the copies are older than this branch, and moving them changes four files that no task touches.

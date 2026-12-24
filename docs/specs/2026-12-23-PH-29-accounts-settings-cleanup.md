@@ -174,7 +174,7 @@ What I add beyond what you decided:
 2. **It deletes:** guests (`is_anonymous`) created over a day ago with no session that ends after `now`, neither their own nor an account's that remembers them in `guest_user_id` (converted ones too); accounts, never guests, with `emailVerified` false created over 7 days ago; sessions and `verifications` that ended before `now`. Workspaces, lists and the rest go by the foreign keys.
 3. **The day's grace** covers a guest whose row is written a moment before its session.
 4. **Two traps:** a login replaces the guest's cookie, so the guest's own session never slides again while the account may not have answered "Import your lists?" yet; without the `guest_user_id` condition the lists would vanish under the question. And every guest has `emailVerified` false, so without `is_anonymous` false the second rule would delete each guest after 7 days.
-5. **`startCleanup({ db, log, now? }): () => Promise<void>`** runs once at the start and then every hour, never two at once in one process, logs the counts (info) or the error's name and code (warn) and goes on to the next hour. The returned function stops it and waits for a running one. `server.ts` starts it after `listen` and awaits the stop before the pool closes.
+5. **`startCleanup({ db, log, now? }): () => Promise<void>`** runs once at the start and then every hour, never two at once in one process, logs the counts (info) or the error's name and code, or the message when there is no code (warn), and goes on to the next hour. The returned function stops it and waits for a running one. `server.ts` starts it after `listen` and awaits the stop before the pool closes.
 
 ### 2.6 What the user sees
 
@@ -371,8 +371,13 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] APR-1.1, APR-2.1, ACC-5.5: "This device" offers both, saved at once, for a guest too.
   - [ ] Bug #284: a `storage` event for either key changes the page's colors or side and the control's choice; an event for another key, or a cleared storage, falls back as a first visit does.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; 2.6 point 1; the mockup's `#page` and `#menu`; bug [#284](https://github.com/luiki-dev/szop/issues/284).
-- **Decided before the start:**
+- **Read:** 3.2; 2.6 point 1; sections 6 and 7 of `docs/architecture/visual-design.md`; the mockup's `#page` and `#menu`; bug [#284](https://github.com/luiki-dev/szop/issues/284); `docs/development/testing.md`; `apps/web/src/components/ui/{card,radio-group,skeleton}.tsx`; `apps/web/src/routes.tsx` (`prefetch`, `session`, `catalog`, and how `units` uses them); `apps/web/src/shell/use-session.ts`; `apps/web/src/main.tsx`.
+- **Decided before the start:** 
+  1. **`Section` stands beside `Card`, it is no variant of it:** a `Card` is a page's one centered box, a `Section` one of several on a page. Both summaries say which is for what, and the design page shows it.
+  2. **Only "This device" is built here.** Tasks 9 and 10 add the other cards; nothing stands in for them until then.
+  3. **The colors follow another tab on every page,** not only while `/settings` is open: the listener starts in `main.tsx`, beside the system setting's.
+  4. **A cleared storage** sends a `storage` event whose key is null; it counts for both keys.
+  5. **Comments and summaries that say "in the menu"** about the two settings are corrected in the same commit.
 - **Record:**
 
 ### Task 9: prices in the chosen currency
@@ -454,7 +459,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Steps:**
   - [ ] Each document of 2.8 says what was built; `git grep -n "last_active_at\|3-day\|3 days" docs/architecture docs/requirements` finds no plan that no longer holds.
 - **Method and model:** native, Opus 5.6: the coordinator knows what came out differently, and briefing someone costs more than writing it.
-- **Read:** 2.8; the Records.
+- **Read:** 2.8; the Records; the log's 4.1 points 3, 9 and 10 and 4.3 points 13 and 16 (for `threat-model.md`). "30 days" for a session also stands where 2.8 does not say: `docs/glossary.md` ("Anonymous session", "Sliding expiration"), `architecture.md` and the note of [ACC-1.7](../requirements/ACC-accounts-and-guest-mode.md#acc-1).
 - **Decided before the start:**
 - **Record:**
 
