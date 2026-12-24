@@ -427,7 +427,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
 ### Task 11: forgotten password
 
 - **Files:** Create `apps/web/src/registration/{forgot-password-page,forgot-sent-page,reset-password-page}.tsx`. Modify `apps/web/src/registration/{pages.ts,login-page.tsx,register-page.tsx,resend-page.tsx,form.tsx,use-cancel.ts}`, `apps/web/src/routes.tsx`, `apps/web/src/api/auth.ts`. Test beside each.
-- **Interfaces:** consumes task 4's routes. Produces `requestReset(email)`, `resetPassword(token, password): Promise<"done" | "invalid" | "breached">`; `shownError(value: string, error: string | undefined): string | undefined` in `form.tsx`, which is undefined for an empty value.
+- **Interfaces:** consumes task 4's routes. Produces `requestReset(email)`, `resetPassword(token, password): Promise<"done" | "invalid" | "breached">`. Consumes `shownError(event, value, shown, verdict)` of `form.tsx`, as task 10 built it.
 - **Steps:**
   - [ ] ACC-3.3: from the login with a typed email to "Forgot password" with it filled in, "Check your inbox" with the address, "Send the link again"; a 429 and a 503 show their message; `/forgot-password/sent` opened by itself goes to `/forgot-password`.
   - [ ] ACC-3.3, 3.7: the new password's page: the errors at their fields, then `/login?reset` with its message and an empty email; the token is gone from the address after the first draw.
