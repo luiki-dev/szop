@@ -56,7 +56,7 @@ From the build.
 42. **`CHF 999999.99` and `999999.99 zł` are reached as 11 × 90909.09 in the browser tests,** since one unit costs 99999.99 at most. The price field is tried with the longer text too, which it refuses, so it is measured with its currency and error border.
 43. **A link with the `outline` button's classes had no outline** (the base's transparent border won over it): the guest's "Create account" in settings and "Add from the catalog" in the add bar. Repaired in `button.tsx`: the transparent border now belongs to the variants that want it, so no caller has to merge the classes.
 44. **The mutation run's second run went in two parts,** and with 4, 2 or 1 runners in the place of 15: at 15 and once at 4 it was stopped for low memory, and once a restart of WSL lost it.
-45. **The three "Ask the owner" rows of 4.3 point 50 keep what the code does today** and are not in 4.4: no user sees any of them.
+45. **The two "Ask the owner" rows of 4.3 point 50 keep what the code does today** and are not in 4.4: no user sees any of them.
 
 ## 4.2 Deviations
 
@@ -183,8 +183,8 @@ From task 15's mutation run:
 
 | File and line | Mutant | What decides | Way out | Test or commit |
 |---|---|---|---|---|
-| `sign-up.ts` 34, 35 | the message for a field that only the server sets → nothing | none; only a hand-made request sees it | ⏳ Ask the owner: keep "Invalid request." (proposal) or the schema library's "Invalid input"; not asked, the user never sees it | "a refused body answers the schema's message…" |
-| `sign-up.ts` 68 | `"INVALID_BODY"` → `""` | none; the web does not read the code | ⏳ Ask the owner: keep the code (proposal) or none; not asked, the user never sees it | the same test |
+| `sign-up.ts` 34, 35 | the message for a field that only the server sets → nothing | none; only a hand-made request sees it | ✅ Ask the owner, settled by the proposal: keep "Invalid request." (proposal) or the schema library's "Invalid input"; not asked, the user never sees it | "a refused body answers the schema's message…" |
+| `sign-up.ts` 68 | `"INVALID_BODY"` → `""` | none; the web does not read the code | ✅ Ask the owner, settled by the proposal: keep the code (proposal) or none; not asked, the user never sees it | the same test |
 | `sign-up.ts` 69 | `??` → `&&` | the PH-18b spec: a refused field answers 400 with its message | ✅ Kill it | the same test |
 | `sign-up.ts` 69 | the fallback "Invalid request." and `?.` | none: a failed parse has at least one issue | ✅ Simplify the code, ✅ Accept it for `?.` | `a3ac25de`, `// Stryker disable` |
 | `sign-up.ts` 49 | `rows.length > 0` → always | [ACC-2.11](../../requirements/ACC-accounts-and-guest-mode.md#acc-2): a converted guest is no longer the registering guest | ✅ Kill it | "ACC-2.11: a converted guest's browser is not the registering guest" |
@@ -229,3 +229,9 @@ From task 15's mutation run:
 | `password/routes.ts` 88 | the message of `password_breached` → `""` | [ACC-3.7](../../requirements/ACC-accounts-and-guest-mode.md#acc-3) | ✅ Kill it | the ACC-3.7 case |
 | `limits/limiter.ts` 107 | the subject `"emails"` → `""` | none: equivalent, a key no counter uses counts the same | ✅ Accept it | `// Stryker disable` on the line |
 | `web/src/api/client.ts` 208 | any failure with the account marker goes to `/login?ended` | [ACC-3.8](../../requirements/ACC-accounts-and-guest-mode.md#acc-3): only an ended session does | ✅ Kill it | "with the marker, a failure that is not a 401 opens no page" |
+
+From task 15's review, all of them for the fix round of `/finish-phase`:
+
+52. ⚪ **`import.test.ts` can still leave its trigger behind:** it drops `fail_guest_delete` in `finally`, which a test that timed out never reaches, the defect of point 51. It matters because the test also runs for mutants of files that are mutated. ⬜ To do: `onTestFinished`, as in `sign-up.test.ts`.
+53. ⚪ **The accepted `&&` → `||` in `password/routes.ts` is not equivalent:** `testing.md` accepts a mutant only when no test could tell it apart, and a fake `auth` that throws another error does. With the mutant, a failure of ours would be answered as a used link. ⬜ To do: that test in the place of the comment.
+54. ⚪ **New cases in `client.test.ts` put globals and timers back in their last lines,** which a failed assertion skips, so one failure can cause others; the file's other block uses `afterEach`. One case also repeats `stubLocation()`. ⬜ To do: `afterEach` and the shared helper.

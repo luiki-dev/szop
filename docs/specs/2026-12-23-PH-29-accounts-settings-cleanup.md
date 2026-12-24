@@ -520,7 +520,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   3. **One table per run in 4.3** (points 49 and 50): the score, then a row for each survivor and each mutant without coverage: file and line, the mutant, the source that decides, the way out of `testing.md` and the test or the commit. Mutants that one test kills share a row.
   4. **A question for the owner does not stop the task:** the test follows the proposal, and the row says "Ask the owner" with the two behaviors.
   5. **A last run on the files that had survivors** confirms that none is left without a row. New code only where the triage says "Fix the code" or "Simplify the code", in a commit of its own.
-- **Record:**
+- **Record:** `6a6d3fc3..1fe8b6b4`; Sonnet 5.6; no fix round; ✅ approved. Findings: 4.3 points 49 to 54; decided alone: 4.1 points 44 and 45; deviation: 4.2 point 4. The files of both runs end at 99.78% (API) and 99.85% (web and the limiter); the last survivor's test was checked against a mutant made by hand. Left to `/finish-phase`: 4.3 points 52 to 54.
 
 ## 4. Log
 
