@@ -298,10 +298,10 @@ What the spec implies and a task's own cases would most likely miss; each has it
   2. **[OP-136](https://github.com/luiki-dev/szop/issues/401):** the overview (`["lists"]`) is still loaded again after a rename, as today; only the single list's entry changes its merge.
   3. **[OP-140](https://github.com/luiki-dev/szop/issues/410):** the flag holds only for the sort. A tick or an add that waits behind it still holds the screen, since `holdsScreen` looks at each mutation. `useIsMutating({ predicate: holdsScreen })` on the two screens, `queryClient.isMutating({ predicate: holdsScreen })` in the blocker.
   4. **[OP-173](https://github.com/luiki-dev/szop/issues/526), the offer:** the shell holds the screen while the product is saved, so the bar goes from under an open offer another way: the list is loaded again and is archived now. The old copy still has the item, so "the item still gets its category, unit and price" passes before the change too and only guards it. The test that fails first: the bar is gone, the item is then taken off the list, the save answers, and no change of that item is sent. `latestItems` goes when nothing else reads it.
-  5. **[OP-173](https://github.com/luiki-dev/szop/issues/526), the browser's line:** a plain `<p role="status" className="font-semibold">` in the place of the red box, as the login page's notices. It shows only while the add has failed, no product is ticked and the list holds every ID of the batch, never after a success, when the page is about to leave. The next tick makes the hook forget that batch, so unticking does not bring the line back; a batch that is not stored keeps its IDs as today.
+  5. **[OP-173](https://github.com/luiki-dev/szop/issues/526), the browser's line:** a plain `<p role="status" className="font-semibold">` in the place of the red box, as the login page's notices. It shows only while the add has failed, no product is ticked and the list holds every ID of the batch, never after a success, when the page is about to leave. The next tick takes the line away, and unticking does not bring it back: the page resets the failed add at every tick, as today (the log's 4.1 point 15).
   6. **[OP-173](https://github.com/luiki-dev/szop/issues/526), the stored state:** the third argument is a type guard, `(value: unknown) => value is T`; the three checks (an array of strings, a string, `null` or an array of strings) stand in `catalog-view.tsx`.
   7. **Edit item's scope:** `useSaveProduct(product?.id)` moves below the `findProduct` line, since a hook needs the product first.
-- **Record:**
+- **Record:** `b20c64be..6d7445fc`; Sonnet 5.6, one fix round (native, Opus 5.6); review verdict: changes needed, one important finding (a case of the plan without its test) and two minor ones, no fault in the behavior; all fixed (the log's 4.3 points 23 to 25). For task 7: a batch add now loads the list again after a success too, and the line "The products were added." was checked only in component tests. For task 9: `use-ticks.ts` is back as it was before the phase, so it leaves the mutation run.
 
 ### Task 7: end to end
 
@@ -329,12 +329,12 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 ### Task 9: the mutation run
 
-- **Files:** `apps/web/src/api/connection.ts`, `apps/web/src/shell/{offline-banner.tsx,holds-screen.ts,use-entry-state.ts}`, `apps/web/src/lists/{use-items,use-lists}.ts`, `apps/web/src/lists/browser/use-ticks.ts`, `apps/web/src/catalog/use-products.ts`; under [NET-1](../requirements/NET-connectivity.md#net-1) and [ADR 0070](../decisions/0070-resilient-changes-phase-details.md).
+- **Files:** `apps/web/src/api/connection.ts`, `apps/web/src/shell/{offline-banner.tsx,holds-screen.ts,use-entry-state.ts}`, `apps/web/src/lists/{use-items,use-lists}.ts`, `apps/web/src/catalog/use-products.ts`, `apps/web/src/components/ui/focus-fallback.tsx`; under [NET-1](../requirements/NET-connectivity.md#net-1) and [ADR 0070](../decisions/0070-resilient-changes-phase-details.md).
 - **Steps:**
   - [ ] `pnpm exec stryker run --mutate <the files>`; every survivor triaged into 4.3.
 - **Method and model:** native, Opus 5.6.
 - **Read:** the "Mutation testing" section of `testing.md`.
-- **Decided before the start:** nothing beyond it.
+- **Decided before the start:** `lists/browser/use-ticks.ts` is not in the run: the phase no longer changes it (task 6's Record). `apps/web/src/components/ui/focus-fallback.tsx`, new since the plan, is.
 - **Record:**
 
 ## 4. Log
