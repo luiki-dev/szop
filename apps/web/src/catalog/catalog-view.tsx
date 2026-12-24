@@ -31,6 +31,7 @@ import {
   pluralize,
   type CatalogNode,
 } from "./tree.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 // What the tree shows for a search node: only the matches inside it, with the
 // count of what is shown. A matching category with no match inside shows its
@@ -239,6 +240,7 @@ export function CatalogView({
   categoryActions,
   revealedCategory,
 }: ViewProps) {
+  const online = useOnline();
   const nodes = useMemo(() => buildCatalogTree(catalog), [catalog]);
   const unitNames = useMemo(
     () => new Map(catalog.units.map((unit) => [unit.id, unit.name])),
@@ -416,6 +418,7 @@ export function CatalogView({
             {onAddNamed && (
               <Button
                 variant="outline"
+                disabled={!online}
                 onClick={(event) => {
                   onAddNamed(trimmed, event.currentTarget, event.detail === 0);
                 }}

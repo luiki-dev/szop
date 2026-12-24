@@ -26,8 +26,10 @@ import { refusalText } from "../api/client.ts";
 import { focusRefusal, usePasswordFields } from "./form.tsx";
 import { passwordError } from "./register-page.tsx";
 import { useCancel } from "./use-cancel.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 export function ResetPasswordPage() {
+  const online = useOnline();
   const navigate = useNavigate();
   const cancel = useCancel();
   const queryClient = useQueryClient();
@@ -150,7 +152,7 @@ export function ResetPasswordPage() {
       <div className="mt-3">
         <ActionRow
           primary={
-            <Button type="submit" busy={sending}>
+            <Button type="submit" busy={sending} disabled={!online}>
               Set the password
             </Button>
           }

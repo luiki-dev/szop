@@ -16,6 +16,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-24-PH-22-offline-state.md).
 9. **On the app's first load of Templates, "New template" comes with the page,** not before it: the page draws the button, so the header has none while the page's chunk loads (it had a disabled one, then the real one). Moves between pages do not change, since the old page stays. If wrong, the title row needs a placeholder of its own.
 10. **Offline a list's name keeps its full opacity** and only loses its dotted underline, the hint that it can be edited: it is the page's title and not only a control, and half of it would be hard to read. If wrong, one class is added.
 11. **A quantity left offline keeps its step after the connection is back,** with the typed number: nothing is sent by itself ([NET-1.3](../../requirements/NET-connectivity.md#net-1)). Done saves it, and so does focusing and leaving the field. What it costs: until then the bar shows the quantity and not the add field. If wrong, the step closes on reconnect and the number is dropped.
+12. **"Add «name»" after a search that finds nothing is off too** (task 5): it opens the same form as "Add product", though 2.3 does not name it.
+13. **The currency's select takes half opacity when off** (task 5), with a class of its own: the fields' shared style has no disabled look, and no other field is turned off.
 
 ## 4.2 Deviations
 
@@ -44,3 +46,4 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-24-PH-22-offline-state.md).
 14. ✅ **This log said something that cannot happen** (task 4's review): 4.1 point 11 let "the next add" replace a quantity left offline, but the add field is not there while the quantity is. Corrected in `a61d6d03`.
 15. ✅ **The mutation run would have reported class names again** (task 4's review): the comments that leave them out no longer stood above their lines in `NewListLink`. Expected: a change keeps them in place ([`testing.md`](../../development/testing.md#mutation-testing)). Fixed in `a61d6d03`.
 16. ✅ **No test failed when "New list" still moved offline** (task 4's review): the sweep reads only that the link says it is off. A test now presses it; it fails without the guard. Added in `a61d6d03`.
+17. ✅ **The verification page could no longer be rendered to a string,** which one test does (task 5): `useOnline` gave React no server snapshot. Added to the hook.

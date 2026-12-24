@@ -68,9 +68,11 @@ function AddProductButton({
   onOpen: (opener: HTMLElement, keyboard: boolean) => void;
   className?: string;
 }) {
+  const online = useOnline();
   return (
     <Button
       {...(className ? { className } : {})}
+      disabled={!online}
       onClick={(event) => {
         onOpen(event.currentTarget, event.detail === 0);
       }}

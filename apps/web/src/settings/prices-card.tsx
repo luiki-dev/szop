@@ -12,8 +12,11 @@ import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { Section } from "@/components/ui/section.tsx";
 import { SectionSkeleton, Skeleton } from "@/components/ui/skeleton.tsx";
+import { cn } from "@/lib/utils.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 export function PricesCard() {
+  const online = useOnline();
   const catalog = useCatalog();
   const save = useSaveCurrency();
 
@@ -41,11 +44,12 @@ export function PricesCard() {
         <select
           id="settings-currency"
           value={catalog.data.currency}
+          disabled={!online}
           onChange={(event) => {
             // The options are the list's codes.
             save.mutate(event.target.value as CurrencyCode);
           }}
-          className={fieldControl}
+          className={cn(fieldControl, "disabled:opacity-50")}
         >
           {currencies.map(({ code, name, prefix, suffix }) => (
             <option key={code} value={code}>

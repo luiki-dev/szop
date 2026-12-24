@@ -42,6 +42,7 @@ import {
 } from "./product-fields.tsx";
 import { useCatalog } from "./use-catalog.ts";
 import { useRemoveProduct, useSaveProduct } from "./use-products.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 // The fields' text, as in the item form: unitId is "" for "No unit".
 const productFormSchema = z.object({
@@ -85,6 +86,7 @@ export function ProductForm({
   // keyboard (#415); browsers show it after a field had focus.
   ringOnClose?: boolean;
 }) {
+  const online = useOnline();
   const desktop = useMediaQuery(desktopQuery);
   const catalog = useCatalog().data as CatalogResponse;
   const save = useSaveProduct();
@@ -249,6 +251,7 @@ export function ProductForm({
               <Button
                 type="submit"
                 busy={save.isPending}
+                disabled={!online}
                 blocked={Object.keys(errors).length > 0}
               >
                 Save
@@ -270,7 +273,7 @@ export function ProductForm({
               product && (
                 <TextAction
                   tone="destructive"
-                  disabled={save.isPending}
+                  disabled={!online || save.isPending}
                   onClick={() => {
                     removed.current = true;
                     remove.mutate(product);

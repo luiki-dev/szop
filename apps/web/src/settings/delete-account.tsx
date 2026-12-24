@@ -29,6 +29,7 @@ import { ApiRequestError, refusalText } from "../api/client.ts";
 import { focusRefusal, shownError } from "../registration/form.tsx";
 import { leaveAccount } from "../shell/leave-account.ts";
 import { showNotice } from "../shell/toasts.tsx";
+import { useOnline } from "../shell/use-online.ts";
 
 export function DeletedData({ children }: { children?: React.ReactNode }) {
   return (
@@ -42,6 +43,7 @@ export function DeletedData({ children }: { children?: React.ReactNode }) {
 }
 
 export function DeleteAccount() {
+  const online = useOnline();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -52,6 +54,7 @@ export function DeleteAccount() {
         undone.
       </p>
       <TextAction
+        disabled={!online}
         tone="destructive"
         className="self-start"
         onClick={() => {
@@ -88,6 +91,7 @@ function DeleteAccountForm({
   setBusy: (busy: boolean) => void;
   cancel: React.RefObject<HTMLButtonElement | null>;
 }) {
+  const online = useOnline();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
@@ -178,6 +182,7 @@ function DeleteAccountForm({
             type="submit"
             variant="destructive"
             busy={busy}
+            disabled={!online}
             blocked={Boolean(error)}
           >
             Delete account

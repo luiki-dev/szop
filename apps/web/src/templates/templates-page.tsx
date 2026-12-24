@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import { TextAction } from "@/components/ui/text-action.tsx";
+import { inertLink, TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { BottomBar } from "../lists/list-screen.tsx";
 import {
@@ -33,6 +33,7 @@ import {
   desktopQuery,
   useMediaQuery,
 } from "../shell/use-media-query.ts";
+import { useOnline } from "../shell/use-online.ts";
 import { usePendingTo } from "../shell/use-pending-to.ts";
 import { DeleteTemplatesDialog } from "./delete-templates-dialog.tsx";
 import { NewTemplateButton } from "./new-template.tsx";
@@ -73,6 +74,7 @@ function TemplateRow({
   const press = useLongPress(onLongPress, { disabled: selecting });
   const busy = usePendingTo(`/templates/${template.id}`);
   const id = useId();
+  const inert = useOnline() ? undefined : inertLink;
   return (
     <li
       className="min-w-0"
@@ -123,7 +125,8 @@ function TemplateRow({
           <TextAction
             to={`/lists/new?template=${template.id}`}
             aria-label={`New list from ${template.name}`}
-            className="px-2"
+            {...inert}
+            className={cn("px-2", inert?.className)}
           >
             <Plus aria-hidden="true" className="mr-1 size-4" />
             New list
@@ -146,6 +149,7 @@ function TemplateRow({
 }
 
 export function TemplatesPage() {
+  const online = useOnline();
   const query = useTemplates();
   const orders = useCategoryOrders((query.data?.length ?? 0) > 0);
   const desktop = useMediaQuery(desktopQuery);
@@ -337,7 +341,7 @@ export function TemplatesPage() {
               label: "Delete",
               icon: Trash2,
               destructive: true,
-              disabled: chosen.length === 0,
+              disabled: !online || chosen.length === 0,
               onClick: () => {
                 setConfirming(chosen);
                 setAsking(true);

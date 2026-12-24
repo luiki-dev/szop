@@ -15,10 +15,12 @@ import { FormError } from "@/components/ui/form-error.tsx";
 import { showError, toastManager } from "../shell/toasts.tsx";
 import { linkUnavailable } from "./resend-page.tsx";
 import { registeredAddress } from "./registered-address.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 // /register/sent: "Check your inbox". The address is the one this browser
 // saved at the sign-up, not one the server sent back.
 export function SentPage() {
+  const online = useOnline();
   const address = registeredAddress();
   const name = (useLocation().state as { name?: string } | null)?.name;
   const [sending, setSending] = useState(false);
@@ -63,6 +65,7 @@ export function SentPage() {
         </TextAction>
         <TextAction
           busy={sending}
+          disabled={!online}
           className="justify-center"
           onClick={() => {
             void again();

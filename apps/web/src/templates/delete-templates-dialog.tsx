@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { notSaved } from "../api/client.ts";
 import { useDeleteTemplates } from "./use-templates.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 export function DeleteTemplatesDialog({
   templates,
@@ -30,6 +31,7 @@ export function DeleteTemplatesDialog({
   onOpenChange: (open: boolean) => void;
   onDeleted: () => void;
 }) {
+  const online = useOnline();
   const remove = useDeleteTemplates();
   const cancel = useRef<HTMLButtonElement>(null);
   const [first] = templates;
@@ -71,6 +73,7 @@ export function DeleteTemplatesDialog({
             <Button
               variant="destructive"
               busy={remove.isPending}
+              disabled={!online}
               onClick={() => {
                 remove.mutate(
                   templates.map((one) => one.id),

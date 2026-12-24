@@ -27,11 +27,13 @@ import {
 } from "./registered-address.ts";
 import { linkUnavailable } from "./resend-page.tsx";
 import { useCancel } from "./use-cancel.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 // /login: the form of the mockup (section 4). One message for any wrong
 // credential, since the app can't say which; "Confirm your address first" only
 // after the right password.
 export function LoginPage() {
+  const online = useOnline();
   const navigate = useNavigate();
   const cancel = useCancel();
   const queryClient = useQueryClient();
@@ -181,6 +183,7 @@ export function LoginPage() {
             <Button
               type="button"
               busy={sending}
+              disabled={!online}
               onClick={() => {
                 void again();
               }}
@@ -262,7 +265,7 @@ export function LoginPage() {
         <div className="mt-3">
           <ActionRow
             primary={
-              <Button type="submit" busy={sending}>
+              <Button type="submit" busy={sending} disabled={!online}>
                 Log in
               </Button>
             }

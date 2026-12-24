@@ -2,7 +2,8 @@
 // Logic: creates the template with an ID made once, so a second try cannot make
 // a second template, and opens its editor at once. A taken name shows under
 // the field; any other refusal in the red box. The dialog stays open after a
-// failure and cannot be closed while it sends. Offline, Create is disabled.
+// failure and cannot be closed while it sends. Offline, the button and Create
+// are disabled.
 // Exports: `NewTemplateButton`, for the Templates page and its header.
 
 import { Plus } from "lucide-react";
@@ -110,12 +111,14 @@ function NewTemplateForm({
 }
 
 export function NewTemplateButton({ className }: { className?: string }) {
+  const online = useOnline();
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
       <Button
         className={className}
+        disabled={!online}
         onClick={() => {
           setOpen(true);
         }}

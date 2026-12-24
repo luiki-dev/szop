@@ -16,11 +16,13 @@ import { updateName, type getSession } from "../api/auth.ts";
 import { focusRefusal, shownError } from "../registration/form.tsx";
 import { showNotice, showNotSaved } from "../shell/toasts.tsx";
 import { ChangePassword } from "./change-password.tsx";
+import { useOnline } from "../shell/use-online.ts";
 
 const nameError = (name: string) =>
   displayNameSchema.safeParse(name).error?.issues[0]?.message;
 
 export function AccountCard({ name, email }: { name: string; email: string }) {
+  const online = useOnline();
   const queryClient = useQueryClient();
   // Undefined until the field is typed in: it shows the session's name.
   const [draft, setDraft] = useState<string>();
@@ -86,7 +88,13 @@ export function AccountCard({ name, email }: { name: string; email: string }) {
           />
         </div>
         {/* Down by the label's height, to stand beside the input. */}
-        <Button type="submit" variant="outline" className="mt-6" busy={saving}>
+        <Button
+          type="submit"
+          variant="outline"
+          className="mt-6"
+          busy={saving}
+          disabled={!online}
+        >
           Save
         </Button>
       </form>

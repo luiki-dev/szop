@@ -266,6 +266,7 @@ export function CategoryForm({
               <Button
                 type="submit"
                 busy={save.isPending}
+                disabled={!online}
                 blocked={Object.keys(errors).length > 0}
               >
                 Save

@@ -43,10 +43,12 @@ import { useList, useRenameList } from "../lists/use-lists.ts";
 import { NotFound } from "../not-found/not-found.tsx";
 import { CategoriesOrderDialog } from "../lists/categories-order-dialog.tsx";
 import { DeleteTemplatesDialog } from "./delete-templates-dialog.tsx";
+import { useOnline } from "../shell/use-online.ts";
 
 const back = { to: "/templates", label: "Back to templates" };
 
 export function TemplatePage() {
+  const online = useOnline();
   // Stryker disable next-line StringLiteral: the route always supplies :id; the default only satisfies the type
   const { id = "" } = useParams();
   const valid = templateSchema.shape.id.safeParse(id).success;
@@ -204,6 +206,7 @@ export function TemplatePage() {
               }}
             >
               <DropdownMenuCheckboxItem
+                disabled={!online}
                 checked={query.data?.sortByCategory ?? true}
                 onCheckedChange={(checked) => {
                   sort.mutate(checked);
@@ -212,6 +215,7 @@ export function TemplatePage() {
                 Sort by category
               </DropdownMenuCheckboxItem>
               <DropdownMenuItem
+                disabled={!online}
                 onClick={() => {
                   askOrder.current = true;
                 }}
@@ -225,6 +229,7 @@ export function TemplatePage() {
                 </span>
               </DropdownMenuItem>
               <DropdownMenuItem
+                disabled={!online}
                 onClick={() => {
                   renaming.current = true;
                 }}
@@ -233,6 +238,7 @@ export function TemplatePage() {
                 Rename
               </DropdownMenuItem>
               <DropdownMenuItem
+                disabled={!online}
                 className="text-destructive data-highlighted:text-destructive"
                 onClick={() => {
                   askDelete.current = true;

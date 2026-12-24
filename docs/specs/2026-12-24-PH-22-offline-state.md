@@ -265,9 +265,9 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Modify `apps/web/src/templates/{template-page,templates-page,new-template,delete-templates-dialog}.tsx`, `apps/web/src/catalog/{catalog-page,product-form,category-form}.tsx`, `apps/web/src/units/unit-form.tsx`, `apps/web/src/settings/{prices-card,account-card,guest-data,delete-account,change-password}.tsx`, `apps/web/src/import/{import-page,discard-dialog}.tsx`, `apps/web/src/registration/{login,resend,forgot-password,sent,register,forgot-sent,reset-password,verify}-page.tsx`, `apps/web/src/shell/{account-box,guest-info}.tsx`. Test `apps/web/src/offline.test.tsx` and the files' own tests.
 - **Interfaces:** consumes `inertLink` and the sweep's table.
 - **Steps:**
-  - [ ] The sweep for Templates with a selection, a template with its ⋮ menu, the Catalog, the product form of a new and of an existing product, a category's and a unit's form, Units, Categories, Saved orders, Settings as a guest and as an account with each window open, Import with its discard window, the eight registration pages, the menu as a guest and as an account, the guest's panel.
-  - [ ] NET-1.2: a login form filled in offline keeps its text and is sent with the same press online.
-  - [ ] The gates.
+  - [x] The sweep for Templates with a selection, a template with its ⋮ menu, the Catalog, the product form of a new and of an existing product, a category's and a unit's form, Units, Categories, Saved orders, Settings as a guest and as an account with each window open, Import with its discard window, the eight registration pages, the menu as a guest and as an account, the guest's panel.
+  - [x] NET-1.2: a login form filled in offline keeps its text and is sent with the same press online.
+  - [x] The gates.
 - **Method and model:** subagent, Sonnet 5.6.
 - **Read:** 3.2; 2.3; 2.5 points 1 and 2; 3.1 point 3; 1.4 point 1; sections 6 and 7 of [`visual-design.md`](../architecture/visual-design.md); the Record of task 4.
 - **Decided before the start:**
