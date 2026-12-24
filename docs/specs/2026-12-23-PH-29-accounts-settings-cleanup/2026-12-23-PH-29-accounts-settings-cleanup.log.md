@@ -200,6 +200,19 @@ From task 15's mutation run:
 | `registration/routes.ts` 43 | the log line's error and text → nothing | [LIM-4.11](../../requirements/LIM-limits.md#lim-4) | ✅ Kill it | the LIM-4.11 case |
 | `web/src/api/auth.ts` 35, 88, 97, 104, 111, 123, 155, 176 | the method named in an error without a message → `""` | the web's own error messages name the request | ✅ Kill it | "an error without a message names the request" |
 | `web/src/api/auth.ts` 125 | a reset's answer `"breached"`, and which refusal gives it | [ACC-3.7](../../requirements/ACC-accounts-and-guest-mode.md#acc-3) | ✅ Kill it | "resetPassword" |
-| `web/src/api/auth.ts` 153, 173 | the time limit of the two reads → none | [NET-1.4](../../requirements/NET-offline-and-connectivity.md#net-1) | ✅ Kill it | "NET-1.4: the reads abort after the time limit" |
+| `web/src/api/auth.ts` 153, 173 | the time limit of the two reads → none | [NET-1.4](../../requirements/NET-connectivity.md#net-1) | ✅ Kill it | "NET-1.4: the reads abort after the time limit" |
 | `web/src/api/auth.ts` 160, 183, 184 | an answer in an unknown shape is let through, or says nothing | the web's rule that an unexpected answer is an error (`auth.ts`'s summary) | ✅ Kill it | "an answer in an unknown shape throws" |
 | `web/src/api/auth.ts` 177 | a converted guest answered as an empty workspace | [ACC-2.11](../../requirements/ACC-accounts-and-guest-mode.md#acc-2) | ✅ Kill it | "ACC-2.11: getWorkspace for a converted guest" |
+
+**Part 2** (`apps/web/src/api/client.ts`): 86.91% of all mutants and 89.10% of the covered ones; 489 mutants, 424 killed, 1 timed out, 52 survived, 12 without coverage. The tests are in `client.test.ts`.
+
+| File and line | Mutant | What decides | Way out | Test or commit |
+|---|---|---|---|---|
+| `client.ts` 203, 233 | another status than 401 [Unauthorized] with `guest_converted` goes to `/login`, or with `session_ended` is read again | [ACC-2.11](../../requirements/ACC-accounts-and-guest-mode.md#acc-2) and the file's summary: only a 401 does | ✅ Kill it | "ACC-2.11: only a 401 with guest_converted goes to /login", "a read answered … is not repeated" |
+| `client.ts` 234 | any 401 is read again | the file's summary: only `session_ended` is | ✅ Kill it | "a read answered … is not repeated" |
+| `client.ts` 225 | `.data?.error` → `.data.error` | the web's rule that a failed answer is an `ApiRequestError` | ✅ Kill it | "a 401 without the API's error shape is a failed request" |
+| `client.ts` 235 | the repeated read has no time limit | [NET-1.4](../../requirements/NET-connectivity.md#net-1) | ✅ Kill it | "NET-1.4: a repeated read with no answer…" |
+| `client.ts` 290, 292, 293 | a changed template is read as a list, or its shape is not checked | the file's summary: a template's answer gets a list's shape | ✅ Kill it | "a renamed template comes back in a list's shape", "a success in a shape this page does not know" |
+| `client.ts` 391, 392 | a template's item is read as a list's, or loses its fields | the same | ✅ Kill it | "an added item comes back unchecked" |
+| `client.ts` 298, 299, 343, 344, 526, 527, 617, 618, 632, 633, 704, 705 | an answer in an unknown shape is let through, or says nothing | the web's rule that an unexpected answer is an error | ✅ Kill it | "a success in a shape this page does not know" |
+| `client.ts` 409, 426, 443, 456, 476, 505, 514, 523, 541, 553, 567, 577, 590, 603, 614, 628, 641, 668, 680, 693, 718, 731, 741, 754, 761, 774, 787, 801, 811, 826 | the method named in an error without a message → `""` | the web's own error messages name the request | ✅ Kill it | "a failure with no error body names the request" |
