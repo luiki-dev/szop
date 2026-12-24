@@ -497,14 +497,14 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 - **Files:** the documents of 2.8.
 - **Steps:**
-  - [ ] Each document of 2.8 says what was built; `git grep -n "last_active_at\|3-day\|3 days" docs/architecture docs/requirements` finds no plan that no longer holds.
+  - [x] Each document of 2.8 says what was built; `git grep -n "last_active_at\|3-day\|3 days" docs/architecture docs/requirements` finds no plan that no longer holds.
 - **Method and model:** native, Opus 5.6: the coordinator knows what came out differently, and briefing someone costs more than writing it.
 - **Read:** 2.8; the Records; the log's 4.1 points 3, 9 and 10 and 4.3 points 13 and 16 (for `threat-model.md`). "30 days" for a session also stands where 2.8 does not say: `docs/glossary.md` ("Anonymous session", "Sliding expiration"), `architecture.md` and the note of [ACC-1.7](../requirements/ACC-accounts-and-guest-mode.md#acc-1).
 - **Decided before the start:** 
   1. **Two documents that 2.8 does not name** change too, for the 31 days: `docs/glossary.md` and the note of [ACC-1.7](../requirements/ACC-accounts-and-guest-mode.md#acc-1).
   2. **The delivered statuses of the requirements and `roadmap.md` are not this task's:** `/phase-tracking` sets them when the PR opens.
   3. **The mockup is cited by its sections' titles,** since its sections have no numbers.
-- **Record:**
+- **Record:** `04003105..12e29862`; Opus 5.6, native; no review of its own: the whole-branch review of `/finish-phase` covers it. Compared with the code while written; the links, the anchors, the contents and the format were checked by a script and Prettier. Beyond 2.8 and point 1 above: `docs/development/testing.md`, for the end-to-end helpers of task 13 (`latestEmail` by its subject, the ten wrong passwords as the one rate limit a journey reaches, the folded guest's panel in a picture).
 
 ### Task 15: the mutation run
 
@@ -513,8 +513,13 @@ What the spec implies and a task's own cases would most likely miss; each has it
   - [ ] `pnpm exec stryker run --mutate <the new files>`, then the ones from PH-18b, as a second run that can be cut (1.7 point 4).
   - [ ] Each survivor triaged as `testing.md` says and listed in 4.3.
 - **Method and model:** subagent, Sonnet 5.5.
-- **Read:** 3.2; the mutation section of `docs/development/testing.md`.
-- **Decided before the start:**
+- **Read:** 3.2; the mutation section of `docs/development/testing.md`; `docs/development/tools/stryker.md`; Records of tasks 3 to 7 (the races accepted without a test).
+- **Decided before the start:** 
+  1. **`apps/api/src/password/reset-links.ts` joins the new files:** task 5 made it, after this list was written.
+  2. **Both runs are made,** one after the other and with no other test run beside them, each in the background with its output saved in the work folder. The second is cut only when the first one's triage reaches the limit of the 5-hour window.
+  3. **One table per run in 4.3** (points 49 and 50): the score, then a row for each survivor and each mutant without coverage: file and line, the mutant, the source that decides, the way out of `testing.md` and the test or the commit. Mutants that one test kills share a row.
+  4. **A question for the owner does not stop the task:** the test follows the proposal, and the row says "Ask the owner" with the two behaviors.
+  5. **A last run on the files that had survivors** confirms that none is left without a row. New code only where the triage says "Fix the code" or "Simplify the code", in a commit of its own.
 - **Record:**
 
 ## 4. Log
