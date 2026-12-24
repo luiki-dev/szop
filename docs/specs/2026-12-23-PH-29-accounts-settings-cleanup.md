@@ -490,7 +490,7 @@ None.
 
 ### 4.5 The state at a limit stop
 
-⏳ Stopped on 2026-12-24 at 01:40 UTC by Claude Code, at 92% of the 5-hour window, which resets at 03:10 UTC. Tasks 1 to 8 are done, reviewed and recorded; nothing is half done. **Next:** task 9, whose Read and decisions are written; its base is the head of the branch. Claude Code resumes by itself at 03:12 UTC, if no other agent took over.
+Not stopped.
 
 ### 4.6 The summary
 
