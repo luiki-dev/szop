@@ -467,7 +467,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   6. **On a desktop the panel stands under dialogs and toasts,** with the house's `z-` tokens. Look at it once in a browser, light and dark, at 390 and 1280 px.
   7. **The panel is open in every browser test that starts as a new visitor,** so the whole end-to-end suite runs here, without the screenshots. A button the panel covers on a desktop, or pushes out of a phone's reach, is a finding about the panel first; only then does the test fold it.
   8. **The pages without the panel are the ones `onVisitorPage` names** (`api/account-marker.ts`): login, registration, `/verify` and the three of a forgotten password. The shell judges the router's path, not `window.location`, so split the check into one that takes a path; the list of paths stays in one place.
-- **Record:**
+- **Record:** `40212795..6db0c0e8`; Sonnet 5.6; a fix before the review (the panel covered the page) and 1 fix round; ✅ approved. Findings: 4.3 points 42 to 45; decided alone: 4.1 points 34 to 41. New for later tasks: `GuestInfo` and `use-guest-info.ts`, `isVisitorPath` in `api/account-marker.ts`, the utilities `guest-corner`, `guest-corner-panel` and `guest-panel-fit` and the page's room under the panel in `index.css`. Two test files met the open panel: `dialog-gutter.spec.ts` closes it, `shell.spec.ts` has two cases of its own. Left to task 13: the whole end-to-end suite after the fix round (404 passed before it, without the screenshots), the panel in a low window by eye, and every screenshot in which the icon or the panel now shows. Left to task 14: the panel in `visual-design.md`.
 
 ### Task 13: end to end
 
@@ -487,6 +487,8 @@ What the spec implies and a task's own cases would most likely miss; each has it
   3. **No picture taken locally is committed.** New screenshot tests stay without baselines until the owner's step in 1.6 point 3, and the report lists every picture to retake, new or changed.
   4. **The look by eye** covers what the Records left here, on a phone (390 and 360 px) and a desktop (1280 px), light and dark, against the mockup. A difference goes into the report as a finding and is not repaired here, unless it is a line of CSS.
   5. **Both color schemes for the accessibility check** go through one loop over the pages and dialogs, not through a copy of each journey.
+  6. **The panel's cases stand in one file:** the two that `shell.spec.ts` already has (a focused control scrolls clear of the panel, the low window) move to `guest-info.spec.ts`.
+  7. **The pictures of today's screens** change where a guest's icon or panel now shows. A picture whose subject is another screen keeps the panel folded; only the new tests of the panel show it open.
 - **Record:**
 
 ### Task 14: the living docs

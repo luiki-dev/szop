@@ -135,3 +135,10 @@ From task 11's review:
 39. ⚪ **Two checks of the reset by someone logged in could not fail:** the marker of the account went also without the page's own `forgetAccount()`. Expected: a case that fails without it, as the step asks. ✅ Fixed in `fa47946f`.
 40. ⚪ **The message of a breached password went when the field was left,** with the refused password still in it, on the reset page and at the registration. Expected: it stays until the value changes, as in the settings' window (4.1 point 29), or the user sends the same password again. ✅ Fixed in `fa47946f`.
 41. ⚪ **Someone logged in with an undecided import was taken from the three new pages to `/import`,** and a reset link's token was lost with the page. Expected: the pages work for someone logged in too (2.6 point 6). ✅ Fixed in `fa47946f` (4.1 point 33).
+
+From task 12's build and review:
+
+42. 🟠 **On a desktop the open panel covered controls of a short page,** the color scheme of `/settings` at 720 px height among them, and nothing could be scrolled clear of it. Expected: the page under the panel works (the mockup's `#guest`), and a control with the keyboard's focus is not hidden (WCAG 2.2 AA, 2.4.11). ✅ Fixed in `5bdbf2b7` (4.1 point 40).
+43. 🟠 **A guest who had already become an account was sent from `/forgot-password` and `/verify` to `/login`,** since the panel's loader asked for their lists there; a link's token was lost with the page. Expected: the pages work whoever is in the browser (2.6 point 6). ✅ Fixed in `6db0c0e8` (4.1 point 34).
+44. ⚪ **In a low window the panel's title and ✕ went past the top edge,** where a fixed box cannot be scrolled to. ✅ Fixed in `6db0c0e8` (4.1 point 41).
+45. ⚪ **Two of the pages without the panel and one running load after `leaveAccount` had no case.** ✅ Fixed in `6db0c0e8`.
