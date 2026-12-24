@@ -510,8 +510,8 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 - **Files, with their requirements:** left from PH-18b: `apps/api/src/auth/{sign-up,verify,breach,session}.ts`, `apps/api/src/registration/routes.ts`, `apps/api/src/email/templates.ts`, `apps/web/src/api/{auth,client}.ts` ([ACC-2](../requirements/ACC-accounts-and-guest-mode.md#acc-2), [ACC-3](../requirements/ACC-accounts-and-guest-mode.md#acc-3), [ADR 0079](../decisions/0079-registration-phase-details.md)); new: `apps/api/src/{password,account}/routes.ts`, `apps/api/src/cleanup/cleanup.ts`, `apps/api/src/limits/limiter.ts` ([ACC-3](../requirements/ACC-accounts-and-guest-mode.md#acc-3), [ACC-5 to 8](../requirements/ACC-accounts-and-guest-mode.md#acc-5), [LIM-4](../requirements/LIM-limits.md#lim-4)).
 - **Steps:**
-  - [ ] `pnpm exec stryker run --mutate <the new files>`, then the ones from PH-18b, as a second run that can be cut (1.7 point 4).
-  - [ ] Each survivor triaged as `testing.md` says and listed in 4.3.
+  - [x] `pnpm exec stryker run --mutate <the new files>`, then the ones from PH-18b, as a second run that can be cut (1.7 point 4).
+  - [x] Each survivor triaged as `testing.md` says and listed in 4.3.
 - **Method and model:** subagent, Sonnet 5.5.
 - **Read:** 3.2; the mutation section of `docs/development/testing.md`; `docs/development/tools/stryker.md`; Records of tasks 3 to 7 (the races accepted without a test).
 - **Decided before the start:** 
@@ -532,7 +532,11 @@ None.
 
 ### 4.5 The state at a limit stop
 
-Not stopped.
+⏳ Stopped by Claude Code (Opus 5.6) on 2026-12-24 at 13:20 UTC, at 92% of the 5-hour window, which starts again at 14:40 UTC.
+
+- **Done:** tasks 1 to 14. Task 15 is built and pushed (`6a6d3fc3..1fe8b6b4`), not reviewed yet, and its **Record** is empty.
+- **Next step:** the review of task 15 (Sonnet), its fix rounds and its Record; then `/finish-phase`.
+- **For the review:** 4.3 points 49 to 51, 4.1 points 44 and 45, 4.2 point 4.
 
 ### 4.6 The summary
 

@@ -106,6 +106,7 @@ export function accountRoutes(
       });
       outcome = "clear";
     } catch (error) {
+      // Stryker disable next-line OptionalChaining: every error of verifyPassword has a body
       if (!isAPIError(error) || error.body?.code !== "INVALID_PASSWORD") {
         throw error;
       }

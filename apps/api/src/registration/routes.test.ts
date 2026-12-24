@@ -11,6 +11,7 @@
 //     Better Auth, however the address stands
 //   - LIM-4.11: with Redis down a resend answers 503 and sends no email
 //   - a resent link verifies
+//   - LIM-4.9: a try refused for the address takes none from the email
 
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
@@ -32,11 +33,13 @@ import {
 } from "fastify-type-provider-zod";
 import { fakeEmail, registerAndGetLink, settle } from "../test/registration.ts";
 import { closedPort, testRedis, testRedisAt } from "../test/redis.ts";
+import { captureLog } from "../test/log.ts";
 
 describe("POST /api/registration/resend", () => {
   const database = useTestDatabase();
   let app: FastifyInstance;
   let fake: ReturnType<typeof fakeEmail>;
+  let log: ReturnType<typeof captureLog>;
 
   let redisClosers: (() => void)[] = [];
 
@@ -48,8 +51,10 @@ describe("POST /api/registration/resend", () => {
 
   function start(redis = testRedis()) {
     fake = fakeEmail();
+    log = captureLog();
     app = buildApp({
-      config: testConfig(),
+      logStream: log.stream,
+      config: testConfig({ logLevel: "info" }),
       db: database.db,
       catalog: testCatalog,
       email: fake.sender,
@@ -125,9 +130,9 @@ describe("POST /api/registration/resend", () => {
     expect(other.statusCode).toBe(204);
   });
 
-  it("LIM-4.4: the 4th resend for one address answers 204 and does not call Better Auth, however the address stands", async () => {
-    // A fake Better Auth, so "not called" is seen and not inferred from "no
-    // email": an unknown or a verified address sends none either way.
+  // The route alone over a fake Better Auth, so "not called" is seen and not
+  // inferred from "no email": an unknown or a verified address sends none.
+  function alone() {
     const sendVerificationEmail = vi.fn(() => Promise.resolve());
     const plain = Fastify();
     plain.setValidatorCompiler(validatorCompiler);
@@ -142,18 +147,39 @@ describe("POST /api/registration/resend", () => {
       }),
       secret: "s".repeat(32),
     });
-    const email = `${randomUUID()}@example.com`;
-    const send = () =>
+    // The bare app trusts no proxy: the address is the connection's.
+    const send = (email: string, ip = nextIp()) =>
       plain.inject({
         method: "POST",
         url: "/api/registration/resend",
-        headers: { "x-forwarded-for": nextIp() },
+        remoteAddress: ip,
         payload: { email },
       });
+    return { plain, send, sendVerificationEmail };
+  }
 
-    for (let i = 0; i < 3; i++) await send();
+  it("LIM-4.9: a try refused for the address takes none from the email", async () => {
+    const { plain, send, sendVerificationEmail } = alone();
+    const ip = nextIp();
+    for (let i = 0; i < 5; i++) await send(`${randomUUID()}@example.com`, ip);
+    const email = `${randomUUID()}@example.com`;
+
+    const refused = await send(email, ip);
+    sendVerificationEmail.mockClear();
+    for (let i = 0; i < 3; i++) await send(email);
+    await plain.close();
+
+    expect(refused.statusCode).toBe(429);
     expect(sendVerificationEmail).toHaveBeenCalledTimes(3);
-    const fourth = await send();
+  });
+
+  it("LIM-4.4: the 4th resend for one address answers 204 and does not call Better Auth, however the address stands", async () => {
+    const { plain, send, sendVerificationEmail } = alone();
+    const email = `${randomUUID()}@example.com`;
+
+    for (let i = 0; i < 3; i++) await send(email);
+    expect(sendVerificationEmail).toHaveBeenCalledTimes(3);
+    const fourth = await send(email);
     await plain.close();
 
     expect(fourth.statusCode).toBe(204);
@@ -175,6 +201,8 @@ describe("POST /api/registration/resend", () => {
 
     expect(response.statusCode).toBe(503);
     expect(fake.sent).toHaveLength(before);
+    const line = log.lines().find((entry) => entry.msg === "Limit unavailable");
+    expect(line).toHaveProperty("err");
   });
 
   it("a resent link verifies", async () => {

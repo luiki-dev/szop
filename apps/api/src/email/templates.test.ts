@@ -5,6 +5,7 @@
 //   - has the subject, the greeting, the link and the closing line
 //   - holds no name: the text is the same for any link but the link
 //   - escapes the link in the HTML and has the button
+//   - says what the link is for, and escapes &, > and "
 // - resetPasswordEmail (ACC-3.3):
 //   - has the subject, the text and the link, plain and in the HTML's button
 // - passwordChangedEmail (ACC-3.13):
@@ -50,6 +51,15 @@ describe("verificationEmail", () => {
     expect(email.html).toContain("verify?token=a&lt;b");
     expect(email.html).not.toContain("token=a<b");
     expect(email.html).toContain("Confirm my address");
+  });
+
+  it('says what the link is for, and escapes &, > and "', () => {
+    const { text, html } = verificationEmail('https://szop.test/?a&b>"');
+
+    expect(text).toContain(
+      "Confirm your address to finish creating your Szop account:",
+    );
+    expect(html).toContain('href="https://szop.test/?a&amp;b&gt;&quot;"');
   });
 });
 

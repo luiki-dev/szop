@@ -104,6 +104,7 @@ export function createRateLimiter(
       await run(holdScript, `${name}:${subject}`, limits[name]);
     },
     takeEmail: async () =>
+      // Stryker disable next-line StringLiteral: any key no counter uses counts the same
       (await run(takeEmailScript, "emails", limits.emails, randomUUID())) === 1,
   };
 }
