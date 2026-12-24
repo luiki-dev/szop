@@ -1,0 +1,76 @@
+// Purpose: finds out when the connection to the server is lost and when it is
+// back.
+// Logic: a request that got no answer starts a check, a small request to the
+// server. An answer to the check, whatever it says, means online; none within
+// 5 seconds means offline, and the check is repeated every 5 seconds until one
+// is answered. The browser's own word starts a check too: its "offline" counts
+// at once, its "online" only when the server answers. The state itself is in
+// the query library's `onlineManager`.
+// Exports: `connectedFetch`, the `fetch` of every call to the API, and
+// `followConnection`, which main.tsx calls once.
+
+import { onlineManager } from "@tanstack/react-query";
+
+const checkLimit = 5_000;
+const checkPause = 5_000;
+
+// The check that counts, from its request to the end of the pause after it.
+let current: AbortController | undefined;
+
+// Starts a check in place of the one that runs, whose late result is dropped.
+async function check(): Promise<void> {
+  current?.abort();
+  const mine = new AbortController();
+  current = mine;
+  const limit = setTimeout(() => {
+    mine.abort();
+  }, checkLimit);
+  const answered = await fetch("/api/live", { signal: mine.signal }).then(
+    () => true,
+    () => false,
+  );
+  clearTimeout(limit);
+  if (current !== mine) return;
+  onlineManager.setOnline(answered);
+  if (answered) {
+    current = undefined;
+    return;
+  }
+  setTimeout(() => {
+    if (current === mine) void check();
+  }, checkPause);
+}
+
+// `fetch`, with the same result; one that gets no answer starts a check,
+// unless one runs already.
+export async function connectedFetch(
+  input: string,
+  init?: RequestInit,
+): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch (error) {
+    if (!current) void check();
+    throw error;
+  }
+}
+
+// Follows the browser's events in place of the query library's own listener,
+// which believes "online" without asking the server and does not read the
+// state the page starts with.
+export function followConnection(): void {
+  onlineManager.setEventListener((setOnline) => {
+    const lost = () => {
+      setOnline(false);
+      void check();
+    };
+    const back = () => void check();
+    window.addEventListener("offline", lost);
+    window.addEventListener("online", back);
+    if (!navigator.onLine) lost();
+    return () => {
+      window.removeEventListener("offline", lost);
+      window.removeEventListener("online", back);
+    };
+  });
+}

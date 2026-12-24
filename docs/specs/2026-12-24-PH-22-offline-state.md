@@ -196,14 +196,14 @@ What the spec implies and a task's own cases would most likely miss; each has it
 - **Files:** Create `apps/web/src/api/connection.ts`. Modify `apps/web/src/api/{client,auth}.ts`, `apps/web/src/main.tsx`, `apps/web/src/routes.tsx`, `apps/web/src/test/server.ts`. Test `apps/web/src/api/connection.test.ts`, `apps/web/src/routes.test.tsx`.
 - **Interfaces:** produces `connectedFetch(input: string, init?: RequestInit): Promise<Response>` and `followConnection(): void`.
 - **Steps:**
-  - [ ] `connection.test.ts`, NET-1.1: a rejected request whose check is answered leaves the app online; one whose check is not makes it offline; a 500 [Internal Server Error] starts no check; the error thrown is `fetch`'s own; a check that hangs is given up after 5 s; offline, the next check comes 5 s after the last and an answer ends it, with no further check; two requests rejected together start one check.
-  - [ ] The browser's events, NET-1.1: `offline` turns the state at once and an answered check turns it back; `online` changes nothing before the check's answer; a check started before `offline` and answered after it changes nothing; `navigator.onLine === false` at the start counts as `offline`.
-  - [ ] The module; `client.ts` and `auth.ts` through `connectedFetch`; `main.tsx`; the default `/api/live` handler.
-  - [ ] `routes.test.tsx`: offline, a move from Lists to Templates draws the Templates page's skeleton at once, and its data when the connection is back; the loader skips its queries.
+  - [x] `connection.test.ts`, NET-1.1: a rejected request whose check is answered leaves the app online; one whose check is not makes it offline; a 500 [Internal Server Error] starts no check; the error thrown is `fetch`'s own; a check that hangs is given up after 5 s; offline, the next check comes 5 s after the last and an answer ends it, with no further check; two requests rejected together start one check.
+  - [x] The browser's events, NET-1.1: `offline` turns the state at once and an answered check turns it back; `online` changes nothing before the check's answer; a check started before `offline` and answered after it changes nothing; `navigator.onLine === false` at the start counts as `offline`.
+  - [x] The module; `client.ts` and `auth.ts` through `connectedFetch`; `main.tsx`; the default `/api/live` handler.
+  - [x] `routes.test.tsx`: offline, a move from Lists to Templates draws the Templates page's skeleton at once, and its data when the connection is back; the loader skips its queries.
 - **Method and model:** native, Opus 5.6: every later task stands on it.
 - **Read:** 2.1; `docs/decisions/0070-resilient-changes-phase-details.md`.
 - **Decided before the start:** nothing beyond 2.1.
-- **Record:**
+- **Record:** `e7ad21c9..` the task's commit "feat(web): find out when the connection is lost and back"; Opus 5.6, native; no fix rounds. `/api/live` has a default answer in `test/server.ts`, so a test that answers with `HttpResponse.error()` stays online; a component test goes offline through `onlineManager`.
 
 ### Task 2: the banner
 

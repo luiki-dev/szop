@@ -22,6 +22,7 @@ import {
   rememberAccount,
 } from "./account-marker.ts";
 import { deadline, failure, guestSignIn, send } from "./client.ts";
+import { connectedFetch } from "./connection.ts";
 
 // Plain fetch, not better-auth/client, to keep the JavaScript small. Better
 // Auth's errors ({ code, message }) become an ApiRequestError with its code.
@@ -150,7 +151,7 @@ export async function getSession() {
 
 async function readSession() {
   const path = "/api/auth/get-session";
-  const response = await fetch(path, { signal: deadline() });
+  const response = await connectedFetch(path, { signal: deadline() });
   if (!response.ok) {
     const error = await failure("GET", path, response);
     if (error.code === "session_ended") return null;
@@ -170,7 +171,7 @@ export async function getWorkspace(): Promise<{
   hasWorkspace: boolean;
 }> {
   const path = "/api/lists";
-  const response = await fetch(path, { signal: deadline() });
+  const response = await connectedFetch(path, { signal: deadline() });
   // `failure` sends a converted guest to /login; any other 401 is a new guest.
   if (!response.ok) {
     const error = await failure("GET", path, response);
@@ -198,7 +199,7 @@ export type VerifyResult = "verified" | "refused" | "failed";
 // (OP-149).
 export async function verifyEmail(token: string): Promise<VerifyResult> {
   try {
-    const response = await fetch(
+    const response = await connectedFetch(
       `/api/auth/verify-email?token=${encodeURIComponent(token)}`,
       { signal: deadline() },
     );
