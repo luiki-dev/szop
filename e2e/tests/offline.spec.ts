@@ -113,7 +113,8 @@ test("NET-1.1: the banner covers nothing: the page, the menu and the windows sta
   );
   await listWith(page, 1);
   await page.getByRole("link", { name: "Back to lists" }).click();
-  const first = page.getByRole("heading", { level: 1 });
+  // By its name: the list's screen, on its way out, has a level 1 heading too.
+  const first = page.getByRole("heading", { level: 1, name: "Lists" });
   await expect(first).toBeVisible();
   const before = (await box(first)).y;
 
