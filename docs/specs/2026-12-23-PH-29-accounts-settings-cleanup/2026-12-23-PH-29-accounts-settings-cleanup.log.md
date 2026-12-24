@@ -56,7 +56,7 @@ From the build.
 42. **`CHF 999999.99` and `999999.99 zł` are reached as 11 × 90909.09 in the browser tests,** since one unit costs 99999.99 at most. The price field is tried with the longer text too, which it refuses, so it is measured with its currency and error border.
 43. **A link with the `outline` button's classes had no outline** (the base's transparent border won over it): the guest's "Create account" in settings and "Add from the catalog" in the add bar. Repaired in `button.tsx`: the transparent border now belongs to the variants that want it, so no caller has to merge the classes.
 44. **The mutation run's second run went in two parts,** and with 4, 2 or 1 runners in the place of 15: at 15 and once at 4 it was stopped for low memory, and once a restart of WSL lost it.
-45. **The three "Ask the owner" rows of 4.3 point 50 keep what the code does today** and are not in 4.4: no user sees any of them.
+45. **The two "Ask the owner" rows of 4.3 point 50 keep what the code does today** and are not in 4.4: no user sees any of them.
 
 ## 4.2 Deviations
 
@@ -64,6 +64,7 @@ From the build.
 2. **2.3 and 2.4 points 5 and 6 changed after task 4's review** (4.3 points 10 and 11): the reset link's token is stored as a hash, `deleteResetLinks` finds the links by the user alone, and the request for a link answers without waiting for Better Auth.
 3. **2.5 point 5 changed after task 7's review** (4.3 point 23): a failed cleanup logs the error's name and code, and its message only when it has no code. PostgreSQL's own errors, whose text may hold a value, always have one.
 4. **Tests outside the task's new ones changed:** four test files restore the table or trigger they break in `onTestFinished`, not in `finally` (4.3 point 51).
+5. **2.4 point 7.6 and task 10 changed after the whole-branch review** (4.3 points 55 and 56): not every 401 [Unauthorized] at a deletion means that something was deleted.
 
 ## 4.3 Findings
 
@@ -89,7 +90,7 @@ From task 4's review:
 
 10. 🟠 **The token of a reset link was stored in clear text.** ADR 0012, decision 9, and `threat-model.md` count on hashed tokens; as built, whoever read the `verifications` table or a fresh dump could ask for a reset of any account and take it over within the hour. ✅ Fixed in `8626c9d2`, with Better Auth's own `"hashed"`. A hash that keeps the prefix `reset-password:` would itself work as a token, since Better Auth also looks up the plain identifier.
 11. 🟠 **The time of the answer to "Forgot password" told which addresses have an account** (7.7 against 5.1 ms, measured in process), against ADR 0012, decision 12, and ACC-3.4. ✅ Fixed in `8626c9d2`: the answer does not wait (now 2.8 ms for both).
-12. ⚪ **A password write that fails leaves half a reset:** the link is spent and the sessions are gone, while the old password still works, since Better Auth's steps run without a transaction. ⏳ For the whole-branch review: `transaction: true` in the Drizzle adapter would also change the registration. The cost today is asking for a new link after a database error.
+12. ⚪ **A password write that fails leaves half a reset:** the link is spent and the sessions are gone, while the old password still works, since Better Auth's steps run without a transaction. ✖️ Accepted, and the whole-branch review agrees: the order is safe, a failure opens nothing to an attacker and costs a new link, while `transaction: true` in the Drizzle adapter would also change the registration.
 13. ⚪ **A login with the old password in the tenth of a second around a reset can outlive it,** where ACC-3.8 wants every session gone: it checked the password before the write and writes its session after the deletion. ✖️ Accepted: it takes someone who knows the old password and hits that moment within ten tries, and closing it needs a lock around Better Auth's login. For `threat-model.md`.
 14. ⚪ **A token with a NUL character answered 500** [Internal Server Error] and logged an error, for anyone without a session; malformed input should be 400 [Bad Request]. ✅ Fixed in `8626c9d2`, in `resetPasswordSchema`.
 15. ⚪ **A user with an expired link and a breached password is first told to choose another password.** ✖️ Dropped: 4.1 point 7 decided the order, so that a refused password does not spend the link.
@@ -150,7 +151,7 @@ From task 12's build and review:
 
 From task 13's look by eye:
 
-46. ⚪ **With the text at 200% on a phone, the Quantity stepper of "Edit item" breaks:** its + is drawn outside the field and the number's box is squeezed to nothing. Expected: a reasonable user's controls stay usable with larger text (WCAG 2.2 AA, 1.4.4). Older than this phase, which did not change the stepper. ⬜ Open.
+46. ⚪ **With the text at 200% on a phone, the Quantity stepper of "Edit item" breaks:** its + is drawn outside the field and the number's box is squeezed to nothing. Expected: a reasonable user's controls stay usable with larger text (WCAG 2.2 AA, 1.4.4). Older than this phase, which did not change the stepper. ⏳ Filed as [#582](https://github.com/luiki-dev/szop/issues/582), ⚪ minor, in the backlog.
 47. ⚪ **The settings page's first-load skeleton is one box of about 220 px, while the page has three or four cards,** so the page grows when it loads. ✖️ Dropped: a matter of taste. The loading rule of `visual-design.md` is kept (a skeleton on a first load only, after 300 ms), and the pages of one card have the same one.
 
 From task 13's review:
@@ -183,8 +184,8 @@ From task 15's mutation run:
 
 | File and line | Mutant | What decides | Way out | Test or commit |
 |---|---|---|---|---|
-| `sign-up.ts` 34, 35 | the message for a field that only the server sets → nothing | none; only a hand-made request sees it | ⏳ Ask the owner: keep "Invalid request." (proposal) or the schema library's "Invalid input"; not asked, the user never sees it | "a refused body answers the schema's message…" |
-| `sign-up.ts` 68 | `"INVALID_BODY"` → `""` | none; the web does not read the code | ⏳ Ask the owner: keep the code (proposal) or none; not asked, the user never sees it | the same test |
+| `sign-up.ts` 34, 35 | the message for a field that only the server sets → nothing | none; only a hand-made request sees it | ✅ Ask the owner, settled by the proposal: keep "Invalid request." (proposal) or the schema library's "Invalid input"; not asked, the user never sees it | "a refused body answers the schema's message…" |
+| `sign-up.ts` 68 | `"INVALID_BODY"` → `""` | none; the web does not read the code | ✅ Ask the owner, settled by the proposal: keep the code (proposal) or none; not asked, the user never sees it | the same test |
 | `sign-up.ts` 69 | `??` → `&&` | the PH-18b spec: a refused field answers 400 with its message | ✅ Kill it | the same test |
 | `sign-up.ts` 69 | the fallback "Invalid request." and `?.` | none: a failed parse has at least one issue | ✅ Simplify the code, ✅ Accept it for `?.` | `a3ac25de`, `// Stryker disable` |
 | `sign-up.ts` 49 | `rows.length > 0` → always | [ACC-2.11](../../requirements/ACC-accounts-and-guest-mode.md#acc-2): a converted guest is no longer the registering guest | ✅ Kill it | "ACC-2.11: a converted guest's browser is not the registering guest" |
@@ -229,3 +230,16 @@ From task 15's mutation run:
 | `password/routes.ts` 88 | the message of `password_breached` → `""` | [ACC-3.7](../../requirements/ACC-accounts-and-guest-mode.md#acc-3) | ✅ Kill it | the ACC-3.7 case |
 | `limits/limiter.ts` 107 | the subject `"emails"` → `""` | none: equivalent, a key no counter uses counts the same | ✅ Accept it | `// Stryker disable` on the line |
 | `web/src/api/client.ts` 208 | any failure with the account marker goes to `/login?ended` | [ACC-3.8](../../requirements/ACC-accounts-and-guest-mode.md#acc-3): only an ended session does | ✅ Kill it | "with the marker, a failure that is not a 401 opens no page" |
+
+From task 15's review, all of them for the fix round of `/finish-phase`:
+
+52. ⚪ **`import.test.ts` can still leave its trigger behind:** it drops `fail_guest_delete` in `finally`, which a test that timed out never reaches, the defect of point 51. It matters because the test also runs for mutants of files that are mutated. ⬜ To do: `onTestFinished`, as in `sign-up.test.ts`.
+53. ⚪ **The accepted `&&` → `||` in `password/routes.ts` is not equivalent:** `testing.md` accepts a mutant only when no test could tell it apart, and a fake `auth` that throws another error does. With the mutant, a failure of ours would be answered as a used link. ⬜ To do: that test in the place of the comment.
+54. ⚪ **New cases in `client.test.ts` put globals and timers back in their last lines,** which a failed assertion skips, so one failure can cause others; the file's other block uses `afterEach`. One case also repeats `stubLocation()`. ⬜ To do: `afterEach` and the shared helper.
+
+From the whole-branch review (Opus 5.6, `a00b37d4..245c8177`: ready to merge with fixes, nothing critical):
+
+55. 🟠 **A deletion that was refused said "Your account was deleted.":** [ACC-6](../../requirements/ACC-accounts-and-guest-mode.md#acc-6) and any user expect that sentence to be true. The web took every 401 [Unauthorized] for a deletion, but when the password was changed on another device the session is over, the API answers 401 and deletes nothing. The user would have no reason to come back, and the data would stay. 🚧 To do: a 401 counts as a deletion only after a try that got no answer; otherwise it opens `/login?ended`.
+56. ⚪ **"Your data was deleted." to a guest whose lists had moved to an account:** the same rule for 401 `guest_converted`, which every other call sends to the login page. 🚧 To do: this one too.
+57. ⚪ **Three documents did not match the code:** `visual-design.md` described, with an old picture, a "Checkboxes" group that the list's menu no longer has; `stack-overview.md` spoke of the cleanup's lock as of something to come; [NFR-4](../../requirements/NFR-non-functional-requirements.md#nfr-4).12 listed three of the six paths as if they were all. ✅ Fixed; the picture is removed.
+58. ⚪ **File summaries against `file-summaries.md`:** the one of `e2e/support/mailpit.ts` leaves out a user of the file, three have a line over 80 characters, and two are wrapped badly. 🚧 To do.

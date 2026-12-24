@@ -166,7 +166,7 @@ What I add beyond what you decided:
    3. **With the marker,** any 401 but `guest_converted`, and a `getSession` on another page that finds no account's session, opens `/login?ended` with a full page load, so nothing stays in memory. No guest is signed in and the request is not repeated. The marker stays until the login page removes it, so requests running side by side all end there.
    4. **The other tabs:** the first answer clears the cookie they share, and a read without a cookie is a visitor's 200. So each tab listens for the `storage` event: the marker removed elsewhere opens `/login?ended` there too, except on the pages of point 2.
    5. **Without the marker,** or without a storage, the request is repeated once: the cookie is gone by then, so it is a visitor's request, and a write goes on as today.
-   6. **Calls that end a session or start one:** `signOut`, `deleteAccount` and `deleteGuest` count any 401 as done and never go to `/login?ended`. The login calls `getSession` first (it clears a dead cookie); there a `session_ended` is "no session" and the login goes on.
+   6. **Calls that end a session or start one:** `signOut` counts any 401 as done and never goes to `/login?ended`. `deleteAccount` counts one as done only after an earlier try in the same open dialog that got no answer; otherwise nothing was deleted and it opens `/login?ended`. `deleteGuest` counts one as done, except `guest_converted`: the lists are in the account then ([4.2](2026-12-23-PH-29-accounts-settings-cleanup/2026-12-23-PH-29-accounts-settings-cleanup.log.md#42-deviations) point 5). The login calls `getSession` first (it clears a dead cookie); there a `session_ended` is "no session" and the login goes on.
 
 ### 2.5 The cleanup (`apps/api/src/cleanup/cleanup.ts`)
 
@@ -520,7 +520,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   3. **One table per run in 4.3** (points 49 and 50): the score, then a row for each survivor and each mutant without coverage: file and line, the mutant, the source that decides, the way out of `testing.md` and the test or the commit. Mutants that one test kills share a row.
   4. **A question for the owner does not stop the task:** the test follows the proposal, and the row says "Ask the owner" with the two behaviors.
   5. **A last run on the files that had survivors** confirms that none is left without a row. New code only where the triage says "Fix the code" or "Simplify the code", in a commit of its own.
-- **Record:**
+- **Record:** `6a6d3fc3..1fe8b6b4`; Sonnet 5.6; no fix round; ✅ approved. Findings: 4.3 points 49 to 54; decided alone: 4.1 points 44 and 45; deviation: 4.2 point 4. The files of both runs end at 99.78% (API) and 99.85% (web and the limiter); the last survivor's test was checked against a mutant made by hand. Left to `/finish-phase`: 4.3 points 52 to 54.
 
 ## 4. Log
 
@@ -532,11 +532,7 @@ None.
 
 ### 4.5 The state at a limit stop
 
-⏳ Stopped by Claude Code (Opus 5.6) on 2026-12-24 at 13:20 UTC, at 92% of the 5-hour window, which starts again at 14:40 UTC.
-
-- **Done:** tasks 1 to 14. Task 15 is built and pushed (`6a6d3fc3..1fe8b6b4`), not reviewed yet, and its **Record** is empty.
-- **Next step:** the review of task 15 (Sonnet), its fix rounds and its Record; then `/finish-phase`.
-- **For the review:** 4.3 points 49 to 51, 4.1 points 44 and 45, 4.2 point 4.
+Not stopped.
 
 ### 4.6 The summary
 
