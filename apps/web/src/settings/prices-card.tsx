@@ -12,7 +12,6 @@ import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { Section } from "@/components/ui/section.tsx";
 import { SectionSkeleton, Skeleton } from "@/components/ui/skeleton.tsx";
-import { cn } from "@/lib/utils.ts";
 import { useOnline } from "../shell/use-online.ts";
 
 export function PricesCard() {
@@ -49,7 +48,7 @@ export function PricesCard() {
             // The options are the list's codes.
             save.mutate(event.target.value as CurrencyCode);
           }}
-          className={cn(fieldControl, "disabled:opacity-50")}
+          className={fieldControl}
         >
           {currencies.map(({ code, name, prefix, suffix }) => (
             <option key={code} value={code}>

@@ -21,9 +21,12 @@
 //   list and an archived list with its menu,
 //   with the haul's drawer and with Edit item, the add bar with suggestions,
 //   the duplicate question, the offer and the quantity, the catalog browser,
-//   Templates, a template with its menu, the Catalog and its windows, Units,
-//   Categories, Saved orders, Settings and its windows, Import, the
-//   registration pages, the menu and the guest's panel)
+//   Templates and their Delete window, a template with its menu, the Catalog
+//   and its windows, Units, Categories, Saved orders, Settings and its windows,
+//   Import, the registration pages, the menu and the guest's panel)
+// - NET-1.2: offline, Cancel moves the focus to the page when what opened the
+//   window is off (the templates' Delete window, the product form, Change
+//   password and Delete account)
 // - NET-1.2: the currency is off offline
 // - NET-1.2: a login form filled in offline keeps its text and is sent with
 //   the same press online
@@ -457,6 +460,25 @@ const screens: { name: string; open: () => Promise<void>; on: string[] }[] = [
     ],
   },
   {
+    name: "the templates' Delete window",
+    open: async () => {
+      await openTemplates();
+      await press("button", "Select");
+      await press("checkbox", /^Weekly/);
+      await press("button", "Delete");
+      await screen.findByRole("alertdialog");
+    },
+    // The icon buttons with no name are the dialog's focus guards.
+    on: [
+      "button: ",
+      "button: ",
+      "button: About guest mode",
+      "button: Cancel",
+      "button: Open menu",
+      "checkbox: Weekly",
+    ],
+  },
+  {
     name: "a template with its menu",
     open: async () => {
       server.use(
@@ -880,6 +902,23 @@ describe("NET-1.2: offline, only the listed controls are enabled", () => {
       onlineManager.setOnline(false);
     });
     expect(enabledControls()).toEqual([...on].sort());
+  });
+
+  it.each([
+    "the templates' Delete window",
+    "the product form of a new product",
+    "Settings, the Change password window",
+    "Settings, the Delete account window",
+  ])("Cancel moves the focus to the page: %s", async (name) => {
+    await screens.find((row) => row.name === name)?.open();
+    act(() => {
+      onlineManager.setOnline(false);
+    });
+    await press("button", "Cancel");
+    // What opened the window is off now, and a disabled button takes no focus.
+    await waitFor(() => {
+      expect(screen.getByRole("main")).toHaveFocus();
+    });
   });
 });
 
