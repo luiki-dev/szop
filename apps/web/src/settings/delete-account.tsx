@@ -2,7 +2,9 @@
 // password.
 // Logic: the dialog cannot be closed while it waits and stays open after a
 // refusal or a failure; a deletion leaves the account (leave-account.ts) and
-// says so.
+// says so. It remembers a try that got no answer, which lets the next try's
+// 401 [Unauthorized] count as deleted; when the session ended elsewhere it
+// waits, busy, for the login page to load.
 // Exports: `DeleteAccount`, for the settings page; `DeletedData`, what every
 // deletion takes, also for guest-data.tsx.
 
@@ -24,6 +26,7 @@ import { Field } from "@/components/ui/field.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { Section } from "@/components/ui/section.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
+import { hasAccount } from "../api/account-marker.ts";
 import { deleteAccount } from "../api/auth.ts";
 import { ApiRequestError, refusalText } from "../api/client.ts";
 import { focusRefusal, shownError } from "../registration/form.tsx";
@@ -95,6 +98,8 @@ function DeleteAccountForm({
   const [failed, setFailed] = useState<string>();
   // The password the server refused: not sent twice.
   const [wrong, setWrong] = useState<string>();
+  // A try got no answer, so it may have deleted the account.
+  const answerLost = useRef(false);
 
   const verdict = (value: string) => {
     if (value === "") return "Enter your password.";
@@ -114,8 +119,12 @@ function DeleteAccountForm({
 
     setBusy(true);
     try {
-      await deleteAccount(password);
+      await deleteAccount(password, answerLost.current);
     } catch (thrown) {
+      if (!(thrown instanceof ApiRequestError)) answerLost.current = true;
+      // /login?ended is loading: nothing to say. With no marker (a storage
+      // that throws) nothing loads, and the error below shows.
+      else if (thrown.status === 401 && hasAccount()) return;
       flushSync(() => {
         if (
           thrown instanceof ApiRequestError &&

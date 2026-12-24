@@ -11,8 +11,8 @@
 // the list, item and rename calls to /api/templates and gives the answers a
 // list's shape, so the template editor reuses the list's hooks.
 // Exports: one function per call, used by the query hooks and the router, and
-// helpers: for sending (`send`, `deadline`, `failure`, `guestSignIn`, used by
-// auth.ts) and for telling the user about an error (`ApiRequestError`,
+// helpers: for sending (`send`, `deadline`, `failure`, `errorCode`,
+// `guestSignIn`, used by auth.ts) and for telling the user about an error (`ApiRequestError`,
 // `notSaved`, `refusalText`, used by the hooks and screens).
 
 import { z } from "zod";
@@ -220,7 +220,9 @@ const convertedCode = "guest_converted";
 const endedCode = "session_ended";
 
 // The code of an answer that is still to be read.
-async function errorCode(response: Response): Promise<string | undefined> {
+export async function errorCode(
+  response: Response,
+): Promise<string | undefined> {
   const body: unknown = await response.clone().json().catch(unreadable);
   return apiErrorSchema.safeParse(body).data?.error.code;
 }
