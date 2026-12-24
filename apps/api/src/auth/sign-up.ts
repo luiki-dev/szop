@@ -66,7 +66,8 @@ export const signUpBefore = (
     if (!parsed.success) {
       throw APIError.from("BAD_REQUEST", {
         code: "INVALID_BODY",
-        message: parsed.error.issues[0]?.message ?? "Invalid request.",
+        // Stryker disable next-line OptionalChaining: a failed parse has at least one issue
+        message: String(parsed.error.issues[0]?.message),
       });
     }
     if (await isBreached(parsed.data.password, log, breachFetch)) {
@@ -100,6 +101,7 @@ export const signUpAfter = createAuthMiddleware(
     const returned = ctx.context.returned;
     if (
       !isAPIError(returned) ||
+      // Stryker disable next-line OptionalChaining: every APIError of a sign-up has a body
       returned.body?.code !== "FAILED_TO_CREATE_USER"
     ) {
       return Promise.resolve(undefined);
