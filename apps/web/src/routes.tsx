@@ -33,6 +33,7 @@ import { NotFound } from "./not-found/not-found.tsx";
 import { AppShell, AppShellFallback } from "./shell/app-shell.tsx";
 import {
   CardSkeleton,
+  SectionSkeleton,
   SKELETON_DELAY,
   SKELETON_MINIMUM,
 } from "@/components/ui/skeleton.tsx";
@@ -360,7 +361,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               loader: prefetch(session, catalog),
               handle: {
                 title: "Settings",
-                skeleton: <CardSkeleton />,
+                skeleton: <SectionSkeleton />,
               } satisfies RouteHandle,
             },
             {

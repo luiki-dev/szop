@@ -4,7 +4,7 @@
 // Cases:
 // - the shell shows the menu, the Server dialog and the pages
 // - APR-1.4: the color scheme survives a reload and is set before the app runs
-// - bug #284: an open tab follows the color scheme chosen in another one
+// - APR-1.4: an open tab follows the color scheme chosen in another one
 // - APP-1.7: the content is at most 720 px wide on a wide screen
 // - NFR-2.3: every button and every link in the menu is at least 48 px high
 // - every box in the menu is 12 px from the edge and every text and icon 24 px

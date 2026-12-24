@@ -5,9 +5,9 @@
 // - HandednessControl:
 //   - APR-2.1: offers Left and Right, with Right chosen by default
 //   - APR-2.3: stores Left when chosen and starts from it
-//   - APR-2.4: follows another tab: its choice, a cleared storage, not another
+//   - bug #284: follows another tab: its choice, a cleared storage, not another
 //     key
-//   - APR-2.4: another tab's choice replaces one the storage refused
+//   - bug #284: another tab's choice replaces one the storage refused
 //   - APR-2: the row picture puts its circle at the side the checkboxes take
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
@@ -40,7 +40,7 @@ describe("HandednessControl", () => {
     expect(screen.getByRole("radio", { name: "Left" })).toBeChecked();
   });
 
-  it("APR-2.4: follows another tab: its choice, a cleared storage, not another key", () => {
+  it("bug #284: follows another tab: its choice, a cleared storage, not another key", () => {
     render(<HandednessControl />);
     const otherTab = (key: string | null) => {
       act(() => {
@@ -60,7 +60,7 @@ describe("HandednessControl", () => {
     expect(screen.getByRole("radio", { name: "Right" })).toBeChecked();
   });
 
-  it("APR-2.4: another tab's choice replaces one the storage refused", () => {
+  it("bug #284: another tab's choice replaces one the storage refused", () => {
     const setItem = vi
       .spyOn(Storage.prototype, "setItem")
       .mockImplementation(() => {

@@ -16,6 +16,7 @@
 // it must run before this bundle; the two are kept in step by hand.
 
 import { useSyncExternalStore } from "react";
+import { followOtherTabs } from "./other-tabs.ts";
 
 export type ColorScheme = "system" | "light" | "dark";
 
@@ -64,18 +65,12 @@ export function applyColorScheme(choice: ColorScheme): void {
   document.documentElement.classList.toggle("dark", dark);
 }
 
-// Calls `listener` when another tab changes the choice, which then replaces
-// this visit's. A null key is a cleared storage. Returns the unsubscribe.
-function followOtherTabs(listener: () => void): () => void {
-  const onStorage = ({ key }: StorageEvent) => {
-    if (key !== null && key !== storageKey) return;
+// Another tab's choice replaces this visit's.
+function followOtherTabsChoice(listener: () => void): () => void {
+  return followOtherTabs(storageKey, () => {
     sessionChoice = undefined;
     listener();
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    window.removeEventListener("storage", onStorage);
-  };
+  });
 }
 
 // The page follows, at once and whatever is on screen, a change of the system
@@ -87,7 +82,7 @@ export function followSystemColorScheme(): () => void {
     applyColorScheme(readColorScheme());
   };
   list.addEventListener("change", onChange);
-  const stopOtherTabs = followOtherTabs(onChange);
+  const stopOtherTabs = followOtherTabsChoice(onChange);
   return () => {
     list.removeEventListener("change", onChange);
     stopOtherTabs();
@@ -96,7 +91,7 @@ export function followSystemColorScheme(): () => void {
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  const stopOtherTabs = followOtherTabs(listener);
+  const stopOtherTabs = followOtherTabsChoice(listener);
   // Stryker disable next-line BlockStatement: a missing cleanup leaks a listener, and only a test coupled to the implementation could see it
   return () => {
     // Stryker disable next-line CallExpression: same, the leak is invisible without looking at the listener set

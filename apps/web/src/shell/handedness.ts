@@ -9,6 +9,7 @@
 // storage key `handednessKey` (for the tests), and the type `Handedness`.
 
 import { useSyncExternalStore } from "react";
+import { followOtherTabs } from "./other-tabs.ts";
 
 // Which hand the user holds the phone with (APR-2): Right, the default, or
 // Left, kept on the device like the color scheme. Components follow it
@@ -52,19 +53,16 @@ export function storeHandedness(side: Handedness): void {
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  // Another tab's choice replaces this visit's; a null key is a cleared
-  // storage.
-  const onStorage = ({ key }: StorageEvent) => {
-    if (key !== null && key !== handednessKey) return;
+  // Another tab's choice replaces this visit's.
+  const stopOtherTabs = followOtherTabs(handednessKey, () => {
     sessionChoice = undefined;
     listener();
-  };
-  window.addEventListener("storage", onStorage);
+  });
   // Stryker disable next-line BlockStatement: a missing cleanup leaks a listener, and only a test coupled to the implementation could see it
   return () => {
     // Stryker disable next-line CallExpression: same, the leak is invisible without looking at the listener set
     listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
+    stopOtherTabs();
   };
 }
 
