@@ -48,6 +48,7 @@
 //     differs too
 //   - ITM-6.2: unticked sends no product request; ticked sends the price and
 //     unit together
+//   - ITM-6.2: the catalog price waits for another change of the same product
 //   - ITM-6.2: a failed product save shows its toast with the form closed, and
 //     the item's change stays
 //   - the line total shows under the price
@@ -90,6 +91,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -810,6 +812,45 @@ describe("EditItem", () => {
     await userEvent.type(again, "1.49");
     await userEvent.click(toggle());
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(products).toEqual([{ price: 149, unitId: "u2" }]);
+    });
+  });
+
+  it("ITM-6.2: the catalog price waits for another change of the same product", async () => {
+    const products: unknown[] = [];
+    server.use(
+      http.patch("/api/catalog/products/p3", async ({ request }) => {
+        products.push(await request.json());
+        return HttpResponse.json(priced.products[2]);
+      }),
+    );
+    const { client, patches } = setup(milkItem, false, priced);
+    // Another change of the product is on its way.
+    let answer: () => void = () => undefined;
+    void client
+      .getMutationCache()
+      .build(client, {
+        scope: { id: "p3" },
+        mutationFn: () =>
+          new Promise<void>((resolve) => {
+            answer = resolve;
+          }),
+      })
+      .execute(undefined);
+
+    const price = screen.getByLabelText("Price per unit (optional)");
+    await userEvent.clear(price);
+    await userEvent.type(price, "1.49");
+    await userEvent.click(toggle());
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(patches).toHaveLength(1);
+    });
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(products).toEqual([]);
+    answer();
+
     await waitFor(() => {
       expect(products).toEqual([{ price: 149, unitId: "u2" }]);
     });

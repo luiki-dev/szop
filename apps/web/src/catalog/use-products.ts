@@ -103,9 +103,10 @@ export function useSaveProduct(productId?: string) {
   });
 }
 
-// A removal and its Undo share the product's scope, as its saves do, so TanStack Query sends
-// the create only after the delete is answered; sent beside it, the server
-// would answer with the product still there and the delete would then remove it.
+// A removal and its Undo share the product's scope, as its saves do, so
+// TanStack Query sends the create only after the delete is answered; sent
+// beside it, the server would answer with the product still there and the
+// delete would then remove it.
 
 // Undo of a removal: a create with every field. A failure is the undo's own
 // toast, since no form is open to say it.

@@ -150,8 +150,9 @@
 //   - ITM-3.1: an offer made while the form of another is open stays after its
 //     Save
 //   - ITM-3.1: an offer goes with a list that is gone, and Save changes no item
-//   - ITM-3.2: a save answered after the bar is gone changes no item that was
-//     taken off meanwhile
+//   - ITM-3.2: a save answered after the bar is gone gives the item its
+//     category, unit and price, and changes no item that was taken off
+//     meanwhile
 //   - ORD-1.8: a press on the offer keeps the focus in the field, and leaving
 //     the bar is told
 //   - APP-6.1: Esc in the field while the form is open closes the form and
@@ -2484,7 +2485,9 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     expect(patches).toEqual([]);
   });
 
-  it("ITM-3.2: a save answered after the bar is gone changes no item that was taken off meanwhile", async () => {
+  // An offer saved with all it can hold, whose answer waits for `release`; the
+  // bar is gone by then.
+  async function savedWithoutBar() {
     const view = await offered();
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
@@ -2500,21 +2503,50 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     await userEvent.click(button("Save to catalog"));
     await userEvent.selectOptions(
       screen.getByLabelText("Unit (optional)"),
-      "kg",
+      "l",
     );
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "1,99",
+    );
+    await userEvent.click(button(/Category/));
+    await userEvent.click(button("Dairy & eggs, subcategories"));
+    await userEvent.click(screen.getByRole("radio", { name: "Cheese" }));
     await userEvent.click(button("Save"));
-
     view.removeBar();
-    act(() => {
-      view.client.setQueryData(["lists", listId], listWith());
-    });
+    return { ...view, release };
+  }
+
+  it("ITM-3.2: a save answered after the bar is gone gives the item its category, unit and price", async () => {
+    const { patches, rows, release } = await savedWithoutBar();
+    const id = rows()?.[0]?.id;
+    expect(patches).toEqual([]);
+
     release();
 
     await waitFor(() => {
-      expect(view.client.isMutating()).toBe(0);
+      expect(patches).toEqual([
+        {
+          id,
+          body: { categoryId: uuid("c4"), unitId: uuid("u2"), price: 199 },
+        },
+      ]);
+    });
+  });
+
+  it("ITM-3.2: a save answered after the bar is gone changes no item that was taken off meanwhile", async () => {
+    const { client, patches, release } = await savedWithoutBar();
+    act(() => {
+      client.setQueryData(["lists", listId], listWith());
+    });
+
+    release();
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
     });
     await settle();
-    expect(view.patches).toEqual([]);
+    expect(patches).toEqual([]);
   });
 
   it("ITM-3.1: an increase takes away an offer that waits under a refusal", async () => {

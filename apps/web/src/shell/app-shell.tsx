@@ -1,8 +1,9 @@
 // Purpose: the frame around every page.
 // Logic: the header with a menu drawer on a phone and the sidebar on a desktop,
 // the page's title from its route, a place in the desktop header for the
-// page's own button (and a tinted title row for a page's mode), the redirect to /import, no leaving the page
-// while a change is being saved, the page's question before it is left, the
+// page's own button (and a tinted title row for a page's mode), the redirect to
+// /import, no leaving the page while a change that holds the screen
+// (holds-screen.ts) is being saved, the page's question before it is left, the
 // scroll position, the fade between screens (none under reduced motion) and the
 // information for guests (guest-info.tsx).
 // Exports:
@@ -271,10 +272,10 @@ export function AppShell({
   useImportRedirect();
   const guest = useGuestInfo();
 
-  // While a change holds the screen (holdsScreen) it cannot be left: Back and every
-  // in-app link do nothing. A function, read at the moment of the navigation,
-  // so a change that just ended (and navigates from its onSuccess) is not
-  // counted.
+  // While a change holds the screen (holdsScreen) it cannot be left: Back and
+  // every in-app link do nothing. A function, read at the moment of the
+  // navigation, so a change that just ended (and navigates from its onSuccess)
+  // is not counted.
   const queryClient = useQueryClient();
   useEffect(
     () => {

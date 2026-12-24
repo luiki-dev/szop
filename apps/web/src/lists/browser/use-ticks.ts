@@ -5,8 +5,7 @@
 // name is now on the list or in the haul, loses its tick, so the counts are
 // always what would be sent. The batch makes its IDs once per set of ticks,
 // at the first press, and keeps them while the ticks stay the same, so a
-// repeat after a lost answer sends the same IDs; a batch the list holds is
-// forgotten at the next tick. Item `i` gets the UUID
+// repeat after a lost answer sends the same IDs. Item `i` gets the UUID
 // version 7 of start + i, so the IDs grow in the order of ticking.
 // Exports: `useTicks`, for the browser page, and the `Taken` marks.
 
@@ -54,11 +53,6 @@ export function useTicks(catalog: CatalogResponse, items: ListItem[]) {
     takenBy,
     isTicked: (product: CatalogProduct) => set.has(product.id),
     toggle: (product: CatalogProduct) => {
-      // A batch the list now holds is done with: its IDs are not sent again.
-      const stored = batch.current?.ids.every((id) =>
-        items.some((item) => item.id === id),
-      );
-      if (stored) batch.current = undefined;
       setIds((previous) =>
         previous.includes(product.id)
           ? previous.filter((id) => id !== product.id)
