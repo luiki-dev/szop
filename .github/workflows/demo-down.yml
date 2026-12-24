@@ -207,6 +207,7 @@ jobs:
                     vpc/*) describe=(describe-vpcs --vpc-ids) ;;
                     internet-gateway/*) describe=(describe-internet-gateways --internet-gateway-ids) ;;
                     route-table/*) describe=(describe-route-tables --route-table-ids) ;;
+                    network-interface/*) describe=(describe-network-interfaces --network-interface-ids) ;;
                     *) describe=() ;;
                   esac
                   if (( ${#describe[@]} )); then
