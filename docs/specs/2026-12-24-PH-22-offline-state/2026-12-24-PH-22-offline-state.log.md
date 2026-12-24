@@ -15,7 +15,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-24-PH-22-offline-state.md).
 8. **A pop-up that opens upward in a very low window** (a menu, a select's options) may reach under the banner's 40 px: Base UI keeps it inside the window, not under the banner. No such case at 320 × 568 or 1280 × 720, so nothing was added for it.
 9. **On the app's first load of Templates, "New template" comes with the page,** not before it: the page draws the button, so the header has none while the page's chunk loads (it had a disabled one, then the real one). Moves between pages do not change, since the old page stays. If wrong, the title row needs a placeholder of its own.
 10. **Offline a list's name keeps its full opacity** and only loses its dotted underline, the hint that it can be edited: it is the page's title and not only a control, and half of it would be hard to read. If wrong, one class is added.
-11. **A quantity left offline keeps its step after the connection is back,** with the typed number: nothing is sent by itself ([NET-1.3](../../requirements/NET-connectivity.md#net-1)). Done saves it, and so does focusing and leaving the field; the next add replaces the step, and the number is dropped. If wrong, the step closes on reconnect.
+11. **A quantity left offline keeps its step after the connection is back,** with the typed number: nothing is sent by itself ([NET-1.3](../../requirements/NET-connectivity.md#net-1)). Done saves it, and so does focusing and leaving the field. What it costs: until then the bar shows the quantity and not the add field. If wrong, the step closes on reconnect and the number is dropped.
 
 ## 4.2 Deviations
 

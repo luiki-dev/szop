@@ -73,12 +73,7 @@ export function NewListLink({ sticky }: { sticky?: boolean }) {
       // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
       // Stryker disable next-line ConditionalExpression: a Tailwind class chosen by a flag, jsdom applies no CSS
       // Stryker disable next-line LogicalOperator: a Tailwind class chosen by a flag, jsdom applies no CSS
-      className={cn(
-        buttonVariants(),
-        "gap-2",
-        sticky && "w-full",
-        inert?.className,
-      )}
+      className={cn(buttonVariants(), sticky && "w-full", inert?.className)}
     >
       <Plus aria-hidden="true" />
       New list

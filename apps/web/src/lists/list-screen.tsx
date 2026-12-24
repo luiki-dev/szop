@@ -162,8 +162,8 @@ export function TitleField({
   }
 
   const online = useOnline();
-  // Focused while online. A focus that starts offline does not count, or the
-  // tap itself would make the field editable.
+  // Focused or typed in while online. A focus that starts offline does not
+  // count, or the tap itself would make the field editable.
   const [editing, setEditing] = useState(false);
   function commit() {
     if (!online) {
@@ -205,6 +205,8 @@ export function TitleField({
       )}
       onChange={(event) => {
         setValue(event.target.value);
+        // Focused offline, then the connection came back.
+        setEditing(true);
       }}
       onFocus={() => {
         setFocused(true);

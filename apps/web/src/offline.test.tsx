@@ -9,7 +9,9 @@
 //   step and its number; Done saves it online
 // - NET-1.2: the title is read only when the connection was lost before the
 //   focus; lost while editing, Enter, leaving and Escape put the saved name
-//   back and send nothing
+//   back and send nothing; a name typed after the connection came back stays
+//   editable when it is lost again
+// - NET-1.2: a press on New list offline does not leave the page
 // - NET-1.2: a price typed in Edit item offline is still there online, and Save
 //   sends it
 // - NET-1.2: a toast's Undo is off offline and works online again; Open stays
@@ -406,6 +408,16 @@ describe("NET-1.2: the title offline", () => {
     expect(title()).not.toHaveAttribute("readonly");
   });
 
+  it("NET-1.2: a name typed after the connection came back stays editable when it is lost again", async () => {
+    await openList();
+    goOnline(false);
+    await user().click(title());
+    goOnline(true);
+    await user().type(title(), " two");
+    goOnline(false);
+    expect(title()).not.toHaveAttribute("readonly");
+  });
+
   it.each([
     ["Enter", () => user().keyboard("{Enter}")],
     ["leaving", () => user().tab()],
@@ -424,6 +436,21 @@ describe("NET-1.2: the title offline", () => {
       expect(sends).toEqual([]);
     },
   );
+});
+
+describe("NET-1.2: a link offline", () => {
+  it("NET-1.2: a press on New list does not leave the page", async () => {
+    await renderApp("/");
+    const link = await screen.findByRole("link", { name: "New list" });
+    goOnline(false);
+    await user().click(link);
+    expect(screen.getByRole("link", { name: "New list" })).toBeInTheDocument();
+    goOnline(true);
+    await user().click(screen.getByRole("link", { name: "New list" }));
+    expect(
+      await screen.findByRole("button", { name: "Create list" }),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("NET-1.2: Edit item offline", () => {
