@@ -22,7 +22,9 @@
 //   - ADR 0036, decision 9: of two at once only one counts the rows
 // - startCleanup:
 //   - runs at once and after each hour, and logs the counts
-//   - logs a failed run without the query, and runs again after an hour
+//   - logs a failed run by its code, without the message, and runs again
+//     after an hour
+//   - logs the message of a failure without a code: a lost connection
 //   - starts no second run beside a slow one, and the stop waits for it and
 //     ends the schedule
 
@@ -450,7 +452,7 @@ describe("startCleanup", () => {
     expect(log.warn).not.toHaveBeenCalled();
   });
 
-  it("logs a failed run without the query, and runs again after an hour", async () => {
+  it("logs a failed run by its code, without the message, and runs again after an hour", async () => {
     await database.db.execute(sql`ALTER TABLE sessions RENAME TO gone`);
     try {
       start();
@@ -467,6 +469,32 @@ describe("startCleanup", () => {
     vi.advanceTimersByTime(hour);
     await logged("info", 1);
     expect(log.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs the message of a failure without a code: a lost connection", async () => {
+    await addSession(await addUser({ emailVerified: true }), -minute);
+
+    await database.db.transaction(async (tx) => {
+      await tx.select().from(sessions).for("update");
+      start();
+      await until(aQueryWaitsForALock);
+      await tx.execute(
+        sql`SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+          WHERE wait_event_type = 'Lock' AND datname = current_database()`,
+      );
+      await logged("warn", 1);
+    });
+
+    // The driver has two texts for it, by whether the rollback was sent.
+    expect(log.warn.mock.calls).toEqual([
+      [
+        {
+          name: "Error",
+          reason: expect.stringMatching(/connection/i) as string,
+        },
+        "cleanup failed",
+      ],
+    ]);
   });
 
   it("starts no second run beside a slow one, and the stop waits for it and ends the schedule", async () => {

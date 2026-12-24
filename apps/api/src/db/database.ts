@@ -1,7 +1,7 @@
 // Purpose: opens the connection to PostgreSQL.
 // Logic: creates a small connection pool with a connect timeout and, when
 // asked, TLS that verifies the server's certificate, and puts Drizzle on top of
-// it.
+// it. A lost connection leaves the pool and fails its query, not the process.
 // Exports:
 // - `createDatabase`: used by server.ts, the scripts and the test setup
 // - `Database`: the type that the routes, hooks and startup code take (the
@@ -22,6 +22,14 @@ export type Database = NodePgDatabase & { $client: pg.Pool };
 export const rdsCaBundle = fileURLToPath(
   new URL("../../certs/rds-global-bundle.pem", import.meta.url),
 );
+
+// Hands a connection lost while in use back to the pool, as broken. Its user
+// sees the query fail, and may release it again or, as Drizzle does when it is
+// lost at `begin`, never: its place would stay taken until a restart.
+function giveBack(this: pg.PoolClient, error: Error): void {
+  this.release(error);
+  this.release = () => {};
+}
 
 // Opens no connection: the pool connects on the first query. Whoever creates
 // the database closes it with `db.$client.end()` (ADR 0020, decision 12).
@@ -56,5 +64,8 @@ export function createDatabase(settings: DatabaseSettings): Database {
   // pool emit "error"; without a listener, Node would crash the process. The
   // pool discards that connection and opens a new one on the next query.
   pool.on("error", () => {});
+  // The pool listens to a connection only while it is idle.
+  pool.on("acquire", (client) => client.on("error", giveBack));
+  pool.on("release", (_error, client) => client.off("error", giveBack));
   return drizzle({ client: pool });
 }

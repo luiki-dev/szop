@@ -8,10 +8,13 @@
 //   - leaves no advisory lock behind
 //   - passes on the work's error and lets the next migrator in
 //   - logs while it waits and once it holds the lock
+//   - ends the process when the lock's connection is lost during the work, and
+//     only then
 
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type pg from "pg";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import {
@@ -199,5 +202,25 @@ describe("withMigrationLock", () => {
       "waiting for the migration lock",
       "migration lock taken",
     ]);
+  });
+
+  // Without the lock another task would migrate beside this one. An 'error'
+  // event that throws ends the process, as one without a listener does.
+  it("ends the process when the lock's connection is lost during the work, and only then", async () => {
+    const db = open();
+    let holder: pg.PoolClient | undefined;
+    db.$client.on("acquire", (client) => (holder = client));
+    const lose = () => holder?.emit("error", new Error("lost"));
+
+    await withMigrationLock(db, silentLog, () => Promise.resolve());
+    expect(lose).not.toThrow();
+
+    // The unlock then fails; a failed check inside would show here instead.
+    await expect(
+      withMigrationLock(db, silentLog, () => {
+        expect(lose).toThrow("lost");
+        return Promise.resolve();
+      }),
+    ).rejects.toThrow("not queryable");
   });
 });

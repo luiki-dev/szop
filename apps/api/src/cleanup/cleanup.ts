@@ -7,6 +7,7 @@
 // number of the lock) and `startCleanup` (the schedule, used by server.ts).
 
 import { and, eq, lt, notExists, or, sql } from "drizzle-orm";
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import type { FastifyBaseLogger } from "fastify";
 import type { Database } from "../db/database.ts";
 import { sessions, users, verifications } from "../db/schema.ts";
@@ -97,12 +98,15 @@ export function startCleanup(options: {
       const cleaned = await cleanUp(db, now());
       if (cleaned) log.info(cleaned, "cleanup done");
     } catch (error) {
-      // Drizzle's own error holds the query's parameters; its cause, the
-      // database's error, has the code.
-      const { name, code } = ((error as Error).cause ?? error) as Error & {
-        code?: string;
-      };
-      log.warn({ name, code }, "cleanup failed");
+      // Drizzle's error holds the query's parameters, so its cause is logged.
+      // PostgreSQL's text may hold a value too, but then there is a code.
+      const { name, code, message } = (
+        error instanceof DrizzleQueryError ? error.cause : error
+      ) as Error & { code?: string };
+      log.warn(
+        code ? { name, code } : { name, reason: message },
+        "cleanup failed",
+      );
     }
   }
   const run = () => {
