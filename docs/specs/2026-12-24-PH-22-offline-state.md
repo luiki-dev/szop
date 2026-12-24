@@ -307,15 +307,15 @@ What the spec implies and a task's own cases would most likely miss; each has it
 
 - **Files:** Create `e2e/tests/offline.spec.ts`. Modify the tests the gates changed (`catalog-browser.spec.ts` first).
 - **Steps:**
-  - [ ] NET-1.1, NET-1.2, [UC-3](../requirements/UC-use-cases.md#uc-3-shop-in-a-store): on a list the network is cut; the banner shows, a checkbox and Add are off, a typed name stays; back online the banner goes, the name is added, an item is ticked, and both are there after a reload.
-  - [ ] NET-1.1, NET-1.4: every answer hangs; a tick is undone after 10 s and the banner shows after the check's 5; the answers come again and the banner goes within 5 s.
-  - [ ] The boxes: on a phone (390 and 320 px) the banner is above the header, the drawer, a tall sheet and a list's own header; on a desktop above the title's row, a mode's row and a form's window, and the side menu does not move.
-  - [ ] axe with the banner, light and dark.
-  - [ ] The whole suite passes on the three projects.
+  - [x] NET-1.1, NET-1.2, [UC-3](../requirements/UC-use-cases.md#uc-3-shop-in-a-store): on a list the network is cut; the banner shows, a checkbox and Add are off, a typed name stays; back online the banner goes, the name is added, an item is ticked, and both are there after a reload.
+  - [x] NET-1.1, NET-1.4: every answer hangs; a tick is undone after 10 s and the banner shows after the check's 5; the answers come again and the banner goes within 5 s.
+  - [x] The boxes: on a phone (390 and 320 px) the banner is above the header, the drawer, a tall sheet and a list's own header; on a desktop above the title's row, a mode's row and a form's window, and the side menu does not move.
+  - [x] axe with the banner, light and dark.
+  - [x] The whole suite passes on the three projects.
 - **Method and model:** native, Opus 5.6: it checks the layout of task 2.
 - **Read:** 2.2 point 5; 2.5 point 3.
 - **Decided before the start:** nothing beyond them.
-- **Record:**
+- **Record:** the tests came with the tasks they belong to (`offline.spec.ts` in tasks 2 and 5, 4.2 point 1 of the log); Opus 5.6, native. The whole suite but the screenshots at `59588fa4`: 386 passed, 28 skipped on the three projects. The skipped ones are written for a phone or a desktop only. The screenshots are compared in CI.
 
 ### Task 8: the living docs
 
