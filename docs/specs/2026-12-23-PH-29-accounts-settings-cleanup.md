@@ -422,7 +422,7 @@ What the spec implies and a task's own cases would most likely miss; each has it
   7. The guest's cards may show on `/settings` for the moment of the move to Lists: accepted.
   8. 4.3 point 20 (`afterEach` for the replaced `location` in `account-box.test.tsx`) goes along.
   9. **`shownError` (2.6 point 8) is written here,** in `registration/form.tsx`, since the settings' windows need it first; task 11 uses it on the other pages. Its rule: a shown error goes when its field is cleared; leaving an empty field changes nothing, so an error that Submit put there stays until something is typed; Submit judges every field.
-- **Record:**
+- **Record:** `015f755b..741f27f0` (without the spec's commit `45413041`); Sonnet 5.6; 1 fix round; ✅ approved. Findings: 4.3 points 34 to 37, and point 20 closed; decided alone: 4.1 points 28 to 30. New for later tasks: `leaveAccount` (`shell/leave-account.ts`), `shownError` (`registration/form.tsx`), `passwordError` exported from `register-page.tsx`, `updateName`, `changePassword`, `deleteAccount` and `deleteGuest` in `api/auth.ts`; `change-password.tsx` shows how a refused value keeps its error and how a corrected password judges its repeat. Left to task 13: the four cards, the window and the dialogs by eye against the mockup, the window as a sheet on a phone, the focus after a deletion in a browser. Left to the owner's check on a phone (1.6 point 4): a password manager with the window's hidden `username` field.
 
 ### Task 11: forgotten password
 

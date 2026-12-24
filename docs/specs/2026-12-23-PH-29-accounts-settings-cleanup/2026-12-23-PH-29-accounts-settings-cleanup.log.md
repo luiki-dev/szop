@@ -110,3 +110,10 @@ From task 9's review:
 31. ⚪ **A tap on the price field's padding, or on the gap beside the symbol, did not focus the input.** Expected: the whole box acts as the field, as it did before. ✅ Fixed in `418f25d0`, with a test.
 32. ⚪ **The price field wrote the look of a control a second time.** Expected: `form-field.tsx` alone owns it, so a change reaches every field. ✅ Fixed in `418f25d0` (`fieldBox`).
 33. ⚪ **The summary of `use-catalog.ts` did not name its new users.** ✅ Fixed in `418f25d0`.
+
+From task 10's review:
+
+34. 🟠 **The test of a load still running when the account is left checked nothing:** it passed also without the line that stops the loads. Expected: a case that fails without it, since a late answer would put the account's lists or session back into memory. ✅ Fixed in `741f27f0`, for both.
+35. 🟠 **In the change-password window "The passwords don't match." stayed after the new password was corrected to match.** Expected: a shown error goes as soon as it is no longer true, as on the registration page's other fields; the window said something false. ✅ Fixed in `741f27f0`.
+36. ⚪ **Four files' summaries did not name the settings among their users.** ✅ Fixed in `741f27f0`.
+37. ⚪ **The registration form has the fault of point 35 too,** older than this branch. ⏳ Task 11 fixes it; it changes that form anyway.
