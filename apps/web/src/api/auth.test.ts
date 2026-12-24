@@ -45,18 +45,29 @@
 //   - a 5xx whose body says verified is still failed
 //   - a spent link, 200 { verified: false }, is refused
 //   - NET-1.4: the time limit is failed
+// - resetPassword:
+//   - done, a dead link and a breached password are answers; the rest throws
+// - an error without a message names the request
+// - an answer in an unknown shape throws
+// - NET-1.4: getSession and getWorkspace abort after the time limit
+// - ACC-2.11: getWorkspace throws for a converted guest
 
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "../test/server.ts";
 import { ApiRequestError, timeLimit, timeoutMessage } from "./client.ts";
 import {
+  changePassword,
+  deleteGuest,
   getSession,
   getWorkspace,
+  requestReset,
   resendLink,
+  resetPassword,
   signIn,
   signOut,
   signUp,
+  updateName,
   verifyEmail,
 } from "./auth.ts";
 
@@ -481,5 +492,127 @@ describe("verifyEmail", () => {
     await vi.advanceTimersByTimeAsync(timeLimit);
 
     expect(await result).toBe("failed");
+  });
+});
+
+describe("resetPassword", () => {
+  const answer = (status: number, code?: string) => {
+    server.use(
+      http.post("/api/password/reset", () =>
+        code === undefined
+          ? new HttpResponse(null, { status })
+          : HttpResponse.json({ error: { code, message: "No" } }, { status }),
+      ),
+    );
+  };
+
+  it.each([
+    ["done", 204, undefined],
+    ["invalid", 400, "invalid_token"],
+    ["breached", 400, "password_breached"],
+  ])("answers %s", async (result, status, code) => {
+    answer(status, code);
+    await expect(resetPassword("t", "pw")).resolves.toBe(result);
+  });
+
+  it("throws for any other refusal", async () => {
+    answer(429, "too_many_requests");
+    await expect(resetPassword("t", "pw")).rejects.toMatchObject({
+      status: 429,
+    });
+  });
+});
+
+describe("an error without a message names the request", () => {
+  const change = { currentPassword: "a", newPassword: "b" };
+
+  it.each([
+    ["POST", "/api/auth/sign-up/email", () => signUp(body)],
+    ["PATCH", "/api/account", () => updateName("A")],
+    ["POST", "/api/account/password", () => changePassword(change)],
+    ["POST", "/api/registration/resend", () => resendLink("a@b.co")],
+    ["POST", "/api/password/forgot", () => requestReset("a@b.co")],
+    ["POST", "/api/password/reset", () => resetPassword("t", "pw")],
+    ["DELETE", "/api/guest", () => deleteGuest()],
+    ["GET", "/api/auth/get-session", () => getSession()],
+    ["GET", "/api/lists", () => getWorkspace()],
+  ])("%s %s", async (method, path, call) => {
+    // A session, so that signUp signs in no guest first.
+    server.use(
+      http.all(path, () => new HttpResponse(null, { status: 500 })),
+      http.get("/api/auth/get-session", () =>
+        HttpResponse.json({
+          user: { name: "A", email: "a@b.co", isAnonymous: true },
+        }),
+      ),
+    );
+
+    await expect(call()).rejects.toMatchObject({
+      message: `${method} ${path} answered 500`,
+    });
+  });
+});
+
+describe("an answer in an unknown shape throws", () => {
+  it.each([
+    [
+      "/api/auth/get-session",
+      getSession,
+      "The session came in a shape this page does not know",
+    ],
+    [
+      "/api/lists",
+      getWorkspace,
+      "The lists came in a shape this page does not know",
+    ],
+  ])("%s", async (path, call, message) => {
+    server.use(http.get(path, () => HttpResponse.json({ odd: true })));
+
+    await expect(call()).rejects.toThrow(message);
+  });
+});
+
+describe("NET-1.4: the reads abort after the time limit", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["/api/auth/get-session", getSession],
+    ["/api/lists", getWorkspace],
+  ])("%s", async (path, call) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    server.use(http.get(path, () => delay("infinite")));
+    const result = call().catch((e: unknown) => e);
+
+    await vi.advanceTimersByTimeAsync(timeLimit);
+
+    expect(await result).toEqual(new Error(timeoutMessage));
+  });
+});
+
+describe("ACC-2.11: getWorkspace for a converted guest", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("throws, and does not answer an empty workspace", async () => {
+    vi.stubGlobal("location", {
+      href: window.location.href,
+      pathname: "/login",
+      assign: vi.fn(),
+    });
+    server.use(
+      http.get("/api/lists", () =>
+        HttpResponse.json(
+          { error: { code: "guest_converted", message: "Elsewhere" } },
+          { status: 401 },
+        ),
+      ),
+    );
+
+    await expect(getWorkspace()).rejects.toMatchObject({
+      code: "guest_converted",
+    });
   });
 });

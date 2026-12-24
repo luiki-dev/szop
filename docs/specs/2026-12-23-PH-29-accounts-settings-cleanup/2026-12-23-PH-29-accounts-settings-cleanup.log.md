@@ -176,3 +176,30 @@ From task 15's mutation run:
 | `password/routes.ts` 94 | `&&` → `\|\|` | none: the schema refuses the passwords Better Auth's other errors are about, and a test of a too long password gets `invalid_input` | ✅ Accept it | `// Stryker disable` on the line |
 | `password/routes.ts` 95 | `error.body?.code` → `error.body.code` | none: every error of `resetPassword` has a body | ✅ Accept it | `// Stryker disable` on the line |
 | `password/routes.ts` 95 | the fallback `?? ""` → another text | none: equivalent | ✅ Simplify the code | `44dfe213` |
+50. **The second run, on the files left from PH-18b,** in two parts so that a lost run loses less. Lines are those of `5033539f`; the last run of the task confirms the kills. **Part 1** (`auth/{sign-up,verify,breach,session}.ts`, `registration/routes.ts`, `email/templates.ts` under `apps/api/src/`, and `apps/web/src/api/auth.ts`): 87.98% of all mutants and 88.19% of the covered ones; 416 mutants, 366 killed, 49 survived, 1 without coverage.
+
+| File and line | Mutant | What decides | Way out | Test or commit |
+|---|---|---|---|---|
+| `sign-up.ts` 34, 35 | the message for a field that only the server sets → nothing | none; only a hand-made request sees it | ⏳ Ask the owner: keep "Invalid request." (proposal) or the schema library's "Invalid input"; not asked, the user never sees it | "a refused body answers the schema's message…" |
+| `sign-up.ts` 68 | `"INVALID_BODY"` → `""` | none; the web does not read the code | ⏳ Ask the owner: keep the code (proposal) or none; not asked, the user never sees it | the same test |
+| `sign-up.ts` 69 | `??` → `&&` | the PH-18b spec: a refused field answers 400 with its message | ✅ Kill it | the same test |
+| `sign-up.ts` 69 | the fallback "Invalid request." and `?.` | none: a failed parse has at least one issue | ✅ Simplify the code, ✅ Accept it for `?.` | `a3ac25de`, `// Stryker disable` |
+| `sign-up.ts` 49 | `rows.length > 0` → always | [ACC-2.11](../../requirements/ACC-accounts-and-guest-mode.md#acc-2): a converted guest is no longer the registering guest | ✅ Kill it | "ACC-2.11: a converted guest's browser is not the registering guest" |
+| `sign-up.ts` 99 | the path check → never | the after hook answers for the sign-up only | ✅ Kill it | "a guest that cannot be created is an error…" |
+| `sign-up.ts` 102, 103, 104 | the hook after a sign-up changes a success or another refusal | [ACC-2.5](../../requirements/ACC-accounts-and-guest-mode.md#acc-2): only the lost race is answered as an existing address | ✅ Kill it | "the hook after a sign-up leaves … as it is" |
+| `sign-up.ts` 103 | `returned.body?.code` → `returned.body.code` | none: every `APIError` here has a body | ✅ Accept it | `// Stryker disable` on the line |
+| `sign-up.ts` 113 | `body.image ?? null` → `&& null` | [ACC-2.5](../../requirements/ACC-accounts-and-guest-mode.md#acc-2): both answers are alike | ✅ Kill it | "two sign-ups at once with an image answer alike" |
+| `breach.ts` 31, 34 | the unread error text; `line.trim()` → `line` | none: the text is caught unread, and `Number` ignores the `\r` | ✅ Simplify the code | `a3ac25de` |
+| `session.ts` 61, 86 | the messages of `guest_converted` and `session_ended` → `""` | [ADR 0079](../../decisions/0079-registration-phase-details.md), decision 6, and the spec 1.4 point 1 | ✅ Kill it | the ACC-2.11 and ACC-3.8 cases of `session.test.ts` |
+| `verify.ts` 41, 43 | the status and message of a link whose account is gone → `""` | the PH-18b spec: a refused link, as Better Auth words it | ✅ Kill it | "the hook run for an account deleted meanwhile…" |
+| `verify.ts` 49, 50, 51 | the guard for no registering guest, and `rows[0]?.` | none: equivalent | ✅ Simplify the code | `a3ac25de` |
+| `verify.ts` 68 | the path check → never | none: `auth.ts` runs the hook for this path only; [ADR 0079](../../decisions/0079-registration-phase-details.md) keeps the guard | ✅ Accept it | `// Stryker disable` on the line |
+| `email/templates.ts` 16, 18, 19 | `&`, `>` and `"` not escaped | the PH-18b spec: the link is escaped | ✅ Kill it | "says what the link is for, and escapes…" |
+| `email/templates.ts` 41 | the first line of the verification email → `""` | the PH-18b spec, "The emails" | ✅ Kill it | the same test |
+| `registration/routes.ts` 36 | `if (perIp === 0)` → always | [LIM-4.9](../../requirements/LIM-limits.md#lim-4) | ✅ Kill it | "LIM-4.9: a try refused for the address takes none from the email" |
+| `registration/routes.ts` 43 | the log line's error and text → nothing | [LIM-4.11](../../requirements/LIM-limits.md#lim-4) | ✅ Kill it | the LIM-4.11 case |
+| `web/src/api/auth.ts` 35, 88, 97, 104, 111, 123, 155, 176 | the method named in an error without a message → `""` | the web's own error messages name the request | ✅ Kill it | "an error without a message names the request" |
+| `web/src/api/auth.ts` 125 | a reset's answer `"breached"`, and which refusal gives it | [ACC-3.7](../../requirements/ACC-accounts-and-guest-mode.md#acc-3) | ✅ Kill it | "resetPassword" |
+| `web/src/api/auth.ts` 153, 173 | the time limit of the two reads → none | [NET-1.4](../../requirements/NET-offline-and-connectivity.md#net-1) | ✅ Kill it | "NET-1.4: the reads abort after the time limit" |
+| `web/src/api/auth.ts` 160, 183, 184 | an answer in an unknown shape is let through, or says nothing | the web's rule that an unexpected answer is an error (`auth.ts`'s summary) | ✅ Kill it | "an answer in an unknown shape throws" |
+| `web/src/api/auth.ts` 177 | a converted guest answered as an empty workspace | [ACC-2.11](../../requirements/ACC-accounts-and-guest-mode.md#acc-2) | ✅ Kill it | "ACC-2.11: getWorkspace for a converted guest" |

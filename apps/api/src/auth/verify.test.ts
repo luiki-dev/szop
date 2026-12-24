@@ -415,7 +415,10 @@ describe("verify-email", () => {
 
     await expect(
       beforeVerification(database.db)({ id: account }),
-    ).rejects.toMatchObject({ body: { code: "INVALID_TOKEN" } });
+    ).rejects.toMatchObject({
+      status: "UNAUTHORIZED",
+      body: { code: "INVALID_TOKEN", message: "Invalid token" },
+    });
 
     expect(await workspaceOwner(listId)).toBe(guest);
     expect(await converted(guest ?? "")).toBeNull();

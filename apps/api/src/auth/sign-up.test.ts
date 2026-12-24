@@ -23,8 +23,15 @@
 //   - ACC-2.9: a refused sign-up leaves the unverified account and the guests
 //   - ACC-2.9: two sign-ups at once end in one account and two equal answers
 //   - logs no address
+//   - a refused body answers the schema's message, or "Invalid request." for a
+//     field that only the server sets
+//   - ACC-2.11: a converted guest's browser is not the registering guest
+//   - the hook after a sign-up changes no success and no other refusal
+//   - two sign-ups at once with an image answer alike
+//   - a guest that cannot be created is an error, not a made-up account
 
 import { createHash, randomUUID } from "node:crypto";
+import { APIError } from "better-auth/api";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -36,6 +43,7 @@ import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { captureLog } from "../test/log.ts";
 import { testRedis } from "../test/redis.ts";
+import { signUpAfter } from "./sign-up.ts";
 
 describe("sign-up", () => {
   const database = useTestDatabase();
@@ -360,5 +368,87 @@ describe("sign-up", () => {
     const text = JSON.stringify(log.lines());
     expect(text).not.toContain(verified.email);
     expect(text).not.toContain(raced.email);
+  });
+
+  it('a refused body answers the schema\'s message, or "Invalid request." for a field that only the server sets', async () => {
+    start();
+
+    const unnamed = await signUp(body({ name: "" }));
+    const serverSet = await signUp(body({ convertedAt: "x" }));
+
+    expect(unnamed.json()).toEqual({
+      code: "INVALID_BODY",
+      message: "Enter your name.",
+    });
+    expect(serverSet.json()).toEqual({
+      code: "INVALID_BODY",
+      message: "Invalid request.",
+    });
+  });
+
+  it("ACC-2.11: a converted guest's browser is not the registering guest", async () => {
+    start();
+    const cookie = await signIn(app);
+    await database.db.execute(sql`UPDATE users SET converted_at = now()`);
+    const payload = body();
+
+    await signUp(payload, { cookie });
+
+    const [user] = await users(payload.email);
+    expect(user?.registered_by_guest).toBeNull();
+  });
+
+  // Called directly: the app under test skips Better Auth's origin check, the
+  // refusal that reaches this hook in production.
+  it.each([
+    ["a success", { token: null }],
+    [
+      "another refusal",
+      APIError.from("FORBIDDEN", { code: "X", message: "X" }),
+    ],
+  ])("the hook after a sign-up leaves %s as it is", async (_, returned) => {
+    const answer = await signUpAfter({
+      path: "/sign-up/email",
+      body: { name: "Ania", email: "a@b.co" },
+      context: { returned, options: {} },
+    } as never);
+
+    expect(answer).toBeUndefined();
+  });
+
+  it("two sign-ups at once with an image answer alike", async () => {
+    start();
+    const payload = body({ image: "picture" });
+
+    const [a, b] = await Promise.all([signUp(payload), signUp(payload)]);
+
+    expect(comparable(a)).toEqual(comparable(b));
+    expect(comparable(a).user.image).toBe("picture");
+  });
+
+  it("a guest that cannot be created is an error, not a made-up account", async () => {
+    start();
+    // The insert answers no row, the one way to Better Auth's own code here.
+    await database.db.execute(
+      sql`CREATE FUNCTION no_row() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NULL; END'`,
+    );
+    await database.db.execute(
+      sql`CREATE TRIGGER no_row BEFORE INSERT ON users FOR EACH ROW EXECUTE FUNCTION no_row()`,
+    );
+    try {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/auth/sign-in/anonymous",
+        headers: { ...sameOrigin, "x-forwarded-for": nextIp() },
+        payload: {},
+      });
+
+      expect(response.statusCode).toBe(500);
+      expect(response.json()).toMatchObject({
+        code: "FAILED_TO_CREATE_USER",
+      });
+    } finally {
+      await database.db.execute(sql`DROP FUNCTION no_row CASCADE`);
+    }
   });
 });

@@ -151,7 +151,11 @@ describe("sessionHook", () => {
     await database.db.execute(
       sql`UPDATE sessions SET expires_at = now() - interval '1 minute'`,
     );
-    expectEnded(await whoami(cookie));
+    const response = await whoami(cookie);
+    expectEnded(response);
+    expect(response.json()).toMatchObject({
+      error: { message: "You were logged out" },
+    });
   });
 
   it("NFR-4.9, ACC-3.8: a deleted session answers 401 session_ended at once and clears the cookie", async () => {
@@ -252,8 +256,11 @@ describe("sessionHook", () => {
     const response = await whoami(cookie);
 
     expect(response.statusCode).toBe(401);
-    expect(response.json()).toMatchObject({
-      error: { code: "guest_converted" },
+    expect(response.json()).toEqual({
+      error: {
+        code: "guest_converted",
+        message: "Your address was confirmed in another browser",
+      },
     });
     const again = await whoami(cookie);
     expect(again.statusCode).toBe(401);
