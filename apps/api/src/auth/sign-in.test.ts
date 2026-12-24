@@ -150,7 +150,9 @@ describe("sign-in and sign-out", () => {
     });
     expect(out.statusCode).toBe(200);
     expect([out.headers["set-cookie"]].flat().join("\n")).toMatch(/Max-Age=0/i);
-    expect((await session(cookie)).json()).toBeNull();
+    expect((await session(cookie)).json()).toMatchObject({
+      error: { code: "session_ended" },
+    });
 
     const next = await app.inject({
       method: "POST",
@@ -315,7 +317,9 @@ describe("sign-in and sign-out", () => {
     await database.db.execute(sql`DELETE FROM sessions`);
 
     const cleared = await session(stale);
-    expect(cleared.json()).toBeNull();
+    expect(cleared.json()).toMatchObject({
+      error: { code: "session_ended" },
+    });
     const response = await signInRequest(app, account);
 
     expect(response.statusCode).toBe(200);

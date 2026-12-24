@@ -11,7 +11,7 @@
 //   - ACC-1.2: is read-only, POST, PUT and DELETE answer 404 [Not found]
 //   - answers a catalog that breaks the schema with a generic 500
 //   - ACC-1.3: a session without a workspace gets the seed and no cookie
-//   - gives the seed to a cookie whose session row was deleted
+//   - ACC-3.8: a cookie whose session row was deleted answers 401 session_ended
 //   - serves each workspace its own copy
 //   - serves an empty catalog to a workspace whose rows are gone
 //   - ACC-1.9: a workspace keeps the catalog it was created with after the seed
@@ -203,18 +203,16 @@ describe("GET /api/catalog", () => {
     expect(rows.rows[0]).toEqual({ n: 0 });
   });
 
-  it("gives the seed to a cookie whose session row was deleted", async () => {
+  it("ACC-3.8: a cookie whose session row was deleted answers 401 session_ended", async () => {
     start();
     const cookie = await signIn(app);
     await database.db.execute(sql`DELETE FROM sessions`);
 
     const response = await get(cookie);
 
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({
-      ...testCatalog,
-      timesListed: {},
-      currency: "EUR",
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toMatchObject({
+      error: { code: "session_ended" },
     });
   });
 

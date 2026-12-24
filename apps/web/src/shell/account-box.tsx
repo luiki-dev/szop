@@ -10,6 +10,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
+import { forgetAccount } from "../api/account-marker.ts";
 import { signOut } from "../api/auth.ts";
 import { showError } from "./toasts.tsx";
 import { useSession } from "./use-session.ts";
@@ -37,6 +38,8 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
       setLeaving(false);
       return;
     }
+    // Ended on purpose: this tab does not go to /login?ended.
+    forgetAccount();
     queryClient.setQueryData(["session"], null);
     queryClient.setQueryData(["lists"], []);
     await navigate("/");

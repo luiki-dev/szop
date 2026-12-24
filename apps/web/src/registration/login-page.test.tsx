@@ -22,6 +22,7 @@
 //   - ACC-2.11: /login?confirmed keeps the notice and fills the email from the
 //     saved address
 //   - no notice without ?confirmed
+//   - ACC-3.8: /login?ended says the user was logged out, and only there
 //   - an account's session goes to Lists, replaced
 //   - a guest's session shows the form
 //   - a converted guest (guest_converted everywhere) still sees the form
@@ -446,6 +447,23 @@ describe("LoginPage", () => {
     await renderApp("/login");
 
     expect(await screen.findByLabelText("Email")).toBeVisible();
+  });
+
+  it("ACC-3.8: /login?ended says the user was logged out", async () => {
+    await renderApp("/login?ended");
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "You were logged out. Log in again.",
+    );
+  });
+
+  it("no message about a log out without ?ended", async () => {
+    await renderApp("/login");
+
+    await screen.findByLabelText("Email");
+    expect(
+      screen.queryByText("You were logged out. Log in again."),
+    ).not.toBeInTheDocument();
   });
 
   it("a converted guest (guest_converted everywhere) still sees the form", async () => {

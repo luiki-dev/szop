@@ -498,9 +498,8 @@ describe("the reset of a forgotten password", () => {
             url: "/api/auth/get-session",
             headers: { cookie },
           });
-          users.push(
-            response.json<{ user: { email: string } } | null>()?.user.email,
-          );
+          // An ended session answers 401 session_ended, with no user.
+          users.push(response.json<{ user?: { email: string } }>().user?.email);
         }
         return users;
       };

@@ -1,13 +1,21 @@
 // Purpose: the calls to the API about the account: sign up, log in, log out,
 // verify the email.
 // Logic: turns each answer into a result that a screen can show, and an
-// unexpected one into an error.
+// unexpected one into an error. `getSession` keeps the marker of an account's
+// session (account-marker.ts).
 // Exports: one function per call (`signUp`, `signIn`, `signOut`, `resendLink`,
 // `getSession`, `getWorkspace`, `verifyEmail`) and the result types. The
 // registration pages, the account box, use-session.ts and the router use them.
 
 import { z } from "zod";
 import { listsResponseSchema, type Registration } from "@szop/shared";
+import {
+  forgetAccount,
+  hasAccount,
+  onVisitorPage,
+  openEndedLogin,
+  rememberAccount,
+} from "./account-marker.ts";
 import { deadline, failure, guestSignIn, send } from "./client.ts";
 
 // Plain fetch, not better-auth/client, to keep the JavaScript small. Better
@@ -70,11 +78,26 @@ const sessionSchema = z
   })
   .nullable();
 
-// The session's user, or null with none (Better Auth answers `null`).
+// The session's user, or null with none (Better Auth answers `null`, and the
+// API session_ended for a cookie whose session is gone). No account's session
+// where the marker says there was one opens /login?ended, except on the pages
+// for people without a session, which remove the marker.
 export async function getSession() {
+  const session = await readSession();
+  if (session && !session.user.isAnonymous) rememberAccount();
+  else if (onVisitorPage()) forgetAccount();
+  else if (hasAccount()) openEndedLogin();
+  return session;
+}
+
+async function readSession() {
   const path = "/api/auth/get-session";
   const response = await fetch(path, { signal: deadline() });
-  if (!response.ok) throw await failure("GET", path, response);
+  if (!response.ok) {
+    const error = await failure("GET", path, response);
+    if (error.code === "session_ended") return null;
+    throw error;
+  }
   const session = sessionSchema.safeParse(await response.json());
   if (!session.success) {
     throw new Error("The session came in a shape this page does not know");

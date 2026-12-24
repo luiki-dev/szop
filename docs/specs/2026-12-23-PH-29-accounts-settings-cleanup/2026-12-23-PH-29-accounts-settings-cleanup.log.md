@@ -30,6 +30,9 @@ From the build.
 16. **The change of the password locks the password's row too, not only the account's** (task 5's point 6 names the account's). Better Auth's reset never takes the account's row: it ends the sessions and then writes the password. With the account's row alone, a reset between the change's look at its session and its write would lose to the change. With both, the reset always wins; one case holds a reset open in that moment.
 17. **An account deleted a moment before its own request answers 401** [Unauthorized] at the change and the deletion: the session was still there when the request came, but there is no email to count the try under.
 18. **The case of [ACC-6.2](../../requirements/ACC-accounts-and-guest-mode.md#acc-6) fails for a table that it does not fill:** a later table without a row of the account would prove nothing, so whoever adds one adds a row to `fill` in `account/routes.test.ts`.
+19. **The pages for people without a session are matched by the address** (`onVisitorPage` in `account-marker.ts`), not passed in by each page: the other-tab listener and every request need the same list.
+20. **The marker's listener lives in `account-marker.ts`,** and `main.tsx` only starts it, so it has a test of its own.
+21. **The test setup clears `localStorage` after each test,** and the case "account, guest, account" in `use-import-redirect.test.tsx` now forgets the marker as a log out does: without that it is an account whose session ended.
 
 ## 4.2 Deviations
 
@@ -68,4 +71,4 @@ From task 4's review:
 
 From task 5's review:
 
-17. ⚪ **The case "the tenth wrong one starts the 15 minutes again" in `account/routes.test.ts` can pick another test's Redis key,** since it searches every prefix and not only its own app's. With a login test running beside it, it could pass without checking anything and cut that test's window to 5 seconds. ⏳ Task 6 fixes it, in a commit of its own: the app's own prefix and exactly one key, as `auth/sign-in.test.ts` does.
+17. ⚪ **The case "the tenth wrong one starts the 15 minutes again" in `account/routes.test.ts` can pick another test's Redis key,** since it searches every prefix and not only its own app's. With a login test running beside it, it could pass without checking anything and cut that test's window to 5 seconds. ✅ Fixed in `6d200020`: the app's own prefix and exactly one key, as `auth/sign-in.test.ts` does.

@@ -23,6 +23,7 @@ import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { describe, expect, it } from "vitest";
 import type { ImportSummary } from "@szop/shared";
+import { forgetAccount } from "../api/account-marker.ts";
 import { createRoutes } from "../routes.tsx";
 import { server } from "../test/server.ts";
 
@@ -165,6 +166,8 @@ describe("the shell's import question", () => {
     expect(asked).toBe(1);
 
     signedIn = "guest";
+    // As a log out leaves it (ACC-3.8).
+    forgetAccount();
     await queryClient.resetQueries();
     await settle();
     expect(router.state.location.pathname).toBe("/catalog");

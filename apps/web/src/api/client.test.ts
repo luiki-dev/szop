@@ -68,6 +68,12 @@
 //   - from a write and from a read goes to /login?confirmed and signs in no
 //     guest
 //   - does not go to /login again when it is there already
+// - ACC-3.8: a session that ended:
+//   - with the marker, a read, a write (also a 401 without a code) and two
+//     requests at once open /login?ended; no guest, no repeat
+//   - without the marker, or with a localStorage that throws, a read is
+//     repeated once and a write signs in as a guest
+//   - every read is repeated once, never in a loop
 // - the import calls:
 //   - getImportSummary answers null on 204 and the summary on 200
 //   - getImportSummary rejects a failure, and a body of another shape
@@ -95,10 +101,14 @@ import {
   deleteLists,
   discardGuestLists,
   getCatalog,
+  getCategoryOrder,
+  getCategoryOrders,
+  getCategoryUsage,
   getHealth,
   getImportSummary,
   getList,
   getLists,
+  getTemplates,
   importLists,
   notSaved,
   refusalText,
@@ -1141,5 +1151,160 @@ describe("the import calls", () => {
     await expect(importLists(["a"], [])).rejects.toThrow(
       "The answer came in a shape this page does not know",
     );
+  });
+});
+
+describe("ACC-3.8: a session that ended", () => {
+  const ended = () =>
+    HttpResponse.json(
+      { error: { code: "session_ended", message: "You were logged out" } },
+      { status: 401 },
+    );
+  const [party] = threeLists;
+  const newList = { id: party?.id ?? "", name: "Party" };
+
+  function stubLocation() {
+    const assign = vi.fn();
+    vi.stubGlobal("location", {
+      href: window.location.href,
+      pathname: "/",
+      assign,
+    });
+    return assign;
+  }
+
+  // POST /api/lists answers `first` once, then 201; every call is recorded.
+  function stubWrite(first: () => Response) {
+    const calls: string[] = [];
+    let posts = 0;
+    server.use(
+      http.post("/api/lists", () => {
+        calls.push("write");
+        return posts++ === 0
+          ? first()
+          : HttpResponse.json(party, { status: 201 });
+      }),
+      http.get("/api/auth/get-session", () => {
+        calls.push("session");
+        return HttpResponse.json(null);
+      }),
+      http.post("/api/auth/sign-in/anonymous", () => {
+        calls.push("guest");
+        return HttpResponse.json({});
+      }),
+    );
+    return calls;
+  }
+
+  const bare = () => new HttpResponse(null, { status: 401 });
+  const throwingStorage = () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("SecurityError");
+    });
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("with the marker, a read opens /login?ended and is not repeated", async () => {
+    localStorage.setItem("szop-account", "1");
+    const assign = stubLocation();
+    let reads = 0;
+    server.use(
+      http.get("/api/lists", () => {
+        reads++;
+        return ended();
+      }),
+    );
+
+    await expect(getLists()).rejects.toMatchObject({ code: "session_ended" });
+
+    expect(assign).toHaveBeenCalledWith("/login?ended");
+    expect(reads).toBe(1);
+  });
+
+  it.each([
+    ["session_ended", ended],
+    ["no code", bare],
+  ])(
+    "with the marker, a write's 401 with %s opens /login?ended, signs in no guest and is not repeated",
+    async (_name, answer) => {
+      localStorage.setItem("szop-account", "1");
+      const assign = stubLocation();
+      const calls = stubWrite(answer);
+
+      await expect(createList(newList)).rejects.toMatchObject({ status: 401 });
+
+      expect(assign).toHaveBeenCalledWith("/login?ended");
+      expect(calls).toEqual(["write"]);
+    },
+  );
+
+  it("with the marker, two requests at once both end at /login?ended", async () => {
+    localStorage.setItem("szop-account", "1");
+    const assign = stubLocation();
+    server.use(http.get("/api/lists", ended), http.get("/api/catalog", ended));
+
+    await Promise.allSettled([getLists(), getCatalog()]);
+
+    expect(assign.mock.calls).toEqual([["/login?ended"], ["/login?ended"]]);
+  });
+
+  describe.each([
+    ["without the marker", () => undefined],
+    ["with a localStorage that throws", throwingStorage],
+  ])("%s", (_name, arrange) => {
+    it("a read is repeated once and answers as a visitor's", async () => {
+      arrange();
+      const assign = stubLocation();
+      let reads = 0;
+      server.use(
+        http.get("/api/lists", () =>
+          reads++ === 0 ? ended() : HttpResponse.json({ lists: [] }),
+        ),
+      );
+
+      await expect(getLists()).resolves.toEqual([]);
+
+      expect(reads).toBe(2);
+      expect(assign).not.toHaveBeenCalled();
+    });
+
+    it("a write signs in as a guest and is sent once more", async () => {
+      arrange();
+      const assign = stubLocation();
+      const calls = stubWrite(ended);
+
+      await expect(createList(newList)).resolves.toEqual(party);
+
+      expect(calls).toEqual(["write", "session", "guest", "write"]);
+      expect(assign).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each([
+    ["getCatalog", () => getCatalog()],
+    ["getLists", () => getLists()],
+    ["getList", () => getList("1")],
+    ["getTemplates", () => getTemplates()],
+    ["getCategoryOrders", () => getCategoryOrders()],
+    ["getCategoryOrder", () => getCategoryOrder("1")],
+    ["getCategoryUsage", () => getCategoryUsage("1")],
+    ["getImportSummary", () => getImportSummary()],
+  ])("%s is repeated once, never in a loop", async (_name, call) => {
+    stubLocation();
+    let reads = 0;
+    server.use(
+      http.get("*", () => {
+        reads++;
+        return ended();
+      }),
+    );
+
+    await expect(call()).rejects.toMatchObject({ code: "session_ended" });
+
+    expect(reads).toBe(2);
   });
 });

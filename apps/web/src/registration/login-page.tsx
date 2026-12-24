@@ -1,7 +1,8 @@
 // Purpose: the page at /login.
 // Logic: checks the fields, logs in, empties the cache of the guest's data, and
 // goes to /import when guest lists wait, otherwise to Lists. For an address
-// that is not confirmed it offers to send the link again. It words the errors.
+// that is not confirmed it offers to send the link again. It words the errors,
+// and says why it opened (?confirmed, ?ended).
 // Exports: `LoginPage`, through pages.ts.
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -35,6 +36,7 @@ export function LoginPage() {
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const confirmed = params.has("confirmed");
+  const ended = params.has("ended");
   const [email, setEmail] = useState(
     (confirmed ? registeredAddress() : null) ?? "",
   );
@@ -200,6 +202,11 @@ export function LoginPage() {
           <p role="status" className="font-semibold">
             Your address was confirmed in another browser. Log in here to see
             your lists.
+          </p>
+        )}
+        {ended && (
+          <p role="status" className="font-semibold">
+            You were logged out. Log in again.
           </p>
         )}
         {failed && <FormError>{failed}</FormError>}

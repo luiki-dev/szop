@@ -1,12 +1,14 @@
 // Purpose: finds out who sent a request.
 // Logic: reads the session cookie through Better Auth, sets `request.user`,
-// passes a renewed cookie on, and answers 401 [Unauthorized] guest_converted
-// when the guest has become an account. It also ends a session, and adds
-// `user` to Fastify's request type.
+// passes a renewed or cleared cookie on, and answers 401 [Unauthorized]
+// guest_converted when the guest has become an account, and session_ended when
+// our cookie has no session any more. It also ends a session, and adds `user`
+// to Fastify's request type.
 // Exports: `sessionHook` (added by the account, catalog, lists, items and
 // import routes; the items routes run it on onRequest, the others on
-// preHandler), `endSession` (for the account routes) and the type
-// `SessionUser` (for the access layer, the account routes and the import).
+// preHandler), `endSession` (for the account routes), `sendSessionEnded` (for
+// the get-session route) and the type `SessionUser` (for the access layer, the
+// account routes and the import).
 
 import type {
   FastifyReply,
@@ -17,6 +19,7 @@ import { fromNodeHeaders } from "better-auth/node";
 import { sql } from "drizzle-orm";
 import type { Database } from "../db/database.ts";
 import { sendError } from "../errors.ts";
+import { sessionSubject } from "../limits/subjects.ts";
 import type { Auth } from "./auth.ts";
 
 export interface SessionUser {
@@ -59,8 +62,15 @@ export function sessionHook(
         );
       }
     }
+    // For a dead cookie these clear it.
     const cookies = headers.getSetCookie();
     if (cookies.length > 0) reply.header("set-cookie", cookies);
+    if (
+      !response &&
+      sessionSubject(auth.options.secret, request.headers.cookie)
+    ) {
+      return sendSessionEnded(reply);
+    }
     request.user = response
       ? {
           id: response.user.id,
@@ -69,6 +79,11 @@ export function sessionHook(
         }
       : null;
   };
+}
+
+// The answer to a cookie we signed whose session is gone (ACC-3.8).
+export function sendSessionEnded(reply: FastifyReply): FastifyReply {
+  return sendError(reply, 401, "session_ended", "You were logged out");
 }
 
 // Ends the request's session, also one whose user is already deleted, and

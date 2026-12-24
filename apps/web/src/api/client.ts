@@ -3,10 +3,12 @@
 // Logic: gives up after 10 seconds and turns a failed answer into one kind of
 // error. When a write to lists, items or products gets a 401 [Unauthorized],
 // it signs in as a guest, once for all tabs, and repeats the call; a guest
-// that has become an account is sent to the login page. Reads and the import
-// do not sign in. A "template/<id>" in the place of a list's ID (`templateOwner`)
-// sends the list, item and rename calls to /api/templates and gives the
-// answers a list's shape, so the template editor reuses the list's hooks.
+// that has become an account is sent to the login page, and so is an account
+// whose session ended (account-marker.ts). Reads and the import do not sign in;
+// a read answered session_ended without the marker is repeated once. A
+// "template/<id>" in the place of a list's ID (`templateOwner`) sends the list,
+// item and rename calls to /api/templates and gives the answers a list's shape,
+// so the template editor reuses the list's hooks.
 // Exports: one function per call, used by the query hooks and the router, and
 // helpers: for sending (`send`, `deadline`, `failure`, `guestSignIn`, used by
 // auth.ts) and for telling the user about an error (`ApiRequestError`,
@@ -64,6 +66,7 @@ import {
   type UpdateProduct,
   type UpdateUnit,
 } from "@szop/shared";
+import { hasAccount, openEndedLogin } from "./account-marker.ts";
 
 // What an unreadable JSON body becomes.
 // Stryker disable next-line ArrowFunction: `null` and `undefined` are both an unreadable body, handled the same
@@ -102,7 +105,7 @@ export async function getHealth(): Promise<Health> {
 // status. A 200 whose body is not a catalog (the SPA and the API from
 // different deploys) is an error too, not a crash further on.
 export async function getCatalog(): Promise<CatalogResponse> {
-  const response = await fetch("/api/catalog", { signal: deadline() });
+  const response = await read("/api/catalog");
   if (response.status !== 200) {
     throw await failure("GET", "/api/catalog", response);
   }
@@ -200,6 +203,9 @@ export async function failure(
     window.location.pathname !== "/login"
   ) {
     window.location.assign("/login?confirmed");
+  } else if (response.status === 401 && hasAccount()) {
+    // An account's session ended elsewhere (ACC-3.8).
+    openEndedLogin();
   }
   return new ApiRequestError(
     found?.message ?? `${method} ${path} answered ${String(response.status)}`,
@@ -209,6 +215,23 @@ export async function failure(
 }
 
 const convertedCode = "guest_converted";
+const endedCode = "session_ended";
+
+// The code of an answer that is still to be read.
+async function errorCode(response: Response): Promise<string | undefined> {
+  const body: unknown = await response.clone().json().catch(unreadable);
+  return apiErrorSchema.safeParse(body).data?.error.code;
+}
+
+// A read. One answered session_ended has had its cookie cleared, so without
+// the marker it goes once more, as a visitor's.
+async function read(path: string): Promise<Response> {
+  const signal = deadline();
+  const response = await fetch(path, { signal });
+  if (response.status !== 401 || hasAccount()) return response;
+  if ((await errorCode(response)) !== endedCode) return response;
+  return fetch(path, { signal });
+}
 
 async function signIn(signal: AbortSignal): Promise<void> {
   const path = "/api/auth/sign-in/anonymous";
@@ -239,20 +262,18 @@ export function guestSignIn(signal: AbortSignal): Promise<void> {
 }
 
 // Runs a write, and on a 401 (no session, or a stale cookie) signs in as a
-// guest and writes once more, never in a loop. The whole run shares one
-// deadline. Plain fetch, not better-auth/client, to keep the first screen's
-// JavaScript small.
+// guest and writes once more, never in a loop; with an account's marker it
+// does neither. The whole run shares one deadline. Plain fetch, not
+// better-auth/client, to keep the first screen's JavaScript small.
 async function withSession(
   write: (signal: AbortSignal) => Promise<Response>,
 ): Promise<Response> {
   const signal = deadline();
   const response = await write(signal);
-  if (response.status !== 401) return response;
-  // Not a stale cookie: the caller's `failure` sends the browser to /login.
-  const body: unknown = await response.clone().json().catch(unreadable);
-  if (apiErrorSchema.safeParse(body).data?.error.code === convertedCode) {
-    return response;
-  }
+  // With the marker, or for a converted guest, it is not a stale cookie: the
+  // caller's `failure` sends the browser to /login.
+  if (response.status !== 401 || hasAccount()) return response;
+  if ((await errorCode(response)) === convertedCode) return response;
   await guestSignIn(signal);
   return write(signal);
 }
@@ -280,7 +301,7 @@ async function readList(
 
 export async function getLists(): Promise<List[]> {
   const path = "/api/lists";
-  const response = await fetch(path, { signal: deadline() });
+  const response = await read(path);
   if (!response.ok) throw await failure("GET", path, response);
   const body: unknown = await response.json().catch(unreadable);
   const lists = listsResponseSchema.pick({ lists: true }).safeParse(body);
@@ -312,7 +333,7 @@ const asList = (template: Template): List => ({
 
 export async function getList(id: string): Promise<ListWithItems> {
   const path = ownerPath(id);
-  const response = await fetch(path, { signal: deadline() });
+  const response = await read(path);
   if (!response.ok) throw await failure("GET", path, response);
   const body: unknown = await response.json().catch(unreadable);
   if (isTemplateOwner(id)) {
@@ -485,7 +506,7 @@ export async function unarchiveLists(ids: string[]): Promise<void> {
 
 export async function getCategoryOrders() {
   const path = "/api/catalog/orders";
-  const response = await fetch(path, { signal: deadline() });
+  const response = await read(path);
   if (!response.ok) throw await failure("GET", path, response);
   const body: unknown = await response.json().catch(unreadable);
   const orders = categoryOrdersResponseSchema.safeParse(body);
@@ -506,7 +527,7 @@ export async function getCategoryOrder(
   return readAnswer(
     "GET",
     path,
-    await fetch(path, { signal: deadline() }),
+    await read(path),
     categoryOrderPositionsSchema,
   );
 }
@@ -576,7 +597,7 @@ export async function setListsCategoryOrder(
 
 export async function getTemplates(): Promise<Template[]> {
   const path = "/api/templates";
-  const response = await fetch(path, { signal: deadline() });
+  const response = await read(path);
   if (!response.ok) throw await failure("GET", path, response);
   const body: unknown = await response.json().catch(unreadable);
   const templates = templatesResponseSchema.safeParse(body);
@@ -726,7 +747,7 @@ export async function getCategoryUsage(id: string): Promise<number> {
   const answer = await readAnswer(
     "GET",
     path,
-    await fetch(path, { signal: deadline() }),
+    await read(path),
     z.object({ items: z.int() }),
   );
   return answer.items;
@@ -797,7 +818,7 @@ export async function deleteItem(listId: string, id: string): Promise<void> {
 // guest.
 export async function getImportSummary(): Promise<ImportSummary | null> {
   const path = "/api/import";
-  const response = await fetch(path, { signal: deadline() });
+  const response = await read(path);
   if (response.status === 204) return null;
   if (!response.ok) throw await failure("GET", path, response);
   const body = importSummarySchema.safeParse(

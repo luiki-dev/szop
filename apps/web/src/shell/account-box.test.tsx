@@ -11,7 +11,8 @@
 //   - shows the account after a reset, as the verify page does, with no reload
 // - PH-18c: Log out:
 //   - ACC-3.1: Log out ends the session, sets the guest's cache and goes to
-//     Lists (sign-out answers 200 or 401 [Unauthorized])
+//     Lists (sign-out answers 200 or 401 [Unauthorized]); ACC-3.8: the marker
+//     goes and /login?ended does not open
 //   - NFR-3.4: logging out sets the guest's session and empty lists without a
 //     refetch, and takes the catalog out of the cache
 //   - the next login reads its own catalog, not the account's
@@ -175,11 +176,18 @@ describe("PH-18c: Log out", () => {
     "ACC-3.1: Log out ends the session, sets the guest's cache and goes to Lists (sign-out answers %i)",
     async (status) => {
       const calls = signOutAnswers(status);
+      const assign = vi.fn();
+      vi.stubGlobal("location", {
+        href: window.location.href,
+        pathname: "/lists/1",
+        assign,
+      });
       server.use(
         http.get("/api/lists", () => HttpResponse.json({ lists: [] })),
       );
       const { reset, onNavigate } = renderLoggedIn();
       await screen.findByText("ania@example.com");
+      expect(localStorage.getItem("szop-account")).not.toBeNull();
 
       await userEvent.click(screen.getByRole("button", { name: "Log out" }));
 
@@ -192,6 +200,10 @@ describe("PH-18c: Log out", () => {
       expect(onNavigate).toHaveBeenCalled();
       expect(screen.queryByText("Cached list")).not.toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      // ACC-3.8: ended on purpose.
+      expect(localStorage.getItem("szop-account")).toBeNull();
+      expect(assign).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
     },
   );
 

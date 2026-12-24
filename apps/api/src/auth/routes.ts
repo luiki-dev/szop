@@ -2,7 +2,9 @@
 // Logic: lets only the listed endpoints through, counts tries per IP address
 // and per email and gives some of them back (a right password clears the
 // email's count of wrong ones), turns the Fastify request into a Fetch request
-// and copies Better Auth's status, body and cookies to the reply.
+// and copies Better Auth's status, body and cookies to the reply. A
+// get-session with our cookie and no session is 401 [Unauthorized]
+// session_ended instead.
 // Exports: `authRoutes`, the plugin registered by app.ts.
 
 import { fromNodeHeaders } from "better-auth/node";
@@ -11,9 +13,10 @@ import { sendError } from "../errors.ts";
 import type { RateLimiter } from "../limits/limiter.ts";
 import type { CounterName } from "../limits/limits.ts";
 import { refuseTooMany, refuseUnavailable } from "../limits/refuse.ts";
-import { emailSubject, ipSubject } from "../limits/subjects.ts";
+import { emailSubject, ipSubject, sessionSubject } from "../limits/subjects.ts";
 import type { Auth } from "./auth.ts";
 import { muted } from "./muted.ts";
+import { sendSessionEnded } from "./session.ts";
 
 // The only endpoints the app uses (NFR-4.12). An allowlist, so an endpoint a
 // Better Auth upgrade adds stays closed until it is listed here.
@@ -144,7 +147,16 @@ export function authRoutes(
         const cookies = response.headers.getSetCookie();
         // Stryker disable next-line ConditionalExpression,EqualityOperator: an empty set-cookie array sends no header, so setting it always is the same
         if (cookies.length > 0) reply.header("set-cookie", cookies);
-        return await reply.send(await response.text());
+        const body = await response.text();
+        // Better Auth has cleared the dead cookie and answers `null`.
+        if (
+          key === "GET /api/auth/get-session" &&
+          body === "null" &&
+          sessionSubject(secret, request.headers.cookie)
+        ) {
+          return await sendSessionEnded(reply);
+        }
+        return await reply.send(body);
       } finally {
         for (const { name, subject, refundIf } of taken) {
           const password = name === "passwordFailuresPerEmail";

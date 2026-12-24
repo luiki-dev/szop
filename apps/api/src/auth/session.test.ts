@@ -7,16 +7,31 @@
 //   - answers the user's ID after sign-in
 //   - ACC-1.7: a session lasts 30 days
 //   - ACC-1.7: a read with 2 days left renews the session and the cookie
-//   - an expired session is no user
-//   - NFR-4.9: a deleted session is no user at once
+//   - ACC-3.8: an expired session answers 401 session_ended
+//   - NFR-4.9, ACC-3.8: a deleted session answers 401 session_ended at once and
+//     clears the cookie
+//   - a cookie with a foreign signature is a visitor
+//   - a database that fails is 500, not session_ended
 //   - ACC-2.11: a converted guest's session answers 401 guest_converted on
 //     every request
+// - an ended session on the real routes:
+//   - ACC-3.8: the lists and get-session answer 401 session_ended and clear the
+//     cookie
+//   - ACC-3.8: the login, the resend, the forgotten password and the health
+//     check work with its cookie
+//   - without a cookie, or with a foreign one, get-session answers null
 
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
-import { noEmail, noLimiter, signIn } from "../test/auth.ts";
+import {
+  nextIp,
+  noEmail,
+  noLimiter,
+  sameOrigin,
+  signIn,
+} from "../test/auth.ts";
 import { silentLog } from "../test/log.ts";
 import { testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
@@ -118,18 +133,116 @@ describe("sessionHook", () => {
     expect(Math.abs(maxAge - 30 * 24 * 3600)).toBeLessThan(120);
   });
 
-  it("an expired session is no user", async () => {
+  // Signed by another secret: nothing of ours.
+  const foreign = `better-auth.session_token=${encodeURIComponent(`abc.${"A".repeat(43)}=`)}`;
+
+  function expectEnded(response: Awaited<ReturnType<typeof whoami>>) {
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toMatchObject({
+      error: { code: "session_ended" },
+    });
+    expect([response.headers["set-cookie"]].flat().join("\n")).toMatch(
+      /better-auth\.session_token=; Max-Age=0/,
+    );
+  }
+
+  it("ACC-3.8: an expired session answers 401 session_ended", async () => {
     const cookie = await signIn(app);
     await database.db.execute(
       sql`UPDATE sessions SET expires_at = now() - interval '1 minute'`,
     );
-    expect((await whoami(cookie)).json()).toEqual({ user: null });
+    expectEnded(await whoami(cookie));
   });
 
-  it("NFR-4.9: a deleted session is no user at once", async () => {
+  it("NFR-4.9, ACC-3.8: a deleted session answers 401 session_ended at once and clears the cookie", async () => {
     const cookie = await signIn(app);
     await database.db.execute(sql`DELETE FROM sessions`);
-    expect((await whoami(cookie)).json()).toEqual({ user: null });
+    expectEnded(await whoami(cookie));
+  });
+
+  it("a cookie with a foreign signature is a visitor", async () => {
+    const response = await whoami(foreign);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ user: null });
+  });
+
+  it("a database that fails is 500, not session_ended", async () => {
+    const cookie = await signIn(app);
+    await database.db.execute(sql`ALTER TABLE sessions RENAME TO gone`);
+    try {
+      expect((await whoami(cookie)).statusCode).toBe(500);
+    } finally {
+      await database.db.execute(sql`ALTER TABLE gone RENAME TO sessions`);
+    }
+  });
+
+  describe("an ended session on the real routes", () => {
+    async function ended(): Promise<string> {
+      const cookie = await signIn(app);
+      await database.db.execute(sql`DELETE FROM sessions`);
+      return cookie;
+    }
+
+    function request(method: "GET" | "POST", url: string, cookie: string) {
+      return app.inject({
+        method,
+        url,
+        headers: { ...sameOrigin, cookie, "x-forwarded-for": nextIp() },
+        ...(method === "POST" && {
+          payload: {
+            id: "0198a000-0000-7000-8000-000000000001",
+            name: "Party",
+            email: "nobody@example.com",
+            password: "a long enough phrase",
+          },
+        }),
+      });
+    }
+
+    it.each([
+      ["GET", "/api/lists"],
+      ["POST", "/api/lists"],
+      ["GET", "/api/auth/get-session"],
+    ] as const)(
+      "ACC-3.8: %s %s answers 401 session_ended and clears the cookie",
+      async (method, url) => {
+        expectEnded(await request(method, url, await ended()));
+      },
+    );
+
+    it("ACC-3.8: the login, the resend, the forgotten password and the health check work with its cookie", async () => {
+      const cookie = await ended();
+
+      const login = await request("POST", "/api/auth/sign-in/email", cookie);
+      expect(login.json()).toMatchObject({
+        code: "INVALID_EMAIL_OR_PASSWORD",
+      });
+      for (const url of ["/api/registration/resend", "/api/password/forgot"]) {
+        const response = await app.inject({
+          method: "POST",
+          url,
+          headers: { ...sameOrigin, cookie, "x-forwarded-for": nextIp() },
+          payload: { email: "nobody@example.com" },
+        });
+        expect(response.statusCode).toBe(204);
+      }
+      expect((await request("GET", "/api/health", cookie)).statusCode).toBe(
+        200,
+      );
+    });
+
+    it.each([undefined, foreign])(
+      "get-session answers null with the cookie %s",
+      async (cookie) => {
+        const response = await request(
+          "GET",
+          "/api/auth/get-session",
+          cookie ?? "",
+        );
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toBeNull();
+      },
+    );
   });
 
   it("ACC-2.11: a converted guest's session answers 401 guest_converted on every request", async () => {

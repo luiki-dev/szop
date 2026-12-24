@@ -11,6 +11,12 @@
 //   - reads the code of the app's shape
 // - getSession:
 //   - answers null with no session and the user with one
+// - ACC-3.8: getSession and the marker:
+//   - an account's session sets it, a guest's does not
+//   - with it, no account's session on another page opens /login?ended
+//   - on the pages for people without a session it is removed
+//   - without it, session_ended is no session
+//   - a login with a dead cookie goes through
 // - getWorkspace:
 //   - counts the lists; a 401 is no workspace
 // - signIn:
@@ -135,6 +141,106 @@ describe("getSession", () => {
       ),
     );
     await expect(getSession()).resolves.toMatchObject({ user: { name: "A" } });
+  });
+});
+
+describe("ACC-3.8: getSession and the marker", () => {
+  const user = (isAnonymous: boolean) => () =>
+    HttpResponse.json({
+      user: { name: "A", email: "a@b.co", isAnonymous },
+    });
+  const none = () => HttpResponse.json(null);
+  const ended = () =>
+    HttpResponse.json(
+      { error: { code: "session_ended", message: "You were logged out" } },
+      { status: 401 },
+    );
+  const answers = (answer: () => Response) => {
+    server.use(http.get("/api/auth/get-session", answer));
+  };
+  const at = (pathname: string) => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", {
+      href: window.location.href,
+      pathname,
+      assign,
+    });
+    return assign;
+  };
+  const marker = () => localStorage.getItem("szop-account");
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("an account's session sets the marker, a guest's does not", async () => {
+    answers(user(true));
+    await getSession();
+    expect(marker()).toBeNull();
+
+    answers(user(false));
+    await getSession();
+    expect(marker()).not.toBeNull();
+  });
+
+  it.each([
+    ["no session", none],
+    ["session_ended", ended],
+    ["a guest's session", user(true)],
+  ])(
+    "with the marker, %s on another page opens /login?ended",
+    async (_name, answer) => {
+      localStorage.setItem("szop-account", "1");
+      const assign = at("/");
+      answers(answer);
+
+      await getSession();
+
+      expect(assign).toHaveBeenCalledWith("/login?ended");
+      expect(marker()).not.toBeNull();
+    },
+  );
+
+  it.each([
+    "/login",
+    "/register",
+    "/register/sent",
+    "/verify",
+    "/forgot-password",
+    "/reset-password",
+  ])("on %s no account's session removes the marker", async (pathname) => {
+    const assign = at(pathname);
+    for (const answer of [none, ended]) {
+      localStorage.setItem("szop-account", "1");
+      answers(answer);
+
+      await expect(getSession()).resolves.toBeNull();
+
+      expect(marker()).toBeNull();
+    }
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("without the marker, session_ended is no session", async () => {
+    const assign = at("/");
+    answers(ended);
+
+    await expect(getSession()).resolves.toBeNull();
+
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("a login with a dead cookie goes through", async () => {
+    localStorage.setItem("szop-account", "1");
+    const assign = at("/login");
+    answers(ended);
+    server.use(
+      http.post("/api/auth/sign-in/email", () => HttpResponse.json({})),
+    );
+
+    await expect(signIn("a@b.co", "pw")).resolves.toBe("signed-in");
+
+    expect(assign).not.toHaveBeenCalled();
   });
 });
 
