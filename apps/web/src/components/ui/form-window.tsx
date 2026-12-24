@@ -4,7 +4,8 @@
 // dialog (`picking`) the title is for screen readers only, ✕ is left out and
 // the height stays fixed. No field takes the focus on opening, so the phone's
 // keyboard stays down, unless the form names one (`initialFocus`).
-// Exports: `FormWindow`, for the Edit item and product forms.
+// Exports: `FormWindow`, for the Edit item and product forms and the change of
+// the password.
 
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";

@@ -5,7 +5,8 @@
 //   - ACC-6.1: the dialog says what goes; an empty and a wrong password stay
 //     in it
 //   - ACC-6.1: the deletion opens Lists with a toast; any 401 counts as
-//     deleted and does not open /login?ended
+//     deleted and does not open /login?ended; the focus is on the page's main
+//     part
 //   - a deletion whose answer was lost: the error, then the next try's 401
 //     counts as deleted
 //   - busy while it waits
@@ -112,6 +113,7 @@ describe("DeleteAccount", () => {
       ).not.toHaveLength(0);
       expect(localStorage.getItem("szop-account")).toBeNull();
       expect(assign).not.toHaveBeenCalled();
+      expect(screen.getByRole("main")).toHaveFocus();
     },
   );
 

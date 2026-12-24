@@ -105,12 +105,16 @@ describe("leaveAccount", () => {
     },
   );
 
-  it("a load still running does not fill the cache again", async () => {
+  // The two that are set, not removed: only the cancel stops a late answer.
+  it.each([
+    ["lists", []],
+    ["session", null],
+  ])("a load of %s still running does not fill it again", async (key, left) => {
     const client = new QueryClient();
     let answer: (value: string) => void = () => undefined;
     void client
       .query({
-        queryKey: ["catalog"],
+        queryKey: [key],
         queryFn: () =>
           new Promise<string>((resolve) => {
             answer = resolve;
@@ -122,6 +126,6 @@ describe("leaveAccount", () => {
     answer("the account's");
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(client.getQueryData(["catalog"])).toBeUndefined();
+    expect(client.getQueryData([key])).toEqual(left);
   });
 });

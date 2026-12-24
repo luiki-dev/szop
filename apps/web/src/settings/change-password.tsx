@@ -101,10 +101,15 @@ function ChangePasswordForm({
     onChange: (value: string) => {
       const all = { ...values, [name]: value };
       setValues(all);
-      setErrors({
+      const next: Errors = {
         ...errors,
         [name]: shownError("change", value, errors[name], verdict(name, all)),
-      });
+      };
+      // A shown mismatch is judged again with the new password; none appears.
+      if (name === "next" && errors.repeat) {
+        next.repeat = verdict("repeat", all);
+      }
+      setErrors(next);
     },
     onBlur: () => {
       setErrors({

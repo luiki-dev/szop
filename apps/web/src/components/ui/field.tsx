@@ -1,7 +1,8 @@
 // Purpose: a text field with its label, hint and error.
 // Logic: ties the hint and the error to the input for screen readers, and gives
 // a secret its Show and Hide button.
-// Exports: `Field`, for the login, register and resend pages.
+// Exports: `Field`, for the login, register and resend pages and the
+// settings.
 
 import { CircleAlert } from "lucide-react";
 import { useId, useState, type ComponentProps } from "react";

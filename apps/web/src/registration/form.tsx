@@ -1,4 +1,4 @@
-// Purpose: what the registration forms share.
+// Purpose: what the registration forms share, with the settings' too.
 // Logic: after a refused submit, moves the focus to the first field with an
 // error or, when there is none, to the error box. A shown error goes when its
 // field is cleared; leaving an empty field changes nothing.

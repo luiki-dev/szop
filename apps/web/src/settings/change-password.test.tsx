@@ -5,6 +5,8 @@
 //   - ACC-3.6: the current password is judged only for being empty, the new one
 //     and its repeat as at the registration, each at its field; a click while
 //     an error shows sends nothing
+//   - a shown mismatch goes when the new password is corrected, and a change of
+//     it shows none that was not there
 //   - ACC-3.6: a wrong current password and a breached new one stand at their
 //     fields and go when the value changes
 //   - ACC-3.6: 429 and a failed connection show in the red box
@@ -83,6 +85,23 @@ describe("ChangePassword", () => {
     expect(own.getByText("The passwords don't match.")).toBeInTheDocument();
     expect(await field("Repeat new password")).toHaveFocus();
     expect(sent).toEqual([]);
+  });
+
+  it("a shown mismatch goes when the new password is corrected, and none appears there", async () => {
+    await open();
+    const own = await window_();
+    const mismatch = () => own.queryByText("The passwords don't match.");
+    await fill("old", `${password}x`, password);
+    expect(mismatch()).toBeNull();
+    await submit();
+    expect(mismatch()).toBeInTheDocument();
+
+    await userEvent.type(await field("New password"), "{Backspace}");
+    expect(mismatch()).toBeNull();
+
+    await userEvent.type(await field("New password"), "y");
+    await userEvent.tab();
+    expect(mismatch()).toBeNull();
   });
 
   it.each([

@@ -1,6 +1,7 @@
 // Purpose: the React hook that tells who is logged in.
 // Logic: loads the session; a guest counts as nobody.
-// Exports: `useSession`, used by the account box and the import redirect.
+// Exports: `useSession`, used by the account box, the import redirect and the
+// settings page.
 
 import { useQuery } from "@tanstack/react-query";
 import { getSession } from "../api/auth.ts";
