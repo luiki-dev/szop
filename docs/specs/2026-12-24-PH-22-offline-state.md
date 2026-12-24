@@ -383,10 +383,10 @@ The [PR](https://github.com/luiki-dev/szop/pull/584) was opened the same day. Af
 
 **Hand checks of 1.6** (`/demo-check` runs them with you): about 10 minutes locally with the browser's "Offline", and about 5 minutes on an Android phone with airplane mode, with the keyboard open and with a screen reader.
 
-**Waiting for the owner:** ⬜ your look at this spec and the result; ⬜ the hand checks; ⬜ the merge, only after [PH-29's PR](https://github.com/luiki-dev/szop/pull/583), on which this branch stands. The 66 screenshot tests that fail in this PR's CI wait for that PR's new baselines, which are on its branch since the evening of 2026-12-24; this phase needs none of its own (1.4, point 7). CodeQL passes on both PRs.
+**Waiting for the owner:** ⬜ your look at this spec and the result; ⬜ the hand checks; ⬜ the merge, only after [PH-29's PR](https://github.com/luiki-dev/szop/pull/583), on which this branch stands. That PR's new screenshot baselines are merged in here, and this phase needs none of its own (1.4, point 7).
 
 **Pictures:** five in [`screenshots/`](2026-12-24-PH-22-offline-state/screenshots/): the list, the menu, an open window and the catalog browser's message on a phone, and a window on a desktop. With a connection nothing looks different: the 79 pictures of the screenshot tests, taken on this machine from [PH-29](../roadmap.md#ph-29-password-reset-and-change)'s code and from this branch's, match with no differing pixel.
 
-**Checks on the final head** (`d9d23d60`, 2026-12-24; the later commits change documents only): the four parts of `pnpm check` ✅ passed (3351 unit and integration tests); `pnpm test:e2e` ✅ passed (465 passed, 69 skipped, none failed or flaky), without comparing the screenshots.
+**Checks on the final head** (`bb1e7c9a`, 2026-12-25; the later commit changes this file only): `pnpm check` ✅ passed (3351 unit and integration tests); `pnpm test:e2e` ✅ passed (465 passed, 69 skipped, none failed or flaky), without comparing the screenshots; [the PR's CI](https://github.com/luiki-dev/szop/actions/runs/51683507178) ✅ passed, the screenshots and CodeQL included.
 
 **Weekly limit:** 🟢 on track: 72% when this phase started, 91% at its end, shared with the last steps of [PH-29](../roadmap.md#ph-29-password-reset-and-change); the owner resets it on the evening of 2026-12-24.
