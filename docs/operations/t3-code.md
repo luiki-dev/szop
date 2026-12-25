@@ -1,8 +1,8 @@
 # T3 Code runbook
 
-How to try T3 Code, a graphical client for coding agents, with the Claude Code that already works in `Claude-Ubuntu` ([Claude on WSL runbook](claude-wsl.md)), from Windows, and from an Android phone or another computer over Tailscale. The goal is that Claude works there exactly as in the terminal: the same guards, skills, memory and limits.
+How to set up T3 Code, a graphical client for coding agents, with the Claude Code that already works in `Claude-Ubuntu` ([Claude on WSL runbook](claude-wsl.md)), from Windows, and from an Android phone or another computer over Tailscale. The goal is that Claude works there as in the terminal, with the same guards, skills and memory; [what differs](#what-differs-from-the-terminal) is listed. The decisions and their reasons are in [ADR 0101](../decisions/0101-t3-code.md).
 
-**🚧 First run in progress.** Written on 2026-12-23 from the documentation and source of T3 Code 0.1.17. Checked on the machine: `Claude-Ubuntu` meets the requirements (systemd, lingering, `claude` and `node` on a login shell's `PATH`, port 3773 free). Run on 2026-12-25: the server, Tailscale in `Claude-Ubuntu`, T3's page on the phone, the SSH console, and the access rules, which refuse `root`. The other steps are corrected as they are run.
+**✅ In use since 2026-12-25.** Written on 2026-12-23 from the documentation and source of T3 Code 0.1.17. Checked on the machine: `Claude-Ubuntu` meets the requirements (systemd, lingering, `claude` and `node` on a login shell's `PATH`, port 3773 free). Confirmed on the first run: the server, Tailscale in `Claude-Ubuntu`, T3's page on the phone, the SSH console, and the access rules, which refuse `root`. The results of the other checks were not recorded one by one; correct a step here when it turns out different.
 
 **Who runs what.** The owner runs every command here. **claude** is `Claude-Ubuntu`'s normal shell, **root** a shell opened with `wsl.exe -d Claude-Ubuntu -u root`, **PowerShell** Windows, **T3** the app's settings, **phone** the Android phone. A step marked **⚠️ Don't** is a mistake that weakens the setup.
 
@@ -32,7 +32,6 @@ How to try T3 Code, a graphical client for coding agents, with the Claude Code t
   - [A shell from any browser](#a-shell-from-any-browser)
   - [Pair the phone](#pair-the-phone)
   - [Pair another computer](#pair-another-computer)
-- [After the trial](#after-the-trial)
 - [Updating](#updating)
 - [Undo everything](#undo-everything)
 
@@ -189,9 +188,9 @@ Two differences: T3 shows what **remains**, not what is used, until its setting 
 
 **T3, Settings → Threads → Resume after usage limits:** on. When a thread hits the limit, T3 sends "Continue where you left off." after the reset. It works while the server runs, so the computer must be awake. For one thread only, use **Resume at reset** in the thread.
 
-**Problem:** this covers only the limit once it is hit, in the middle of a task. Szop's rule is to stop before it, at about 95%, with the work committed ([Limits](../specs/AGENTS.md#limits)). The rule reads `~/.claude/usage-log.csv`, which the terminal's status line writes; T3 has no status line, so under T3 the file gets no new rows and Claude does not see the limit coming.
+This is the only thing that handles the limit under T3, autonomous builds included ([ADR 0101](../decisions/0101-t3-code.md), decision 5). The terminal's rule, to stop at about 95% with the work committed ([Limits](../specs/AGENTS.md#limits)), does not hold here: it reads `~/.claude/usage-log.csv`, which the terminal's status line writes; T3 has no status line, so under T3 the file gets no new rows and Claude does not see the limit coming.
 
-**Until that is decided** ([After the trial](#after-the-trial)), run Szop's autonomous builds in the terminal, and use T3 for work with the owner in the conversation.
+**The price:** the limit falls in the middle of a task, and the work since the last commit stays only in the worktree until the resume. Before another agent takes over the branch meanwhile, commit and push that work.
 
 ## 3. Check the harness
 
@@ -249,12 +248,12 @@ The owner's `soft_deny` rules have no harmless test. They are in the same `~/.cl
 
 | In the terminal | In T3 | What to do |
 |---|---|---|
-| The status line and `usage-log.csv` | Neither; `scripts/token-usage.py` gets no new usage rows | [Usage and context size](#usage-and-context-size); the 95% rule is [to be decided](#after-the-trial) |
+| The status line and `usage-log.csv` | Neither; `scripts/token-usage.py` gets no new usage rows | [Usage and context size](#usage-and-context-size); the 95% rule does not hold, [T3 resumes after the limit](#resuming-after-a-limit) |
 | The "REPLIED: hh:mm" line after an answer | Hidden: T3 does not show a `Stop` hook's message | Nothing |
 | Only the MCP servers you set up | T3 adds its own, `t3-code`, approved in advance: threads, scheduled tasks, a browser, GitHub | [Four tools are denied](#t3s-own-github-tools). A thread it starts never gets wider permissions than the one that started it |
 | Skills start with `/` | They start with `$`; `/compact`, `/context` and `/clear` stay | Type `$session-handoff` |
 | One Claude process for the whole session | An idle one ends after about 2 minutes, later while you look at the thread, and is resumed by the next message | Expect more backup commits. A waiting `CronCreate` job keeps the process alive, but a restart or update of T3 loses it |
-| Phone notifications from Claude | **Problem:** T3 sends none to a phone connected over Tailscale; they need T3 Connect | See whether Claude's own `PushNotification` was listed in point 4; otherwise look at the app |
+| Phone notifications from Claude | **Problem:** T3 sends none to a phone connected over Tailscale; they need T3 Connect | None for now: look at the T3 app over Tailscale ([ADR 0101](../decisions/0101-t3-code.md), decision 6) |
 
 ## 4. The phone and other computers, over Tailscale
 
@@ -440,17 +439,6 @@ A second computer uses the same server and sees the same threads, also while the
 - **⚠️ Don't** pair a computer that others use, or one without a screen lock: it gets a terminal as `claude`.
 - **⚠️ Don't** use **Add environment → SSH** from there, or open the SSH server on port 2201 for it: it listens on `127.0.0.1` only, on purpose. The one shell from outside is [Tailscale's console](#a-shell-from-any-browser).
 - **A lost computer** is handled like a lost phone: `t3 auth session revoke <id>`, and remove it in Tailscale's admin console.
-
-## After the trial
-
-If T3 Code stays, these are left. If not, [undo everything](#undo-everything).
-
-- **To decide: the 95% rule.**
-  1. **Recommended:** Claude reads `t3 usage limits` when it runs under T3, and the rest of the rule stays. First see, during a long answer, whether its numbers move: the command shows the last stored reading and does not fetch a new one.
-  2. Autonomous builds stay in the terminal.
-  3. Only T3's resume after the limit: simplest, but the limit then falls in the middle of a task, with work not committed.
-- **To decide: notifications.** T3 Connect, or none.
-- **To do:** an ADR.
 
 ## Updating
 

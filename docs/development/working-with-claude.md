@@ -99,7 +99,7 @@ A phase has three moves ([ADR 0087](../decisions/0087-autonomous-phases.md)), an
 
 The build starts in the same session as the approval when its context is small and it was started in the branch's worktree, otherwise in a new one, started there, with `/session-handoff resume <branch>` ([why](git-workflow.md#1-start-a-branch), rule 3). During a build Claude does not stop for the context: a subagent-driven build keeps the coordinator's context small, auto-compact at 200k is the net, and the spec's part 4 holds the state.
 
-**The 5-hour window:** at about 95% of it, Claude finishes the task, writes the state into part 4, sets a one-shot task (`CronCreate`) for the reset time plus 2 minutes, and sends a phone notification with that time. The task lives only in the session: a closed terminal, a restart of WSL or a sleeping machine drops it, and then the owner resumes with `/session-handoff resume <branch>` ([Limits](../specs/AGENTS.md#limits)).
+**The 5-hour window:** at about 95% of it, Claude finishes the task, writes the state into part 4, sets a one-shot task (`CronCreate`) for the reset time plus 2 minutes, and sends a phone notification with that time. The task lives only in the session: a closed terminal, a restart of WSL or a sleeping machine drops it, and then the owner resumes with `/session-handoff resume <branch>` ([Limits](../specs/AGENTS.md#limits)). Under T3 Code there is no such stop: T3 resumes the thread after the reset ([runbook](../operations/t3-code.md#resuming-after-a-limit)).
 
 ### The brainstorm's decisions file
 

@@ -377,7 +377,7 @@ ssh-keygen -lf ~/.ssh/authorized_keys     # the same SHA256 as ssh-keygen -lf on
 
 ## Working on two distributions
 
-- **Claude works only in `Claude-Ubuntu`:** its Windows Terminal profile, or VS Code connected to it. Start it by hand in the project's folder: `cd ~/workspace/szop && claude --permission-mode auto`. A graphical client, also from the phone, is on trial: [T3 Code runbook](t3-code.md).
+- **Claude works only in `Claude-Ubuntu`:** its Windows Terminal profile, or VS Code connected to it. Start it by hand in the project's folder: `cd ~/workspace/szop && claude --permission-mode auto`. Or T3 Code, a graphical client, also from the phone: [T3 Code runbook](t3-code.md).
 - **The owner's own work**, Terraform with the administrator's profile among it, stays in `Ubuntu`, in its own checkout. The two checkouts meet only through GitHub, but a branch of Claude's checked out in `Ubuntu` runs with the owner's rights: read its diff first ([threat model](../architecture/threat-model.md#risks-accepted-on-purpose)).
 - **Edit `claude`'s files as `claude`:** through VS Code connected to `Claude-Ubuntu`; files move between Windows and `claude` by dragging them in or out of its explorer. Windows' Explorer does not reach `Claude-Ubuntu`: `\\wsl.localhost\Claude-Ubuntu` answers only while `automount` is on, which would give `claude` all of `C:`. `code` does not work inside `Claude-Ubuntu` (no interop): open VS Code from Windows.
 - **Root only for the system:** `wsl.exe -d Claude-Ubuntu -u root`, for `apt` and the like. **⚠️ Don't** create files in `/home/claude` as root: `claude` cannot change or remove them. If it happens: `chown -R claude:claude <path>`.
