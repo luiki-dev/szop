@@ -341,7 +341,7 @@ Sources: [how Tailscale works](https://tailscale.com/blog/how-tailscale-works), 
    tailscale status                      # lists this machine
    ```
 
-3. **Tailscale's admin console, Access controls.** **Problem:** the default rules let your account open a shell as `root` too, and reach every port, those of `Ubuntu` that listen on `0.0.0.0` included. **To do:** keep a copy of the policy, then replace its `grants` (or `acls`) and `ssh` parts:
+3. **Tailscale's admin console, Access controls.** **Problem:** the default rules let your account open a shell as `root` too, which can mount Windows' disk and so ends the distribution's isolation, and reach every port, those of `Ubuntu` that listen on `0.0.0.0` included. **To do:** keep a copy of the policy, then replace its `grants` (or `acls`) and `ssh` parts:
 
    ```json
    "grants": [
@@ -360,7 +360,7 @@ Sources: [how Tailscale works](https://tailscale.com/blog/how-tailscale-works), 
 
    `check` with `always` asks for a new sign-in at every connection. The rules hold between all your devices, not only for this one.
 
-4. **The account you sign in to Tailscale with** has two-factor login: whoever takes it over gets a shell as `claude`.
+4. **The account you sign in to Tailscale with** has two-factor login: whoever takes it over gets a shell as `claude`. With GitHub that is GitHub's own setting; Tailscale has nothing to set.
 
 ### Publish T3 Code in the tailnet
 
@@ -398,7 +398,7 @@ For a computer where Tailscale cannot be installed. It does not go through T3 Co
    cd ~/workspace/<worktree> && claude
    ```
 
-3. **When done:** close the window and sign out of the admin console.
+3. **When done:** sign out of the admin console and of the account you signed in to it with, such as GitHub, and close every private window: a session left there opens both.
 
 - **Checks:** a login as `root` is refused; and after `wsl --terminate Ubuntu` in PowerShell, which closes everything in `Ubuntu`, the console and T3 on the phone still work.
 - **⚠️ Don't** use a computer you do not trust: it sees all you type, and you are signed in there as the tailnet's administrator.
