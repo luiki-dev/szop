@@ -4,7 +4,7 @@
 # merged.
 #
 # Usage: pnpm worktree:add <type>/<name>    makes ../szop-<name>
-#        pnpm worktree:remove <folder>
+#        pnpm worktree:remove ../szop-<name>
 set -euo pipefail
 # Otherwise [a-z] takes capitals in some languages.
 export LC_ALL=C
@@ -13,7 +13,7 @@ fail() {
   echo "$1" >&2
   exit 1
 }
-usage() { fail "Usage: pnpm worktree:add <type>/<name>, or pnpm worktree:remove <folder>"; }
+usage() { fail "Usage: pnpm worktree:add <type>/<name>, or pnpm worktree:remove ../szop-<name>"; }
 
 # The first one listed is the main checkout.
 mapfile -t checkouts < <(git worktree list --porcelain | sed -n 's/^worktree //p')
