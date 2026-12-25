@@ -13,7 +13,6 @@ How to set up T3 Code, a graphical client for coding agents, with the Claude Cod
   - [The server](#the-server)
   - [Open it on Windows](#open-it-on-windows)
   - [Add Szop](#add-szop)
-  - [A thread for each branch](#a-thread-for-each-branch)
 - [2. Set it up like the terminal](#2-set-it-up-like-the-terminal)
   - [T3's own GitHub tools](#t3s-own-github-tools)
   - [The settings](#the-settings)
@@ -23,6 +22,7 @@ How to set up T3 Code, a graphical client for coding agents, with the Claude Cod
   - [What Claude sees](#what-claude-sees)
   - [The guards and hooks](#the-guards-and-hooks)
   - [What differs from the terminal](#what-differs-from-the-terminal)
+  - [A thread for each branch](#a-thread-for-each-branch)
 - [4. The phone and other computers, over Tailscale](#4-the-phone-and-other-computers-over-tailscale)
   - [What Tailscale is and how it connects the devices](#what-tailscale-is-and-how-it-connects-the-devices)
   - [What to install, and from where](#what-to-install-and-from-where)
@@ -111,25 +111,13 @@ t3 auth pairing create --label windows-browser --ttl 15m --base-url http://local
 1. **claude:** `t3 project add ~/workspace/szop`
 2. **T3, Settings → Providers:** Claude is found and signed in. It uses the login in `~/.claude`, so there is no second one.
 
-### A thread for each branch
-
-Every branch an agent works on has its own worktree, and the main checkout is the owner's ([Git workflow](../development/git-workflow.md#1-start-a-branch)). T3 follows this only when the thread starts on the right branch:
-
-1. **The worktree is made by Claude,** in a thread where no branch was picked, which works in the main checkout:
-   - **A phase:** `$start-phase` makes it once the bundle is agreed.
-   - **Any other branch:** ask Claude to run `pnpm worktree:add <type>/<name>`, or run it yourself as **claude** in `~/workspace/szop`.
-2. **T3:** for the build, or any other work on the branch, start a new thread and, before the first message, pick that branch under the message box. T3 finds its worktree and works there. **⚠️ Don't** pick a branch without a worktree: T3 then switches the branch in the main checkout.
-3. **After the merge,** the next `$start-phase` lists the merged worktrees and removes them after your yes. To do it sooner, ask Claude in a thread on the main checkout to run `pnpm worktree:remove <folder>`. **⚠️ Don't** remove them from T3: the script also removes their databases.
-
-Apart from that, use a thread without a picked branch only for questions.
-
 ## 2. Set it up like the terminal
 
 T3 Code starts Claude Code through the Claude Agent SDK, which by default reads the same user, project and local settings, `CLAUDE.md` files (in Szop a symlink to `AGENTS.md`) and skills as the terminal. T3 decides a few things itself, and those are set here.
 
 ### T3's own GitHub tools
 
-Do this before the first thread.
+**⚠️ Don't** start a thread before this and [the settings](#the-settings) are done.
 
 **Problem:** T3 gives Claude its own tools, named `mcp__t3-code__…`, and approves them all in advance, also in **Auto**. Four of them do what Szop's guards refuse: merge a PR, review one, rerun checks, and push a branch while opening a PR. The deny rules and the command guard cover only `Bash`, so they do not see these calls. GitHub still refuses a merge into `main` from [the machine account](../development/github-settings.md#the-machine-account), but nothing refuses the rest.
 
@@ -180,7 +168,6 @@ The desktop app has its own: set the same variable in Windows' user environment 
 |---|---|
 | Context size | Settings → Appearance → Thread details → **Context window** on; `/context` in a thread gives the details |
 | 5-hour and weekly usage, with reset times | Settings → Appearance → Thread details → **Usage limits** on; the whole picture is under **Usage → Limits**, or `/usage-limits` in the message box. Allow the usage access it asks for the first time |
-| The same from a shell | `t3 usage limits` (JSON) |
 
 Two differences: T3 shows what **remains**, not what is used, until its setting is changed; and the context turns yellow at 80% and red at 90% of the window, not at 150k and 200k tokens. The habit of a new session near 150k ([Working with Claude](../development/working-with-claude.md)) needs a look at the number.
 
@@ -254,6 +241,18 @@ The owner's `soft_deny` rules have no harmless test. They are in the same `~/.cl
 | Skills start with `/` | They start with `$`; `/compact`, `/context` and `/clear` stay | Type `$session-handoff` |
 | One Claude process for the whole session | An idle one ends after about 2 minutes, later while you look at the thread, and is resumed by the next message | Expect more backup commits. A waiting `CronCreate` job keeps the process alive, but a restart or update of T3 loses it |
 | Phone notifications from Claude | **Problem:** T3 sends none to a phone connected over Tailscale; they need T3 Connect | None for now: look at the T3 app over Tailscale ([ADR 0101](../decisions/0101-t3-code.md), decision 6) |
+
+### A thread for each branch
+
+Every branch an agent works on has its own worktree, and the main checkout is the owner's ([Git workflow](../development/git-workflow.md#1-start-a-branch)). T3 follows this only when the thread starts on the right branch:
+
+1. **The worktree is made by Claude,** in a thread where no branch was picked, which works in the main checkout:
+   - **A phase:** `$start-phase` makes it once the bundle is agreed.
+   - **Any other branch:** ask Claude to run `pnpm worktree:add <type>/<name>`, or run it yourself as **claude** in `~/workspace/szop`.
+2. **T3:** for the build, or any other work on the branch, start a new thread and, before the first message, pick that branch under the message box. T3 finds its worktree and works there. **⚠️ Don't** pick a branch without a worktree: T3 then switches the branch in the main checkout.
+3. **After the merge,** the next `$start-phase` lists the merged worktrees and removes them after your yes. To do it sooner, ask Claude in a thread on the main checkout to run `pnpm worktree:remove <folder>`. **⚠️ Don't** remove them from T3: the script also removes their databases.
+
+Apart from that, use a thread without a picked branch only for questions.
 
 ## 4. The phone and other computers, over Tailscale
 
@@ -332,15 +331,17 @@ Sources: [how Tailscale works](https://tailscale.com/blog/how-tailscale-works), 
    sudo systemctl disable --now tailscaled
    ```
 
-2. **root:** install it and sign in with the link it prints. The name becomes public with the certificate below, so choose one that says nothing. `--accept-dns=false` leaves alone the DNS settings that WSL's distributions share.
+2. **The account you sign in to Tailscale with** has two-factor login: whoever takes it over gets a shell as `claude`. With GitHub that is GitHub's own setting; Tailscale has nothing to set.
+
+3. **root:** install it, still without its SSH server, and sign in with the link it prints. The name becomes public with the certificate below, so choose one that says nothing. `--accept-dns=false` leaves alone the DNS settings that WSL's distributions share.
 
    ```bash
    curl -fsSL https://tailscale.com/install.sh | sh
-   tailscale up --ssh --accept-dns=false --hostname=<name>
+   tailscale up --accept-dns=false --hostname=<name>
    tailscale status                      # lists this machine
    ```
 
-3. **Tailscale's admin console, Access controls.** **Problem:** the default rules let your account open a shell as `root` too, which can mount Windows' disk and so ends the distribution's isolation, and reach every port, those of `Ubuntu` that listen on `0.0.0.0` included. **To do:** keep a copy of the policy, then replace its `grants` (or `acls`) and `ssh` parts:
+4. **Tailscale's admin console, Access controls,** before the SSH server is on. **Problem:** the default rules let your account open a shell as `root` too, which can mount Windows' disk and so ends the distribution's isolation, and reach every port, those of `Ubuntu` that listen on `0.0.0.0` included. **To do:** keep a copy of the policy, then replace its `grants` (or `acls`) and `ssh` parts:
 
    ```json
    "grants": [
@@ -359,7 +360,11 @@ Sources: [how Tailscale works](https://tailscale.com/blog/how-tailscale-works), 
 
    `check` with `always` asks for a new sign-in at every connection. The rules hold between all your devices, not only for this one.
 
-4. **The account you sign in to Tailscale with** has two-factor login: whoever takes it over gets a shell as `claude`. With GitHub that is GitHub's own setting; Tailscale has nothing to set.
+5. **root:** turn the SSH server on:
+
+   ```bash
+   tailscale set --ssh
+   ```
 
 ### Publish T3 Code in the tailnet
 
@@ -460,7 +465,7 @@ After an update of T3, repeat the rows marked 🔴 in [step 3](#3-check-the-harn
 
 ## Undo everything
 
-1. **root:** `tailscale serve --https=443 off`, with the port you published on, then `tailscale serve status` to see that it is gone. To remove the SSH console too: `tailscale logout`, `apt purge tailscale`, `rm -rf /var/lib/tailscale`, and remove the machine in the admin console.
+1. **root:** `tailscale serve --https=443 off`, with the port you published on, then `tailscale serve status` to see that it is gone. To remove the SSH console too: `tailscale logout`, `apt purge tailscale`, `rm -rf /var/lib/tailscale`, and in the admin console remove the machine and put back the copy of the access rules. If you stopped Tailscale in `Ubuntu` for this, start it there again: `sudo systemctl enable --now tailscaled`.
 2. **claude:** `t3 auth session list`, then `t3 auth session revoke <id>` for each one, and `t3 uninstall`.
 3. **claude:** `rm -rf ~/.t3` deletes T3's threads and settings. Claude's own transcripts in `~/.claude/projects` stay.
 4. **PowerShell:** `winget uninstall --id T3Tools.T3Code`, and take the two timeouts out of `.wslconfig`.
