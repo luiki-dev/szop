@@ -132,7 +132,7 @@ The engine's four stops stay: an irreversible or destructive operation, a securi
 
 - **A short limit** (Claude's 5-hour window): stop before the tool's own limit, not at it. Finish the task, commit and push, write the state into 4.5, and tell the owner when the work can go on. The owner resumes with `/session-handoff resume <branch>`, in the same tool or in another one.
 - **The weekly limit:** part 1 and the summary carry a note, "🟢 on track" or "at this pace it runs out on <day>", when the tool shows it.
-- **Claude Code** reads both from a log and schedules its own resume: [`claude-code.md`](../../.claude/rules/claude-code.md#limits).
+- **Claude Code** reads both from a log and schedules its own resume: [`claude-code.md`](../../.claude/rules/claude-code.md#limits). Under T3 Code it does not stop before the short limit; T3 resumes it after the reset.
 
 ## Taking over
 
