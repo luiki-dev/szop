@@ -252,3 +252,7 @@ From the whole-branch review (Opus 5.6, `a00b37d4..245c8177`: ready to merge wit
     - **"Clear text storage of sensitive information", once,** in `registered-address.ts` (12): only the email address is kept in the browser, for "Send the link again". CodeQL follows it from `usePasswordFields`, which holds the password beside it.
 
     ✖️ Dismissed by the owner as no faults (2026-12-24); the CodeQL check has passed since.
+
+From the owner's hand checks (`/demo-check`, 2026-12-25):
+
+62. ⚪ **A used reset link opened the form, and "Link not valid" came only after a submit.** Expected: 1.6 point 3, "Open the same link again: 'Link not valid'", and any user's expectation, since `/verify` says it at once. The page asked the server nothing on opening, so someone typed a new password twice before learning that the link was dead; the link itself never worked twice. ✅ Fixed: `POST /api/password/reset/check` looks the link up without using it, and the page asks it on opening. Decided alone: the form shows at once and gives way to "Link not valid", with no waiting state to design; a check that fails leaves the form, as the submit still tells; the check has no limit of its own beyond the one of all requests, like the reset, since the random token cannot be guessed.

@@ -1,6 +1,7 @@
 // Purpose: the page at /reset-password, which sets a new password with the
 // token from the email.
-// Logic: takes the token out of the address bar at once. It judges the two
+// Logic: takes the token out of the address bar at once and asks the server
+// whether the link still works, with the form already open. It judges the two
 // passwords as the registration does. After a reset nothing of an account stays
 // in this browser and the login page opens. Without a token, or with one that
 // no longer works, it says "Link not valid".
@@ -21,7 +22,7 @@ import { InfoLine } from "@/components/ui/info-line.tsx";
 import { CardFooterLine } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { forgetAccount } from "../api/account-marker.ts";
-import { resetPassword } from "../api/auth.ts";
+import { isResetLinkDead, resetPassword } from "../api/auth.ts";
 import { refusalText } from "../api/client.ts";
 import { focusRefusal, usePasswordFields } from "./form.tsx";
 import { passwordError } from "./register-page.tsx";
@@ -46,7 +47,18 @@ export function ResetPasswordPage() {
     window.history.replaceState(window.history.state, "", "/reset-password");
   }, []);
 
-  // After a submit the form that held the focus is gone.
+  // A check that fails changes nothing: the submit tells it too.
+  useEffect(() => {
+    if (!token) return;
+    isResetLinkDead(token).then(
+      (dead) => {
+        if (dead) setInvalid(true);
+      },
+      () => undefined,
+    );
+  }, [token]);
+
+  // The form that held the focus is gone.
   useEffect(() => {
     if (invalid) heading.current?.focus();
   }, [invalid]);

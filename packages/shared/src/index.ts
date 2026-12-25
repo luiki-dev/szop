@@ -143,6 +143,7 @@ export {
   newPasswordSchema,
   registrationSchema,
   forgotPasswordSchema,
+  resetLinkSchema,
   resetPasswordSchema,
   changePasswordSchema,
   deleteAccountSchema,

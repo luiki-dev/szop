@@ -185,6 +185,7 @@ As built in [PH-29](../roadmap.md#ph-29-password-reset-and-change) and [PH-30](.
 | Address | What it does |
 |---|---|
 | `POST /api/password/forgot` | Always 204 [No Content], unless a limit per IP address is reached. The work is not waited for, so the time of the answer does not tell which addresses have an account. |
+| `POST /api/password/reset/check` | Tells whether a reset link still works and leaves it usable, so the page says "Link not valid" as soon as it is opened. |
 | `POST /api/password/reset` | Checks the new password against known breaches first, so a refused one does not spend the link; then sets it, ends every session of the account and its other links, and lifts the block of wrong passwords. |
 | `PATCH /api/account` | The display name. |
 | `POST /api/account/password` | Asks for the current password; then writes the new one and ends the account's other sessions and its reset links in one transaction. |

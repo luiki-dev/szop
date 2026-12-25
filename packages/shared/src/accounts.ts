@@ -45,9 +45,12 @@ export type Registration = z.infer<typeof registrationSchema>;
 
 export const forgotPasswordSchema = z.strictObject({ email: z.email() });
 
-export const resetPasswordSchema = z.strictObject({
+export const resetLinkSchema = z.strictObject({
   // PostgreSQL refuses the NUL character in a text.
   token: z.string().regex(/^\P{Cc}+$/u),
+});
+
+export const resetPasswordSchema = resetLinkSchema.extend({
   password: newPasswordSchema,
 });
 

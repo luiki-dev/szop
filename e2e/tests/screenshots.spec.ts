@@ -457,7 +457,10 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
   });
 
   test("reset-password", async ({ page }) => {
-    // The form shows for any token; only a submit sends it.
+    // The server knows no such link: the page is told that it works.
+    await page.route("**/api/password/reset/check", (route) =>
+      route.fulfill({ status: 204 }),
+    );
     await page.goto("/reset-password?token=picture");
     await shot(
       page,

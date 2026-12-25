@@ -9,7 +9,7 @@
 // but for a converted guest.
 // Exports: one function per call (`signUp`, `signIn`, `signOut`, `resendLink`,
 // `getSession`, `getWorkspace`, `verifyEmail`, `requestReset`,
-// `resetPassword`, `updateName`, `changePassword`,
+// `isResetLinkDead`, `resetPassword`, `updateName`, `changePassword`,
 // `deleteAccount`, `deleteGuest`) and the result types. The registration pages,
 // the account box, the settings, use-session.ts and the router use them.
 
@@ -124,6 +124,16 @@ export async function requestReset(email: string): Promise<void> {
   const path = "/api/password/forgot";
   const response = await send("POST", path, { email }, deadline());
   if (!response.ok) throw await failure("POST", path, response);
+}
+
+// Asks without using the link up.
+export async function isResetLinkDead(token: string): Promise<boolean> {
+  const path = "/api/password/reset/check";
+  const response = await send("POST", path, { token }, deadline());
+  if (response.ok) return false;
+  const error = await failure("POST", path, response);
+  if (error.code === "invalid_token") return true;
+  throw error;
 }
 
 // "invalid": the link is missing, old or used. "breached": the password is

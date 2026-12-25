@@ -12,8 +12,11 @@
 //   - ACC-3.3: after the reset of a logged-in browser nothing of the account
 //     stays, and the login page does not say ?ended
 //   - ACC-3.9: a missing token shows Link not valid with no call
-//   - ACC-3.9: an invalid or used token shows Link not valid, with the focus
-//     on its heading
+//   - ACC-3.9: a dead link shows Link not valid as soon as it is opened, with
+//     the focus on its heading
+//   - ACC-3.9: a check that fails leaves the form
+//   - ACC-3.9: a link that dies after it was opened shows Link not valid on
+//     submit, with the focus on its heading
 //   - ACC-3.9: a failed connection keeps the form and what was typed
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -222,7 +225,47 @@ describe("ResetPasswordPage", () => {
     });
   });
 
-  it("ACC-3.9: an invalid or used token shows Link not valid, with the focus on its heading", async () => {
+  it("ACC-3.9: a dead link shows Link not valid as soon as it is opened, with the focus on its heading", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post("/api/password/reset/check", async ({ request }) => {
+        bodies.push(await request.json());
+        return refusal("invalid_token")();
+      }),
+    );
+    const resets = captureReset();
+    await open();
+    expect(
+      await screen.findByRole("heading", { name: "Link not valid" }),
+    ).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Send a new link" })).toBeVisible();
+    expect(bodies[0]).toEqual({ token: "abc" });
+    expect(resets).toEqual([]);
+  });
+
+  it("ACC-3.9: a check that fails leaves the form", async () => {
+    const user = userEvent.setup();
+    let checked = false;
+    server.use(
+      http.post("/api/password/reset/check", () => {
+        checked = true;
+        return HttpResponse.error();
+      }),
+    );
+    captureReset();
+    await open();
+    await waitFor(() => {
+      expect(checked).toBe(true);
+    });
+    await fillAndSend(user);
+    expect(
+      await screen.findByText(
+        "Your password was changed. Log in with the new one.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("ACC-3.9: a link that dies after it was opened shows Link not valid on submit, with the focus on its heading", async () => {
     const user = userEvent.setup();
     captureReset(refusal("invalid_token"));
     await open();

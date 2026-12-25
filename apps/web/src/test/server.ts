@@ -29,6 +29,11 @@ export const server = setupServer(
   http.get("/api/auth/get-session", () => HttpResponse.json(null)),
   // An account's session asks whether a guest has lists to import: none.
   http.get("/api/import", () => new HttpResponse(null, { status: 204 })),
+  // The page of a reset link asks whether the link still works: yes.
+  http.post(
+    "/api/password/reset/check",
+    () => new HttpResponse(null, { status: 204 }),
+  ),
   // Signing up first signs in the browser as a guest when it has no session.
   http.post("/api/auth/sign-in/anonymous", () => HttpResponse.json({})),
   // A list's screen asks for the catalog too.
