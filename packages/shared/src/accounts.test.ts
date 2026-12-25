@@ -23,6 +23,7 @@ import {
   forgotPasswordSchema,
   passwordLimits,
   registrationSchema,
+  resetLinkSchema,
   resetPasswordSchema,
   updateAccountSchema,
 } from "./accounts.ts";
@@ -109,6 +110,7 @@ describe("the account's other forms", () => {
     const password = "a".repeat(15);
     const forms = [
       [forgotPasswordSchema, { email: "ania@example.com" }],
+      [resetLinkSchema, { token: "t" }],
       [resetPasswordSchema, { token: "t", password }],
       [changePasswordSchema, { currentPassword: "a", newPassword: password }],
       [deleteAccountSchema, { password: "a" }],

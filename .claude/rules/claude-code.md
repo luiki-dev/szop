@@ -8,8 +8,8 @@ The roles the instructions and skills name ([ADR 0087](../../docs/decisions/0087
 
 | Role | Claude's model | Used for |
 |---|---|---|
-| The main model | Opus 5.5 | The brainstorm, the spec and coordinating the build; a subagent only with a reason, written in the spec's part 3 |
-| The standard model | Sonnet 5.5 | Subagents |
+| The main model | Opus 5.6 | The brainstorm, the spec and coordinating the build; a subagent only with a reason, written in the spec's part 3 |
+| The standard model | Sonnet 5.6 | Subagents |
 | The small model | Haiku 5.5 | Small, well-defined tasks |
 | The exceptional model | Fable 5.2 | Only an exceptional, hard case, named in the spec's part 1 |
 
@@ -17,7 +17,8 @@ The roles the instructions and skills name ([ADR 0087](../../docs/decisions/0087
 
 - **The Pro plan's limits come before the owner's time.** The numbers are in the last row of `~/.claude/usage-log.csv`: `five_hour_pct`, `five_hour_resets_at`, `seven_day_pct`.
 - **The 5-hour window:** at about 95%, stop as [Limits](../../docs/specs/AGENTS.md#limits) says: finish the task, commit and push, write the state into 4.5. Then set a one-shot task (`CronCreate`) for the reset time plus 2 minutes whose prompt resumes from the spec, and send a phone notification (`PushNotification`) with that time. The scheduled resume first checks that no other agent took over ([Taking over](../../docs/specs/AGENTS.md#taking-over)). If the session does not survive, the owner resumes with `/session-handoff resume <branch>`.
-- **The weekly limit:** the note in part 1 and in the summary, "🟢 on track" or "at this pace it runs out on <day>", comes from `seven_day_pct`.
+- **Under T3 Code** (the session has `mcp__t3-code__` tools) the stop at 95% does not hold, since nothing writes the log there: work on, and T3 resumes the thread after the reset ([ADR 0101](../../docs/decisions/0101-t3-code.md), decision 5). After such a resume, first check that no other agent took over, and look at `git status` for the work left uncommitted.
+- **The weekly limit:** the note in part 1 and in the summary, "🟢 on track" or "at this pace it runs out on <day>", comes from `seven_day_pct`; under T3 Code, where the log is not written, leave it out rather than take it from an old row.
 
 ## Sessions and context
 

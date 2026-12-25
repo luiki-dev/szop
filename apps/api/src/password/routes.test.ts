@@ -16,6 +16,10 @@
 //     resends counted in
 //   - LIM-4.9: a try refused for the address takes none from the email
 //   - LIM-4.11: with Redis down it answers 503 and sends no email
+// - POST /api/password/reset/check:
+//   - ACC-3.9: a link that works answers 204 and still sets a password after
+//     it; a used, an hour old and an unknown one answer 400 invalid_token
+//   - answers 400 invalid_input to a token with a control character
 // - POST /api/password/reset:
 //   - ACC-3.3: the emailed link sets a new password; the login takes it and
 //     refuses the old one
@@ -131,6 +135,8 @@ describe("the reset of a forgotten password", () => {
     post("/api/password/forgot", { email }, ip);
   const reset = (token: string, password = newPassword, ip?: string) =>
     post("/api/password/reset", { token, password }, ip);
+
+  const check = (token: string) => post("/api/password/reset/check", { token });
 
   const emailsTo = (email: string, subject: string) =>
     fake.sent.filter((sent) => sent.to === email && sent.subject === subject);
@@ -358,6 +364,40 @@ describe("the reset of a forgotten password", () => {
       ).toHaveProperty("err");
       expect(await storedLinks()).toHaveLength(1);
       expect(fake.sent).toHaveLength(0);
+    });
+  });
+
+  describe("POST /api/password/reset/check", () => {
+    it("ACC-3.9: a link that works answers 204 and still sets a password after it; a used, an hour old and an unknown one answer 400 invalid_token", async () => {
+      start();
+      const { email } = await verifiedAccount(app, fake);
+      const token = await resetToken(email);
+
+      for (const response of [await check(token), await check(token)]) {
+        expect(response.statusCode).toBe(204);
+        expect(response.body).toBe("");
+      }
+      expect((await reset(token)).statusCode).toBe(204);
+
+      const old = await resetToken(email);
+      const aged = await database.db.execute(
+        sql`UPDATE verifications SET expires_at = expires_at - interval '1 hour' WHERE value = (SELECT id::text FROM users WHERE email = ${email})`,
+      );
+      expect(aged.rowCount).toBe(1);
+      for (const dead of [token, old, "unknown"]) {
+        const response = await check(dead);
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toMatchObject(invalidToken);
+      }
+    });
+
+    it("answers 400 invalid_input to a token with a control character", async () => {
+      start();
+      const response = await check("a\u0000b");
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toMatchObject({
+        error: { code: "invalid_input" },
+      });
     });
   });
 
@@ -744,6 +784,7 @@ describe("the reset of a forgotten password", () => {
     vi.mocked(deleteResetLinks).mockRejectedValueOnce(new Error("down"));
 
     await forgot(unknown);
+    await check(token);
     await reset(token);
     await reset(token);
     await reset(other);

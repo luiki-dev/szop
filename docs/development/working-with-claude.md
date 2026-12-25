@@ -99,7 +99,7 @@ A phase has three moves ([ADR 0087](../decisions/0087-autonomous-phases.md)), an
 
 The build starts in the same session as the approval when its context is small and it was started in the branch's worktree, otherwise in a new one, started there, with `/session-handoff resume <branch>` ([why](git-workflow.md#1-start-a-branch), rule 3). During a build Claude does not stop for the context: a subagent-driven build keeps the coordinator's context small, auto-compact at 200k is the net, and the spec's part 4 holds the state.
 
-**The 5-hour window:** at about 95% of it, Claude finishes the task, writes the state into part 4, sets a one-shot task (`CronCreate`) for the reset time plus 2 minutes, and sends a phone notification with that time. The task lives only in the session: a closed terminal, a restart of WSL or a sleeping machine drops it, and then the owner resumes with `/session-handoff resume <branch>` ([Limits](../specs/AGENTS.md#limits)).
+**The 5-hour window:** at about 95% of it, Claude finishes the task, writes the state into part 4, sets a one-shot task (`CronCreate`) for the reset time plus 2 minutes, and sends a phone notification with that time. The task lives only in the session: a closed terminal, a restart of WSL or a sleeping machine drops it, and then the owner resumes with `/session-handoff resume <branch>` ([Limits](../specs/AGENTS.md#limits)). Under T3 Code there is no such stop: T3 resumes the thread after the reset ([runbook](../operations/t3-code.md#resuming-after-a-limit)).
 
 ### The brainstorm's decisions file
 
@@ -150,7 +150,7 @@ With Remote Control, a local session can be followed and driven from the phone o
 
 ## Reading the status line
 
-The status line shows the context of the last call after its percentage of the window: `[#         ] 13% 131k`. The bar's fill is the percentage of the window (1M tokens for Opus 5.5); the color follows the tokens, by absolute thresholds ([ADR 0052](../decisions/0052-working-with-claude.md), decisions 3 and 7):
+The status line shows the context of the last call after its percentage of the window: `[#         ] 13% 131k`. The bar's fill is the percentage of the window (1M tokens for Opus 5.6); the color follows the tokens, by absolute thresholds ([ADR 0052](../decisions/0052-working-with-claude.md), decisions 3 and 7):
 
 | Context | Color | What to do |
 |---|---|---|
@@ -204,9 +204,9 @@ A short session left idle costs little to rebuild; a long one costs a lot. That 
 
 **Subagents** run on the model the dispatch asks for. The spec's part 1 names the method and model of each group of tasks, proposed by Claude and approved by the owner ([ADR 0087](../decisions/0087-autonomous-phases.md), decisions 9 and 10):
 
-- **Implementers, task reviews, small searches:** Sonnet 5.5, the default.
+- **Implementers, task reviews, small searches:** Sonnet 5.6, the default.
 - **Small, well-defined tasks:** Haiku 5.5.
-- **A task part 3 marks as hard** (a tricky design, a security-sensitive change), **the whole-branch review** when part 1 names it, **the second reader of a `critical` spec review:** Opus 5.5, named explicitly in the dispatch (`model: opus`).
+- **A task part 3 marks as hard** (a tricky design, a security-sensitive change), **the whole-branch review** when part 1 names it, **the second reader of a `critical` spec review:** Opus 5.6, named explicitly in the dispatch (`model: opus`).
 - **An exceptional, hard case:** Fable 5.2, only when part 1 names it.
 - **When an implementer on Sonnet fails a task twice:** retry it on Opus, and note it in part 4 and the PR's token usage section.
 
@@ -308,7 +308,7 @@ The first evaluation, on 2026-11-02, met three targets: median context 107k, 2.9
 
 | Setting | Where | Value | Why |
 |---|---|---|---|
-| `autoCompactWindow` | user settings, `~/.claude/settings.json`, under `modelSettings` for `claude-opus-5-5` | `200000` | the safety net of a build, which does not stop for the context ([ADR 0087](../decisions/0087-autonomous-phases.md), decision 10, revisiting [ADR 0052](../decisions/0052-working-with-claude.md), decision 4) |
+| `autoCompactWindow` | user settings, `~/.claude/settings.json`, under `modelSettings` for `claude-opus-5-6` | `200000` | the safety net of a build, which does not stop for the context ([ADR 0087](../decisions/0087-autonomous-phases.md), decision 10, revisiting [ADR 0052](../decisions/0052-working-with-claude.md), decision 4) |
 | `cleanupPeriodDays` | user settings, `~/.claude/settings.json` | `365` | the baseline and every report are computed from transcripts; the default of 30 days would delete them (decision 11) |
 | `statusLine` | user settings, `~/.claude/settings.json` | `bash ~/.claude/statusline-command.sh` | runs the status line, which shows the context and writes the usage log, with the 5-hour reset time (decisions 7 and 8; ADR 0087, decision 10) |
 | `CLAUDE_CODE_SUBAGENT_MODEL` | project settings, `.claude/settings.json`, under `env` | `sonnet` | a dispatch that names no model runs on Sonnet (decision 6; ADR 0087, decision 10); versioned, so it also applies in cloud sessions |

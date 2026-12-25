@@ -1,17 +1,23 @@
 // Purpose: the reset of a forgotten password by email: POST
-// /api/password/forgot (send me a link) and POST /api/password/reset (set the
-// new password). Neither needs a session.
+// /api/password/forgot (send me a link), POST /api/password/reset/check (does
+// the link still work) and POST /api/password/reset (set the new password).
+// None needs a session.
 // Logic: "forgot" counts tries per IP address and per email, then asks Better
 // Auth for the link and answers without waiting for it; the answer is the same
-// for every email, so it does not tell who has an account. "reset" refuses a
+// for every email, so it does not tell who has an account. "check" looks the
+// link up as Better Auth does and leaves it usable. "reset" refuses a
 // breached password before the link is used up, lets Better Auth set the
 // password, and ends the block of the caller's IP address. The rest of a reset
 // is in auth.ts (`onPasswordReset`).
 // Exports: `passwordRoutes`, the plugin registered by app.ts.
 
-import { forgotPasswordSchema, resetPasswordSchema } from "@szop/shared";
+import {
+  forgotPasswordSchema,
+  resetLinkSchema,
+  resetPasswordSchema,
+} from "@szop/shared";
 import { isAPIError } from "better-auth/api";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import type { Auth } from "../auth/auth.ts";
 import { isBreached } from "../auth/breach.ts";
@@ -26,6 +32,9 @@ const invalidLinkCodes: (string | undefined)[] = [
   "INVALID_TOKEN",
   "USER_NOT_FOUND",
 ];
+
+const refuseLink = (reply: FastifyReply) =>
+  sendError(reply, 400, "invalid_token", "This link no longer works.");
 
 export function passwordRoutes(
   app: FastifyInstance,
@@ -75,6 +84,20 @@ export function passwordRoutes(
     },
   );
 
+  // A POST, so that the token stands in no address and no log.
+  routes.post(
+    "/password/reset/check",
+    { schema: { body: resetLinkSchema } },
+    async (request, reply) => {
+      const { internalAdapter } = await auth.$context;
+      const link = await internalAdapter.findVerificationValue(
+        `reset-password:${request.body.token}`,
+      );
+      if (!link || link.expiresAt < new Date()) return refuseLink(reply);
+      return reply.code(204).send();
+    },
+  );
+
   routes.post(
     "/password/reset",
     { schema: { body: resetPasswordSchema } },
@@ -98,12 +121,7 @@ export function passwordRoutes(
           // Stryker disable next-line OptionalChaining: every error of resetPassword has a body
           invalidLinkCodes.includes(error.body?.code)
         ) {
-          return sendError(
-            reply,
-            400,
-            "invalid_token",
-            "This link no longer works.",
-          );
+          return refuseLink(reply);
         }
         throw error;
       }

@@ -139,6 +139,7 @@ What I add beyond what you decided:
 | Address | Does | Answers |
 |---|---|---|
 | `POST /api/password/forgot` `{email}` | The pattern of `registration/routes.ts`' resend, with the same two counters: per IP address 429, per email and over the email cap silent. Then `auth.api.requestPasswordReset`, **not waited for:** for a known address it also writes a row, and the time of the answer would tell. Its failure is only logged. | 204 [No Content] always; 429 [Too Many Requests]; 503 [Service Unavailable] with Redis down |
+| `POST /api/password/reset/check` `{token}` | Added after the owner's hand check (log 4.3 point 62): whether the link still works, without using it up. | 204; 400 [Bad Request] `invalid_token` |
 | `POST /api/password/reset` `{token, password}` | First `isBreached`, so a refused password does not spend the link; then `auth.api.resetPassword`; then the block is lifted (2.4). | 204; 400 [Bad Request] `password_breached` or `invalid_token` |
 | `PATCH /api/account` `{displayName}` | Writes `users.name`. | 204 |
 | `POST /api/account/password` `{currentPassword, newPassword}` | Checks the current password (2.4), then `isBreached`, then in one transaction writes the hash and deletes the account's other sessions and its reset links (2.4 point 6); then the email. **The current session's row stays,** since it holds the unanswered import question (`guest_user_id`); Better Auth's `changePassword` would replace it. | 204; 400 `wrong_password`, `password_breached`; 429; 503 |
@@ -561,10 +562,12 @@ Not stopped.
 9. `apps/web/src/registration/{forgot-password,forgot-sent,reset-password}-page.tsx` and `form.tsx`: the reset's pages, and the password fields shared with the registration and the settings.
 10. `apps/web/src/shell/guest-info.tsx` and `use-guest-info.ts`: the panel for guests.
 
-**Findings** (61 points of [log 4.3](2026-12-23-PH-29-accounts-settings-cleanup/2026-12-23-PH-29-accounts-settings-cleanup.log.md)): ✅ 45 fixed, ⏳ 1 deferred, ✖️ 13 dropped or accepted with a reason; the other two (49, 50) are the lists of the mutation runs' survivors.
+**Findings** (62 points of [log 4.3](2026-12-23-PH-29-accounts-settings-cleanup/2026-12-23-PH-29-accounts-settings-cleanup.log.md)): ✅ 46 fixed, ⏳ 1 deferred, ✖️ 13 dropped or accepted with a reason; the other two (49, 50) are the lists of the mutation runs' survivors.
 
 - ⏳ [#582](https://github.com/luiki-dev/szop/issues/582) bug: the Quantity stepper breaks on a phone with the text at 200% (point 46); it was there before this phase.
 - The 🟠 Important ones, all ✅ fixed: reset links stored in clear text (10); a time of the answer that told which addresses have an account (11); a listener written twice (25); tests that could not fail (29, 34); an error that stayed in the change-password window (35); the password fields' code copied (38); the panel over a short page's controls (42); a converted guest sent to a misleading page (43); tests that left the database broken (51); "Your account was deleted." after a refusal (55); two end-to-end tests that failed at random in CI (60).
+
+**After the PR opened,** from the owner's hand checks: a dead reset link says "Link not valid" as soon as it is opened, no longer only after a submit; for that the API has `POST /api/password/reset/check` (log 4.3 point 62). On that change `pnpm check` ✅ passed (3215 tests) and `pnpm test:e2e` ✅ passed (453 passed, 69 skipped).
 
 **Hand checks of 1.6** (you run them with `/demo-check`): the local walk of about 25 minutes (the guest panel, PLN, "Delete my data"; a change of the password seen in a second browser; the reset link used twice; ten wrong passwords across the login and the settings; the deletion of the account; the cleanup with moved dates); about 10 minutes on AWS on an Android phone (the reset from a real email, the settings, the panel). By hand: the three emails in a real mail program ([ACC-3.3, 3.10 and 3.13](../requirements/ACC-accounts-and-guest-mode.md#acc-3)) and a password manager on Android ([ACC-3.6](../requirements/ACC-accounts-and-guest-mode.md#acc-3)) on AWS; the panel with a screen reader ([ACC-7.3](../requirements/ACC-accounts-and-guest-mode.md#acc-7)) locally.
 

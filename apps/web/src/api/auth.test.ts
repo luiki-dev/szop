@@ -45,6 +45,8 @@
 //   - a 5xx whose body says verified is still failed
 //   - a spent link, 200 { verified: false }, is refused
 //   - NET-1.4: the time limit is failed
+// - isResetLinkDead:
+//   - a link that works and a dead one are answers; the rest throws
 // - resetPassword:
 //   - done, a dead link and a breached password are answers; the rest throws
 // - an error without a message names the request
@@ -63,6 +65,7 @@ import {
   getWorkspace,
   requestReset,
   resendLink,
+  isResetLinkDead,
   resetPassword,
   signIn,
   signOut,
@@ -495,6 +498,26 @@ describe("verifyEmail", () => {
   });
 });
 
+describe("isResetLinkDead", () => {
+  const answer = (response: () => Response) => {
+    server.use(http.post("/api/password/reset/check", response));
+  };
+  const refusal = (status: number, code: string) => () =>
+    HttpResponse.json({ error: { code, message: "No" } }, { status });
+
+  it("answers for a link that works and for a dead one", async () => {
+    answer(() => new HttpResponse(null, { status: 204 }));
+    await expect(isResetLinkDead("t")).resolves.toBe(false);
+    answer(refusal(400, "invalid_token"));
+    await expect(isResetLinkDead("t")).resolves.toBe(true);
+  });
+
+  it("throws for any other refusal", async () => {
+    answer(refusal(429, "too_many_requests"));
+    await expect(isResetLinkDead("t")).rejects.toMatchObject({ status: 429 });
+  });
+});
+
 describe("resetPassword", () => {
   const answer = (status: number, code?: string) => {
     server.use(
@@ -532,6 +555,7 @@ describe("an error without a message names the request", () => {
     ["POST", "/api/account/password", () => changePassword(change)],
     ["POST", "/api/registration/resend", () => resendLink("a@b.co")],
     ["POST", "/api/password/forgot", () => requestReset("a@b.co")],
+    ["POST", "/api/password/reset/check", () => isResetLinkDead("t")],
     ["POST", "/api/password/reset", () => resetPassword("t", "pw")],
     ["DELETE", "/api/guest", () => deleteGuest()],
     ["GET", "/api/auth/get-session", () => getSession()],

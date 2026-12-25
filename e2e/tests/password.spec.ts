@@ -68,9 +68,6 @@ test("ACC-3.3 ACC-3.8: a reset with the emailed link logs out a second browser, 
     await logIn(page, email, next);
     await expect(page).toHaveURL("/");
     await page.goto(link);
-    await page.getByLabel("New password", { exact: true }).fill(next);
-    await page.getByLabel("Repeat new password", { exact: true }).fill(next);
-    await page.getByRole("button", { name: "Set the password" }).click();
     await expect(
       page.getByRole("heading", { name: "Link not valid" }),
     ).toBeVisible();
