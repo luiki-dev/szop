@@ -132,13 +132,23 @@ describe("priceLabel", () => {
   const base = { id: "p", name: "Milk", categoryId: null };
 
   it("writes the price and the unit, either, or nothing", () => {
-    expect(priceLabel({ ...base, unitId: "u2", price: 129 }, units)).toBe(
-      "€1.29 / l",
-    );
-    expect(priceLabel({ ...base, unitId: null, price: 129 }, units)).toBe(
-      "€1.29",
-    );
-    expect(priceLabel({ ...base, unitId: "u2", price: null }, units)).toBe("l");
-    expect(priceLabel({ ...base, unitId: null, price: null }, units)).toBe("");
+    expect(
+      priceLabel({ ...base, unitId: "u2", price: 129 }, units, "EUR"),
+    ).toBe("€1.29 / l");
+    expect(
+      priceLabel({ ...base, unitId: null, price: 129 }, units, "EUR"),
+    ).toBe("€1.29");
+    expect(
+      priceLabel({ ...base, unitId: "u2", price: null }, units, "EUR"),
+    ).toBe("l");
+    expect(
+      priceLabel({ ...base, unitId: null, price: null }, units, "EUR"),
+    ).toBe("");
+  });
+
+  it("ITM-1.3: writes the price in the workspace's currency", () => {
+    expect(
+      priceLabel({ ...base, unitId: "u2", price: 129 }, units, "PLN"),
+    ).toBe("1.29\u00a0zł / l");
   });
 });

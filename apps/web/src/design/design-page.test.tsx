@@ -58,6 +58,7 @@ describe("DesignPage", () => {
       "Icons",
       "Shape",
       "Dragging",
+      "Section",
     ]) {
       expect(
         screen.getByRole("heading", { level: 2, name }),

@@ -31,10 +31,23 @@
 //   - verify-failed
 //   - import
 //   - import-failed
+//   - guest-panel
+//   - settings-guest
+//   - settings-account
+//   - forgot-password
+//   - forgot-sent
+//   - reset-password
+//   - reset-invalid
 
 import { randomInt, randomUUID } from "node:crypto";
+import { foldGuestPanel, guestPanel } from "../support/guest-panel.ts";
 import { addItem } from "../support/list.ts";
-import { logIn, password, register } from "../support/registration.ts";
+import {
+  logIn,
+  password,
+  register,
+  registerVerified,
+} from "../support/registration.ts";
 import { shot, stablePage } from "../support/screenshot.ts";
 import { expect, guardContext, test } from "../support/test.ts";
 
@@ -78,10 +91,22 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     await expect(page.getByRole("link", { name: "Party" })).toBeVisible();
   }
 
+  // A browser with no data shows the guest's panel; these pictures are about
+  // the screen under it.
+  async function openFolded(page: Page, path: string) {
+    await page.goto(path);
+    await foldGuestPanel(page);
+  }
+
+  // Random but always as wide: b, d, p and q share one width in the font, so
+  // the address's mask is the same box every run.
+  const sameWidthEmail = () =>
+    `${Array.from({ length: 16 }, () => "bdpq"[randomInt(4)]).join("")}@example.com`;
+
   const schemes = ["light", "dark"] as const;
 
   test("lists-empty", async ({ page }) => {
-    await page.goto("/");
+    await openFolded(page, "/");
     await shot(page, "lists-empty", page.getByText("Create your first list"));
   });
 
@@ -228,7 +253,7 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
   });
 
   test("catalog-product-form", async ({ page }) => {
-    await page.goto("/catalog");
+    await openFolded(page, "/catalog");
     await page.getByRole("button", { name: "Add product" }).click();
     const form = page.getByRole("dialog", { name: "Add product" });
     await form.getByLabel("Name").fill("Oat drink");
@@ -240,7 +265,7 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     // The category mode with Dairy & eggs open on its subcategories.
     test(`catalog-categories-${scheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto("/catalog");
+      await openFolded(page, "/catalog");
       await page.getByRole("button", { name: "Edit categories" }).click();
       await page.getByRole("button", { name: /^Dairy & eggs, / }).click();
       await shot(
@@ -252,7 +277,7 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
 
     test(`units-${scheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto("/units");
+      await openFolded(page, "/units");
       await shot(
         page,
         `units-${scheme}`,
@@ -294,7 +319,7 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
   });
 
   test("not-found", async ({ page }) => {
-    await page.goto("/no-such-page");
+    await openFolded(page, "/no-such-page");
     await shot(
       page,
       "not-found",
@@ -323,12 +348,7 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
   });
 
   test("register-sent", async ({ page }) => {
-    // Random but always as wide: b, d, p and q share one width in the font,
-    // so the address's mask is the same box every run.
-    const name = Array.from({ length: 16 }, () => "bdpq"[randomInt(4)]).join(
-      "",
-    );
-    await register(page, `${name}@example.com`);
+    await register(page, sameWidthEmail());
     await shot(page, "register-sent", page.getByRole("main"));
   });
 
@@ -391,5 +411,70 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     });
     await page.getByRole("button", { name: "Import 2 lists" }).click();
     await shot(page, "import-failed", page.getByText(/The import failed/));
+  });
+
+  test("guest-panel", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByText("Create your first list")).toBeVisible();
+    await shot(page, "guest-panel", guestPanel(page));
+  });
+
+  test("settings-guest", async ({ page }) => {
+    await openFolded(page, "/settings");
+    await shot(
+      page,
+      "settings-guest",
+      page.getByRole("combobox", { name: "Currency" }),
+    );
+  });
+
+  test("settings-account", async ({ page }) => {
+    await registerVerified(page, sameWidthEmail(), password());
+    // A fresh load, without the toast of the confirmation.
+    await page.goto("/settings");
+    await shot(
+      page,
+      "settings-account",
+      page.getByRole("combobox", { name: "Currency" }),
+    );
+  });
+
+  test("forgot-password", async ({ page }) => {
+    await page.goto("/forgot-password");
+    await shot(
+      page,
+      "forgot-password",
+      page.getByRole("button", { name: "Send the link" }),
+    );
+  });
+
+  test("forgot-sent", async ({ page }) => {
+    await page.goto("/forgot-password");
+    await page.getByRole("textbox", { name: "Email" }).fill(sameWidthEmail());
+    await page.getByRole("button", { name: "Send the link" }).click();
+    await expect(page).toHaveURL(/\/forgot-password\/sent$/);
+    await shot(page, "forgot-sent", page.getByRole("main"));
+  });
+
+  test("reset-password", async ({ page }) => {
+    // The server knows no such link: the page is told that it works.
+    await page.route("**/api/password/reset/check", (route) =>
+      route.fulfill({ status: 204 }),
+    );
+    await page.goto("/reset-password?token=picture");
+    await shot(
+      page,
+      "reset-password",
+      page.getByRole("button", { name: "Set the password" }),
+    );
+  });
+
+  test("reset-invalid", async ({ page }) => {
+    await page.goto("/reset-password");
+    await shot(
+      page,
+      "reset-invalid",
+      page.getByRole("heading", { name: "Link not valid" }),
+    );
   });
 });

@@ -5,12 +5,13 @@
 // Cases:
 // - GET /api/catalog:
 //   - PRD-2.1, ACC-1.2: answers GET /api/catalog with the catalog
+//   - ACC-5.4: answers a new guest, with and without a workspace, in EUR
 //   - ACC-1.3: sets no cookie
 //   - UNT-1.8: gives a visitor the seed's units in alphabetical order
 //   - ACC-1.2: is read-only, POST, PUT and DELETE answer 404 [Not found]
 //   - answers a catalog that breaks the schema with a generic 500
 //   - ACC-1.3: a session without a workspace gets the seed and no cookie
-//   - gives the seed to a cookie whose session row was deleted
+//   - ACC-3.8: a cookie whose session row was deleted answers 401 session_ended
 //   - serves each workspace its own copy
 //   - serves an empty catalog to a workspace whose rows are gone
 //   - ACC-1.9: a workspace keeps the catalog it was created with after the seed
@@ -102,7 +103,26 @@ describe("GET /api/catalog", () => {
     // The schema accepts the real body and drops nothing from it.
     const body: unknown = response.json();
     expect(catalogResponseSchema.parse(body)).toEqual(body);
-    expect(body).toEqual({ ...testCatalog, timesListed: {} });
+    expect(body).toEqual({
+      ...testCatalog,
+      timesListed: {},
+      currency: "EUR",
+    });
+  });
+
+  it("ACC-5.4: answers a new guest, with and without a workspace, in EUR", async () => {
+    start();
+    const cookie = await signIn(app);
+    const [withWorkspace] = await twoWorkspaces(app, database.db, testCatalog);
+
+    for (const who of [cookie, withWorkspace.cookie]) {
+      const response = await app.inject({
+        method: "GET",
+        url: "/api/catalog",
+        headers: { cookie: who },
+      });
+      expect(response.json()).toMatchObject({ currency: "EUR" });
+    }
   });
 
   it("UNT-1.8: gives a visitor the seed's units in alphabetical order", async () => {
@@ -171,7 +191,11 @@ describe("GET /api/catalog", () => {
     start();
     const response = await get(await signIn(app));
 
-    expect(response.json()).toEqual({ ...testCatalog, timesListed: {} });
+    expect(response.json()).toEqual({
+      ...testCatalog,
+      timesListed: {},
+      currency: "EUR",
+    });
     expect(response.headers["set-cookie"]).toBeUndefined();
     const rows = await database.db.execute(
       sql`SELECT count(*)::int AS n FROM workspaces`,
@@ -179,15 +203,17 @@ describe("GET /api/catalog", () => {
     expect(rows.rows[0]).toEqual({ n: 0 });
   });
 
-  it("gives the seed to a cookie whose session row was deleted", async () => {
+  it("ACC-3.8: a cookie whose session row was deleted answers 401 session_ended", async () => {
     start();
     const cookie = await signIn(app);
     await database.db.execute(sql`DELETE FROM sessions`);
 
     const response = await get(cookie);
 
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ ...testCatalog, timesListed: {} });
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toMatchObject({
+      error: { code: "session_ended" },
+    });
   });
 
   it("serves each workspace its own copy", async () => {
@@ -224,6 +250,7 @@ describe("GET /api/catalog", () => {
       categories: [],
       products: [],
       timesListed: {},
+      currency: "EUR",
     });
   });
 

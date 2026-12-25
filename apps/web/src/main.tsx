@@ -1,6 +1,7 @@
 // Purpose: the browser's entry point, where the application starts.
 // Logic: loads the Zod configuration, the font and the CSS, starts following
-// the system's color scheme, and mounts the application in #root.
+// the color scheme (the system's, and another tab's choice) and the account's
+// marker, and mounts the application in #root.
 // Exports: nothing; index.html loads the file.
 
 // Stryker disable all: wiring: mounts the app, no logic a test should check
@@ -11,6 +12,7 @@ import "@fontsource-variable/gabarito";
 import "./index.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { followAccountMarker } from "./api/account-marker.ts";
 import { App } from "./app.tsx";
 import { followSystemColorScheme } from "./shell/color-scheme.ts";
 
@@ -20,8 +22,10 @@ if (!root) {
 }
 
 // public/color-scheme.js applied the choice before the first paint; from
-// here on the page follows the system setting while the choice is System.
+// here on the page follows the system setting while the choice is System, and
+// a choice made in another tab.
 followSystemColorScheme();
+followAccountMarker();
 
 createRoot(root).render(
   <StrictMode>

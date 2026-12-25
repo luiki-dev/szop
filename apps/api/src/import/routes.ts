@@ -4,7 +4,8 @@
 // requests at once cannot copy the lists twice; the import checks the quotas,
 // and both delete the guest at the end.
 // Exports: `importRoutes` (the plugin registered by app.ts), its options
-// `ImportRoutesOptions`, and `guard` (the check that the caller is an account).
+// `ImportRoutesOptions`, and `guard` (the check that the caller is an account,
+// used by account/routes.ts too).
 
 import {
   discardedSchema,

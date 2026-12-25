@@ -100,6 +100,8 @@ afterEach(async () => {
   server.resetHandlers();
   // The history entries of a memory router all start with the key "default".
   sessionStorage.clear();
+  // An account's session leaves a marker that would end the next test's.
+  localStorage.clear();
 });
 
 afterAll(() => {

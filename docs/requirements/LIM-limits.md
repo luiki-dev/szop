@@ -55,7 +55,7 @@ When a quota is reached, the app explains which limit was hit and how to make ro
 
 ## LIM-4
 
-🎯 [MVP] · 🚧 In progress (9 of 11) · ❔ Criteria not finalized
+🎯 [MVP] · ✅ Done (12 of 12) · ✅ Criteria finalized ([PH-29](../roadmap.md#ph-29-password-reset-and-change))
 
 Rate limits protect the service from abuse:
 
@@ -63,7 +63,8 @@ Rate limits protect the service from abuse:
 |---|---|
 | Creating anonymous guests | 10 per hour per IP address |
 | Registrations | 5 per hour per IP address, and 3 per hour per email address registered |
-| Login attempts | 10 per 15 minutes per IP address; 10 failed attempts per 15 minutes per email address |
+| Login attempts | 10 per 15 minutes per IP address |
+| Wrong passwords, wherever the app asks for one | 10 per 15 minutes per account or email address, then none for 15 minutes; a right password starts the count again |
 | Password-reset and verification-resend requests | 5 per hour per IP address, and 3 per hour per email address |
 | Requests without a session | 300 per minute per IP address |
 | All other API requests | 300 per minute per session |
@@ -75,12 +76,13 @@ IPv6 addresses are grouped by their /64 block. When a limit is hit, the app says
 |---|---|---|
 | LIM-4.1 | At most 10 guests an hour are created from one IP address. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
 | LIM-4.2 | At most 5 registrations an hour come from one IP address, and at most 3 an hour for one email address. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
-| LIM-4.3 | At most 10 login attempts every 15 minutes come from one IP address, and at most 10 failed attempts every 15 minutes for one email address. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
-| LIM-4.4 | At most 5 password-reset and verification-resend requests an hour come from one IP address, and at most 3 an hour for one email address. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) · resend; password reset in [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
+| LIM-4.3 | At most 10 login attempts every 15 minutes come from one IP address, and at most 10 wrong passwords every 15 minutes for one email address, counted from its last right one. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) · the login; every other place that asks for a password since [PH-29](../roadmap.md#ph-29-password-reset-and-change) and [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) |
+| LIM-4.4 | At most 5 password-reset and verification-resend requests an hour come from one IP address, and at most 3 an hour for one email address. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) · resend; password reset since [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
 | LIM-4.5 | At most 300 requests a minute without a session come from one IP address, and at most 300 a minute come from one session. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
 | LIM-4.6 | The service sends at most 150 emails in any 24 hours in total, below the email service's sending quota. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
 | LIM-4.7 | IPv6 addresses count by their /64 block. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
 | LIM-4.8 | A request over a limit gets 429 [Too Many Requests], and the app says when to try again. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
-| LIM-4.9 | When a per-email limit or the email cap is reached, registration, reset and resend answer as usual and send no email. | 🚧 [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) · registration and resend; password reset in [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
+| LIM-4.9 | When a per-email limit or the email cap is reached, registration, reset and resend answer as usual and send no email. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) · registration and resend; password reset since [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
 | LIM-4.10 | A limit holds across all of the service's running instances, not per instance. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
-| LIM-4.11 | When the store that counts the limits is down, login, registration, guest creation and resend answer 503 [Service Unavailable], and all other requests work without the general limit. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) |
+| LIM-4.11 | When the store that counts the limits is down, login, registration, guest creation, resend, password reset, password change and account deletion answer 503 [Service Unavailable], and all other requests work without the general limit. | ✅ [PH-20](../roadmap.md#ph-20-quotas-and-rate-limits) · the reset and the change since [PH-29](../roadmap.md#ph-29-password-reset-and-change), the deletion since [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) |
+| LIM-4.12 | Every wrong password counts towards one limit, wherever it is typed: the login, changing the password or deleting the account. A right password sets the count back to zero. After the tenth, no password is taken for that account for the next 15 minutes, a right one included; a password reset by email lifts this. | ✅ [PH-29](../roadmap.md#ph-29-password-reset-and-change) |

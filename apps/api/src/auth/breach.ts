@@ -2,7 +2,8 @@
 // Logic: asks Have I Been Pwned by the first characters of the password's hash,
 // so the password never leaves the server. When the service fails or is too
 // slow, the password is accepted and a warning is logged.
-// Exports: `isBreached`, used by sign-up.ts.
+// Exports: `isBreached`, used by sign-up.ts and the account and password
+// routes.
 
 import { createHash } from "node:crypto";
 import type { FastifyBaseLogger } from "fastify";
@@ -27,10 +28,10 @@ export async function isBreached(
         signal: AbortSignal.timeout(3000),
       },
     );
-    if (!response.ok) throw new Error(`status ${String(response.status)}`);
+    if (!response.ok) throw new Error();
     // Padding lines carry a count of 0 and are not matches.
     return (await response.text()).split("\n").some((line) => {
-      const [found, count] = line.trim().split(":");
+      const [found, count] = line.split(":");
       return found === suffix && Number(count) > 0;
     });
   } catch {

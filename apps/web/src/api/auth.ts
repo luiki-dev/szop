@@ -1,14 +1,28 @@
 // Purpose: the calls to the API about the account: sign up, log in, log out,
-// verify the email.
+// verify the email, reset a forgotten password, change the name and the
+// password, delete the account or the guest.
 // Logic: turns each answer into a result that a screen can show, and an
-// unexpected one into an error.
+// unexpected one into an error. `getSession` keeps the marker of an account's
+// session (account-marker.ts). None of these signs in a guest. A call that ends
+// a session counts a 401 [Unauthorized] as done only where that is true: a log
+// out; an account's deletion after a try with no answer; a guest's deletion,
+// but for a converted guest.
 // Exports: one function per call (`signUp`, `signIn`, `signOut`, `resendLink`,
-// `getSession`, `getWorkspace`, `verifyEmail`) and the result types. The
-// registration pages, the account box, use-session.ts and the router use them.
+// `getSession`, `getWorkspace`, `verifyEmail`, `requestReset`,
+// `isResetLinkDead`, `resetPassword`, `updateName`, `changePassword`,
+// `deleteAccount`, `deleteGuest`) and the result types. The registration pages,
+// the account box, the settings, use-session.ts and the router use them.
 
 import { z } from "zod";
 import { listsResponseSchema, type Registration } from "@szop/shared";
-import { deadline, failure, guestSignIn, send } from "./client.ts";
+import {
+  forgetAccount,
+  hasAccount,
+  onVisitorPage,
+  openEndedLogin,
+  rememberAccount,
+} from "./account-marker.ts";
+import { deadline, errorCode, failure, guestSignIn, send } from "./client.ts";
 
 // Plain fetch, not better-auth/client, to keep the JavaScript small. Better
 // Auth's errors ({ code, message }) become an ApiRequestError with its code.
@@ -44,13 +58,58 @@ export async function signIn(
   throw error;
 }
 
-// Ends this browser's session. 401 means it was already gone: logged out too.
-export async function signOut(): Promise<void> {
-  const path = "/api/auth/sign-out";
-  const response = await send("POST", path, {}, deadline());
-  if (!response.ok && response.status !== 401) {
-    throw await failure("POST", path, response);
-  }
+// Ends this browser's session. `isDone` says whether a 401 with that code means
+// the wanted end. Asked before `failure`, which would open /login?ended.
+async function endSession(
+  method: "POST" | "DELETE",
+  path: string,
+  body: unknown,
+  isDone: (code: string | undefined) => boolean,
+): Promise<void> {
+  const response = await send(method, path, body, deadline());
+  if (response.ok) return;
+  if (response.status === 401 && isDone(await errorCode(response))) return;
+  throw await failure(method, path, response);
+}
+
+// A 401: the session was already gone.
+export function signOut(): Promise<void> {
+  return endSession("POST", "/api/auth/sign-out", {}, () => true);
+}
+
+// A 401 means deleted only if an earlier try may have done it: one that got no
+// answer. Else the session ended elsewhere and nothing was deleted.
+export function deleteAccount(
+  password: string,
+  answerLost: boolean,
+): Promise<void> {
+  const body = { password };
+  return endSession("POST", "/api/account/delete", body, () => answerLost);
+}
+
+// A converted guest's lists are in the account now: not deleted.
+export function deleteGuest(): Promise<void> {
+  return endSession(
+    "DELETE",
+    "/api/guest",
+    undefined,
+    (code) => code !== "guest_converted",
+  );
+}
+
+export async function updateName(displayName: string): Promise<void> {
+  const path = "/api/account";
+  const response = await send("PATCH", path, { displayName }, deadline());
+  if (!response.ok) throw await failure("PATCH", path, response);
+}
+
+export async function changePassword(body: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<void> {
+  const path = "/api/account/password";
+  const response = await send("POST", path, body, deadline());
+  if (!response.ok) throw await failure("POST", path, response);
 }
 
 // 204 whatever the address; 400 and 429 answer in the app's shape.
@@ -58,6 +117,38 @@ export async function resendLink(email: string): Promise<void> {
   const path = "/api/registration/resend";
   const response = await send("POST", path, { email }, deadline());
   if (!response.ok) throw await failure("POST", path, response);
+}
+
+// 204 whatever the address; 429 and 503 answer in the app's shape.
+export async function requestReset(email: string): Promise<void> {
+  const path = "/api/password/forgot";
+  const response = await send("POST", path, { email }, deadline());
+  if (!response.ok) throw await failure("POST", path, response);
+}
+
+// Asks without using the link up.
+export async function isResetLinkDead(token: string): Promise<boolean> {
+  const path = "/api/password/reset/check";
+  const response = await send("POST", path, { token }, deadline());
+  if (response.ok) return false;
+  const error = await failure("POST", path, response);
+  if (error.code === "invalid_token") return true;
+  throw error;
+}
+
+// "invalid": the link is missing, old or used. "breached": the password is
+// known from a data leak, and the link still works.
+export async function resetPassword(
+  token: string,
+  password: string,
+): Promise<"done" | "invalid" | "breached"> {
+  const path = "/api/password/reset";
+  const response = await send("POST", path, { token, password }, deadline());
+  if (response.ok) return "done";
+  const error = await failure("POST", path, response);
+  if (error.code === "invalid_token") return "invalid";
+  if (error.code === "password_breached") return "breached";
+  throw error;
 }
 
 const sessionSchema = z
@@ -70,11 +161,26 @@ const sessionSchema = z
   })
   .nullable();
 
-// The session's user, or null with none (Better Auth answers `null`).
+// The session's user, or null with none (Better Auth answers `null`, and the
+// API session_ended for a cookie whose session is gone). No account's session
+// where the marker says there was one opens /login?ended, except on the pages
+// for people without a session, which remove the marker.
 export async function getSession() {
+  const session = await readSession();
+  if (session && !session.user.isAnonymous) rememberAccount();
+  else if (onVisitorPage()) forgetAccount();
+  else if (hasAccount()) openEndedLogin();
+  return session;
+}
+
+async function readSession() {
   const path = "/api/auth/get-session";
   const response = await fetch(path, { signal: deadline() });
-  if (!response.ok) throw await failure("GET", path, response);
+  if (!response.ok) {
+    const error = await failure("GET", path, response);
+    if (error.code === "session_ended") return null;
+    throw error;
+  }
   const session = sessionSchema.safeParse(await response.json());
   if (!session.success) {
     throw new Error("The session came in a shape this page does not know");

@@ -13,6 +13,11 @@
 // - applyColorScheme:
 //   - adds the class for dark and removes it for light
 //   - follows the system for system
+// - a change in another tab:
+//   - APR-1.4: applies the choice another tab stored
+//   - ignores an event for another key
+//   - APR-1.2: follows the system again when the storage was cleared
+//   - stops following other tabs once stopped
 // - followSystemColorScheme:
 //   - APR-1.2: follows the system while the choice is system, with nothing
 //     rendered
@@ -163,6 +168,54 @@ describe("followSystemColorScheme", () => {
 
     stop();
     media.set(darkQuery, true);
+
+    expect(html).not.toHaveClass("dark");
+  });
+});
+
+describe("a change in another tab", () => {
+  // What the browser sends the other tabs after a write; a null key is a
+  // cleared storage.
+  const otherTab = (key: string | null) =>
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+
+  it("APR-1.4: applies the choice another tab stored", () => {
+    const stop = followSystemColorScheme();
+
+    localStorage.setItem(storageKey, "dark");
+    otherTab(storageKey);
+
+    expect(html).toHaveClass("dark");
+    stop();
+  });
+
+  it("ignores an event for another key", () => {
+    const stop = followSystemColorScheme();
+
+    localStorage.setItem(storageKey, "dark");
+    otherTab("something-else");
+
+    expect(html).not.toHaveClass("dark");
+    stop();
+  });
+
+  it("APR-1.2: follows the system again when the storage was cleared", () => {
+    stubMatchMedia({ [darkQuery]: true });
+    html.classList.remove("dark");
+    const stop = followSystemColorScheme();
+
+    otherTab(null);
+
+    expect(html).toHaveClass("dark");
+    stop();
+  });
+
+  it("stops following other tabs once stopped", () => {
+    const stop = followSystemColorScheme();
+
+    stop();
+    localStorage.setItem(storageKey, "dark");
+    otherTab(storageKey);
 
     expect(html).not.toHaveClass("dark");
   });

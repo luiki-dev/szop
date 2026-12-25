@@ -13,6 +13,8 @@
 //   - makes Send link busy while the call runs, and ignores a second click
 //   - checks the address on leaving the field, and rechecks it on each key once
 //     it is refused
+//   - OP-166: a cleared field loses its error, leaving it empty shows none,
+//     and Send link shows it
 
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -197,5 +199,20 @@ describe("ResendPage", () => {
     // A refused field is checked as it is typed, and the error goes away.
     await user.type(email, "@example.com");
     expect(email).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("OP-166: a cleared field loses its error, leaving it empty shows none, and Send link shows it", async () => {
+    const user = userEvent.setup();
+    await renderApp("/register/resend");
+    const field = await screen.findByLabelText("Email");
+    await user.type(field, "ania");
+    await user.tab();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    await user.clear(field);
+    expect(field).not.toHaveAttribute("aria-invalid");
+    await user.tab();
+    expect(field).not.toHaveAttribute("aria-invalid");
+    await user.click(screen.getByRole("button", { name: "Send link" }));
+    expect(field).toHaveAttribute("aria-invalid", "true");
   });
 });

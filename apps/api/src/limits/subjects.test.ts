@@ -20,7 +20,7 @@ import { createHash, createHmac } from "node:crypto";
 import { signJWT } from "better-auth/crypto";
 import { describe, expect, it } from "vitest";
 import { createAuth } from "../auth/auth.ts";
-import { noEmail, sameOrigin } from "../test/auth.ts";
+import { noEmail, noLimiter, sameOrigin } from "../test/auth.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { silentLog } from "../test/log.ts";
@@ -82,6 +82,7 @@ describe("sessionSubject", () => {
   async function signIn(origin: string) {
     const auth = createAuth({
       email: noEmail,
+      limiter: noLimiter,
       log: silentLog,
       db: database.db,
       secret,

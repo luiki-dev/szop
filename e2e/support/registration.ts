@@ -1,7 +1,8 @@
 // Purpose: test helper: registers and logs in as a user would, through the
 // screens.
 // Logic: fills in the forms and opens the link from the email.
-// Exports: `register`, `logIn` and `password`, the password they use.
+// Exports: `register`, `registerVerified`, `logIn` and `password`, the password
+// they use.
 
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
@@ -19,7 +20,17 @@ export async function register(page: Page, email: string, secret = password()) {
   await page.getByLabel("Repeat password", { exact: true }).fill(secret);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/register\/sent$/);
-  return (await latestEmail(email)).verifyLink;
+  return (await latestEmail(email)).link;
+}
+
+// A confirmed account, logged in in this page's browser.
+export async function registerVerified(
+  page: Page,
+  email: string,
+  secret: string,
+) {
+  await page.goto(await register(page, email, secret));
+  await expect(page).toHaveURL("/");
 }
 
 export async function logIn(page: Page, email: string, secret: string) {

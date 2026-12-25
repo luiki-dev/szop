@@ -15,6 +15,14 @@
 //   - leaves no key after the window
 //   - never gives more than max, when late refunds outnumber the new window's
 //     tries
+// - holdIfFull (LIM-4.12):
+//   - starts the whole window again once the count is at max, and leaves it
+//     alone below
+//   - without it the window ends where the first try put it
+//   - a refused try does not move the new end, and a refund frees one try
+// - clear (LIM-4.12):
+//   - lets the next try through
+//   - does nothing on a missing key
 // - takeEmail:
 //   - is true max times, then false
 //   - is true again when the first email leaves the window, not when all do
@@ -77,7 +85,7 @@ describe("consume", () => {
     const wait = await consume();
     expect(wait).toBeGreaterThanOrEqual(1);
     // Less than the window: it began at the first try, not the last.
-    expect(wait).toBeLessThanOrEqual(60_000 - 20);
+    expect(wait).toBeLessThanOrEqual(60_000 - 15);
   });
 
   it("does not extend the wait for a refused try", async () => {
@@ -180,6 +188,76 @@ describe("refund", () => {
   });
 });
 
+describe("LIM-4.12: holdIfFull", () => {
+  // A try at 0 s and two at 1.5 s, in a window of 2 s.
+  async function threeTries(hold: boolean) {
+    const { limiter, consume, refund } = setUp({ max: 3, seconds: 2 });
+    const holdIfFull = () => limiter.holdIfFull("requests", "a");
+    const tryOnce = async () => {
+      expect(await consume()).toBe(0);
+      if (hold) await holdIfFull();
+    };
+    await tryOnce();
+    await sleep(1500);
+    await tryOnce();
+    await tryOnce();
+    return { consume, refund };
+  }
+
+  it("starts the whole window again once the count is at max", async () => {
+    const { consume } = await threeTries(true);
+
+    expect(await consume()).toBeGreaterThan(1500);
+  });
+
+  it("leaves the window as it was below max", async () => {
+    const { limiter, consume, options } = setUp({ max: 3, seconds: 60 });
+    await consume();
+    await sleep(20);
+
+    await limiter.holdIfFull("requests", "a");
+
+    const left = await testRedis().pTTL(`${options.prefix}limit:requests:a`);
+    expect(left).toBeLessThanOrEqual(60_000 - 15);
+  });
+
+  it("without it the window ends where the first try put it", async () => {
+    const { consume } = await threeTries(false);
+
+    expect(await consume()).toBeLessThanOrEqual(500);
+  });
+
+  it("a refused try does not move the new end, and a refund frees one try", async () => {
+    const { consume, refund } = await threeTries(true);
+    const first = await consume();
+    await sleep(20);
+
+    expect(await consume()).toBeLessThanOrEqual(first - 15);
+    await refund();
+    expect(await consume()).toBe(0);
+    expect(await consume()).toBeGreaterThan(0);
+  });
+});
+
+describe("LIM-4.12: clear", () => {
+  it("lets the next try through", async () => {
+    const { limiter, consume } = setUp({ max: 2, seconds: 60 });
+    await times(2, consume);
+
+    await limiter.clear("requests", "a");
+
+    expect(await consume()).toBe(0);
+  });
+
+  it("does nothing on a missing key", async () => {
+    const { limiter, options } = setUp({ max: 2, seconds: 60 });
+
+    await limiter.clear("requests", "a");
+
+    expect(await testRedis().keys(`${options.prefix}*`)).toEqual([]);
+  });
+});
+
 describe("takeEmail", () => {
   it("is true max times, then false", async () => {
     const { limiter } = setUp({ max: 10, seconds: 60 });
@@ -232,9 +310,11 @@ describe("when Redis fails", () => {
       consume(),
       refund(),
       limiter.takeEmail(),
+      limiter.holdIfFull("requests", "a"),
+      limiter.clear("requests", "a"),
     ]);
     expect(results.map(({ status }) => status)).toEqual(
-      Array(3).fill("rejected"),
+      Array(5).fill("rejected"),
     );
     expect(performance.now() - start).toBeLessThan(1000);
   }

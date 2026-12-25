@@ -33,9 +33,10 @@
 //     not text, or one that is not an object
 // - Menu:
 //   - APP-1.3: marks only the current page's link as active
-//   - APP-1.11, APR-2.1: lists Lists and Archive, Setup with Catalog, Units
-//     and Templates, Developer, then the Server line, the color scheme and
-//     Handedness, the bottom group in that order
+//   - APP-1.11: lists Lists and Archive, Setup with Catalog, Units and
+//     Templates, Developer, then Settings above the account box and the Server
+//     line, for a guest and an account, with no color scheme or Handedness
+//   - APP-1.11: marks Settings as the current page on /settings
 // - NavigationBar:
 //   - NFR-3.4: the bar shows only after 300 ms of a pending move
 // - AppShellFallback:
@@ -426,48 +427,69 @@ describe("Menu", () => {
     );
   });
 
-  it("APP-1.11, APR-2.1: lists Lists and Archive, Setup, Developer, then the Server line and Handedness", async () => {
+  it.each([
+    ["a guest", null, "Keep your lists on every device."],
+    [
+      "an account",
+      { user: { name: "Ania", email: "ania@example.com" } },
+      "ania@example.com",
+    ],
+  ])(
+    "APP-1.11: lists Lists and Archive, Setup, Developer, then Settings above the account box and the Server line, for %s",
+    async (_, session, inBox) => {
+      server.use(
+        http.get("/api/auth/get-session", () => HttpResponse.json(session)),
+      );
+      stubMatchMedia({ [desktopQuery]: true });
+      await renderApp("/design");
+
+      const menu = screen.getByRole("navigation", { name: "Menu" });
+      const links = within(menu)
+        .getAllByRole("link")
+        .map((link) => link.textContent);
+      // After these come a guest's account links.
+      expect(links.slice(0, 8)).toEqual([
+        "szop",
+        "Lists",
+        "Archive",
+        "Catalog",
+        "Units",
+        "Templates",
+        "Design system",
+        "Settings",
+      ]);
+      const settings = within(menu).getByRole("link", { name: "Settings" });
+      expect(settings).toHaveAttribute("href", "/settings");
+      expect(settings).not.toHaveAttribute("aria-current");
+      const box = await within(menu).findByText(inBox);
+      const status = await within(menu).findByRole("button", {
+        name: "Server: ok",
+      });
+      const follows = (a: Element, b: Element) =>
+        Boolean(
+          a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+      expect(follows(settings, box)).toBe(true);
+      expect(follows(box, status)).toBe(true);
+      expect(
+        follows(
+          within(menu).getByText("Setup"),
+          within(menu).getByText("Developer"),
+        ),
+      ).toBe(true);
+      // The two settings moved to the Settings page.
+      expect(within(menu).queryByRole("radiogroup")).toBeNull();
+    },
+  );
+
+  it("APP-1.11: marks Settings as the current page on /settings", async () => {
     stubMatchMedia({ [desktopQuery]: true });
-    await renderApp("/design");
+    await renderApp("/settings");
 
     const menu = screen.getByRole("navigation", { name: "Menu" });
-    const links = within(menu)
-      .getAllByRole("link")
-      .map((link) => link.textContent);
-    // After these come the guest's account links.
-    expect(links.slice(0, 7)).toEqual([
-      "szop",
-      "Lists",
-      "Archive",
-      "Catalog",
-      "Units",
-      "Templates",
-      "Design system",
-    ]);
-    const server = await within(menu).findByRole("button", {
-      name: "Server: ok",
-    });
-    const handedness = within(menu).getByRole("radiogroup", {
-      name: "Handedness",
-    });
-    const [scheme] = within(menu)
-      .getAllByRole("radiogroup")
-      .filter((group) => group !== handedness);
-    // The bottom group's order: the Server line, the color scheme, Handedness.
-    const follows = (a: Element, b: Element | undefined) =>
-      Boolean(
-        b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
-      );
-    expect(follows(server, scheme)).toBe(true);
-    expect(follows(scheme as Element, handedness)).toBe(true);
-    // The two groups come in this order too.
     expect(
-      follows(
-        within(menu).getByText("Setup"),
-        within(menu).getByText("Developer"),
-      ),
-    ).toBe(true);
-    expect(within(menu).queryByText("Checkboxes")).toBeNull();
+      within(menu).getByRole("link", { name: "Settings" }),
+    ).toHaveAttribute("aria-current", "page");
   });
 });
 

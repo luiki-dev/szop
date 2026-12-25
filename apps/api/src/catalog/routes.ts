@@ -14,6 +14,7 @@ import {
   catalogResponseSchema,
   compareNames,
   createProductSchema,
+  defaultCurrency,
   updateProductSchema,
   type Catalog,
 } from "@szop/shared";
@@ -33,6 +34,7 @@ import {
   insertProduct,
   isNameTaken,
   readCatalog,
+  readCurrency,
   readTimesListed,
   storedNameOf,
   updateProduct,
@@ -72,10 +74,13 @@ export function catalogRoutes(
     { schema: { response: { 200: catalogResponseSchema } } },
     async (request) => {
       const context = await findOwnWorkspace(db, request.user);
-      if (!context) return { ...seed, timesListed: {} };
+      if (!context) {
+        return { ...seed, timesListed: {}, currency: defaultCurrency };
+      }
       return {
         ...(await readCatalog(db, context)),
         timesListed: await readTimesListed(db, context),
+        currency: await readCurrency(db, context),
       };
     },
   );

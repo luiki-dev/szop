@@ -11,6 +11,12 @@
 //   - reads the code of the app's shape
 // - getSession:
 //   - answers null with no session and the user with one
+// - ACC-3.8: getSession and the marker:
+//   - an account's session sets it, a guest's does not
+//   - with it, no account's session on another page opens /login?ended
+//   - on the pages for people without a session it is removed
+//   - without it, session_ended is no session
+//   - a login with a dead cookie goes through
 // - getWorkspace:
 //   - counts the lists; a 401 is no workspace
 // - signIn:
@@ -39,18 +45,32 @@
 //   - a 5xx whose body says verified is still failed
 //   - a spent link, 200 { verified: false }, is refused
 //   - NET-1.4: the time limit is failed
+// - isResetLinkDead:
+//   - a link that works and a dead one are answers; the rest throws
+// - resetPassword:
+//   - done, a dead link and a breached password are answers; the rest throws
+// - an error without a message names the request
+// - an answer in an unknown shape throws
+// - NET-1.4: getSession and getWorkspace abort after the time limit
+// - ACC-2.11: getWorkspace throws for a converted guest
 
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "../test/server.ts";
 import { ApiRequestError, timeLimit, timeoutMessage } from "./client.ts";
 import {
+  changePassword,
+  deleteGuest,
   getSession,
   getWorkspace,
+  requestReset,
   resendLink,
+  isResetLinkDead,
+  resetPassword,
   signIn,
   signOut,
   signUp,
+  updateName,
   verifyEmail,
 } from "./auth.ts";
 
@@ -135,6 +155,106 @@ describe("getSession", () => {
       ),
     );
     await expect(getSession()).resolves.toMatchObject({ user: { name: "A" } });
+  });
+});
+
+describe("ACC-3.8: getSession and the marker", () => {
+  const user = (isAnonymous: boolean) => () =>
+    HttpResponse.json({
+      user: { name: "A", email: "a@b.co", isAnonymous },
+    });
+  const none = () => HttpResponse.json(null);
+  const ended = () =>
+    HttpResponse.json(
+      { error: { code: "session_ended", message: "You were logged out" } },
+      { status: 401 },
+    );
+  const answers = (answer: () => Response) => {
+    server.use(http.get("/api/auth/get-session", answer));
+  };
+  const at = (pathname: string) => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", {
+      href: window.location.href,
+      pathname,
+      assign,
+    });
+    return assign;
+  };
+  const marker = () => localStorage.getItem("szop-account");
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("an account's session sets the marker, a guest's does not", async () => {
+    answers(user(true));
+    await getSession();
+    expect(marker()).toBeNull();
+
+    answers(user(false));
+    await getSession();
+    expect(marker()).not.toBeNull();
+  });
+
+  it.each([
+    ["no session", none],
+    ["session_ended", ended],
+    ["a guest's session", user(true)],
+  ])(
+    "with the marker, %s on another page opens /login?ended",
+    async (_name, answer) => {
+      localStorage.setItem("szop-account", "1");
+      const assign = at("/");
+      answers(answer);
+
+      await getSession();
+
+      expect(assign).toHaveBeenCalledWith("/login?ended");
+      expect(marker()).not.toBeNull();
+    },
+  );
+
+  it.each([
+    "/login",
+    "/register",
+    "/register/sent",
+    "/verify",
+    "/forgot-password",
+    "/reset-password",
+  ])("on %s no account's session removes the marker", async (pathname) => {
+    const assign = at(pathname);
+    for (const answer of [none, ended]) {
+      localStorage.setItem("szop-account", "1");
+      answers(answer);
+
+      await expect(getSession()).resolves.toBeNull();
+
+      expect(marker()).toBeNull();
+    }
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("without the marker, session_ended is no session", async () => {
+    const assign = at("/");
+    answers(ended);
+
+    await expect(getSession()).resolves.toBeNull();
+
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("a login with a dead cookie goes through", async () => {
+    localStorage.setItem("szop-account", "1");
+    const assign = at("/login");
+    answers(ended);
+    server.use(
+      http.post("/api/auth/sign-in/email", () => HttpResponse.json({})),
+    );
+
+    await expect(signIn("a@b.co", "pw")).resolves.toBe("signed-in");
+
+    expect(assign).not.toHaveBeenCalled();
   });
 });
 
@@ -375,5 +495,148 @@ describe("verifyEmail", () => {
     await vi.advanceTimersByTimeAsync(timeLimit);
 
     expect(await result).toBe("failed");
+  });
+});
+
+describe("isResetLinkDead", () => {
+  const answer = (response: () => Response) => {
+    server.use(http.post("/api/password/reset/check", response));
+  };
+  const refusal = (status: number, code: string) => () =>
+    HttpResponse.json({ error: { code, message: "No" } }, { status });
+
+  it("answers for a link that works and for a dead one", async () => {
+    answer(() => new HttpResponse(null, { status: 204 }));
+    await expect(isResetLinkDead("t")).resolves.toBe(false);
+    answer(refusal(400, "invalid_token"));
+    await expect(isResetLinkDead("t")).resolves.toBe(true);
+  });
+
+  it("throws for any other refusal", async () => {
+    answer(refusal(429, "too_many_requests"));
+    await expect(isResetLinkDead("t")).rejects.toMatchObject({ status: 429 });
+  });
+});
+
+describe("resetPassword", () => {
+  const answer = (status: number, code?: string) => {
+    server.use(
+      http.post("/api/password/reset", () =>
+        code === undefined
+          ? new HttpResponse(null, { status })
+          : HttpResponse.json({ error: { code, message: "No" } }, { status }),
+      ),
+    );
+  };
+
+  it.each([
+    ["done", 204, undefined],
+    ["invalid", 400, "invalid_token"],
+    ["breached", 400, "password_breached"],
+  ])("answers %s", async (result, status, code) => {
+    answer(status, code);
+    await expect(resetPassword("t", "pw")).resolves.toBe(result);
+  });
+
+  it("throws for any other refusal", async () => {
+    answer(429, "too_many_requests");
+    await expect(resetPassword("t", "pw")).rejects.toMatchObject({
+      status: 429,
+    });
+  });
+});
+
+describe("an error without a message names the request", () => {
+  const change = { currentPassword: "a", newPassword: "b" };
+
+  it.each([
+    ["POST", "/api/auth/sign-up/email", () => signUp(body)],
+    ["PATCH", "/api/account", () => updateName("A")],
+    ["POST", "/api/account/password", () => changePassword(change)],
+    ["POST", "/api/registration/resend", () => resendLink("a@b.co")],
+    ["POST", "/api/password/forgot", () => requestReset("a@b.co")],
+    ["POST", "/api/password/reset/check", () => isResetLinkDead("t")],
+    ["POST", "/api/password/reset", () => resetPassword("t", "pw")],
+    ["DELETE", "/api/guest", () => deleteGuest()],
+    ["GET", "/api/auth/get-session", () => getSession()],
+    ["GET", "/api/lists", () => getWorkspace()],
+  ])("%s %s", async (method, path, call) => {
+    // A session, so that signUp signs in no guest first.
+    server.use(
+      http.all(path, () => new HttpResponse(null, { status: 500 })),
+      http.get("/api/auth/get-session", () =>
+        HttpResponse.json({
+          user: { name: "A", email: "a@b.co", isAnonymous: true },
+        }),
+      ),
+    );
+
+    await expect(call()).rejects.toMatchObject({
+      message: `${method} ${path} answered 500`,
+    });
+  });
+});
+
+describe("an answer in an unknown shape throws", () => {
+  it.each([
+    [
+      "/api/auth/get-session",
+      getSession,
+      "The session came in a shape this page does not know",
+    ],
+    [
+      "/api/lists",
+      getWorkspace,
+      "The lists came in a shape this page does not know",
+    ],
+  ])("%s", async (path, call, message) => {
+    server.use(http.get(path, () => HttpResponse.json({ odd: true })));
+
+    await expect(call()).rejects.toThrow(message);
+  });
+});
+
+describe("NET-1.4: the reads abort after the time limit", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["/api/auth/get-session", getSession],
+    ["/api/lists", getWorkspace],
+  ])("%s", async (path, call) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    server.use(http.get(path, () => delay("infinite")));
+    const result = call().catch((e: unknown) => e);
+
+    await vi.advanceTimersByTimeAsync(timeLimit);
+
+    expect(await result).toEqual(new Error(timeoutMessage));
+  });
+});
+
+describe("ACC-2.11: getWorkspace for a converted guest", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("throws, and does not answer an empty workspace", async () => {
+    vi.stubGlobal("location", {
+      href: window.location.href,
+      pathname: "/login",
+      assign: vi.fn(),
+    });
+    server.use(
+      http.get("/api/lists", () =>
+        HttpResponse.json(
+          { error: { code: "guest_converted", message: "Elsewhere" } },
+          { status: 401 },
+        ),
+      ),
+    );
+
+    await expect(getWorkspace()).rejects.toMatchObject({
+      code: "guest_converted",
+    });
   });
 });

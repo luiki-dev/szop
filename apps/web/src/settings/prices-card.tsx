@@ -1,0 +1,59 @@
+// Purpose: the "Prices" card of the settings page: the currency prices are
+// shown in.
+// Logic: waits for the catalog behind a skeleton, so it never shows one
+// currency and then another; says so when the catalog cannot be loaded. A
+// choice is saved at once.
+// Exports: `PricesCard`, for the settings page.
+
+import { currencies, formatPrice, type CurrencyCode } from "@szop/shared";
+import { useCatalog } from "../catalog/use-catalog.ts";
+import { useSaveCurrency } from "../catalog/use-currency.ts";
+import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
+import { LoadError } from "@/components/ui/load-error.tsx";
+import { Section } from "@/components/ui/section.tsx";
+import { SectionSkeleton, Skeleton } from "@/components/ui/skeleton.tsx";
+
+export function PricesCard() {
+  const catalog = useCatalog();
+  const save = useSaveCurrency();
+
+  if (catalog.isError && !catalog.data)
+    return (
+      <LoadError
+        title="The prices' currency could not be loaded."
+        message={catalog.error.message}
+        onRetry={() => void catalog.refetch()}
+      />
+    );
+  if (!catalog.data)
+    return (
+      <Skeleton loading>
+        <SectionSkeleton />
+      </Skeleton>
+    );
+  return (
+    <Section title="Prices">
+      <FormField
+        label="Currency"
+        htmlFor="settings-currency"
+        hint={`Changes the currency shown, not the numbers: ${formatPrice(250, "EUR")} becomes ${formatPrice(250, "PLN")}.`}
+      >
+        <select
+          id="settings-currency"
+          value={catalog.data.currency}
+          onChange={(event) => {
+            // The options are the list's codes.
+            save.mutate(event.target.value as CurrencyCode);
+          }}
+          className={fieldControl}
+        >
+          {currencies.map(({ code, name, prefix, suffix }) => (
+            <option key={code} value={code}>
+              {code} - {name} ({(prefix + suffix).trim()})
+            </option>
+          ))}
+        </select>
+      </FormField>
+    </Section>
+  );
+}

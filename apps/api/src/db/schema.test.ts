@@ -16,6 +16,7 @@
 //     - cascades and nulls on delete as intended
 //     - refuses an empty or long name and a negative position
 //     - refuses a step or a price outside its range
+//     - ACC-5.2: refuses a currency that is not three capital letters
 //   - list_items:
 //     - ITM-7: list_items_pkey covers (workspace_id, id)
 //     - deletes a list's items with the list
@@ -316,6 +317,16 @@ describe("the schema", () => {
       expect(await product("Above", 10000000)).toBe("23514");
       expect(await product("Free", 0)).toBeUndefined();
       expect(await product("Dear", 9999999)).toBeUndefined();
+    });
+
+    it("ACC-5.2: refuses a currency that is not three capital letters", async () => {
+      await twoWorkspaces();
+      const set = (currency: string) =>
+        code(
+          sql`UPDATE workspaces SET currency = ${currency} WHERE id = ${ws(1)}`,
+        );
+      expect(await set("pln")).toBe("23514");
+      expect(await set("PLN")).toBeUndefined();
     });
   });
 

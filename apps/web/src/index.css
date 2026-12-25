@@ -90,6 +90,23 @@
   width: 280px;
   max-width: 85vw;
 }
+/* The guest's icon and panel in a desktop's corner, above a list's add bar and
+   haul (--toast-offset, 0 elsewhere). */
+@utility guest-corner {
+  bottom: calc(var(--toast-offset, 0px) + 1rem);
+}
+@utility guest-corner-panel {
+  bottom: calc(var(--toast-offset, 0px) + 4.5rem);
+}
+/* In a low window the panel stops 1rem under the top and scrolls inside. */
+@utility guest-panel-fit {
+  max-height: calc(100dvh - var(--toast-offset, 0px) - 5.5rem);
+  overflow-y: auto;
+  & > * {
+    flex-shrink: 0;
+  }
+}
+
 /* The toasts' row: above the add bar, as wide as 75% of the column (60% on a
    desktop). */
 @utility toast-viewport {
@@ -301,9 +318,37 @@ body * {
       var(--bar-offset, 0px)
     );
   }
-  /* A field inside the block itself would be "under" that padding, and the
-     browser would scroll the whole list away to reveal it (#412). */
-  html:has([data-bottom-block] :focus, [data-pinned-bar] :focus) {
+  /* The guest's panel floats over a desktop page (data-guest-panel). While it
+     is open the page has its height and corner (26rem, less in a window the
+     panel does not fit) as room to scroll
+     clear of it, and a focused control stops above it (WCAG 2.4.11). The room
+     comes before a sticky block, which stays at the bottom. */
+  html:has([data-guest-panel]) {
+    /* Never the whole window: a tall haul would push the focused row off
+       its top. */
+    scroll-padding-bottom: min(
+      calc(var(--toast-offset, 0px) + 26rem),
+      100dvh - 5rem
+    );
+  }
+  html:has([data-guest-panel]) main::after {
+    content: "";
+    display: block;
+    flex: none;
+    height: min(26rem, 100dvh - var(--toast-offset, 0px) - 1rem);
+  }
+  main > :is([data-bottom-block], [data-pinned-bar]) {
+    order: 1;
+  }
+  /* A field inside a sticky block, or anything in the guest's corner, would be
+     "under" that padding, and the browser would scroll the whole page away to
+     reveal it (#412). */
+  html:has(
+    [data-bottom-block] :focus,
+    [data-pinned-bar] :focus,
+    [data-guest-panel] :focus,
+    [data-guest-icon]:focus
+  ) {
     scroll-padding-bottom: 0px;
   }
   /* The desktop's sticky mode row (Editing categories) is 80 px: 24 above

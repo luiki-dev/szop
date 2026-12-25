@@ -28,7 +28,8 @@ export function Checkbox({
   onCheckedChange: (checked: boolean) => void;
   label: ReactNode;
   hint?: ReactNode;
-  // Text at the right of the label, read with it ("Milk €1.29 / l").
+  // Text at the right of the label, read with it (a price per unit, after
+  // the product's name).
   end?: ReactNode;
   // The square at the right of the row, after the text.
   boxLast?: boolean;

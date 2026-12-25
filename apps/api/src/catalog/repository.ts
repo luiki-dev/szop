@@ -1,23 +1,32 @@
 // Purpose: the database queries of the catalog (categories, products, units).
 // Logic: copies a whole catalog into a new workspace, reads a workspace's
-// catalog back in the shape of the API (units in alphabetical order), counts
-// how often each product is on the lists, and creates, changes and deletes one
-// product, always inside the given workspace.
+// catalog back in the shape of the API (units in alphabetical order), reads the
+// workspace's currency, counts how often each product is on the lists, and
+// creates, changes and deletes one product, always inside the given workspace.
 // Exports: `insertCatalog` (used by the access layer when it creates a
 // workspace), `readCatalog` (used by the catalog route and the import) and,
-// for the catalog routes, `readTimesListed`, `findProduct`, `insertProduct`,
-// `updateProduct`, `deleteProduct`, `storedNameOf` and `isNameTaken`.
+// for the catalog routes, `readCurrency`, `readTimesListed`, `findProduct`,
+// `insertProduct`, `updateProduct`, `deleteProduct`, `storedNameOf` and
+// `isNameTaken`.
 
 import {
   compareNames,
   type Catalog,
   type CatalogProduct,
   type CreateProduct,
+  type CurrencyCode,
+  defaultCurrency,
   type UpdateProduct,
 } from "@szop/shared";
 import { and, count, eq, sql } from "drizzle-orm";
 import type { Executor, WorkspaceContext } from "../access/workspace.ts";
-import { categories, listItems, products, units } from "../db/schema.ts";
+import {
+  categories,
+  listItems,
+  products,
+  units,
+  workspaces,
+} from "../db/schema.ts";
 import { isForeignKeyViolation } from "../items/repository.ts";
 
 const productColumns = {
@@ -51,6 +60,17 @@ export async function insertCatalog(
       .insert(products)
       .values(catalog.products.map((row) => ({ workspaceId, ...row })));
   }
+}
+
+export async function readCurrency(
+  db: Executor,
+  { workspaceId }: WorkspaceContext,
+): Promise<CurrencyCode> {
+  const [row] = await db
+    .select({ currency: workspaces.currency })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId));
+  return row?.currency ?? defaultCurrency;
 }
 
 // The workspace's catalog in the flat shape of the API. Units are sorted by

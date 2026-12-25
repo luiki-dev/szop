@@ -1,4 +1,5 @@
-// What is tested: when a skeleton shows and hides, with fake timers.
+// What is tested: when a skeleton shows and hides, with fake timers, and the
+// placeholder of a page of sections.
 //
 // Cases:
 // - Skeleton:
@@ -8,10 +9,12 @@
 //   - NFR-3.4: data after 1 s hides it at once
 //   - NFR-3.4: a new load while it is shown keeps it, counted from its first
 //     start
+// - SectionSkeleton:
+//   - a busy block in a Section's look and at the column's width
 
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Skeleton } from "./skeleton.tsx";
+import { SectionSkeleton, Skeleton } from "./skeleton.tsx";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -90,5 +93,15 @@ describe("Skeleton", () => {
     at(0);
     // 650 ms since it was first shown: past the 500 ms minimum.
     expect(shown()).toBe(false);
+  });
+});
+
+describe("SectionSkeleton", () => {
+  it("a busy block in a Section's look and at the column's width", () => {
+    render(<SectionSkeleton />);
+    const block = screen.getByTestId("skeleton-card");
+    expect(block).toHaveAttribute("aria-busy", "true");
+    expect(block).toHaveClass("rounded-surface", "bg-card");
+    expect(block).not.toHaveClass("max-w-100");
   });
 });

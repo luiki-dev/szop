@@ -62,6 +62,7 @@ const catalog = {
   ],
   products: [],
   timesListed: {},
+  currency: "EUR",
 } satisfies CatalogResponse;
 
 const dairyOrder = ["milk", "cheese", "yogurt", "butter", "eggs"];
@@ -88,6 +89,7 @@ function Tree() {
         open={new Set(["d"])}
         onToggle={() => undefined}
         unitNames={new Map()}
+        currency="EUR"
         categoryMode
       />
     </>

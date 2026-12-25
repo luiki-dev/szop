@@ -3,7 +3,7 @@
 // Logic: creates the guest and a verified account through the real routes, and
 // signs in with the guest's cookie.
 // Exports: `guestThenAccount` and its result type `GuestContext`, used by the
-// import tests.
+// account and import tests.
 
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";

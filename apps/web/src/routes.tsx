@@ -1,11 +1,12 @@
 // Purpose: the one table of routes, used by the application and by the tests.
 // Logic: each page's path, title, skeleton and loader. A loader fills the query
 // cache before the page opens and never throws; on the first load it also holds
-// the page until the skeleton has been up for its minimum time. A list's screen
+// the page until the skeleton has been up for its minimum time. The shell's own
+// loader runs on the first load only, for the guest's panel. A list's screen
 // and the registration pages, the catalog, the units and the add-from-catalog
-// page, a template's editor, and the Archive, Templates, New list, Import and
-// Design pages are loaded as separate chunks, which keeps the entry within the
-// first-screen budget (NFR-3.1).
+// page, a template's editor, and the Archive, Templates, New list, Import,
+// Settings and Design pages are loaded as separate chunks, which keeps the
+// entry within the first-screen budget (NFR-3.1).
 // Exports:
 // - `createRoutes`: makes the table, for app.tsx and for the tests' renderApp.
 // - `RouteHandle`: what a route tells the shell about its page (title, own
@@ -15,7 +16,8 @@ import { lazy, Suspense, type ReactNode } from "react";
 import type { LoaderFunctionArgs, RouteObject } from "react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { listSchema, templateSchema } from "@szop/shared";
-import { getSession } from "./api/auth.ts";
+import { hasAccount, isVisitorPath } from "./api/account-marker.ts";
+import { getSession, getWorkspace } from "./api/auth.ts";
 import {
   getCatalog,
   getImportSummary,
@@ -33,6 +35,7 @@ import { NotFound } from "./not-found/not-found.tsx";
 import { AppShell, AppShellFallback } from "./shell/app-shell.tsx";
 import {
   CardSkeleton,
+  SectionSkeleton,
   SKELETON_DELAY,
   SKELETON_MINIMUM,
 } from "@/components/ui/skeleton.tsx";
@@ -96,6 +99,12 @@ const NewTemplateButton = lazy(async () => ({
 
 const session = (): Query => [["session"], getSession];
 const catalog = (): Query => [["catalog"], getCatalog];
+// An account has no guest's panel, nor do the visitor's pages: from them a
+// converted guest would be sent to /login, and a link's token lost.
+const workspace = ({ request }: LoaderFunctionArgs): Query | null =>
+  hasAccount() || isVisitorPath(new URL(request.url).pathname)
+    ? null
+    : [["workspace"], getWorkspace];
 
 // The list's screen is its own chunk (items, haul, edit sheet and their
 // libraries), which keeps the entry chunk within the NFR-3.1 budget; the
@@ -123,6 +132,9 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           menuLeftOpen={() => menuLeftOpen && !firstLoadEnded}
         />
       ),
+      // So the guest's panel is there, open or folded, on the first draw.
+      loader: prefetch(session, workspace),
+      shouldRevalidate: () => false,
       HydrateFallback: () => (
         <AppShellFallback
           onMenuOpenChange={(open) => {
@@ -301,6 +313,36 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               } satisfies RouteHandle,
             },
             {
+              path: "forgot-password",
+              lazy: async () => ({
+                Component: (await registration()).ForgotPasswordPage,
+              }),
+              handle: {
+                title: "Forgot password",
+                skeleton: <CardSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "forgot-password/sent",
+              lazy: async () => ({
+                Component: (await registration()).ForgotSentPage,
+              }),
+              handle: {
+                title: "Check your inbox",
+                skeleton: <CardSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "reset-password",
+              lazy: async () => ({
+                Component: (await registration()).ResetPasswordPage,
+              }),
+              handle: {
+                title: "Set a new password",
+                skeleton: <CardSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
               path: "login",
               lazy: async () => ({
                 Component: (await registration()).LoginPage,
@@ -348,6 +390,19 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               handle: {
                 title: "Units",
                 skeleton: <CatalogSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "settings",
+              lazy: async () => ({
+                Component: (await import("./settings/settings-page.tsx"))
+                  .SettingsPage,
+              }),
+              shouldRevalidate: samePage,
+              loader: prefetch(session, catalog),
+              handle: {
+                title: "Settings",
+                skeleton: <SectionSkeleton />,
               } satisfies RouteHandle,
             },
             {

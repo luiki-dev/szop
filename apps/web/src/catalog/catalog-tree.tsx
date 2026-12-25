@@ -13,7 +13,7 @@
 
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
-import type { CatalogProduct } from "@szop/shared";
+import type { CatalogProduct, CurrencyCode } from "@szop/shared";
 import { CountPill } from "@/components/ui/drag.tsx";
 import { cn } from "@/lib/utils.ts";
 import { CategoryRow, type CategoryActions } from "./category-row.tsx";
@@ -35,6 +35,7 @@ interface TreeProps {
   onToggle: (id: string) => void;
   // Unit names by ID, for the unit shown at the right of a product.
   unitNames: ReadonlyMap<string, string>;
+  currency: CurrencyCode;
   // The search query, whose match in each name is highlighted.
   highlight?: string;
   // How a product's row is drawn, with the level of its list; it brings its
@@ -82,6 +83,7 @@ function CategoryItem({
   open,
   onToggle,
   unitNames,
+  currency,
   highlight,
   renderProduct,
   onOpenProduct,
@@ -173,6 +175,7 @@ function CategoryItem({
       open={open}
       onToggle={onToggle}
       unitNames={unitNames}
+      currency={currency}
       highlight={highlight}
       renderProduct={renderProduct}
       onOpenProduct={onOpenProduct}
@@ -225,7 +228,7 @@ function CategoryItem({
                 </Fragment>
               );
             }
-            const label = priceLabel(product, unitNames);
+            const label = priceLabel(product, unitNames, currency);
             const row = cn(
               // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
               "flex min-h-12 w-full items-center gap-3 py-2 pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
@@ -301,6 +304,7 @@ export function CatalogTree({
   open,
   onToggle,
   unitNames,
+  currency,
   highlight,
   renderProduct,
   onOpenProduct,
@@ -319,6 +323,7 @@ export function CatalogTree({
           open={open}
           onToggle={onToggle}
           unitNames={unitNames}
+          currency={currency}
           highlight={highlight}
           renderProduct={renderProduct}
           onOpenProduct={onOpenProduct}

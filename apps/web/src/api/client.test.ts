@@ -68,6 +68,13 @@
 //   - from a write and from a read goes to /login?confirmed and signs in no
 //     guest
 //   - does not go to /login again when it is there already
+// - ACC-3.8: a session that ended:
+//   - with the marker, a read, a write (also a 401 without a code) and two
+//     requests at once open /login?ended; no guest, no repeat
+//   - with the marker, a failure that is not a 401 opens no page
+//   - without the marker, or with a localStorage that throws, a read is
+//     repeated once and a write signs in as a guest
+//   - every read is repeated once, never in a loop
 // - the import calls:
 //   - getImportSummary answers null on 204 and the summary on 200
 //   - getImportSummary rejects a failure, and a body of another shape
@@ -76,6 +83,19 @@
 //   - a 409 is an ApiRequestError with the code nothing_to_import
 //   - a failure of a write with no body names the request and the status
 //   - a success whose body is not a count is an error
+// - which answers the client acts on:
+//   - a read answered a 401 with another code, or a 403 with session_ended, is
+//     not repeated
+//   - a 401 without the API's error shape is a failed request
+//   - ACC-2.11: only a 401 with guest_converted goes to /login
+//   - NET-1.4: a repeated read with no answer fails after the limit
+// - a template in the place of a list:
+//   - a renamed template comes back in a list's shape
+//   - an added item comes back unchecked
+// - a success in a shape this page does not know:
+//   - every read and write with its own check is an error
+// - a failure with no error body names the request:
+//   - each call, by its method and path
 
 import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -95,10 +115,14 @@ import {
   deleteLists,
   discardGuestLists,
   getCatalog,
+  getCategoryOrder,
+  getCategoryOrders,
+  getCategoryUsage,
   getHealth,
   getImportSummary,
   getList,
   getLists,
+  getTemplates,
   importLists,
   notSaved,
   refusalText,
@@ -107,8 +131,44 @@ import {
   updateProduct,
   updateList,
   timeLimit,
+  archiveLists,
+  checkItems,
+  createCategory,
+  createCategoryOrder,
+  createTemplate,
+  createUnit,
+  deleteCategory,
+  deleteCategoryOrder,
+  deleteTemplates,
+  deleteUnit,
+  increaseItem,
+  orderCategories,
+  putCategoryPositions,
+  setListsCategoryOrder,
+  templateOwner,
+  unarchiveLists,
+  updateCategory,
+  updateCategoryOrder,
+  updateUnit,
+  updateWorkspace,
   timeoutMessage,
 } from "./client.ts";
+
+function stubLocation(pathname = "/") {
+  const assign = vi.fn();
+  vi.stubGlobal("location", {
+    href: window.location.href,
+    pathname,
+    assign,
+  });
+  return assign;
+}
+
+// Here, not in a test's last lines, which a failed assertion skips.
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("getHealth", () => {
   it("names the status it did not expect", async () => {
@@ -987,8 +1047,7 @@ describe("ACC-2.11: a converted guest", () => {
     );
 
   it("from a write and from a read goes to /login?confirmed and signs in no guest", async () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", { href: window.location.href, assign });
+    const assign = stubLocation();
     let signIns = 0;
     server.use(
       http.post("/api/lists", converted),
@@ -1017,22 +1076,15 @@ describe("ACC-2.11: a converted guest", () => {
     });
     expect(assign).toHaveBeenCalledWith("/login?confirmed");
     expect(signIns).toBe(0);
-    vi.unstubAllGlobals();
   });
 
   it("does not go to /login again when it is there already", async () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", {
-      href: window.location.href,
-      pathname: "/login",
-      assign,
-    });
+    const assign = stubLocation("/login");
     server.use(http.get("/api/lists", converted));
 
     await expect(getLists()).rejects.toMatchObject({ code: "guest_converted" });
 
     expect(assign).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
   });
 });
 
@@ -1141,5 +1193,330 @@ describe("the import calls", () => {
     await expect(importLists(["a"], [])).rejects.toThrow(
       "The answer came in a shape this page does not know",
     );
+  });
+});
+
+describe("ACC-3.8: a session that ended", () => {
+  const ended = () =>
+    HttpResponse.json(
+      { error: { code: "session_ended", message: "You were logged out" } },
+      { status: 401 },
+    );
+  const [party] = threeLists;
+  const newList = { id: party?.id ?? "", name: "Party" };
+
+  // POST /api/lists answers `first` once, then 201; every call is recorded.
+  function stubWrite(first: () => Response) {
+    const calls: string[] = [];
+    let posts = 0;
+    server.use(
+      http.post("/api/lists", () => {
+        calls.push("write");
+        return posts++ === 0
+          ? first()
+          : HttpResponse.json(party, { status: 201 });
+      }),
+      http.get("/api/auth/get-session", () => {
+        calls.push("session");
+        return HttpResponse.json(null);
+      }),
+      http.post("/api/auth/sign-in/anonymous", () => {
+        calls.push("guest");
+        return HttpResponse.json({});
+      }),
+    );
+    return calls;
+  }
+
+  const bare = () => new HttpResponse(null, { status: 401 });
+  const throwingStorage = () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("SecurityError");
+    });
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("with the marker, a read opens /login?ended and is not repeated", async () => {
+    localStorage.setItem("szop-account", "1");
+    const assign = stubLocation();
+    let reads = 0;
+    server.use(
+      http.get("/api/lists", () => {
+        reads++;
+        return ended();
+      }),
+    );
+
+    await expect(getLists()).rejects.toMatchObject({ code: "session_ended" });
+
+    expect(assign).toHaveBeenCalledWith("/login?ended");
+    expect(reads).toBe(1);
+  });
+
+  it.each([
+    ["session_ended", ended],
+    ["no code", bare],
+  ])(
+    "with the marker, a write's 401 with %s opens /login?ended, signs in no guest and is not repeated",
+    async (_name, answer) => {
+      localStorage.setItem("szop-account", "1");
+      const assign = stubLocation();
+      const calls = stubWrite(answer);
+
+      await expect(createList(newList)).rejects.toMatchObject({ status: 401 });
+
+      expect(assign).toHaveBeenCalledWith("/login?ended");
+      expect(calls).toEqual(["write"]);
+    },
+  );
+
+  it("with the marker, two requests at once both end at /login?ended", async () => {
+    localStorage.setItem("szop-account", "1");
+    const assign = stubLocation();
+    server.use(http.get("/api/lists", ended), http.get("/api/catalog", ended));
+
+    await Promise.allSettled([getLists(), getCatalog()]);
+
+    expect(assign.mock.calls).toEqual([["/login?ended"], ["/login?ended"]]);
+  });
+
+  it("with the marker, a failure that is not a 401 opens no page", async () => {
+    localStorage.setItem("szop-account", "1");
+    const assign = stubLocation();
+    server.use(
+      http.get("/api/lists", () => new HttpResponse(null, { status: 500 })),
+    );
+
+    await expect(getLists()).rejects.toMatchObject({ status: 500 });
+
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  describe.each([
+    ["without the marker", () => undefined],
+    ["with a localStorage that throws", throwingStorage],
+  ])("%s", (_name, arrange) => {
+    it("a read is repeated once and answers as a visitor's", async () => {
+      arrange();
+      const assign = stubLocation();
+      let reads = 0;
+      server.use(
+        http.get("/api/lists", () =>
+          reads++ === 0 ? ended() : HttpResponse.json({ lists: [] }),
+        ),
+      );
+
+      await expect(getLists()).resolves.toEqual([]);
+
+      expect(reads).toBe(2);
+      expect(assign).not.toHaveBeenCalled();
+    });
+
+    it("a write signs in as a guest and is sent once more", async () => {
+      arrange();
+      const assign = stubLocation();
+      const calls = stubWrite(ended);
+
+      await expect(createList(newList)).resolves.toEqual(party);
+
+      expect(calls).toEqual(["write", "session", "guest", "write"]);
+      expect(assign).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each([
+    ["getCatalog", () => getCatalog()],
+    ["getLists", () => getLists()],
+    ["getList", () => getList("1")],
+    ["getTemplates", () => getTemplates()],
+    ["getCategoryOrders", () => getCategoryOrders()],
+    ["getCategoryOrder", () => getCategoryOrder("1")],
+    ["getCategoryUsage", () => getCategoryUsage("1")],
+    ["getImportSummary", () => getImportSummary()],
+  ])("%s is repeated once, never in a loop", async (_name, call) => {
+    stubLocation();
+    let reads = 0;
+    server.use(
+      http.get("*", () => {
+        reads++;
+        return ended();
+      }),
+    );
+
+    await expect(call()).rejects.toMatchObject({ code: "session_ended" });
+
+    expect(reads).toBe(2);
+  });
+});
+
+describe("which answers the client acts on", () => {
+  const answer = (status: number, code: string) => () =>
+    HttpResponse.json({ error: { code, message: "No" } }, { status });
+
+  function countReads(response: () => Response) {
+    const reads = { count: 0 };
+    server.use(
+      http.get("/api/lists", () => {
+        reads.count++;
+        return response();
+      }),
+    );
+    return reads;
+  }
+
+  it.each([
+    ["a 401 with another code", 401, "unauthorized"],
+    ["a 403 with session_ended", 403, "session_ended"],
+  ])("a read answered %s is not repeated", async (_, status, code) => {
+    const reads = countReads(answer(status, code));
+
+    await expect(getLists()).rejects.toMatchObject({ status, code });
+
+    expect(reads.count).toBe(1);
+  });
+
+  it("a 401 without the API's error shape is a failed request", async () => {
+    server.use(
+      http.get("/api/lists", () => new HttpResponse("<html>", { status: 401 })),
+    );
+
+    await expect(getLists()).rejects.toMatchObject({
+      name: "ApiRequestError",
+      message: "GET /api/lists answered 401",
+    });
+  });
+
+  it("ACC-2.11: only a 401 with guest_converted goes to /login", async () => {
+    const assign = stubLocation();
+    countReads(answer(403, "guest_converted"));
+
+    await expect(getLists()).rejects.toMatchObject({ status: 403 });
+
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("NET-1.4: a repeated read with no answer fails after the limit", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let reads = 0;
+    server.use(
+      http.get("/api/lists", async () => {
+        if (reads++ > 0) await delay("infinite");
+        return answer(401, "session_ended")();
+      }),
+    );
+    const result = getLists().catch((error: unknown) => error);
+
+    await vi.advanceTimersByTimeAsync(timeLimit);
+
+    expect(await result).toEqual(new Error(timeoutMessage));
+  });
+});
+
+describe("a template in the place of a list", () => {
+  const id = "0198c000-0000-7000-8000-000000000001";
+  const owner = templateOwner(id);
+  const template = {
+    id,
+    name: "Weekly",
+    sortByCategory: true,
+    categoryOrderId: null,
+    itemCount: 1,
+    createdAt: "2026-01-01T00:00:00.000Z",
+  };
+
+  it("a renamed template comes back in a list's shape", async () => {
+    server.use(
+      http.patch(`/api/templates/${id}`, () => HttpResponse.json(template)),
+    );
+
+    await expect(renameList(owner, "Weekly")).resolves.toEqual({
+      ...template,
+      id: owner,
+      archivedAt: null,
+      templateName: null,
+      checkedCount: 0,
+    });
+  });
+
+  it("an added item comes back unchecked", async () => {
+    server.use(
+      http.post(`/api/templates/${id}/items`, () =>
+        // A template's item has no checkedAt.
+        HttpResponse.json({ ...bananas, checkedAt: undefined }),
+      ),
+    );
+
+    await expect(createItem(owner, bananas)).resolves.toEqual(bananas);
+  });
+});
+
+describe("a success in a shape this page does not know", () => {
+  it.each([
+    ["getList of a template", "list", () => getList(templateOwner("1"))],
+    ["renameList of a template", "list", () => renameList("template/1", "N")],
+    ["renameList", "list", () => renameList("1", "N")],
+    ["getCategoryOrders", "saved orders", () => getCategoryOrders()],
+    ["getTemplates", "templates", () => getTemplates()],
+    ["createTemplate", "template", () => createTemplate({} as never)],
+    ["getCategoryUsage", "answer", () => getCategoryUsage("1")],
+  ])("%s is an error", async (_, what, call) => {
+    server.use(http.all("*", () => HttpResponse.json({})));
+
+    await expect(call()).rejects.toThrow(
+      `The ${what} came in a shape this page does not know`,
+    );
+  });
+});
+
+describe("a failure with no error body names the request", () => {
+  const body = {} as never;
+  const item = "/api/lists/l/items";
+
+  it.each([
+    ["POST", item, () => createItem("l", body)],
+    ["POST", `${item}/batch`, () => createItems("l", body)],
+    ["PATCH", `${item}/i`, () => updateItem("l", "i", body)],
+    ["POST", `${item}/i/increase`, () => increaseItem("l", "i", 1)],
+    ["PATCH", item, () => checkItems("l", body)],
+    ["DELETE", `${item}/i`, () => deleteItem("l", "i")],
+    ["PATCH", "/api/workspace", () => updateWorkspace(body)],
+    ["POST", "/api/lists/archive", () => archiveLists([])],
+    ["POST", "/api/lists/unarchive", () => unarchiveLists([])],
+    [
+      "POST",
+      "/api/lists/category-order",
+      () => setListsCategoryOrder([], null),
+    ],
+    ["GET", "/api/catalog/orders", () => getCategoryOrders()],
+    ["GET", "/api/catalog/orders/o", () => getCategoryOrder("o")],
+    ["POST", "/api/catalog/orders", () => createCategoryOrder(body)],
+    ["PATCH", "/api/catalog/orders/o", () => updateCategoryOrder("o", body)],
+    ["DELETE", "/api/catalog/orders/o", () => deleteCategoryOrder("o")],
+    [
+      "PUT",
+      "/api/catalog/categories/positions",
+      () => putCategoryPositions(body),
+    ],
+    ["GET", "/api/templates", () => getTemplates()],
+    ["POST", "/api/templates", () => createTemplate(body)],
+    ["POST", "/api/templates/delete", () => deleteTemplates([])],
+    ["POST", "/api/catalog/products", () => createProduct(body)],
+    ["PATCH", "/api/catalog/products/p", () => updateProduct("p", body)],
+    ["DELETE", "/api/catalog/products/p", () => deleteProduct("p")],
+    ["POST", "/api/catalog/categories", () => createCategory(body)],
+    ["PATCH", "/api/catalog/categories/c", () => updateCategory("c", body)],
+    ["PUT", "/api/catalog/categories/order", () => orderCategories(body)],
+    ["DELETE", "/api/catalog/categories/c", () => deleteCategory("c")],
+    ["GET", "/api/catalog/categories/c/usage", () => getCategoryUsage("c")],
+    ["POST", "/api/catalog/units", () => createUnit(body)],
+    ["PATCH", "/api/catalog/units/u", () => updateUnit("u", body)],
+    ["DELETE", "/api/catalog/units/u", () => deleteUnit("u")],
+  ])("%s %s", async (method, path, call) => {
+    server.use(http.all("*", () => new HttpResponse(null, { status: 500 })));
+
+    await expect(call()).rejects.toThrow(`${method} ${path} answered 500`);
   });
 });

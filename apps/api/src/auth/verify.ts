@@ -37,7 +37,8 @@ export const beforeVerification =
         sql`SELECT registered_by_guest AS guest, keep_guest_data AS keep
             FROM users WHERE id = ${user.id} FOR UPDATE`,
       );
-      if (rows.length === 0) {
+      const [row] = rows;
+      if (!row) {
         throw APIError.from("UNAUTHORIZED", {
           code: "INVALID_TOKEN",
           message: "Invalid token",
@@ -46,9 +47,9 @@ export const beforeVerification =
       await tx.execute(
         sql`UPDATE users SET email_verified = true WHERE id = ${user.id}`,
       );
-      const guest = rows[0]?.guest;
-      if (!guest) return;
-      if (rows[0]?.keep) {
+      // With no registering guest, both updates of the guest match no row.
+      const { guest, keep } = row;
+      if (keep) {
         await tx.execute(
           sql`UPDATE workspaces SET user_id = ${user.id} WHERE user_id = ${guest}`,
         );
@@ -65,7 +66,11 @@ export const beforeVerification =
 // time. A Response, since Better Auth keeps the handler's body otherwise.
 export const verifyAfter = createAuthMiddleware(
   (ctx): Promise<Response | undefined> => {
-    if (ctx.path !== "/verify-email" || isAPIError(ctx.context.returned)) {
+    if (
+      // Stryker disable next-line ConditionalExpression: auth.ts runs this hook for this path only
+      ctx.path !== "/verify-email" ||
+      isAPIError(ctx.context.returned)
+    ) {
       return Promise.resolve(undefined);
     }
     return Promise.resolve(

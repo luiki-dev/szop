@@ -18,7 +18,7 @@ import { refusalText } from "../api/client.ts";
 import { Card } from "@/components/ui/card.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { Field } from "@/components/ui/field.tsx";
-import { focusRefusal } from "./form.tsx";
+import { focusRefusal, shownError } from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
@@ -88,10 +88,10 @@ export function ResendPage() {
         error={error}
         onChange={(value) => {
           setEmail(value);
-          if (error) setError(emailError(value));
+          setError(shownError("change", value, error, emailError(value)));
         }}
         onBlur={() => {
-          setError(emailError(email));
+          setError(shownError("leave", email, error, emailError(email)));
         }}
       />
       {refused && <FormError>{refused}</FormError>}

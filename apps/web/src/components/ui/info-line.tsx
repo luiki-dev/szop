@@ -1,6 +1,7 @@
 // Purpose: a quiet note with an icon, that says what a form will do.
 // Logic: none: an icon and a line of muted text side by side, no box.
-// Exports: `InfoLine`, for the New list page's copy line.
+// Exports: `InfoLine`, for the New list page's copy line, the password forms
+// and the like.
 
 import type { ReactNode } from "react";
 

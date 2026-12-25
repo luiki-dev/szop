@@ -11,6 +11,7 @@ import {
   LoaderCircle,
   Palette,
   Ruler,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
 import { Link, NavLink } from "react-router";
@@ -19,8 +20,6 @@ import { cn } from "@/lib/utils.ts";
 import { usePendingTo } from "./use-pending-to.ts";
 import { AccountBox } from "./account-box.tsx";
 import { ApiStatus } from "./api-status.tsx";
-import { HandednessControl } from "./handedness-control.tsx";
-import { ColorSchemeControl } from "./color-scheme-control.tsx";
 
 function MenuLink({
   to,
@@ -135,10 +134,14 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
         </ul>
       </div>
       <div className="mt-auto flex flex-col gap-3 border-t border-border pt-3">
+        <MenuLink
+          to="/settings"
+          icon={Settings}
+          label="Settings"
+          onNavigate={onNavigate}
+        />
         <AccountBox onNavigate={onNavigate} />
         <ApiStatus />
-        <ColorSchemeControl />
-        <HandednessControl />
       </div>
     </div>
   );

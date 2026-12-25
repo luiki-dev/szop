@@ -1,7 +1,6 @@
 // Purpose: the account's part of the menu.
 // Logic: a guest gets Log in and Create account; an account gets its name, its
-// email and Log out, which replaces the cached session and lists with a
-// guest's.
+// email and Log out, which leaves the account (leave-account.ts).
 // Exports: `AccountBox`, for menu.tsx.
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { signOut } from "../api/auth.ts";
+import { leaveAccount } from "./leave-account.ts";
 import { showError } from "./toasts.tsx";
 import { useSession } from "./use-session.ts";
 
@@ -24,10 +24,8 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
   const [leaving, setLeaving] = useState(false);
   // Nothing while the session loads: an account holder never sees the guest box.
   if (loading) return null;
-  // The guest's session and no lists, then Lists: the next request finds no
-  // session and signs in a new guest (ADR 0081, decision 9). Nothing is reset,
-  // so Lists draws at once, with no skeleton (NFR-3.4). A failure changes
-  // nothing but the toast.
+  // Then Lists for a new visitor: the next write finds no session and signs in
+  // a new guest (ADR 0081, decision 9). A failure changes nothing but the toast.
   const logOut = async () => {
     setLeaving(true);
     try {
@@ -37,17 +35,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
       setLeaving(false);
       return;
     }
-    queryClient.setQueryData(["session"], null);
-    queryClient.setQueryData(["lists"], []);
-    await navigate("/");
-    // The account's other answers, and its catalog with its own products, are
-    // not in use any more.
-    queryClient.removeQueries({
-      predicate: ({ queryKey: [first, second] }) =>
-        first === "import" ||
-        first === "catalog" ||
-        (first === "lists" && second !== undefined),
-    });
+    await leaveAccount(queryClient, navigate);
     onNavigate?.();
     // The button is gone (on a wide screen it is the menu's own): keep the
     // focus in the page, not on the body.

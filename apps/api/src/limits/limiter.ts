@@ -1,10 +1,11 @@
 // Purpose: counts tries in Redis, so that all copies of the API share the
 // counts.
 // Logic: small scripts that run inside Redis: a counter per time window, which
-// can give a try back, and a sliding window for the cap on emails. A call that
-// Redis does not answer in time fails.
+// can give a try back, be cleared or start its window again once full, and a
+// sliding window for the cap on emails. A call that Redis does not answer in
+// time fails.
 // Exports: `createRateLimiter` (used by app.ts) and the type `RateLimiter` (for
-// the routes, the request limit and the capped sender).
+// the routes, auth.ts, the request limit and the capped sender).
 
 import { randomUUID } from "node:crypto";
 import { withDeadline, type Redis } from "../redis/redis.ts";
@@ -17,6 +18,9 @@ export interface RateLimiter {
   // refused try is not counted.
   consume(name: CounterName, subject: string): Promise<number>;
   refund(name: CounterName, subject: string): Promise<void>;
+  clear(name: CounterName, subject: string): Promise<void>;
+  // At max, the whole window starts again from now; below it, nothing.
+  holdIfFull(name: CounterName, subject: string): Promise<void>;
   // false: the cap is reached.
   takeEmail(): Promise<boolean>;
 }
@@ -42,6 +46,12 @@ return 0`;
 const refundScript = `
 if tonumber(redis.call("GET", KEYS[1]) or "0") > 0 then
   redis.call("DECR", KEYS[1])
+end
+return 0`;
+
+const holdScript = `
+if tonumber(redis.call("GET", KEYS[1]) or "0") >= tonumber(ARGV[1]) then
+  redis.call("PEXPIRE", KEYS[1], ARGV[2])
 end
 return 0`;
 
@@ -87,7 +97,14 @@ export function createRateLimiter(
     refund: async (name, subject) => {
       await run(refundScript, `${name}:${subject}`, limits[name]);
     },
+    clear: async (name, subject) => {
+      await withDeadline(redis.del(`${prefix}limit:${name}:${subject}`));
+    },
+    holdIfFull: async (name, subject) => {
+      await run(holdScript, `${name}:${subject}`, limits[name]);
+    },
     takeEmail: async () =>
+      // Stryker disable next-line StringLiteral: any key no counter uses counts the same
       (await run(takeEmailScript, "emails", limits.emails, randomUUID())) === 1,
   };
 }

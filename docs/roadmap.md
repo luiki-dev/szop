@@ -373,10 +373,10 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 | [PH-55 Remove the Docker Sandbox](#ph-55-remove-the-docker-sandbox) | 🚧 In progress | [Spec](specs/2026-12-23-PH-55-remove-docker-sandbox.md) | ➖ N/A: in the spec | [#578](https://github.com/luiki-dev/szop/pull/578) | [#554](https://github.com/luiki-dev/szop/issues/554) |
 | [PH-54 Categories order schemes](#ph-54-categories-order-schemes) | 🚧 In progress | [Spec](specs/2026-12-20-PH-25-archive-orders-templates.md) | ➖ N/A: in the spec | [#565](https://github.com/luiki-dev/szop/pull/565) | [#546](https://github.com/luiki-dev/szop/issues/546) |
 | [PH-28 Templates](#ph-28-templates) | 🚧 In progress | [Spec](specs/2026-12-20-PH-25-archive-orders-templates.md) | ➖ N/A: in the spec | [#565](https://github.com/luiki-dev/szop/pull/565) | [#57](https://github.com/luiki-dev/szop/issues/57) |
-| [PH-29 Password reset and change](#ph-29-password-reset-and-change) | ⬜ Not started | — | — | — | [#58](https://github.com/luiki-dev/szop/issues/58) |
-| [PH-30 Settings and account deletion](#ph-30-settings-and-account-deletion) | ⬜ Not started | — | — | — | [#59](https://github.com/luiki-dev/szop/issues/59) |
+| [PH-29 Password reset and change](#ph-29-password-reset-and-change) | 🚧 In progress | [Spec](specs/2026-12-23-PH-29-accounts-settings-cleanup.md) | ➖ N/A: in the spec | [#583](https://github.com/luiki-dev/szop/pull/583) | [#58](https://github.com/luiki-dev/szop/issues/58) |
+| [PH-30 Settings and account deletion](#ph-30-settings-and-account-deletion) | 🚧 In progress | [Spec](specs/2026-12-23-PH-29-accounts-settings-cleanup.md) | ➖ N/A: in the spec | [#583](https://github.com/luiki-dev/szop/pull/583) | [#59](https://github.com/luiki-dev/szop/issues/59) |
 | [PH-52 Keyboard navigation on desktop](#ph-52-keyboard-navigation-on-desktop) | ⬜ Not started | — | — | — | [#538](https://github.com/luiki-dev/szop/issues/538) |
-| [PH-31 Automatic cleanup](#ph-31-automatic-cleanup) | ⬜ Not started | — | — | — | [#60](https://github.com/luiki-dev/szop/issues/60) |
+| [PH-31 Automatic cleanup](#ph-31-automatic-cleanup) | 🚧 In progress | [Spec](specs/2026-12-23-PH-29-accounts-settings-cleanup.md) | ➖ N/A: in the spec | [#583](https://github.com/luiki-dev/szop/pull/583) | [#60](https://github.com/luiki-dev/szop/issues/60) |
 
 ### PH-14a Design system
 
@@ -730,7 +730,7 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 ### PH-30 Settings and account deletion
 
 - **Goal:** a user sets their display name and currency, and deletes their account with all its data after confirming their password.
-- **Delivers:** [ACC-5](requirements/ACC-accounts-and-guest-mode.md#acc-5), [ITM-1](requirements/ITM-list-items.md#itm-1) (the rest: ITM-1.3, the list owner's currency, from [PH-21](#ph-21-shop-in-a-store)), [ACC-6](requirements/ACC-accounts-and-guest-mode.md#acc-6); completes [UC-14](requirements/UC-use-cases.md#uc-14-delete-an-account) for the MVP ([PH-32](#ph-32-sharing) adds what happens to shared lists).
+- **Delivers:** [ACC-5](requirements/ACC-accounts-and-guest-mode.md#acc-5), [ITM-1](requirements/ITM-list-items.md#itm-1) (the rest: ITM-1.3, the list owner's currency, from [PH-21](#ph-21-shop-in-a-store)), [ACC-6](requirements/ACC-accounts-and-guest-mode.md#acc-6) (part: shared lists in [PH-32](#ph-32-sharing)), [APR-1](requirements/APR-appearance.md#apr-1) and [APR-2](requirements/APR-appearance.md#apr-2) (their place in settings); completes [UC-14](requirements/UC-use-cases.md#uc-14-delete-an-account) for the MVP ([PH-32](#ph-32-sharing) adds what happens to shared lists).
 - **Depends on:** —
 - **Owner steps:** none.
 - **Expected path:** full.

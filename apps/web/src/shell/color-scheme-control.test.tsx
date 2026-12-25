@@ -2,6 +2,10 @@
 //
 // Cases:
 // - ColorSchemeControl:
+//   - APR-1.4: shows the choice another tab stored, and System after a cleared
+//     storage
+//   - APR-1.5: keeps the choice when only writing to the storage throws, until
+//     another tab chooses
 //   - APR-1.1, APR-1.2: offers System, Light and Dark, with System chosen by
 //     default
 //   - APR-1.4: starts from the stored choice
@@ -9,9 +13,9 @@
 //   - APR-1.2: forgets the choice and follows the system when System is chosen
 //   - APR-1.5: still switches the page when the storage throws
 //   - APR-1.5: shows the session's choice again when the storage throws and the
-//     menu reopens
+//     control reopens
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { ColorSchemeControl } from "./color-scheme-control.tsx";
@@ -81,7 +85,7 @@ describe("ColorSchemeControl", () => {
     expect(html).toHaveClass("dark");
   });
 
-  it("APR-1.5: shows the session's choice again when the storage throws and the menu reopens", () => {
+  it("APR-1.5: shows the session's choice again when the storage throws and the control reopens", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
     });
@@ -95,5 +99,40 @@ describe("ColorSchemeControl", () => {
     render(<ColorSchemeControl />);
 
     expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
+  });
+
+  it("APR-1.4: shows the choice another tab stored, and System after a cleared storage", () => {
+    render(<ColorSchemeControl />);
+
+    act(() => {
+      localStorage.setItem(storageKey, "dark");
+      window.dispatchEvent(new StorageEvent("storage", { key: storageKey }));
+    });
+    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
+
+    act(() => {
+      localStorage.clear();
+      window.dispatchEvent(new StorageEvent("storage", { key: null }));
+    });
+    expect(screen.getByRole("radio", { name: "System" })).toBeChecked();
+  });
+
+  it("APR-1.5: keeps the choice when only writing to the storage throws, until another tab chooses", () => {
+    localStorage.setItem(storageKey, "light");
+    const setItem = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("full");
+      });
+    render(<ColorSchemeControl />);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
+
+    setItem.mockRestore();
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: storageKey }));
+    });
+    expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
   });
 });

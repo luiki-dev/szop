@@ -142,6 +142,29 @@ const add = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) =>
   user.click(await screen.findByRole("button", { name }));
 
 describe("the catalog browser", () => {
+  it("ITM-1.3: a product's line is in the workspace's currency", async () => {
+    const user = userEvent.setup();
+    setup({
+      catalog: {
+        ...smallCatalog,
+        currency: "PLN",
+        products: [
+          {
+            id: "p1",
+            name: "Eggs",
+            categoryId: null,
+            unitId: null,
+            price: 129,
+          },
+        ],
+      },
+    });
+    await screen.findByRole("button", { name: /^No category/ });
+    await open(user, /^No category/);
+
+    expect(box("Eggs")).toHaveAccessibleName("Eggs 1.29\u00a0zł");
+  });
+
   it("ITM-5.1, ITM-5.2: keeps ticks through a search and a collapse and sends them with their details", async () => {
     const user = userEvent.setup();
     const { posted } = setup();

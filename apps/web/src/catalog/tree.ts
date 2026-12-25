@@ -9,6 +9,7 @@
 import {
   compareNames,
   formatPrice,
+  type CurrencyCode,
   orderCategories,
   type Catalog,
   type CatalogCategory,
@@ -112,15 +113,17 @@ export function pluralize(count: number, one: string, many: string): string {
   return `${String(count)} ${count === 1 ? one : many}`;
 }
 
-// What a product shows at the right of its name: "€1.29 / l", "€1.29", "l" or
-// "".
+// What a product shows at the right of its name: the price and the unit
+// ("1.29 / l" with the currency's symbol), the price, the unit or "".
 export function priceLabel(
   product: CatalogProduct,
   unitNames: ReadonlyMap<string, string>,
+  currency: CurrencyCode,
 ): string {
   const unit =
     product.unitId === null ? undefined : unitNames.get(product.unitId);
-  const price = product.price === null ? undefined : formatPrice(product.price);
+  const price =
+    product.price === null ? undefined : formatPrice(product.price, currency);
   return price !== undefined && unit !== undefined
     ? `${price} / ${unit}`
     : (price ?? unit ?? "");

@@ -30,6 +30,7 @@ import { LoadError } from "@/components/ui/load-error.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ApiRequestError, templateOwner } from "../api/client.ts";
 import { useCatalog } from "../catalog/use-catalog.ts";
+import { useCurrency } from "../catalog/use-currency.ts";
 import { AddBar } from "../lists/items/add-bar.tsx";
 import { EditItem } from "../lists/items/edit-item.tsx";
 import { ItemCardsSkeleton } from "../lists/items/item-cards-skeleton.tsx";
@@ -52,6 +53,7 @@ export function TemplatePage() {
   const owner = templateOwner(id);
   const query = useList(owner, valid);
   const catalog = useCatalog();
+  const currency = useCurrency();
   const rename = useRenameList(owner);
   const sort = useSortByCategory(owner);
   const navigate = useNavigate();
@@ -254,6 +256,7 @@ export function TemplatePage() {
           listId={owner}
           cards={cards}
           units={catalog.data.units}
+          currency={currency}
           template
           onEdit={(item, keyboard, opener) => {
             setEditing({ item, keyboard, opener });
@@ -294,6 +297,7 @@ export function TemplatePage() {
           onRemoved={() => undefined}
           units={catalog.data.units}
           catalog={catalog.data}
+          currency={currency}
         />
       )}
       <CategoriesOrderDialog

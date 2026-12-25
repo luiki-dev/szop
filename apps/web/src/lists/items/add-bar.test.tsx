@@ -753,6 +753,7 @@ const priced: CatalogResponse = {
     price: product.id === "p3" ? 129 : null,
   })),
   timesListed: {},
+  currency: "EUR",
 };
 
 // The bar as the list page draws it: the items come from the cached list.
@@ -835,6 +836,16 @@ function smartSetup(
 const options = () => screen.queryAllByRole("option");
 
 describe("AddBar, the suggestions", () => {
+  it("ITM-1.3: a suggestion's price is in the workspace's currency", async () => {
+    const { field } = smartSetup({ ...priced, currency: "PLN" });
+
+    await userEvent.type(field(), "m");
+
+    expect(options().map((row) => row.textContent)).toContain(
+      "MilkDairy & eggs › Milk1.29\u00a0zł / l",
+    );
+  });
+
   it("ITM-2.1 and ITM-2.7: one letter shows five products above the field, the best one last, with the path and the price", async () => {
     const { field } = smartSetup();
     expect(options()).toHaveLength(0);

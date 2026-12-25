@@ -6,6 +6,7 @@
 // - `Skeleton`: wraps a page's placeholder in that timing, for the pages and
 //   the shell.
 // - `CardSkeleton`: the placeholder of a page that is one card.
+// - `SectionSkeleton`: the placeholder of a page of sections (/settings).
 // - `useDelayedShow`: the timing alone, also for the verify page.
 // - `SKELETON_DELAY` and `SKELETON_MINIMUM`: the two times, also for the
 //   loaders in routes.tsx.
@@ -78,5 +79,17 @@ export function CardSkeleton() {
     >
       {null}
     </Card>
+  );
+}
+
+// The placeholder of a page of sections (/settings): one block of a Section's
+// look, as wide as the column, so the box keeps its width.
+export function SectionSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      data-testid="skeleton-card"
+      className="h-56 rounded-surface bg-card motion-safe:animate-pulse"
+    />
   );
 }

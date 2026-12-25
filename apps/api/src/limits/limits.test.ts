@@ -16,7 +16,7 @@ it("has the spec's defaults", () => {
     resendsPerIp: { max: 5, seconds: 3600 },
     resendsPerEmail: { max: 3, seconds: 3600 },
     loginsPerIp: { max: 10, seconds: 900 },
-    loginFailuresPerEmail: { max: 10, seconds: 900 },
+    passwordFailuresPerEmail: { max: 10, seconds: 900 },
     requests: { max: 300, seconds: 60 },
     emails: { max: 150, seconds: 86400 },
     lists: 200,

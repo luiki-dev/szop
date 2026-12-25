@@ -1,17 +1,19 @@
 // Purpose: the setting for the user's handedness: it puts an item's checkbox
 // on the left or on the right, and orders the selection bar's actions.
 // Logic: kept in localStorage, or in memory when the browser refuses storage;
-// every component that shows it updates at once. The stored key keeps its old
+// every component that shows it updates at once, also after a change in
+// another tab (a `storage` event). The stored key keeps its old
 // name, so a choice saved before the rename still applies.
 // Exports: `useHandedness` and `storeHandedness` (used by the rows, the haul,
 // the selection bar and the setting's control), `readHandedness` and the
 // storage key `handednessKey` (for the tests), and the type `Handedness`.
 
 import { useSyncExternalStore } from "react";
+import { followOtherTabs } from "./other-tabs.ts";
 
 // Which hand the user holds the phone with (APR-2): Right, the default, or
 // Left, kept on the device like the color scheme. Components follow it
-// through useHandedness, so a change in the menu re-lays every row at once.
+// through useHandedness, so a change in the settings re-lays every row at once.
 
 export type Handedness = "left" | "right";
 
@@ -51,10 +53,16 @@ export function storeHandedness(side: Handedness): void {
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
+  // Another tab's choice replaces this visit's.
+  const stopOtherTabs = followOtherTabs(handednessKey, () => {
+    sessionChoice = undefined;
+    listener();
+  });
   // Stryker disable next-line BlockStatement: a missing cleanup leaks a listener, and only a test coupled to the implementation could see it
   return () => {
     // Stryker disable next-line CallExpression: same, the leak is invisible without looking at the listener set
     listeners.delete(listener);
+    stopOtherTabs();
   };
 }
 

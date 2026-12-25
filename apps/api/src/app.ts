@@ -17,6 +17,7 @@ import {
   validatorCompiler,
 } from "fastify-type-provider-zod";
 import { cappedSender } from "./email/capped.ts";
+import { accountRoutes } from "./account/routes.ts";
 import { createEmailSender, type EmailSender } from "./email/sender.ts";
 import { createAuth } from "./auth/auth.ts";
 import { authRoutes } from "./auth/routes.ts";
@@ -33,6 +34,7 @@ import { healthRoutes } from "./health/routes.ts";
 import { importRoutes } from "./import/routes.ts";
 import { createRateLimiter } from "./limits/limiter.ts";
 import { requestLimitPlugin } from "./limits/request-limit.ts";
+import { passwordRoutes } from "./password/routes.ts";
 import { instanceId } from "./instance.ts";
 import { itemsRoutes } from "./items/routes.ts";
 import { listsRoutes } from "./lists/routes.ts";
@@ -139,6 +141,9 @@ export function buildApp({
     secret: config.betterAuthSecret,
   });
 
+  // Every email goes through this one, so that the daily cap counts it.
+  const capped = cappedSender(email, limiter);
+
   // Better Auth over this app's database. Null until a session hook sets it.
   app.decorateRequest("user", null);
   const auth = createAuth({
@@ -146,7 +151,8 @@ export function buildApp({
     secret: config.betterAuthSecret,
     origin: config.appOrigin,
     trustedProxies: config.trustedProxies,
-    email: cappedSender(email, limiter),
+    email: capped,
+    limiter,
     log: app.log,
     breachFetch,
     password,
@@ -175,6 +181,25 @@ export function buildApp({
     auth,
     limiter,
     secret: config.betterAuthSecret,
+  });
+
+  app.register(passwordRoutes, {
+    prefix: "/api",
+    auth,
+    limiter,
+    secret: config.betterAuthSecret,
+    breachFetch,
+  });
+
+  app.register(accountRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
+    limiter,
+    secret: config.betterAuthSecret,
+    email: capped,
+    breachFetch,
   });
 
   app.register(catalogRoutes, {

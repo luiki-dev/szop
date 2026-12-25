@@ -113,7 +113,12 @@ test("CAT-4.1, CAT-4.2, CAT-4.3, CAT-4.4: a guest saves, loads, gives and delete
   if (!isMobile) await expect(page.getByRole("dialog")).toBeFocused();
   await expectAccessible(page);
   await page.getByRole("radio", { name: "Biedronka" }).click();
+  // Leaving the page before the answer would cancel the save.
+  const given = page.waitForResponse(
+    (r) => r.request().method() === "PATCH" && r.url().includes("/api/lists/"),
+  );
   await page.getByRole("button", { name: "Apply" }).click();
+  expect((await given).status()).toBe(200);
   await page.goto("/");
   await expect(
     page.getByRole("link", { name: /Weekend groceries/ }),
@@ -153,7 +158,6 @@ test("CAT-4.1, CAT-4.2, CAT-4.3, CAT-4.4: a guest saves, loads, gives and delete
 
 test("APR-2: Handedness Left moves a list's checkbox and the selection's actions", async ({
   page,
-  isMobile,
 }) => {
   await newList(page, "Weekly shop");
   const url = page.url();
@@ -169,9 +173,9 @@ test("APR-2: Handedness Left moves a list's checkbox and the selection's actions
   const actionsRight = await remove.boundingBox();
   await page.getByRole("button", { name: "Stop selecting" }).click();
 
-  const menu = await openMenu(page, isMobile);
-  await menu.getByRole("radio", { name: "Left" }).click();
-  if (isMobile) await page.keyboard.press("Escape");
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Left" }).click();
+  await page.goto("/");
   await page.getByRole("button", { name: "Select" }).click();
   expect((await remove.boundingBox())?.x).toBeGreaterThan(actionsRight?.x ?? 0);
   await page.goto(url);

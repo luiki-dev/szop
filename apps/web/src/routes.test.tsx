@@ -317,8 +317,12 @@ describe("route loaders", () => {
 
   it("NFR-3.4: a move after a first load on a page with no loader waits too", async () => {
     let release = () => {};
+    // The first ask is the shell's, for the guest's panel; the page's is held.
+    let asked = 0;
     server.use(
       http.get("/api/lists", async () => {
+        asked += 1;
+        if (asked === 1) return HttpResponse.json({ lists: [] });
         await new Promise<void>((resolve) => {
           release = resolve;
         });

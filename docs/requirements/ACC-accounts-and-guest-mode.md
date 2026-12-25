@@ -28,7 +28,7 @@ A guest can use the app without registering. Until their first change, they see 
 | ACC-1.4 | A visitor's first change, such as creating a list, creates their workspace from the default data and then applies the change, with nothing more asked of them. | ✅ [PH-16b](../roadmap.md#ph-16b-workspace-from-the-default-data) |
 | ACC-1.5 | The first change succeeds when it refers to default data, such as an item with a default category or unit. | ✅ [PH-17](../roadmap.md#ph-17-list-items) · [OP-048](https://github.com/luiki-dev/szop/issues/101) |
 | ACC-1.6 | Two tabs that make their first change at the same moment end up in one workspace. | ✅ [PH-16d](../roadmap.md#ph-16d-resilient-changes) · [OP-120](https://github.com/luiki-dev/szop/issues/329); one user's concurrent first changes make one workspace since [PH-16b](../roadmap.md#ph-16b-workspace-from-the-default-data) |
-| ACC-1.7 | A guest's browser keeps access to their workspace for as long as [ACC-7](#acc-7) keeps the workspace. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) · 30 days, renewed on use; the 3-day tier of [OP-039](https://github.com/luiki-dev/szop/issues/98) in [PH-31](../roadmap.md#ph-31-automatic-cleanup) |
+| ACC-1.7 | A guest's browser keeps access to their workspace for as long as [ACC-7](#acc-7) keeps the workspace. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) · 31 days, renewed on use |
 | ACC-1.8 | Clearing the browser's cookies loses access to the guest workspace. | ✅ [PH-16a](../roadmap.md#ph-16a-guests-first-list) |
 | ACC-1.9 | A change to the default data reaches only workspaces created after it; existing workspaces keep their copy. | ✅ [PH-16b](../roadmap.md#ph-16b-workspace-from-the-default-data) |
 
@@ -55,7 +55,7 @@ Register with a display name, an email address and a password, with email verifi
 
 ## ACC-3
 
-🎯 [MVP] · 🚧 In progress (5 of 12) · ❔ Criteria not finalized
+🎯 [MVP] · ✅ Done (14 of 14) · ✅ Criteria finalized ([PH-29](../roadmap.md#ph-29-password-reset-and-change))
 
 Log in and log out. Reset a forgotten password via email. Change the password while logged in. A failed login, a reset request and a request to resend the verification email answer the same way whether or not the address has an account. Changing or resetting the password logs out every other session.
 
@@ -63,16 +63,18 @@ Log in and log out. Reset a forgotten password via email. Change the password wh
 |---|---|---|
 | ACC-3.1 | A registered user logs in with their email address and password, and logs out, after which the browser is a new guest with no lists. | ✅ [PH-18c](../roadmap.md#ph-18c-login-and-logout) |
 | ACC-3.2 | A failed login answers the same, in about the same time, for an unknown address and for a wrong password. | ✅ [PH-18c](../roadmap.md#ph-18c-login-and-logout) |
-| ACC-3.3 | A user who forgot their password asks for a reset link by email, and sets a new password through it. | ❔ Draft |
-| ACC-3.4 | A reset request answers the same whether or not the address has an account. | ❔ Draft |
+| ACC-3.3 | A user who forgot their password asks for a reset link by email, and sets a new password through it. | ✅ [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
+| ACC-3.4 | A reset request answers the same whether or not the address has an account. | ✅ [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
 | ACC-3.5 | A request to resend the verification email answers the same whether or not the address has an account. | ✅ [PH-18b](../roadmap.md#ph-18b-registration) |
-| ACC-3.6 | A logged-in user changes their password. | ❔ Draft |
-| ACC-3.7 | A new password, by change or by reset, follows the rules of registration: 15 to 128 characters, not found in known data breaches. | ❔ Draft |
-| ACC-3.8 | Changing or resetting the password logs out every other session of the account at once. | ❔ Draft · [OP-055](https://github.com/luiki-dev/szop/issues/109) |
-| ACC-3.9 | Verification and reset links work once, and expire; a verification link after 24 hours. | 🚧 [PH-18b](../roadmap.md#ph-18b-registration) · the verification link; the reset link in [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
-| ACC-3.10 | The "already have an account" email also links to the password reset. | ❔ Draft · [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
+| ACC-3.6 | A logged-in user changes their password. | ✅ [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
+| ACC-3.7 | A new password, by change or by reset, follows the rules of registration: 15 to 128 characters, not found in known data breaches. | ✅ [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
+| ACC-3.8 | Changing or resetting the password logs out every other session of the account at once. | ✅ [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
+| ACC-3.9 | Verification and reset links work once, and expire; a verification link after 24 hours, a reset link after 1 hour. | ✅ [PH-18b](../roadmap.md#ph-18b-registration) · the verification link; the reset link since [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
+| ACC-3.10 | The "already have an account" email also links to the password reset. | ✅ [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
 | ACC-3.11 | Signing in to an unverified account with the right password asks to confirm the address first and offers to send the link again; a wrong password answers as any failed login. | ✅ [PH-18c](../roadmap.md#ph-18c-login-and-logout) |
 | ACC-3.12 | Logging in from a browser whose guest has lists goes straight to Lists; the guest's lists stay in the browser, unseen, until [PH-19](../roadmap.md#ph-19-guest-data-on-login) asks about them. | ✅ [PH-18c](../roadmap.md#ph-18c-login-and-logout) |
+| ACC-3.13 | After a change and after a reset of the password, the account's address gets an email that says so and leads to "Forgot password" for someone who did not do it. | ✅ [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
+| ACC-3.14 | A password reset does not confirm an unconfirmed address: logging in still asks to confirm it. | ✅ [PH-29](../roadmap.md#ph-29-password-reset-and-change) |
 
 ## ACC-4
 
@@ -96,49 +98,48 @@ When logging into an *existing* account from a browser whose guest workspace hol
 
 ## ACC-5
 
-🎯 [MVP] · ❔ Draft (0 of 4) · ❔ Criteria not finalized
+🎯 [MVP] · ✅ Done (5 of 5) · ✅ Criteria finalized ([PH-30](../roadmap.md#ph-30-settings-and-account-deletion))
 
-Profile settings: display name and currency.
+One settings page for accounts and guests: the display name, the currency, and the color scheme ([APR-1](APR-appearance.md#apr-1)) and Handedness ([APR-2](APR-appearance.md#apr-2)) of the device.
 
 | ID | Criterion | Status |
 |---|---|---|
-| ACC-5.1 | A user changes their display name. | ❔ Draft |
-| ACC-5.2 | A user chooses their currency, from the currencies that have two decimal places. | ❔ Draft · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
-| ACC-5.3 | Changing the currency converts no amounts. | ❔ Draft · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
-| ACC-5.4 | A new workspace, a guest's included, starts with a default currency. | ❔ Draft · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
+| ACC-5.1 | A user changes their display name. | ✅ [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) |
+| ACC-5.2 | A user chooses their currency from ten with two decimal places: EUR, PLN, USD, GBP, CHF, CZK, SEK, NOK, DKK and UAH; its symbol stands where the currency's users expect it. | ✅ [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) |
+| ACC-5.3 | Changing the currency converts no amounts. | ✅ [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) |
+| ACC-5.4 | A new workspace, a guest's included, starts with the euro. | ✅ [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) |
+| ACC-5.5 | A guest has the settings page too, with the currency, the color scheme and Handedness; the last two are kept on the device, for an account as well. | ✅ [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) |
 
 ## ACC-6
 
-🎯 [MVP] · ❔ Draft (0 of 3) · ❔ Criteria not finalized
+🎯 [MVP] · 🚧 In progress (2 of 3) · ❔ Criteria not finalized
 
 Delete the account with all its data, after confirming with the current password. Lists it shared disappear for collaborators.
 
 | ID | Criterion | Status |
 |---|---|---|
-| ACC-6.1 | A user deletes their account after confirming with their current password; a confirmation without it is refused. | ❔ Draft · [OP-055](https://github.com/luiki-dev/szop/issues/109) |
-| ACC-6.2 | Deleting the account removes all of its data. | ❔ Draft |
-| ACC-6.3 | Lists the account shared disappear for their collaborators. | ❔ Draft |
+| ACC-6.1 | A user deletes their account after confirming with their current password; a confirmation without it is refused. | ✅ [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) |
+| ACC-6.2 | Deleting the account removes all of its data. | ✅ [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) |
+| ACC-6.3 | Lists the account shared disappear for their collaborators. | ❔ Draft · [PH-32](../roadmap.md#ph-32-sharing) |
 
 ## ACC-7
 
-🎯 [MVP] · ❔ Draft (0 of 2) · ❔ Criteria not finalized
+🎯 [MVP] · ✅ Done (2 of 2) · ✅ Criteria finalized ([PH-31](../roadmap.md#ph-31-automatic-cleanup))
 
-Anonymous (guest) workspaces are deleted automatically:
-
-- after **3 days**, if they had no activity later than 1 hour after being created (used only briefly);
-- otherwise after **30 days** of inactivity.
+A guest's workspace is deleted automatically after **30 days** without the guest opening the app, and the guest knows it from the start.
 
 | ID | Criterion | Status |
 |---|---|---|
-| ACC-7.1 | A guest workspace with no activity later than 1 hour after its creation is deleted 3 days after its creation. | ❔ Draft · [OP-039](https://github.com/luiki-dev/szop/issues/98) |
-| ACC-7.2 | Any other guest workspace is deleted after 30 days without activity. | ❔ Draft |
+| ACC-7.1 | A guest workspace with no activity later than 1 hour after its creation is deleted 3 days after its creation. | ✖️ Dropped by [PH-31](../roadmap.md#ph-31-automatic-cleanup): one rule for every guest, which the information for guests can say in one sentence |
+| ACC-7.2 | A guest's workspace is deleted, with everything in it, after 30 days in which the guest did not open the app. | ✅ [PH-31](../roadmap.md#ph-31-automatic-cleanup) |
+| ACC-7.3 | A guest sees, without being interrupted, that only this browser opens their lists, when they are deleted and that an account keeps them; and deletes their own data in settings, at once, after a confirmation. | ✅ [PH-31](../roadmap.md#ph-31-automatic-cleanup) |
 
 ## ACC-8
 
-🎯 [MVP] · ❔ Draft (0 of 1) · ❔ Criteria not finalized
+🎯 [MVP] · ✅ Done (1 of 1) · ✅ Criteria finalized ([PH-31](../roadmap.md#ph-31-automatic-cleanup))
 
 Registered accounts whose email is not verified within **7 days** are deleted automatically.
 
 | ID | Criterion | Status |
 |---|---|---|
-| ACC-8.1 | A registered account whose email address is not verified within 7 days of registering is deleted, with its data. | ❔ Draft |
+| ACC-8.1 | A registered account whose email address is not verified within 7 days of registering is deleted, with its data. | ✅ [PH-31](../roadmap.md#ph-31-automatic-cleanup) |

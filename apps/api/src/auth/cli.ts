@@ -22,5 +22,6 @@ export const auth = createAuth({
   secret: "x".repeat(32),
   origin: "http://localhost",
   email: { send: () => Promise.resolve() },
+  limiter: { clear: () => Promise.resolve() },
   log: Fastify().log,
 });

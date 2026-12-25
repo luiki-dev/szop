@@ -13,7 +13,13 @@ import { cappedSender } from "./capped.ts";
 const email = { to: "a@example.com", subject: "s", text: "t", html: "h" };
 
 function limiter(takeEmail: () => Promise<boolean>): RateLimiter {
-  return { consume: vi.fn(), refund: vi.fn(), takeEmail };
+  return {
+    consume: vi.fn(),
+    refund: vi.fn(),
+    clear: vi.fn(),
+    holdIfFull: vi.fn(),
+    takeEmail,
+  };
 }
 
 describe("cappedSender", () => {
