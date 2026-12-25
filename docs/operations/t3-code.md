@@ -2,7 +2,7 @@
 
 How to try T3 Code, a graphical client for coding agents, with the Claude Code that already works in `Claude-Ubuntu` ([Claude on WSL runbook](claude-wsl.md)), from Windows, and from an Android phone or another computer over Tailscale. The goal is that Claude works there exactly as in the terminal: the same guards, skills, memory and limits.
 
-**🚧 First run in progress.** Written on 2026-12-23 from the documentation and source of T3 Code 0.1.17. Checked on the machine: `Claude-Ubuntu` meets the requirements (systemd, lingering, `claude` and `node` on a login shell's `PATH`, port 3773 free). Run on 2026-12-25: the server, Tailscale in `Claude-Ubuntu`, T3's page on the phone, and the SSH console. The other steps are corrected as they are run.
+**🚧 First run in progress.** Written on 2026-12-23 from the documentation and source of T3 Code 0.1.17. Checked on the machine: `Claude-Ubuntu` meets the requirements (systemd, lingering, `claude` and `node` on a login shell's `PATH`, port 3773 free). Run on 2026-12-25: the server, Tailscale in `Claude-Ubuntu`, T3's page on the phone, the SSH console, and the access rules, which refuse `root`. The other steps are corrected as they are run.
 
 **Who runs what.** The owner runs every command here. **claude** is `Claude-Ubuntu`'s normal shell, **root** a shell opened with `wsl.exe -d Claude-Ubuntu -u root`, **PowerShell** Windows, **T3** the app's settings, **phone** the Android phone. A step marked **⚠️ Don't** is a mistake that weakens the setup.
 
