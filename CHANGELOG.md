@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.0 (2026-12-25)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+* build(deps-dev): bump jsdom from 30.1.3 to 31.0.0 by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/455
+* feat: send email through Mailpit locally and Amazon SES on the demo by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/457
+* feat(accounts): register with email and password, and move the guest's lists to the account (PH-18b) by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/464
+* feat(accounts): log in and log out, on any device (PH-18c) by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/474
+* feat(accounts): ask which guest lists to import after a login (PH-19) by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/490
+* feat(web): one visual design standard for every screen (PH-50) by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/497
+* feat: add Redis, rate limits and quotas by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/518
+* feat: add products from the catalog to a list by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/529
+* fix(deps): update semver to 7.8.6 (GHSA-rfgr-cjwv-66j6) by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/535
+* feat: categories, units and the haul's amounts by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/548
+* feat: archive, saved categories orders and templates by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/565
+* fix: stable tests and small bugs by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/568
+* fix(deps): update pnpm to 12.29.0 by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/570
+* feat: password reset, settings and automatic cleanup by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/583
+* feat: offline state by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/584
+
+## New Contributors
+* @luiki-dev-claude made their first contribution in https://github.com/luiki-dev/szop/pull/442
+
+**Full Changelog**: https://github.com/luiki-dev/szop/compare/v0.3.0...v0.4.0
+
 ## 0.3.0 (2026-11-08)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
