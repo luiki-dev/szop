@@ -9,14 +9,21 @@
 //   the items sent
 // - a second call waits for the first one's answer, and the first one's
 //   answer does not undo it
+// - NET-1.5: calls that all fail end at the times before them, also for an
+//   item only some of them hold
+// - NET-1.5: the last of the calls to settle loads the list again
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { ListWithItems } from "@szop/shared";
-import { ApiRequestError } from "../../api/client.ts";
+import { ApiRequestError, getList } from "../../api/client.ts";
 import * as toasts from "../../shell/toasts.tsx";
 import { bananas, listId, listWith, milk } from "../../test/items.ts";
 import { server } from "../../test/server.ts";
@@ -168,5 +175,74 @@ describe("useCheckItems", () => {
     expect(client.getQueryData<ListWithItems>(key)?.items[0]?.checkedAt).toBe(
       at,
     );
+  });
+
+  it("NET-1.5: calls that all fail end at the times before them, also for an item only some of them hold", async () => {
+    const later = "2026-12-19T11:00:00.000Z";
+    server.use(
+      http.patch(path, () => new HttpResponse(null, { status: 500 })),
+      neverRefetch,
+    );
+    const { wrapper, client } = setup();
+    const before = client.getQueryData<ListWithItems>(key)?.items;
+    const { result } = renderHook(() => useCheckItems(listId), { wrapper });
+    const both = (checkedAt: string | null) => ({
+      items: [bananas, milk].map(({ id }) => ({ id, checkedAt })),
+    });
+
+    act(() => {
+      result.current.mutate(both(later));
+      result.current.mutate({ items: [{ id: milk.id, checkedAt: null }] });
+      result.current.mutate(both(null));
+    });
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(3);
+    });
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(client.getQueryData<ListWithItems>(key)?.items).toEqual(before);
+  });
+
+  it("NET-1.5: the last of the calls to settle loads the list again", async () => {
+    let answered = 0;
+    const loadedAfter: number[] = [];
+    server.use(
+      http.patch(path, () => {
+        answered += 1;
+        return new HttpResponse(null, { status: 500 });
+      }),
+      http.get(`/api/lists/${listId}`, () => {
+        loadedAfter.push(answered);
+        return HttpResponse.json(listWith(bananas, milk));
+      }),
+    );
+    const { wrapper, client } = setup();
+    // The page shows the list: an observer, so the reload runs.
+    const { result } = renderHook(
+      () => {
+        useQuery({
+          queryKey: key,
+          queryFn: () => getList(listId),
+          staleTime: Infinity,
+        });
+        return useCheckItems(listId);
+      },
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.mutate({ items: [{ id: bananas.id, checkedAt: null }] });
+      result.current.mutate({ items: [{ id: milk.id, checkedAt: at }] });
+    });
+
+    await waitFor(() => {
+      expect(client.getQueryData<ListWithItems>(key)?.items).toEqual([
+        bananas,
+        milk,
+      ]);
+    });
+    expect(loadedAfter).toEqual([2]);
   });
 });

@@ -9,12 +9,20 @@
 // - TPL-1.3: the empty page says there are no templates
 // - TPL-1.1: New template asks for a name, creates the template and opens its
 //   editor; a taken name shows under the field
+// - the New template button: in the header's row on a desktop (with rows,
+//   while selecting and after a failed load), in the bottom bar on a phone;
+//   once each
+// - the New template window stays open with its text when a failed list loads
+//   after all, on a desktop and on a phone
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import type { Template } from "@szop/shared";
+import { desktopQuery } from "../shell/use-media-query.ts";
+import { stubMatchMedia } from "../test/match-media.ts";
 import { renderApp } from "../test/render-app.tsx";
 import { server } from "../test/server.ts";
 
@@ -232,4 +240,87 @@ describe("New template", () => {
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/templates");
   });
+});
+
+describe("the New template button's place", () => {
+  // The title and what stands beside it.
+  const headerRow = () =>
+    screen.getByRole("heading", { level: 1 }).parentElement as HTMLElement;
+  const buttons = () => screen.getAllByRole("button", { name: "New template" });
+
+  it("TPL-1.1: on a desktop it stands in the header's row, once", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    const user = userEvent.setup();
+    serve([weekly]);
+    await renderApp("/templates");
+
+    expect(buttons()).toHaveLength(1);
+    expect(headerRow()).toContainElement(buttons()[0] ?? null);
+
+    await user.click(screen.getByRole("button", { name: "Select" }));
+    await screen.findByRole("button", { name: "Stop selecting" });
+    expect(buttons()).toHaveLength(1);
+    expect(headerRow()).toContainElement(buttons()[0] ?? null);
+  });
+
+  it("TPL-1.1: on a desktop it stays in the header's row after a failed load", async () => {
+    stubMatchMedia({ [desktopQuery]: true });
+    server.use(
+      http.get("/api/templates", () =>
+        HttpResponse.json({ error: "x", message: "Broken." }, { status: 500 }),
+      ),
+    );
+    await renderApp("/templates");
+
+    await screen.findByText("The templates could not be loaded.");
+    expect(buttons()).toHaveLength(1);
+    expect(headerRow()).toContainElement(buttons()[0] ?? null);
+  });
+
+  it("TPL-1.1: on a phone it stands in the bottom bar, once", async () => {
+    serve([weekly]);
+    await renderApp("/templates");
+
+    expect(buttons()).toHaveLength(1);
+    expect(headerRow()).not.toContainElement(buttons()[0] ?? null);
+  });
+
+  it.each([
+    { on: "a desktop", desktop: true },
+    { on: "a phone", desktop: false },
+  ])(
+    "TPL-1.1: on $on its window keeps the typed name when a failed list loads after all",
+    async ({ desktop }) => {
+      stubMatchMedia({ [desktopQuery]: desktop });
+      const user = userEvent.setup();
+      server.use(
+        http.get("/api/templates", () =>
+          HttpResponse.json(
+            { error: "x", message: "Broken." },
+            { status: 500 },
+          ),
+        ),
+      );
+      await renderApp("/templates");
+      await screen.findByText("The templates could not be loaded.");
+      await user.click(screen.getByRole("button", { name: "New template" }));
+      await user.type(
+        await screen.findByRole("textbox", { name: "Template name" }),
+        "Abc",
+      );
+
+      serve([weekly]);
+      act(() => {
+        onlineManager.setOnline(false);
+      });
+      act(() => {
+        onlineManager.setOnline(true);
+      });
+
+      await screen.findByText("Weekly");
+      expect(
+        screen.getByRole("textbox", { name: "Template name" }),
+      ).toHaveValue("Abc");
+    },
+  );
 });

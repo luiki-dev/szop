@@ -19,13 +19,16 @@ import { ApiRequestError, refusalText } from "../api/client.ts";
 import { focusRefusal, usePasswordFields } from "../registration/form.tsx";
 import { passwordError } from "../registration/register-page.tsx";
 import { showNotice } from "../shell/toasts.tsx";
+import { useOnline } from "../shell/use-online.ts";
 
 export function ChangePassword({ email }: { email: string }) {
+  const online = useOnline();
   const [open, setOpen] = useState(false);
   const sending = useRef(false);
   return (
     <>
       <Button
+        disabled={!online}
         variant="outline"
         onClick={() => {
           setOpen(true);
@@ -65,6 +68,7 @@ function ChangePasswordForm({
   sending: React.RefObject<boolean>;
   onClose: () => void;
 }) {
+  const online = useOnline();
   const { values, errors, field, check, refuse } = usePasswordFields("next", {
     current: (value) => (value === "" ? "Enter your password." : undefined),
     next: passwordError,
@@ -155,6 +159,7 @@ function ChangePasswordForm({
             <Button
               type="submit"
               busy={busy}
+              disabled={!online}
               blocked={Object.values(errors).some(Boolean)}
             >
               Change password

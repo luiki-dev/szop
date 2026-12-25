@@ -18,10 +18,12 @@ import { useDelayedShow } from "@/components/ui/skeleton.tsx";
 import { getWorkspace, verifyEmail } from "../api/auth.ts";
 import { toastManager } from "../shell/toasts.tsx";
 import { forgetRegisteredAddress } from "./registered-address.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 // /verify?token=…: the token leaves the address before the call (NFR-4.8),
 // so a reload, or no token at all, is "Link not valid" with no call.
 export function VerifyPage() {
+  const online = useOnline();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
@@ -131,6 +133,7 @@ export function VerifyPage() {
           <p>We couldn't reach Szop. Check your connection and try again.</p>
         </div>
         <Button
+          disabled={!online}
           className="mt-3"
           onClick={() => {
             void verify(token);

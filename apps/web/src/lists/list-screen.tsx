@@ -1,6 +1,8 @@
 // Purpose: the parts shared by a list's screen and the New list screen.
 // Logic: the title field checks the name, saves it on Enter or on leaving the
-// field, and Escape brings the old name back. The other parts are layout.
+// field, and Escape brings the old name back. Offline it is read only; a
+// connection lost while it is edited puts the old name back instead of saving.
+// The other parts are layout.
 // Exports:
 // - `TitleField`: the list's name as an editable title.
 // - `ListHeader`: the header with the back link (to the lists page, or the
@@ -23,6 +25,8 @@ import {
 import { useIsMutating } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { listNameSchema } from "@szop/shared";
+import { holdsScreen } from "../shell/holds-screen.ts";
+import { useOnline } from "../shell/use-online.ts";
 import logo from "@/brand/logo.svg";
 import raccoon from "@/brand/raccoon.svg";
 import { buttonVariants } from "@/components/ui/button.tsx";
@@ -84,9 +88,9 @@ export function ListHeader({
   menu?: ReactNode;
   back?: { to: string; label: string } | undefined;
 }) {
-  // While a change is in flight ← looks and acts disabled; it stays a link, so
-  // it keeps its place in the tab order.
-  const busy = useIsMutating() > 0;
+  // While a change holds the screen ← looks and acts disabled; it stays a
+  // link, so it keeps its place in the tab order.
+  const busy = useIsMutating({ predicate: holdsScreen }) > 0;
   return (
     <header className="-ml-2 flex items-start gap-3 pt-2 md:-ml-4 lg:ml-0 lg:pt-0">
       <Link
@@ -123,6 +127,8 @@ export function ListHeader({
 // the only hint that it can be edited; focused it becomes a field. Enter
 // saves, Esc puts the old name back, and, with saveOnBlur, so does leaving
 // the field; Enter also leaves it (#416). An empty name is never saved.
+// Offline it is read only, without the underline; a connection lost while the
+// name is edited puts the saved one back when the person finishes.
 export function TitleField({
   initial,
   label = "List name",
@@ -156,7 +162,16 @@ export function TitleField({
     if (!focused) setValue(initial);
   }
 
+  const online = useOnline();
+  // Focused or typed in while online. A focus that starts offline does not
+  // count, or the tap itself would make the field editable.
+  const [editing, setEditing] = useState(false);
   function commit() {
+    if (!online) {
+      setValue(initial);
+      setTooLong(undefined);
+      return;
+    }
     const parsed = listNameSchema.safeParse(value);
     if (!parsed.success) {
       if (value.trim() === "") setValue(initial);
@@ -177,6 +192,7 @@ export function TitleField({
       ref={field}
       value={value}
       autoFocus={autoFocus}
+      readOnly={!online && !editing}
       maxLength={100}
       placeholder={label}
       aria-label={label}
@@ -186,13 +202,16 @@ export function TitleField({
         // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
         "h-12 w-full truncate rounded-control px-2 text-xl font-extrabold outline-none focus:ring-3 focus:ring-ring",
         // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-        "bg-transparent underline decoration-input decoration-dotted decoration-2 underline-offset-2 placeholder:underline placeholder:decoration-input placeholder:decoration-dotted placeholder:decoration-2 placeholder:underline-offset-2 focus:bg-card focus:no-underline focus:placeholder:no-underline",
+        "bg-transparent underline decoration-input decoration-dotted decoration-2 underline-offset-2 placeholder:underline placeholder:decoration-input placeholder:decoration-dotted placeholder:decoration-2 placeholder:underline-offset-2 read-only:no-underline focus:bg-card focus:no-underline focus:placeholder:no-underline",
       )}
       onChange={(event) => {
         setValue(event.target.value);
+        // Focused offline, then the connection came back.
+        setEditing(true);
       }}
       onFocus={() => {
         setFocused(true);
+        setEditing(online);
         cancelled.current = false;
       }}
       onKeyDown={(event) => {
@@ -211,6 +230,7 @@ export function TitleField({
       }}
       onBlur={() => {
         setFocused(false);
+        setEditing(false);
         if (saveOnBlur && !cancelled.current) commit();
       }}
     />

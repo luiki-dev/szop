@@ -21,17 +21,21 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { Section } from "@/components/ui/section.tsx";
-import { TextAction } from "@/components/ui/text-action.tsx";
+import { inertLink, TextAction } from "@/components/ui/text-action.tsx";
+import { cn } from "@/lib/utils.ts";
 import { deleteGuest } from "../api/auth.ts";
 import { ApiRequestError, refusalText } from "../api/client.ts";
 import { leaveAccount } from "../shell/leave-account.ts";
 import { showNotice } from "../shell/toasts.tsx";
 import { DeletedData } from "./delete-account.tsx";
+import { useOnline } from "../shell/use-online.ts";
 
 export function GuestData() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const online = useOnline();
+  const inert = online ? undefined : inertLink;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string>();
   const cancel = useRef<HTMLButtonElement>(null);
@@ -70,10 +74,15 @@ export function GuestData() {
         Only this browser can open it. If you don&apos;t open Szop for 30 days,
         it is deleted.
       </p>
-      <Link to="/register" className={buttonVariants({ variant: "outline" })}>
+      <Link
+        to="/register"
+        {...inert}
+        className={cn(buttonVariants({ variant: "outline" }), inert?.className)}
+      >
         Create account
       </Link>
       <TextAction
+        disabled={!online}
         tone="destructive"
         className="self-start"
         onClick={() => {
@@ -104,6 +113,7 @@ export function GuestData() {
               <Button
                 variant="destructive"
                 busy={busy}
+                disabled={!online}
                 onClick={() => void remove()}
               >
                 Delete my data

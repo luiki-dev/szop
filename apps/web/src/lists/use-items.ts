@@ -1,9 +1,10 @@
 // Purpose: the React hooks that change the items of a list.
 // Logic: show the change at once, send it in order with the list's other
-// changes, and on a failure put the old value back and tell the user. An add
-// that fails takes the item's waiting updates with it, and one refused by the
-// quota all its waiting changes. The list is loaded again only when the last
-// change has finished.
+// changes, and on a failure put the old value back and tell the user: the last
+// state the server is known to hold, also when changes waiting behind each
+// other fail (pass-on.ts). An add that fails takes the item's waiting updates
+// with it, and one refused by the quota all its waiting changes. The list is
+// loaded again only when the last change has finished.
 // `useAddItems` is the exception: the catalog browser's batch waits for the
 // answer and then writes the answered items into the list. A template has no
 // increase route: its Increase sends the quantity the screen already shows.
@@ -11,7 +12,7 @@
 // - `useAddItem`, `useUpdateItem`, `useIncreaseItem`, `useRemoveItem`,
 //   `useRestoreItem`: one change each, for the parts of the list page
 // - `useAddItems`: the catalog browser's batch
-// - `useSortByCategory`: the list's sort setting
+// - `useSortByCategory`: the list's sort setting, which holds no screen
 // - `othersWait`, `refetchIfLast`: the rule about the last change, also used by
 //   use-lists.ts
 
@@ -39,6 +40,7 @@ import {
   updateItem,
   updateList,
 } from "../api/client.ts";
+import { passOn, subjectOf } from "../lib/pass-on.ts";
 import { showNotSaved, showSortNotSaved } from "../shell/toasts.tsx";
 
 // Every change shows on the screen at once (onMutate), is sent in the order
@@ -68,13 +70,11 @@ export function refetchIfLast(queryClient: QueryClient, listId: string) {
 }
 
 // True when more changes of this item (or scope) wait behind the one that just
-// ended: its answer must not put an older state back over theirs. An item's
-// changes carry its ID in their meta, since they share the list's scope.
+// ended: its answer must not put an older state back over theirs.
 export function othersWait(queryClient: QueryClient, id: string) {
   return (
     queryClient.isMutating({
-      predicate: (mutation) =>
-        (mutation.meta?.itemId ?? mutation.options.scope?.id) === id,
+      predicate: (mutation) => subjectOf(mutation) === id,
     }) > 1
   );
 }
@@ -118,7 +118,11 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
       return { previous };
     },
     onSuccess: (answer) => {
-      if (!answer || othersWait(queryClient, itemId)) return;
+      if (!answer) return;
+      if (othersWait(queryClient, itemId)) {
+        passOn(queryClient, itemId, answer);
+        return;
+      }
       writeItems(queryClient, listId, (items) =>
         items.map((item) => (item.id === answer.id ? answer : item)),
       );
@@ -126,12 +130,16 @@ function useItemMutation<Variables, Answer extends ListItem | undefined>(
     onError: (error, variables, context) => {
       // Stryker disable next-line OptionalChaining: onMutate always returns a context; the `?` only guards a failed onMutate
       const previous = context?.previous;
+      if (previous) passOn(queryClient, itemId, previous);
       writeItems(queryClient, listId, (items) => {
         const rest = items.filter((item) => item.id !== itemId);
         if (!previous) return rest;
         // In place when still there; else by ID, which is the list's order.
         if (rest.length < items.length)
           return items.map((item) => (item.id === itemId ? previous : item));
+        // Gone meanwhile (a failed add, say): only a failed removal brings it
+        // back.
+        if (change.kind !== "remove") return rest;
         // Stryker disable next-line EqualityOperator: `rest` never holds itemId, so `>=` finds the same place
         const at = rest.findIndex((item) => item.id > itemId);
         return rest.toSpliced(at < 0 ? rest.length : at, 0, previous);
@@ -211,17 +219,18 @@ export function useAddItems(listId: string) {
     // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
     networkMode: "always",
     mutationKey: listKey(listId),
-    // A lost answer may have been stored, and a deleted list answers 404:
-    // only the server's word says which, and the page shows it.
-    onError: () => {
-      refetchIfLast(queryClient, listId);
-    },
     onSuccess: async (added) => {
       await queryClient.cancelQueries({ queryKey: listKey(listId) });
       writeItems(queryClient, listId, (items) => [
         ...items,
         ...added.filter((one) => !items.some((item) => item.id === one.id)),
       ]);
+    },
+    // A lost answer may have been stored, a deleted list answers 404, and an
+    // item's change that failed beside this batch left its reload to the last
+    // one: only the server's word settles them.
+    onSettled: () => {
+      refetchIfLast(queryClient, listId);
     },
   });
 }
@@ -266,6 +275,7 @@ export function useIncreaseItem(listId: string, itemId: string) {
     send: (by) =>
       isTemplateOwner(listId)
         ? updateItem(listId, itemId, {
+            // Stryker disable next-line OptionalChaining: the item is on the screen, so the cache holds it
             quantity: queryClient
               .getQueryData<ListWithItems>(listKey(listId))
               ?.items.find((item) => item.id === itemId)?.quantity,
@@ -333,6 +343,7 @@ export function useSortByCategory(listId: string) {
     networkMode: "always",
     scope: { id: scope },
     mutationKey: listKey(listId),
+    meta: { mayLeave: true },
     onMutate: async (value: boolean) => {
       await queryClient.cancelQueries({ queryKey: listKey(listId) });
       // Stryker disable next-line OptionalChaining: the sort setting is changed from a list on the screen, so it is cached
@@ -347,7 +358,9 @@ export function useSortByCategory(listId: string) {
     },
     onError: (_, __, context) => {
       // Stryker disable next-line OptionalChaining: onMutate always returns a context; the `?` only guards a failed onMutate
-      setSort(context?.previous);
+      const previous = context?.previous;
+      setSort(previous);
+      passOn(queryClient, scope, previous);
       showSortNotSaved();
     },
     onSettled: () => {

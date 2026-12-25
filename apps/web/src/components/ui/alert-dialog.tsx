@@ -1,5 +1,6 @@
 // Purpose: the parts of a confirmation dialog, built on Base UI.
-// Logic: Escape does nothing while the dialog is `busy`; the rest is styling.
+// Logic: Escape does nothing while the dialog is `busy`; closing, it leaves the
+// focus on the page when what opened it cannot take it; the rest is styling.
 // Exports: the dialog's parts (`AlertDialog` and the `AlertDialog…` pieces such
 // as content, title and cancel). The dialogs that delete lists and discard a
 // guest's lists are made of them.
@@ -9,6 +10,7 @@ import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog
 import { cn } from "@/lib/utils.ts";
 
 import { Button } from "@/components/ui/button.tsx";
+import { FocusFallback } from "@/components/ui/focus-fallback.tsx";
 
 // `busy`: the dialog waits for the server, so Escape does not close it (the
 // controlled `open` stays as it is). A tap on the backdrop never closes an
@@ -54,6 +56,7 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
+  children,
   size = "default",
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
@@ -67,11 +70,14 @@ function AlertDialogContent({
         data-size={size}
         className={cn(
           // Centered on the column beside the 16rem sidebar (#406).
-          "group/alert-dialog-content fixed top-1/2 left-(--column-center) z-overlay grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-surface bg-card p-4 text-card-foreground outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 data-[size=default]:max-w-xs data-[size=sm]:max-w-xs motion-safe:transition-opacity motion-safe:duration-(--duration-fade) data-[size=default]:sm:max-w-sm",
+          "group/alert-dialog-content fixed top-window left-(--column-center) z-overlay grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-surface bg-card p-4 text-card-foreground outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 data-[size=default]:max-w-xs data-[size=sm]:max-w-xs motion-safe:transition-opacity motion-safe:duration-(--duration-fade) data-[size=default]:sm:max-w-sm",
           className,
         )}
         {...props}
-      />
+      >
+        {children}
+        <FocusFallback />
+      </AlertDialogPrimitive.Popup>
     </AlertDialogPortal>
   );
 }

@@ -20,6 +20,8 @@ export const healthyBody = {
 // The handlers every test starts with; a test overrides one with server.use().
 export const server = setupServer(
   http.get("/api/health", () => HttpResponse.json(healthyBody)),
+  // A request that gets no answer makes the app check the connection.
+  http.get("/api/live", () => HttpResponse.json({ status: "ok" })),
   // The home screen asks for the lists; a test that cares overrides this.
   http.get("/api/lists", () => HttpResponse.json({ lists: [] })),
   // The New list page asks for the templates; a test that cares overrides this.

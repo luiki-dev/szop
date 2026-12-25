@@ -2,20 +2,22 @@
 // products, the workspace's currency, lists, templates, saved orders, items
 // and the import.
 // Logic: gives up after 10 seconds and turns a failed answer into one kind of
-// error. When a write to lists, items, products or the currency gets a 401
-// [Unauthorized], it signs in as a guest, once for all tabs, and repeats the
-// call; a guest that has become an account is sent to the login page, and so is
-// an account whose session ended (account-marker.ts). Reads and the import do
-// not sign in; a read answered session_ended without the marker is repeated
-// once. A "template/<id>" in the place of a list's ID (`templateOwner`) sends
-// the list, item and rename calls to /api/templates and gives the answers a
-// list's shape, so the template editor reuses the list's hooks.
+// error. Offline a write fails without being sent. When a write to lists,
+// items, products or the currency gets a 401 [Unauthorized], it signs in as a
+// guest, once for all tabs, and repeats the call; a guest that has become an
+// account is sent to the login page, and so is an account whose session ended
+// (account-marker.ts). Reads and the import do not sign in; a read answered
+// session_ended without the marker is repeated once. A "template/<id>" in the
+// place of a list's ID (`templateOwner`) sends the list, item and rename calls
+// to /api/templates and gives the answers a list's shape, so the template
+// editor reuses the list's hooks.
 // Exports: one function per call, used by the query hooks and the router, and
 // helpers: for sending (`send`, `deadline`, `failure`, `errorCode`,
 // `guestSignIn`, used by auth.ts) and for telling the user about an error
 // (`ApiRequestError`, `notSaved`, `refusalText`, used by the hooks and
 // screens).
 
+import { onlineManager } from "@tanstack/react-query";
 import { z } from "zod";
 import {
   apiErrorSchema,
@@ -70,6 +72,7 @@ import {
   type UpdateUnit,
 } from "@szop/shared";
 import { hasAccount, openEndedLogin } from "./account-marker.ts";
+import { connectedFetch } from "./connection.ts";
 
 // What an unreadable JSON body becomes.
 // Stryker disable next-line ArrowFunction: `null` and `undefined` are both an unreadable body, handled the same
@@ -91,13 +94,12 @@ export function deadline(): AbortSignal {
   return controller.signal;
 }
 
-// The only code that calls fetch; components never do. Every request has a
-// time limit. A 200 and a 503 both
-// carry a health body: the 503 says the database is down, which is an answer,
-// not a failure of the request. Anything else, or a body that does not match
-// the schema, is an error.
+// Every request has a time limit. A 200 and a 503 both carry a health body: the
+// 503 says the database is down, which is an answer, not a failure of the
+// request. Anything else, or a body that does not match the schema, is an
+// error.
 export async function getHealth(): Promise<Health> {
-  const response = await fetch("/api/health", { signal: deadline() });
+  const response = await connectedFetch("/api/health", { signal: deadline() });
   if (response.status !== 200 && response.status !== 503) {
     throw new Error(`GET /api/health answered ${String(response.status)}`);
   }
@@ -162,16 +164,20 @@ const json = { "content-type": "application/json" };
 
 // The API refuses writes that are not JSON, so every write with a body sends
 // the header. A DELETE has no body and must not claim one: Fastify answers 400
-// to JSON with nothing in it.
+// to JSON with nothing in it. Offline nothing is sent, so a change that waited
+// for another does not go out after the banner said that changes are off
+// (NET-1.2).
 export function send(
   method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   body: unknown,
   signal: AbortSignal,
-) {
+): Promise<Response> {
+  if (!onlineManager.isOnline())
+    return Promise.reject(new Error("There is no connection."));
   return body === undefined
-    ? fetch(path, { method, signal })
-    : fetch(path, {
+    ? connectedFetch(path, { method, signal })
+    : connectedFetch(path, {
         method,
         headers: json,
         body: JSON.stringify(body),
@@ -232,10 +238,10 @@ export async function errorCode(
 // the marker it goes once more, as a visitor's.
 async function read(path: string): Promise<Response> {
   const signal = deadline();
-  const response = await fetch(path, { signal });
+  const response = await connectedFetch(path, { signal });
   if (response.status !== 401 || hasAccount()) return response;
   if ((await errorCode(response)) !== endedCode) return response;
-  return fetch(path, { signal });
+  return connectedFetch(path, { signal });
 }
 
 async function signIn(signal: AbortSignal): Promise<void> {
@@ -250,7 +256,7 @@ async function signIn(signal: AbortSignal): Promise<void> {
 // no navigator.locks, so the callback runs alone there.
 export function guestSignIn(signal: AbortSignal): Promise<void> {
   const signInUnlessSession = async () => {
-    const session = await fetch("/api/auth/get-session", { signal })
+    const session = await connectedFetch("/api/auth/get-session", { signal })
       .then((response) =>
         response.ok ? (response.json() as Promise<unknown>) : null,
       )

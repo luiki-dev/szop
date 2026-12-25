@@ -1,8 +1,9 @@
 // Purpose: the frame around every page.
 // Logic: the header with a menu drawer on a phone and the sidebar on a desktop,
 // the page's title from its route, a place in the desktop header for the
-// page's own button (and a tinted title row for a page's mode), the redirect to /import, no leaving the page
-// while a change is being saved, the page's question before it is left, the
+// page's own button (and a tinted title row for a page's mode), the redirect to
+// /import, no leaving the page while a change that holds the screen
+// (holds-screen.ts) is being saved, the page's question before it is left, the
 // scroll position, the fade between screens (none under reduced motion) and the
 // information for guests (guest-info.tsx).
 // Exports:
@@ -35,6 +36,7 @@ import { cn } from "@/lib/utils.ts";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ListHeader } from "../lists/list-screen.tsx";
+import { holdsScreen } from "./holds-screen.ts";
 import { GuestInfo } from "./guest-info.tsx";
 import { useGuestInfo, type GuestInfoState } from "./use-guest-info.ts";
 import { useImportRedirect } from "../import/use-import-redirect.ts";
@@ -186,7 +188,7 @@ function Frame({
 
   return (
     // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-    <div className={desktop ? "flex min-h-dvh" : undefined}>
+    <div className={desktop ? "flex min-h-dvh" : "pt-(--banner-height)"}>
       {desktop ? (
         <aside className="sticky top-0 h-dvh w-64 shrink-0 overflow-y-auto bg-card text-card-foreground">
           <nav aria-label="Menu" className="h-full">
@@ -214,10 +216,10 @@ function Frame({
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           "outline-none",
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-          header && "flex min-h-dvh flex-col",
+          header && "flex min-h-page flex-col",
           desktop
             ? // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-              "mx-auto w-full max-w-column px-6 py-6"
+              "mx-auto w-full max-w-column px-6 pt-page-top pb-6"
             : // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
               "mx-auto max-w-column px-4 pb-6 md:px-6",
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
@@ -235,7 +237,7 @@ function Frame({
             className={cn(
               "mb-4 flex min-h-12 items-center gap-4",
               mode &&
-                "sticky top-0 z-raised -mx-6 -mt-6 rounded-b-surface bg-accent px-6 pt-6 pb-2 text-accent-foreground",
+                "sticky top-0 z-raised -mx-6 -mt-page-top rounded-b-surface bg-accent px-6 pt-page-top pb-2 text-accent-foreground",
             )}
           >
             <h1
@@ -270,10 +272,10 @@ export function AppShell({
   useImportRedirect();
   const guest = useGuestInfo();
 
-  // While a change is in flight the screen cannot be left: Back and every
-  // in-app link do nothing. A function, read at the moment of the navigation,
-  // so a change that just ended (and navigates from its onSuccess) is not
-  // counted.
+  // While a change holds the screen (holdsScreen) it cannot be left: Back and
+  // every in-app link do nothing. A function, read at the moment of the
+  // navigation, so a change that just ended (and navigates from its onSuccess)
+  // is not counted.
   const queryClient = useQueryClient();
   useEffect(
     () => {
@@ -287,7 +289,7 @@ export function AppShell({
   const wanted = useRef(false);
   const saving = useRef(false);
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
-    saving.current = queryClient.isMutating() > 0;
+    saving.current = queryClient.isMutating({ predicate: holdsScreen }) > 0;
     return (
       saving.current ||
       (wanted.current && currentLocation.pathname !== nextLocation.pathname)

@@ -3,7 +3,8 @@
 // Logic: picks the sheet or the dialog by the screen. While a picker fills the
 // dialog (`picking`) the title is for screen readers only, ✕ is left out and
 // the height stays fixed. No field takes the focus on opening, so the phone's
-// keyboard stays down, unless the form names one (`initialFocus`).
+// keyboard stays down, unless the form names one (`initialFocus`). Closing, it
+// leaves the focus on the page when what opened it cannot take it.
 // Exports: `FormWindow`, for the Edit item and product forms and the change of
 // the password.
 
@@ -11,6 +12,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button.tsx";
+import { FocusFallback } from "@/components/ui/focus-fallback.tsx";
 import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
 import { cn } from "@/lib/utils.ts";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
@@ -70,7 +72,7 @@ export function FormWindow({
             className={cn(
               // Centered on the column beside the 16rem sidebar (#406).
               // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-              "fixed top-1/2 left-(--column-center) z-overlay max-h-sheet-tall w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-(--duration-fade)",
+              "fixed top-window left-(--column-center) z-overlay max-h-sheet-tall w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-(--duration-fade)",
               // The picker keeps one height while its results change (#406).
               // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
               hideEdit && "h-sheet-tall",
@@ -81,6 +83,7 @@ export function FormWindow({
               <Dialog.Close render={closeButton}>{close}</Dialog.Close>
             )}
             {children}
+            <FocusFallback />
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
@@ -95,6 +98,7 @@ export function FormWindow({
         finalFocus={finalFocus}
       >
         {children}
+        <FocusFallback />
       </SheetContent>
     </Sheet>
   );

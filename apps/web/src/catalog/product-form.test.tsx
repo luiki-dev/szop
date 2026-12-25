@@ -17,6 +17,7 @@
 //   - shows the connection message offline and keeps what was typed
 //   - PRD-1.2: sends only the fields that changed
 //   - PRD-1.2: closes without a request when nothing changed
+//   - PRD-1.2: a save waits for another change of the same product
 //   - PRD-1.3: removes the product and tells the caller
 //   - PRD-1.3: Remove product pressed with the focus still on the row leaves it
 //     on the page, also while the row is still drawn
@@ -57,7 +58,7 @@ function setup(props: Partial<Parameters<typeof ProductForm>[0]> = {}) {
       <ProductForm onSaved={onSaved} onOpenChange={onOpenChange} {...props} />
     </QueryClientProvider>,
   );
-  return { onSaved, onOpenChange };
+  return { client, onSaved, onOpenChange };
 }
 
 // Records what the API is sent and answers with the product.
@@ -316,6 +317,43 @@ describe("ProductForm", () => {
     });
     expect(sent).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("PRD-1.2: a save waits for another change of the same product", async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.patch("/api/catalog/products/p3", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json(milk);
+      }),
+    );
+    const { client, onSaved } = setup({ product: milk });
+    // Another change of the product, a removal's Undo say, is on its way.
+    let answer: () => void = () => undefined;
+    void client
+      .getMutationCache()
+      .build(client, {
+        scope: { id: milk.id },
+        mutationFn: () =>
+          new Promise<void>((resolve) => {
+            answer = resolve;
+          }),
+      })
+      .execute(undefined);
+
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "1.29",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(sent).toEqual([]);
+    answer();
+
+    await waitFor(() => {
+      expect(onSaved).toHaveBeenCalled();
+    });
+    expect(sent).toEqual([{ price: 129 }]);
   });
 
   it("after a lost answer, a corrected create sends the difference as a change", async () => {

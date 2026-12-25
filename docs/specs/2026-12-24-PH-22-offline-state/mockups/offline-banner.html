@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Szop - 2026-12-24-PH-22-offline-state - offline banner</title>
+    <meta
+      name="claude:search"
+      content="Mockup of Szop's offline state: the amber banner at the top and the disabled controls on a list, the item editor, the haul, the menu, a form and on a desktop."
+    />
+    <style>
+      :root {
+        --bg: #f4f5f7;
+        --fg: #1f2937;
+        --muted: #4b5563;
+        --line: #d1d5db;
+        --card: #fff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111827;
+          --fg: #e5e7eb;
+          --muted: #9ca3af;
+          --line: #374151;
+          --card: #1f2937;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 1320px;
+        padding: 32px 20px 64px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        line-height: 1.2;
+      }
+      h2 {
+        margin: 48px 0 8px;
+        font-size: 20px;
+      }
+      p,
+      li {
+        max-width: 72ch;
+      }
+      li {
+        margin: 6px 0;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px;
+        margin-top: 20px;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin-bottom: 10px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      figcaption b {
+        display: block;
+        color: var(--fg);
+        font-size: 16px;
+      }
+      .phone {
+        width: min(390px, 100%);
+      }
+      .desk {
+        width: 100%;
+        margin-top: 24px;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Offline: the banner and the disabled controls</h1>
+    <p>
+      Pictures of the running app with the proposed banner drawn in. Everything
+      else is the app as it is today.
+    </p>
+
+    <h2>What the pictures cannot show</h2>
+    <ol>
+      <li>
+        <b>It appears</b> as soon as the browser reports no network, or when a
+        request gets no answer and a quick check of the server gets none either.
+      </li>
+      <li>
+        <b>It goes by itself</b> when the connection is back. The app checks
+        every few seconds, then loads the screen's data again.
+      </li>
+      <li>
+        <b>It stays at the top</b> while the page scrolls, and above open
+        sheets, dialogs and the menu. The page moves down by its height, so it
+        never covers a header.
+      </li>
+      <li>
+        <b>It is the only reason shown.</b> Forms get no extra line, and a tap
+        on a disabled control shows no message.
+      </li>
+      <li>
+        <b>Off:</b> every control that changes data, at half opacity as disabled
+        buttons are today.
+      </li>
+      <li>
+        <b>On:</b> moving between screens, opening an item to look at it, typing
+        in a field. Typed text stays and can be saved once the connection is
+        back.
+      </li>
+      <li>
+        <b>The list's name</b> cannot be edited while offline. If the connection
+        goes while it is being edited, leaving the field brings the old name
+        back.
+      </li>
+    </ol>
+
+    <h2>Phone</h2>
+    <div class="row">
+      <figure class="phone">
+        <figcaption>
+          <b>1. A list, light</b>Off: the checkboxes, Add, the haul's chips.
+        </figcaption>
+        <img src="list-light.png" alt="A list with the offline banner, light" />
+      </figure>
+      <figure class="phone">
+        <figcaption>
+          <b>2. A list, dark</b>The same in the dark scheme.
+        </figcaption>
+        <img src="list-dark.png" alt="A list with the offline banner, dark" />
+      </figure>
+      <figure class="phone">
+        <figcaption>
+          <b>3. The item editor</b>Off: Save and Remove item (below the fold).
+        </figcaption>
+        <img src="editor.png" alt="The item editor under the banner" />
+      </figure>
+      <figure class="phone">
+        <figcaption><b>4. The haul</b>Off: ↶ and Put all back.</figcaption>
+        <img src="haul.png" alt="The haul's drawer under the banner" />
+      </figure>
+      <figure class="phone">
+        <figcaption>
+          <b>5. The menu</b>It starts under the banner. Off: Log in and Create
+          account, since their forms cannot be sent.
+        </figcaption>
+        <img src="menu.png" alt="The menu drawer under the banner" />
+      </figure>
+      <figure class="phone">
+        <figcaption>
+          <b>6. A form, on a phone 360 px wide</b>Off: the submit button. The
+          text still fits in one line.
+        </figcaption>
+        <img src="login-360.png" alt="The login form under the banner" />
+      </figure>
+    </div>
+
+    <h2>Desktop</h2>
+    <figure class="desk">
+      <figcaption>
+        <b>7. A list</b>The banner is as wide as the content column. The sidebar
+        stays as it is.
+      </figcaption>
+      <img src="list-desktop.png" alt="A list with the banner on a desktop" />
+    </figure>
+    <figure class="desk">
+      <figcaption>
+        <b>8. A screen with a mode row</b>The mode row sits under the banner,
+        and both stay at the top. Off: Add category and the drag handles.
+      </figcaption>
+      <img src="mode-desktop.png" alt="Editing categories with the banner" />
+    </figure>
+  </body>
+</html>

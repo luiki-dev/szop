@@ -20,8 +20,10 @@ import { focusRefusal, shownError } from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import { linkUnavailable } from "./resend-page.tsx";
 import { useCancel } from "./use-cancel.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 export function ForgotPasswordPage() {
+  const online = useOnline();
   const navigate = useNavigate();
   const cancel = useCancel();
   const state = useLocation().state as { email?: string } | null;
@@ -89,7 +91,7 @@ export function ForgotPasswordPage() {
         <div className="mt-3">
           <ActionRow
             primary={
-              <Button type="submit" busy={sending}>
+              <Button type="submit" busy={sending} disabled={!online}>
                 Send the link
               </Button>
             }

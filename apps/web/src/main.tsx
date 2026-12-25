@@ -1,7 +1,7 @@
 // Purpose: the browser's entry point, where the application starts.
 // Logic: loads the Zod configuration, the font and the CSS, starts following
-// the color scheme (the system's, and another tab's choice) and the account's
-// marker, and mounts the application in #root.
+// the color scheme (the system's, and another tab's choice), the account's
+// marker and the connection, and mounts the application in #root.
 // Exports: nothing; index.html loads the file.
 
 // Stryker disable all: wiring: mounts the app, no logic a test should check
@@ -13,6 +13,7 @@ import "./index.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { followAccountMarker } from "./api/account-marker.ts";
+import { followConnection } from "./api/connection.ts";
 import { App } from "./app.tsx";
 import { followSystemColorScheme } from "./shell/color-scheme.ts";
 
@@ -26,6 +27,7 @@ if (!root) {
 // a choice made in another tab.
 followSystemColorScheme();
 followAccountMarker();
+followConnection();
 
 createRoot(root).render(
   <StrictMode>

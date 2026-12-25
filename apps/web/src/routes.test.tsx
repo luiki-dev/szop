@@ -18,9 +18,17 @@
 //   - NFR-3.4: a move from one list to another keeps the first list until the
 //     second's data is in
 //   - NFR-3.4: a move to /import keeps the old page until the answer is in
+//   - NET-1.1: offline, a move opens the page at once with its skeleton, and
+//     its data comes when the connection is back
+//   - NET-1.1: offline, a list and a template never opened show their skeleton
+//     under the header, and their items when the connection is back
 //   - APP-2.1: /register/resend and /verify have their titles in the tab
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -33,6 +41,7 @@ import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRoutes } from "./routes.tsx";
+import { bananas, listWith } from "./test/items.ts";
 import { threeLists } from "./test/lists.ts";
 import { desktopQuery } from "./shell/use-media-query.ts";
 import { stubMatchMedia } from "./test/match-media.ts";
@@ -420,6 +429,87 @@ describe("route loaders", () => {
     release();
     expect(await screen.findByText("Guest list")).toBeVisible();
   });
+
+  it("NET-1.1: offline, a move opens the page at once with its skeleton, and its data comes when the connection is back", async () => {
+    const breakfast = {
+      id: "0198c000-0000-7000-8000-000000000001",
+      name: "Breakfast",
+      sortByCategory: true,
+      categoryOrderId: null,
+      itemCount: 3,
+      createdAt: "2026-12-18T12:00:00.000Z",
+    };
+    server.use(
+      http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
+      http.get("/api/templates", () =>
+        HttpResponse.json({ templates: [breakfast] }),
+      ),
+    );
+    const router = start();
+    await row(first.name);
+    act(() => {
+      onlineManager.setOnline(false);
+    });
+
+    try {
+      await act(() => router.navigate("/templates"));
+
+      expect(router.state.location.pathname).toBe("/templates");
+      expect(screen.getByRole("heading", { name: "Templates" })).toBeVisible();
+      expect(await screen.findAllByTestId("skeleton-card")).not.toHaveLength(0);
+      expect(screen.queryByText(breakfast.name)).toBeNull();
+    } finally {
+      act(() => {
+        onlineManager.setOnline(true);
+      });
+    }
+
+    expect(await screen.findByText(breakfast.name)).toBeVisible();
+  });
+
+  it.each([
+    ["list", "/lists", "List name"],
+    ["template", "/templates", "Template name"],
+  ])(
+    "NET-1.1: offline, a %s never opened shows its skeleton under the header, and its items when the connection is back",
+    async (_, path, field) => {
+      server.use(
+        http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
+        http.get(`/api/lists/${first.id}`, () =>
+          HttpResponse.json({ ...listWith(bananas), id: first.id }),
+        ),
+        http.get(`/api/templates/${first.id}`, () =>
+          HttpResponse.json({
+            ...listWith(bananas),
+            id: first.id,
+            createdAt: "2026-12-18T12:00:00.000Z",
+          }),
+        ),
+      );
+      const router = start();
+      await row(first.name);
+      act(() => {
+        onlineManager.setOnline(false);
+      });
+
+      try {
+        await act(() => router.navigate(`${path}/${first.id}`));
+
+        expect(screen.getByRole("link", { name: /^Back to/ })).toBeVisible();
+        expect(await screen.findAllByTestId("skeleton-card")).not.toHaveLength(
+          0,
+        );
+      } finally {
+        act(() => {
+          onlineManager.setOnline(true);
+        });
+      }
+
+      expect(await screen.findByText(bananas.name)).toBeVisible();
+      expect(screen.getByRole("textbox", { name: field })).toBeVisible();
+      expect(screen.queryByTestId("skeleton-card")).toBeNull();
+    },
+  );
 
   it.each([
     ["/register/resend", "Send a new link · Szop"],

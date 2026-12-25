@@ -15,7 +15,7 @@ const controlLook =
   "min-h-12 w-full rounded-control border-2 border-input bg-card px-3";
 
 // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-export const fieldControl = `${controlLook} outline-none focus:ring-3 focus:ring-ring aria-invalid:border-destructive`;
+export const fieldControl = `${controlLook} outline-none focus:ring-3 focus:ring-ring disabled:opacity-50 aria-invalid:border-destructive`;
 
 // The same look for a box around a bare input and what stands beside it.
 // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS

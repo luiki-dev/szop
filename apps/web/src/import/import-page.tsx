@@ -24,6 +24,7 @@ import {
   useImportLists,
   useImportSummary,
 } from "./use-import.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 const plural = (count: number, one: string, many: string) =>
   `${String(count)} ${count === 1 ? one : many}`;
@@ -57,6 +58,7 @@ const notImported = (error: Error) =>
 // Without lists to ask about (nothing, a guest's session, a failed question) the
 // page goes to Lists.
 export function ImportPage() {
+  const online = useOnline();
   // Stryker disable next-line BooleanLiteral: the route's loader has asked already, and the answer is never stale, so an enabled query has nothing left to fetch
   const query = useImportSummary(true);
   const importing = useImportLists();
@@ -269,6 +271,7 @@ export function ImportPage() {
             primary={
               <Button
                 disabled={
+                  !online ||
                   (tickedTotal === 0 && ownProductCount === 0) ||
                   discarding.isPending
                 }
@@ -281,7 +284,7 @@ export function ImportPage() {
             cancel={
               <Button
                 variant="outline"
-                disabled={busy}
+                disabled={!online || busy}
                 onClick={() => {
                   setAsking(true);
                 }}

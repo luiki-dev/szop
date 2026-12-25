@@ -29,6 +29,7 @@
 //     - NET-1.4: the limit covers the wait for another tab's sign-in lock
 //     - NET-1.4: the limit covers the whole change
 //     - NET-1.4: the import question with no answer fails after the limit
+//   - NET-1.2: offline a write fails at once and is not sent; a read is
 //   - renames a list with a session
 //   - gets the lists in the server's order
 //   - answers a missing list with an ApiRequestError of status 404
@@ -97,6 +98,7 @@
 // - a failure with no error body names the request:
 //   - each call, by its method and path
 
+import { onlineManager } from "@tanstack/react-query";
 import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { smallCatalog } from "../test/catalog.ts";
@@ -267,6 +269,28 @@ describe("lists", () => {
     );
     return calls;
   }
+
+  it("NET-1.2: offline a write fails at once and is not sent; a read is", async () => {
+    const calls = stubApi({ session: { id: "s" } });
+    server.use(
+      http.get("/api/lists", () => {
+        calls.push("GET /api/lists");
+        return HttpResponse.json({ lists: [] });
+      }),
+    );
+    onlineManager.setOnline(false);
+
+    try {
+      await expect(createList(newList)).rejects.toThrow(
+        "There is no connection.",
+      );
+      await expect(getLists()).resolves.toEqual([]);
+    } finally {
+      onlineManager.setOnline(true);
+    }
+
+    expect(calls).toEqual(["GET /api/lists"]);
+  });
 
   it("OP-116: a write with a session sends one request", async () => {
     const calls = stubApi({ session: { id: "s" } });

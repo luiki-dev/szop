@@ -9,6 +9,7 @@
 // that is not there shows the missing-list card. Otherwise "From template"
 // shows when a template exists (`?template=<id>` picks one), with its items
 // and categories order named under it; a pick moves the focus to Name.
+// Offline, Create list is disabled.
 // Exports: `NewListPage`, for the routes.
 
 import { ChevronDown, Copy } from "lucide-react";
@@ -23,6 +24,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
+import { useOnline } from "../shell/use-online.ts";
 import { FormError } from "@/components/ui/form-error.tsx";
 import {
   FormField,
@@ -50,6 +52,7 @@ const items = (n: number) => `${String(n)} ${n === 1 ? "item" : "items"}`;
 // desktop. Enter creates the list; Esc or leaving empty-handed stores nothing.
 export function NewListPage() {
   const navigate = useNavigate();
+  const online = useOnline();
   const create = useCreateList();
   const desktop = useMediaQuery(desktopQuery);
   const [params] = useSearchParams();
@@ -157,7 +160,7 @@ export function NewListPage() {
     <Button
       type="submit"
       form="new-list"
-      disabled={!parsed.success}
+      disabled={!online || !parsed.success}
       busy={create.isPending}
       // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
       className={desktop ? "self-start" : "w-full"}

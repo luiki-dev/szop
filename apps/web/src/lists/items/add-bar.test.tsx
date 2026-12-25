@@ -150,6 +150,9 @@
 //   - ITM-3.1: an offer made while the form of another is open stays after its
 //     Save
 //   - ITM-3.1: an offer goes with a list that is gone, and Save changes no item
+//   - ITM-3.2: a save answered after the bar is gone gives the item its
+//     category, unit and price, and changes no item that was taken off
+//     meanwhile
 //   - ORD-1.8: a press on the offer keeps the focus in the field, and leaving
 //     the bar is told
 //   - APP-6.1: Esc in the field while the form is open closes the form and
@@ -820,6 +823,12 @@ function smartSetup(
   );
   const { rerender } = render(page());
   return {
+    // The list page takes the bar away: the list is archived now.
+    removeBar: () => {
+      rerender(
+        <QueryClientProvider client={client}>{null}</QueryClientProvider>,
+      );
+    },
     loadCatalog: (next: CatalogResponse) => {
       client.setQueryData(["catalog"], next);
       rerender(page());
@@ -2473,6 +2482,70 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     });
     await settle();
     expect(products).toHaveLength(1);
+    expect(patches).toEqual([]);
+  });
+
+  // An offer saved with all it can hold, whose answer waits for `release`; the
+  // bar is gone by then.
+  async function savedWithoutBar() {
+    const view = await offered();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.post("/api/catalog/products", async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        await gate;
+        return HttpResponse.json(body, { status: 201 });
+      }),
+    );
+    await userEvent.click(button("Save to catalog"));
+    await userEvent.selectOptions(
+      screen.getByLabelText("Unit (optional)"),
+      "l",
+    );
+    await userEvent.type(
+      screen.getByLabelText("Price per unit (optional)"),
+      "1,99",
+    );
+    await userEvent.click(button(/Category/));
+    await userEvent.click(button("Dairy & eggs, subcategories"));
+    await userEvent.click(screen.getByRole("radio", { name: "Cheese" }));
+    await userEvent.click(button("Save"));
+    view.removeBar();
+    return { ...view, release };
+  }
+
+  it("ITM-3.2: a save answered after the bar is gone gives the item its category, unit and price", async () => {
+    const { patches, rows, release } = await savedWithoutBar();
+    const id = rows()?.[0]?.id;
+    expect(patches).toEqual([]);
+
+    release();
+
+    await waitFor(() => {
+      expect(patches).toEqual([
+        {
+          id,
+          body: { categoryId: uuid("c4"), unitId: uuid("u2"), price: 199 },
+        },
+      ]);
+    });
+  });
+
+  it("ITM-3.2: a save answered after the bar is gone changes no item that was taken off meanwhile", async () => {
+    const { client, patches, release } = await savedWithoutBar();
+    act(() => {
+      client.setQueryData(["lists", listId], listWith());
+    });
+
+    release();
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    await settle();
     expect(patches).toEqual([]);
   });
 

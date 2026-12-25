@@ -1,7 +1,8 @@
 // Purpose: the one table of routes, used by the application and by the tests.
 // Logic: each page's path, title, skeleton and loader. A loader fills the query
 // cache before the page opens and never throws; on the first load it also holds
-// the page until the skeleton has been up for its minimum time. The shell's own
+// the page until the skeleton has been up for its minimum time. Offline it asks
+// for nothing, and the page opens at once with its skeleton. The shell's own
 // loader runs on the first load only, for the guest's panel. A list's screen
 // and the registration pages, the catalog, the units and the add-from-catalog
 // page, a template's editor, and the Archive, Templates, New list, Import,
@@ -12,9 +13,9 @@
 // - `RouteHandle`: what a route tells the shell about its page (title, own
 //   header, button in the header, skeleton), for app-shell.tsx.
 
-import { lazy, Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { LoaderFunctionArgs, RouteObject } from "react-router";
-import type { QueryClient } from "@tanstack/react-query";
+import { onlineManager, type QueryClient } from "@tanstack/react-query";
 import { listSchema, templateSchema } from "@szop/shared";
 import { hasAccount, isVisitorPath } from "./api/account-marker.ts";
 import { getSession, getWorkspace } from "./api/auth.ts";
@@ -28,8 +29,6 @@ import {
 } from "./api/client.ts";
 import { CatalogSkeleton } from "./catalog/catalog-skeleton.tsx";
 import { ListsPage, ListsSkeleton, NewListLink } from "./lists/lists-page.tsx";
-import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button.tsx";
 import { RouteError } from "./shell/route-error.tsx";
 import { NotFound } from "./not-found/not-found.tsx";
 import { AppShell, AppShellFallback } from "./shell/app-shell.tsx";
@@ -58,6 +57,8 @@ export interface RouteHandle {
 // The page's own query refetches as before and shows its LoadError on a
 // failure. So the old page stays on screen until the next one's data is in,
 // and on the app's first load the shell's HydrateFallback is on screen.
+// Offline a query would wait here for the connection, and the move with it: the
+// page opens without its data, and its own query waits instead.
 type Query = [readonly string[], () => Promise<unknown>];
 // On the app's first load the fallback's skeleton is on screen from the
 // delay; it is gone the moment the router is ready, so the loader holds the
@@ -66,6 +67,7 @@ type Query = [readonly string[], () => Promise<unknown>];
 const makePrefetch = (queryClient: QueryClient, ended: () => boolean) => {
   return (...queries: ((args: LoaderFunctionArgs) => Query | null)[]) =>
     async (args: LoaderFunctionArgs) => {
+      if (!onlineManager.isOnline()) return null;
       const first = !ended();
       const start = Date.now();
       await Promise.all(
@@ -91,11 +93,6 @@ const makePrefetch = (queryClient: QueryClient, ended: () => boolean) => {
       return null;
     };
 };
-
-// Only the Templates page needs this button and its dialog, so they load with it.
-const NewTemplateButton = lazy(async () => ({
-  default: (await import("./templates/new-template.tsx")).NewTemplateButton,
-}));
 
 const session = (): Query => [["session"], getSession];
 const catalog = (): Query => [["catalog"], getCatalog];
@@ -181,18 +178,6 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               loader: prefetch(() => [["templates"], getTemplates]),
               handle: {
                 title: "Templates",
-                action: (
-                  <Suspense
-                    fallback={
-                      <Button disabled>
-                        <Plus aria-hidden="true" />
-                        New template
-                      </Button>
-                    }
-                  >
-                    <NewTemplateButton />
-                  </Suspense>
-                ),
                 skeleton: <ListsSkeleton />,
               } satisfies RouteHandle,
             },

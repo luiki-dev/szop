@@ -2,12 +2,12 @@
 // count the items in one.
 // Logic: a save waits for the server's answer and writes it into the cached
 // catalog, and shows no toast: the form says why it was refused. A reorder
-// shows at once and, when the server refuses, puts the old state back and
-// tells the user; a stale order also asks the server for the catalog. A
-// removal writes the cache only when the server answers, and tells the user
-// when it refuses. All category writes share one scope, so they reach the
-// server one after another. The last write to settle asks the server for the
-// catalog.
+// shows at once and, when it fails, puts back the last order the server is
+// known to hold (pass-on.ts) and tells the user; a stale order also asks the
+// server for the catalog. A removal writes the cache only when the server
+// answers, and tells the user when it refuses. All category writes share one
+// scope, so they reach the server one after another. The last write to settle
+// asks the server for the catalog.
 // Exports: `useSaveCategory`, `useReorderCategories`, `useRemoveCategory` and
 // `useCategoryUsage` (the category mode's, the category form's and the delete
 // dialog's); `orderKey`, the key of a level's orders, for the drag handles.
@@ -33,6 +33,7 @@ import {
   orderCategories,
   updateCategory,
 } from "../api/client.ts";
+import { passOnEach } from "../lib/pass-on.ts";
 import { showError, showNotSaved } from "../shell/toasts.tsx";
 
 const key = ["catalog"];
@@ -118,10 +119,13 @@ export function useReorderCategories(parentId: string | null) {
     onError: (error, _ids, context) => {
       writeCategories(queryClient, (categories) =>
         categories.map((one) => {
+          // Stryker disable next-line OptionalChaining: onMutate always returns a context; the `?` only guards a failed onMutate
           const position = context?.previous.get(one.id);
           return position === undefined ? one : { ...one, position };
         }),
       );
+      // Stryker disable next-line ConditionalExpression: onMutate always returns a context; the check only guards a failed onMutate
+      if (context) passOnEach(queryClient, scope.id, context.previous);
       if (error instanceof ApiRequestError && error.code === "order_stale")
         showError(error.message);
       else showNotSaved("The order", error);

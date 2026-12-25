@@ -384,6 +384,9 @@ test("APP-3.1: a toast is centered on the content column, on a phone and a deskt
       },
     }),
   );
+  // The server knows no such account: its 401 to the shell's question about an
+  // import takes the page to /login, and now and then the open menu with it.
+  await page.route("**/api/import", (route) => route.fulfill({ status: 404 }));
   await page.route("**/api/auth/sign-out", (route) => route.abort());
   for (const size of [
     { width: 390, height: 844 },

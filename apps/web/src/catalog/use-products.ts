@@ -3,7 +3,8 @@
 // catalog, so the page shows it before the refetch. A removal shows at once
 // and, when the server refuses it, puts the product back in its place and
 // tells the user; a restore refused for a taken name shows the server's
-// message; a removal and its restore of one product run one after the other.
+// message; the saves, removal and restore of one product run one after the
+// other.
 // The last write to settle asks the server for the catalog.
 // Exports: `useSaveProduct`, `useRemoveProduct`, `useRestoreProduct` (the
 // catalog page's, the product form's and the add bar's changes; the item
@@ -46,11 +47,11 @@ export function findProduct(
 // way and put a removed product back or drop a saved one, as for items.
 function refetchIfLast(queryClient: QueryClient) {
   if (queryClient.isMutating({ mutationKey: key }) === 1)
-    void queryClient.invalidateQueries({ queryKey: key, exact: true });
+    void queryClient.invalidateQueries({ queryKey: key });
 }
 
-// networkMode "always": the write is tried even when the browser thinks it is
-// offline, so the failure comes back as an error to show, not a silent pause.
+// networkMode "always": offline the write fails at once (`send`), so an error
+// comes back to show, not a silent pause.
 // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
 const networkMode = "always";
 
@@ -82,7 +83,9 @@ function useKeep() {
   };
 }
 
-export function useSaveProduct() {
+// Saves of one product (`productId`) go one after the other, or an older answer
+// could land last. A create has none.
+export function useSaveProduct(productId?: string) {
   const queryClient = useQueryClient();
   const keep = useKeep();
   return useMutation({
@@ -92,6 +95,9 @@ export function useSaveProduct() {
         : updateProduct(save.id, save.changes),
     networkMode,
     mutationKey: key,
+    scope:
+      // Stryker disable next-line ConditionalExpression: TanStack Query takes a scope without an ID as none
+      productId === undefined ? undefined : { id: productId },
     onSuccess: keep,
     onSettled: () => {
       refetchIfLast(queryClient);
@@ -99,9 +105,10 @@ export function useSaveProduct() {
   });
 }
 
-// A removal and its Undo share the product's scope, so TanStack Query sends
-// the create only after the delete is answered; sent beside it, the server
-// would answer with the product still there and the delete would then remove it.
+// A removal and its Undo share the product's scope, as its saves do, so
+// TanStack Query sends the create only after the delete is answered; sent
+// beside it, the server would answer with the product still there and the
+// delete would then remove it.
 
 // Undo of a removal: a create with every field. A failure is the undo's own
 // toast, since no form is open to say it.
@@ -133,13 +140,15 @@ export function useRemoveProduct(productId: string | undefined) {
     mutationFn: (product: CatalogProduct) => deleteProduct(product.id),
     networkMode,
     mutationKey: key,
-    scope: productId === undefined ? undefined : { id: productId },
+    scope:
+      // Stryker disable next-line ConditionalExpression: TanStack Query takes a scope without an ID as none
+      productId === undefined ? undefined : { id: productId },
     onMutate: async (product) => {
       await queryClient.cancelQueries({ queryKey: key });
+      const held = queryClient.getQueryData<CatalogResponse>(key);
       const at =
-        queryClient
-          .getQueryData<CatalogResponse>(key)
-          ?.products.findIndex((one) => one.id === product.id) ?? -1;
+        // Stryker disable next-line UnaryOperator: without a catalog there is no place to put it back to
+        held?.products.findIndex((one) => one.id === product.id) ?? -1;
       queryClient.setQueryData<CatalogResponse>(
         key,
         (catalog) =>

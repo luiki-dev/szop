@@ -238,6 +238,7 @@ export function UnitForm({
               <Button
                 type="submit"
                 busy={save.isPending}
+                disabled={!online}
                 blocked={!!(errors.name || errors.step)}
               >
                 Save

@@ -15,8 +15,10 @@ import { requestReset } from "../api/auth.ts";
 import { refusalText } from "../api/client.ts";
 import { showError, toastManager } from "../shell/toasts.tsx";
 import { linkUnavailable } from "./resend-page.tsx";
+import { useOnline } from "../shell/use-online.ts";
 
 export function ForgotSentPage() {
+  const online = useOnline();
   const email = (useLocation().state as { email?: string } | null)?.email;
   const [sending, setSending] = useState(false);
   const [refused, setRefused] = useState<string>();
@@ -58,6 +60,7 @@ export function ForgotSentPage() {
       </Link>
       <TextAction
         busy={sending}
+        disabled={!online}
         className="justify-center"
         onClick={() => {
           void again();

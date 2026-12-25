@@ -3,16 +3,18 @@
 // Logic: not a dialog, it blocks nothing; ✕ gives the focus back to the icon.
 // On a phone the icon stands in the title row and the panel under it; on a
 // desktop both stand in the bottom right corner, above a list's add bar, and
-// the page gets room to scroll clear of the open panel (index.css).
+// the page gets room to scroll clear of the open panel (index.css). Offline,
+// Create account is off.
 // Exports: `GuestInfo`, placed by app-shell.tsx.
 
 import { Info, X } from "lucide-react";
 import { useId, useRef } from "react";
 import { Link } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
-import { TextAction } from "@/components/ui/text-action.tsx";
+import { inertLink, TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import type { GuestInfoState } from "./use-guest-info.ts";
+import { useOnline } from "./use-online.ts";
 
 export function GuestInfo({
   open,
@@ -20,11 +22,13 @@ export function GuestInfo({
   desktop,
   listScreen,
 }: GuestInfoState & { desktop?: boolean; listScreen?: boolean }) {
+  const online = useOnline();
   const panelId = useId();
   const titleId = useId();
   const icon = useRef<HTMLButtonElement>(null);
   // A link inside the running text, so without the text action's own height.
   const inText = "min-h-0";
+  const inert = online ? undefined : inertLink;
 
   return (
     <>
@@ -110,7 +114,12 @@ export function GuestInfo({
               </p>
               <Link
                 to="/register"
-                className={cn(buttonVariants({ variant: "outline" }), "mt-1")}
+                {...inert}
+                className={cn(
+                  buttonVariants({ variant: "outline" }),
+                  "mt-1",
+                  inert?.className,
+                )}
               >
                 Create account
               </Link>

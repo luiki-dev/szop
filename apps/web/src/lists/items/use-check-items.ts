@@ -1,14 +1,15 @@
 // Purpose: the React hook that sets the checked time of many items at once.
 // Logic: writes the new times into the list's cache at once and sends one
 // request; the calls of a list go one after another, so an Undo follows the
-// call it undoes. A refusal puts the times of those items back and reaches
-// the caller, which says it. The last change of the list to settle loads the
-// list again.
+// call it undoes. A refusal puts back the last times the server is known to
+// hold (pass-on.ts) and reaches the caller, which says it. The last change of
+// the list to settle loads the list again.
 // Exports: `useCheckItems`, used by "Put all back" and its Undo.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CheckItems, ListItem, ListWithItems } from "@szop/shared";
 import { checkItems } from "../../api/client.ts";
+import { passOnEach } from "../../lib/pass-on.ts";
 import { othersWait, refetchIfLast } from "../use-items.ts";
 
 export function useCheckItems(listId: string) {
@@ -61,8 +62,10 @@ export function useCheckItems(listId: string) {
       );
     },
     onError: (_, __, context) => {
-      // Stryker disable next-line OptionalChaining: onMutate always returns a context; the `?` only guards a failed onMutate
-      if (context) setTimes(context.previous);
+      // Stryker disable next-line ConditionalExpression: onMutate always returns a context; the check only guards a failed onMutate
+      if (!context) return;
+      setTimes(context.previous);
+      passOnEach(queryClient, scope, context.previous);
     },
     onSettled: () => {
       refetchIfLast(queryClient, listId);

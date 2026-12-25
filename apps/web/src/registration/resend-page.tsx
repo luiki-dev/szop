@@ -22,6 +22,7 @@ import { focusRefusal, shownError } from "./form.tsx";
 import { emailError } from "./register-page.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 export const linkUnavailable =
   "The link wasn't sent. Try again in a few minutes.";
@@ -31,6 +32,7 @@ export const linkUnavailable =
 // account waiting. Only a limit (429) or an outage (503) stays: they say
 // nothing about the address.
 export function ResendPage() {
+  const online = useOnline();
   const navigate = useNavigate();
   const cancel = useCancel();
   const [email, setEmail] = useState("");
@@ -98,7 +100,7 @@ export function ResendPage() {
       <div className="mt-3">
         <ActionRow
           primary={
-            <Button type="submit" busy={sending}>
+            <Button type="submit" busy={sending} disabled={!online}>
               Send link
             </Button>
           }

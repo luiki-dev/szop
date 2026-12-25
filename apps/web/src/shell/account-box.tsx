@@ -1,22 +1,25 @@
 // Purpose: the account's part of the menu.
 // Logic: a guest gets Log in and Create account; an account gets its name, its
 // email and Log out, which leaves the account (leave-account.ts).
+// Offline, all three are off.
 // Exports: `AccountBox`, for menu.tsx.
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
-import { TextAction } from "@/components/ui/text-action.tsx";
+import { inertLink, TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
 import { signOut } from "../api/auth.ts";
 import { leaveAccount } from "./leave-account.ts";
 import { showError } from "./toasts.tsx";
 import { useSession } from "./use-session.ts";
+import { useOnline } from "./use-online.ts";
 
 // The bottom of the menu, above the API status (ph-18b-journey-v5.html): a
 // guest's way in, or the account's name, email and "Log out".
 export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
+  const online = useOnline();
   const { user, loading } = useSession();
   const { pathname } = useLocation();
   const queryClient = useQueryClient();
@@ -24,6 +27,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
   const [leaving, setLeaving] = useState(false);
   // Nothing while the session loads: an account holder never sees the guest box.
   if (loading) return null;
+  const inert = online ? undefined : inertLink;
   // Then Lists for a new visitor: the next write finds no session and signs in
   // a new guest (ADR 0081, decision 9). A failure changes nothing but the toast.
   const logOut = async () => {
@@ -51,7 +55,12 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
         <span className="text-sm wrap-anywhere text-muted-foreground">
           {user.email}
         </span>
-        <Button variant="outline" busy={leaving} onClick={() => void logOut()}>
+        <Button
+          variant="outline"
+          busy={leaving}
+          disabled={!online}
+          onClick={() => void logOut()}
+        >
           Log out
         </Button>
       </div>
@@ -65,10 +74,12 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
       <Link
         to="/login"
         onClick={onNavigate}
+        {...inert}
         aria-current={current("/login")}
         className={cn(
           buttonVariants(),
           current("/login") && "bg-accent text-link hover:bg-accent",
+          inert?.className,
         )}
       >
         Log in
@@ -78,8 +89,9 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
         <TextAction
           to="/register"
           onClick={onNavigate}
+          {...inert}
           aria-current={current("/register")}
-          className="text-sm"
+          className={cn("text-sm", inert?.className)}
         >
           Create account
         </TextAction>

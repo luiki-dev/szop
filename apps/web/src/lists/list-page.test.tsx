@@ -87,6 +87,10 @@
 //     - ORD-5.2, ORD-5.4: switching it re-orders the list at once, closes the
 //       menu and sends the setting
 //     - ORD-5.3: a checked item goes to the haul with sorting off
+//   - leaving the screen with a change on its way:
+//     - NET-1.8: a sort on its way holds no screen, and its failure shows on
+//       the next one
+//     - NET-1.8: a tick on its way still holds the screen
 //   - ITM-6.3: tapping an item opens its edit sheet
 //   - ITM-6.3: Esc closes the edit sheet and leaves the list as it was
 //   - ITM-7.3: removing an item from its edit sheet offers Undo, a second
@@ -1410,6 +1414,68 @@ describe("ListPage", () => {
       await user.click(screen.getByRole("checkbox", { name: "Bananas" }));
 
       expect(await screen.findByText("Everything's in the haul")).toBeVisible();
+    });
+  });
+
+  describe("leaving the screen with a change on its way", () => {
+    async function started() {
+      let answer: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      const fail = async () => {
+        await gate;
+        return HttpResponse.json({ error: { message: "x" } }, { status: 500 });
+      };
+      const { router } = setup([bananas]);
+      server.use(
+        http.get("/api/lists", () => HttpResponse.json({ lists: [] })),
+        http.patch(`/api/lists/${id}`, fail),
+        http.patch(`/api/lists/${id}/items/${bananas.id}`, fail),
+      );
+      await field();
+      return { router, answer };
+    }
+    const back = () => screen.getByRole("link", { name: "Back to lists" });
+    const catalogLink = () =>
+      screen.getByRole("link", { name: "Add from the catalog" });
+
+    it("NET-1.8: a sort on its way holds no screen, and its failure shows on the next one", async () => {
+      const user = userEvent.setup();
+      const { router, answer } = await started();
+      await user.click(screen.getByRole("button", { name: "List actions" }));
+      await user.click(
+        await screen.findByRole("menuitemcheckbox", {
+          name: "Sort by category",
+        }),
+      );
+
+      expect(back()).not.toHaveAttribute("aria-disabled");
+      expect(catalogLink()).not.toHaveAttribute("aria-disabled");
+      await user.click(back());
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe("/");
+      });
+      answer();
+
+      // Twice: the toast and its announcement.
+      expect(
+        await screen.findAllByText(/Sorting wasn't saved\./),
+      ).not.toHaveLength(0);
+    });
+
+    it("NET-1.8: a tick on its way still holds the screen", async () => {
+      const user = userEvent.setup();
+      const { router, answer } = await started();
+      await user.click(screen.getByRole("checkbox", { name: "Bananas" }));
+
+      await waitFor(() => {
+        expect(back()).toHaveAttribute("aria-disabled", "true");
+      });
+      expect(catalogLink()).toHaveAttribute("aria-disabled", "true");
+      await router.navigate("/");
+      expect(router.state.location.pathname).toBe(`/lists/${id}`);
+      answer();
     });
   });
 

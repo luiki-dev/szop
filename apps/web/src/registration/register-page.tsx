@@ -29,6 +29,7 @@ import { FormError } from "@/components/ui/form-error.tsx";
 import { focusRefusal, usePasswordFields } from "./form.tsx";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 export function emailError(email: string): string | undefined {
   // Stryker disable next-line MethodExpression: a value of spaces alone never arrives: the field strips them, and the saved address that fills the login's field was trimmed and checked before it was saved
@@ -58,6 +59,7 @@ const unreachable =
 // /register: the form of the mockup. Errors show under their field when it is
 // left and on submit; the breached-password refusal comes from the server.
 export function RegisterPage() {
+  const online = useOnline();
   const navigate = useNavigate();
   const cancel = useCancel();
   const location = useLocation();
@@ -187,7 +189,7 @@ export function RegisterPage() {
         <div className="mt-3">
           <ActionRow
             primary={
-              <Button type="submit" busy={sending}>
+              <Button type="submit" busy={sending} disabled={!online}>
                 Create account
               </Button>
             }

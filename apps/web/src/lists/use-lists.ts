@@ -1,6 +1,7 @@
 // Purpose: the React hooks that load and change the shopping lists.
 // Logic: keep the cached overview and the cached single lists in step after
-// each change.
+// each change. A failed rename puts back the last name the server is known to
+// hold (pass-on.ts).
 // Exports: `useLists`, `useList`, `useCreateList`, `useRenameList`,
 // `useDeleteLists`, `useArchiveLists`, `useUnarchiveLists`, used by the list
 // pages and dialogs.
@@ -23,6 +24,7 @@ import {
   renameList,
   unarchiveLists,
 } from "../api/client.ts";
+import { passOn } from "../lib/pass-on.ts";
 import { showNotice, showNotSaved, toastManager } from "../shell/toasts.tsx";
 import { othersWait, refetchIfLast } from "./use-items.ts";
 
@@ -48,19 +50,24 @@ export function useList(id: string, enabled = true) {
 }
 
 // The list is known now: keep it for its screen (its items stay; a new list
-// has none), refresh the lists page.
-function remember(queryClient: QueryClient, list: List) {
+// has none), refresh the lists page. `fields` is what the answer may write over
+// a list already cached.
+function remember(
+  queryClient: QueryClient,
+  list: List,
+  fields: Partial<List> = list,
+) {
   queryClient.setQueryData<ListWithItems>(["lists", list.id], (old) => ({
     items: [],
     categoryOrder: null,
-    ...old,
-    ...list,
+    ...(old ?? list),
+    ...fields,
   }));
   return queryClient.invalidateQueries({ queryKey: ["lists"], exact: true });
 }
 
-// networkMode "always": the write is tried even when the browser thinks it is
-// offline, so the failure comes back as an error to show, not a silent pause.
+// networkMode "always": offline the write fails at once (`send`), so an error
+// comes back to show, not a silent pause.
 export function useCreateList() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -107,14 +114,20 @@ export function useRenameList(id: string) {
       setName(name);
       return { previous };
     },
+    // Only the name: the answer's sort setting may be older than one on its
+    // way.
     onSuccess: (list) => {
-      if (!othersWait(queryClient, scope)) return remember(queryClient, list);
+      const { name, createdAt } = list;
+      if (!othersWait(queryClient, scope))
+        return remember(queryClient, list, { name, createdAt });
     },
     // The answer may have been lost on its way: the refetches ask what the
     // server holds (NET-1.5).
     onError: (error, name, context) => {
       // Stryker disable next-line OptionalChaining: onMutate always returns a context; the `?` only guards a failed onMutate
-      setName(context?.previous);
+      const previous = context?.previous;
+      setName(previous);
+      passOn(queryClient, scope, previous);
       showNotSaved(name, error);
       void queryClient.invalidateQueries({ queryKey: ["lists"], exact: true });
     },
@@ -233,13 +246,12 @@ export function useUnarchiveLists({ undo = true } = {}) {
     // Stryker disable next-line StringLiteral: any value but "online" behaves as "always", so `""` is the same
     networkMode: "always",
     onMutate: (ids) => {
+      // Stryker disable next-line ArrayDeclaration: a stand-in list has no ID, so `find` misses it as it misses in `[]`
       const overview = queryClient.getQueryData<List[]>(["lists"]) ?? [];
       const earlier: { id: string; archivedAt: string }[] = [];
       for (const id of ids) {
-        const archivedAt = (
-          overview.find((list) => list.id === id) ??
-          queryClient.getQueryData<ListWithItems>(["lists", id])
-        )?.archivedAt;
+        const archivedAt = overview.find((list) => list.id === id)?.archivedAt;
+        // Stryker disable next-line ConditionalExpression: only archived lists can be unarchived, so the date is there
         if (archivedAt) earlier.push({ id, archivedAt });
       }
       return { earlier };

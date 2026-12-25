@@ -5,6 +5,7 @@
 // give a categories order (unarchive in the Archive):
 // started by a button or a long press, kept in the browser's history so that
 // Back ends it, with Select all and the focus moved after the action.
+// Offline, New list and the selection's buttons that send are off.
 // Exports:
 // - `ListsPage`: the page, for the routes.
 // - `ListsView`: the panel for either page; the Archive page draws it.
@@ -44,6 +45,7 @@ import { BottomBar, useBarOffset } from "./list-screen.tsx";
 import { useCategoryOrders } from "../catalog/use-category-orders.ts";
 import { usePendingTo } from "../shell/use-pending-to.ts";
 import { useOnline } from "../shell/use-online.ts";
+import { inertLink } from "@/components/ui/text-action.tsx";
 import { activeLists, archiveDate, archivedLists } from "./use-archive.ts";
 import { useArchiveLists, useLists, useUnarchiveLists } from "./use-lists.ts";
 import { useLongPress } from "./use-long-press.ts";
@@ -62,14 +64,16 @@ const DeleteListsDialog = lazy(async () => ({
 // On a phone the link fills a bar at the bottom of the screen, within the
 // thumb's reach; on a desktop the shell shows it beside the h1.
 export function NewListLink({ sticky }: { sticky?: boolean }) {
+  const inert = useOnline() ? undefined : inertLink;
   const link = (
     // Stryker disable next-line StringLiteral: class names only, no behavior
     <Link
       to="/lists/new"
+      {...inert}
       // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
       // Stryker disable next-line ConditionalExpression: a Tailwind class chosen by a flag, jsdom applies no CSS
       // Stryker disable next-line LogicalOperator: a Tailwind class chosen by a flag, jsdom applies no CSS
-      className={cn(buttonVariants(), "gap-2", sticky && "w-full")}
+      className={cn(buttonVariants(), sticky && "w-full", inert?.className)}
     >
       <Plus aria-hidden="true" />
       New list
@@ -519,7 +523,7 @@ export function ListsView({ archived }: { archived: boolean }) {
               label: "Delete",
               icon: Trash2,
               destructive: true,
-              disabled: chosen.length === 0,
+              disabled: !online || chosen.length === 0,
               onClick: () => {
                 setConfirming(chosen);
                 setAsking(true);

@@ -10,5 +10,7 @@ export function useOnline(): boolean {
   return useSyncExternalStore(
     (notify) => onlineManager.subscribe(notify),
     () => onlineManager.isOnline(),
+    // For the one test that renders to a string.
+    () => onlineManager.isOnline(),
   );
 }

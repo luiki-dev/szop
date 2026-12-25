@@ -16,6 +16,7 @@ import {
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { notSaved } from "../api/client.ts";
+import { useOnline } from "../shell/use-online.ts";
 
 // The confirmation before every guest list is deleted. The page owns the
 // request: while it runs both buttons and Esc are off, and a failure keeps it
@@ -39,6 +40,7 @@ export function DiscardDialog({
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }) {
+  const online = useOnline();
   const cancel = useRef<HTMLButtonElement>(null);
   // "3 lists and 1 template", "your own products": what is deleted, only what there is.
   const what = [
@@ -81,7 +83,12 @@ export function DiscardDialog({
             </AlertDialogCancel>
           }
           primary={
-            <Button variant="destructive" busy={pending} onClick={onConfirm}>
+            <Button
+              variant="destructive"
+              busy={pending}
+              disabled={!online}
+              onClick={onConfirm}
+            >
               Discard
             </Button>
           }
