@@ -24,6 +24,8 @@ How to try T3 Code, a graphical client for coding agents, with the Claude Code t
   - [The guards and hooks](#the-guards-and-hooks)
   - [What differs from the terminal](#what-differs-from-the-terminal)
 - [4. The phone and other computers, over Tailscale](#4-the-phone-and-other-computers-over-tailscale)
+  - [What Tailscale is and how it connects the devices](#what-tailscale-is-and-how-it-connects-the-devices)
+  - [What to install, and from where](#what-to-install-and-from-where)
   - [Keep WSL running](#keep-wsl-running)
   - [Publish T3 Code in the tailnet](#publish-t3-code-in-the-tailnet)
   - [Pair the phone](#pair-the-phone)
@@ -255,6 +257,46 @@ The owner's `soft_deny` rules have no harmless test. They are in the same `~/.cl
 
 **To do, together with this step:** a paired phone or computer is a new way in to Claude, so the [threat model](../architecture/threat-model.md#who-can-act-and-through-which-path) gets it in the same session. Ask Claude for that change.
 
+### What Tailscale is and how it connects the devices
+
+Tailscale joins your own devices into one private network, the **tailnet**, wherever they are: the phone on mobile data reaches this computer as if both were at home. It is a virtual private network (VPN), but without a central server that all traffic passes through. The Personal plan is free.
+
+**What is installed:** one program on each device. On Linux it is a background service (`tailscaled`) with the `tailscale` command, on Windows an app with an icon by the clock, on Android an app that Android treats as a VPN. It adds a network interface to the device and makes a pair of keys, whose private key never leaves the device.
+
+**How two devices connect:**
+
+```text
+            Tailscale's coordination server
+        (who is in the tailnet, public keys, rules)
+             ▲                            ▲
+             │ sign-in, keys              │ sign-in, keys
+             ▼                            ▼
+          Phone ◄══ encrypted, direct ══► This computer ─► 127.0.0.1:3773
+             ╚══ or through a relay ═════╝
+```
+
+1. You sign in on each device with the same account. The coordination server gives each one the others' public keys, a fixed address (`100.x.y.z`) and a name, `<machine>.<tailnet>.ts.net`. It does not carry the traffic itself.
+2. The devices look for a direct way to each other. Both connect outwards, so no port is opened on the home router.
+3. When there is no direct way, the traffic goes through a Tailscale relay. It is slower, but the relay sees only encrypted data.
+4. The traffic is encrypted from device to device (WireGuard). Only traffic to the tailnet goes this way; the rest of the device's internet works as before.
+
+**What this means for T3 Code:** the server still listens on `127.0.0.1` only. `tailscale serve` takes HTTPS requests from the tailnet on this computer and passes them to that port. So there are two locks: a device must be in the tailnet to reach the address, and paired with T3 to use it.
+
+Sources: [how Tailscale works](https://tailscale.com/blog/how-tailscale-works), [exit nodes](https://tailscale.com/docs/features/exit-nodes), [Serve](https://tailscale.com/docs/features/tailscale-serve).
+
+### What to install, and from where
+
+| Device | Tailscale | T3 Code |
+|---|---|---|
+| This computer | **Required, in one place:** `Ubuntu` or Windows, not both, and never `Claude-Ubuntu`. If it already runs in `Ubuntu`, leave it there. Otherwise install it on Windows, [as Tailscale recommends for WSL 2](https://tailscale.com/docs/install/windows/wsl2), from [tailscale.com/download/windows](https://tailscale.com/download/windows) | The server from [step 1](#the-server); the desktop app is optional |
+| Android phone | **Required:** [Google Play](https://play.google.com/store/apps/details?id=com.tailscale.ipn), Android 8 or later | [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code). Optional: a browser should do too, not tried yet |
+| Another Windows computer | **Required:** [tailscale.com/download/windows](https://tailscale.com/download/windows) | Optional: `winget install T3Tools.T3Code`; a browser is enough |
+
+- **After installing,** sign in with the same account on every device, and keep Tailscale on while you use T3 Code.
+- **Android runs one VPN at a time:** Tailscale and another VPN app cannot both be on.
+- **Sign-ins expire,** after 180 days by default, and the device then drops out of the tailnet. For this computer, turn that off in Tailscale's admin console: **Machines**, the computer's menu, **Disable key expiry**. Leave it on for the phone and laptops.
+- **If a device is in the tailnet but cannot connect,** look at **Access controls** in the admin console: its rules must allow your devices to reach this computer.
+
 ### Keep WSL running
 
 **Problem:** WSL stops a distribution with no open window after 15 seconds, and its virtual machine after a minute, so the phone or the other computer would lose the server. The first timeout can be changed since WSL 2.5.4 (`wsl --version`).
@@ -305,7 +347,7 @@ The owner's `soft_deny` rules have no harmless test. They are in the same `~/.cl
 
 ### Pair the phone
 
-1. **Phone:** install Tailscale, sign in to the same tailnet and turn it on. Install **T3 Code** from Google Play (`com.t3tools.t3code`).
+1. **Phone:** install Tailscale and T3 Code ([from where](#what-to-install-and-from-where)), sign in to the same tailnet and turn Tailscale on.
 2. **claude:** make a code for the phone:
 
    ```bash
@@ -325,7 +367,7 @@ A phone not used for 30 days must be paired again. **A lost phone:** `t3 auth se
 
 A second computer uses the same server and sees the same threads, also while the phone is paired. [Keep WSL running](#keep-wsl-running) and [Publish T3 Code in the tailnet](#publish-t3-code-in-the-tailnet) come first.
 
-1. **On the other computer:** install Tailscale and sign in to the same tailnet.
+1. **On the other computer:** install Tailscale ([from where](#what-to-install-and-from-where)) and sign in to the same tailnet.
 2. **claude:** make a code for it:
 
    ```bash
@@ -375,6 +417,6 @@ Then repeat the rows marked 🔴 in [step 3](#3-check-the-harness): a new versio
 3. **claude:** `rm -rf ~/.t3` deletes T3's threads and settings. Claude's own transcripts in `~/.claude/projects` stay.
 4. **PowerShell:** `winget uninstall --id T3Tools.T3Code`, and take the two timeouts out of `.wslconfig`.
 5. **claude:** take the four `mcp__t3-code__` rules out of `~/.claude/settings.json`, and delete `~/.claude/settings.json.before-t3`.
-6. **Phone and other computers:** uninstall T3 Code.
+6. **Phone and other computers:** uninstall T3 Code, and Tailscale if you use it for nothing else.
 
 The computer's power settings, and MagicDNS and HTTPS certificates in the tailnet, may stay or be put back by hand.

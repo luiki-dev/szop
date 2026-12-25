@@ -122,6 +122,7 @@ Acronyms and terms used across Szop's documentation. Common ones (API, UI, HTTP,
 | **UUIDv7** | UUID version 7 | A UUID that starts with the creation time, so IDs sort by age and index well. Szop's tables default their IDs to PostgreSQL's `uuidv7()`. |
 | **vCPU** | Virtual CPU | A share of a processor as cloud providers sell it. Szop's demo task gets a quarter of one. |
 | **VPC** | Virtual Private Cloud | A private network inside AWS, divided into subnets. |
+| **VPN** | Virtual Private Network | An encrypted network laid over the internet, so that devices in different places reach each other as on one local network. Tailscale is one (see the [T3 Code runbook](operations/t3-code.md#what-tailscale-is-and-how-it-connects-the-devices)). |
 | **VPS** | Virtual Private Server | A rented virtual machine you manage yourself (Hetzner, DigitalOcean). Considered, not used (see ADR 0008). |
 | **WAF** | Web Application Firewall | A filter in front of an app that blocks malicious or excessive requests. Not used by the demo (see ADR 0008). |
 | **WASM** | WebAssembly | A compact binary format that browsers and Node.js can run at near-native speed. PGlite is PostgreSQL compiled to it; considered for tests, not used (see ADR 0007). |
@@ -424,6 +425,7 @@ Used in the [functional requirements](requirements/functional-requirements.md), 
 | **WebSocket** | A persistent two-way connection between browser and server, letting the server push messages (used for live updates). |
 | **WHOIS** | The public lookup of who registered a domain, through which registrar and until when. Route 53's privacy protection hides the owner's contact details from it. |
 | **Web Locks API** | A browser API (`navigator.locks`) for locks that every tab of the same origin shares: code that asks for a lock by name waits until the holder is done. Szop uses it so that two tabs make one guest sign-in. |
+| **WireGuard** | An open protocol for encrypted tunnels between two devices, each known by its public key. Tailscale uses it for the traffic inside a tailnet (see the [T3 Code runbook](operations/t3-code.md#what-tailscale-is-and-how-it-connects-the-devices)). |
 | **WSL interop** | WSL's running of Windows programs from Linux: a Windows `.exe` started in a distribution runs on Windows as the Windows user. `Claude-Ubuntu` turns it off in its `wsl.conf` (see the [Claude on WSL runbook](operations/claude-wsl.md)). |
 | **Workload (sbx)** | The one kit of a sandbox that gives its base system and the agent it launches, such as Docker's Claude Code workload, `docker/sbx-kit-claude`, which Szop used until PH-55. |
 | **Workspace** | Everything one user owns: lists, templates, catalog, categories, units, settings. |
