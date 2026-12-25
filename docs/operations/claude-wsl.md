@@ -113,11 +113,11 @@ ln -sf /usr/share/zoneinfo/Europe/Warsaw /etc/localtime && echo Europe/Warsaw >/
 **`.wslconfig`**, the WSL-wide settings, in `C:\Users\<windows user>\.wslconfig`: add `autoMemoryReclaim=gradual`, so WSL gives freed memory back to Windows, and set no memory limit. **PowerShell:**
 
 ```powershell
-notepad $env:USERPROFILE\.wslconfig    # under [wsl2]: autoMemoryReclaim=gradual
+notepad $env:USERPROFILE\.wslconfig    # under [experimental]: autoMemoryReclaim=gradual
 wsl --shutdown
 ```
 
-WSL reports a key it does not know when it starts; if it names this one, move it to an `[experimental]` section.
+WSL reports a key it does not know when it starts, and ignores it: under `[wsl2]` it does that with this one ([Microsoft's reference](https://learn.microsoft.com/windows/wsl/wsl-config#experimental-settings)).
 
 ## 2. System packages and Docker
 
