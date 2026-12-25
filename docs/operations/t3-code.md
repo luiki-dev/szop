@@ -2,9 +2,9 @@
 
 How to try T3 Code, a graphical client for coding agents, with the Claude Code that already works in `Claude-Ubuntu` ([Claude on WSL runbook](claude-wsl.md)), from Windows, and from an Android phone or another computer over Tailscale. The goal is that Claude works there exactly as in the terminal: the same guards, skills, memory and limits.
 
-**⬜ Not run yet.** Written on 2026-12-23 from the documentation and source of T3 Code 0.1.17. Checked on the machine: `Claude-Ubuntu` meets the requirements (systemd, lingering, `claude` and `node` on a login shell's `PATH`, port 3773 free). Every other step is to be corrected on the first run.
+**🚧 First run in progress.** Written on 2026-12-23 from the documentation and source of T3 Code 0.1.17. Checked on the machine: `Claude-Ubuntu` meets the requirements (systemd, lingering, `claude` and `node` on a login shell's `PATH`, port 3773 free). Run on 2026-12-25: the server, Tailscale in `Claude-Ubuntu`, T3's page on the phone, and the SSH console. The other steps are corrected as they are run.
 
-**Who runs what.** The owner runs every command here. **claude** is `Claude-Ubuntu`'s normal shell, **PowerShell** Windows, **T3** the app's settings, **phone** the Android phone. A step marked **⚠️ Don't** is a mistake that weakens the setup.
+**Who runs what.** The owner runs every command here. **claude** is `Claude-Ubuntu`'s normal shell, **root** a shell opened with `wsl.exe -d Claude-Ubuntu -u root`, **PowerShell** Windows, **T3** the app's settings, **phone** the Android phone. A step marked **⚠️ Don't** is a mistake that weakens the setup.
 
 ## Contents
 
@@ -27,7 +27,9 @@ How to try T3 Code, a graphical client for coding agents, with the Claude Code t
   - [What Tailscale is and how it connects the devices](#what-tailscale-is-and-how-it-connects-the-devices)
   - [What to install, and from where](#what-to-install-and-from-where)
   - [Keep WSL running](#keep-wsl-running)
+  - [Install Tailscale in Claude-Ubuntu](#install-tailscale-in-claude-ubuntu)
   - [Publish T3 Code in the tailnet](#publish-t3-code-in-the-tailnet)
+  - [A shell from any browser](#a-shell-from-any-browser)
   - [Pair the phone](#pair-the-phone)
   - [Pair another computer](#pair-another-computer)
 - [After the trial](#after-the-trial)
@@ -37,17 +39,18 @@ How to try T3 Code, a graphical client for coding agents, with the Claude Code t
 ## The design
 
 ```text
-Windows: browser or desktop app ────────────────────┐
-                                                    ├─► T3 Code server in Claude-Ubuntu ─► Claude Code
-Phone, other computer ─► Tailscale on Windows ──────┘   127.0.0.1:3773, as claude          the same ~/.claude
+Windows: browser or desktop app ─────────────┐
+                                             ├─► T3 Code server, 127.0.0.1:3773 ─► Claude Code
+Phone, other computer ─► tailscale serve ────┘                                     as claude, the same ~/.claude
+Any browser ─► Tailscale's SSH console ─► shell as claude ─► tmux ─────────────────►
 ```
 
 | Decision | Why |
 |---|---|
 | The server runs in `Claude-Ubuntu`, as `claude` | It starts the Claude Code installed there, with its login, settings and hooks, and keeps the boundary between `claude` and the owner |
 | It listens on `127.0.0.1` only | Windows and `Ubuntu` share that address with `Claude-Ubuntu`; the home network does not |
-| Tailscale runs on Windows, in no distribution | [Tailscale recommends it for WSL 2](https://tailscale.com/docs/install/windows/wsl2). Windows reaches `127.0.0.1:3773`, so the phone needs only `Claude-Ubuntu` running, not the owner's `Ubuntu` too, and `claude` gets no root for it |
-| No T3 Connect (T3's own relay) | Tailscale does the same without a third party between the device and `claude`'s shell. The price: [no push notifications](#what-differs-from-the-terminal) |
+| Tailscale runs in `Claude-Ubuntu`, and nowhere else on this computer | Its SSH console opens a shell from a computer where nothing can be installed, and that needs [Tailscale on Linux](https://tailscale.com/docs/features/tailscale-ssh): Windows cannot be the target. In the owner's `Ubuntu` it would open the owner's account instead of `claude`, and need both distributions running. The price: Tailscale [recommends Windows over WSL 2](https://tailscale.com/docs/install/windows/wsl2). Root installs it, and `claude` cannot change its settings |
+| No T3 Connect (T3's own relay) | Its traffic is encrypted on each hop apart, so the tunnel's operator could read it, and by default any device signed in to the T3 account gets in. Tailscale encrypts from device to device. The price: [no push notifications](#what-differs-from-the-terminal) |
 
 **Who gets in:** a paired browser, phone or computer can do all that `claude` can, a terminal included. Treat a pairing code like a password, and never put one, or the tailnet's name, in this public repository.
 
@@ -255,7 +258,7 @@ The owner's `soft_deny` rules have no harmless test. They are in the same `~/.cl
 
 ## 4. The phone and other computers, over Tailscale
 
-**To do, together with this step:** a paired phone or computer is a new way in to Claude, so the [threat model](../architecture/threat-model.md#who-can-act-and-through-which-path) gets it in the same session. Ask Claude for that change.
+This step opens two new ways in to `claude`: T3 Code for paired devices, and a shell through Tailscale's SSH console. The [threat model](../architecture/threat-model.md#who-can-act-and-through-which-path) has both.
 
 ### What Tailscale is and how it connects the devices
 
@@ -288,13 +291,14 @@ Sources: [how Tailscale works](https://tailscale.com/blog/how-tailscale-works), 
 
 | Device | Tailscale | T3 Code |
 |---|---|---|
-| This computer | **Required, on Windows:** [tailscale.com/download/windows](https://tailscale.com/download/windows). Not in `Ubuntu` or `Claude-Ubuntu` as well: two on one computer disturb each other | The server from [step 1](#the-server); the desktop app is optional |
+| This computer | **Required, in `Claude-Ubuntu`:** [the steps](#install-tailscale-in-claude-ubuntu). Not in `Ubuntu` or on Windows as well: two on one computer disturb each other | The server from [step 1](#the-server); the desktop app is optional |
 | Android phone | **Required:** [Google Play](https://play.google.com/store/apps/details?id=com.tailscale.ipn), Android 8 or later | [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code). Optional: a browser should do too, not tried yet |
-| Another Windows computer | **Required:** [tailscale.com/download/windows](https://tailscale.com/download/windows) | Optional: `winget install T3Tools.T3Code`; a browser is enough |
+| Another Windows computer | **Required for T3 Code:** [tailscale.com/download/windows](https://tailscale.com/download/windows) | Optional: `winget install T3Tools.T3Code`; a browser is enough |
+| A computer where you cannot install anything | None: [a shell from any browser](#a-shell-from-any-browser) | Not reachable from there |
 
 - **After installing,** sign in with the same account on every device, and keep Tailscale on while you use T3 Code.
 - **Android runs one VPN at a time:** Tailscale and another VPN app cannot both be on.
-- **Sign-ins expire,** after 180 days by default, and the device then drops out of the tailnet. For this computer, turn that off in Tailscale's admin console: **Machines**, the computer's menu, **Disable key expiry**. Leave it on for the phone and laptops.
+- **Sign-ins expire,** after 180 days by default, and the device then drops out of the tailnet. For `Claude-Ubuntu`, turn that off in Tailscale's admin console: **Machines**, the machine's menu, **Disable key expiry**. Leave it on for the phone and laptops.
 - **If a device is in the tailnet but cannot connect,** look at **Access controls** in the admin console: its rules must allow your devices to reach this computer.
 
 ### Keep WSL running
@@ -321,28 +325,83 @@ Sources: [how Tailscale works](https://tailscale.com/blog/how-tailscale-works), 
 4. In Windows' power settings, stop the computer from sleeping while you want to reach it.
 5. Close every WSL window, wait two minutes, and open `http://localhost:3773` on Windows: it still answers.
 
+### Install Tailscale in Claude-Ubuntu
+
+1. **Ubuntu** (the owner's own distribution), only if Tailscale runs there: stop it, at this computer and not through Tailscale, since this ends the connection. The distributions share one network, so only one may run.
+
+   ```bash
+   sudo systemctl disable --now tailscaled
+   ```
+
+2. **root:** install it and sign in with the link it prints. The name becomes public with the certificate below, so choose one that says nothing. `--accept-dns=false` leaves alone the DNS settings that WSL's distributions share.
+
+   ```bash
+   curl -fsSL https://tailscale.com/install.sh | sh
+   tailscale up --ssh --accept-dns=false --hostname=<name>
+   tailscale status                      # lists this machine
+   ```
+
+3. **Tailscale's admin console, Access controls.** **Problem:** the default rules let your account open a shell as `root` too, and reach every port, those of `Ubuntu` that listen on `0.0.0.0` included. **To do:** keep a copy of the policy, then replace its `grants` (or `acls`) and `ssh` parts:
+
+   ```json
+   "grants": [
+     { "src": ["autogroup:member"], "dst": ["autogroup:self"], "ip": ["tcp:22", "tcp:443"] }
+   ],
+   "ssh": [
+     {
+       "action": "check",
+       "checkPeriod": "always",
+       "src": ["autogroup:member"],
+       "dst": ["autogroup:self"],
+       "users": ["claude"]
+     }
+   ]
+   ```
+
+   `check` with `always` asks for a new sign-in at every connection. The rules hold between all your devices, not only for this one.
+
+4. **The account you sign in to Tailscale with** has two-factor login: whoever takes it over gets a shell as `claude`.
+
 ### Publish T3 Code in the tailnet
 
 1. In Tailscale's admin console, **DNS**: MagicDNS and **HTTPS Certificates** are on. A certificate puts the computer's name in a public log, so give it a name that says nothing.
-2. **PowerShell:** see what is there. The first command must list this computer, and each device once it has joined; the second shows whether port 443 is taken.
+2. **root:** see what is there. The first command must list this computer, and each device once it has joined; the second shows whether port 443 is taken.
 
-   ```powershell
+   ```bash
    tailscale status
    tailscale serve status
    ```
 
-3. **PowerShell:** publish it. `--bg` keeps it after a restart.
+3. **root:** publish it. `--bg` keeps it after a restart.
 
-   ```powershell
+   ```bash
    tailscale serve --bg --https=443 http://127.0.0.1:3773
    tailscale serve status        # https://<machine>.<tailnet>.ts.net (tailnet only)
    ```
 
-   If 443 is taken, use `--https=10443`; the address then ends with `:10443`.
+   If 443 is taken, use `--https=10443`; the address then ends with `:10443`, and the access rules need that port too.
 
-- If PowerShell does not find `tailscale`, open a new window; if it refuses the command, open it as administrator.
+4. **Phone,** with Tailscale on: open that whole address in a browser. T3 asks for pairing. `127.0.0.1:3773` does not work there: on the phone it means the phone itself.
+
 - **⚠️ Don't** use `tailscale funnel`: it opens the address to the whole internet.
-- **Settings → Sharing & access → Tailscale HTTPS** in the desktop app, if it is shown, stays off: it needs Tailscale in `Claude-Ubuntu`.
+- **Settings → Sharing & access → Tailscale HTTPS** in the desktop app, if it is shown, stays off: `tailscale serve` above already does it, and `claude` may not change Tailscale's settings.
+
+### A shell from any browser
+
+For a computer where Tailscale cannot be installed. It does not go through T3 Code.
+
+1. **Browser:** in a private window, sign in to Tailscale's admin console. **Machines**, this machine, **SSH**, with the user `claude`.
+2. **In the shell:** start Claude inside tmux, which keeps it running when the window closes. The same first command returns to it.
+
+   ```bash
+   tmux new -A -s claude
+   cd ~/workspace/<worktree> && claude
+   ```
+
+3. **When done:** close the window and sign out of the admin console.
+
+- **Checks:** a login as `root` is refused; and after `wsl --terminate Ubuntu` in PowerShell, which closes everything in `Ubuntu`, the console and T3 on the phone still work.
+- **⚠️ Don't** use a computer you do not trust: it sees all you type, and you are signed in there as the tailnet's administrator.
 
 ### Pair the phone
 
@@ -379,7 +438,7 @@ A second computer uses the same server and sees the same threads, also while the
 4. **Checks:** send a message in a Szop thread, and Claude answers; with Tailscale off on that computer, it cannot connect.
 
 - **⚠️ Don't** pair a computer that others use, or one without a screen lock: it gets a terminal as `claude`.
-- **⚠️ Don't** use **Add environment → SSH** from there, or open the SSH server for it: `Claude-Ubuntu`'s listens on `127.0.0.1` only, on purpose.
+- **⚠️ Don't** use **Add environment → SSH** from there, or open the SSH server on port 2201 for it: it listens on `127.0.0.1` only, on purpose. The one shell from outside is [Tailscale's console](#a-shell-from-any-browser).
 - **A lost computer** is handled like a lost phone: `t3 auth session revoke <id>`, and remove it in Tailscale's admin console.
 
 ## After the trial
@@ -407,11 +466,13 @@ t3 update            # or t3 update <version>
 t3 service status
 ```
 
-Then repeat the rows marked 🔴 in [step 3](#3-check-the-harness): a new version may start Claude differently.
+**Tailscale, root:** `apt update && apt install --only-upgrade tailscale`. It ends the open SSH console sessions.
+
+After an update of T3, repeat the rows marked 🔴 in [step 3](#3-check-the-harness): a new version may start Claude differently.
 
 ## Undo everything
 
-1. **PowerShell:** `tailscale serve --https=443 off`, with the port you published on, then `tailscale serve status` to see that it is gone. Uninstall Tailscale if you use it for nothing else.
+1. **root:** `tailscale serve --https=443 off`, with the port you published on, then `tailscale serve status` to see that it is gone. To remove the SSH console too: `tailscale logout`, `apt purge tailscale`, `rm -rf /var/lib/tailscale`, and remove the machine in the admin console.
 2. **claude:** `t3 auth session list`, then `t3 auth session revoke <id>` for each one, and `t3 uninstall`.
 3. **claude:** `rm -rf ~/.t3` deletes T3's threads and settings. Claude's own transcripts in `~/.claude/projects` stay.
 4. **PowerShell:** `winget uninstall --id T3Tools.T3Code`, and take the two timeouts out of `.wslconfig`.
