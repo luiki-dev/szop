@@ -18,13 +18,13 @@ import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import {
   createProductSchema,
-  formatAmountInput,
   productLimits,
   uuidv7,
   type CatalogProduct,
   type CatalogResponse,
   type UpdateProduct,
 } from "@szop/shared";
+import { formatAmountInput } from "../i18n/format.ts";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";

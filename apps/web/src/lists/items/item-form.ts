@@ -6,12 +6,12 @@
 
 import { z } from "zod";
 import {
-  formatAmountInput,
   itemLimits,
   itemNameSchema,
   itemNoteSchema,
   type ListItem,
 } from "@szop/shared";
+import { formatAmountInput } from "../../i18n/format.ts";
 import { labelOption } from "@/catalog/product-fields.tsx";
 import { amount } from "@/lib/amount-schema.ts";
 

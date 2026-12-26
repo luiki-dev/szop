@@ -13,8 +13,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { plural, t } from "@lingui/core/macro";
 import {
-  formatPrice,
-  formatQuantity,
   haulAmounts,
   haulItems,
   lineTotal,
@@ -24,6 +22,7 @@ import {
   type ListWithItems,
   unitText,
 } from "@szop/shared";
+import { formatPrice, formatQuantity } from "../../i18n/format.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
 import { EditItem } from "./edit-item.tsx";

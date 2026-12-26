@@ -158,8 +158,8 @@ test("ACC-5.2 ITM-1.3: the chosen currency is on the list, in the haul and in th
 // Spec 3.1 point 4: the longest amounts, on the narrowest phone. One unit costs
 // 99999.99 at most, so a row and the haul reach the amount as 11 × 90909.09.
 for (const [code, amount] of [
-  ["CHF", "CHF 999999.99"],
-  ["PLN", "999999.99 zł"],
+  ["CHF", "CHF 999,999.99"],
+  ["PLN", "999,999.99 zł"],
 ] as const) {
   test(`ACC-5.2: ${amount} causes no sideways scroll at 360 px`, async ({
     page,

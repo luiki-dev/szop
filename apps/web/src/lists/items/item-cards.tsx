@@ -10,7 +10,6 @@
 import { t } from "@lingui/core/macro";
 import { Check } from "lucide-react";
 import {
-  formatQuantity,
   itemCards,
   orderCategories,
   unitText,
@@ -20,6 +19,7 @@ import {
   type ListItem,
   type CurrencyCode,
 } from "@szop/shared";
+import { formatQuantity } from "../../i18n/format.ts";
 import { ItemCheckbox } from "./item-checkbox.tsx";
 import { ItemRow } from "./item-row.tsx";
 

@@ -32,7 +32,6 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import {
-  formatQuantity,
   increased,
   itemLimits,
   itemNameSchema,
@@ -47,6 +46,7 @@ import {
   type ListWithItems,
   type UpdateItem,
 } from "@szop/shared";
+import { formatQuantity } from "../../i18n/format.ts";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { ListTree } from "lucide-react";
 import { Link } from "react-router";

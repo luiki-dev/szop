@@ -6,7 +6,7 @@
 // `listOf`, for the pages and the rows.
 
 import { plural } from "@lingui/core/macro";
-import { currentLanguage } from "./language.ts";
+import { locale } from "./format.ts";
 
 export const products = (count: number) =>
   plural(count, { one: "# product", other: "# products" });
@@ -19,10 +19,5 @@ export const templates = (count: number) =>
 export const selectedText = (count: number) =>
   plural(count, { one: "# selected", other: "# selected" });
 
-// "en" alone is American, with a comma before the last "and".
-export const listOf = (things: string[]) => {
-  const language = currentLanguage();
-  return new Intl.ListFormat(language === "en" ? "en-GB" : language).format(
-    things,
-  );
-};
+export const listOf = (things: string[]) =>
+  new Intl.ListFormat(locale()).format(things);

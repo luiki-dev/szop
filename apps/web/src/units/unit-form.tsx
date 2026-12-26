@@ -14,7 +14,6 @@
 import { useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import {
-  formatQuantity,
   itemLimits,
   parseAmount,
   sameNameKey,
@@ -23,6 +22,7 @@ import {
   type CatalogUnit,
   type UpdateUnit,
 } from "@szop/shared";
+import { formatAmountInput } from "../i18n/format.ts";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
@@ -73,7 +73,9 @@ export function UnitForm({
   // A second try after a lost answer sends the same ID, so it makes one unit.
   const id = useRef(uuidv7());
   const [name, setName] = useState(unit?.name ?? "");
-  const [step, setStep] = useState(unit ? formatQuantity(unit.step) : "1");
+  const [step, setStep] = useState(
+    unit ? formatAmountInput(unit.step, 3) : "1",
+  );
   const [errors, setErrors] = useState<{
     name?: string | undefined;
     step?: string | undefined;
@@ -95,7 +97,7 @@ export function UnitForm({
     if (readStep(text) !== undefined) return undefined;
     const parsed = parseAmount(text, 3);
     return parsed.ok && parsed.value !== null && parsed.value > 0
-      ? t`Enter a step of at most ${{ most: formatQuantity(itemLimits.quantity.max) }}.`
+      ? t`Enter a step of at most ${{ most: formatAmountInput(itemLimits.quantity.max, 3) }}.`
       : t`Enter a step above 0, such as 0.5.`;
   };
   const show = (field: "name" | "step", message: string | undefined) => {
@@ -215,7 +217,7 @@ export function UnitForm({
               setStep(event.target.value);
             }}
             onBlur={() => {
-              if (step !== (unit ? formatQuantity(unit.step) : "1"))
+              if (step !== (unit ? formatAmountInput(unit.step, 3) : "1"))
                 show("step", stepError(step));
             }}
           />

@@ -73,7 +73,7 @@ describe("SettingsPage", () => {
     const field = await select();
     expect(field).toHaveValue("EUR");
     expect(
-      within(field).getByRole("option", { name: "PLN - Polish złoty (zł)" }),
+      within(field).getByRole("option", { name: "PLN - Polish Zloty (zł)" }),
     ).toBeInTheDocument();
     expect(within(field).getAllByRole("option")).toHaveLength(10);
 

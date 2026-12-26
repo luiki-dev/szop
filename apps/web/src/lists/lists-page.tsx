@@ -48,7 +48,8 @@ import { useCategoryOrders } from "../catalog/use-category-orders.ts";
 import { usePendingTo } from "../shell/use-pending-to.ts";
 import { useOnline } from "../shell/use-online.ts";
 import { inertLink } from "@/components/ui/text-action.tsx";
-import { activeLists, archiveDate, archivedLists } from "./use-archive.ts";
+import { formatDate } from "../i18n/format.ts";
+import { activeLists, archivedLists } from "./use-archive.ts";
 import { useArchiveLists, useLists, useUnarchiveLists } from "./use-lists.ts";
 import { useLongPress } from "./use-long-press.ts";
 
@@ -131,7 +132,7 @@ function metaLine(
   return [
     archived &&
       list.archivedAt &&
-      t`Archived ${{ date: archiveDate(list.archivedAt) }}`,
+      t`Archived ${{ date: formatDate(list.archivedAt) }}`,
     items(list.itemCount),
     list.checkedCount > 0 &&
       plural(list.checkedCount, { one: "# checked", other: "# checked" }),

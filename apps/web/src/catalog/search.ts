@@ -1,5 +1,5 @@
 // Purpose: the search in the catalog.
-// Logic: compares without case and accents, and keeps of the tree only what
+// Logic: compares without case and accents, with "ł" as "l", and keeps of the tree only what
 // matches, with the categories to open and the number of results.
 // Exports:
 // - `searchTree`, with its types `SearchNode` and `SearchResult`: used by the
@@ -10,9 +10,14 @@
 import type { CatalogProduct } from "@szop/shared";
 import type { CatalogNode } from "./tree.ts";
 
-// Case- and accent-insensitive: Unicode NFD, the combining marks removed.
+// Case- and accent-insensitive: Unicode NFD, the combining marks removed. "ł"
+// has no form with a mark (PRD-2.13).
 export function foldForSearch(text: string): string {
-  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replaceAll("ł", "l");
 }
 
 // Where the query is in the name, as indices into the name itself, or null.

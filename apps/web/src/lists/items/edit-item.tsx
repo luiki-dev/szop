@@ -19,9 +19,6 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useForm, useWatch } from "react-hook-form";
 import {
-  formatAmountInput,
-  formatPrice,
-  formatQuantity,
   itemLimits,
   lineTotal,
   parseAmount,
@@ -32,6 +29,11 @@ import {
   type ListItem,
   type UpdateItem,
 } from "@szop/shared";
+import {
+  formatAmountInput,
+  formatPrice,
+  formatQuantity,
+} from "../../i18n/format.ts";
 import { ApiRequestError } from "../../api/client.ts";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";

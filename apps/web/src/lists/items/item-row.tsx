@@ -5,13 +5,8 @@
 
 import type { ReactNode } from "react";
 import { useHandedness } from "../../shell/handedness.ts";
-import {
-  formatPrice,
-  formatQuantity,
-  lineTotal,
-  type CurrencyCode,
-  type ListItem,
-} from "@szop/shared";
+import { lineTotal, type CurrencyCode, type ListItem } from "@szop/shared";
+import { formatPrice, formatQuantity } from "../../i18n/format.ts";
 
 // One item: the name, note, quantity and line total are a single button that
 // opens the edit; the checkbox is its sibling, so it

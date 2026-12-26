@@ -6,9 +6,10 @@
 // Exports: `PricesCard`, for the settings page.
 
 import { t } from "@lingui/core/macro";
-import { currencies, formatPrice, type CurrencyCode } from "@szop/shared";
+import { currencies, type CurrencyCode } from "@szop/shared";
 import { useCatalog } from "../catalog/use-catalog.ts";
 import { useSaveCurrency } from "../catalog/use-currency.ts";
+import { currencyName, formatPrice } from "../i18n/format.ts";
 import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { Section } from "@/components/ui/section.tsx";
@@ -51,9 +52,9 @@ export function PricesCard() {
           }}
           className={fieldControl}
         >
-          {currencies.map(({ code, name, prefix, suffix }) => (
+          {currencies.map(({ code, prefix, suffix }) => (
             <option key={code} value={code}>
-              {code} - {name} ({(prefix + suffix).trim()})
+              {code} - {currencyName(code)} ({(prefix + suffix).trim()})
             </option>
           ))}
         </select>

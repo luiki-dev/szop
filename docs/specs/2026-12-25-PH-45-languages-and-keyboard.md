@@ -235,11 +235,11 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 
 - **Files:** Modify `packages/shared/src/{amounts,currencies}.ts`, `apps/web/src/catalog/search.ts`, `apps/web/src/lists/use-archive.ts` and the callers.
 - **Steps:**
-  - [ ] LNG-3.1 to LNG-3.4, in the three languages; the value shown in a field is parsed back to the same number.
-  - [ ] PRD-2.13, with the highlighted part.
+  - [x] LNG-3.1 to LNG-3.4, in the three languages; the value shown in a field is parsed back to the same number.
+  - [x] PRD-2.13, with the highlighted part.
 - **Read:** 2.4.
 - **Decided before the start:** nothing beyond 2.4.
-- **Record:**
+- **Record:** the commit after task 4's, Opus 5.6, no fix round. For later tasks: the web app writes numbers, dates and currency names only through `apps/web/src/i18n/format.ts`; the shared functions ask for a language. English now has a thousands separator too (`€1,234.50`), so task 7's and the CI's screenshots may differ there.
 
 ### Task 6: the starting catalog
 

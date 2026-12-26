@@ -73,7 +73,7 @@ import { EmptyList, ListHeader, TitleField } from "./list-screen.tsx";
 import { useKeyboardOpen } from "./items/use-keyboard-open.ts";
 import { useSortByCategory } from "./use-items.ts";
 import { useOnline } from "../shell/use-online.ts";
-import { archiveDate } from "./use-archive.ts";
+import { formatDate } from "../i18n/format.ts";
 import {
   useArchiveLists,
   useList,
@@ -488,7 +488,7 @@ export function ListPage() {
         <div className="mt-4 flex min-h-14 items-center gap-3 rounded-surface bg-card px-4 text-card-foreground">
           <Archive aria-hidden="true" className="size-5 shrink-0" />
           <span className="min-w-0 flex-1 font-semibold">
-            {t`Archived ${{ date: archiveDate(archivedAt) }} · read-only`}
+            {t`Archived ${{ date: formatDate(archivedAt) }} · read-only`}
           </span>
           <Button
             variant="outline"

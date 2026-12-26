@@ -5,6 +5,7 @@
 //   - lowercases and removes accents
 // - findMatch:
 //   - PRD-2.10: ignores case and accents
+//   - PRD-2.13: takes ł and l for the same letter
 //   - gives the indices in the original name
 //   - ignores spaces around the query
 //   - finds a match that starts at index 1
@@ -35,6 +36,12 @@ describe("findMatch", () => {
   it("PRD-2.10: ignores case and accents", () => {
     expect(findMatch("Crème fraîche", "CREME")).toEqual([0, 5]);
     expect(findMatch("Crème fraîche", "fraiche")).toEqual([6, 13]);
+  });
+
+  it("PRD-2.13: takes ł and l for the same letter", () => {
+    expect(findMatch("Żółte masło", "maslo")).toEqual([6, 11]);
+    expect(findMatch("ŁOSOŚ", "loso")).toEqual([0, 4]);
+    expect(findMatch("Milk", "miłk")).toEqual([0, 4]);
   });
 
   it("gives the indices in the original name", () => {

@@ -23,6 +23,9 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 17. **The server's language comes from the first language of `Accept-Language` that Szop has,** without reading the weights: browsers send them in order. If wrong, an unusual client gets its second choice.
 18. **The language stored with the user waits while a visitor's page is open** (login, registration, a reset), and comes with the first page of the app: the redraw would empty the form that was just sent.
 19. **The language field is off while the session loads,** as it is offline: a choice made before the user is known could be undone by the user's stored language.
+20. **Outside English the currency's symbol stands after the amount** ("2,50 €", "2,50 $"), as Polish and Ukrainian write it; English keeps today's places. If wrong, the affixes stay as they were.
+21. **Amounts get a thousands separator in English too** ("€1,234.50"), since [LNG-3.1](../../requirements/LNG-language.md#lng-3) names it. A field never shows one, and a message that says the largest number to type writes it without one.
+22. **The names of currencies come from the browser in English too,** so "Polish złoty" became "Polish Zloty": one source for every language, and nothing to translate.
 
 ## 4.2 Deviations
 

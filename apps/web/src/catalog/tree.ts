@@ -9,13 +9,13 @@
 import { t } from "@lingui/core/macro";
 import {
   compareNames,
-  formatPrice,
   type CurrencyCode,
   orderCategories,
   type Catalog,
   type CatalogCategory,
   type CatalogProduct,
 } from "@szop/shared";
+import { formatPrice } from "../i18n/format.ts";
 
 // One category of the tree with what the page shows under it. productCount
 // is over the whole subtree, what the count pill says.

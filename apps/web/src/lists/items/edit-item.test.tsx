@@ -3,6 +3,8 @@
 // Cases:
 // - EditItem:
 //   - ITM-6.1: every field is edited and saved
+//   - LNG-3.1, LNG-3.3: in Polish the fields open with a comma, and stepping
+//     reads and writes it
 //   - UNT-1.3: the unit field shows the label until another unit is picked
 //   - UNT-1.3: an item with a label offers No unit above it; a save that keeps
 //     the label sends no unit, No unit sends none to clear it
@@ -109,9 +111,11 @@ import { stubMatchMedia } from "../../test/match-media.ts";
 import { server } from "../../test/server.ts";
 import { desktopQuery } from "../../shell/use-media-query.ts";
 import { Toasts, toastManager } from "../../shell/toasts.tsx";
+import { switchLanguage } from "../../i18n/language.ts";
 import { EditItem } from "./edit-item.tsx";
 
-afterEach(() => {
+afterEach(async () => {
+  await switchLanguage("en");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -205,6 +209,19 @@ describe("EditItem", () => {
       ]);
     });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("LNG-3.1, LNG-3.3: in Polish the fields open with a comma, and stepping reads and writes it", async () => {
+    await switchLanguage("pl");
+    setup({ ...bananas, quantity: 1_234_500, price: 250 });
+
+    expect(screen.getByDisplayValue("2,50")).toBeVisible();
+    const quantity = screen.getByDisplayValue("1234,5");
+    await userEvent.type(quantity, "{ArrowUp}");
+    expect(quantity).toHaveValue("1235,5");
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, "1.5{ArrowUp}");
+    expect(quantity).toHaveValue("2,5");
   });
 
   it("UNT-1.3: the unit field shows the label until another unit is picked", async () => {
