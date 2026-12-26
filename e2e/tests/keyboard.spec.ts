@@ -28,7 +28,8 @@ const focused = (page: Page) => page.locator("*:focus");
 
 const openLists = async (page: Page) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Lists" })).toBeVisible();
+  // The title and "New list" stand there before the app listens to the keys.
+  await expect(page.getByText("Create your first list")).toBeVisible();
 };
 
 // The first Esc may only close what the field suggests.
@@ -112,7 +113,10 @@ test.describe("on a desktop", () => {
     await press(page, "z");
     await expect(main.getByRole("button", { name: /^Ccc/ })).toBeVisible();
 
-    // To the lists and back to this one.
+    // To the lists, once the change is saved (NET-1.8), and back to this one.
+    await expect(
+      page.getByRole("link", { name: "Back to lists" }),
+    ).not.toHaveAttribute("aria-disabled");
     await press(page, "Escape");
     await expect(page).toHaveURL("/");
     await press(page, "Home");

@@ -372,7 +372,7 @@ The decisions are in [ADR 0102](../decisions/0102-languages-and-keyboard-phase-d
 9. `eslint.config.js` and `pnpm check:translations`: a text outside Lingui, or without a translation, fails.
 10. `apps/web/src/lists/screen-menu.tsx`: one ⋮ menu for a list and a template.
 
-**Findings** ([log 4.3](2026-12-25-PH-45-languages-and-keyboard/2026-12-25-PH-45-languages-and-keyboard.log.md), 39 points): ✅ 38 fixed, ⏳ none deferred, ✖️ 1 dropped (a user's own name that equals a starting one, point 11). The whole-branch review found nothing critical; its findings are 31 to 36.
+**Findings** ([log 4.3](2026-12-25-PH-45-languages-and-keyboard/2026-12-25-PH-45-languages-and-keyboard.log.md), 41 points): ✅ 39 fixed, ❔ 1 for the owner to decide (point 41, below), ✖️ 1 dropped (a user's own name that equals a starting one, point 11). The whole-branch review found nothing critical; its findings are 31 to 36.
 
 **Mutation run** on the four files that hold the logic: `keyboard.tsx` 74% → 99%, `stops.ts` 79% → 99%, `language.ts` 94%, `starting-language.ts` 93%. The survivors left in the two keyboard files were killed by tests written afterwards.
 
@@ -400,11 +400,12 @@ The decisions are in [ADR 0102](../decisions/0102-languages-and-keyboard-phase-d
 
 Nobody has checked the Ukrainian ones ([OP-186](https://github.com/luiki-dev/szop/issues/590)).
 
-**Checks on the last code commit** (`713a9fbe`, 2026-12-26; later commits change documents only): `pnpm check` ✅ passed (3638 unit and integration tests); `pnpm test:e2e` ✅ passed (439 passed, 44 skipped, none failed or flaky), without the screenshot tests, whose pictures only CI can compare.
+**Checks on the last code commit** (`713a9fbe`, 2026-12-26; later commits change documents and one end-to-end test only): `pnpm check` ✅ passed (3638 unit and integration tests); `pnpm test:e2e` ✅ passed (439 passed, 44 skipped, none failed or flaky), without the screenshot tests, whose pictures only CI can compare. The test of a whole shopping round then failed once in CI and was corrected (log 4.3, point 40).
 
 **Waiting for the owner:**
 
 1. ⬜ **The new screenshot baselines.** **Problem:** the font and some texts changed, so the `e2e` job of the PR fails on the screenshot tests until the pictures are taken anew, and the agent may not start that workflow. **To do:** run *Actions → e2e-baselines → Run workflow* on the branch `feat/ph-45-languages-and-keyboard`; the agent then looks at the changed pictures and commits them.
 2. ⬜ The hand checks of 1.6, with `/demo-check`: the Polish walk, a shopping round without the mouse and the emails on a desktop, and Polish on an Android phone.
 3. ⬜ The Polish texts above.
-4. ⬜ The merge.
+4. ❔ **Esc right after a change.** **Problem:** Esc or G with a letter does nothing while a change is being saved, for a fraction of a second on a good connection, and nothing says so. **To decide:** (a) the app leaves the screen by itself once the save has succeeded (recommended, but it changes the approved [NET-1.8](../requirements/NET-connectivity.md#net-1)); (b) it stays as it is.
+5. ⬜ The merge.
