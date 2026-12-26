@@ -87,44 +87,44 @@ What I decided beyond your answers:
 2. **How a text is written:** `` t`…` `` and `plural()` from `@lingui/core/macro` in attributes, hooks and callbacks; `<Trans>` and `<Plural>` from `@lingui/react/macro` in markup that holds elements; `msg` at module level, where a text is only described and translated when drawn. `t` never runs at module level. A word with two meanings gets a `context`.
 3. **Catalogs are loaded with `import()`,** one per language, before the first render. A language that fails to load leaves the previous one in place, and at the start the app falls back to the English messages.
 4. **`apps/web/src/i18n/language.ts`** holds the language: `languages` and `Language` from `@szop/shared`; `currentLanguage()`, `switchLanguage(language)` (loads, activates, sets `<html lang>`, stores the device's copy), `startLanguage()` (the device's copy, else the first match of `navigator.languages`, else English).
-5. **A change of language draws the whole app anew:** `<App>` keys its content by the language. Texts are then read by plain `t` everywhere, without a hook in 90 files. The router and the query cache live outside React and stay. The language field gets the focus back.
+5. **A change of language draws the whole app anew:** `<App>` keys its content by the language. Texts are then read by plain `t` everywhere, without a hook in 90 files. The router and the query cache live outside React and stay; the cached catalog is asked for anew, since a visitor's comes in the request's language. The language field gets the focus back.
 6. **Every request says the language:** `connectedFetch` adds `Accept-Language: <language>`.
 
 ### 2.2 Texts on the server
 
 1. **`apps/api/src/i18n/i18n.ts`:** one Lingui instance per language; an `onRequest` hook puts the request's language into an `AsyncLocalStorage`; the exported `i18n._({ id, message, values })` picks the instance by it, and English outside a request. Node runs the source as it is, so the server writes this expanded form and no macros. The English text is the `id`.
-2. **Catalogs** in `apps/api/src/i18n/locales/{pl,uk}.po`, compiled to `.ts` files that are committed, since the image has no build step for the API.
+2. **Catalogs** in `apps/api/src/i18n/locales/{pl,uk}.po`, extracted from `apps/api/src` and `packages/shared/src`, and compiled to `.ts` files that are committed, since the image has no build step for the API.
 3. **What is translated:** every message of a `sendError`, `ClientError` or `refuse*` that the web app shows, and the four emails, with `lang` on their HTML. "Sign-in required", "Not found" and schema errors stay in English: the app never shows them.
 4. **An email's language** is the account's `language`, else the request's.
-5. **Shared Zod messages** (`packages/shared`): `error: () => message("…")`, evaluated at the parse. `packages/shared/src/messages.ts` holds the translating function, which each app sets once at its start; without one it answers in English.
+5. **Shared Zod messages** (`packages/shared`): `error: () => i18n._({ id: "…", values })`, evaluated at the parse. `packages/shared/src/messages.ts` exports this `i18n`, named so because Lingui extracts calls of `i18n._` and of nothing else; each app sets its translating function once at its start, and without one it answers in English.
 
 ### 2.3 The language of the user
 
-1. **`users.language`,** nullable text, one of the three, in `auth-schema.ts` and as an additional field of Better Auth that is returned and that no sign-up body may set. A new user, guest or account, gets the request's language.
+1. **`users.language`,** nullable text, one of the three, in `auth-schema.ts` and as an additional field of Better Auth that is returned and that no sign-up body may set. A new user, guest or account, gets the request's language from its header. Both made-up answers for an existing address (`customSyntheticUser`, `signUpAfter`) carry the request's language too, so that the answer still does not tell an existing address from a new one ([ACC-2](../requirements/ACC-accounts-and-guest-mode.md#acc-2)). A user from before this change has none, and the device's language stays until they choose.
 2. **`PUT /api/language`** `{ language }`: with a session it stores the language and answers 204 [No Content]; without one it answers 204 and stores nothing, since the device keeps its copy.
-3. **The web:** when a session arrives with a language other than the current one, the app switches to it. A login thus brings the account's language; a registration sends the current one with the sign-up. A choice writes the session's cached copy first, so that an older answer does not switch back, and a failure restores the old language and says so.
+3. **The web:** when a session of another user than before arrives, at the start or after a login, with a language other than the current one, the app switches to it. A later answer of the same session does not, so that nothing half-typed is lost in the redraw and an older answer does not switch back; a choice made on another device comes at the next start. A choice switches at once, and a failure to save restores the old language and says so.
 4. **The card** "Language" in Settings, as on the mockup: after the account's card, first for a guest; the browser's own select, off while offline; the title "Język (Language)" outside English.
 
 ### 2.4 Numbers, dates and search
 
 1. `formatQuantity` and `formatPrice` in `packages/shared` take the language and use `Intl.NumberFormat`; dates and currency names use `Intl.DateTimeFormat` and `Intl.DisplayNames` in the web app. Parsing stays: it takes a dot and a comma already.
-2. A field that is opened for editing shows the number with the language's decimal separator.
+2. A field that is opened for editing shows the number with the language's decimal separator and without a thousands separator, so that it is parsed back to the same number.
 3. `catalog/search.ts` folds "ł" to "l" beside removing accents, one letter for one letter, so the highlighted part stays right.
 
 ### 2.5 The starting catalog
 
-1. **`seed.yaml`:** an entry's `name` stays the English one; `pl` and `uk` stand beside it. `parseSeed` requires both and checks that names are unique in every language as they are in English. `Seed` gives the catalog in a language and, per ID, the three names. IDs stay computed from the English name, so nothing in the database changes.
+1. **`seed.yaml`:** an entry's `name` stays the English one; `pl` and `uk` stand beside it. `parseSeed` requires both and checks that names are unique in every language as they are in English. `Seed` gives the catalog in a language and, per ID, the three names. IDs stay computed from the English name, so nothing in the database changes. A new workspace is copied in the request's language, and the import's summary for an account without one counts in the same.
 2. **A name is a starting one** when its row's ID is in the seed and its name equals the seed's in some language. No new column.
-3. **`GET /api/catalog/starting-language?language=pl`** answers `{ from, count }` or `null`; **`POST`** with `{ language }` answers `{ changed }`. Both use one function that lists the changes: starting names whose form in the new language differs, less those that would collide with a name staying in place (units and products in the workspace, categories under one parent). `from` is the language most of them are in.
-4. **The change** runs in one transaction under the workspace's lock: units, categories, products, then the names of list and template items that equal the old product's name, regardless of case, and the stored label of a unit that an item keeps after the unit's deletion is left alone. Names are swapped through temporary ones, since two names may trade places. The answer refreshes the catalog, the lists and the templates in the cache.
-5. **The import** (`import/matching.ts`) compares a starting, unrenamed category or unit by its ID, and everything else by name as today.
+3. **`GET /api/catalog/starting-language?language=pl`** answers `{ from, count }` or `null`; **`POST`** with `{ language }` answers `{ changed }`. Both use one function that lists the changes: starting names whose form in the new language differs, less those that would collide with a name staying in place (units and products in the workspace, categories under one parent), repeated until no name is dropped, since one that stays may block another. `from` is the language most of them are in.
+4. **The change** runs in one transaction under the workspace's lock: units, categories, products, then the names of list and template items that equal the old product's name, regardless of case, while the label an item keeps of a deleted unit is left alone. Items are matched by name because they hold no reference to a product; one statement with the whole map renames them, so none is renamed twice. The catalog's rows go through temporary names, since two may trade places under a unique index. `updated_at` keeps its value, since the import takes a row with a later one for the guest's own (`changedByGuest`). The answer refreshes the catalog, the lists and the templates in the cache.
+5. **The import** (`import/matching.ts`) compares a starting, unrenamed category or unit under its English name, whatever the language it is in, and everything else by name as today. A guest's starting product that only its price or unit makes its own is not copied beside the same product in another language.
 
 ### 2.6 The keyboard
 
 1. **The registry** (`apps/web/src/keyboard/shortcuts.ts`): `id → { key, section, label }`. A control says `data-shortcut="<id>"`. The listener, the window of ? and the labels of F all read the registry, and a test finds two shortcuts that share a key in one place.
 2. **One listener** on the window, mounted in the shell. A press with Ctrl, Alt or Meta, a press already handled, and a composing one are left alone. The letter is `event.key` when it is a Latin one, else that of `event.code`.
-3. **The scope** is the topmost open menu or window, else the page. A shortcut finds the visible control with its ID in the scope and calls `click()`, or `focus()` for a field; one that is disabled does nothing. So a shortcut cannot differ from its button.
-4. **Rows:** a row is `data-row="<id>"`, and its main control `data-row-main`. The arrows, J, K, Home and End move the focus between them. After the last row come the scope's other enabled controls that have no shortcut, and before the first row nothing. With no focus, the down arrow takes the first row. In a window the stops are all its controls. Outside rows ← and → go to the previous and next stop. A text field keeps ← and →; a select, a number field with steps and an open list of suggestions keep ↑ and ↓ too.
+3. **The scope** is the topmost open menu or window, else the page. A shortcut finds the visible control with its ID in the scope, or else an entry of the scope's own closed ⋮, and calls `click()`, or `focus()` for a field; one that is disabled does nothing. So a shortcut cannot differ from its button. Only G's second letter clicks nothing: it navigates to the screen's path, as its link does, with the same question about unsaved text.
+4. **Rows:** a row is `data-row="<id>"`, and its main control `data-row-main`. The arrows, J, K, Home and End move the focus between them. After the last row come the scope's other enabled controls that have no shortcut, and before the first row nothing. With no focus, the down arrow takes the first row. In a window, and with the letters off, the stops are all the controls. Outside rows ← and → go to the previous and next stop. A text field keeps ← and →; a select, a number field with steps and an open list of suggestions keep ↑ and ↓ too.
 5. **A row's actions** (`useRowActions`): a page gives `rowId → actions` (id, label, icon, what it does, whether it is off). The row's letters run them and M opens a menu of them at the row. The ⋮ of a category's row is drawn from the same list. The actions per row:
 
    | Row | Enter | Space | X | R | D | Others in the menu |
@@ -138,11 +138,11 @@ What I decided beyond your answers:
    | Unit | edits | as Enter | — | — | asks as its form does | — |
 
 6. **Menus:** a screen's ⋮ keeps its entries mounted while closed, so R works without opening it. An entry with a shortcut shows its letter under `(any-hover: hover) and (any-pointer: fine)`.
-7. **Esc,** in this order: the labels of F, an open menu or window (Base UI's own), a field (the focus goes to its row or the page), the selection, then the scope's `data-shortcut="back"` link, whose click asks what it asks today.
+7. **Esc,** in this order: the labels of F, an open menu or window (Base UI's own, with the window's question about unsaved text), a field (the focus goes to its row or the page), the selection, then the scope's `data-shortcut="back"` link, whose click asks what it asks today.
 8. **After a check** the focus goes to the next row at once, else the previous one, else the add field stays unfocused and the page has it. Ticks while selecting keep it.
 9. **G** waits for the second letter 3 seconds and shows the seven screens in a strip at the bottom, as on the mockup.
 10. **?** is a window with the sections of the mockup; **F** draws a small key on every visible control that has a shortcut, until the next key, click or scroll.
-11. **The switch** "Keyboard shortcuts" in "This device", stored like Handedness. Off, the listener handles only the arrows, Home, End, Enter, Space and Esc.
+11. **The switch** "Keyboard shortcuts" in "This device", stored like Handedness, shown under the media condition of point 6. Off, the listener handles only the arrows, Home, End, Enter, Space and Esc.
 12. **Dragging** keeps its keys: while the handle has the focus, Space and the arrows are its own ([CAT-2](../requirements/CAT-categories.md#cat-2)).
 
 ### 2.7 What keeps the rules
@@ -209,7 +209,7 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 ### Task 3: the server's texts
 
 - **Files:** Create `apps/api/src/i18n/{i18n.ts,locales/*}`, `apps/api/lingui.config.ts`, `packages/shared/src/messages.ts`. Modify `apps/api/src/{app,errors}.ts`, the routes and limits that answer with a shown message, `apps/api/src/email/templates.ts`, `packages/shared/src/{names,accounts,items,lists}.ts`, `eslint.config.js`.
-- **Interfaces:** produces `i18n._()`, `inLanguage(language, run)`, `requestLanguage()`; `setMessages(translate)` and `message()` in `@szop/shared`.
+- **Interfaces:** produces `i18n._()`, `inLanguage(language, run)`, `requestLanguage()`; `setMessages(translate)` and `i18n._()` in `@szop/shared`.
 - **Steps:**
   - [ ] LNG-2.2: a refused quota, a taken name and an archived list answer in the language of the request; two requests at once in two languages do not mix; no header gives English.
   - [ ] LNG-2.3: each email in Polish, `lang` in its HTML; one sent after the answer keeps the language.
@@ -224,7 +224,7 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 - **Files:** Create a migration, `apps/api/src/account/language.ts`, `apps/web/src/settings/language-card.tsx`, `apps/web/src/i18n/use-language.ts`. Modify `apps/api/src/db/auth-schema.ts`, `apps/api/src/auth/auth.ts`, `apps/web/src/api/auth.ts`, `apps/web/src/settings/settings-page.tsx`, `apps/web/src/shell/app-shell.tsx`.
 - **Interfaces:** consumes tasks 1 and 3. Produces `users.language`, `PUT /api/language`, `useSaveLanguage()`.
 - **Steps:**
-  - [ ] API, LNG-1.6, LNG-1.7: a guest and an account are created with the request's language; the route stores it, refuses an unknown one with 400 [Bad Request] and answers 204 without a session; a sign-up body cannot set it.
+  - [ ] API, LNG-1.6, LNG-1.7: a guest and an account are created with the request's language; the route stores it, refuses an unknown one with 400 [Bad Request] and answers 204 without a session; a sign-up body cannot set it; the answers for a new, an existing and a racing address stay alike.
   - [ ] Web, LNG-1.1, LNG-1.6 to LNG-1.10 and 3.1 points 2 and 3.
   - [ ] End to end: a language chosen in one browser context is there after a login in another.
 - **Read:** 2.3; the mockup of Settings.
@@ -248,7 +248,7 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 - **Steps:**
   - [ ] The seed: names in three languages, unique in each; a missing one is named by its path; the IDs are the ones of today.
   - [ ] LNG-4.1; a visitor's catalog in the request's language.
-  - [ ] LNG-4.2 to LNG-4.5 and 3.1 point 1; another user's data untouched; a failure in the middle changes nothing; after the change the count is gone.
+  - [ ] LNG-4.2 to LNG-4.5 and 3.1 point 1; the import's summary after a change is still empty; a list with both "Milk" and "Mleko" keeps two items; another user's data untouched; a failure in the middle changes nothing; after the change the count is gone.
   - [ ] ACC-4.12, with "a renamed default category gives none" still passing.
   - [ ] Settings, LNG-4.2, LNG-4.6, LNG-4.7.
 - **Read:** 2.5; the mockup of Settings.
