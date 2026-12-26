@@ -1,0 +1,1469 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Szop - 2026-12-25-PH-45-languages-and-keyboard - keyboard</title>
+    <meta
+      name="claude:search"
+      content="Clickable mockup of a shopping list app driven by the keyboard, in Polish. Arrow keys move over list items and a category tree, Space puts an item into the basket, g and a letter changes the screen, f shows key hints on the buttons and ? opens the list of shortcuts. Keyboard shortcut prototype."
+    />
+    <meta name="viewport" content="width=device-width" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: light-dark(#cbd0d6, #111827);
+        --fg: light-dark(#1f2937, #e5e7eb);
+        --card: light-dark(#fff, #1f2937);
+        --muted: light-dark(#f9fafb, #2b3544);
+        --mfg: light-dark(#4b5563, #9ca3af);
+        --border: light-dark(#e5e7eb, #374151);
+        --input: light-dark(#6b7280, #9ca3af);
+        --primary: light-dark(#3f7357, #86c29c);
+        --onprimary: light-dark(#fff, #10261a);
+        --accent: light-dark(#e3eee7, #10261a);
+        --onaccent: light-dark(#3f7357, #86c29c);
+        --link: light-dark(#2f5a43, #86c29c);
+        --red: light-dark(#dc2626, #f87171);
+        --onred: light-dark(#fff, #030712);
+        --haul: light-dark(#1f2937, #030712);
+        --chip: light-dark(#374151, #1f2937);
+        --hint: light-dark(#fef3c7, #fde68a);
+        --onhint: #451a03;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--fg);
+        font:
+          16px/1.5 Gabarito,
+          system-ui,
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        background: none;
+        border: 0;
+        cursor: pointer;
+        text-align: left;
+        padding: 0;
+      }
+      svg {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      :focus {
+        outline: none;
+      }
+      :focus-visible {
+        box-shadow: 0 0 0 3px var(--primary);
+      }
+      #bar {
+        flex: none;
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+        padding: 8px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 24px;
+        align-items: center;
+        font-size: 14px;
+      }
+      #bar h1 {
+        font-size: 16px;
+        margin: 0;
+      }
+      #bar p {
+        margin: 0;
+        flex: 1 1 360px;
+      }
+      #bar span {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      #bar button {
+        min-height: 32px;
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+      }
+      #bar [aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--onaccent);
+        font-weight: 600;
+      }
+      #app {
+        flex: 1;
+        display: flex;
+        position: relative;
+        overflow: hidden;
+      }
+      aside {
+        width: 256px;
+        flex: none;
+        background: var(--card);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        overflow-y: auto;
+      }
+      aside b {
+        font-size: 24px;
+        color: var(--link);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 0 12px;
+        margin-bottom: 8px;
+      }
+      aside img {
+        width: 48px;
+        border-radius: 12px;
+      }
+      aside small {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: var(--mfg);
+        padding: 12px 12px 0;
+      }
+      aside button {
+        position: relative;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-height: 48px;
+        flex: none;
+        padding: 0 12px;
+        border-radius: 12px;
+        font-weight: 600;
+      }
+      aside button:hover,
+      .on {
+        background: var(--accent);
+      }
+      .on {
+        color: var(--onaccent);
+      }
+      aside .foot {
+        margin-top: auto;
+      }
+      main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        overflow: hidden;
+      }
+      #scroll {
+        flex: 1;
+        width: 100%;
+        overflow-y: auto;
+        display: flex;
+        justify-content: center;
+      }
+      .col {
+        width: 100%;
+        max-width: 720px;
+        padding: 24px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 48px;
+        margin-bottom: 16px;
+      }
+      h2 {
+        font-size: 24px;
+        font-weight: 800;
+        margin: 0;
+        flex: 1;
+        line-height: 1.2;
+      }
+      h2 button {
+        text-decoration: underline dotted 2px var(--input);
+        text-underline-offset: 4px;
+        border-radius: 12px;
+        padding: 4px 8px;
+        position: relative;
+        font-weight: 800;
+      }
+      .ib {
+        position: relative;
+        width: 48px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        color: var(--link);
+        flex: none;
+      }
+      .ib:hover {
+        background: var(--accent);
+      }
+      .btn {
+        position: relative;
+        min-height: 48px;
+        padding: 0 16px;
+        border-radius: 12px;
+        font-weight: 600;
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: center;
+        background: var(--primary);
+        color: var(--onprimary);
+        flex: none;
+      }
+      .btn.o {
+        background: var(--card);
+        color: var(--fg);
+        border: 1px solid var(--input);
+      }
+      .btn.d {
+        background: var(--red);
+        color: var(--onred);
+      }
+      .btn:focus-visible,
+      .in:focus-visible {
+        box-shadow:
+          0 0 0 2px var(--page),
+          0 0 0 5px var(--primary);
+      }
+      .in {
+        height: 48px;
+        flex: 1;
+        width: 100%;
+        border: 2px solid var(--input);
+        border-radius: 12px;
+        background: var(--card);
+        padding: 0 12px;
+      }
+      .card {
+        background: var(--card);
+        border-radius: 18px;
+        margin-bottom: 12px;
+        overflow: clip;
+      }
+      .card > h3 {
+        margin: 0;
+        padding: 10px 16px 2px;
+        font-size: 14px;
+        display: flex;
+      }
+      .card > h3 span {
+        margin-left: auto;
+        font-weight: 400;
+        color: var(--mfg);
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 56px;
+        padding: 8px 16px;
+        border-top: 1px solid var(--border);
+        position: relative;
+      }
+      .card > .row:first-child,
+      h3 + .row {
+        border-top: 0;
+      }
+      .row .n {
+        flex: 1;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .row .n small {
+        display: block;
+        font-weight: 400;
+        color: var(--mfg);
+      }
+      .row .q {
+        text-align: right;
+        font-size: 14px;
+        color: var(--mfg);
+      }
+      .row .q b {
+        display: block;
+        color: var(--fg);
+      }
+      .row:focus,
+      .row.cur {
+        border-radius: 14px;
+        box-shadow: inset 0 0 0 3px var(--primary);
+      }
+      .shade .row:focus,
+      .shade .row.cur {
+        background: var(--accent);
+      }
+      .ck {
+        position: relative;
+        width: 28px;
+        height: 28px;
+        border: 2px solid var(--input);
+        border-radius: 50%;
+        flex: none;
+        display: grid;
+        place-items: center;
+      }
+      .ck.sq {
+        border-radius: 8px;
+        width: 24px;
+        height: 24px;
+      }
+      .ck.yes {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--onprimary);
+      }
+      .pill {
+        background: var(--accent);
+        color: var(--onaccent);
+        border-radius: 99px;
+        padding: 0 10px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .row.sub {
+        background: var(--muted);
+      }
+      .row.p .n {
+        font-weight: 400;
+      }
+      .row > svg {
+        color: var(--link);
+      }
+      .row[aria-expanded="true"] > svg {
+        transform: rotate(90deg);
+      }
+      #dock {
+        width: 100%;
+        max-width: 720px;
+        flex: none;
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -4px 12px rgb(0 0 0/0.08);
+      }
+      .add {
+        display: flex;
+        gap: 8px;
+        padding: 12px 24px;
+      }
+      .haul {
+        background: var(--haul);
+        color: #fff;
+        border-radius: 18px 18px 0 0;
+        padding: 16px 24px 20px;
+        width: 100%;
+        display: block;
+        position: relative;
+      }
+      .haul p {
+        display: flex;
+        justify-content: space-between;
+        margin: 0 0 8px;
+        font-weight: 600;
+      }
+      .haul i {
+        display: block;
+        height: 8px;
+        border-radius: 9px;
+        background: var(--chip);
+      }
+      .haul i u {
+        display: block;
+        height: 100%;
+        border-radius: 9px;
+        background: #86c29c;
+      }
+      .haul em {
+        font-style: normal;
+        display: inline-block;
+        background: var(--chip);
+        border-radius: 99px;
+        padding: 6px 12px;
+        font-size: 14px;
+        margin: 10px 6px 0 0;
+      }
+      kbd {
+        font:
+          700 13px/20px Gabarito,
+          system-ui;
+        min-width: 22px;
+        padding: 0 6px;
+        border-radius: 6px;
+        text-align: center;
+        display: inline-block;
+        background: var(--muted);
+        border: 1px solid var(--input);
+        color: var(--fg);
+        white-space: nowrap;
+      }
+      kbd.h {
+        display: none;
+        position: absolute;
+        z-index: 3;
+        top: -7px;
+        right: -5px;
+        background: var(--hint);
+        color: var(--onhint);
+        border-color: #b45309;
+        box-shadow: 0 1px 3px rgb(0 0 0/0.3);
+      }
+      .btn kbd.h {
+        top: -14px;
+      }
+      .hints kbd.h {
+        display: block;
+      }
+      .row kbd.h,
+      aside kbd.h,
+      .haul kbd.h {
+        top: 50%;
+        right: 8px;
+        translate: 0 -50%;
+      }
+      .row .ck kbd.h {
+        top: -9px;
+        right: -9px;
+        translate: none;
+      }
+      .row kbd.h {
+        display: none;
+      }
+      .hints .row:focus kbd.h,
+      .hints .row.cur kbd.h {
+        display: block;
+      }
+      .row kbd.h.e {
+        right: auto;
+        left: 42%;
+      }
+      .row kbd.h.m {
+        left: 55%;
+        right: auto;
+      }
+      .haul kbd.h {
+        top: 26px;
+        right: 130px;
+      }
+      #menu {
+        position: absolute;
+        z-index: 6;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 6px;
+        min-width: 250px;
+        box-shadow: 0 8px 24px rgb(0 0 0/0.25);
+      }
+      #menu button {
+        display: flex;
+        width: 100%;
+        min-height: 44px;
+        align-items: center;
+        gap: 12px;
+        padding: 0 10px;
+        border-radius: 8px;
+      }
+      #menu button:focus {
+        background: var(--accent);
+        color: var(--onaccent);
+      }
+      #menu kbd {
+        margin-left: auto;
+      }
+      #toast,
+      #seq {
+        position: absolute;
+        z-index: 5;
+        left: calc(50% + 128px);
+        translate: -50% 0;
+        background: var(--haul);
+        color: #fff;
+        border-radius: 12px;
+        padding: 10px 16px;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        box-shadow: 0 4px 16px rgb(0 0 0/0.3);
+      }
+      #toast {
+        bottom: 210px;
+      }
+      #toast button {
+        color: #86c29c;
+        font-weight: 700;
+        position: relative;
+        min-height: 28px;
+      }
+      #seq {
+        bottom: 24px;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        max-width: 660px;
+        width: max-content;
+      }
+      dialog {
+        border: 0;
+        border-radius: 18px;
+        padding: 24px;
+        background: var(--card);
+        color: var(--fg);
+        width: 480px;
+        max-width: calc(100vw - 32px);
+        max-height: 90vh;
+        overflow: auto;
+      }
+      dialog::backdrop {
+        background: rgb(0 0 0/0.4);
+      }
+      dialog.wide {
+        width: 1000px;
+      }
+      dialog h3 {
+        margin: 0 0 12px;
+        font-size: 18px;
+      }
+      dialog label {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 12px;
+      }
+      dialog label .in {
+        font-weight: 400;
+        font-size: 16px;
+        margin-top: 4px;
+      }
+      .acts {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .keys {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+        gap: 8px 36px;
+      }
+      .keys h4 {
+        margin: 8px 0 4px;
+        font-size: 16px;
+      }
+      .keys div div {
+        display: flex;
+        gap: 12px;
+        padding: 5px 0;
+        border-top: 1px solid var(--border);
+        align-items: center;
+      }
+      .keys div div span {
+        margin-left: auto;
+        display: flex;
+        gap: 4px;
+      }
+      .empty {
+        text-align: center;
+        color: var(--mfg);
+        padding: 64px 16px;
+      }
+      @media (max-width: 900px) {
+        aside {
+          display: none;
+        }
+        #toast,
+        #seq {
+          left: 50%;
+        }
+      }
+    </style>
+  </head>
+  <body class="shade">
+    <div id="bar">
+      <h1>Keyboard mockup</h1>
+      <p>
+        Click the app once, then leave the mouse. Try <kbd>↓</kbd>
+        <kbd>Space</kbd> <kbd>m</kbd> <kbd>f</kbd> <kbd>?</kbd>, then
+        <kbd>g</kbd> <kbd>c</kbd> and <kbd>→</kbd> <kbd>←</kbd> in the catalog.
+        Sample data; the other screens are empty here.
+      </p>
+      <span
+        >Current row:
+        <button data-look="shade" aria-pressed="true">Ring and shade</button
+        ><button data-look="" aria-pressed="false">Ring only</button></span
+      >
+    </div>
+    <div id="app"></div>
+    <dialog id="dlg"></dialog>
+    <script>
+      {
+        const LOGO =
+          "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGFyaWEtbGFiZWw9IlN6b3AiIHZpZXdCb3g9IjAgMCAxMjU0IDEyNTQiPjxyZWN0IHdpZHRoPSIxMjU0IiBoZWlnaHQ9IjEyNTQiIGZpbGw9IiM1ZjkyNzMiIHJ4PSIxODgiLz48ZyBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGZpbGw9IiM2Yzc4ODIiIGQ9Im02MjQgMTA3Ny04LTEtMTAtMS0xMi0xLTUtMS01LTEtNDEtMTRhMjIyIDIyMiAwIDAgMS02MS00MHEtNS02LTYtNGwtMyAxLTQgMS0yMiA0YTIwNSAyMDUgMCAwIDEtNjYtM2wtMS0xIDMzLTIxLTEtMS0xMy0xLTM2LTItMjEtMS0yNC0yLTEzLTMgNC0zIDUtMyA0LTIgNC00cTEtMi02LTJsLTUtMWgtNmwtMTUtMi0yOC02YTMwNSAzMDUgMCAwIDEtNjAtMjJsLTIyLTEzcS03LTQtNS01aDE2bDI5LTF2LTJsLTUtMS0zMy0xMi03LTNjLTUtMS0yMS05LTI1LTEyYTE3MiAxNzIgMCAwIDEtMzctMjdxLTMtMiA3LTJsMzItMS02LTMtMzMtMTUtMjQtMTYtMTktMTktOC0xMHYtMmw3LTEgNiAxIDM2LTJxMi0xLTctM2wtNS0yLTYtMi0xOS0xMC0yMi0xNy0xNC0xN3EtNC00IDMtNGw1LTFxMS0yIDctM2wxMS01IDQtMiA3LTUgMy0yIDMtMyAzLTMgNC0zIDMtMyAyOC0yOCAyLTQgMy00IDQtNCA4LTExIDItNCA1LTYgNi04IDUtNyAxMi0xOCA0LTQgMy00IDMtNCAyLTMgMS0yIDYtNyAyLTMgMy0zIDItMyAzLTMgMi0zIDMtNCAzLTMgNC01IDUtNSA2LTZxNi01IDMtNmwtMjMgOC05IDJxMC0yIDctMTJsOC0xMiAxMS0xMSA2LTctMS0yLTMtMy0zLTQtMy01LTQtNC0xNS0yNS0zLTNjLTQtNC0xOS0zMC0yMy00MGwtNC04YTI1NyAyNTcgMCAwIDEtMTktNTZsLTEtMTAtMy0yNC0xLTl2LTQybDEtMTQgNC0yMHYtNGwxLTQgMi01IDgtMjIgNi0xMXE2LTggMTUtMTQgNi01IDIwLThsMjItMSAyMCA0IDUgMSA1IDFhMzQxIDM0MSAwIDAgMSA3MiAzMGw3IDQgMzcgMjUgNCAzIDQgNCA0IDIgMTMgNiA3IDMgOCA1IDUgMyAxNCA5IDMwIDIyIDEyIDMgMzUgMTIgMyAyIDYgMnExMCA1IDMtMmwtOS0xMHEtMTEtMTAtNS05aDIzYzUgMCA1IDEgOCAybDUgMSA1IDEgNyAzIDE1IDcgMi0xdi0xbC0xMS0xMi0xMS0xMiA2LTEgNS0xIDgtMWg3bDE1LTFoMTVsMzYtMSA0NSAxIDkgMSA2IDFoNmw3IDEgOSAxcTEgMS0zIDRsLTExIDEyLTcgOHYxcTAgMiA2LTJsMjctOWgzbDYtMmgyNGwyIDEtOCA4LTQgNC0zIDVxLTUgNC00IDVsNS0yIDYtMiA0LTIgNDktMTggMi0yIDUtM2E0MzEgNDMxIDAgMCAxIDUwLTMybDE2LTggOS02IDMtMiA0LTMgMjgtMTlhMzM3IDMzNyAwIDAgMSAxMDAtNDFsMTUtMyAyMyAxYTUyIDUyIDAgMCAxIDI3IDE0bDkgMTEgOSAyMCA3IDI0IDEgNGEzMDkgMzA5IDAgMCAxIDMgNzF2OWwtMyAyMS0xIDktMSAyLTEgNXEtNSAyMy0xNiA0OGEzMTcgMzE3IDAgMCAxLTMyIDU3YzAgMS02IDExLTE0IDIxbC01IDgtNCA2LTMgMy0yIDN2M2ExNTIgMTUyIDAgMCAxIDI2IDMxYzUgOCA2IDggNSA5bC01LTEtMjctOXEtMyAwIDEgNGw0IDQgNCA1IDUgNSA0IDUgNSA1IDIgMyAzIDMgMiAzIDMgMyAyIDMgMiAzIDYgNyAyIDMgOSAxMSAzIDUgMTIgMTcgMTEgMTUgNyA5IDMgNCAzIDQgMyA0IDIgMyAyIDMgMiAyIDYgNyA0IDQgMjUgMjQgMyAzYzQgNSA1IDUgMTMgMTBsNCAzIDEyIDRxNiAxIDcgM2w0IDEgMyAxIDEgMS02IDktMyAzLTE0IDE0LTE2IDExLTE3IDktMTcgNi0xIDFjMSAxIDI1IDIgNDIgMXExMC0xIDcgM2ExNDUgMTQ1IDAgMCAxLTQ5IDQ0bC0yMCAxMC01IDMtOSAzLTcgMyA4IDFoMjNxMTQtMSA1IDVsLTIyIDE3YTI3MyAyNzMgMCAwIDEtNjYgMzFsLTE1IDRxLTQgMi0yIDJsNDYgMXExIDEtMSAzbC0xNSA5YTI5OCAyOTggMCAwIDEtODMgMzFsLTcgMS02IDEtMyAxLTE2IDJoLTZsLTUgMXEtNSAwLTUgMi0xIDEgMyAzbDkgNSA0IDNoMmwtMSAyaC0ybC0yMiAzLTYgMWgtOWwtMTkgMS0zNiAyLTEzIDFxLTIgMC0xIDFsMTIgOSA3IDQgOSA1cTcgMyA1IDRsLTYgMi01IDFhMjE4IDIxOCAwIDAgMS01NSAwaC00bC0zLTEtMi0xaC00bC01LTEtNS0xLTctMy02IDVhMjMzIDIzMyAwIDAgMS03MCA0NCAyMTYgMjE2IDAgMCAxLTc5IDE1Ii8+PHBhdGggZmlsbD0iIzNhNDY1NCIgZD0ibTYyNCAxMDc3LTgtMS0xMC0xLTEyLTEtNS0xLTUtMS00MS0xNGEyMjIgMjIyIDAgMCAxLTYxLTQwcS01LTYtNi00bC0zIDEtNCAxLTIyIDRhMjA1IDIwNSAwIDAgMS02Ni0zbC0xLTEgMjUtMTUgOS03LTEwLTFhMzcwIDM3MCAwIDAgMS02Mi0zbC0yNC0yLTEzLTMgNC0zIDUtMyA0LTIgNC00cTEtMi02LTJsLTUtMWgtNmwtMTUtMi0yOC02YTMwNSAzMDUgMCAwIDEtNjAtMjJsLTIyLTEzcS03LTQtNS01aDE2bDI5LTF2LTJsLTUtMS0zMy0xMi03LTNjLTUtMS0yMS05LTI1LTEyYTE3MiAxNzIgMCAwIDEtMzctMjdxLTMtMiA3LTJsMzItMS02LTMtMzMtMTUtMjQtMTYtMTktMTktOC0xMHYtMmw3LTEgNiAxIDM2LTJxMi0xLTctM2wtNS0yLTYtMmExNDQgMTQ0IDAgMCAxLTMyLTE5bC0xNy0xNy03LTEwYy0xLTItMS0yIDE0LTIgMjkgMCA0OC0zIDc1LTEyIDI0LTggNTItMjIgNzUtMzlsNDQtMzYgMzAtMjZhMzE4IDMxOCAwIDAgMSA0Ny0zMiAyMjggMjI4IDAgMCAxIDQ2LTE4bDUtMnEyLTItMS0ybC0yMy04LTgtMyAxNi03IDE4LTUgMzItNGExNTQgMTU0IDAgMCAxIDY0IDExaDFsLTctMTJxLTEyLTE5LTMxLTM5bC01LTZjMC0yIDEzIDIgMjcgN2ExNTcgMTU3IDAgMCAxIDcxIDU4bDUgNXYtM2wxLTMgMi0xIDItMXYtMWwtNy0yNC00LTlhMzEwIDMxMCAwIDAgMC0zNC02MHEtNC00LTEtNWExOTEgMTkxIDAgMCAxIDUzIDM3bDE5IDIxcTcgOSA3IDdjMS0xIDEtMy0xLTE4bC0zLTIxLTItNy0zLTE4YTI4NyAyODcgMCAwIDAtMjYtNzAgNjkgNjkgMCAwIDAtMzktMzBjLTYtMy0xNi00LTE2LTRsLTEgMSAzIDUgMTMgMjhxNSAxMC0xIDdsLTE4LTQtMjgtMS0zMiAxLTExIDEtMyAxLTkgMi0yNiA2LTE1IDQtOSAycS00IDEgNiA2bDExIDcgNCAzcTIgMS01IDQtOSAzLTIxIDExYTE4OSAxODkgMCAwIDAtMzEgMjRjLTcgNy04IDctNyA4aDVsMTctMSAxMiAxcTMgMC02IDVsLTQxIDI4YTM5OSAzOTkgMCAwIDAtNDggNDhsLTE4IDIyLTcgOS05IDEzLTcgMTAtOCAxM3EtMTIgMTUgMiA3bDM4LTEzLTEyIDE0LTI5IDI5YTI3OSAyNzkgMCAwIDEtNDEgMzIgMjAyIDIwMiAwIDAgMS01OSAyNnEtOSAzLTkgMWw1LTQgMy0zYTIwNiAyMDYgMCAwIDAgMzEtMzFsMi00IDMtNCA0LTQgOC0xMSAyLTQgNS02IDYtOCA1LTcgMTItMTggNC00IDMtNCAzLTQgMi0zIDEtMiA2LTcgMi0zIDMtMyAyLTMgMy0zIDItMyAzLTQgMy0zIDQtNSA1LTUgNi02cTYtNSAzLTZsLTIzIDgtOSAycTAtMiA3LTEybDgtMTIgMTEtMTEgNi03LTEtMi0zLTMtMy00LTMtNS00LTQtMTUtMjUtMy0zYy00LTQtMTktMzAtMjMtNDBsLTQtOGEyNTcgMjU3IDAgMCAxLTE5LTU2bC0xLTEwLTMtMjQtMS05di00MmwxLTE0IDQtMjB2LTRsMS00IDItNSA4LTIyIDYtMTFxNi04IDE1LTE0IDYtNSAyMC04bDIyLTEgMjAgNCA1IDEgNSAxYTM0MSAzNDEgMCAwIDEgNzIgMzBsNyA0IDM3IDI1IDQgMyA0IDQgNCAyIDEzIDYgNyAzIDggNSA1IDMgMTQgOSAzMCAyMiAxMiAzIDM1IDEyIDMgMiA2IDJxMTAgNSAzLTJsLTktMTBxLTExLTEwLTUtOWgyM2M2IDAgNiAwIDEyIDdhMjA4IDIwOCAwIDAgMSAzNyA2MSAzMjAgMzIwIDAgMCAxIDE2IDU3bDEgNSAxIDExIDIgMTMgMSAydjVsMSA1IDQgMTIgMiA4IDEgNyAyIDggMyA2di0xNWwzLTQ2IDQtMzEgNS0zMiAxMC01M3EyLTggMy03bDMgMTJjNyAzMSAxMiA2MSAxNSA4MmwxIDcgMSAxMyAxIDggMyA0N3YxNWgxbDEtMyA0LTE4IDEtNCAxLTQgMS01IDEtNCAxLTIgMS0zIDEtM3YtNGwxLTR2LTRsMi0xMSAxLTggMS00IDEtMyAxLTggMS0zIDEtNGM0LTE3IDgtMjkgMTQtNDRhMTk3IDE5NyAwIDAgMSAyMi00MGwxNy0yMSAxLTEgNy0yaDI0bDIgMS04IDgtNCA0LTMgNXEtNSA0LTQgNWw1LTIgNi0yIDQtMiA0OS0xOCAyLTIgNS0zYTQzMSA0MzEgMCAwIDEgNTAtMzJsMTYtOCA5LTYgMy0yIDQtMyAyOC0xOWEzMzcgMzM3IDAgMCAxIDEwMC00MWwxNS0zIDIzIDFhNTIgNTIgMCAwIDEgMjcgMTRsOSAxMSA5IDIwIDcgMjQgMSA0YTMwOSAzMDkgMCAwIDEgMyA3MXY5bC0zIDIxLTEgOS0xIDItMSA1cS01IDIzLTE2IDQ4YTMxNyAzMTcgMCAwIDEtMzIgNTdjMCAxLTYgMTEtMTQgMjFsLTUgOC00IDYtMyAzLTIgM3YzYTE1MiAxNTIgMCAwIDEgMjYgMzFjNSA4IDYgOCA1IDlsLTUtMS0yNy05cS0zIDAgMSA0bDQgNCA0IDUgNSA1IDQgNSA1IDUgMiAzIDMgMyAyIDMgMyAzIDIgMyAyIDMgNiA3IDIgMyA5IDExIDMgNSAxMiAxNyAxMSAxNSA3IDkgMyA0IDMgNCAzIDQgMiAzIDIgMyAyIDIgNiA3IDQgNCAyMiAyMiAyIDIgNSA0LTEgMS0xOC01LTIwLTdhMjU4IDI1OCAwIDAgMS01Ni0zNSA0NDYgNDQ2IDAgMCAxLTUwLTQ5cS0xMC0xMS0yLTdsMTEgNCAxMyA1YzggMyAxOCA3IDE5IDZsLTItNC0yNy0zOS0yNi0zM2EzNzUgMzc1IDAgMCAwLTY0LTYwbC0yNy0xOC00LTJ2LTFoMjhsNi0xLTQtNC02LTYtMTQtMTItMzItMTlxLTExLTQtOC01bDEyLThxMTMtNyAxMC03YTY3MSA2NzEgMCAwIDAtNzItMTZjLTEzLTItMzktMy01MC0ybC02IDEtMTkgMy02IDFoLTJsNS0xNSAxMy0yNS0xLTFjLTEtMS0xNyAzLTI1IDdhNzEgNzEgMCAwIDAtMjggMjRsLTE2IDM0LTcgMjEtMSA0LTIgOC0yIDktNCAyMS0yIDctMiAyNS0xIDYgMSAyIDItMiAxNi0xOWEyMDEgMjAxIDAgMCAxIDU3LTQycTYtMyAyIDJsLTE4IDI4LTQgN2EzMTEgMzExIDAgMCAwLTIyIDU0djFoM2wyIDFxMyAxIDMgMyAwIDUgNi00YTE1NiAxNTYgMCAwIDEgODgtNTdoNWwtNSA2YTI0MSAyNDEgMCAwIDAtMzUgNDVxLTUgNy0zIDdsNi0yIDctMyA3LTJhMTYwIDE2MCAwIDAgMSA4NCAxbDI0IDhxNSAyIDIgM2gtMWwtNSAxYy0xMiA0LTI1IDgtMjYgMTBsMTAgNGEyMjggMjI4IDAgMCAxIDUwIDIybDM1IDI0IDI1IDIxIDYgNSA5IDggOCA3IDI2IDIxIDMzIDIyYTI1OSAyNTkgMCAwIDAgNzcgMjkgMjMzIDIzMyAwIDAgMCA0NiAzbDExIDEgMSAxLTYgOS0zIDMtMTQgMTQtMTYgMTEtMTcgOS0xNyA2LTEgMWMxIDEgMjUgMiA0MiAxcTEwLTEgNyAzYTE0NSAxNDUgMCAwIDEtNDkgNDRsLTIwIDEwLTUgMy05IDNxLTcgMS03IDMtMSAyIDggMWgyM3ExNC0xIDUgNWwtMjIgMTdhMjczIDI3MyAwIDAgMS02NiAzMWwtMTUgNHEtNCAyLTIgMmw0NiAxcTEgMS0xIDNsLTE1IDlhMjk4IDI5OCAwIDAgMS04MyAzMWwtNyAxLTYgMS0zIDEtMTYgMmgtNmwtNSAxLTQgMWgtMnYxbDIgMiAyIDEgMyAyIDUgMyA1IDNoMmwtMSAyaC0ybC0yMiAzLTYgMWgtOWwtMTkgMXEtNCAyLTM2IDJjLTE2IDAtMTUgMC0xNSAxbDEzIDEwIDcgNCA5IDVxNyAzIDUgNGwtNiAyLTUgMWEyMTggMjE4IDAgMCAxLTU1IDBoLTRsLTMtMS0yLTFoLTRsLTUtMS01LTEtNy0zLTYgNWEyMzMgMjMzIDAgMCAxLTcwIDQ0IDIxNiAyMTYgMCAwIDEtNzkgMTVtLTQyLTE5M2E1MTUgNTE1IDAgMCAwIDQyLTkzcTMtOSA0LTdsMSAzIDE3IDQzIDQgOSAyNSA0N3ExIDIgMi01bDEtNXYtM2wxLTMgMi02YTIxMyAyMTMgMCAwIDEgMTYtNDZsMy02LTEtMmE0NjcgNDY3IDAgMCAxLTI1LTc2bC00LTE5LTItMTctMS0xMi0xLTExLTEtOXYtOTAgMmwtMiA5LTEgNS0yIDEwLTMgMTAtMSA3LTIgNy0zIDE2LTIgNy0zIDExLTIgOS01IDIzLTYgMzItNSAyMi0xLTF2LTJsLTMtMTEtMS03LTItOS0yLTctMi0xMy01LTIzLTMtMTMtMy0xMS0xLTctMi03LTEtNS0xLTQtMS01LTItOS0xLTQtMS00LTEtNS0xLTUtMS01LTEtNi0yLTYtMSA4djk4bC0xIDEwLTEgNS0zIDIyLTEgNHY1bC0yIDUtMiA5YTM0MSAzNDEgMCAwIDEtMTYgNTBsLTcgMTdxLTIgMCAyIDdsMTQgMzYgOCAzNHptMTQ4LTE3MnEyLTIgMS0zdC0yIDJxLTIgNSAxIDFtLTM1NS01MiAxLTEtMi0xaC00cS00IDAtMyAyem01MTIgMC01LTItNCAxIDYgMXptLTE1Ny0xMiAxOS0xMCA0LTFxMSAxIDMtMmwxLTIgMTEtMTRxNy02IDQtN2gtMWwtMTYgOC05IDYtMiA0cTAgMy0zIDJsLTUgMy0xMCAxMy0xIDJxLTEgMSAxIDF6bS0yMDEgMS0yLTNxLTItNS02LTZoLTNsLTIgMS0xIDEgMTMgN3ExIDMgMiAxem0tMjAtMTEtMi0xIDEtMiAzLTQgMS0yLTItMS05LTgtMyAyLTIgMy0xIDF2MWwzIDcgMSAxcTEgMiAzIDJsNSAxIDMgMXptLTE4LTE3LTEtMXYtM3EyLTItMy00bC00LTFxLTIgMSAzIDZ0NSAzbTUzLTMxLTEtNXYtMWwtMSAxdjNsMSAzdjJxMSAxIDEtMyIvPjxwYXRoIGZpbGw9IiNiNGJjYzUiIGQ9Im02MjQgMTA3Ny04LTEtMTAtMS0xMi0xLTUtMS01LTEtNDEtMTRhMjIyIDIyMiAwIDAgMS02MS00MHEtNS02LTYtNGwtMyAxLTQgMS0yMiA0YTIwNSAyMDUgMCAwIDEtNjYtM2wtMS0xIDI1LTE1IDktNy0xMC0xYTM3MCAzNzAgMCAwIDEtNjItM2wtMjQtMi0xMy0zIDQtMyA1LTMgNC0yIDMtMiAyLTJ2LTFoLTJsLTUtMS01LTFoLTZsLTE1LTItMjgtNmEzMDUgMzA1IDAgMCAxLTYwLTIybC0yMi0xM3EtNy00LTUtNWgxNmwyOS0xdi0ybC01LTEtMzMtMTItNy0zYy01LTEtMjEtOS0yNS0xMmExNzIgMTcyIDAgMCAxLTM3LTI3cS0zLTIgNy0ybDMyLTEtNi0zLTMzLTE1LTI0LTE2LTE5LTE5LTgtMTB2LTJsNy0xIDYgMSAzNi0ycTItMS03LTNsLTUtMi02LTJhMTQ0IDE0NCAwIDAgMS0zMi0xOWwtMTctMTctNy0xMGMtMS0yLTEtMiAxNC0yIDI5IDAgNDgtMyA3NS0xMiAyNC04IDUyLTIyIDc1LTM5bDQ0LTM2IDMwLTI2YTMxOCAzMTggMCAwIDEgNDctMzIgMjI4IDIyOCAwIDAgMSA0Ni0xOGw1LTJxMi0yLTEtMmwtMjMtOC04LTMgMTYtNyAxOC01IDMyLTRhMTU0IDE1NCAwIDAgMSA2NCAxMWgxbC03LTEycS0xMi0xOS0zMS0zOWwtNS02YzAtMiAxMyAyIDI3IDdhMTU3IDE1NyAwIDAgMSA3MSA1OGw1IDV2LTNsMS0zIDItMSAxLTFxMS0xIDMgN2wzIDE4IDEgNyAxIDMgMiA1IDcgMjggMyA0MCAxIDItMSAxMCAxIDJxNSAyIDUgOGw1IDEwIDEgMyAyIDMgMSAyIDUgNnE0IDUgNSA0IDIgMCAyIDRsLTEgNHYybC0xIDYtMiA4YTM0NSAzNDUgMCAwIDEtMTYgNTBsLTcgMTYtMSAzIDMgNWEyMDcgMjA3IDAgMCAxIDIwIDY0cTEgNyAyIDZsNi0xMWE1NDAgNTQwIDAgMCAwIDM4LTg1cTMtMTAgNC03bDEgMyAxNyA0MyA0IDkgMjUgNDdxMSAyIDItNWwxLTV2LTNsMS0zIDItNmEyMTYgMjE2IDAgMCAxIDE5LTUydi0ybC0xLTEtNS0xMmEzNzIgMzcyIDAgMCAxLTIwLTYzbC0yLTctMS05LTEtM3EwLTcgMi00bDQgMiAzLTEgNS0zcTMtMyAzLTVsMi0zIDMtNSA2LTggMS03LTEtNSAxLTQgMS05di0xMmwxLTkgMS04IDctMzMgMi05di0ybDItMTAgNS0yMXExLTQgNC0zbDIgMXEzIDEgMyAzIDAgNSA2LTRhMTU2IDE1NiAwIDAgMSA4OC01N2g1bC01IDZhMjQxIDI0MSAwIDAgMC0zNSA0NXEtNSA3LTMgN2w2LTIgNy0zIDctMmExNjAgMTYwIDAgMCAxIDg0IDFsMjQgOHE1IDIgMiAzaC0xbC01IDFjLTEyIDQtMjUgOC0yNiAxMGwxMCA0YTIyOCAyMjggMCAwIDEgNTAgMjJsMzUgMjQgMjUgMjEgNiA1IDkgOCA4IDcgMjYgMjEgMzMgMjJhMjU5IDI1OSAwIDAgMCA3NyAyOSAyMzMgMjMzIDAgMCAwIDQ2IDNsMTEgMSAxIDEtNiA5LTMgMy0xNCAxNC0xNiAxMS0xNyA5LTE3IDYtMSAxYzEgMSAyNSAyIDQyIDFxMTAtMSA3IDNhMTQ1IDE0NSAwIDAgMS00OSA0NGwtMjAgMTAtNSAzLTkgM3EtNyAxLTcgMy0xIDIgOCAxaDIzcTE0LTEgNSA1bC0yMiAxN2EyNzMgMjczIDAgMCAxLTY2IDMxbC0xNSA0cS00IDItMiAybDQ2IDFxMSAxLTEgM2wtMTUgOWEyOTggMjk4IDAgMCAxLTgzIDMxbC03IDEtNiAxLTMgMS0xNiAyaC02bC01IDEtNCAxaC0ydjFsMiAyIDIgMSAzIDIgNSAzIDUgM2gybC0xIDJoLTJsLTIyIDMtNiAxaC05bC0xOSAxcS00IDItMzYgMmMtMTYgMC0xNSAwLTE1IDFsMTMgMTAgNyA0IDkgNXE3IDMgNSA0bC02IDItNSAxYTIxOCAyMTggMCAwIDEtNTUgMGgtNGwtMy0xLTItMWgtNGwtNS0xLTUtMS03LTMtNiA1YTIzMyAyMzMgMCAwIDEtNzAgNDQgMjE2IDIxNiAwIDAgMS03OSAxNW0zLTMzMXYtMWwtMy0xMi0xLTctMi05LTItNy0yLTEzLTUtMjMtMy0xMy0zLTExLTEtNy0yLTctMS01LTEtNC0xLTUtMi05LTEtNC0xLTQtMS01LTEtNS0xLTUtMS02LTItN2E3MTAgNzEwIDAgMCAxLTEtOTlsMS05di02bDEtMSAxIDIgMSA0IDEgM3YzbDEgMiAyIDggMSA3IDIgOCAzIDZ2LTE1bDMtNDYgNC0zMSA1LTMyIDEwLTUzcTItOCAzLTdsMyAxMmM3IDMxIDEyIDYxIDE1IDgybDEgNyAxIDEzIDEgOCAzIDQ3djE1aDFsMS0zIDItOSAxLTUgMS00IDEtNCAxLTQgMS01IDEtNCAxLTJ2LTJsMS0xIDEgMSAyIDQ2djUwbC0yIDE5LTMgMTUtMiAxMC0zIDEwLTEgNy0yIDctMyAxNi0yIDctMyAxMS0yIDktNSAyMy02IDMyLTUgMjF6bTk2LTE2IDEtMnYtM2gtMWwtMSA1em0tMTkwLTF2LTJsLTItMnYzbDIgMnptMTk1LTE0IDItMiAxLTNxMS0yLTEtMWwtMiA0djFsLTIgMmgxem0tMjAwIDAtMS0xdi0ybC0zLTN2MWwxIDNoMXYyem0tMTQ5LTU1cTYgMCA1LTIgMS0xLTEtMWwtMTMgMS0zIDFxLTIgMSA0IDF6bTUwOC0xLTQtMS0xMC0xdjJsMSAxaDEwem0tMTU3LTExIDE5LTEwIDQtMXExIDEgMy0ybDEtMiAxMS0xNHE3LTYgNC03aC0xbC0xNiA4LTkgNi0yIDRxMCAzLTMgMmwtNSAzLTEwIDEzLTEgMnEtMSAxIDEgMXptLTIwMSAxLTItM3EtMi01LTYtNmgtM3EtMiAzLTYgMGwtNS00IDEtMSAzLTQgMS0yLTItMS05LTgtMyAyLTIgMy0xIDF2MWwzIDcgMSAxcTEgMiAzIDJoM3E0IDIgMiAzdjJxMSAzIDMgM2wzLTEgMi0yIDEzIDdxMSAzIDIgMXptLTM4LTI4LTEtMXYtM3EyLTItMy00bC00LTFxLTIgMSAzIDZ0NSAzbTUwOS0xMTEtMTEtMTAtNy03LTMtMi0yLTEtNi00LTgtNi01LTQtMTgtMTdjLTExLTktMjktMjAtNDEtMjZxLTExLTQtOC01bDEyLThxMTMtNyAxMC03bC02MC0xNS0yLTEtMy0xLTUtNS0xNS0xOS01LTEyLTEtMTBxMC0xMCAyLTE5IDgtMjcgMzYtNTlsMjUtMjQgNi01YTM0OSAzNDkgMCAwIDEgODItNDggMzAyIDMwMiAwIDAgMSA1NS0xNiAxMTUgMTE1IDAgMCAxIDMzLTEgNTIgNTIgMCAwIDEgMjcgMTRsOSAxMSA5IDIwIDcgMjQgMSA0YTMwOSAzMDkgMCAwIDEgMyA3MXY5bC0zIDIxLTEgOS0xIDItMSA1LTEzIDQxYTMxNCAzMTQgMCAwIDEtMjYgNTFsLTEwIDEzLTUgNGEyMDQgMjA0IDAgMCAxLTMxIDI2bC0yMSAxMXptLTc1MiAzLTE4LTlhMjE0IDIxNCAwIDAgMS0zMi0yN2wtOS04Yy00LTUtMTktMzAtMjMtNDBsLTQtOGEyNTcgMjU3IDAgMCAxLTE5LTU2bC0xLTEwLTMtMjQtMS05di00MmwxLTE0IDQtMjB2LTRsMS00IDItNSA4LTIyIDYtMTFxNi04IDE1LTE0IDYtNSAyMC04bDIyLTEgMjAgNCA1IDEgNSAxYTM0MSAzNDEgMCAwIDEgNzIgMzBsNyA0IDM3IDI1IDQgMyAxNyAxNXEyOSAyOSA0MiA1OWE2OSA2OSAwIDAgMSA3IDQwIDYxIDYxIDAgMCAxLTIzIDM0bC00IDMtMSAxLTMgMS05IDItMjYgNi0xNSA0LTkgMnEtNCAxIDYgNmwxMSA3IDQgM3EyIDEtNSA0YTE0NiAxNDYgMCAwIDAtNDIgMjZsLTE3IDE1LTEwIDgtOSA2LTYgNC0xIDEtNSA1LTEwIDljLTggOC04IDgtMTEgNyIvPjxwYXRoIGZpbGw9IiNmOWY3ZjIiIGQ9Im02MjQgMTA3Ny04LTEtMTAtMS0xMi0xLTUtMS01LTEtNDEtMTRhMjIyIDIyMiAwIDAgMS02NS00NGwtMTEtMTItMTMtMTctOS0xNHEtMS01LTMtNWwtNyAzYTIwOCAyMDggMCAwIDEtNjQgMjBsLTggMWgtMjFsLTI3LTNoLTRsLTUtMnEtMS0xIDMtM2w1LTMgNC0yIDMtMiAyLTJ2LTFoLTJsLTUtMS01LTFoLTZsLTE1LTItMjgtNmEzMDUgMzA1IDAgMCAxLTYwLTIybC0yMi0xM3EtNy00LTUtNWgxNmwyOS0xdi0ybC01LTEtMzMtMTItNy0zYy01LTEtMjEtOS0yNS0xMmExNzAgMTcwIDAgMCAxLTM3LTI3di0xbDgtMWgzMXEyIDEgMi0xbC0xLTFoLTNsLTQtMi0zMy0xNS0yNC0xNi0xOS0xOS04LTEwdi0ybDYtMSA4IDEgMzgtMi0yLTEtMy0xLTUtMS01LTItNi0yLTE5LTEwLTIyLTE3LTE0LTE3cS0yLTMtMS00aDE0YTIxMyAyMTMgMCAwIDAgNzUtMTJjMjQtOCA1Mi0yMiA3NS0zOWw0NC0zNiAzMC0yNmEzMTggMzE4IDAgMCAxIDQ3LTMyIDIyOCAyMjggMCAwIDEgNDYtMThsNS0ycTItMi0xLTJjLTQtMi0xNi03LTIzLThsLTctM3EtMS0xIDE1LTdsMTgtNSAzMi00YTE1NCAxNTQgMCAwIDEgNTggOWw2IDNoMnYtMWwtMTctMjYtMjItMjUtNS02aDNsMjQgNyAyMiAxMWExNDUgMTQ1IDAgMCAxIDYzIDcybDEgMyAyIDQgMiA1IDcgMjggMyA0MCAxIDItMSAxMCAxIDJxNSAyIDUgOGw1IDEwIDEgMyAyIDMgMSAyIDUgNnE0IDUgNSA0IDIgMCAyIDRsLTEgNHYybC0xIDYtMiA4YTM0NSAzNDUgMCAwIDEtMTYgNTBsLTcgMTYtMSAzIDMgNWEyMDcgMjA3IDAgMCAxIDIwIDY0cTEgNyAyIDZsNi0xMWE1NDAgNTQwIDAgMCAwIDM4LTg1cTMtMTAgNC03bDEgMyAxNyA0MyA0IDkgMjUgNDdxMSAyIDItNWwxLTV2LTNsMS0zIDItNmEyMTYgMjE2IDAgMCAxIDE5LTUydi0ybC0xLTEtNS0xMmEzNzIgMzcyIDAgMCAxLTIwLTYzbC0yLTctMS05LTEtM3EwLTcgMi00bDQgMiAzLTEgNS0zcTMtMyAzLTVsMi0zIDMtNSA2LTggMS03LTEtNSAxLTQgMS05di0xMmwxLTkgMS04YTE2MyAxNjMgMCAwIDEgMTAtNDFsMi00IDEyLTIyIDIwLTI1YTE1MyAxNTMgMCAwIDEgNTctMzdsMjMtNi01IDZhMjQxIDI0MSAwIDAgMC0zNSA0NXEtNSA3LTMgN2w2LTIgNy0zYTE2MSAxNjEgMCAwIDEgMTAzIDNsMTQgNi02IDJjLTEyIDQtMjUgOC0yNiAxMGwxMCA0YTIyOCAyMjggMCAwIDEgNTAgMjJsMzUgMjQgMjUgMjEgNiA1IDkgOCA4IDcgMjYgMjEgMzMgMjJhMjU5IDI1OSAwIDAgMCA3NyAyOSAyMzMgMjMzIDAgMCAwIDQ2IDNsMTEgMSAxIDEtNiA5LTMgMy0xNCAxNC0zMyAyMC0xOSA2cS0zIDAtMiAxaDJsOCAxaDM1cTEzLTIgMyA3YTE1NiAxNTYgMCAwIDEtNDUgNDBsLTI1IDEyLTE2IDZxLTMgMS0yIDJoMzZxOC0xIDIgNWwtMjIgMTdhMjczIDI3MyAwIDAgMS02NiAzMWwtMTUgNHEtNCAyLTIgMmw0NiAxcTEgMS0xIDNsLTE1IDlhMjk4IDI5OCAwIDAgMS04MyAzMWwtNyAxLTYgMS0zIDEtMTYgMmgtNmwtNSAxLTQgMWgtMnYxbDIgMiAyIDEgMyAyIDUgMyA1IDNxMSAyLTEgMmwtMjIgMy02IDFoLTI4bC02LTFhMTk5IDE5OSAwIDAgMS02Ni0yMGMtOC00LTgtNC0xMCAwYTE4NCAxODQgMCAwIDEtNDUgNTZsLTM3IDI1Yy04IDUtMTIgNy0yNSAxMmEyMTYgMjE2IDAgMCAxLTc5IDE1bTQwLTE0MHE2LTIgNy03dC02LTlsLTIxLTRoLTM1cS0yNSAyLTI1IDExLTEgNCAzIDdjNCAzIDIgMiA0MSAyek00ODMgNzkzbDE1LTMgMTQtNnEzLTIgMS0zbC01LTItNSAxYTUzIDUzIDAgMCAxLTQ0LTEgNDkgNDkgMCAwIDEtMjQtMzAgNDkgNDkgMCAwIDEgMC0yNXYtNGwtMTAgMy0yIDVhNTQgNTQgMCAwIDAgNSAzN3E4IDE1IDI0IDIzbDE5IDV6bTMwNy0xYTUzIDUzIDAgMCAwIDQzLTYxYy0yLTktMi05LTktMTBxLTUtMy01LTF2M3EzIDUgMyAxNGMwIDYtMSA4LTMgMTRhNTEgNTEgMCAwIDEtMzcgMzNjLTkgMS0yMiAwLTMxLTRsLTQtMS02IDJxLTMgMSA3IDVsMjEgN3ptLTY4LTE3IDQtOCAxLTItMS00LTItOC0xLTEzdi0xMGwxLTJ2LTNsLTEgMS0yIDUtNCAyMGE2OSA2OSAwIDAgMCAyIDMwem0tMTg1IDQgMS04IDEtMTFhMTEyIDExMiAwIDAgMC02LTMzbC0yLTJ2M2wxIDJ2MTlsLTMgMTItMSA0IDIgNCA0IDcgMiA0em05MC0zNS0zLTEyLTEtNy0yLTktMi03LTItMTMtNS0yMy0zLTEzLTMtMTEtMS03LTItNy0xLTUtMS00LTEtNS0yLTktMS00LTEtNC0xLTUtMS01LTEtNS0xLTYtMi03YTY5MSA2OTEgMCAwIDEtMS05OWwxLTggMS02IDIgNSAxIDMgMyAxMiAxIDcgMiA4IDMgNnYtMTVsMy00NiA0LTMxIDUtMzIgMTAtNTNxMS04IDMtN2wzIDEyYzcgMzEgMTIgNjEgMTUgODJsMSA3IDEgMTMgMSA4IDMgNDd2MTVoMWwxLTMgNC0xOCAxLTQgMS00IDItOSAxLTNxMC0yIDItMWE0MzIgNDMyIDAgMCAxIDIgODd2OWwtMiAxOS0zIDE1LTIgMTAtMyAxMC0xIDctMiA3LTMgMTYtMiA3LTMgMTEtMiA5LTUgMjMtNiAzMi01IDIwem0xMDEtMjkgMi0yIDEtMyAxLTIgMy0zcTUtNiAxMS0xMGE1MiA1MiAwIDAgMSAzNy05bDE3IDQgMyAxcTEtMS01LTRsLTEyLTVoLTIwYTUwIDUwIDAgMCAwLTM1IDI2bC0yIDItMSAzLTEgMS0xIDJoMXptLTIwMCAwLTEtMXYtMmwtMi0yLTEtMi0xMi0xNmMtNC00LTEzLTgtMTktMTBxLTE3LTMtMzIgM2wtMTEgNi0xIDFxLTIgMC0yIDJsMi0xIDEtMSAzLTFxMTEtNSAyMy01YTU0IDU0IDAgMCAxIDQwIDE0bDkgMTIgMSAydjF6bS0xNjMtNTQgNS0xIDE0LTFxMC0yIDItMmw5LTEgMTMtMmExOTAgMTkwIDAgMCAxIDUxLTkgMTIwIDEyMCAwIDAgMSAzNiAzbDE1IDVxMiAxIDAtMmwtMi00LTMtNC0zLTR2LTJoM3E0IDEgMiAzdjJxMSAzIDMgM2wzLTEgMi0yIDE0IDggMiAyLTQtNy00LTVhMTE5IDExOSAwIDAgMC0zMS0yNWwtNC0yLTQtMWgtMWwtMS0xaC0xdjFsMSAxIDggMTAgMyA0YzIgMSA0IDYgNCA2djFsLTQtMWExMDYgMTA2IDAgMCAwLTM1LTVxLTE0IDAtMjMgMmEyMTQgMjE0IDAgMCAwLTc2IDMwem01MzEtMS01LTQtNDQtMTlhMTM2IDEzNiAwIDAgMC04Ny0zbC0yLTFoLTFsMy01IDE0LTE3aC0xbC0zIDEtMTAgNS0yIDEtMTUgMTEtMiAyLTMgMy0xNCAxN3YxbDItMSA0LTMgOS01IDE0LTYgMSAxLTMgM3EtOSAxMS03IDEzaDFsMS0xIDYtMmExMTIgMTEyIDAgMCAxIDQzLTYgMTUzIDE1MyAwIDAgMSAzOCA1bDE2IDQgMTMgMnE5IDAgMTEgMnYxaDFsNCAxIDExIDFoM3ptMTA0LTE1MC0xMS0xMC03LTctMy0yLTItMS02LTQtOC02LTUtNC0xOC0xN2MtMTEtOS0yOS0yMC00MS0yNnEtMTEtNC04LTVsMTItOHExMy03IDEwLTdsLTYwLTE1LTItMS0zLTEtNS01LTE1LTE5LTUtMTItMS0xMHEwLTEwIDItMTkgOC0yNyAzNi01OWwyNS0yNCA2LTVhMzQ5IDM0OSAwIDAgMSA4Mi00OCAzMDIgMzAyIDAgMCAxIDU1LTE2IDExNSAxMTUgMCAwIDEgMzMtMSA1MiA1MiAwIDAgMSAyNyAxNGw5IDExIDkgMjAgNyAyNCAxIDRhMzA5IDMwOSAwIDAgMSAzIDcxdjlsLTMgMjEtMSA5LTEgMi0xIDUtMTMgNDFhMzE0IDMxNCAwIDAgMS0yNiA1MWwtMTAgMTMtNSA0YTIwNCAyMDQgMCAwIDEtMzEgMjZsLTIxIDExem0tNzUyIDMtMTgtOWEyMTQgMjE0IDAgMCAxLTMyLTI3bC05LThjLTQtNS0xOS0zMC0yMy00MGwtNC04YTI1NyAyNTcgMCAwIDEtMTktNTZsLTEtMTAtMy0yNC0xLTl2LTQybDEtMTQgNC0yMHYtNGwxLTQgMi01IDgtMjIgNi0xMXE2LTggMTUtMTQgNi01IDIwLThsMjItMSAyMCA0IDUgMSA1IDFhMzQxIDM0MSAwIDAgMSA3MiAzMGw3IDQgMzcgMjUgNCAzIDE3IDE1cTI5IDMwIDQyIDU5YTY5IDY5IDAgMCAxIDcgNDAgNjEgNjEgMCAwIDEtMjMgMzRsLTQgMy0xIDEtMyAxLTkgMi0yNiA2LTE1IDQtOSAycS00IDEgNiA2bDExIDcgNCAzcTIgMS01IDRhMTQ2IDE0NiAwIDAgMC00MiAyNmwtMTcgMTUtMTAgOC05IDYtNiA0LTEgMS01IDUtMTAgOWMtOCA4LTggOC0xMSA3Ii8+PHBhdGggZmlsbD0iIzE0MWMyYiIgZD0iTTU4NiAxMDM2YTQ1IDQ1IDAgMCAxLTIxLThxLTItMiAwLTJoOGE4MiA4MiAwIDAgMCAzNi03bDUtNHEtMS01LTktOWwtMTItNGE1MiA1MiAwIDAgMS0yOC0xMmwtMTEtMTZhNzAgNzAgMCAwIDEtMi0zNSA0MyA0MyAwIDAgMSAzMy0zNSAxNTIgMTUyIDAgMCAxIDQyLTVxMjQgMCA0MCA0YTQ4IDQ4IDAgMCAxIDI4IDE2IDU4IDU4IDAgMCAxIDAgNjVsLTEwIDEwYTU2IDU2IDAgMCAxLTIxIDhxLTE3IDMtMjEgMTAtMyAzLTEgNGwxMCA1YTg3IDg3IDAgMCAwIDMxIDRxMTEgMCA2IDMtNiA2LTIwIDhoLTE5bC0xOS01Yy00LTItMy0yLTEwIDFhNzQgNzQgMCAwIDEtMzUgNG0yMzMtODh2LTRxMC03LTItMTJsLTEtM3EwLTIgNS0ybDUtMmMwLTMtMy0xMy02LTE5cS0xOS0zNy02NC03NGMtMTUtMTMtNDYtMzQtNDgtMzRsLTUgNy0zIDUtMy00Yy05LTIxLTIwLTU0LTIzLTcybC0yLTctMS05LTEtM3EwLTcgMi00bDQgMiAzLTEgNS0zcTMtMyAzLTVsMi0zIDMtNSA2LTggMS03LTEtNSAxLTQgMS0yIDEgMTAgMSA5IDEgMiAxLTIgMi00IDQtOXE5LTIzIDE2LTI1bDQtMyAyMy0xMSAxIDEtMyAzcS05IDExLTcgMTNoMWwxLTEgNi0yYTExMiAxMTIgMCAwIDEgNDMtNiAxNTMgMTUzIDAgMCAxIDM4IDVsMTYgNCAxMyAycTkgMCAxMSAybC01IDJoLTJsMSAxaDJsNCAyYTYzOCA2MzggMCAwIDEgNzQgMzdsMzMgMTggNDIgMjEgMzYgMTMgMjQgNiAxMyA0YzAgMi0xNiA4LTI1IDExYTIyMiAyMjIgMCAwIDEtNDcgOGwtOCAyIDggM2EyNDEgMjQxIDAgMCAwIDYxIDE2bDExIDNjMCAxLTEzIDExLTIyIDE2YTI5NSAyOTUgMCAwIDEtNTAgMjRsLTM4IDE0IDM4IDktMTkgOWEzODEgMzgxIDAgMCAxLTc2IDI0bC0zNSA4IDE2IDYgMjcgNi05IDVhMzA1IDMwNSAwIDAgMS02NSAxOGwtNiAxLTExIDEtMjQgMnptLTM5NSAwYTMyNyAzMjcgMCAwIDEtMTA1LTI3bDctMiAzMS04cTktMiA1LTNsLTE3LTMtOC0yYTQyMyA0MjMgMCAwIDEtNjctMThsLTM4LTE5IDQtMSAxOC0zIDE4LTUtMTEtM2EyODEgMjgxIDAgMCAxLTg2LTM4cS0xNy0xMC0xNS0xMWw0LTFhMzEwIDMxMCAwIDAgMCA3MC0xOGw1LTMgMi0xLTYtMWEyMzYgMjM2IDAgMCAxLTYzLTEzbC0xMi01cS0yLTIgNy0zIDUwLTEwIDExNS00NmwyMy0xMiA0Mi0yMyAzMC0xNCA5LTRoMmwxLTEtMi0xcS0yIDEtMy0xbDItMSA5LTEgMTMtMmExOTAgMTkwIDAgMCAxIDUxLTkgMTIwIDEyMCAwIDAgMSAzNiAzbDE1IDVxMiAxIDAtMmwtMi00LTMtNC0zLTR2LTJoM3E0IDIgMiAzdjJxMSAzIDMgM2wzLTEgMi0ycTEtMSAxNCA4IDQgMyA5IDExIDYgMTAgMTEgMjRsMiA0djFxMiAzIDIgMHYtMWwyLTIxcTIgMCAyIDNsLTEgMTAgMSAycTUgMyA1IDhsNSAxMCAxIDMgMiAzIDEgMiA1IDZxNCA1IDUgNCAyIDAgMiA0bC0xIDR2MmwtMSA2LTIgOGEzNDUgMzQ1IDAgMCAxLTE2IDUwcS03IDE4LTggMTdsLTQtNnEtMy04LTctNGwtMjUgMTZhMzU3IDM1NyAwIDAgMC01OCA1MSAxMzMgMTMzIDAgMCAwLTMxIDU4cTAgMiA1IDJsMyAxIDEgMmMtMiA1LTMgNi0zIDEydjZ6bTI0MC0xMXE2LTIgNy03dC02LTlsLTIxLTRoLTM1cS0yNSAyLTI1IDExLTEgNCAzIDdjNCAzIDIgMiA0MSAyek00ODMgNzkzbDE1LTMgMTQtNnEzLTIgMS0zbC01LTItNSAxYTUzIDUzIDAgMCAxLTQ0LTEgNDkgNDkgMCAwIDEtMjQtMzAgNDkgNDkgMCAwIDEgMC0yNXYtNGwtMTAgMy0yIDVhNTQgNTQgMCAwIDAgNSAzN3E4IDE1IDI0IDIzbDE5IDV6bTMwNy0xYTUzIDUzIDAgMCAwIDQzLTYxYy0yLTktMi05LTktMTBxLTUtMy01LTF2M3EzIDUgMyAxNGMwIDYtMSA4LTMgMTRhNTEgNTEgMCAwIDEtMzcgMzNjLTkgMS0yMiAwLTMxLTRsLTQtMS02IDJxLTMgMSA3IDVsMjEgN3ptLTY4LTE3IDQtOCAxLTItMS00LTItOC0xLTEzdi0xMGwxLTJ2LTNsLTEgMS0yIDUtNCAyMGE2OSA2OSAwIDAgMCAyIDMwem0tMTg1IDQgMS04IDEtMTFhMTEyIDExMiAwIDAgMC02LTMzbC0yLTJ2M2wxIDJ2MTlsLTMgMTItMSA0IDIgNCA0IDcgMiA0em0tNDktNDMgOS01YTE3IDE3IDAgMCAwLTEtMjNsLTEwLTVjLTEyLTItMjIgOC0yMCAxOWExNyAxNyAwIDAgMCAxMiAxNHE1IDIgMTAgMG0yODggMGExNyAxNyAwIDAgMCAxMy0xOXEwLTUtNS05YTE4IDE4IDAgMCAwLTIyLTIgMTcgMTcgMCAwIDAtOCAxNiAxOCAxOCAwIDAgMCAyMiAxNG0tNDgtMjEgMi0yIDEtMyAxLTIgMy0zcTUtNiAxMS0xMGE1MiA1MiAwIDAgMSAzNy05bDE3IDQgMyAxcTEtMS01LTRsLTEyLTVoLTIwYTUwIDUwIDAgMCAwLTM1IDI2bC0yIDItMSAzLTEgMS0xIDJoMXptLTIwMCAwLTEtMXYtMmwtMi0yLTEtMi0xMi0xNmMtNC00LTEzLTgtMTktMTBxLTE3LTMtMzIgM2wtMTEgNi0xIDFxLTIgMC0yIDJsMi0xIDEtMSAzLTFxMTEtNSAyMy01YTU0IDU0IDAgMCAxIDQwIDE0bDkgMTIgMSAydjF6TTI3NCA0OTFsLTYtNGExOTggMTk4IDAgMCAxLTM2LTM1cS0xMS0xMy0xOS0yN2EyMzIgMjMyIDAgMCAxLTMyLTEwOGMtMy0zOSAzLTgyIDEyLTg4cTEtMiA0LTJsMTEtMSAyMCAyYzEwIDEgMTUgMyAyNiA2YTI0MCAyNDAgMCAwIDEgOTIgNTggMjIwIDIyMCAwIDAgMSA1NyAxMDRsLTEgMi05IDItMjYgNi0xNSA0LTkgMnEtNCAxIDYgNmwxMSA3IDQgM3EyIDEtNSA0YTE0NiAxNDYgMCAwIDAtNDIgMjZsLTE3IDE1LTEwIDgtOSA2LTQgM3ptNzAzLTEtNi00LTgtNi01LTQtMTgtMTdjLTExLTktMjktMjAtNDEtMjZxLTExLTQtOC01bDEyLTggMTAtNmMxLTEgMS0xLTIxLTdsLTMzLTctNC0xLTItMS0xLTIgMi02cTUtMjIgMTUtNDMgMjctNTIgNzYtODVhMjE0IDIxNCAwIDAgMSA5MS0zNmgyMnE1IDEgNiA1IDcgMTAgMTAgNDVhMzQyIDM0MiAwIDAgMS0zIDY3IDIxOSAyMTkgMCAwIDEtNzMgMTM0bC0xOSAxNHoiLz48L2c+PC9zdmc+";
+        const $ = (s, r = document) => r.querySelector(s),
+          $$ = (s, r = document) => [...r.querySelectorAll(s)];
+        const esc = (s) =>
+          String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+        const ic = (d) =>
+          `<svg viewBox="0 0 24 24" aria-hidden="true">${d
+            .split("|")
+            .map((p) => `<path d="${p}"/>`)
+            .join("")}</svg>`;
+        const I = {
+          list: "M8 6h13|M8 12h13|M8 18h13|M3 6h.01|M3 12h.01|M3 18h.01",
+          arch: "M3 4h18v4H3z|M5 8v12h14V8|M10 12h4",
+          tree: "M21 12h-8|M21 6H8|M21 18h-8|M3 6v4c0 1.1.9 2 2 2h3|M3 10v6c0 1.1.9 2 2 2h3",
+          ruler: "M3 16 16 3l5 5L8 21z|M12 7l2 2|M9 10l2 2|M6 13l2 2",
+          file: "M14 2H6v20h12V6z|M14 2v4h4|M9 13h6|M9 17h6",
+          set: "M4 6h10|M18 6h2|M4 12h2|M10 12h10|M4 18h8|M16 18h4|M16 4v4|M8 10v4|M14 16v4",
+          user: "M4 21c0-4 4-6 8-6s8 2 8 6|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
+          back: "M19 12H5|M12 19l-7-7 7-7",
+          dots: "M12 5h.01|M12 12h.01|M12 19h.01",
+          chev: "M9 6l6 6-6 6",
+          check: "M5 12l5 5L20 7",
+          exp: "M7 10l5 5 5-5|M7 4l5 5 5-5",
+          col: "M7 14l5-5 5 5|M7 20l5-5 5 5",
+        };
+        const rules = new Intl.PluralRules("pl"),
+          pl = (n, o, f, m) =>
+            `${n} ${{ one: o, few: f }[rules.select(n)] ?? m}`;
+        const K = (k, c = "") =>
+          `<kbd class="h ${c}" aria-hidden="true">${k}</kbd>`;
+
+        // One registry: the same rows feed the "?" window; the badges use the same keys.
+        const SCREENS = [
+          ["l", "lists", "Listy", I.list],
+          ["a", "archive", "Archiwum", I.arch],
+          ["c", "catalog", "Katalog", I.tree],
+          ["u", "units", "Jednostki", I.ruler],
+          ["t", "templates", "Szablony", I.file],
+          ["s", "settings", "Ustawienia", I.set],
+          ["i", "login", "Logowanie", I.user],
+        ];
+        const HELP = [
+          ["Ekrany", SCREENS.map((s) => [["g", s[0]], s[2]])],
+          [
+            "Poruszanie się",
+            [
+              [["↑", "↓"], "Poprzedni, następny wiersz"],
+              [["k", "j"], "To samo bez strzałek"],
+              [["→", "←"], "Rozwiń, zwiń kategorię"],
+              [["Shift →", "Shift ←"], "Rozwiń, zwiń wszystkie"],
+              [["Enter"], "Otwórz lub edytuj"],
+              [["Esc"], "Zamknij lub wróć"],
+            ],
+          ],
+          [
+            "Wiersz",
+            [
+              [["Spacja"], "Do koszyka"],
+              [["x"], "Zaznacz"],
+              [["m"], "Menu wiersza"],
+              [["d"], "Usuń"],
+              [["z"], "Cofnij"],
+            ],
+          ],
+          [
+            "Ten ekran",
+            [
+              [["n"], "Nowa lista, produkt, jednostka"],
+              [["a"], "Dodaj pozycję"],
+              [["c"], "Dodaj z katalogu"],
+              [["h"], "Pokaż koszyk"],
+              [["r"], "Zmień nazwę"],
+              [["e"], "Edytuj kategorie"],
+              [["/"], "Szukaj"],
+              [["Shift M"], "Menu ekranu"],
+            ],
+          ],
+          [
+            "Pomoc",
+            [
+              [["f"], "Pokaż skróty na przyciskach"],
+              [["?"], "Ta lista"],
+            ],
+          ],
+        ];
+
+        let uid = 1;
+        const it = (cat, name, q = "", p = "", done = false) => ({
+          id: "i" + uid++,
+          cat,
+          name,
+          q,
+          p,
+          done,
+        });
+        let lists = [
+          {
+            id: "l1",
+            name: "Zakupy na weekend",
+            items: [
+              it("Owoce świeże", "Banany", "1,5 kg", "7,49 zł"),
+              it("Owoce świeże", "Gruszki", "1 kg", "8,99 zł"),
+              it("Warzywa świeże", "Pomidory", "0,5 kg", "6,50 zł"),
+              it("Warzywa świeże", "Ogórki", "3 szt."),
+              it("Masło i śmietana", "Masło", "2 szt.", "15,98 zł"),
+              it("Masło i śmietana", "Śmietana 18%", "1 szt.", "3,29 zł"),
+              it("Pieczywo", "Chleb żytni", "1 szt.", "6,99 zł", true),
+              it("Mleko", "Mleko", "2 l", "7,58 zł", true),
+            ],
+          },
+          {
+            id: "l2",
+            name: "Biedronka",
+            items: [
+              it("Mleko", "Mleko", "1 l"),
+              it("Pieczywo", "Bułki", "6 szt."),
+            ],
+          },
+          {
+            id: "l3",
+            name: "Apteka",
+            items: [
+              it("Bez kategorii", "Plastry"),
+              it("Bez kategorii", "Witamina D"),
+            ],
+          },
+          {
+            id: "l4",
+            name: "Urodziny Oli",
+            items: [
+              it("Bez kategorii", "Świeczki", "1 opak."),
+              it("Napoje", "Sok jabłkowy", "4 l"),
+              it("Napoje", "Woda", "6 l"),
+              it("Owoce świeże", "Truskawki", "1 kg"),
+              it("Mleko", "Mleko", "1 l", "", true),
+            ],
+          },
+        ];
+        const cat = [
+          [
+            "Owoce i warzywa",
+            [
+              [
+                "Owoce świeże",
+                ["Banany|kg", "Gruszki|kg", "Jabłka|kg", "Pomarańcze|kg"],
+              ],
+              [
+                "Warzywa świeże",
+                ["Cebula|kg", "Marchew|kg", "Ogórki|kg", "Pomidory|kg"],
+              ],
+              ["Grzyby", ["Boczniaki|g", "Pieczarki|g"]],
+            ],
+          ],
+          [
+            "Nabiał i jajka",
+            [
+              ["Mleko", ["Maślanka|l", "Mleko|l", "Napój owsiany|l"]],
+              ["Masło i śmietana", ["Masło|szt.", "Śmietana 18%|szt."]],
+            ],
+          ],
+          [
+            "Pieczywo",
+            [
+              ["Chleb", ["Chleb pełnoziarnisty|szt.", "Chleb żytni|szt."]],
+              ["Bułki", ["Bułka kajzerka|szt."]],
+            ],
+          ],
+          ["Napoje", [["Soki", ["Sok jabłkowy|l", "Sok pomarańczowy|l"]]]],
+        ];
+        let S = {
+            screen: "lists",
+            list: null,
+            cur: { lists: "l1" },
+            open: new Set(),
+            sel: null,
+            rename: false,
+            q: "",
+          },
+          undo = null,
+          seqT = null,
+          toastT = null;
+        const L = () => lists.find((l) => l.id === S.list);
+        const curKey = () => (S.screen === "list" ? S.list : S.screen);
+
+        function tree() {
+          const out = [],
+            q = S.q.toLowerCase();
+          cat.forEach(([n, subs], a) => {
+            const hitS = subs.map((s) =>
+              s[1].filter((p) => !q || p.toLowerCase().includes(q)),
+            );
+            const c = hitS.flat().length;
+            if (q && !c) return;
+            const k = "c" + a,
+              o = q || S.open.has(k);
+            let h = node(k, n, c, o, 0);
+            if (o)
+              subs.forEach(([m, ps], b) => {
+                const ks = k + "-" + b,
+                  os = q || S.open.has(ks);
+                if (q && !hitS[b].length) return;
+                h += node(ks, m, hitS[b].length, os, 1);
+                if (os)
+                  hitS[b].forEach((p, i) => {
+                    const [pn, u] = p.split("|");
+                    h += `<button class="row p sub" data-row="${ks}-${pn}" data-kind="product" data-name="${esc(pn)}" style="padding-left:68px"><span class="n">• ${esc(pn)}</span><span class="q">${u}</span>${K("Enter", "e")}${K("m", "m")}</button>`;
+                  });
+              });
+            out.push(`<div class="card">${h}</div>`);
+          });
+          return out.join("") || `<p class="empty">Brak wyników</p>`;
+        }
+        const node = (k, n, c, o, d) =>
+          `<button class="row ${d ? "sub" : ""}" data-row="${k}" data-kind="cat" data-name="${esc(n)}" aria-expanded="${!!o}" style="padding-left:${16 + d * 20}px">${ic(I.chev)}<span class="n">${esc(n)}</span><span class="pill">${c}</span>${K(o ? "←" : "→", "e")}${K("m", "m")}</button>`;
+
+        function view() {
+          const top = (t, b = "") => `<header><h2>${t}</h2>${b}</header>`;
+          if (S.screen === "lists") {
+            const n = S.sel?.size;
+            return [
+              `<div class="col">${top("Listy", S.sel ? "" : `<button class="btn" data-do="n">Nowa lista${K("n")}</button>`)}<div class="card">${S.sel ? `<div class="row"><b style="flex:1">Zaznaczono: ${n} z ${lists.length}</b><button class="btn d" data-do="d" ${n ? "" : "disabled"}>Usuń${K("d")}</button><button class="btn o" data-do="Escape">Anuluj${K("Esc")}</button></div>` : ""}${lists
+                .map((l) => {
+                  const d = l.items.filter((i) => i.done).length;
+                  return `<button class="row" data-row="${l.id}" data-kind="list" data-name="${esc(l.name)}">${S.sel ? `<span class="ck sq ${S.sel.has(l.id) ? "yes" : ""}">${S.sel.has(l.id) ? ic(I.check) : ""}${K("x")}</span>` : ""}<span class="n">${esc(l.name)}<small>${pl(l.items.length - d, "pozycja została", "pozycje zostały", "pozycji zostało")} do kupienia</small></span>${S.sel ? "" : K("Enter", "e") + K("m", "m") + K("x")}</button>`;
+                })
+                .join("")}</div></div>`,
+              "",
+            ];
+          }
+          if (S.screen === "new")
+            return [
+              `<div class="col"><header><button class="ib" data-do="Escape" aria-label="Wróć do list">${ic(I.back)}</button><input class="in" id="newname" placeholder="Nazwa listy" aria-label="Nazwa listy" maxlength="100"><button class="btn" data-do="create">Utwórz${K("Enter")}</button></header></div>`,
+              "",
+            ];
+          if (S.screen === "list") {
+            const l = L(),
+              left = l.items.filter((i) => !i.done),
+              done = l.items.filter((i) => i.done),
+              cats = [...new Set(left.map((i) => i.cat))];
+            return [
+              `<div class="col"><header><button class="ib" data-do="Escape" aria-label="Wróć do list">${ic(I.back)}${K("Esc")}</button><h2>${S.rename ? `<input class="in" id="name" value="${esc(l.name)}" aria-label="Nazwa listy" maxlength="100">` : `<button data-do="r">${esc(l.name)}${K("r")}</button>`}</h2><button class="ib" data-do="M" id="more" aria-label="Menu listy">${ic(I.dots)}${K("Shift M")}</button></header>
+  ${
+    cats
+      .map((c) => {
+        const r = left.filter((i) => i.cat === c);
+        return `<div class="card"><h3>${esc(c)}<span>Zostało: ${r.length}</span></h3>${r.map((i) => `<div class="row" tabindex="-1" role="button" data-row="${i.id}" data-kind="item" data-name="${esc(i.name)}"><span class="n">${esc(i.name)}</span><span class="q">${i.q}${i.p ? `<b>${i.p}</b>` : ""}</span><span class="ck" data-check>${K("Spacja")}</span>${K("Enter", "e")}${K("m", "m")}</div>`).join("")}</div>`;
+      })
+      .join("") ||
+    `<p class="empty">${l.items.length ? "Wszystko w koszyku" : "Na tej liście nic jeszcze nie ma"}</p>`
+  }</div>`,
+              `<div id="dock"><div class="add"><button class="btn o" data-do="c" aria-label="Dodaj z katalogu" style="padding:0 13px">${ic(I.tree)}${K("c")}</button><span style="flex:1;position:relative"><input class="in" id="add" placeholder="+ Dodaj pozycję" aria-label="Dodaj pozycję" autocomplete="off">${K("a")}</span><button class="btn" data-do="add">Dodaj</button></div><button class="haul" data-do="h"><p><span>Koszyk</span><span>${done.length} z ${l.items.length}</span></p><i><u style="width:${l.items.length ? (done.length / l.items.length) * 100 : 0}%"></u></i>${done
+                .slice(-6)
+                .map((i) => `<em>${esc(i.name)}</em>`)
+                .join("")}${K("h")}</button></div>`,
+            ];
+          }
+          if (S.screen === "catalog")
+            return [
+              `<div class="col">${top("Katalog", `<button class="btn o" data-do="e">Edytuj kategorie${K("e")}</button><button class="btn" data-do="n">Dodaj produkt${K("n")}</button>`)}<div style="display:flex;gap:8px;margin-bottom:12px"><span style="flex:1;position:relative"><input class="in" id="q" placeholder="Szukaj w katalogu" aria-label="Szukaj w katalogu" value="${esc(S.q)}">${K("/")}</span><button class="btn o" data-do="S→">${ic(I.exp)}Rozwiń${K("Shift →")}</button><button class="btn o" data-do="S←">${ic(I.col)}Zwiń${K("Shift ←")}</button></div><div id="tree">${tree()}</div></div>`,
+              "",
+            ];
+          const s = SCREENS.find((x) => x[1] === S.screen);
+          return [
+            `<div class="col">${top(s[2])}<p class="empty">Ten ekran nie jest częścią makiety.</p></div>`,
+            "",
+          ];
+        }
+
+        const FIELDS = { list: "add", catalog: "q", new: "newname" };
+        function draw(focus = true) {
+          const on = S.screen === "list" || S.screen === "new" ? "" : S.screen,
+            [m, dock] = view(),
+            st = $("#scroll")?.scrollTop ?? 0;
+          const link = ([k, id, n, i]) =>
+            `<button data-go="${id}" class="${on === id ? "on" : ""}">${ic(i)}${n}${K("g " + k)}</button>`;
+          $("#app").innerHTML =
+            `<aside><b><img src="${LOGO}" alt="">szop</b>${SCREENS.slice(0, 2).map(link).join("")}<small>Konfiguracja</small>${SCREENS.slice(2, 5).map(link).join("")}<span class="foot"></span>${SCREENS.slice(5).map(link).join("")}</aside><main><div id="scroll">${m}</div>${dock}</main>`;
+          $("#scroll").scrollTop = st;
+          if (focus) focusCur();
+        }
+        const rows = () => $$("[data-row]");
+        function focusCur() {
+          const r = rows();
+          if (!r.length) {
+            document.activeElement?.blur();
+            return;
+          }
+          const e = r.find((x) => x.dataset.row === S.cur[curKey()]) ?? r[0];
+          mark(e);
+          e.focus({ focusVisible: true });
+        }
+        function mark(e) {
+          S.cur[curKey()] = e.dataset.row;
+        }
+        function go(scr, list) {
+          closeMenu();
+          S.screen = scr;
+          S.list = list ?? null;
+          S.sel = null;
+          S.rename = false;
+          S.q = "";
+          draw();
+          $("#scroll").scrollTop = 0;
+          focusCur();
+        }
+        function move(d) {
+          const r = rows();
+          if (!r.length) return;
+          const i = r.indexOf(document.activeElement);
+          const e =
+            i < 0
+              ? (r.find((x) => x.dataset.row === S.cur[curKey()]) ?? r[0])
+              : r[Math.max(0, Math.min(r.length - 1, i + d))];
+          mark(e);
+          e.focus({ focusVisible: true });
+        }
+        const neighbour = (k) => {
+          const r = rows().map((x) => x.dataset.row),
+            i = r.indexOf(k);
+          return r[i + 1] ?? r[i - 1];
+        };
+        function toast(t, back) {
+          clearTimeout(toastT);
+          $("#toast")?.remove();
+          undo = back ?? null;
+          const d = document.createElement("div");
+          d.id = "toast";
+          d.setAttribute("role", "status");
+          d.innerHTML = `<span>${esc(t)}</span>${back ? `<button data-do="z">Cofnij${K("z")}</button>` : ""}`;
+          $("#app").append(d);
+          if (!S.sticky)
+            toastT = setTimeout(() => {
+              d.remove();
+              undo = null;
+            }, 8000);
+        }
+        function keep(f) {
+          const t = $("#toast");
+          f();
+          if (t) $("#app").append(t);
+        }
+        const redraw = () => keep(() => draw());
+
+        function check(k) {
+          const i = L().items.find((x) => x.id === k);
+          S.cur[S.list] = neighbour(k);
+          i.done = true;
+          redraw();
+        }
+        function removeItem(k) {
+          const l = L(),
+            was = [...l.items],
+            i = l.items.find((x) => x.id === k);
+          S.cur[S.list] = neighbour(k);
+          l.items = l.items.filter((x) => x !== i);
+          redraw();
+          toast(`Pozycja „${i.name}” usunięta`, () => {
+            l.items = was;
+            S.cur[l.id] = k;
+            draw();
+          });
+        }
+        function win(html, wide) {
+          const d = $("#dlg");
+          d.className = wide ? "wide" : "";
+          d.innerHTML = html;
+          d.showModal();
+        }
+        const shut = () => $("#dlg").close();
+        $("#dlg").addEventListener("close", () => focusCur());
+        let onOk = null;
+        function ask(t, b, f) {
+          onOk = f;
+          win(
+            `<h3>${esc(t)}</h3><p>${b}</p><div class="acts"><button class="btn o" data-shut autofocus>Anuluj</button><button class="btn d" data-ok>Usuń</button></div>`,
+          );
+        }
+        function askLists(ids) {
+          const f = () => {
+            lists = lists.filter((l) => !ids.includes(l.id));
+            go("lists");
+          };
+          ids.length === 1
+            ? ask(
+                `Usunąć listę „${lists.find((l) => l.id === ids[0]).name}”?`,
+                "Tego nie można cofnąć.",
+                f,
+              )
+            : ask(
+                `Usunąć ${pl(ids.length, "listę", "listy", "list")}?`,
+                "Tego nie można cofnąć.",
+                f,
+              );
+        }
+        function edit(name, sub) {
+          onOk = () => {};
+          win(
+            `<h3>${sub}</h3><label>Nazwa<input class="in" value="${esc(name)}" autofocus></label><label>Ilość<input class="in" value="1"></label><div class="acts"><button class="btn o" data-shut>Anuluj</button><button class="btn" data-ok>Zapisz</button></div>`,
+          );
+        }
+        function haul() {
+          const d = L().items.filter((i) => i.done);
+          if (!d.length) return;
+          win(
+            `<h3>Koszyk</h3><p style="color:var(--mfg);margin-top:0">Strzałki przechodzą po pozycjach, Spacja odkłada na listę.</p>${d.map((i) => `<button class="row" data-put="${i.id}"><span class="n">${esc(i.name)}</span><span class="ck yes">${ic(I.check)}</span></button>`).join("")}`,
+          );
+        }
+        function help() {
+          win(
+            `<h3>Skróty klawiszowe</h3><div class="keys">${HELP.map(([t, r]) => `<div><h4>${t}</h4>${r.map(([k, d]) => `<div>${d}<span>${k.map((x) => `<kbd>${x}</kbd>`).join("")}</span></div>`).join("")}</div>`).join("")}</div>`,
+            true,
+          );
+          $("#dlg").tabIndex = -1;
+          $("#dlg").focus();
+        }
+
+        const closeMenu = () => {
+          const m = $("#menu");
+          m?.remove();
+          return !!m;
+        };
+        function menu(at, items) {
+          closeMenu();
+          const m = document.createElement("div");
+          m.id = "menu";
+          m.setAttribute("role", "menu");
+          m.innerHTML = items
+            .map(
+              ([t, k, d]) =>
+                `<button role="menuitem" data-mi="${d ?? k}">${t}${k ? `<kbd>${{ " ": "Spacja" }[k] ?? k}</kbd>` : ""}</button>`,
+            )
+            .join("");
+          $("#app").append(m);
+          const a = $("#app").getBoundingClientRect(),
+            b = at.getBoundingClientRect();
+          m.style.left =
+            Math.max(
+              8,
+              b.right - a.left - m.offsetWidth - (at.id === "more" ? 0 : 56),
+            ) + "px";
+          m.style.top =
+            Math.min(b.bottom - a.top + 2, a.height - m.offsetHeight - 8) +
+            "px";
+          $("button", m).focus();
+        }
+        const row = () => {
+          const e = document.activeElement?.closest?.("[data-row]");
+          return e ?? null;
+        };
+        function rowMenu() {
+          const e = row();
+          if (!e) return screenMenu();
+          e.classList.add("cur");
+          menu(
+            e,
+            {
+              item: [
+                ["Edytuj", "Enter"],
+                ["Do koszyka", " "],
+                ["Usuń", "d"],
+              ],
+              list: [
+                ["Otwórz", "Enter"],
+                ["Zmień nazwę", "r"],
+                ["Zaznacz", "x"],
+                ["Usuń", "d"],
+              ],
+              cat: [
+                [e.ariaExpanded === "true" ? "Zwiń" : "Rozwiń", "Enter"],
+                ["Edytuj kategorię", "", "soon"],
+                ["Dodaj podkategorię", "", "soon"],
+              ],
+              product: [
+                ["Edytuj produkt", "Enter"],
+                ["Usuń produkt", "", "soon"],
+              ],
+            }[e.dataset.kind],
+          );
+        }
+        function screenMenu() {
+          if (S.screen === "list")
+            menu($("#more"), [
+              ["Zmień nazwę", "r"],
+              ["Zapisz jako szablon", "", "soon"],
+              ["Archiwizuj", "", "soon"],
+              ["Usuń listę", "", "dellist"],
+            ]);
+        }
+
+        function act(k) {
+          const e = row(),
+            id = e?.dataset.row,
+            kind = e?.dataset.kind;
+          const all = () =>
+            cat.flatMap((c, a) => [
+              "c" + a,
+              ...c[1].map((_, b) => `c${a}-${b}`),
+            ]);
+          switch (k) {
+            case "ArrowDown":
+            case "j":
+              return move(1);
+            case "ArrowUp":
+            case "k":
+              return move(-1);
+            case "Home":
+              return move(-1e4);
+            case "End":
+              return move(1e4);
+            case "S→":
+              S.open = new Set(all());
+              return S.screen === "catalog" && redraw();
+            case "S←":
+              if (S.screen !== "catalog") return;
+              S.open.clear();
+              S.cur.catalog = (id ?? "c0").split("-")[0];
+              return redraw();
+            case "ArrowRight":
+              if (kind !== "cat") return;
+              if (S.open.has(id) || S.q) return move(1);
+              S.open.add(id);
+              return redraw();
+            case "ArrowLeft":
+              if (S.screen !== "catalog" || !id) return;
+              if (kind === "cat" && S.open.has(id)) {
+                S.open.delete(id);
+                return redraw();
+              }
+              if (id.includes("-")) {
+                S.cur.catalog = id.slice(0, id.lastIndexOf("-"));
+                focusCur();
+              }
+              return;
+            case "Enter":
+              if (!e) return;
+              if (kind === "list") return S.sel ? act("x") : go("list", id);
+              if (kind === "cat") {
+                S.open.has(id) ? S.open.delete(id) : S.open.add(id);
+                return redraw();
+              }
+              return edit(
+                e.dataset.name,
+                kind === "item" ? "Edytuj pozycję" : "Edytuj produkt",
+              );
+            case " ":
+              if (kind === "item") return check(id);
+              if (S.sel) return act("x");
+              return act("Enter");
+            case "x":
+              if (kind !== "list") return;
+              S.sel ??= new Set();
+              S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id);
+              return redraw();
+            case "d":
+              if (S.sel) return S.sel.size && askLists([...S.sel]);
+              if (kind === "list") return askLists([id]);
+              if (kind === "item") return removeItem(id);
+              return;
+            case "dellist":
+              return askLists([S.list]);
+            case "z":
+              if (undo) {
+                const u = undo;
+                undo = null;
+                $("#toast")?.remove();
+                u();
+              }
+              return;
+            case "n":
+              if (S.screen === "lists") {
+                go("new");
+                $("#newname").focus();
+              } else if (S.screen === "catalog") edit("", "Dodaj produkt");
+              return;
+            case "a":
+              return $("#add")?.focus();
+            case "/":
+              return $("#q")?.focus();
+            case "c":
+              return (
+                S.screen === "list" &&
+                toast("Tu otwiera się katalog z polami wyboru")
+              );
+            case "e":
+              return (
+                S.screen === "catalog" &&
+                toast("Tu włącza się edycja kategorii")
+              );
+            case "h":
+              return S.screen === "list" && haul();
+            case "r":
+              if (S.screen === "lists" && kind === "list") {
+                go("list", id);
+              }
+              if (S.screen === "list") {
+                S.rename = true;
+                keep(() => draw(false));
+                $("#name").focus();
+                $("#name").select();
+              }
+              return;
+            case "m":
+              return rowMenu();
+            case "M":
+              return screenMenu();
+            case "soon":
+              return toast("Poza makietą");
+            case "f":
+              return document.body.classList.toggle("hints");
+            case "?":
+              return help();
+            case "Escape":
+              if (document.body.classList.contains("hints"))
+                return document.body.classList.remove("hints");
+              if (S.sel) {
+                S.sel = null;
+                return redraw();
+              }
+              if (S.screen === "list") {
+                const l = S.list;
+                S.cur.lists = l;
+                return go("lists");
+              }
+              if (S.screen === "new") return go("lists");
+              return;
+            case "create": {
+              const v = $("#newname").value.trim();
+              if (!v) return;
+              const l = { id: "l" + Date.now(), name: v, items: [] };
+              lists.unshift(l);
+              go("list", l.id);
+              return $("#add").focus();
+            }
+            case "add": {
+              const f = $("#add"),
+                v = f.value.trim();
+              if (!v) return f.focus();
+              L().items.push(it("Bez kategorii", v));
+              keep(() => draw(false));
+              return $("#add").focus();
+            }
+          }
+        }
+        function runMenu(k) {
+          closeMenu();
+          $$(".row.cur").forEach((x) => x.classList.remove("cur"));
+          focusCur();
+          act(k);
+        }
+
+        function endSeq() {
+          clearTimeout(seqT);
+          seqT = null;
+          $("#seq")?.remove();
+        }
+        function startSeq() {
+          endSeq();
+          const d = document.createElement("div");
+          d.id = "seq";
+          d.innerHTML = SCREENS.map(
+            (s) => `<span><kbd>${s[0]}</kbd> ${s[2]}</span>`,
+          ).join("");
+          $("#app").append(d);
+          seqT = setTimeout(endSeq, 3000);
+        }
+        addEventListener("keydown", (e) => {
+          if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+          let k = e.key;
+          // A layout without Latin letters: the key's position decides.
+          if (k.length === 1 && k > "\x7f" && e.code.startsWith("Key"))
+            k = e.shiftKey ? e.code[3] : e.code[3].toLowerCase();
+          if (e.shiftKey && k === "ArrowRight") k = "S→";
+          if (e.shiftKey && k === "ArrowLeft") k = "S←";
+          const f = e.target,
+            typing = f.matches?.("input"),
+            arrow = /^Arrow(Up|Down)$/.test(k);
+          if ($("#dlg").open) {
+            const p = $$("#dlg [data-put]");
+            if (p.length && arrow) {
+              e.preventDefault();
+              const i = p.indexOf(document.activeElement);
+              p[
+                Math.max(
+                  0,
+                  Math.min(p.length - 1, i + (k === "ArrowDown" ? 1 : -1)),
+                )
+              ].focus();
+            }
+            if (typing && k === "Enter") {
+              e.preventDefault();
+              shut();
+            }
+            const w = $$("#dlg button,#dlg input"),
+              i = w.indexOf(document.activeElement);
+            if (
+              w.length &&
+              (k === "Tab" || (!typing && /^Arrow(Left|Right)$/.test(k)))
+            ) {
+              e.preventDefault();
+              w[
+                (i +
+                  ((k === "Tab" && !e.shiftKey) || k === "ArrowRight"
+                    ? 1
+                    : -1) +
+                  w.length) %
+                  w.length
+              ].focus();
+            }
+            if (k === "?" && !typing) shut();
+            return;
+          }
+          if ($("#menu")) {
+            const b = $$("#menu button"),
+              i = b.indexOf(document.activeElement);
+            if (k === "Enter" || k === " ") return;
+            e.preventDefault();
+            if (arrow || k === "j" || k === "k")
+              return b[
+                (i + (k === "ArrowDown" || k === "j" ? 1 : -1) + b.length) %
+                  b.length
+              ].focus();
+            if (k === "Escape" || k === "Tab" || k === "m" || k === "M") {
+              closeMenu();
+              $$(".row.cur").forEach((x) => x.classList.remove("cur"));
+              return focusCur();
+            }
+            const hit = b.find((x) => x.dataset.mi === k);
+            if (hit) runMenu(k);
+            return;
+          }
+          if (typing) {
+            if (k === "Escape") {
+              e.preventDefault();
+              if (f.id === "newname") return go("lists");
+              if (f.id === "q" && f.value) {
+                f.value = S.q = "";
+                $("#tree").innerHTML = tree();
+                return;
+              }
+              S.rename = false;
+              f.value = "";
+              return redraw();
+            }
+            if (k === "Enter") {
+              e.preventDefault();
+              if (f.id === "name") {
+                L().name = f.value.trim() || L().name;
+                S.rename = false;
+                return redraw();
+              }
+              if (f.id === "newname") return act("create");
+              if (f.id === "add") return act("add");
+              return move(0);
+            }
+            if (k === "ArrowDown" && f.id === "q") {
+              e.preventDefault();
+              rows()[0]?.focus();
+            }
+            return;
+          }
+          if (k === "Tab") return;
+          if (e.repeat && !arrow && k !== "j" && k !== "k")
+            return e.preventDefault();
+          if (seqT) {
+            e.preventDefault();
+            endSeq();
+            const s = SCREENS.find((x) => x[0] === k);
+            if (s) go(s[1]);
+            return;
+          }
+          if ((k === "Enter" || k === " ") && !row() && f !== document.body)
+            return;
+          if (k === "g") {
+            e.preventDefault();
+            return startSeq();
+          }
+          if (
+            k.length === 1 ||
+            /^(Arrow|Enter|Escape|Home|End|S[→←])/.test(k)
+          ) {
+            e.preventDefault();
+            act(k);
+          }
+        });
+        addEventListener("click", (e) => {
+          const t = e.target.closest(
+            "[data-look],[data-go],[data-mi],[data-ok],[data-shut],[data-put],[data-check],[data-do],[data-row]",
+          );
+          if (!t) {
+            if (closeMenu()) focusCur();
+            return;
+          }
+          const d = t.dataset;
+          if ("look" in d) {
+            document.body.classList.toggle("shade", !!d.look);
+            $$("[data-look]").forEach((b) => (b.ariaPressed = b === t));
+            return focusCur();
+          }
+          if (d.go) return go(d.go);
+          if (d.mi !== undefined) return runMenu(d.mi);
+          if ("ok" in d) {
+            const f = onOk;
+            shut();
+            return f?.();
+          }
+          if ("shut" in d) return shut();
+          if (d.put) {
+            L().items.find((i) => i.id === d.put).done = false;
+            shut();
+            redraw();
+            return;
+          }
+          if ("check" in d) {
+            const r = t.closest("[data-row]");
+            return check(r.dataset.row);
+          }
+          if (d.do) return act(d.do);
+          if (d.row) {
+            mark(t);
+            t.focus();
+            act("Enter");
+          }
+        });
+        addEventListener("input", (e) => {
+          if (e.target.id === "q") {
+            S.q = e.target.value.trim();
+            $("#tree").innerHTML = tree();
+          }
+        });
+        go("list", "l1");
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1251 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Szop - 2026-12-25-PH-45-languages-and-keyboard - settings and fonts
+    </title>
+    <meta
+      name="claude:search"
+      content="Static mockup of a shopping list app's settings page: choosing the interface language (English, Polish, Ukrainian), changing the language of the starting catalog, a switch for keyboard shortcuts. Below, a comparison of four Cyrillic fonts, Rubik, Onest, Geologica and Nunito, beside Gabarito on list, catalog and settings screens in Ukrainian."
+    />
+    <meta name="viewport" content="width=device-width" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700;800&family=Rubik:wght@400;600;700;800&family=Onest:wght@400;600;700;800&family=Geologica:wght@400;600;700;800&family=Nunito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        font:
+          16px/1.5 Gabarito,
+          Onest,
+          system-ui,
+          sans-serif;
+        background: light-dark(#f3f4f6, #030712);
+        color: light-dark(#1f2937, #e5e7eb);
+        padding: 24px 16px 64px;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      .wrap {
+        max-width: 1360px;
+        margin: auto;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.2;
+        margin: 0 0 8px;
+      }
+      .wrap > h2 {
+        font-size: 22px;
+        margin: 48px 0 4px;
+      }
+      .wrap > p {
+        max-width: 75ch;
+        margin: 0 0 12px;
+      }
+      .strip {
+        display: flex;
+        gap: 24px;
+        overflow-x: auto;
+        padding: 8px 0 16px;
+        align-items: flex-start;
+      }
+      figure {
+        margin: 0;
+        flex: none;
+      }
+      figcaption {
+        font-size: 14px;
+        margin-top: 8px;
+        max-width: 100%;
+      }
+      .light,
+      .dark {
+        --page: #cbd0d6;
+        --fg: #1f2937;
+        --card: #fff;
+        --muted: #f9fafb;
+        --mfg: #4b5563;
+        --border: #e5e7eb;
+        --input: #6b7280;
+        --primary: #3f7357;
+        --onp: #fff;
+        --accent: #e3eee7;
+        --ona: #3f7357;
+        --link: #2f5a43;
+        --red: #b91c1c;
+        color-scheme: light;
+      }
+      .dark {
+        --page: #111827;
+        --fg: #e5e7eb;
+        --card: #1f2937;
+        --muted: #2b3544;
+        --mfg: #9ca3af;
+        --border: #374151;
+        --input: #9ca3af;
+        --primary: #86c29c;
+        --onp: #10261a;
+        --accent: #10261a;
+        --ona: #86c29c;
+        --link: #86c29c;
+        --red: #fca5a5;
+        color-scheme: dark;
+      }
+      .pic {
+        background: var(--page);
+        color: var(--fg);
+        border: 1px solid #6b7280;
+        border-radius: 18px;
+        overflow: hidden;
+        position: relative;
+      }
+      .phone {
+        width: 360px;
+        padding: 0 16px 16px;
+      }
+      .phone + figcaption {
+        width: 360px;
+      }
+      .desk {
+        width: 1040px;
+        display: flex;
+      }
+      .side {
+        width: 256px;
+        background: var(--card);
+        padding: 20px 12px;
+        flex: none;
+      }
+      .side div {
+        height: 48px;
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        font-weight: 600;
+        border-radius: 12px;
+      }
+      .side small {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: var(--mfg);
+        padding: 12px 12px 0;
+      }
+      .side .on {
+        background: var(--accent);
+        color: var(--ona);
+      }
+      .desk main {
+        flex: 1;
+        padding: 16px 32px 32px;
+      }
+      .top {
+        height: 56px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 20px;
+        font-weight: 800;
+        margin-bottom: 8px;
+      }
+      .top .ham {
+        width: 20px;
+        height: 12px;
+        border-block: 2px solid var(--link);
+        position: relative;
+        margin: 0 8px 0 4px;
+      }
+      .top .ham:after {
+        content: "";
+        position: absolute;
+        inset: 3px 0 auto;
+        border-top: 2px solid var(--link);
+      }
+      .card {
+        background: var(--card);
+        border-radius: 18px;
+        padding: 16px;
+        margin-bottom: 12px;
+      }
+      .card h3 {
+        margin: 0 0 12px;
+        font-size: 18px;
+        line-height: 1.3;
+      }
+      .l {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .hint {
+        font-size: 14px;
+        color: var(--mfg);
+        margin-top: 4px;
+      }
+      .sel {
+        height: 48px;
+        border: 2px solid var(--input);
+        border-radius: 12px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--card);
+      }
+      .sel:after {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border: solid var(--fg);
+        border-width: 0 2px 2px 0;
+        rotate: 45deg;
+        margin: -4px 4px 0 0;
+      }
+      .start {
+        border-top: 1px solid var(--border);
+        margin-top: 16px;
+        padding-top: 16px;
+      }
+      .btn {
+        min-height: 48px;
+        padding: 0 16px;
+        border-radius: 12px;
+        font-weight: 600;
+        border: 1px solid var(--input);
+        display: inline-flex;
+        align-items: center;
+        margin-top: 12px;
+      }
+      .btn.p {
+        background: var(--primary);
+        color: var(--onp);
+        border: 0;
+        margin: 0;
+      }
+      .seg {
+        display: flex;
+        border: 1px solid var(--input);
+        border-radius: 12px;
+        padding: 3px;
+        gap: 3px;
+        margin-bottom: 16px;
+      }
+      .seg span {
+        flex: 1;
+        min-height: 42px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: center;
+        line-height: 1.15;
+      }
+      .seg .on {
+        background: var(--accent);
+        color: var(--ona);
+      }
+      .chk {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      .box {
+        width: 24px;
+        height: 24px;
+        border-radius: 8px;
+        background: var(--primary);
+        flex: none;
+        display: grid;
+        place-items: center;
+      }
+      .box:after {
+        content: "";
+        width: 6px;
+        height: 11px;
+        border: solid var(--onp);
+        border-width: 0 2.5px 2.5px 0;
+        rotate: 45deg;
+        margin-top: -3px;
+      }
+      kbd {
+        font: 700 13px/20px inherit;
+        font-family: inherit;
+        min-width: 22px;
+        padding: 0 6px;
+        border: 1px solid var(--input);
+        border-radius: 6px;
+        background: var(--muted);
+      }
+      .toast {
+        background: #1f2937;
+        color: #fff;
+        border-radius: 12px;
+        padding: 12px 16px;
+        font-weight: 600;
+      }
+      .dark .toast {
+        background: #030712;
+      }
+      .list {
+        padding: 0;
+        overflow: hidden;
+      }
+      .list h4 {
+        margin: 0;
+        font-size: 14px;
+        padding: 10px 16px 0;
+        display: flex;
+        justify-content: space-between;
+      }
+      .list h4 i {
+        font-style: normal;
+        font-weight: 400;
+        color: var(--mfg);
+      }
+      .r {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        padding: 6px 16px;
+        border-top: 1px solid var(--border);
+      }
+      .list h4 + .r,
+      .list > .r:first-child {
+        border: 0;
+      }
+      .r b {
+        flex: 1;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .r b small {
+        display: block;
+        font-weight: 400;
+        font-size: 14px;
+        color: var(--mfg);
+      }
+      .r span {
+        text-align: right;
+        font-size: 14px;
+        color: var(--mfg);
+        line-height: 1.3;
+      }
+      .r span em {
+        display: block;
+        font-style: normal;
+        font-weight: 600;
+        color: var(--fg);
+      }
+      .r u {
+        width: 26px;
+        height: 26px;
+        border: 2px solid var(--input);
+        border-radius: 50%;
+        flex: none;
+      }
+      .pill {
+        background: var(--accent);
+        color: var(--ona) !important;
+        font-weight: 600;
+        border-radius: 99px;
+        padding: 2px 10px;
+      }
+      .sub {
+        background: var(--muted);
+        padding-left: 36px;
+      }
+      .pr {
+        padding-left: 52px;
+      }
+      .pr b {
+        font-weight: 400;
+      }
+      .chev {
+        width: 8px;
+        height: 8px;
+        border: solid var(--link);
+        border-width: 0 2px 2px 0;
+        rotate: -45deg;
+        flex: none;
+        margin: 0 4px;
+      }
+      .chev.o {
+        rotate: 45deg;
+      }
+      .haul {
+        background: #1f2937;
+        color: #fff;
+        margin: 0 -16px -16px;
+        border-radius: 18px 18px 0 0;
+        padding: 12px 16px 16px;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+      }
+      .big {
+        font-size: 26px;
+        font-weight: 800;
+        line-height: 1.25;
+      }
+      .spec {
+        background: light-dark(#fff, #1f2937);
+        border-radius: 18px;
+        padding: 16px;
+        margin-top: 8px;
+      }
+      .spec p {
+        margin: 4px 0 0;
+      }
+      .tag {
+        font-size: 14px;
+        font-weight: 600;
+        background: #3f7357;
+        color: #fff;
+        border-radius: 99px;
+        padding: 3px 12px;
+        margin-left: 8px;
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+      .rubik {
+        font-family: Gabarito, Rubik, sans-serif;
+      }
+      .onest {
+        font-family: Gabarito, Onest, sans-serif;
+      }
+      .nunito {
+        font-family: Gabarito, Nunito, sans-serif;
+      }
+      .geologica {
+        font-family: Gabarito, Geologica, sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Settings and the Cyrillic font</h1>
+      <p>Static pictures. 214 is an example number.</p>
+      <h2>1. The language in Settings</h2>
+      <p>
+        A new card, first on the page for a guest and right after the account's
+        card for an account. Choosing a language changes the whole interface at
+        once, without a Save button. Outside English the title keeps "Language"
+        in brackets, so the card can be found by someone who picked a language
+        they cannot read.
+      </p>
+      <div class="strip" lang="pl">
+        <figure>
+          <div class="pic phone light">
+            <div class="top"><span class="ham"></span>Ustawienia</div>
+            <section class="card">
+              <h3>Język (Language)</h3>
+              <div class="l">Język interfejsu</div>
+              <div class="sel">Polski</div>
+              <div class="start">
+                <div class="l">Katalog startowy: angielski</div>
+                <div class="hint">
+                  Zmieni 214 nazw startowych, także na listach i w szablonach.
+                  Nazwy zmienione i dodane przez Ciebie zostaną bez zmian.
+                </div>
+                <span class="btn">Zmień na polski</span>
+              </div>
+            </section>
+            <section class="card">
+              <h3>Ceny</h3>
+              <div class="l">Waluta</div>
+              <div class="sel">PLN - złoty polski (zł)</div>
+              <div class="hint">
+                Zmienia tylko pokazywaną walutę, nie liczby: 2,50 € zmieni się w
+                2,50 zł.
+              </div>
+            </section>
+          </div>
+          <figcaption>
+            <b>1.1</b> Just after changing English to Polish. The row about the
+            starting catalog shows only while some starting names are still in
+            another language. The numbers and the currency example follow the
+            language.
+          </figcaption>
+        </figure>
+
+        <figure>
+          <div class="pic phone light">
+            <div class="top"><span class="ham"></span>Ustawienia</div>
+            <section class="card">
+              <h3>Język (Language)</h3>
+              <div class="l">Język interfejsu</div>
+              <div class="sel">Polski</div>
+            </section>
+            <section class="card">
+              <h3>Ceny</h3>
+              <div class="l">Waluta</div>
+              <div class="sel">PLN - złoty polski (zł)</div>
+              <div class="hint">
+                Zmienia tylko pokazywaną walutę, nie liczby: 2,50 € zmieni się w
+                2,50 zł.
+              </div>
+            </section>
+            <div class="toast">Zmieniono 214 nazw startowych</div>
+          </div>
+          <figcaption>
+            <b>1.2</b> After "Zmień na polski": the row goes away and a toast
+            says how many names changed. While it runs, the button shows the
+            spinner. Offline, the button and the language are disabled, as the
+            currency is.
+          </figcaption>
+        </figure>
+
+        <figure>
+          <div class="pic phone light">
+            <div class="top"><span class="ham"></span>Settings</div>
+            <section class="card">
+              <h3>Language</h3>
+              <div class="l">Interface language</div>
+              <div class="sel" style="border-radius: 12px 12px 0 0">
+                English
+              </div>
+              <div
+                style="
+                  border: 2px solid var(--input);
+                  border-top: 0;
+                  border-radius: 0 0 12px 12px;
+                "
+              >
+                <div
+                  class="r"
+                  style="border: 0; min-height: 44px; background: var(--accent)"
+                >
+                  English
+                </div>
+                <div class="r" style="min-height: 44px">Polski</div>
+                <div class="r" style="min-height: 44px">Українська</div>
+              </div>
+            </section>
+          </div>
+          <figcaption>
+            <b>1.3</b> The choices, each written in its own language. The open
+            list is the browser&rsquo;s own, so it looks different on each
+            device.
+          </figcaption>
+        </figure>
+      </div>
+      <h2>2. The keyboard shortcuts switch</h2>
+      <p>
+        In "This device", on by default. It shows only on a device with a mouse
+        or a touchpad, so not on a phone. Turned off, the letters do nothing;
+        the arrows, Enter, Space and Esc still work.
+      </p>
+      <div class="strip" lang="pl">
+        <figure>
+          <div class="pic desk light">
+            <aside class="side">
+              <div style="font-size: 24px; color: var(--link)">szop</div>
+              <div>Listy</div>
+              <div>Archiwum</div>
+              <small>Konfiguracja</small>
+              <div>Katalog</div>
+              <div>Jednostki</div>
+              <div>Szablony</div>
+              <div class="on" style="margin-top: 40px">Ustawienia</div>
+            </aside>
+            <main>
+              <div class="top" style="font-size: 24px">Ustawienia</div>
+              <section class="card">
+                <h3>Język (Language)</h3>
+                <div class="l">Język interfejsu</div>
+                <div class="sel">Polski</div>
+                <div class="start">
+                  <div class="l">Katalog startowy: angielski</div>
+                  <div class="hint">
+                    Zmieni 214 nazw startowych, także na listach i w szablonach.
+                    Nazwy zmienione i dodane przez Ciebie zostaną bez zmian.
+                  </div>
+                  <span class="btn">Zmień na polski</span>
+                </div>
+              </section>
+              <section class="card">
+                <h3>To urządzenie</h3>
+                <div class="l">Kolory</div>
+                <div class="seg">
+                  <span class="on">Jak w systemie</span><span>Jasne</span
+                  ><span>Ciemne</span>
+                </div>
+                <div class="l">Ręka</div>
+                <div class="seg">
+                  <span>Lewa</span><span class="on">Prawa</span>
+                </div>
+                <div class="chk">
+                  <span class="box"></span>
+                  <div>
+                    <div style="font-weight: 600">Skróty klawiszowe</div>
+                    <div class="hint" style="margin: 0">
+                      Pojedyncze klawisze sterują Szopem. Naciśnij <kbd>?</kbd>,
+                      aby zobaczyć wszystkie.
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </main>
+          </div>
+          <figcaption><b>2.1</b> Desktop, light.</figcaption>
+        </figure>
+
+        <figure>
+          <div class="pic desk dark">
+            <aside class="side">
+              <div style="font-size: 24px; color: var(--link)">szop</div>
+              <div>Listy</div>
+              <div>Archiwum</div>
+              <small>Konfiguracja</small>
+              <div>Katalog</div>
+              <div>Jednostki</div>
+              <div>Szablony</div>
+              <div class="on" style="margin-top: 40px">Ustawienia</div>
+            </aside>
+            <main>
+              <div class="top" style="font-size: 24px">Ustawienia</div>
+              <section class="card">
+                <h3>Język (Language)</h3>
+                <div class="l">Język interfejsu</div>
+                <div class="sel">Polski</div>
+                <div class="start">
+                  <div class="l">Katalog startowy: angielski</div>
+                  <div class="hint">
+                    Zmieni 214 nazw startowych, także na listach i w szablonach.
+                    Nazwy zmienione i dodane przez Ciebie zostaną bez zmian.
+                  </div>
+                  <span class="btn">Zmień na polski</span>
+                </div>
+              </section>
+              <section class="card">
+                <h3>To urządzenie</h3>
+                <div class="l">Kolory</div>
+                <div class="seg">
+                  <span class="on">Jak w systemie</span><span>Jasne</span
+                  ><span>Ciemne</span>
+                </div>
+                <div class="l">Ręka</div>
+                <div class="seg">
+                  <span>Lewa</span><span class="on">Prawa</span>
+                </div>
+                <div class="chk">
+                  <span class="box"></span>
+                  <div>
+                    <div style="font-weight: 600">Skróty klawiszowe</div>
+                    <div class="hint" style="margin: 0">
+                      Pojedyncze klawisze sterują Szopem. Naciśnij <kbd>?</kbd>,
+                      aby zobaczyć wszystkie.
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </main>
+          </div>
+          <figcaption><b>2.2</b> Desktop, dark.</figcaption>
+        </figure>
+      </div>
+      <h2>3. The font for Cyrillic</h2>
+      <p>
+        Gabarito has no Cyrillic letters. Everywhere below, Latin letters and
+        digits stay in Gabarito and only the Cyrillic ones come from the second
+        font. It is downloaded only when Cyrillic letters are on the screen.
+        English and Polish look the same as today.
+      </p>
+      <div lang="uk">
+        <h2>Onest <span class="tag">Recommended</span></h2>
+        <p>
+          The closest to Gabarito: the same weight in titles and nearly the same
+          width. 26 KB when Cyrillic is on the screen.
+        </p>
+        <div class="spec onest">
+          <div class="big">
+            Список «Biedronka» · Покупки на вихідні · Zakupy na weekend
+          </div>
+          <p>
+            Ґрунт, їжа, єдність, щавель, п’ять. Додати 5 товарів до списку?
+            <b>Скасувати</b> · Dodać 5 pozycji do listy? <b>Anuluj</b>
+          </p>
+        </div>
+        <div class="strip">
+          <figure>
+            <div class="pic phone light onest">
+              <div class="top"><span class="ham"></span>Покупки на вихідні</div>
+              <section class="card list">
+                <h4>Свіжі фрукти<i>Залишилось: 2</i></h4>
+                <div class="r">
+                  <b>Груші</b><span>1,5 кг<em>7,49 zł</em></span
+                  ><u></u>
+                </div>
+                <div class="r">
+                  <b>Яблука<small>солодкі, не зелені</small></b
+                  ><span>1 кг</span><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>М’ясо та ковбаси<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Куряче філе</b><span>0,5 кг<em>12,90 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>Masło i śmietana<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Śmietana 18%</b><span>2 шт.<em>6,58 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <div class="haul"><span>Кошик</span><span>3 з 7</span></div>
+            </div>
+            <figcaption>
+              A list. The last category has Polish names, so both alphabets
+              stand together.
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="pic phone light onest">
+              <div class="top"><span class="ham"></span>Каталог</div>
+              <div style="display: flex; gap: 8px; margin-bottom: 12px">
+                <span class="btn p">Додати продукт</span>
+              </div>
+              <section class="card list">
+                <div class="r">
+                  <i class="chev o"></i><b>Овочі та фрукти</b
+                  ><span class="pill">38</span>
+                </div>
+                <div class="r sub">
+                  <i class="chev o"></i><b>Свіжі овочі</b
+                  ><span class="pill">12</span>
+                </div>
+                <div class="r sub pr"><b>Цибуля</b><span>кг</span></div>
+                <div class="r sub pr"><b>Морква</b><span>кг</span></div>
+                <div class="r sub pr"><b>Огірки</b><span>кг</span></div>
+              </section>
+              <section class="card list">
+                <div class="r">
+                  <i class="chev"></i><b>Молочні продукти та яйця</b
+                  ><span class="pill">24</span>
+                </div>
+              </section>
+              <section class="card list">
+                <div class="r">
+                  <i class="chev"></i><b>Хліб і випічка</b
+                  ><span class="pill">9</span>
+                </div>
+              </section>
+            </div>
+            <figcaption>The catalog.</figcaption>
+          </figure>
+          <figure>
+            <div class="pic phone light onest">
+              <div class="top"><span class="ham"></span>Налаштування</div>
+              <section class="card">
+                <h3>Мова (Language)</h3>
+                <div class="l">Мова інтерфейсу</div>
+                <div class="sel">Українська</div>
+                <div class="start">
+                  <div class="l">Початковий каталог: англійська</div>
+                  <div class="hint">
+                    Змінить 214 початкових назв, також у списках і шаблонах.
+                    Назви, які ви змінили або додали, залишаться без змін.
+                  </div>
+                  <span class="btn">Змінити на українську</span>
+                </div>
+              </section>
+              <section class="card">
+                <h3>Цей пристрій</h3>
+                <div class="l">Кольори</div>
+                <div class="seg">
+                  <span class="on">Як у системі</span><span>Світлі</span
+                  ><span>Темні</span>
+                </div>
+              </section>
+            </div>
+            <figcaption>Settings.</figcaption>
+          </figure>
+          <figure>
+            <div class="pic phone dark onest">
+              <div class="top"><span class="ham"></span>Покупки на вихідні</div>
+              <section class="card list">
+                <h4>Свіжі фрукти<i>Залишилось: 2</i></h4>
+                <div class="r">
+                  <b>Груші</b><span>1,5 кг<em>7,49 zł</em></span
+                  ><u></u>
+                </div>
+                <div class="r">
+                  <b>Яблука<small>солодкі, не зелені</small></b
+                  ><span>1 кг</span><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>М’ясо та ковбаси<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Куряче філе</b><span>0,5 кг<em>12,90 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>Masło i śmietana<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Śmietana 18%</b><span>2 шт.<em>6,58 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <div class="haul"><span>Кошик</span><span>3 з 7</span></div>
+            </div>
+            <figcaption>The list in dark.</figcaption>
+          </figure>
+        </div>
+        <h2>Rubik</h2>
+        <p>
+          Heavier than Gabarito in titles, so a mixed title looks as if the
+          Cyrillic part was stressed. 27 KB.
+        </p>
+        <div class="spec rubik">
+          <div class="big">
+            Список «Biedronka» · Покупки на вихідні · Zakupy na weekend
+          </div>
+          <p>
+            Ґрунт, їжа, єдність, щавель, п’ять. Додати 5 товарів до списку?
+            <b>Скасувати</b> · Dodać 5 pozycji do listy? <b>Anuluj</b>
+          </p>
+        </div>
+        <div class="strip">
+          <figure>
+            <div class="pic phone light rubik">
+              <div class="top"><span class="ham"></span>Покупки на вихідні</div>
+              <section class="card list">
+                <h4>Свіжі фрукти<i>Залишилось: 2</i></h4>
+                <div class="r">
+                  <b>Груші</b><span>1,5 кг<em>7,49 zł</em></span
+                  ><u></u>
+                </div>
+                <div class="r">
+                  <b>Яблука<small>солодкі, не зелені</small></b
+                  ><span>1 кг</span><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>М’ясо та ковбаси<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Куряче філе</b><span>0,5 кг<em>12,90 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>Masło i śmietana<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Śmietana 18%</b><span>2 шт.<em>6,58 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <div class="haul"><span>Кошик</span><span>3 з 7</span></div>
+            </div>
+            <figcaption>
+              A list. The last category has Polish names, so both alphabets
+              stand together.
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="pic phone light rubik">
+              <div class="top"><span class="ham"></span>Каталог</div>
+              <div style="display: flex; gap: 8px; margin-bottom: 12px">
+                <span class="btn p">Додати продукт</span>
+              </div>
+              <section class="card list">
+                <div class="r">
+                  <i class="chev o"></i><b>Овочі та фрукти</b
+                  ><span class="pill">38</span>
+                </div>
+                <div class="r sub">
+                  <i class="chev o"></i><b>Свіжі овочі</b
+                  ><span class="pill">12</span>
+                </div>
+                <div class="r sub pr"><b>Цибуля</b><span>кг</span></div>
+                <div class="r sub pr"><b>Морква</b><span>кг</span></div>
+                <div class="r sub pr"><b>Огірки</b><span>кг</span></div>
+              </section>
+              <section class="card list">
+                <div class="r">
+                  <i class="chev"></i><b>Молочні продукти та яйця</b
+                  ><span class="pill">24</span>
+                </div>
+              </section>
+              <section class="card list">
+                <div class="r">
+                  <i class="chev"></i><b>Хліб і випічка</b
+                  ><span class="pill">9</span>
+                </div>
+              </section>
+            </div>
+            <figcaption>The catalog.</figcaption>
+          </figure>
+          <figure>
+            <div class="pic phone light rubik">
+              <div class="top"><span class="ham"></span>Налаштування</div>
+              <section class="card">
+                <h3>Мова (Language)</h3>
+                <div class="l">Мова інтерфейсу</div>
+                <div class="sel">Українська</div>
+                <div class="start">
+                  <div class="l">Початковий каталог: англійська</div>
+                  <div class="hint">
+                    Змінить 214 початкових назв, також у списках і шаблонах.
+                    Назви, які ви змінили або додали, залишаться без змін.
+                  </div>
+                  <span class="btn">Змінити на українську</span>
+                </div>
+              </section>
+              <section class="card">
+                <h3>Цей пристрій</h3>
+                <div class="l">Кольори</div>
+                <div class="seg">
+                  <span class="on">Як у системі</span><span>Світлі</span
+                  ><span>Темні</span>
+                </div>
+              </section>
+            </div>
+            <figcaption>Settings.</figcaption>
+          </figure>
+          <figure>
+            <div class="pic phone dark rubik">
+              <div class="top"><span class="ham"></span>Покупки на вихідні</div>
+              <section class="card list">
+                <h4>Свіжі фрукти<i>Залишилось: 2</i></h4>
+                <div class="r">
+                  <b>Груші</b><span>1,5 кг<em>7,49 zł</em></span
+                  ><u></u>
+                </div>
+                <div class="r">
+                  <b>Яблука<small>солодкі, не зелені</small></b
+                  ><span>1 кг</span><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>М’ясо та ковбаси<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Куряче філе</b><span>0,5 кг<em>12,90 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>Masło i śmietana<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Śmietana 18%</b><span>2 шт.<em>6,58 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <div class="haul"><span>Кошик</span><span>3 з 7</span></div>
+            </div>
+            <figcaption>The list in dark.</figcaption>
+          </figure>
+        </div>
+        <h2>Geologica</h2>
+        <p>
+          Darker in plain text and the widest: long Ukrainian words wrap sooner.
+          28 KB.
+        </p>
+        <div class="spec geologica">
+          <div class="big">
+            Список «Biedronka» · Покупки на вихідні · Zakupy na weekend
+          </div>
+          <p>
+            Ґрунт, їжа, єдність, щавель, п’ять. Додати 5 товарів до списку?
+            <b>Скасувати</b> · Dodać 5 pozycji do listy? <b>Anuluj</b>
+          </p>
+        </div>
+        <div class="strip">
+          <figure>
+            <div class="pic phone light geologica">
+              <div class="top"><span class="ham"></span>Покупки на вихідні</div>
+              <section class="card list">
+                <h4>Свіжі фрукти<i>Залишилось: 2</i></h4>
+                <div class="r">
+                  <b>Груші</b><span>1,5 кг<em>7,49 zł</em></span
+                  ><u></u>
+                </div>
+                <div class="r">
+                  <b>Яблука<small>солодкі, не зелені</small></b
+                  ><span>1 кг</span><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>М’ясо та ковбаси<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Куряче філе</b><span>0,5 кг<em>12,90 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>Masło i śmietana<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Śmietana 18%</b><span>2 шт.<em>6,58 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <div class="haul"><span>Кошик</span><span>3 з 7</span></div>
+            </div>
+            <figcaption>
+              A list. The last category has Polish names, so both alphabets
+              stand together.
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="pic phone light geologica">
+              <div class="top"><span class="ham"></span>Каталог</div>
+              <div style="display: flex; gap: 8px; margin-bottom: 12px">
+                <span class="btn p">Додати продукт</span>
+              </div>
+              <section class="card list">
+                <div class="r">
+                  <i class="chev o"></i><b>Овочі та фрукти</b
+                  ><span class="pill">38</span>
+                </div>
+                <div class="r sub">
+                  <i class="chev o"></i><b>Свіжі овочі</b
+                  ><span class="pill">12</span>
+                </div>
+                <div class="r sub pr"><b>Цибуля</b><span>кг</span></div>
+                <div class="r sub pr"><b>Морква</b><span>кг</span></div>
+                <div class="r sub pr"><b>Огірки</b><span>кг</span></div>
+              </section>
+              <section class="card list">
+                <div class="r">
+                  <i class="chev"></i><b>Молочні продукти та яйця</b
+                  ><span class="pill">24</span>
+                </div>
+              </section>
+              <section class="card list">
+                <div class="r">
+                  <i class="chev"></i><b>Хліб і випічка</b
+                  ><span class="pill">9</span>
+                </div>
+              </section>
+            </div>
+            <figcaption>The catalog.</figcaption>
+          </figure>
+          <figure>
+            <div class="pic phone light geologica">
+              <div class="top"><span class="ham"></span>Налаштування</div>
+              <section class="card">
+                <h3>Мова (Language)</h3>
+                <div class="l">Мова інтерфейсу</div>
+                <div class="sel">Українська</div>
+                <div class="start">
+                  <div class="l">Початковий каталог: англійська</div>
+                  <div class="hint">
+                    Змінить 214 початкових назв, також у списках і шаблонах.
+                    Назви, які ви змінили або додали, залишаться без змін.
+                  </div>
+                  <span class="btn">Змінити на українську</span>
+                </div>
+              </section>
+              <section class="card">
+                <h3>Цей пристрій</h3>
+                <div class="l">Кольори</div>
+                <div class="seg">
+                  <span class="on">Як у системі</span><span>Світлі</span
+                  ><span>Темні</span>
+                </div>
+              </section>
+            </div>
+            <figcaption>Settings.</figcaption>
+          </figure>
+          <figure>
+            <div class="pic phone dark geologica">
+              <div class="top"><span class="ham"></span>Покупки на вихідні</div>
+              <section class="card list">
+                <h4>Свіжі фрукти<i>Залишилось: 2</i></h4>
+                <div class="r">
+                  <b>Груші</b><span>1,5 кг<em>7,49 zł</em></span
+                  ><u></u>
+                </div>
+                <div class="r">
+                  <b>Яблука<small>солодкі, не зелені</small></b
+                  ><span>1 кг</span><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>М’ясо та ковбаси<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Куряче філе</b><span>0,5 кг<em>12,90 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>Masło i śmietana<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Śmietana 18%</b><span>2 шт.<em>6,58 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <div class="haul"><span>Кошик</span><span>3 з 7</span></div>
+            </div>
+            <figcaption>The list in dark.</figcaption>
+          </figure>
+        </div>
+        <h2>Nunito</h2>
+        <p>
+          Rounder and lighter: beside Gabarito the bold words look less bold. 50
+          KB.
+        </p>
+        <div class="spec nunito">
+          <div class="big">
+            Список «Biedronka» · Покупки на вихідні · Zakupy na weekend
+          </div>
+          <p>
+            Ґрунт, їжа, єдність, щавель, п’ять. Додати 5 товарів до списку?
+            <b>Скасувати</b> · Dodać 5 pozycji do listy? <b>Anuluj</b>
+          </p>
+        </div>
+        <div class="strip">
+          <figure>
+            <div class="pic phone light nunito">
+              <div class="top"><span class="ham"></span>Покупки на вихідні</div>
+              <section class="card list">
+                <h4>Свіжі фрукти<i>Залишилось: 2</i></h4>
+                <div class="r">
+                  <b>Груші</b><span>1,5 кг<em>7,49 zł</em></span
+                  ><u></u>
+                </div>
+                <div class="r">
+                  <b>Яблука<small>солодкі, не зелені</small></b
+                  ><span>1 кг</span><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>М’ясо та ковбаси<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Куряче філе</b><span>0,5 кг<em>12,90 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>Masło i śmietana<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Śmietana 18%</b><span>2 шт.<em>6,58 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <div class="haul"><span>Кошик</span><span>3 з 7</span></div>
+            </div>
+            <figcaption>
+              A list. The last category has Polish names, so both alphabets
+              stand together.
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="pic phone light nunito">
+              <div class="top"><span class="ham"></span>Каталог</div>
+              <div style="display: flex; gap: 8px; margin-bottom: 12px">
+                <span class="btn p">Додати продукт</span>
+              </div>
+              <section class="card list">
+                <div class="r">
+                  <i class="chev o"></i><b>Овочі та фрукти</b
+                  ><span class="pill">38</span>
+                </div>
+                <div class="r sub">
+                  <i class="chev o"></i><b>Свіжі овочі</b
+                  ><span class="pill">12</span>
+                </div>
+                <div class="r sub pr"><b>Цибуля</b><span>кг</span></div>
+                <div class="r sub pr"><b>Морква</b><span>кг</span></div>
+                <div class="r sub pr"><b>Огірки</b><span>кг</span></div>
+              </section>
+              <section class="card list">
+                <div class="r">
+                  <i class="chev"></i><b>Молочні продукти та яйця</b
+                  ><span class="pill">24</span>
+                </div>
+              </section>
+              <section class="card list">
+                <div class="r">
+                  <i class="chev"></i><b>Хліб і випічка</b
+                  ><span class="pill">9</span>
+                </div>
+              </section>
+            </div>
+            <figcaption>The catalog.</figcaption>
+          </figure>
+          <figure>
+            <div class="pic phone light nunito">
+              <div class="top"><span class="ham"></span>Налаштування</div>
+              <section class="card">
+                <h3>Мова (Language)</h3>
+                <div class="l">Мова інтерфейсу</div>
+                <div class="sel">Українська</div>
+                <div class="start">
+                  <div class="l">Початковий каталог: англійська</div>
+                  <div class="hint">
+                    Змінить 214 початкових назв, також у списках і шаблонах.
+                    Назви, які ви змінили або додали, залишаться без змін.
+                  </div>
+                  <span class="btn">Змінити на українську</span>
+                </div>
+              </section>
+              <section class="card">
+                <h3>Цей пристрій</h3>
+                <div class="l">Кольори</div>
+                <div class="seg">
+                  <span class="on">Як у системі</span><span>Світлі</span
+                  ><span>Темні</span>
+                </div>
+              </section>
+            </div>
+            <figcaption>Settings.</figcaption>
+          </figure>
+          <figure>
+            <div class="pic phone dark nunito">
+              <div class="top"><span class="ham"></span>Покупки на вихідні</div>
+              <section class="card list">
+                <h4>Свіжі фрукти<i>Залишилось: 2</i></h4>
+                <div class="r">
+                  <b>Груші</b><span>1,5 кг<em>7,49 zł</em></span
+                  ><u></u>
+                </div>
+                <div class="r">
+                  <b>Яблука<small>солодкі, не зелені</small></b
+                  ><span>1 кг</span><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>М’ясо та ковбаси<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Куряче філе</b><span>0,5 кг<em>12,90 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <section class="card list">
+                <h4>Masło i śmietana<i>Залишилось: 1</i></h4>
+                <div class="r">
+                  <b>Śmietana 18%</b><span>2 шт.<em>6,58 zł</em></span
+                  ><u></u>
+                </div>
+              </section>
+              <div class="haul"><span>Кошик</span><span>3 з 7</span></div>
+            </div>
+            <figcaption>The list in dark.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
