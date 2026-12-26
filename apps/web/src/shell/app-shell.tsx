@@ -11,6 +11,7 @@
 // - `AppShellFallback`: the frame with the page's skeleton, shown on the first
 //   load until the data is there, for the routes.
 
+import { i18n } from "@lingui/core";
 import { Menu as MenuIcon } from "lucide-react";
 import {
   useCallback,
@@ -22,6 +23,7 @@ import {
   ViewTransition,
   type ReactNode,
 } from "react";
+import { t } from "@lingui/core/macro";
 import {
   Outlet,
   ScrollRestoration,
@@ -58,11 +60,11 @@ function isRouteHandle(handle: unknown): handle is RouteHandle {
 // What the deepest route that names a title says: the title and its action;
 // and the deepest route that asks for its own header (a page needs no title
 // then, since it sets the tab's itself).
-function useRouteHandle(): RouteHandle {
+function useRouteHandle(): Omit<RouteHandle, "title"> & { title?: string } {
   const handles = useMatches()
     .map((match) => match.handle)
     .filter(isRouteHandle);
-  const named = handles.findLast((handle) => typeof handle.title === "string");
+  const named = handles.findLast((handle) => handle.title !== undefined);
   const header = handles.findLast((handle) => handle.header)?.header;
   const skeleton = handles.findLast(
     (handle) => handle.skeleton !== undefined,
@@ -70,7 +72,7 @@ function useRouteHandle(): RouteHandle {
   return {
     // Stryker disable next-line ConditionalExpression: only the value is read, so a `skeleton: undefined` key behaves like no key
     ...(skeleton === undefined ? {} : { skeleton }),
-    ...(named?.title === undefined ? {} : { title: named.title }),
+    ...(named?.title === undefined ? {} : { title: i18n._(named.title) }),
     // Stryker disable next-line ConditionalExpression: only the truthiness of header is read, so a `header: undefined` key behaves like no key
     ...(header === undefined ? {} : { header }),
     ...(named?.action === undefined ? {} : { action: named.action }),
@@ -122,7 +124,7 @@ function PhoneHeader({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Open menu"
+                aria-label={t`Open menu`}
                 className="shrink-0 text-foreground"
               />
             }
@@ -143,8 +145,12 @@ function PhoneHeader({
         <div ref={slotRef} className="contents" />
         {!mode && guest && <GuestInfo {...guest} />}
       </header>
-      <SheetContent title="Menu" closeLabel="Close menu" className="w-menu">
-        <nav aria-label="Menu" className="h-full overflow-y-auto">
+      <SheetContent
+        title={t`Menu`}
+        closeLabel={t`Close menu`}
+        className="w-menu"
+      >
+        <nav aria-label={t`Menu`} className="h-full overflow-y-auto">
           <Menu
             onNavigate={() => {
               changeMenu(false);
@@ -191,7 +197,7 @@ function Frame({
     <div className={desktop ? "flex min-h-dvh" : "pt-(--banner-height)"}>
       {desktop ? (
         <aside className="sticky top-0 h-dvh w-64 shrink-0 overflow-y-auto bg-card text-card-foreground">
-          <nav aria-label="Menu" className="h-full">
+          <nav aria-label={t`Menu`} className="h-full">
             <Menu />
           </nav>
         </aside>

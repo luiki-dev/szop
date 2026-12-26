@@ -508,7 +508,7 @@ describe("RegisterPage", () => {
   });
 
   it.each([
-    [[], /^Your catalog move into the account/],
+    [[], /^Your catalog moves into the account/],
     [threeLists.slice(0, 1), /^1 list and your catalog move into/],
   ])("ACC-2.7: says what moves into the account (%j)", async (lists, text) => {
     serveWorkspace(lists);

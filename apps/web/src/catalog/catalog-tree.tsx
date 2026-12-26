@@ -11,6 +11,7 @@
 // - `Highlighted`: a name with the matched part marked, here and in the
 //   category picker.
 
+import { products, selectedText } from "../i18n/counts.ts";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import type { CatalogProduct, CurrencyCode } from "@szop/shared";
@@ -19,7 +20,7 @@ import { cn } from "@/lib/utils.ts";
 import { CategoryRow, type CategoryActions } from "./category-row.tsx";
 import { findMatch } from "./search.ts";
 import { SortableItem, SortableLevel } from "./sortable-level.tsx";
-import { pluralize, priceLabel, type CatalogNode } from "./tree.ts";
+import { priceLabel, type CatalogNode } from "./tree.ts";
 
 // 20 px per level, as classes: the CSP blocks a style attribute, so a
 // computed padding cannot be set inline. The spec allows five levels of
@@ -102,7 +103,7 @@ function CategoryItem({
   const hasRows =
     (!categoryMode && node.products.length > 0) || node.children.length > 0;
   const panelId = `category-${category.id}`;
-  const count = pluralize(node.productCount, "product", "products");
+  const count = products(node.productCount);
   const selected = selectedIn?.(node) ?? 0;
 
   const card = cn(depth === 0 && "overflow-hidden rounded-surface bg-card");
@@ -126,7 +127,7 @@ function CategoryItem({
         type="button"
         aria-expanded={isOpen}
         aria-controls={isOpen && hasRows ? panelId : undefined}
-        aria-label={`${category.name}, ${count}${!isOpen && selected > 0 ? `, ${String(selected)} selected` : ""}`}
+        aria-label={`${category.name}, ${count}${!isOpen && selected > 0 ? `, ${selectedText(selected)}` : ""}`}
         onClick={() => {
           onToggle(category.id);
         }}

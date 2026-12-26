@@ -7,6 +7,7 @@
 // Exports: `ItemCards` and `ArchivedItemCards`, for the list page; `ItemCards`
 // also for the template editor.
 
+import { t } from "@lingui/core/macro";
 import { Check } from "lucide-react";
 import {
   formatQuantity,
@@ -53,7 +54,7 @@ export function ItemCards({
               <h2 className="font-bold">{card.category.name}</h2>
             )}
             {card.kind === "uncategorized" && (
-              <h2 className="font-bold italic">No category</h2>
+              <h2 className="font-bold italic">{t`No category`}</h2>
             )}
             {card.kind === "all" && <span />}
             {!template && (
@@ -118,7 +119,7 @@ export function ArchivedItemCards({
         >
           {card.kind !== "all" && (
             <h2 className="px-3 pt-3 pb-1 text-sm font-bold">
-              {card.kind === "category" ? card.category.name : "No category"}
+              {card.kind === "category" ? card.category.name : t`No category`}
             </h2>
           )}
           <ul>
@@ -141,7 +142,7 @@ export function ArchivedItemCards({
                           aria-hidden="true"
                           className="size-5 text-primary"
                         />
-                        <span className="sr-only">Checked</span>
+                        <span className="sr-only">{t`Checked`}</span>
                       </>
                     )}
                   </span>

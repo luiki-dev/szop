@@ -8,8 +8,10 @@
 // phone.
 // Exports: `TemplatesPage`, for the route.
 
+import { items } from "../i18n/counts.ts";
 import { ChevronRight, LoaderCircle, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router";
 import { compareNames, type Template } from "@szop/shared";
@@ -42,10 +44,9 @@ import { useTemplates } from "./use-templates.ts";
 
 // "42 items · order: Biedronka".
 function metaLine(template: Template, orderName: string | undefined) {
-  const n = template.itemCount;
   return [
-    `${String(n)} ${n === 1 ? "item" : "items"}`,
-    orderName && `order: ${orderName}`,
+    items(template.itemCount),
+    orderName && t`order: ${{ name: orderName }}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -124,12 +125,12 @@ function TemplateRow({
           </Link>
           <TextAction
             to={`/lists/new?template=${template.id}`}
-            aria-label={`New list from ${template.name}`}
+            aria-label={t`New list from ${{ name: template.name }}`}
             {...inert}
             className={cn("px-2", inert?.className)}
           >
             <Plus aria-hidden="true" className="mr-1 size-4" />
-            New list
+            {t`New list`}
           </TextAction>
           {busy ? (
             <LoaderCircle
@@ -207,7 +208,7 @@ export function TemplatesPage() {
     return (
       <>
         <LoadError
-          title="The templates could not be loaded."
+          title={t`The templates could not be loaded.`}
           message={query.error.message}
           onRetry={() => {
             void query.refetch();
@@ -261,10 +262,10 @@ export function TemplatesPage() {
             className="opacity-55 grayscale"
           />
           <p className="text-xl font-semibold text-muted-foreground">
-            No templates yet
+            {t`No templates yet`}
           </p>
           <p className="text-muted-foreground">
-            Make one here, or with Save as template on a list.
+            {t`Make one here, or with Save as template on a list.`}
           </p>
         </div>
       ) : (
@@ -275,7 +276,7 @@ export function TemplatesPage() {
                 key="cancel"
                 variant="ghost"
                 size="icon"
-                aria-label="Stop selecting"
+                aria-label={t`Stop selecting`}
                 onClick={stop}
               >
                 <X aria-hidden="true" />
@@ -292,15 +293,16 @@ export function TemplatesPage() {
                   );
                 }}
               >
-                {allChosen ? "Deselect all" : "Select all"}
+                {allChosen ? t`Deselect all` : t`Select all`}
               </TextAction>
             </div>
           ) : (
             <div className="flex min-h-14 items-center justify-between px-4">
               <p className="text-muted-foreground">
-                {templates.length === 1
-                  ? "1 template"
-                  : `${String(templates.length)} templates`}
+                {plural(templates.length, {
+                  one: "# template",
+                  other: "# templates",
+                })}
               </p>
               <Button
                 key="select"
@@ -310,7 +312,7 @@ export function TemplatesPage() {
                   start();
                 }}
               >
-                Select
+                {t`Select`}
               </Button>
             </div>
           )}
@@ -338,7 +340,7 @@ export function TemplatesPage() {
         <SelectionActions
           actions={[
             {
-              label: "Delete",
+              label: t`Delete`,
               icon: Trash2,
               destructive: true,
               disabled: !online || chosen.length === 0,

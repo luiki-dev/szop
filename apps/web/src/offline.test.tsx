@@ -127,7 +127,7 @@ async function openLists(path: "/" | "/archive") {
 const listPage = [
   "button: Bananas",
   "button: List actions",
-  "button: The haul1 of 2 items",
+  "button: Cart1 of 2 items",
   "link: Back to lists",
 ];
 const nameForm = [...listPage, "link: Add from the catalog"];
@@ -339,7 +339,7 @@ const screens: { name: string; open: () => Promise<void>; on: string[] }[] = [
     name: "a list with the haul's drawer",
     open: async () => {
       await openList();
-      await user().click(screen.getByRole("button", { name: /^The haul/ }));
+      await user().click(screen.getByRole("button", { name: /^Cart/ }));
       await screen.findByRole("dialog");
     },
     on: [...nameForm, "button: Close", "button: Milk"],
@@ -390,10 +390,10 @@ const screens: { name: string; open: () => Promise<void>; on: string[] }[] = [
       await screen.findByRole("checkbox", { name: "Kumquat" });
     },
     on: [
-      ...nameForm.filter((name) => !name.startsWith("button: The haul")),
+      ...nameForm.filter((name) => !name.startsWith("button: Cart")),
       "button: Close",
       "button: Kumquat",
-      "button: The haul1 of 3 items",
+      "button: Cart1 of 3 items",
     ],
   },
   {
@@ -406,9 +406,9 @@ const screens: { name: string; open: () => Promise<void>; on: string[] }[] = [
       await screen.findByRole("checkbox", { name: "Oat milk" });
     },
     on: [
-      ...listPage.filter((name) => !name.startsWith("button: The haul")),
+      ...listPage.filter((name) => !name.startsWith("button: Cart")),
       "button: Oat milk",
-      "button: The haul1 of 3 items",
+      "button: Cart1 of 3 items",
     ],
   },
   {

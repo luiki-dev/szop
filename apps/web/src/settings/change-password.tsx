@@ -7,6 +7,7 @@
 
 import { Info } from "lucide-react";
 import { useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { flushSync } from "react-dom";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -34,7 +35,7 @@ export function ChangePassword({ email }: { email: string }) {
           setOpen(true);
         }}
       >
-        Change password
+        {t`Change password`}
       </Button>
       <FormWindow
         open={open}
@@ -42,7 +43,7 @@ export function ChangePassword({ email }: { email: string }) {
           // Closing now would hide the refusal of a change still on its way.
           if (!sending.current) setOpen(next);
         }}
-        title="Change password"
+        title={t`Change password`}
         finalFocus={() => true}
         picking={false}
       >
@@ -70,7 +71,7 @@ function ChangePasswordForm({
 }) {
   const online = useOnline();
   const { values, errors, field, check, refuse } = usePasswordFields("next", {
-    current: (value) => (value === "" ? "Enter your password." : undefined),
+    current: (value) => (value === "" ? t`Enter your password.` : undefined),
     next: passwordError,
   });
   const [failed, setFailed] = useState<string>();
@@ -93,21 +94,21 @@ function ChangePasswordForm({
         newPassword: values.next,
       });
       onClose();
-      showNotice("Password changed. Your other devices are logged out.");
+      showNotice(t`Password changed. Your other devices are logged out.`);
     } catch (error) {
       const code = error instanceof ApiRequestError ? error.code : undefined;
       flushSync(() => {
         if (code === "wrong_password") {
-          refuse("current", "Wrong password.");
+          refuse("current", t`Wrong password.`);
         } else if (code === "password_breached") {
           refuse("next", (error as ApiRequestError).message);
         } else {
           setFailed(
             refusalText(
               error,
-              "Changing the password isn't working right now. Try again in a few minutes.",
+              t`Changing the password isn't working right now. Try again in a few minutes.`,
             ) ??
-              "Couldn't change the password. Check your connection and try again.",
+              t`Couldn't change the password. Check your connection and try again.`,
           );
         }
         setBusy(false);
@@ -131,26 +132,26 @@ function ChangePasswordForm({
       {/* For password managers: whose password this is. */}
       <input hidden readOnly autoComplete="username" value={email} />
       <Field
-        label="Current password"
+        label={t`Current password`}
         secret
         autoComplete="current-password"
         {...field("current")}
       />
       <Field
-        label="New password"
+        label={t`New password`}
         secret
-        hint="15 to 128 characters. A phrase works well."
+        hint={t`15 to 128 characters. A phrase works well.`}
         autoComplete="new-password"
         {...field("next")}
       />
       <Field
-        label="Repeat new password"
+        label={t`Repeat new password`}
         secret
         autoComplete="new-password"
         {...field("repeat")}
       />
       <InfoLine icon={<Info />}>
-        Your other devices will be logged out.
+        {t`Your other devices will be logged out.`}
       </InfoLine>
       <div className="mt-3 flex flex-col gap-3">
         {failed && <FormError>{failed}</FormError>}
@@ -162,7 +163,7 @@ function ChangePasswordForm({
               disabled={!online}
               blocked={Object.values(errors).some(Boolean)}
             >
-              Change password
+              {t`Change password`}
             </Button>
           }
           cancel={
@@ -172,7 +173,7 @@ function ChangePasswordForm({
               disabled={busy}
               onClick={onClose}
             >
-              Cancel
+              {t`Cancel`}
             </Button>
           }
         />

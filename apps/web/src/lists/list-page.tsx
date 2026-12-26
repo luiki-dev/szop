@@ -33,6 +33,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { t } from "@lingui/core/macro";
 import type { ListItem } from "@szop/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -116,13 +117,12 @@ export function ListPage() {
   const unarchive = useUnarchiveLists({ undo: false });
   const archive = useArchiveLists();
   const online = useOnline();
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   // The bar's button unmounts when the list is unarchived: the focus goes to ⋮.
   const unarchiveHere = () => {
     unarchive.mutate([id], {
       onSuccess: () => {
-        document
-          .querySelector<HTMLElement>('[aria-label="List actions"]')
-          ?.focus();
+        menuTrigger.current?.focus();
       },
     });
   };
@@ -214,10 +214,10 @@ export function ListPage() {
   if (missing) {
     return (
       <>
-        <h1 className="sr-only">List</h1>
+        <h1 className="sr-only">{t`List`}</h1>
         <ListHeader field={null} />
         <div className="mt-4">
-          <NotFound message="This list doesn't exist or was deleted." />
+          <NotFound message={t`This list doesn't exist or was deleted.`} />
         </div>
       </>
     );
@@ -229,7 +229,7 @@ export function ListPage() {
         <ListHeader field={null} />
         <div className="mt-4">
           <LoadError
-            title="The list could not be loaded."
+            title={t`The list could not be loaded.`}
             // Stryker disable next-line OptionalChaining: one of the two errors is set whenever this card shows
             // Stryker disable next-line StringLiteral: one of the two errors is set whenever this card shows
             message={(query.error ?? catalog.error)?.message ?? ""}
@@ -245,7 +245,7 @@ export function ListPage() {
   if (name === undefined) {
     return (
       <>
-        <h1 className="sr-only">List</h1>
+        <h1 className="sr-only">{t`List`}</h1>
         <ListHeader field={null} />
         <Skeleton loading>
           <ItemCardsSkeleton />
@@ -271,8 +271,9 @@ export function ListPage() {
 
   // "from: …" stays after the template is deleted: the name is kept as text.
   const meta = [
-    query.data?.templateName && `from: ${query.data.templateName}`,
-    query.data?.categoryOrder && `order: ${query.data.categoryOrder.name}`,
+    query.data?.templateName && t`from: ${{ name: query.data.templateName }}`,
+    query.data?.categoryOrder &&
+      t`order: ${{ name: query.data.categoryOrder.name }}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -283,7 +284,7 @@ export function ListPage() {
       <ListHeader
         back={
           archivedAt !== null
-            ? { to: "/archive", label: "Back to archive" }
+            ? { to: "/archive", label: t`Back to archive` }
             : undefined
         }
         field={
@@ -341,11 +342,12 @@ export function ListPage() {
             }}
           >
             <DropdownMenuTrigger
+              ref={menuTrigger}
               render={
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="List actions"
+                  aria-label={t`List actions`}
                   className="shrink-0"
                 />
               }
@@ -375,7 +377,7 @@ export function ListPage() {
                     }}
                   >
                     <Copy aria-hidden="true" />
-                    Duplicate
+                    {t`Duplicate`}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={!online}
@@ -384,11 +386,11 @@ export function ListPage() {
                     }}
                   >
                     <FilePlus aria-hidden="true" />
-                    Save as template
+                    {t`Save as template`}
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled={!online} onClick={unarchiveHere}>
                     <ArchiveRestore aria-hidden="true" />
-                    Unarchive
+                    {t`Unarchive`}
                   </DropdownMenuItem>
                 </>
               ) : (
@@ -401,7 +403,7 @@ export function ListPage() {
                       sort.mutate(checked);
                     }}
                   >
-                    Sort by category
+                    {t`Sort by category`}
                   </DropdownMenuCheckboxItem>
                   <DropdownMenuCheckboxItem
                     checked={askQuantity}
@@ -409,7 +411,7 @@ export function ListPage() {
                       storeAskQuantity(checked);
                     }}
                   >
-                    Ask for quantity
+                    {t`Ask for quantity`}
                   </DropdownMenuCheckboxItem>
                   <DropdownMenuItem
                     disabled={!online}
@@ -419,9 +421,9 @@ export function ListPage() {
                   >
                     <ListOrdered aria-hidden="true" />
                     <span className="flex flex-col">
-                      Categories order
+                      {t`Categories order`}
                       <small className="font-normal text-muted-foreground">
-                        {query.data?.categoryOrder?.name ?? "Current order"}
+                        {query.data?.categoryOrder?.name ?? t`Current order`}
                       </small>
                     </span>
                   </DropdownMenuItem>
@@ -433,7 +435,7 @@ export function ListPage() {
                     }}
                   >
                     <Copy aria-hidden="true" />
-                    Duplicate
+                    {t`Duplicate`}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={!online}
@@ -442,7 +444,7 @@ export function ListPage() {
                     }}
                   >
                     <FilePlus aria-hidden="true" />
-                    Save as template
+                    {t`Save as template`}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={!online}
@@ -455,7 +457,7 @@ export function ListPage() {
                     }}
                   >
                     <Archive aria-hidden="true" />
-                    Archive
+                    {t`Archive`}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={!online}
@@ -464,7 +466,7 @@ export function ListPage() {
                     }}
                   >
                     <Pencil aria-hidden="true" />
-                    Rename
+                    {t`Rename`}
                   </DropdownMenuItem>
                 </>
               )}
@@ -476,7 +478,7 @@ export function ListPage() {
                 }}
               >
                 <Trash2 aria-hidden="true" />
-                Delete
+                {t`Delete`}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -486,7 +488,7 @@ export function ListPage() {
         <div className="mt-4 flex min-h-14 items-center gap-3 rounded-surface bg-card px-4 text-card-foreground">
           <Archive aria-hidden="true" className="size-5 shrink-0" />
           <span className="min-w-0 flex-1 font-semibold">
-            Archived {archiveDate(archivedAt)} · read-only
+            {t`Archived ${{ date: archiveDate(archivedAt) }} · read-only`}
           </span>
           <Button
             variant="outline"
@@ -494,7 +496,7 @@ export function ListPage() {
             disabled={!online}
             onClick={unarchiveHere}
           >
-            Unarchive
+            {t`Unarchive`}
           </Button>
         </div>
       )}
@@ -505,7 +507,7 @@ export function ListPage() {
       ) : archivedAt !== null ? (
         query.data.items.length === 0 ? (
           <p className="mt-16 text-center text-xl font-semibold text-muted-foreground">
-            Nothing on this list
+            {t`Nothing on this list`}
           </p>
         ) : (
           <ArchivedItemCards
@@ -521,7 +523,7 @@ export function ListPage() {
         <>
           {cards.length === 0 && (
             <p className="mt-16 text-center text-xl font-semibold text-muted-foreground">
-              Everything&apos;s in the haul
+              {t`Everything's in the cart`}
             </p>
           )}
           <ItemCards

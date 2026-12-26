@@ -9,6 +9,7 @@
 
 import { ListOrdered, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router";
 import {
@@ -45,9 +46,8 @@ import { CategoriesOrderDialog } from "../lists/categories-order-dialog.tsx";
 import { DeleteTemplatesDialog } from "./delete-templates-dialog.tsx";
 import { useOnline } from "../shell/use-online.ts";
 
-const back = { to: "/templates", label: "Back to templates" };
-
 export function TemplatePage() {
+  const back = { to: "/templates", label: t`Back to templates` };
   const online = useOnline();
   // Stryker disable next-line StringLiteral: the route always supplies :id; the default only satisfies the type
   const { id = "" } = useParams();
@@ -97,10 +97,10 @@ export function TemplatePage() {
   ) {
     return (
       <>
-        <h1 className="sr-only">Template</h1>
+        <h1 className="sr-only">{t`Template`}</h1>
         <ListHeader field={null} back={back} />
         <div className="mt-4">
-          <NotFound message="This template doesn't exist or was deleted." />
+          <NotFound message={t`This template doesn't exist or was deleted.`} />
         </div>
       </>
     );
@@ -111,7 +111,7 @@ export function TemplatePage() {
         <ListHeader field={null} back={back} />
         <div className="mt-4">
           <LoadError
-            title="The template could not be loaded."
+            title={t`The template could not be loaded.`}
             message={(query.error ?? catalog.error)?.message ?? ""}
             onRetry={() => {
               void query.refetch();
@@ -125,7 +125,7 @@ export function TemplatePage() {
   if (name === undefined) {
     return (
       <>
-        <h1 className="sr-only">Template</h1>
+        <h1 className="sr-only">{t`Template`}</h1>
         <ListHeader field={null} back={back} />
         <Skeleton loading>
           <ItemCardsSkeleton />
@@ -159,7 +159,7 @@ export function TemplatePage() {
             <TitleField
               key={rename.submittedAt}
               initial={name}
-              label="Template name"
+              label={t`Template name`}
               saveOnBlur
               inputRef={input}
               onSave={(next) => {
@@ -193,7 +193,7 @@ export function TemplatePage() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="List actions"
+                  aria-label={t`List actions`}
                   className="shrink-0"
                 />
               }
@@ -215,7 +215,7 @@ export function TemplatePage() {
                   sort.mutate(checked);
                 }}
               >
-                Sort by category
+                {t`Sort by category`}
               </DropdownMenuCheckboxItem>
               <DropdownMenuItem
                 disabled={!online}
@@ -225,9 +225,9 @@ export function TemplatePage() {
               >
                 <ListOrdered aria-hidden="true" />
                 <span className="flex flex-col">
-                  Categories order
+                  {t`Categories order`}
                   <small className="font-normal text-muted-foreground">
-                    {order ?? "Current order"}
+                    {order ?? t`Current order`}
                   </small>
                 </span>
               </DropdownMenuItem>
@@ -238,7 +238,7 @@ export function TemplatePage() {
                 }}
               >
                 <Pencil aria-hidden="true" />
-                Rename
+                {t`Rename`}
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={!online}
@@ -248,7 +248,7 @@ export function TemplatePage() {
                 }}
               >
                 <Trash2 aria-hidden="true" />
-                Delete
+                {t`Delete`}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -259,7 +259,7 @@ export function TemplatePage() {
           <ItemCardsSkeleton />
         </Skeleton>
       ) : query.data.items.length === 0 ? (
-        <EmptyList noun="template" />
+        <EmptyList text={t`Nothing on this template yet`} />
       ) : (
         <ItemCards
           listId={owner}

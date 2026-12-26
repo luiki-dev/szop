@@ -2,10 +2,11 @@
 // Logic: nests the categories and counts the products in each, subcategories
 // included.
 // Exports: `buildCatalogTree`, the type `CatalogNode`, `allCategoryIds` (to
-// open everything), `pluralize` (a count with its word) and `priceLabel` (a
-// product's price and unit), used by the catalog's page, tree and search and
-// by the category picker, the add bar's suggestions and the catalog browser.
+// open everything) and `priceLabel` (a product's price and unit), used by the
+// catalog's page, tree and search and by the category picker, the add bar's
+// suggestions and the catalog browser.
 
+import { t } from "@lingui/core/macro";
 import {
   compareNames,
   formatPrice,
@@ -85,7 +86,7 @@ export function buildCatalogTree(catalog: Catalog): CatalogNode[] {
         id: "none",
         parentId: null,
         position: 0,
-        name: "No category",
+        name: t`No category`,
       },
       depth: 0,
       products: loose,
@@ -107,10 +108,6 @@ export function allCategoryIds(nodes: readonly CatalogNode[]): Set<string> {
   };
   visit(nodes);
   return ids;
-}
-
-export function pluralize(count: number, one: string, many: string): string {
-  return `${String(count)} ${count === 1 ? one : many}`;
 }
 
 // What a product shows at the right of its name: the price and the unit

@@ -7,8 +7,10 @@
 // Create account is off.
 // Exports: `GuestInfo`, placed by app-shell.tsx.
 
+import { Trans } from "@lingui/react/macro";
 import { Info, X } from "lucide-react";
 import { useId, useRef } from "react";
+import { t } from "@lingui/core/macro";
 import { Link } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { inertLink, TextAction } from "@/components/ui/text-action.tsx";
@@ -36,7 +38,7 @@ export function GuestInfo({
         ref={icon}
         variant="ghost"
         size="icon"
-        aria-label="About guest mode"
+        aria-label={t`About guest mode`}
         aria-expanded={open}
         aria-controls={panelId}
         data-guest-icon
@@ -81,12 +83,12 @@ export function GuestInfo({
             >
               <div className="flex items-start gap-2">
                 <h2 id={titleId} className="flex-1 text-lg font-bold">
-                  You're using Szop as a guest
+                  {t`You're using Szop as a guest`}
                 </h2>
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Close"
+                  aria-label={t`Close`}
                   className="-mt-3 -mr-3 -mb-2 shrink-0"
                   onClick={() => {
                     onOpenChange(false);
@@ -97,20 +99,20 @@ export function GuestInfo({
                 </Button>
               </div>
               <p>
-                No account needed. Only this browser can open your lists: you
-                won't see them on other devices, and clearing cookies cuts you
-                off from them.
+                {t`No account needed. Only this browser can open your lists: you won't see them on other devices, and clearing cookies cuts you off from them.`}
               </p>
               <p>
-                If you don't open Szop for 30 days, everything you made here is
-                deleted. You can also delete it yourself in{" "}
-                <TextAction to="/settings" className={inText}>
-                  Settings
-                </TextAction>
-                .
+                <Trans>
+                  If you don&apos;t open Szop for 30 days, everything you made
+                  here is deleted. You can also delete it yourself in{" "}
+                  <TextAction to="/settings" className={inText}>
+                    Settings
+                  </TextAction>
+                  .
+                </Trans>
               </p>
               <p>
-                Create an account to keep it all and use it on every device.
+                {t`Create an account to keep it all and use it on every device.`}
               </p>
               <Link
                 to="/register"
@@ -121,7 +123,7 @@ export function GuestInfo({
                   inert?.className,
                 )}
               >
-                Create account
+                {t`Create account`}
               </Link>
             </section>
           </div>

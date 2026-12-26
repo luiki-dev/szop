@@ -12,6 +12,7 @@
 // `useCategoryUsage` (the category mode's, the category form's and the delete
 // dialog's); `orderKey`, the key of a level's orders, for the drag handles.
 
+import { t } from "@lingui/core/macro";
 import {
   useMutation,
   useQuery,
@@ -34,7 +35,7 @@ import {
   updateCategory,
 } from "../api/client.ts";
 import { passOnEach } from "../lib/pass-on.ts";
-import { showError, showNotSaved } from "../shell/toasts.tsx";
+import { showError, showFailed, showNotSaved } from "../shell/toasts.tsx";
 
 const key = ["catalog"];
 const scope = { id: "categories" };
@@ -128,7 +129,7 @@ export function useReorderCategories(parentId: string | null) {
       if (context) passOnEach(queryClient, scope.id, context.previous);
       if (error instanceof ApiRequestError && error.code === "order_stale")
         showError(error.message);
-      else showNotSaved("The order", error);
+      else showFailed(t`The order wasn't saved.`, error);
     },
     // order_stale needs the server's tree, and a lost answer is settled by it.
     onSettled: () => {
@@ -161,7 +162,7 @@ export function useRemoveCategory() {
       const name =
         queryClient
           .getQueryData<CatalogResponse>(key)
-          ?.categories.find((one) => one.id === id)?.name ?? "The category";
+          ?.categories.find((one) => one.id === id)?.name ?? t`The category`;
       showNotSaved(name, error);
     },
     onSettled: () => {

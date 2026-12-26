@@ -6,6 +6,7 @@
 // `useDeleteLists`, `useArchiveLists`, `useUnarchiveLists`, used by the list
 // pages and dialogs.
 
+import { plural, t } from "@lingui/core/macro";
 import {
   useMutation,
   useQuery,
@@ -25,7 +26,12 @@ import {
   unarchiveLists,
 } from "../api/client.ts";
 import { passOn } from "../lib/pass-on.ts";
-import { showNotice, showNotSaved, toastManager } from "../shell/toasts.tsx";
+import {
+  showFailed,
+  showNotice,
+  showNotSaved,
+  toastManager,
+} from "../shell/toasts.tsx";
 import { othersWait, refetchIfLast } from "./use-items.ts";
 
 // No retries: the error card's "Try again" is the retry. A failed create or
@@ -197,19 +203,23 @@ function showUndo(description: string, undo: () => Promise<void>) {
   const id = toastManager.add({
     description,
     actionProps: {
-      children: "Undo",
+      children: t`Undo`,
       onClick: () => {
         toastManager.close(id);
         undo().catch((error: unknown) => {
-          showNotSaved("Undo", error);
+          showFailed(t`Undo wasn't saved.`, error);
         });
       },
     },
   });
 }
 
-const count = (ids: unknown[], what: string) =>
-  ids.length === 1 ? `List ${what}` : `${String(ids.length)} lists ${what}`;
+const unarchivedText = (count: number) =>
+  plural(count, {
+    1: "List unarchived",
+    one: "# list unarchived",
+    other: "# lists unarchived",
+  });
 
 export function useArchiveLists() {
   const queryClient = useQueryClient();
@@ -222,7 +232,12 @@ export function useArchiveLists() {
         queryClient,
         ids.map((id) => ({ id, archivedAt: new Date().toISOString() })),
       );
-      showUndo(count(ids, "archived"), async () => {
+      const text = plural(ids.length, {
+        1: "List archived",
+        one: "# list archived",
+        other: "# lists archived",
+      });
+      showUndo(text, async () => {
         await unarchiveLists(ids);
         markArchived(
           queryClient,
@@ -231,7 +246,7 @@ export function useArchiveLists() {
       });
     },
     onError: (error) => {
-      showNotSaved("Archive", error);
+      showFailed(t`Archive wasn't saved.`, error);
     },
   });
 }
@@ -262,16 +277,16 @@ export function useUnarchiveLists({ undo = true } = {}) {
         ids.map((id) => ({ id, archivedAt: null })),
       );
       if (!undo) {
-        showNotice(count(ids, "unarchived"));
+        showNotice(unarchivedText(ids.length));
         return;
       }
-      showUndo(count(ids, "unarchived"), async () => {
+      showUndo(unarchivedText(ids.length), async () => {
         await archiveLists(earlier);
         markArchived(queryClient, earlier);
       });
     },
     onError: (error) => {
-      showNotSaved("Unarchive", error);
+      showFailed(t`Unarchive wasn't saved.`, error);
     },
   });
 }

@@ -29,8 +29,8 @@
 //   - APP-2.1: a route that only asks for its own header still hides the
 //     shell's
 //   - APP-2.1: takes the title of the deepest route that names one, past a
-//     route with no handle, a null one, one without a title, one whose title is
-//     not text, or one that is not an object
+//     route with no handle, a null one, one without a title, or one that is not
+//     an object
 // - Menu:
 //   - APP-1.3: marks only the current page's link as active
 //   - APP-1.11: lists Lists and Archive, Setup with Catalog, Units and
@@ -47,6 +47,7 @@
 //   - APP-1.1: the menu opened or closed while the first page loads stays so
 //     when the page comes, and does not open again after a desktop's width
 
+import { msg } from "@lingui/core/macro";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -341,7 +342,7 @@ describe("AppShell title", () => {
   });
 
   it("APP-2.1: the page's main and the title's h1 take focus by script only", () => {
-    renderWith({ title: "Party" });
+    renderWith({ title: msg`Party` });
 
     expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
     expect(screen.getByRole("heading", { level: 1 })).toHaveAttribute(
@@ -352,7 +353,7 @@ describe("AppShell title", () => {
 
   it("APP-2.1: on a desktop the h1 also takes focus by script only", () => {
     stubMatchMedia({ [desktopQuery]: true });
-    renderWith({ title: "Party" });
+    renderWith({ title: msg`Party` });
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveAttribute(
       "tabindex",
@@ -363,7 +364,7 @@ describe("AppShell title", () => {
   });
 
   it("APP-2.1: a phone's page sits under the header, and a page with its own header fills the screen", () => {
-    renderWith({ title: "Party" });
+    renderWith({ title: msg`Party` });
     expect(screen.getByRole("main")).toHaveClass("pt-4");
     expect(screen.getByRole("main")).not.toHaveClass("flex");
     expect(screen.getByRole("main")).not.toHaveClass("min-h-page");
@@ -379,7 +380,7 @@ describe("AppShell title", () => {
   });
 
   it("APP-2.1: leaves the header and the tab's title to a page that asks for it", () => {
-    renderWith({ title: "Party", header: "list" });
+    renderWith({ title: msg`Party`, header: "list" });
 
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     expect(
@@ -401,12 +402,11 @@ describe("AppShell title", () => {
     ["no handle", undefined],
     ["a null handle", null],
     ["a handle without a title", {}],
-    ["a handle with a title that is not text", { title: 3 }],
     ["a handle that is not an object", "Lists"],
   ])(
     "APP-2.1: takes the title of the deepest route that names one, past %s",
     (_name, handle) => {
-      renderWith(handle, { title: "Parent" });
+      renderWith(handle, { title: msg`Parent` });
 
       expect(document.title).toBe("Parent · Szop");
     },

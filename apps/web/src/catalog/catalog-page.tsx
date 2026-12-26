@@ -16,6 +16,7 @@
 
 import { Pencil, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { createPortal } from "react-dom";
 import type { CatalogCategory, CatalogProduct } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
@@ -42,9 +43,9 @@ function UndoRemoveProduct({ product }: { product: CatalogProduct }) {
   useEffect(
     () => {
       const id = toastManager.add({
-        description: `${product.name} was removed from the catalog.`,
+        description: t`${{ name: product.name }} was removed from the catalog.`,
         actionProps: {
-          children: "Undo",
+          children: t`Undo`,
           onClick: () => {
             mutate(product);
             toastManager.close(id);
@@ -78,7 +79,7 @@ function AddProductButton({
       }}
     >
       <Plus aria-hidden="true" />
-      Add product
+      {t`Add product`}
     </Button>
   );
 }
@@ -101,7 +102,7 @@ function AddCategoryButton({
       }}
     >
       <Plus aria-hidden="true" />
-      Add category
+      {t`Add category`}
     </Button>
   );
 }
@@ -144,7 +145,7 @@ export function CatalogPage() {
     category: CatalogCategory;
     opener: HTMLElement | null;
   } | null>(null);
-  useHeaderMode(editing ? "Editing categories" : null);
+  useHeaderMode(editing ? t`Editing categories` : null);
   // The button the focus goes to once the mode changes: the one that was
   // pressed is gone.
   const pendingFocus = useRef<"done" | "edit" | null>(null);
@@ -164,7 +165,7 @@ export function CatalogPage() {
   if (query.isError && !query.data) {
     return (
       <LoadError
-        title="The catalog could not be loaded."
+        title={t`The catalog could not be loaded.`}
         message={query.error.message}
         onRetry={() => {
           void query.refetch();
@@ -192,7 +193,7 @@ export function CatalogPage() {
       }}
     >
       <Pencil aria-hidden="true" />
-      Edit categories
+      {t`Edit categories`}
     </Button>
   );
   const doneButton = (
@@ -204,7 +205,7 @@ export function CatalogPage() {
         setEditing(false);
       }}
     >
-      Done
+      {t`Done`}
     </Button>
   );
   const openNewCategory = (opener: HTMLElement) => {

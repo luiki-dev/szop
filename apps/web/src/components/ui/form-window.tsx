@@ -9,6 +9,7 @@
 // the password.
 
 import { Dialog } from "@base-ui/react/dialog";
+import { t } from "@lingui/core/macro";
 import { X } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button.tsx";
@@ -48,7 +49,7 @@ export function FormWindow({
       variant="ghost"
       size="icon"
       className="absolute top-2 right-2"
-      aria-label="Close"
+      aria-label={t`Close`}
     />
   );
   // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS

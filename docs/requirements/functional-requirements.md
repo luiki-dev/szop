@@ -2,7 +2,7 @@
 
 Living source of truth for what Szop does, and the qualities it must have while doing it ([non-functional requirements](NFR-non-functional-requirements.md): browsers, accessibility, performance, security). Technical and visual design are out of scope here and are documented separately.
 
-Decisions behind these requirements are recorded in [ADR 0001](../decisions/0001-functional-requirements-scope.md), [ADR 0002](../decisions/0002-technical-architecture.md) (guest workspaces live on the server), [ADR 0003](../decisions/0003-abuse-protection.md) (lazy guest workspaces, limits), [ADR 0013](../decisions/0013-visual-design.md) (the non-functional requirements), [ADR 0022](../decisions/0022-ring-tail-redesign.md) (checked items go to the haul) and [ADR 0051](../decisions/0051-acceptance-criteria.md) (acceptance criteria and their status). Acronyms are explained in the [glossary](../glossary.md).
+Decisions behind these requirements are recorded in [ADR 0001](../decisions/0001-functional-requirements-scope.md), [ADR 0002](../decisions/0002-technical-architecture.md) (guest workspaces live on the server), [ADR 0003](../decisions/0003-abuse-protection.md) (lazy guest workspaces, limits), [ADR 0013](../decisions/0013-visual-design.md) (the non-functional requirements), [ADR 0022](../decisions/0022-ring-tail-redesign.md) (checked items go to the cart) and [ADR 0051](../decisions/0051-acceptance-criteria.md) (acceptance criteria and their status). Acronyms are explained in the [glossary](../glossary.md).
 
 ## Contents
 

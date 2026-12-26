@@ -15,6 +15,7 @@
 // - `isSelecting`: whether a history entry's state means selecting; exported
 //   for the tests.
 
+import { items } from "../i18n/counts.ts";
 import {
   Archive,
   ArchiveRestore,
@@ -26,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { List } from "@szop/shared";
 import raccoon from "@/brand/raccoon.svg";
@@ -76,7 +78,7 @@ export function NewListLink({ sticky }: { sticky?: boolean }) {
       className={cn(buttonVariants(), sticky && "w-full", inert?.className)}
     >
       <Plus aria-hidden="true" />
-      New list
+      {t`New list`}
     </Link>
   );
   return sticky ? <BottomBar>{link}</BottomBar> : link;
@@ -127,13 +129,16 @@ function metaLine(
   orderNames: ReadonlyMap<string, string>,
 ) {
   return [
-    archived && list.archivedAt && `Archived ${archiveDate(list.archivedAt)}`,
-    `${String(list.itemCount)} ${list.itemCount === 1 ? "item" : "items"}`,
-    list.checkedCount > 0 && `${String(list.checkedCount)} checked`,
-    list.templateName && `from: ${list.templateName}`,
+    archived &&
+      list.archivedAt &&
+      t`Archived ${{ date: archiveDate(list.archivedAt) }}`,
+    items(list.itemCount),
+    list.checkedCount > 0 &&
+      plural(list.checkedCount, { one: "# checked", other: "# checked" }),
+    list.templateName && t`from: ${{ name: list.templateName }}`,
     list.categoryOrderId &&
       orderNames.has(list.categoryOrderId) &&
-      `order: ${orderNames.get(list.categoryOrderId) ?? ""}`,
+      t`order: ${{ name: orderNames.get(list.categoryOrderId) ?? "" }}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -347,7 +352,7 @@ export function ListsView({ archived }: { archived: boolean }) {
     return (
       <>
         <LoadError
-          title="The lists could not be loaded."
+          title={t`The lists could not be loaded.`}
           message={query.error.message}
           onRetry={() => {
             void query.refetch();
@@ -398,11 +403,11 @@ export function ListsView({ archived }: { archived: boolean }) {
             className="opacity-55 grayscale"
           />
           <p className="text-xl font-semibold text-muted-foreground">
-            {archived ? "Nothing archived yet" : "Create your first list"}
+            {archived ? t`Nothing archived yet` : t`Create your first list`}
           </p>
           {archived && (
             <p className="text-muted-foreground">
-              Archive a list from its menu or from Select.
+              {t`Archive a list from its menu or from Select.`}
             </p>
           )}
         </div>
@@ -416,7 +421,7 @@ export function ListsView({ archived }: { archived: boolean }) {
                 key="cancel"
                 variant="ghost"
                 size="icon"
-                aria-label="Stop selecting"
+                aria-label={t`Stop selecting`}
                 onClick={stop}
               >
                 <X aria-hidden="true" />
@@ -438,15 +443,13 @@ export function ListsView({ archived }: { archived: boolean }) {
                   );
                 }}
               >
-                {allChosen ? "Deselect all" : "Select all"}
+                {allChosen ? t`Deselect all` : t`Select all`}
               </TextAction>
             </div>
           ) : (
             <div className="flex min-h-14 items-center justify-between px-4">
               <p className="text-muted-foreground">
-                {lists.length === 1
-                  ? "1 list"
-                  : `${String(lists.length)} lists`}
+                {plural(lists.length, { one: "# list", other: "# lists" })}
               </p>
               <Button
                 key="select"
@@ -456,7 +459,7 @@ export function ListsView({ archived }: { archived: boolean }) {
                   start();
                 }}
               >
-                Select
+                {t`Select`}
               </Button>
             </div>
           )}
@@ -486,7 +489,7 @@ export function ListsView({ archived }: { archived: boolean }) {
           actions={[
             archived
               ? {
-                  label: "Unarchive",
+                  label: t`Unarchive`,
                   icon: ArchiveRestore,
                   disabled: !online || chosen.length === 0,
                   onClick: () => {
@@ -497,7 +500,7 @@ export function ListsView({ archived }: { archived: boolean }) {
                   },
                 }
               : {
-                  label: "Archive",
+                  label: t`Archive`,
                   icon: Archive,
                   disabled: !online || chosen.length === 0,
                   onClick: () => {
@@ -511,7 +514,7 @@ export function ListsView({ archived }: { archived: boolean }) {
               ? []
               : [
                   {
-                    label: "Order…",
+                    label: t`Order…`,
                     icon: ListOrdered,
                     disabled: !online || chosen.length === 0,
                     onClick: () => {
@@ -520,7 +523,7 @@ export function ListsView({ archived }: { archived: boolean }) {
                   },
                 ]),
             {
-              label: "Delete",
+              label: t`Delete`,
               icon: Trash2,
               destructive: true,
               disabled: !online || chosen.length === 0,

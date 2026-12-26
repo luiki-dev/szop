@@ -4,8 +4,11 @@
 // - `HandednessControl`: the setting, for device-card.tsx.
 // - `RowPicture`: the small picture of a row with its checkbox, for the tests.
 
+import { i18n } from "@lingui/core";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg, t } from "@lingui/core/macro";
 import { useId } from "react";
 import { cn } from "@/lib/utils.ts";
 import {
@@ -31,9 +34,9 @@ export function RowPicture({ side }: { side: Handedness }) {
   );
 }
 
-const options: { value: Handedness; label: string }[] = [
-  { value: "left", label: "Left" },
-  { value: "right", label: "Right" },
+const options: { value: Handedness; label: MessageDescriptor }[] = [
+  { value: "left", label: msg({ context: "the hand", message: "Left" }) },
+  { value: "right", label: msg({ context: "the hand", message: "Right" }) },
 ];
 
 // Handedness under the color scheme (APR-2): the same radio group.
@@ -44,7 +47,7 @@ export function HandednessControl() {
   return (
     <div className="flex flex-col gap-1">
       <p id={labelId} className="text-sm font-semibold">
-        Handedness
+        {t`Handedness`}
       </p>
       <RadioGroup
         aria-labelledby={labelId}
@@ -59,7 +62,7 @@ export function HandednessControl() {
             className="flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-inner text-xs font-semibold outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring data-checked:bg-accent data-checked:text-accent-foreground"
           >
             <RowPicture side={value} />
-            {label}
+            {i18n._(label)}
           </Radio.Root>
         ))}
       </RadioGroup>

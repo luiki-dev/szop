@@ -181,7 +181,7 @@ test("ITM-5.4: a name on the list and one in the haul are marked and cannot be t
   const rows = page.locator("li[data-product-id]");
   await expect(rows.filter({ hasText: "Apples" })).toContainText("On the list");
   await expect(rows.filter({ hasText: "Bananas" })).toContainText(
-    "In the haul",
+    "In the cart",
   );
   await expect(product(page, "Apples")).toHaveCount(0);
   await expect(product(page, "Bananas")).toHaveCount(0);

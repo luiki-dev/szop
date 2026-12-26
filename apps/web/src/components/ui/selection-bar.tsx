@@ -6,6 +6,7 @@
 // (APR-2.4).
 // Exports: `SelectionBar`, for the lists, the archive and the templates pages.
 
+import { t } from "@lingui/core/macro";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils.ts";
 import { useHandedness } from "../../shell/handedness.ts";
@@ -23,7 +24,7 @@ export function SelectionBar({ actions }: { actions: SelectionAction[] }) {
   return (
     <div
       role="group"
-      aria-label="Selection actions"
+      aria-label={t`Selection actions`}
       className="flex overflow-hidden border-t border-border bg-card lg:rounded-t-surface"
     >
       {shown.map(({ label, icon: Icon, onClick, destructive, disabled }) => (

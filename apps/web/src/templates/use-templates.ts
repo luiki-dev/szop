@@ -6,6 +6,7 @@
 // by the New list page, the Save as template dialog, the Templates page and
 // the editor.
 
+import { t } from "@lingui/core/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import type { Template } from "@szop/shared";
@@ -47,10 +48,10 @@ export function useCreateTemplate(toast = true) {
       void queryClient.invalidateQueries({ queryKey: ["templates"] });
       if (!toast) return;
       const id = toastManager.add({
-        description: `Template «${template.name}» saved`,
+        description: t`Template «${{ name: template.name }}» saved`,
         data: { opens: true },
         actionProps: {
-          children: "Open",
+          children: t`Open`,
           onClick: () => {
             toastManager.close(id);
             void navigate(`/templates/${template.id}`);

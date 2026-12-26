@@ -91,7 +91,7 @@ describe("the template editor", () => {
     expect(await screen.findByText("Bread")).toBeInTheDocument();
     expect(screen.getByText("order: Biedronka")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-    expect(screen.queryByText(/in the haul/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/in the cart/i)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Add from the catalog" }),
     ).not.toBeInTheDocument();

@@ -65,7 +65,7 @@ Duplicate a list. The items are copied and all start unchecked. Shares are not c
 
 | ID | Criterion | Status |
 |---|---|---|
-| LST-5.1 | "Put all back", at the end of the haul's drawer, returns every checked item to the list. | ✅ [PH-21](../roadmap.md#ph-21-shop-in-a-store) |
+| LST-5.1 | "Put all back", at the end of the cart's drawer, returns every checked item to the list. | ✅ [PH-21](../roadmap.md#ph-21-shop-in-a-store) |
 | LST-5.2 | "Put all back" acts at once and offers "Undo" for 10 seconds. | ✅ [PH-21](../roadmap.md#ph-21-shop-in-a-store) |
 
 ## LST-6

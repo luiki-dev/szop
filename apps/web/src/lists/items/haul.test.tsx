@@ -267,7 +267,7 @@ describe("Haul", () => {
 
   it("ITM-1.3: the chips, the totals and the drawer's rows are in the workspace's currency", async () => {
     mount([{ ...caviar, checkedAt: at(1) }, bananas], false, "PLN");
-    const haul = screen.getByRole("region", { name: "The haul" });
+    const haul = screen.getByRole("region", { name: "Cart" });
     expect(haul).toHaveTextContent("of 3.00 zł");
     expect(
       screen.getByRole("button", {
@@ -276,9 +276,7 @@ describe("Haul", () => {
     ).toHaveTextContent("3.00 zł");
     expect(haul).not.toHaveTextContent("€");
 
-    await userEvent.click(
-      screen.getByRole("button", { name: /^The haul.*zł/ }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: /^Cart.*zł/ }));
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("0.00 zł to go");
@@ -311,7 +309,7 @@ describe("Haul", () => {
 
   it("ORD-1.8: with the add bar focused the haul folds to one line", () => {
     setup([bananas, { ...milk, checkedAt: at(1) }], true);
-    expect(screen.getByText("The haul · 1 of 2 items")).toBeVisible();
+    expect(screen.getByText("Cart · 1 of 2 items")).toBeVisible();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByRole("button", { name: "Put Milk back" })).toBeNull();
   });
@@ -321,8 +319,8 @@ describe("Haul", () => {
       { ...bananas, checkedAt: at(1) },
       { ...milk, checkedAt: at(2) },
     ]);
-    await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
-    const dialog = await screen.findByRole("dialog", { name: "The haul" });
+    await userEvent.click(screen.getByRole("button", { name: /Cart/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Cart" });
     expect(
       within(dialog).getByText("Newest first · ↶ puts an item back"),
     ).toBeVisible();
@@ -353,8 +351,8 @@ describe("Haul", () => {
       { ...milk, checkedAt: at(2) },
     ];
     const openDrawer = async () => {
-      await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
-      return screen.findByRole("dialog", { name: "The haul" });
+      await userEvent.click(screen.getByRole("button", { name: /Cart/ }));
+      return screen.findByRole("dialog", { name: "Cart" });
     };
 
     it("a tap on a row opens the edit over the drawer; saving keeps the item checked, the drawer open and the focus on the row", async () => {
@@ -375,7 +373,7 @@ describe("Haul", () => {
       await waitFor(() => {
         expect(screen.queryByRole("dialog", { name: "Edit item" })).toBeNull();
       });
-      expect(screen.getByRole("dialog", { name: "The haul" })).toBeVisible();
+      expect(screen.getByRole("dialog", { name: "Cart" })).toBeVisible();
       expect(
         await within(drawer).findByRole("button", { name: /^Oat milk/ }),
       ).toBeVisible();
@@ -409,7 +407,7 @@ describe("Haul", () => {
       await waitFor(() => {
         expect(screen.queryByRole("dialog", { name: "Edit item" })).toBeNull();
       });
-      expect(screen.getByRole("dialog", { name: "The haul" })).toBeVisible();
+      expect(screen.getByRole("dialog", { name: "Cart" })).toBeVisible();
     });
 
     it("the focus returns to the row after Esc and Cancel, with the ring only after a keyboard opening", async () => {
@@ -460,7 +458,7 @@ describe("Haul", () => {
       await waitFor(() => {
         expect(screen.queryByRole("dialog", { name: "Edit item" })).toBeNull();
       });
-      expect(screen.getByRole("dialog", { name: "The haul" })).toBeVisible();
+      expect(screen.getByRole("dialog", { name: "Cart" })).toBeVisible();
       await waitFor(() => {
         expect(within(drawer).getByRole("list")).toHaveFocus();
       });
@@ -469,8 +467,8 @@ describe("Haul", () => {
 
   it("ORD-1.6: ✕ closes the haul drawer", async () => {
     setup([{ ...bananas, checkedAt: at(1) }]);
-    await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
-    const dialog = await screen.findByRole("dialog", { name: "The haul" });
+    await userEvent.click(screen.getByRole("button", { name: /Cart/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Cart" });
 
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Close" }),
@@ -484,8 +482,8 @@ describe("Haul", () => {
   it("ORD-1.6: closing the drawer after its only item was removed puts the focus on the add field", async () => {
     render(<input data-add-bar aria-label="Add an item" />);
     mount([{ ...bananas, checkedAt: at(1) }]);
-    await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
-    const dialog = await screen.findByRole("dialog", { name: "The haul" });
+    await userEvent.click(screen.getByRole("button", { name: /Cart/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Cart" });
     await userEvent.click(
       within(dialog).getByRole("button", { name: /^Bananas/ }),
     );
@@ -508,8 +506,8 @@ describe("Haul", () => {
   it("APR-2.2: the drawer's ↶ is after the name by default and before it with Left", async () => {
     setup([{ ...bananas, checkedAt: at(1) }]);
     const undoIsFirst = async () => {
-      await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
-      const dialog = await screen.findByRole("dialog", { name: "The haul" });
+      await userEvent.click(screen.getByRole("button", { name: /Cart/ }));
+      const dialog = await screen.findByRole("dialog", { name: "Cart" });
       const row = within(dialog).getByRole("listitem");
       const first = row.firstElementChild;
       await userEvent.keyboard("{Escape}");
@@ -538,30 +536,26 @@ describe("Haul", () => {
       screen.getAllByRole("button", { name: /^Put .* back$/ }),
     ).toHaveLength(1);
     await userEvent.click(
-      screen.getByRole("button", { name: "Show all 3 items in the haul" }),
+      screen.getByRole("button", { name: "Show all 3 items in the cart" }),
     );
-    expect(
-      await screen.findByRole("dialog", { name: "The haul" }),
-    ).toBeVisible();
+    expect(await screen.findByRole("dialog", { name: "Cart" })).toBeVisible();
   });
 
   it("ORD-1.8: the folded line opens the drawer", async () => {
     setup([bananas, { ...milk, checkedAt: at(1) }], true);
 
-    await userEvent.click(screen.getByText("The haul · 1 of 2 items"));
+    await userEvent.click(screen.getByText("Cart · 1 of 2 items"));
 
-    expect(
-      await screen.findByRole("dialog", { name: "The haul" }),
-    ).toBeVisible();
+    expect(await screen.findByRole("dialog", { name: "Cart" })).toBeVisible();
   });
 
   describe("ORD-1.6: dragging the handle up opens the drawer", () => {
-    const handle = () => screen.getByRole("button", { name: /The haul/ });
+    const handle = () => screen.getByRole("button", { name: /Cart/ });
     const drag = (from: number, to: number, type = "pointerup") => {
       fireEvent.pointerDown(handle(), { clientY: from });
       fireEvent(window, new PointerEvent(type, { clientY: to }));
     };
-    const drawer = () => screen.queryByRole("dialog", { name: "The haul" });
+    const drawer = () => screen.queryByRole("dialog", { name: "Cart" });
 
     it("opens past 24 px, and not at 24 px or less, or downwards", async () => {
       setup([{ ...bananas, checkedAt: at(1) }]);
@@ -571,9 +565,7 @@ describe("Haul", () => {
       drag(100, 130);
       expect(drawer()).toBeNull();
       drag(100, 75);
-      expect(
-        await screen.findByRole("dialog", { name: "The haul" }),
-      ).toBeVisible();
+      expect(await screen.findByRole("dialog", { name: "Cart" })).toBeVisible();
     });
 
     it("a cancelled pointer opens nothing, and a drag that ended is not heard again", () => {
@@ -602,8 +594,8 @@ describe("Haul", () => {
       { ...milk, checkedAt: at(2), quantity: 3000 },
       { ...bread, checkedAt: at(3) },
     ]);
-    await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
-    const dialog = await screen.findByRole("dialog", { name: "The haul" });
+    await userEvent.click(screen.getByRole("button", { name: /Cart/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Cart" });
     const rows = within(dialog).getAllByRole("listitem");
     const detail = (row: HTMLElement) =>
       row.querySelector("span.text-sm") as HTMLElement;
@@ -626,15 +618,15 @@ describe("Haul", () => {
         unitLabel: "pack",
       },
     ]);
-    await userEvent.click(screen.getByRole("button", { name: /The haul/ }));
-    const dialog = await screen.findByRole("dialog", { name: "The haul" });
+    await userEvent.click(screen.getByRole("button", { name: /Cart/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Cart" });
     expect(within(dialog).getByText("2 pack")).toBeInTheDocument();
   });
 
   it("ORD-1.5: the bar's fill is the share of items checked", () => {
     setup([{ ...bananas, checkedAt: at(1) }, milk, bread, caviar]);
 
-    const bar = screen.getByRole("progressbar", { name: "The haul" });
+    const bar = screen.getByRole("progressbar", { name: "Cart" });
     expect(bar.firstElementChild).toHaveStyle({ width: "25%" });
   });
 
@@ -692,7 +684,7 @@ describe("Haul", () => {
         { ...milk, checkedAt: at(3), name: "Milk from afar" },
       ]);
       expect(
-        screen.getByRole("button", { name: "Show all 3 items in the haul" }),
+        screen.getByRole("button", { name: "Show all 3 items in the cart" }),
       ).toHaveTextContent("+2 more");
       expect(
         screen.getAllByRole("button", { name: /^Put .* back$/ }),
@@ -774,7 +766,7 @@ describe("Haul: amounts and Put all back", () => {
 
   it("ITM-8.1, ITM-8.5, ORD-1.5: the header says what is in the haul and of what, the bar's line what is to go", () => {
     setup([priced(bananas, 500, 1), priced(milk, 300), priced(bread, null)]);
-    const header = screen.getByRole("button", { name: /^The haul/ });
+    const header = screen.getByRole("button", { name: /^Cart/ });
     expect(header).toHaveTextContent("€5.00");
     expect(header).toHaveTextContent("of €8.00");
     expect(header).toHaveTextContent("1 item has no price");
@@ -803,15 +795,13 @@ describe("Haul: amounts and Put all back", () => {
 
   it("ITM-8.1, ORD-1.8: the folded line carries the amount", () => {
     setup([priced(bananas, 500, 1), priced(milk, 300)], true);
-    expect(
-      screen.getByRole("button", { name: "The haul · €5.00" }),
-    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Cart · €5.00" })).toBeVisible();
   });
 
   it("ITM-8.5: the drawer says it too", async () => {
     setup([priced(bananas, 500, 1), priced(milk, 300), priced(bread, null)]);
-    await userEvent.click(screen.getByRole("button", { name: /^The haul/ }));
-    const dialog = await screen.findByRole("dialog", { name: "The haul" });
+    await userEvent.click(screen.getByRole("button", { name: /^Cart/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Cart" });
     expect(within(dialog).getByText("1 item has no price")).toBeVisible();
     expect(within(dialog).getByText("€3.00 to go")).toBeVisible();
   });
@@ -845,8 +835,8 @@ describe("Haul: amounts and Put all back", () => {
     }
 
     async function putAllBack() {
-      await userEvent.click(screen.getByRole("button", { name: /^The haul/ }));
-      const dialog = await screen.findByRole("dialog", { name: "The haul" });
+      await userEvent.click(screen.getByRole("button", { name: /^Cart/ }));
+      const dialog = await screen.findByRole("dialog", { name: "Cart" });
       await userEvent.click(
         within(dialog).getByRole("button", { name: "Put all back" }),
       );
@@ -1026,8 +1016,8 @@ describe("Haul: amounts and Put all back", () => {
 
     it("is disabled offline", async () => {
       batchSetup(checked());
-      await userEvent.click(screen.getByRole("button", { name: /^The haul/ }));
-      const dialog = await screen.findByRole("dialog", { name: "The haul" });
+      await userEvent.click(screen.getByRole("button", { name: /^Cart/ }));
+      const dialog = await screen.findByRole("dialog", { name: "Cart" });
       act(() => {
         onlineManager.setOnline(false);
       });

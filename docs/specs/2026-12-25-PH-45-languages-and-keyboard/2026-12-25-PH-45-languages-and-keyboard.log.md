@@ -16,11 +16,17 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 10. **An item imported from a guest's list keeps its name,** also when the account's catalog is in another language: it is the guest's own text. If wrong, the import maps the names of starting products too.
 11. **A language chosen on another device comes at the next start or login,** not into a running page, where the redraw could lose a half-typed form.
 12. **The English catalog is part of the first screen's files,** Polish and Ukrainian are files of their own: a language that does not load can always fall back to English, and the production build needs no message compiler. It costs the first screen the English texts of every page.
+13. **A count that stands alone has one function per kind of thing** (`i18n/counts.ts`), and the helpers of the error toasts take whole sentences. If wrong, a text is written out where it is used.
+14. **`check:translations` writes the new catalogs before it fails,** so the fix is only to translate and commit.
+15. **"haul" stays in test names, comments and the roadmap's past phases;** "1 of 1 items" became "1 of 1 item", now that every count has its forms.
+16. **The server's messages that the app never shows stay English** and are listed by their text in `eslint.config.js`; every other plain text in an answer fails the lint. If wrong, a user sees an English sentence.
+17. **The server's language comes from the first language of `Accept-Language` that Szop has,** without reading the weights: browsers send them in order. If wrong, an unusual client gets its second choice.
 
 ## 4.2 Deviations
 
-1. **No provider component around the app** (the spec's 2.1): the macros' `<Trans>` reads the global language, since a change redraws everything anyway.
+1. **English is in the bundle, not a file loaded on demand** (the spec's 2.1): 4.1 point 12.
 2. **Task 1 brought the first end-to-end test of a language** (`e2e/tests/language.spec.ts`), planned for task 11: the built app draws Polish.
+3. **The server has an English catalog too,** compiled and committed: in production Lingui does not read a message's plurals from its text, only from a compiled catalog.
 
 ## 4.3 Findings
 
@@ -42,3 +48,5 @@ Found by the build's own tests:
 
 12. ✅ **Task 1: an earlier language change that loaded late was stored on the device** though the later one had won, so the next visit would have started in the wrong language. Fixed before the commit.
 13. ✅ **Task 1: a top-level `await` in `main.tsx` broke the build's size check,** and a language's file that imports the entry's chunk would have waited for it forever. The start is a `.then`.
+14. ✅ **Task 2: an end-to-end test of the cart waited for "1 of 1 items",** which now reads "1 of 1 item". The test's text corrected.
+15. ✅ **Task 3: two messages of the import** ("has more than 500 items, the limit for a list") had been missed when the texts were moved; the new lint rule found them.

@@ -13,6 +13,7 @@
 
 import { ChevronRight, CircleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { t } from "@lingui/core/macro";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import {
   currencies,
@@ -40,7 +41,7 @@ export function NameField({
   error: string | undefined;
 }) {
   return (
-    <FormField label="Name" htmlFor={id} error={error}>
+    <FormField label={t`Name`} htmlFor={id} error={error}>
       <input
         id={id}
         {...registration}
@@ -75,9 +76,9 @@ export function UnitField({
   error?: string;
 }) {
   return (
-    <FormField label="Unit" htmlFor={id} optional error={error}>
+    <FormField label={t`Unit`} htmlFor={id} optional error={error}>
       <select id={id} {...registration} className={fieldControl}>
-        <option value="">No unit</option>
+        <option value="">{t`No unit`}</option>
         {label && <option value={labelOption}>{label}</option>}
         {units.map((unit) => (
           <option key={unit.id} value={unit.id}>
@@ -112,7 +113,7 @@ export function PriceField({
       </span>
     );
   return (
-    <FormField label="Price per unit" htmlFor={id} error={error} optional>
+    <FormField label={t`Price per unit`} htmlFor={id} error={error} optional>
       {/* The box looks like one field, so a tap anywhere in it, on the symbol
           or the padding too, goes to the input. */}
       <div
@@ -147,8 +148,8 @@ export function CategoryField({
   category,
   picking,
   onOpen,
-  label = "Category",
-  empty = "No category",
+  label = t`Category`,
+  empty = t`No category`,
   optional = true,
   error,
 }: {

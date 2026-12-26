@@ -6,6 +6,7 @@
 
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
+import { t } from "@lingui/core/macro";
 import { Button } from "@/components/ui/button.tsx";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
 
@@ -37,7 +38,7 @@ export function BarPanel({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Close"
+          aria-label={t`Close`}
           onClick={onClose}
         >
           <X aria-hidden="true" />

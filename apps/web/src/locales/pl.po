@@ -7,18 +7,2082 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: pl\n"
 
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Enter your name."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Password is too short (at least {min} characters)."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Password is too long (at most {max} characters)."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Enter a valid email address."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/catalog.ts
+#: ../../packages/shared/src/items.ts
+msgid "Enter a name."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/items.ts
+msgid "Note is too long (at most {max} characters)"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/items.ts
+msgid "Enter a unit label."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/lists.ts
+msgid "Name is required"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/names.ts
+msgid "Name is too long (at most {max} characters)"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/names.ts
+msgid "Name can't contain control characters"
+msgstr ""
+
+#: src/components/ui/form-field.tsx
+msgid "(optional)"
+msgstr ""
+
+#. placeholder {0}: ids.length
+#: src/lists/use-lists.ts
+msgid "{0, plural, =1 {List archived} one {# list archived} other {# lists archived}}"
+msgstr ""
+
+#. placeholder {0}: nodes.filter((node) => node.category.id !== "none").length
+#: src/catalog/catalog-view.tsx
+msgid "{0, plural, one {# category} other {# categories}}"
+msgstr ""
+
+#. placeholder {0}: list.checkedCount
+#: src/lists/lists-page.tsx
+msgid "{0, plural, one {# checked} other {# checked}}"
+msgstr ""
+
+#. placeholder {0}: template.itemCount
+#: src/lists/new-list-page.tsx
+msgid "{0, plural, one {# item, unchecked} other {# items, unchecked}}"
+msgstr ""
+
+#. placeholder {0}: lists.length
+#: src/lists/lists-page.tsx
+msgid "{0, plural, one {# list} other {# lists}}"
+msgstr ""
+
+#. placeholder {0}: suggested.length
+#: src/lists/items/add-bar.tsx
+msgid "{0, plural, one {# suggestion} other {# suggestions}}"
+msgstr ""
+
+#. placeholder {0}: templates.length
+#: src/templates/templates-page.tsx
+msgid "{0, plural, one {# template} other {# templates}}"
+msgstr ""
+
+#. placeholder {0}: units.length
+#: src/units/units-page.tsx
+msgid "{0, plural, one {# unit} other {# units}}"
+msgstr ""
+
+#. placeholder {0}: owners.length
+#: src/lists/categories-order-dialog.tsx
+msgid "{0, plural, one {Categories order for # list} other {Categories order for # lists}}"
+msgstr ""
+
+#. placeholder {0}: owners.length
+#: src/lists/categories-order-dialog.tsx
+msgid "{0, plural, one {Categories order set for # list} other {Categories order set for # lists}}"
+msgstr ""
+
+#. placeholder {0}: lists.length
+#: src/lists/delete-lists-dialog.tsx
+msgid "{0, plural, one {Delete # list?} other {Delete # lists?}}"
+msgstr ""
+
+#. placeholder {0}: templates.length
+#: src/templates/delete-templates-dialog.tsx
+msgid "{0, plural, one {Delete # template?} other {Delete # templates?}}"
+msgstr ""
+
+#: src/lists/use-lists.ts
+msgid "{count, plural, =1 {List unarchived} one {# list unarchived} other {# lists unarchived}}"
+msgstr ""
+
+#: src/i18n/counts.ts
+msgid "{count, plural, one {# item} other {# items}}"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "{count, plural, one {# list discarded} other {# lists discarded}}"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "{count, plural, one {# list imported} other {# lists imported}}"
+msgstr ""
+
+#: src/i18n/counts.ts
+msgid "{count, plural, one {# list} other {# lists}}"
+msgstr ""
+
+#: src/import/guest-things.ts
+msgctxt "after Import, Discard and This browser has"
+msgid "{count, plural, one {# list} other {# lists}}"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "{count, plural, one {# lists and templates discarded} other {# lists and templates discarded}}"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "{count, plural, one {# lists and templates imported} other {# lists and templates imported}}"
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+msgid "{count, plural, one {# product is selected. They won't be added to the list.} other {# products are selected. They won't be added to the list.}}"
+msgstr ""
+
+#: src/i18n/counts.ts
+msgid "{count, plural, one {# product} other {# products}}"
+msgstr ""
+
+#: src/i18n/counts.ts
+msgid "{count, plural, one {# selected} other {# selected}}"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "{count, plural, one {# template discarded} other {# templates discarded}}"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "{count, plural, one {# template imported} other {# templates imported}}"
+msgstr ""
+
+#: src/i18n/counts.ts
+msgid "{count, plural, one {# template} other {# templates}}"
+msgstr ""
+
+#: src/import/guest-things.ts
+msgctxt "after Import, Discard and This browser has"
+msgid "{count, plural, one {# template} other {# templates}}"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "{groupTicked} of {total} ticked"
+msgstr ""
+
+#: src/lists/save-template-dialog.tsx
+msgid "{itemCount, plural, one {# item, without its checked state, and the list's categories order.} other {# items, without their checked state, and the list's categories order.}}"
+msgstr ""
+
+#: src/catalog/delete-category.tsx
+msgid "{items, plural, one {# item} other {# items}} on your lists will have no category."
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "{k, plural, one {# item put back} other {# items put back}}"
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "{k, plural, one {Show # item in the cart} other {Show all # items in the cart}}"
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "{k} of {n, plural, one {# item} other {# items}}"
+msgstr ""
+
+#: src/registration/register-page.tsx
+msgid "{lists, plural, one {# list and your catalog move into the account. Untick to start fresh.} other {# lists and your catalog move into the account. Untick to start fresh.}}"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "{lists, plural, one {# list uses it and will change order now.} other {# lists use it and will change order now.}}"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "{lists, plural, one {# list uses it and will go back to the current order.} other {# lists use it and will go back to the current order.}}"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "{lists, plural, one {# list} other {# lists}} and {templates, plural, one {# template} other {# templates}} use it and will change order now."
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "{lists, plural, one {# list} other {# lists}} and {templates, plural, one {# template} other {# templates}} use it and will go back to the current order."
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "{money} to go"
+msgstr ""
+
+#: src/catalog/category-row.tsx
+msgid "{name} actions"
+msgstr ""
+
+#: src/catalog/sortable-level.tsx
+msgid "{name} dropped at position {place} of {count}"
+msgstr ""
+
+#: src/catalog/sortable-level.tsx
+msgid "{name} moved to position {place} of {count}"
+msgstr ""
+
+#: src/catalog/catalog-page.tsx
+msgid "{name} was removed from the catalog."
+msgstr ""
+
+#: src/shell/toasts.tsx
+msgid "{name} wasn't saved."
+msgstr ""
+
+#: src/lists/items/category-picker.tsx
+msgid "{name}, subcategories"
+msgstr ""
+
+#: src/lists/items/edit-item.tsx
+msgid "{name}'s catalog price wasn't saved."
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "{noPrice, plural, one {# item has no price} other {# items have no price}}"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "{ownProductCount, plural, one {# product you added or changed in the catalog will be imported too, whatever you tick.} other {# products you added or changed in the catalog will be imported too, whatever you tick.}}"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "{ownProductCount, plural, one {# product you added or changed in the catalog will be imported.} other {# products you added or changed in the catalog will be imported.}}"
+msgstr ""
+
+#: src/catalog/category-form.tsx
+msgid "{parent} already has a category named {name}."
+msgstr ""
+
+#: src/units/delete-unit.tsx
+msgid "{products, plural, one {# catalog product will have no unit.} other {# catalog products will have no unit.}}"
+msgstr ""
+
+#: src/catalog/delete-category.tsx
+msgid "{products, plural, one {# catalog product} other {# catalog products}} and {items, plural, one {# item} other {# items}} on your lists will have no category."
+msgstr ""
+
+#: src/catalog/delete-category.tsx
+msgid "{products, plural, one {# catalog product} other {# catalog products}} will have no category."
+msgstr ""
+
+#: src/api/client.ts
+msgid "{request} answered {status}"
+msgstr ""
+
+#: src/catalog/delete-category.tsx
+msgid "{subcategories, plural, one {Its # subcategory goes with it.} other {Its # subcategories go with it.}}"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "{templates, plural, one {# template uses it and will change order now.} other {# templates use it and will change order now.}}"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "{templates, plural, one {# template uses it and will go back to the current order.} other {# templates use it and will go back to the current order.}}"
+msgstr ""
+
+#: src/lists/items/add-bar.tsx
+msgid "+ Add item"
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "+{count} more"
+msgstr ""
+
+#: src/lists/items/add-bar.tsx
+msgid "<0>{name}</0> is already in the cart{held}."
+msgstr ""
+
+#: src/lists/items/add-bar.tsx
+msgid "<0>{name}</0> is already on the list{held}."
+msgstr ""
+
+#: src/lists/items/add-bar.tsx
+msgid "<0>{name}</0> isn't in your catalog."
+msgstr ""
+
+#: src/shell/offline-banner.tsx
+msgid "<0>No connection.</0> Changes are off until it is back."
+msgstr ""
+
+#: src/units/unit-form.tsx
+msgid "− and + change a quantity by this much."
+msgstr ""
+
+#: src/registration/register-page.tsx
+#: src/registration/reset-password-page.tsx
+#: src/settings/change-password.tsx
+msgid "15 to 128 characters. A phrase works well."
+msgstr ""
+
+#: src/catalog/category-form.tsx
+msgid "A category can't go inside itself or its subcategories."
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+msgid "A list holds at most {limit} items. Untick some products here."
+msgstr ""
+
+#: src/units/unit-form.tsx
+msgid "A unit named {name} already exists."
+msgstr ""
+
+#: src/shell/guest-info.tsx
+msgid "About guest mode"
+msgstr ""
+
+#: src/settings/account-card.tsx
+msgid "Account"
+msgstr ""
+
+#: src/lists/items/add-bar.tsx
+msgid "Add"
+msgstr ""
+
+#: src/catalog/catalog-view.tsx
+msgid "Add \"{trimmed}\""
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+msgid "Add {count, plural, one {# item} other {# items}}"
+msgstr ""
+
+#: src/lists/items/add-bar.tsx
+msgid "Add an item to {listName}"
+msgstr ""
+
+#: src/catalog/catalog-page.tsx
+#: src/catalog/category-form.tsx
+msgid "Add category"
+msgstr ""
+
+#: src/lists/items/add-bar.tsx
+msgid "Add from the catalog"
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+msgid "Add items"
+msgstr ""
+
+#: src/catalog/catalog-page.tsx
+#: src/catalog/product-form.tsx
+msgid "Add product"
+msgstr ""
+
+#: src/lists/items/add-bar.tsx
+msgid "Add separately"
+msgstr ""
+
+#: src/catalog/category-row.tsx
+msgid "Add subcategory"
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+msgid "Add to {name}"
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+msgid "Add to list"
+msgstr ""
+
+#: src/units/unit-form.tsx
+#: src/units/units-page.tsx
+msgid "Add unit"
+msgstr ""
+
+#: src/settings/delete-account.tsx
+msgid "all your lists, archived ones too"
+msgstr ""
+
+#: src/registration/verify-page.tsx
+msgid "Already confirmed your address?"
+msgstr ""
+
+#: src/lists/categories-order-dialog.tsx
+msgid "Apply"
+msgstr ""
+
+#: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Archive"
+msgstr ""
+
+#: src/lists/lists-page.tsx
+msgid "Archive a list from its menu or from Select."
+msgstr ""
+
+#: src/lists/use-lists.ts
+msgid "Archive wasn't saved."
+msgstr ""
+
+#: src/lists/lists-page.tsx
+msgid "Archived {date}"
+msgstr ""
+
+#: src/lists/list-page.tsx
+msgid "Archived {date} · read-only"
+msgstr ""
+
+#: src/lists/list-page.tsx
+msgid "Ask for quantity"
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+#: src/lists/items/category-picker.tsx
+msgid "Back"
+msgstr ""
+
+#: src/lists/list-page.tsx
+msgid "Back to archive"
+msgstr ""
+
+#: src/lists/list-screen.tsx
+#: src/not-found/not-found.tsx
+msgid "Back to lists"
+msgstr ""
+
+#: src/registration/forgot-sent-page.tsx
+msgid "Back to log in"
+msgstr ""
+
+#: src/registration/sent-page.tsx
+msgid "Back to my lists"
+msgstr ""
+
+#: src/templates/template-page.tsx
+msgid "Back to templates"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "can't be reached"
+msgstr ""
+
+#: src/catalog/category-form.tsx
+#: src/catalog/delete-category.tsx
+#: src/catalog/product-form.tsx
+#: src/catalog/saved-orders.tsx
+#: src/import/discard-dialog.tsx
+#: src/lists/browser/browser-page.tsx
+#: src/lists/categories-order-dialog.tsx
+#: src/lists/delete-lists-dialog.tsx
+#: src/lists/items/edit-item.tsx
+#: src/lists/save-template-dialog.tsx
+#: src/registration/forgot-password-page.tsx
+#: src/registration/login-page.tsx
+#: src/registration/register-page.tsx
+#: src/registration/resend-page.tsx
+#: src/registration/reset-password-page.tsx
+#: src/settings/change-password.tsx
+#: src/settings/delete-account.tsx
+#: src/settings/guest-data.tsx
+#: src/templates/delete-templates-dialog.tsx
+#: src/templates/new-template.tsx
+#: src/units/delete-unit.tsx
+#: src/units/unit-form.tsx
+msgid "Cancel"
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "Cart"
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "Cart · {lead}"
+msgstr ""
+
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Catalog"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "categories"
+msgstr ""
+
+#: src/catalog/category-form.tsx
+msgid "Categories can be nested at most 5 levels deep."
+msgstr ""
+
+#: src/lists/categories-order-dialog.tsx
+#: src/lists/list-page.tsx
+#: src/templates/template-page.tsx
+msgid "Categories order"
+msgstr ""
+
+#: src/lists/new-list-page.tsx
+msgid "Categories order: {pickOrder}"
+msgstr ""
+
+#: src/catalog/product-fields.tsx
+#: src/lists/items/category-picker.tsx
+msgid "Category"
+msgstr ""
+
+#: src/settings/change-password.tsx
+msgid "Change password"
+msgstr ""
+
+#: src/settings/prices-card.tsx
+msgid "Changes the currency shown, not the numbers: {from} becomes {to}."
+msgstr ""
+
+#: src/settings/change-password.tsx
+msgid "Changing the password isn't working right now. Try again in a few minutes."
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "Check items off to drop them here"
+msgstr ""
+
+#: src/api/client.ts
 #: src/shell/route-error.tsx
+#: src/shell/toasts.tsx
 msgid "Check your connection and try again."
 msgstr "Sprawdź połączenie i spróbuj ponownie."
+
+#: src/routes.tsx
+msgid "Check your inbox"
+msgstr ""
+
+#: src/lists/items/item-cards.tsx
+msgid "Checked"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "checking…"
+msgstr ""
+
+#: src/catalog/catalog-view.tsx
+msgid "Clear search"
+msgstr ""
+
+#: src/components/ui/form-window.tsx
+#: src/components/ui/sheet.tsx
+#: src/lists/items/bar-panel.tsx
+#: src/shell/guest-info.tsx
+#: src/shell/toasts.tsx
+msgid "Close"
+msgstr ""
+
+#: src/shell/app-shell.tsx
+msgid "Close menu"
+msgstr ""
+
+#: src/catalog/catalog-view.tsx
+msgid "Collapse all"
+msgstr ""
+
+#: src/shell/color-scheme-control.tsx
+msgid "Color scheme"
+msgstr ""
+
+#: src/routes.tsx
+msgid "Confirm your address"
+msgstr ""
+
+#: src/registration/login-page.tsx
+msgid "Confirm your address first. Open the link we sent to <0>{address}</0>."
+msgstr ""
+
+#: src/registration/verify-page.tsx
+msgid "Confirming your address…"
+msgstr ""
+
+#. placeholder {0}: source.itemCount
+#: src/lists/new-list-page.tsx
+msgid "Copy of «{name}»: {0, plural, one {# item} other {# items}}, all unchecked, with its settings."
+msgstr ""
+
+#: src/settings/change-password.tsx
+msgid "Couldn't change the password. Check your connection and try again."
+msgstr ""
+
+#: src/catalog/delete-category.tsx
+msgid "Couldn't count the items on your lists."
+msgstr ""
+
+#: src/registration/register-page.tsx
+msgid "Couldn't create the account. Check your connection and try again."
+msgstr ""
+
+#: src/settings/delete-account.tsx
+msgid "Couldn't delete the account. Check your connection and try again."
+msgstr ""
+
+#: src/lists/delete-lists-dialog.tsx
+msgid "Couldn't delete the list."
+msgstr ""
+
+#: src/lists/delete-lists-dialog.tsx
+msgid "Couldn't delete the lists."
+msgstr ""
+
+#: src/settings/guest-data.tsx
+msgid "Couldn't delete your data. Check your connection and try again."
+msgstr ""
+
+#: src/templates/delete-templates-dialog.tsx
+msgid "Couldn't delete."
+msgstr ""
+
+#: src/registration/login-page.tsx
+msgid "Couldn't log in. Check your connection and try again."
+msgstr ""
+
+#: src/shell/account-box.tsx
+msgid "Couldn't log out. Check your connection and try again."
+msgstr ""
+
+#: src/templates/new-template.tsx
+msgid "Create"
+msgstr ""
+
+#: src/registration/login-page.tsx
+#: src/registration/register-page.tsx
+#: src/routes.tsx
+#: src/settings/guest-data.tsx
+#: src/shell/account-box.tsx
+#: src/shell/guest-info.tsx
+msgid "Create account"
+msgstr ""
+
+#: src/shell/guest-info.tsx
+msgid "Create an account to keep it all and use it on every device."
+msgstr ""
+
+#: src/catalog/catalog-view.tsx
+msgid "Create categories in the order you walk through your store, and your lists will follow it."
+msgstr ""
+
+#: src/lists/new-list-page.tsx
+msgid "Create list"
+msgstr ""
+
+#: src/lists/lists-page.tsx
+msgid "Create your first list"
+msgstr ""
+
+#: src/registration/register-page.tsx
+msgid "Creating an account isn't working right now. Try again in a few minutes."
+msgstr ""
+
+#: src/settings/prices-card.tsx
+msgid "Currency"
+msgstr ""
+
+#: src/lists/categories-order-dialog.tsx
+#: src/lists/list-page.tsx
+#: src/templates/template-page.tsx
+msgid "Current order"
+msgstr ""
+
+#: src/settings/change-password.tsx
+msgid "Current password"
+msgstr ""
+
+#: src/shell/color-scheme-control.tsx
+msgid "Dark"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "Database"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "Decide later"
+msgstr ""
+
+#: src/lists/items/edit-item.tsx
+msgid "Decrease quantity"
+msgstr ""
+
+#: src/catalog/category-row.tsx
+#: src/catalog/delete-category.tsx
+#: src/catalog/saved-orders.tsx
+#: src/lists/delete-lists-dialog.tsx
+#: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
+#: src/templates/delete-templates-dialog.tsx
+#: src/templates/template-page.tsx
+#: src/templates/templates-page.tsx
+#: src/units/delete-unit.tsx
+msgid "Delete"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Delete «{name}»?"
+msgstr ""
+
+#: src/settings/delete-account.tsx
+msgid "Delete account"
+msgstr ""
+
+#: src/catalog/category-form.tsx
+msgid "Delete category"
+msgstr ""
+
+#: src/catalog/delete-category.tsx
+msgid "Delete category \"{name}\"?"
+msgstr ""
+
+#: src/lists/delete-lists-dialog.tsx
+msgid "Delete list \"{name}\"?"
+msgstr ""
+
+#: src/settings/delete-account.tsx
+msgid "Delete my account"
+msgstr ""
+
+#: src/settings/guest-data.tsx
+msgid "Delete my data"
+msgstr ""
+
+#: src/templates/delete-templates-dialog.tsx
+msgid "Delete template \"{name}\"?"
+msgstr ""
+
+#: src/units/unit-form.tsx
+msgid "Delete unit"
+msgstr ""
+
+#: src/units/delete-unit.tsx
+msgid "Delete unit \"{name}\"?"
+msgstr ""
+
+#: src/settings/delete-account.tsx
+msgid "Delete your account?"
+msgstr ""
+
+#: src/settings/guest-data.tsx
+msgid "Delete your data?"
+msgstr ""
+
+#: src/settings/delete-account.tsx
+msgid "Deletes the account and everything in it, at once. This can't be undone."
+msgstr ""
+
+#: src/settings/delete-account.tsx
+msgid "Deleting the account isn't working right now. Try again in a few minutes."
+msgstr ""
+
+#: src/settings/guest-data.tsx
+msgid "Deleting your data isn't working right now. Try again in a few minutes."
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+msgid "Deselect {count, plural, one {# product} other {# products}}?"
+msgstr ""
+
+#: src/import/import-page.tsx
+#: src/lists/browser/browser-page.tsx
+#: src/lists/lists-page.tsx
+#: src/templates/templates-page.tsx
+msgid "Deselect all"
+msgstr ""
+
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Design system"
+msgstr ""
+
+#: src/shell/menu.tsx
+msgid "Developer"
+msgstr ""
+
+#: src/import/discard-dialog.tsx
+msgid "Discard"
+msgstr ""
+
+#: src/import/discard-dialog.tsx
+msgid "Discard {things}?"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "Discard them"
+msgstr ""
+
+#: src/catalog/catalog-page.tsx
+#: src/lists/items/add-bar.tsx
+msgid "Done"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "down"
+msgstr ""
+
+#: src/lists/list-page.tsx
+msgid "Duplicate"
+msgstr ""
+
+#: src/catalog/category-row.tsx
+msgid "Edit"
+msgstr ""
+
+#: src/catalog/catalog-page.tsx
+msgid "Edit categories"
+msgstr ""
+
+#: src/catalog/category-form.tsx
+msgid "Edit category"
+msgstr ""
+
+#: src/lists/items/edit-item.tsx
+msgid "Edit item"
+msgstr ""
+
+#: src/catalog/product-form.tsx
+msgid "Edit product"
+msgstr ""
+
+#: src/units/unit-form.tsx
+msgid "Edit unit"
+msgstr ""
+
+#: src/catalog/catalog-page.tsx
+msgid "Editing categories"
+msgstr ""
+
+#: src/registration/forgot-password-page.tsx
+#: src/registration/login-page.tsx
+#: src/registration/register-page.tsx
+#: src/registration/resend-page.tsx
+#: src/settings/account-card.tsx
+msgid "Email"
+msgstr ""
+
+#: src/units/unit-form.tsx
+msgid "Enter a name."
+msgstr ""
+
+#: src/lib/amount-schema.ts
+msgid "Enter a number, such as 1.5."
+msgstr ""
+
+#: src/units/unit-form.tsx
+msgid "Enter a step above 0, such as 0.5."
+msgstr ""
+
+#: src/units/unit-form.tsx
+msgid "Enter a step of at most {most}."
+msgstr ""
+
+#: src/registration/register-page.tsx
+msgid "Enter a valid email address."
+msgstr ""
+
+#: src/registration/register-page.tsx
+msgid "Enter an email address."
+msgstr ""
+
+#: src/registration/resend-page.tsx
+msgid "Enter the address you registered with. If it has an account waiting for confirmation, we'll send it a new link."
+msgstr ""
+
+#: src/registration/forgot-password-page.tsx
+msgid "Enter your account's email. We'll send you a link to set a new password."
+msgstr ""
+
+#: src/registration/login-page.tsx
+#: src/settings/change-password.tsx
+#: src/settings/delete-account.tsx
+msgid "Enter your password."
+msgstr ""
+
+#: src/lists/list-page.tsx
+msgid "Everything's in the cart"
+msgstr ""
+
+#: src/catalog/catalog-view.tsx
+msgid "Expand all"
+msgstr ""
+
+#: src/routes.tsx
+msgid "Forgot password"
+msgstr ""
+
+#: src/registration/login-page.tsx
+msgid "Forgot password?"
+msgstr ""
+
+#: src/lists/new-list-page.tsx
+msgid "From template"
+msgstr ""
+
+#: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
+msgid "from: {name}"
+msgstr ""
+
+#: src/shell/handedness-control.tsx
+msgid "Handedness"
+msgstr ""
+
+#: src/registration/register-page.tsx
+msgid "Have an account?"
+msgstr ""
+
+#: src/components/ui/field.tsx
+msgid "Hide"
+msgstr ""
+
+#: src/components/ui/field.tsx
+msgid "Hide {field}"
+msgstr ""
+
+#: src/registration/forgot-sent-page.tsx
+msgid "If <0>{email}</0> has an account, we sent it a link to set a new password."
+msgstr ""
+
+#: src/registration/forgot-sent-page.tsx
+msgid "If this address has an account, a new link is on its way."
+msgstr ""
+
+#: src/shell/guest-info.tsx
+msgid "If you don't open Szop for 30 days, everything you made here is deleted. You can also delete it yourself in <0>Settings</0>."
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "Import"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "Import {ownProductCount, plural, one {# product} other {# products}}"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "Import {things}"
+msgstr ""
+
+#: src/lists/browser/use-ticks.ts
+msgid "In the cart"
+msgstr ""
+
+#: src/lists/items/edit-item.tsx
+msgid "Increase quantity"
+msgstr ""
+
+#: src/lists/items/add-bar.tsx
+msgid "Increase to {amount}"
+msgstr ""
+
+#: src/import/discard-dialog.tsx
+msgid "It and its items are deleted for good."
+msgstr ""
 
 #: src/shell/route-error.tsx
 msgid "It can be loaded when the connection is back."
 msgstr "Będzie można ją wczytać, gdy wróci połączenie."
 
+#: src/units/delete-unit.tsx
+msgid "Items on your lists keep “{name}” as their label. This can't be undone."
+msgstr ""
+
+#: src/registration/register-page.tsx
+msgid "Keep this browser's lists"
+msgstr ""
+
+#: src/shell/account-box.tsx
+msgid "Keep your lists on every device."
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+msgid "Leave"
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+msgid "Leave without adding?"
+msgstr ""
+
+#: src/shell/handedness-control.tsx
+msgctxt "the hand"
+msgid "Left"
+msgstr ""
+
+#: src/shell/color-scheme-control.tsx
+msgid "Light"
+msgstr ""
+
+#: src/registration/reset-password-page.tsx
+#: src/registration/verify-page.tsx
+msgid "Link not valid"
+msgstr ""
+
+#: src/registration/sent-page.tsx
+msgid "Link sent to {address}."
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+#: src/lists/list-page.tsx
+msgid "List"
+msgstr ""
+
+#: src/lists/list-page.tsx
+#: src/templates/template-page.tsx
+msgid "List actions"
+msgstr ""
+
+#: src/lists/list-screen.tsx
+#: src/lists/new-list-page.tsx
+msgid "List name"
+msgstr ""
+
+#: src/import/import-page.tsx
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Lists"
+msgstr ""
+
+#: src/routes.tsx
+msgid "Lists in this browser"
+msgstr ""
+
+#: src/templates/delete-templates-dialog.tsx
+msgid "Lists made from it stay as they are."
+msgstr ""
+
+#: src/templates/delete-templates-dialog.tsx
+msgid "Lists made from them stay as they are."
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Load"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Load {name}"
+msgstr ""
+
+#: src/catalog/use-category-orders.ts
+msgid "Loaded «{name}»"
+msgstr ""
+
+#: src/registration/forgot-password-page.tsx
+#: src/registration/login-page.tsx
+#: src/registration/register-page.tsx
+#: src/registration/reset-password-page.tsx
+#: src/registration/verify-page.tsx
+#: src/routes.tsx
+#: src/shell/account-box.tsx
+msgid "Log in"
+msgstr ""
+
+#: src/shell/account-box.tsx
+msgid "Log out"
+msgstr ""
+
+#: src/registration/login-page.tsx
+msgid "Logging in isn't working right now. Try again in a few minutes."
+msgstr ""
+
+#: src/templates/templates-page.tsx
+msgid "Make one here, or with Save as template on a list."
+msgstr ""
+
+#: src/shell/app-shell.tsx
+msgid "Menu"
+msgstr ""
+
+#: src/catalog/sortable-level.tsx
+msgid "Move {name}"
+msgstr ""
+
+#: src/catalog/category-row.tsx
+msgid "Move down"
+msgstr ""
+
+#: src/catalog/category-row.tsx
+msgid "Move up"
+msgstr ""
+
+#: src/catalog/sortable-level.tsx
+msgid "Moving cancelled, {name} is back at position {place}"
+msgstr ""
+
+#: src/catalog/product-fields.tsx
+#: src/catalog/saved-orders.tsx
+#: src/lists/new-list-page.tsx
+#: src/units/unit-form.tsx
+msgid "Name"
+msgstr ""
+
+#: src/settings/account-card.tsx
+msgid "Name saved."
+msgstr ""
+
+#: src/lists/lists-page.tsx
+#: src/lists/new-list-page.tsx
+#: src/templates/templates-page.tsx
+msgid "New list"
+msgstr ""
+
+#: src/templates/templates-page.tsx
+msgid "New list from {name}"
+msgstr ""
+
+#: src/registration/reset-password-page.tsx
+#: src/settings/change-password.tsx
+msgid "New password"
+msgstr ""
+
+#: src/templates/new-template.tsx
+msgid "New template"
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "Newest first · ↶ puts an item back"
+msgstr ""
+
+#: src/shell/guest-info.tsx
+msgid "No account needed. Only this browser can open your lists: you won't see them on other devices, and clearing cookies cuts you off from them."
+msgstr ""
+
+#: src/registration/login-page.tsx
+#: src/shell/account-box.tsx
+msgid "No account?"
+msgstr ""
+
+#: src/units/delete-unit.tsx
+msgid "No catalog product uses it."
+msgstr ""
+
+#: src/catalog/catalog-view.tsx
+msgid "No categories yet"
+msgstr ""
+
+#: src/catalog/product-fields.tsx
+#: src/catalog/tree.ts
+#: src/lists/items/category-picker.tsx
+#: src/lists/items/item-cards.tsx
+msgid "No category"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "No items"
+msgstr ""
+
+#: src/lists/items/edit-item.tsx
+msgid "no price"
+msgstr ""
+
+#: src/catalog/catalog-view.tsx
+msgid "No products match \"{trimmed}\""
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "No saved orders yet. Save the current order to reuse it."
+msgstr ""
+
+#: src/templates/templates-page.tsx
+msgid "No templates yet"
+msgstr ""
+
+#: src/catalog/product-fields.tsx
+msgid "No unit"
+msgstr ""
+
+#: src/units/units-page.tsx
+msgid "No units yet. Add the units you buy in, such as kg or pack."
+msgstr ""
+
+#: src/lists/new-list-page.tsx
+msgid "None"
+msgstr ""
+
+#: src/routes.tsx
+msgid "Not found"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Not saved."
+msgstr ""
+
+#: src/lists/new-list-page.tsx
+msgid "Not saved. Check your connection and create again."
+msgstr ""
+
+#: src/catalog/product-form.tsx
+#: src/lists/browser/browser-page.tsx
+#: src/lists/save-template-dialog.tsx
+#: src/templates/new-template.tsx
+msgid "Not saved. Check your connection and try again."
+msgstr ""
+
+#: src/catalog/product-form.tsx
+#: src/lists/browser/browser-page.tsx
+#: src/lists/new-list-page.tsx
+#: src/lists/save-template-dialog.tsx
+#: src/templates/new-template.tsx
+msgid "Not saved. Try again in a few minutes."
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "Not sure yet?"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Not used"
+msgstr ""
+
+#: src/lists/items/edit-item.tsx
+msgid "Note"
+msgstr ""
+
+#: src/lists/lists-page.tsx
+msgid "Nothing archived yet"
+msgstr ""
+
+#: src/not-found/not-found.tsx
+msgid "Nothing here"
+msgstr ""
+
+#: src/lists/list-page.tsx
+msgid "Nothing on this list"
+msgstr ""
+
+#: src/lists/list-screen.tsx
+msgid "Nothing on this list yet"
+msgstr ""
+
+#: src/templates/template-page.tsx
+msgid "Nothing on this template yet"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Nothing uses it yet."
+msgstr ""
+
+#: src/import/discard-dialog.tsx
+msgid "Nothing was discarded."
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "of {total}"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "ok"
+msgstr ""
+
+#: src/lists/browser/use-ticks.ts
+msgid "On the list"
+msgstr ""
+
+#: src/settings/guest-data.tsx
+msgid "Only this browser can open it. If you don't open Szop for 30 days, it is deleted."
+msgstr ""
+
+#: src/templates/use-templates.ts
+msgid "Open"
+msgstr ""
+
+#: src/shell/app-shell.tsx
+msgid "Open menu"
+msgstr ""
+
+#: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
+#: src/templates/templates-page.tsx
+msgid "order: {name}"
+msgstr ""
+
+#: src/lists/lists-page.tsx
+msgid "Order…"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "Own {things} you added or changed in this browser will be lost."
+msgstr ""
+
+#: src/catalog/category-form.tsx
+#: src/lists/items/category-picker.tsx
+msgid "Parent"
+msgstr ""
+
+#: src/registration/login-page.tsx
+#: src/registration/register-page.tsx
+#: src/settings/account-card.tsx
+msgid "Password"
+msgstr ""
+
+#: src/settings/change-password.tsx
+msgid "Password changed. Your other devices are logged out."
+msgstr ""
+
+#: src/catalog/sortable-level.tsx
+msgid "Picked up {name}, position {place} of {count} in {parent}. Use the arrow keys to move, Space to drop, Escape to cancel."
+msgstr ""
+
+#: src/catalog/sortable-level.tsx
+msgid "Picked up {name}, position {place} of {count} in the top level. Use the arrow keys to move, Space to drop, Escape to cancel."
+msgstr ""
+
+#: src/catalog/sortable-level.tsx
+msgid "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel. With a screen reader, turn off scan or browse mode first."
+msgstr ""
+
+#: src/catalog/product-fields.tsx
+msgid "Price per unit"
+msgstr ""
+
+#: src/settings/prices-card.tsx
+msgid "Prices"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "Products discarded"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "Products imported"
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "Put {name} back"
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "Put all back"
+msgstr ""
+
+#: src/lists/items/haul.tsx
+msgid "Put all back wasn't saved."
+msgstr ""
+
+#: src/lists/items/edit-item.tsx
+msgid "Quantity"
+msgstr ""
+
+#: src/lists/items/add-bar.tsx
+msgid "Quantity of {name} (optional)"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "reachable"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "Redis"
+msgstr ""
+
 #: src/shell/route-error.tsx
 msgid "Reload"
 msgstr "Wczytaj ponownie"
 
+#: src/registration/forgot-password-page.tsx
+msgid "Remember it?"
+msgstr ""
+
+#: src/registration/reset-password-page.tsx
+msgid "Remember your password?"
+msgstr ""
+
+#: src/lists/items/edit-item.tsx
+msgid "Remove item"
+msgstr ""
+
+#: src/catalog/product-form.tsx
+msgid "Remove product"
+msgstr ""
+
+#: src/lists/items/undo-remove.tsx
+msgid "Removed {name}"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+#: src/lists/list-page.tsx
+#: src/templates/template-page.tsx
+msgid "Rename"
+msgstr ""
+
+#: src/registration/reset-password-page.tsx
+#: src/settings/change-password.tsx
+msgid "Repeat new password"
+msgstr ""
+
+#: src/registration/register-page.tsx
+msgid "Repeat password"
+msgstr ""
+
+#: src/shell/handedness-control.tsx
+msgctxt "the hand"
+msgid "Right"
+msgstr ""
+
+#: src/lists/items/edit-item.tsx
+msgid "Same as in the catalog"
+msgstr ""
+
+#: src/catalog/category-form.tsx
+#: src/catalog/product-form.tsx
+#: src/catalog/saved-orders.tsx
+#: src/lists/items/edit-item.tsx
+#: src/lists/save-template-dialog.tsx
+#: src/settings/account-card.tsx
+#: src/units/unit-form.tsx
+msgid "Save"
+msgstr ""
+
+#: src/lists/list-page.tsx
+#: src/lists/save-template-dialog.tsx
+msgid "Save as template"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Save current order as"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Save current order as…"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Save current order over it"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Save over"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Save over «{name}»?"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Save over it instead"
+msgstr ""
+
+#: src/lists/items/add-bar.tsx
+msgid "Save to catalog"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "saved orders"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Saved orders"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "Schema version"
+msgstr ""
+
+#: src/lists/items/category-picker.tsx
+msgid "Search categories"
+msgstr ""
+
+#: src/catalog/catalog-view.tsx
+msgid "Search the catalog"
+msgstr ""
+
+#: src/lists/lists-page.tsx
+#: src/templates/templates-page.tsx
+msgid "Select"
+msgstr ""
+
+#: src/import/import-page.tsx
+#: src/lists/lists-page.tsx
+#: src/templates/templates-page.tsx
+msgid "Select all"
+msgstr ""
+
+#: src/components/ui/selection-bar.tsx
+msgid "Selection actions"
+msgstr ""
+
+#: src/registration/reset-password-page.tsx
+#: src/registration/verify-page.tsx
+#: src/routes.tsx
+msgid "Send a new link"
+msgstr ""
+
+#: src/registration/resend-page.tsx
+msgid "Send link"
+msgstr ""
+
+#: src/registration/forgot-password-page.tsx
+msgid "Send the link"
+msgstr ""
+
+#: src/registration/forgot-sent-page.tsx
+#: src/registration/login-page.tsx
+#: src/registration/sent-page.tsx
+msgid "Send the link again"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "Server"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "Server: checking…"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "Server: down"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "Server: ok"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "Server: problem"
+msgstr ""
+
+#: src/routes.tsx
+msgid "Set a new password"
+msgstr ""
+
+#: src/registration/reset-password-page.tsx
+msgid "Set the password"
+msgstr ""
+
+#: src/registration/reset-password-page.tsx
+msgid "Setting the password isn't working right now. Try again in a few minutes."
+msgstr ""
+
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Settings"
+msgstr ""
+
+#: src/shell/menu.tsx
+msgid "Setup"
+msgstr ""
+
+#: src/components/ui/field.tsx
+msgid "Show"
+msgstr ""
+
+#: src/components/ui/field.tsx
+msgid "Show {field}"
+msgstr ""
+
+#: src/registration/register-page.tsx
+#: src/settings/account-card.tsx
+msgid "Shown to people you share lists with."
+msgstr ""
+
+#: src/lists/list-page.tsx
+#: src/templates/template-page.tsx
+msgid "Sort by category"
+msgstr ""
+
+#: src/lists/use-items.ts
+msgid "Sorting wasn't saved."
+msgstr ""
+
+#: src/units/unit-form.tsx
+msgid "Step"
+msgstr ""
+
+#. placeholder {0}: counts.get(unit.id) ?? 0
+#: src/units/units-page.tsx
+msgid "step {step} · {0, plural, one {# product} other {# products}}"
+msgstr ""
+
+#: src/lists/lists-page.tsx
+#: src/templates/templates-page.tsx
+msgid "Stop selecting"
+msgstr ""
+
+#: src/lists/items/suggestions.tsx
+msgid "Suggestions"
+msgstr ""
+
+#: src/shell/color-scheme-control.tsx
+msgid "System"
+msgstr ""
+
+#: src/shell/menu.tsx
+msgid "Szop, Lists"
+msgstr ""
+
+#: src/templates/template-page.tsx
+msgid "Template"
+msgstr ""
+
+#: src/templates/use-templates.ts
+msgid "Template «{name}» saved"
+msgstr ""
+
+#: src/lists/save-template-dialog.tsx
+#: src/templates/new-template.tsx
+#: src/templates/template-page.tsx
+msgid "Template name"
+msgstr ""
+
+#: src/import/import-page.tsx
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Templates"
+msgstr ""
+
+#: src/api/client.ts
+msgid "The answer came in a shape this page does not know"
+msgstr ""
+
+#: src/api/client.ts
+msgid "The catalog came in a shape this page does not know"
+msgstr ""
+
+#: src/catalog/catalog-page.tsx
+msgid "The catalog could not be loaded."
+msgstr ""
+
+#: src/catalog/use-category-orders.ts
+msgid "The categories changed, so this can't be loaded."
+msgstr ""
+
+#: src/catalog/use-category-orders.ts
+msgid "The categories changed, so this can't be undone."
+msgstr ""
+
+#: src/catalog/use-category-orders.ts
+msgid "The categories order wasn't saved."
+msgstr ""
+
+#: src/catalog/use-categories.ts
+msgid "The category"
+msgstr ""
+
+#: src/catalog/use-currency.ts
+msgid "The currency wasn't saved."
+msgstr ""
+
+#: src/catalog/use-category-orders.ts
+msgid "The deletion wasn't saved."
+msgstr ""
+
+#: src/api/client.ts
+msgid "The import came in a shape this page does not know"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "The import failed. Nothing has changed."
+msgstr ""
+
+#: src/api/client.ts
+msgid "The item came in a shape this page does not know"
+msgstr ""
+
+#: src/api/client.ts
+msgid "The items came in a shape this page does not know"
+msgstr ""
+
+#: src/registration/forgot-password-page.tsx
+#: src/registration/forgot-sent-page.tsx
+msgid "The link wasn't sent. Check your connection and try again."
+msgstr ""
+
+#: src/registration/resend-page.tsx
+msgid "The link wasn't sent. Try again in a few minutes."
+msgstr ""
+
+#: src/registration/login-page.tsx
+#: src/registration/sent-page.tsx
+msgid "The link wasn't sent. Wait a minute and try again."
+msgstr ""
+
+#: src/registration/forgot-sent-page.tsx
+msgid "The link works once, for 1 hour."
+msgstr ""
+
+#: src/api/client.ts
+msgid "The list came in a shape this page does not know"
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+#: src/lists/list-page.tsx
+msgid "The list could not be loaded."
+msgstr ""
+
+#: src/import/discard-dialog.tsx
+msgid "The list wasn't discarded."
+msgstr ""
+
+#: src/api/auth.ts
+#: src/api/client.ts
+msgid "The lists came in a shape this page does not know"
+msgstr ""
+
+#: src/lists/lists-page.tsx
+msgid "The lists could not be loaded."
+msgstr ""
+
+#: src/import/discard-dialog.tsx
+msgid "The lists weren't discarded."
+msgstr ""
+
+#: src/settings/account-card.tsx
+msgid "The name wasn't saved."
+msgstr ""
+
+#: src/catalog/use-categories.ts
+#: src/catalog/use-category-orders.ts
+msgid "The order wasn't saved."
+msgstr ""
+
+#: src/registration/reset-password-page.tsx
+msgid "The password wasn't set. Check your connection and try again."
+msgstr ""
+
+#: src/registration/form.tsx
+msgid "The passwords don't match."
+msgstr ""
+
+#: src/settings/prices-card.tsx
+msgid "The prices' currency could not be loaded."
+msgstr ""
+
+#: src/api/client.ts
+msgid "The product came in a shape this page does not know"
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+msgid "The products were added."
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+msgid "The products weren't added. Try again."
+msgstr ""
+
+#: src/catalog/use-category-orders.ts
+msgid "The saved order wasn't saved."
+msgstr ""
+
+#: src/api/client.ts
+msgid "The saved orders came in a shape this page does not know"
+msgstr ""
+
+#: src/api/client.ts
+msgid "The server didn't answer in time."
+msgstr ""
+
+#: src/api/auth.ts
+msgid "The session came in a shape this page does not know"
+msgstr ""
+
+#: src/api/client.ts
+msgid "The template came in a shape this page does not know"
+msgstr ""
+
+#: src/templates/template-page.tsx
+msgid "The template could not be loaded."
+msgstr ""
+
+#: src/api/client.ts
+msgid "The templates came in a shape this page does not know"
+msgstr ""
+
+#: src/templates/templates-page.tsx
+msgid "The templates could not be loaded."
+msgstr ""
+
+#: src/units/units-page.tsx
+msgid "The units could not be loaded."
+msgstr ""
+
+#: src/catalog/category-form.tsx
+msgid "There is already a top-level category named {name}."
+msgstr ""
+
+#: src/api/client.ts
+msgid "There is no connection."
+msgstr ""
+
+#: src/import/discard-dialog.tsx
+msgid "They and their items are deleted for good."
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+msgid "This also clears the ones in closed categories."
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "This browser has {things} from before you logged in."
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "This browser has data from before you logged in."
+msgstr ""
+
+#: src/catalog/delete-category.tsx
+#: src/lists/delete-lists-dialog.tsx
+msgid "This can't be undone."
+msgstr ""
+
+#: src/settings/delete-account.tsx
+#: src/settings/guest-data.tsx
+msgid "This can't be undone. It deletes at once:"
+msgstr ""
+
+#: src/lists/items/category-picker.tsx
+msgid "This category"
+msgstr ""
+
+#: src/lists/items/edit-item.tsx
+msgid "This category was deleted. Pick another or save without one."
+msgstr ""
+
+#: src/settings/device-card.tsx
+msgid "This device"
+msgstr ""
+
+#: src/registration/reset-password-page.tsx
+#: src/registration/verify-page.tsx
+msgid "This link no longer works. It may have expired, or you may have used it already."
+msgstr ""
+
+#: src/lists/browser/browser-page.tsx
+#: src/lists/list-page.tsx
+#: src/lists/new-list-page.tsx
+msgid "This list doesn't exist or was deleted."
+msgstr ""
+
 #: src/shell/route-error.tsx
 msgid "This page could not be loaded"
 msgstr "Nie udało się wczytać tej strony"
+
+#: src/routes.tsx
+msgid "This page doesn't exist."
+msgstr ""
+
+#: src/registration/reset-password-page.tsx
+msgid "This password appears in known data leaks. Choose another."
+msgstr ""
+
+#: src/templates/template-page.tsx
+msgid "This template doesn't exist or was deleted."
+msgstr ""
+
+#: src/lists/items/edit-item.tsx
+msgid "This unit was deleted. Pick another or save without one."
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "Tick what you want to keep, or discard it."
+msgstr ""
+
+#: src/catalog/category-form.tsx
+#: src/lists/items/category-picker.tsx
+msgid "Top level"
+msgstr ""
+
+#: src/catalog/delete-category.tsx
+#: src/components/ui/load-error.tsx
+#: src/registration/verify-page.tsx
+msgid "Try again"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Try again in a few minutes."
+msgstr ""
+
+#: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
+msgid "Unarchive"
+msgstr ""
+
+#: src/lists/use-lists.ts
+msgid "Unarchive wasn't saved."
+msgstr ""
+
+#: src/catalog/catalog-page.tsx
+#: src/catalog/use-category-orders.ts
+#: src/lists/items/haul.tsx
+#: src/lists/items/undo-remove.tsx
+#: src/lists/use-lists.ts
+msgid "Undo"
+msgstr ""
+
+#: src/lists/items/haul.tsx
+#: src/lists/use-lists.ts
+msgid "Undo wasn't saved."
+msgstr ""
+
+#: src/catalog/product-fields.tsx
+msgid "Unit"
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "units"
+msgstr ""
+
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Units"
+msgstr ""
+
+#: src/registration/sent-page.tsx
+msgid "Until then you stay a guest, and your lists stay in this browser."
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "up"
+msgstr ""
+
+#: src/lists/items/edit-item.tsx
+msgid "Update catalog price"
+msgstr ""
+
+#: src/registration/register-page.tsx
+msgid "Use at least 15 characters."
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Used by {lists, plural, one {# list} other {# lists}}"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Used by {lists, plural, one {# list} other {# lists}}, {templates, plural, one {# template} other {# templates}}"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "Used by {templates, plural, one {# template} other {# templates}}"
+msgstr ""
+
+#: src/shell/api-status.tsx
+msgid "Version"
+msgstr ""
+
+#: src/registration/verify-page.tsx
+msgid "We couldn't reach Szop. Check your connection and try again."
+msgstr ""
+
+#: src/registration/sent-page.tsx
+msgid "We sent a link to<0/><1>{address}</1>.<2/>Open it to confirm your address."
+msgstr ""
+
+#: src/import/import-page.tsx
+msgid "We'll ask each time you open Szop, until you log out."
+msgstr ""
+
+#: src/registration/verify-page.tsx
+msgid "Welcome!"
+msgstr ""
+
+#: src/registration/verify-page.tsx
+msgid "Welcome! Your lists are in your account now."
+msgstr ""
+
+#: src/registration/sent-page.tsx
+msgid "Wrong address? Start again"
+msgstr ""
+
+#: src/registration/login-page.tsx
+msgid "Wrong email or password."
+msgstr ""
+
+#: src/settings/change-password.tsx
+#: src/settings/delete-account.tsx
+msgid "Wrong password."
+msgstr ""
+
+#: src/settings/guest-data.tsx
+msgid "You can keep using Szop and start again."
+msgstr ""
+
+#: src/registration/login-page.tsx
+msgid "You were logged out. Log in again."
+msgstr ""
+
+#: src/registration/reset-password-page.tsx
+msgid "You will be logged out on every device."
+msgstr ""
+
+#: src/shell/guest-info.tsx
+msgid "You're using Szop as a guest"
+msgstr ""
+
+#: src/catalog/saved-orders.tsx
+msgid "You've reached the limit of {limit} saved orders. Delete some to make room."
+msgstr ""
+
+#: src/settings/delete-account.tsx
+msgid "Your account was deleted."
+msgstr ""
+
+#: src/registration/verify-page.tsx
+msgid "Your address isn't confirmed yet."
+msgstr ""
+
+#: src/registration/login-page.tsx
+msgid "Your address was confirmed in another browser. Log in here to see your lists."
+msgstr ""
+
+#: src/registration/register-page.tsx
+msgid "Your catalog moves into the account. Untick to start fresh."
+msgstr ""
+
+#: src/settings/delete-account.tsx
+msgid "your catalog: products, categories and units"
+msgstr ""
+
+#: src/settings/guest-data.tsx
+msgid "Your data as a guest"
+msgstr ""
+
+#: src/settings/guest-data.tsx
+msgid "Your data was deleted."
+msgstr ""
+
+#: src/registration/verify-page.tsx
+msgid "Your link still works: you can also open it from the email again."
+msgstr ""
+
+#: src/registration/register-page.tsx
+#: src/settings/account-card.tsx
+msgid "Your name"
+msgstr ""
+
+#: src/settings/delete-account.tsx
+msgid "your name, email and password"
+msgstr ""
+
+#: src/settings/change-password.tsx
+msgid "Your other devices will be logged out."
+msgstr ""
+
+#: src/import/discard-dialog.tsx
+msgctxt "after Discard"
+msgid "your own products"
+msgstr ""
+
+#: src/settings/delete-account.tsx
+msgid "Your password"
+msgstr ""
+
+#: src/registration/login-page.tsx
+msgid "Your password was changed. Log in with the new one."
+msgstr ""
+
+#: src/settings/delete-account.tsx
+msgid "your templates"
+msgstr ""

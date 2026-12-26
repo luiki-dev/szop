@@ -173,8 +173,8 @@ test.describe("screenshots", { tag: "@screenshot" }, () => {
     await page.getByRole("checkbox", { name: "Bananas" }).click();
     await page.getByRole("checkbox", { name: "Milk" }).click();
     await expect(page.getByText("2 of 3 items")).toBeVisible();
-    await page.getByRole("button", { name: /^The haul/ }).click();
-    const drawer = page.getByRole("dialog", { name: "The haul" });
+    await page.getByRole("button", { name: /^Cart/ }).click();
+    const drawer = page.getByRole("dialog", { name: "Cart" });
     await expect(drawer).toContainText("€1.20");
     await shot(page, name, drawer);
   }

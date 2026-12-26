@@ -10,6 +10,7 @@
 // - `usePasswordFields`: the fields of a form that sets a password.
 
 import { useState } from "react";
+import { t } from "@lingui/core/macro";
 
 // After a refused submit, move focus to the reason: the first invalid field,
 // else the failure alert. Call it once the refusal is rendered (flushSync).
@@ -57,7 +58,7 @@ export function usePasswordFields<Name extends string>(
     if (name === "repeat") {
       return all.repeat === all[chosen]
         ? undefined
-        : "The passwords don't match.";
+        : t`The passwords don't match.`;
     }
     const no = refused[name];
     return (

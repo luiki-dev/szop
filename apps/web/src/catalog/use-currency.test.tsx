@@ -83,7 +83,7 @@ it("NET-1.5: the last of the saves to settle loads the catalog again, also while
 });
 
 it("with no catalog in the cache a save is still sent, and its failure said", async () => {
-  const shown = vi.spyOn(toasts, "showNotSaved");
+  const shown = vi.spyOn(toasts, "showFailed");
   const sent: unknown[] = [];
   server.use(
     http.patch("/api/workspace", async ({ request }) => {
@@ -97,7 +97,10 @@ it("with no catalog in the cache a save is still sent, and its failure said", as
   await act(() => result.current.mutateAsync("PLN").catch(() => null));
 
   expect(sent).toEqual([{ currency: "PLN" }]);
-  expect(shown).toHaveBeenCalledWith("The currency", expect.anything());
+  expect(shown).toHaveBeenCalledWith(
+    "The currency wasn't saved.",
+    expect.anything(),
+  );
   expect(client.getQueryData(key)).toBeUndefined();
   shown.mockRestore();
 });

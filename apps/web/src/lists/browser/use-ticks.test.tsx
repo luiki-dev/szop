@@ -82,7 +82,7 @@ describe("useTicks", () => {
     });
     expect(result.current.ticked).toEqual([]);
     expect(result.current.takenBy(product("p3"))).toBe("On the list");
-    expect(result.current.takenBy(product("p8"))).toBe("In the haul");
+    expect(result.current.takenBy(product("p8"))).toBe("In the cart");
     expect(result.current.takenBy(product("p9"))).toBeUndefined();
   });
 

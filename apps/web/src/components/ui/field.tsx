@@ -6,6 +6,7 @@
 
 import { CircleAlert } from "lucide-react";
 import { useId, useState, type ComponentProps } from "react";
+import { t } from "@lingui/core/macro";
 import { cn } from "@/lib/utils.ts";
 import { TextAction } from "./text-action.tsx";
 
@@ -65,14 +66,18 @@ export function Field({
         />
         {secret && (
           <TextAction
-            aria-label={`${shown ? "Hide" : "Show"} ${label.toLowerCase()}`}
+            aria-label={
+              shown
+                ? t`Hide ${{ field: label.toLowerCase() }}`
+                : t`Show ${{ field: label.toLowerCase() }}`
+            }
             aria-pressed={shown}
             onClick={() => {
               setShown(!shown);
             }}
             className="absolute inset-y-0 right-1 min-w-12 justify-center px-2 text-sm"
           >
-            {shown ? "Hide" : "Show"}
+            {shown ? t`Hide` : t`Show`}
           </TextAction>
         )}
       </div>

@@ -8,6 +8,7 @@
 // Exports: `useCurrency`, for the pages that show prices; `useSaveCurrency`,
 // for the Prices card on the settings page.
 
+import { t } from "@lingui/core/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   defaultCurrency,
@@ -16,7 +17,7 @@ import {
 } from "@szop/shared";
 import { updateWorkspace } from "../api/client.ts";
 import { passOn } from "../lib/pass-on.ts";
-import { showNotSaved } from "../shell/toasts.tsx";
+import { showFailed } from "../shell/toasts.tsx";
 import { useCatalog } from "./use-catalog.ts";
 
 const key = ["catalog"];
@@ -53,7 +54,7 @@ export function useSaveCurrency() {
       if (shown === currency && context?.previous) write(context.previous);
       // Stryker disable next-line OptionalChaining: as above
       passOn(queryClient, scope, context?.previous);
-      showNotSaved("The currency", error);
+      showFailed(t`The currency wasn't saved.`, error);
     },
     onSettled: () => {
       // A refetch earlier than the last write would answer without the writes

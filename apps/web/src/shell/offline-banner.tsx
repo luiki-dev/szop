@@ -5,6 +5,7 @@
 // from under it.
 // Exports: `OfflineBanner`, drawn once beside the router (app.tsx).
 
+import { Trans } from "@lingui/react/macro";
 import { WifiOff } from "lucide-react";
 import { useOnline } from "./use-online.ts";
 
@@ -38,8 +39,10 @@ export function OfflineBanner() {
         <p className="flex items-center gap-2 bg-warning px-4 py-2.5 text-sm text-warning-foreground lg:rounded-b-surface lg:px-6">
           <WifiOff aria-hidden="true" className="size-5 shrink-0" />
           <span>
-            <strong className="font-bold">No connection.</strong> Changes are
-            off until it is back.
+            <Trans>
+              <strong className="font-bold">No connection.</strong> Changes are
+              off until it is back.
+            </Trans>
           </span>
         </p>
       )}

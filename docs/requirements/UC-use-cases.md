@@ -12,11 +12,11 @@ The user opens a list and types "mil". They pick "Milk", which is added with cat
 
 ## UC-3 Shop in a store
 
-The user walks the store in category order, checking items off. Checked items drop into the haul, so the list shows only what is left. The haul shows what is in the basket, how many items are done and what is left to spend.
+The user walks the store in category order, checking items off. Checked items drop into the cart, so the list shows only what is left. The cart shows what is in the basket, how many items are done and what is left to spend.
 
 ## UC-4 Reuse a weekly list
 
-After shopping, the user taps "Put all back" in the haul of "Weekly groceries" and reuses it next week.
+After shopping, the user taps "Put all back" in the cart of "Weekly groceries" and reuses it next week.
 
 ## UC-5 Build from a template
 

@@ -6,8 +6,10 @@
 // to "Forgot password".
 // Exports: `LoginPage`, through pages.ts.
 
+import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { flushSync } from "react-dom";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { ActionRow } from "@/components/ui/action-row.tsx";
@@ -78,7 +80,7 @@ export function LoginPage() {
   const checks = {
     email: (value: string) => emailError(value),
     password: (value: string) =>
-      value === "" ? "Enter your password." : undefined,
+      value === "" ? t`Enter your password.` : undefined,
   };
   const check = (
     event: "change" | "leave",
@@ -132,7 +134,7 @@ export function LoginPage() {
       } else {
         flushSync(() => {
           setPassword("");
-          setFailed("Wrong email or password.");
+          setFailed(t`Wrong email or password.`);
         });
       }
     } catch (error) {
@@ -140,8 +142,8 @@ export function LoginPage() {
         setFailed(
           refusalText(
             error,
-            "Logging in isn't working right now. Try again in a few minutes.",
-          ) ?? "Couldn't log in. Check your connection and try again.",
+            t`Logging in isn't working right now. Try again in a few minutes.`,
+          ) ?? t`Couldn't log in. Check your connection and try again.`,
         );
       });
     } finally {
@@ -158,8 +160,8 @@ export function LoginPage() {
       await navigate("/register/sent");
     } catch (error) {
       setFailed(
-        refusalText(error, linkUnavailable) ??
-          "The link wasn't sent. Wait a minute and try again.",
+        refusalText(error, linkUnavailable()) ??
+          t`The link wasn't sent. Wait a minute and try again.`,
       );
     } finally {
       setSending(false);
@@ -167,6 +169,7 @@ export function LoginPage() {
   };
 
   if (view === "unverified") {
+    const address = email.trim();
     return (
       <Card>
         <p
@@ -174,8 +177,10 @@ export function LoginPage() {
           tabIndex={-1}
           className="rounded-surface bg-warning px-3 py-2.5 text-sm leading-snug text-warning-foreground outline-none"
         >
-          Confirm your address first. Open the link we sent to{" "}
-          <b className="wrap-anywhere">{email.trim()}</b>.
+          <Trans>
+            Confirm your address first. Open the link we sent to{" "}
+            <b className="wrap-anywhere">{address}</b>.
+          </Trans>
         </p>
         {failed && <FormError>{failed}</FormError>}
         <ActionRow
@@ -188,12 +193,12 @@ export function LoginPage() {
                 void again();
               }}
             >
-              Send the link again
+              {t`Send the link again`}
             </Button>
           }
           cancel={
             <Button type="button" variant="outline" onClick={cancel}>
-              Cancel
+              {t`Cancel`}
             </Button>
           }
         />
@@ -212,23 +217,22 @@ export function LoginPage() {
       >
         {confirmed && (
           <p role="status" className="font-semibold">
-            Your address was confirmed in another browser. Log in here to see
-            your lists.
+            {t`Your address was confirmed in another browser. Log in here to see your lists.`}
           </p>
         )}
         {ended && (
           <p role="status" className="font-semibold">
-            You were logged out. Log in again.
+            {t`You were logged out. Log in again.`}
           </p>
         )}
         {reset && (
           <p role="status" className="font-semibold">
-            Your password was changed. Log in with the new one.
+            {t`Your password was changed. Log in with the new one.`}
           </p>
         )}
         {failed && <FormError>{failed}</FormError>}
         <Field
-          label="Email"
+          label={t`Email`}
           type="email"
           autoComplete="email"
           value={email}
@@ -242,7 +246,7 @@ export function LoginPage() {
           }}
         />
         <Field
-          label="Password"
+          label={t`Password`}
           secret
           autoComplete="current-password"
           value={password}
@@ -260,25 +264,25 @@ export function LoginPage() {
           state={{ email }}
           className="-mt-2 -mb-3 self-start text-sm"
         >
-          Forgot password?
+          {t`Forgot password?`}
         </TextAction>
         <div className="mt-3">
           <ActionRow
             primary={
               <Button type="submit" busy={sending} disabled={!online}>
-                Log in
+                {t`Log in`}
               </Button>
             }
             cancel={
               <Button type="button" variant="outline" onClick={cancel}>
-                Cancel
+                {t`Cancel`}
               </Button>
             }
           />
         </div>
       </Card>
-      <CardFooterLine question="No account?" to="/register">
-        Create account
+      <CardFooterLine question={t`No account?`} to="/register">
+        {t`Create account`}
       </CardFooterLine>
     </>
   );

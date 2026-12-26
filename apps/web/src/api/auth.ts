@@ -13,6 +13,7 @@
 // `deleteAccount`, `deleteGuest`) and the result types. The registration pages,
 // the account box, the settings, use-session.ts and the router use them.
 
+import { t } from "@lingui/core/macro";
 import { z } from "zod";
 import { listsResponseSchema, type Registration } from "@szop/shared";
 import {
@@ -184,7 +185,7 @@ async function readSession() {
   }
   const session = sessionSchema.safeParse(await response.json());
   if (!session.success) {
-    throw new Error("The session came in a shape this page does not know");
+    throw new Error(t`The session came in a shape this page does not know`);
   }
   return session.data;
 }
@@ -207,7 +208,7 @@ export async function getWorkspace(): Promise<{
   }
   const body = listsResponseSchema.safeParse(await response.json());
   if (!body.success) {
-    throw new Error("The lists came in a shape this page does not know");
+    throw new Error(t`The lists came in a shape this page does not know`);
   }
   return {
     lists: body.data.lists.length,

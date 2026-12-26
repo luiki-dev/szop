@@ -14,9 +14,10 @@
 // Exports: one function per call, used by the query hooks and the router, and
 // helpers: for sending (`send`, `deadline`, `failure`, `errorCode`,
 // `guestSignIn`, used by auth.ts) and for telling the user about an error
-// (`ApiRequestError`, `notSaved`, `refusalText`, used by the hooks and
-// screens).
+// (`ApiRequestError`, `notSaved`, `withAdvice`, `refusalText`, used by the
+// hooks and screens).
 
+import { t } from "@lingui/core/macro";
 import { onlineManager } from "@tanstack/react-query";
 import { z } from "zod";
 import {
@@ -81,7 +82,7 @@ const unreadable = () => null;
 // How long a request may wait for the server, and what a request that waited
 // that long fails with.
 export const timeLimit = 10_000;
-export const timeoutMessage = "The server didn't answer in time.";
+export const timeoutMessage = () => t`The server didn't answer in time.`;
 
 // A signal that aborts with our own error after the limit, so fetch rejects
 // with it as it is. Not AbortSignal.timeout: Vitest's fake timers do not
@@ -89,7 +90,7 @@ export const timeoutMessage = "The server didn't answer in time.";
 export function deadline(): AbortSignal {
   const controller = new AbortController();
   setTimeout(() => {
-    controller.abort(new Error(timeoutMessage));
+    controller.abort(new Error(timeoutMessage()));
   }, timeLimit);
   return controller.signal;
 }
@@ -117,7 +118,7 @@ export async function getCatalog(): Promise<CatalogResponse> {
   const body: unknown = await response.json().catch(unreadable);
   const catalog = catalogResponseSchema.safeParse(body);
   if (!catalog.success) {
-    throw new Error("The catalog came in a shape this page does not know");
+    throw new Error(t`The catalog came in a shape this page does not know`);
   }
   return catalog.data;
 }
@@ -143,6 +144,14 @@ export function notSaved(error: Error): boolean {
   if (!(error instanceof ApiRequestError)) return true;
   // An ApiRequestError is only made for a failed response (status 400 or more).
   return error.status >= 500 || error.status === 401;
+}
+
+// A sentence that says what failed, with the advice about the connection when
+// the change may be lost.
+export function withAdvice(sentence: string, error: Error): string {
+  return notSaved(error)
+    ? `${sentence} ${t`Check your connection and try again.`}`
+    : sentence;
 }
 
 // What a refusal says to the user, by its code (a 409 is also
@@ -174,7 +183,7 @@ export function send(
   signal: AbortSignal,
 ): Promise<Response> {
   if (!onlineManager.isOnline())
-    return Promise.reject(new Error("There is no connection."));
+    return Promise.reject(new Error(t`There is no connection.`));
   return body === undefined
     ? connectedFetch(path, { method, signal })
     : connectedFetch(path, {
@@ -217,7 +226,8 @@ export async function failure(
     openEndedLogin();
   }
   return new ApiRequestError(
-    found?.message ?? `${method} ${path} answered ${String(response.status)}`,
+    found?.message ??
+      t`${{ request: `${method} ${path}` }} answered ${{ status: String(response.status) }}`,
     response.status,
     found?.code,
   );
@@ -299,13 +309,13 @@ async function readList(
   if (path.startsWith("/api/templates/")) {
     const template = templateSchema.safeParse(body);
     if (!template.success) {
-      throw new Error("The list came in a shape this page does not know");
+      throw new Error(t`The list came in a shape this page does not know`);
     }
     return asList(template.data);
   }
   const list = listSchema.safeParse(body);
   if (!list.success) {
-    throw new Error("The list came in a shape this page does not know");
+    throw new Error(t`The list came in a shape this page does not know`);
   }
   return list.data;
 }
@@ -317,7 +327,7 @@ export async function getLists(): Promise<List[]> {
   const body: unknown = await response.json().catch(unreadable);
   const lists = listsResponseSchema.pick({ lists: true }).safeParse(body);
   if (!lists.success) {
-    throw new Error("The lists came in a shape this page does not know");
+    throw new Error(t`The lists came in a shape this page does not know`);
   }
   return lists.data.lists;
 }
@@ -350,7 +360,7 @@ export async function getList(id: string): Promise<ListWithItems> {
   if (isTemplateOwner(id)) {
     const template = templateWithItemsSchema.safeParse(body);
     if (!template.success) {
-      throw new Error("The list came in a shape this page does not know");
+      throw new Error(t`The list came in a shape this page does not know`);
     }
     return {
       ...asList(template.data),
@@ -360,7 +370,7 @@ export async function getList(id: string): Promise<ListWithItems> {
   }
   const list = listWithItemsSchema.safeParse(body);
   if (!list.success) {
-    throw new Error("The list came in a shape this page does not know");
+    throw new Error(t`The list came in a shape this page does not know`);
   }
   return list.data;
 }
@@ -402,7 +412,7 @@ async function readItem(
     : listItemSchema;
   const parsed = item.safeParse(body);
   if (!parsed.success) {
-    throw new Error("The item came in a shape this page does not know");
+    throw new Error(t`The item came in a shape this page does not know`);
   }
   return parsed.data;
 }
@@ -437,7 +447,7 @@ export async function createItems(
     await response.json().catch(unreadable),
   );
   if (!answer.success) {
-    throw new Error("The items came in a shape this page does not know");
+    throw new Error(t`The items came in a shape this page does not know`);
   }
   return answer.data.items;
 }
@@ -533,7 +543,9 @@ export async function getCategoryOrders() {
   const body: unknown = await response.json().catch(unreadable);
   const orders = categoryOrdersResponseSchema.safeParse(body);
   if (!orders.success) {
-    throw new Error("The saved orders came in a shape this page does not know");
+    throw new Error(
+      t`The saved orders came in a shape this page does not know`,
+    );
   }
   return orders.data.orders;
 }
@@ -624,7 +636,7 @@ export async function getTemplates(): Promise<Template[]> {
   const body: unknown = await response.json().catch(unreadable);
   const templates = templatesResponseSchema.safeParse(body);
   if (!templates.success) {
-    throw new Error("The templates came in a shape this page does not know");
+    throw new Error(t`The templates came in a shape this page does not know`);
   }
   return templates.data.templates;
 }
@@ -639,7 +651,7 @@ export async function createTemplate(body: CreateTemplate): Promise<Template> {
     await response.json().catch(unreadable),
   );
   if (!answer.success) {
-    throw new Error("The template came in a shape this page does not know");
+    throw new Error(t`The template came in a shape this page does not know`);
   }
   return answer.data;
 }
@@ -663,7 +675,7 @@ async function readProduct(
     await response.json().catch(unreadable),
   );
   if (!product.success) {
-    throw new Error("The product came in a shape this page does not know");
+    throw new Error(t`The product came in a shape this page does not know`);
   }
   return product.data;
 }
@@ -711,7 +723,7 @@ async function readAnswer<T>(
   if (!response.ok) throw await failure(method, path, response);
   const answer = schema.safeParse(await response.json().catch(unreadable));
   if (!answer.success) {
-    throw new Error("The answer came in a shape this page does not know");
+    throw new Error(t`The answer came in a shape this page does not know`);
   }
   return answer.data;
 }
@@ -847,7 +859,7 @@ export async function getImportSummary(): Promise<ImportSummary | null> {
     await response.json().catch(unreadable),
   );
   if (!body.success) {
-    throw new Error("The import came in a shape this page does not know");
+    throw new Error(t`The import came in a shape this page does not know`);
   }
   return body.data;
 }
@@ -863,7 +875,7 @@ async function postForCount(
   if (!response.ok) throw await failure("POST", path, response);
   const answer = schema.safeParse(await response.json().catch(unreadable));
   if (!answer.success) {
-    throw new Error("The answer came in a shape this page does not know");
+    throw new Error(t`The answer came in a shape this page does not know`);
   }
   return "imported" in answer.data
     ? answer.data.imported

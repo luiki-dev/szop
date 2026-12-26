@@ -10,6 +10,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Info } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { flushSync } from "react-dom";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import brokenLink from "@/brand/broken-link.svg";
@@ -75,18 +76,17 @@ export function ResetPasswordPage() {
             tabIndex={-1}
             className="text-center text-lg font-bold outline-none"
           >
-            Link not valid
+            {t`Link not valid`}
           </h2>
           <p className="text-center">
-            This link no longer works. It may have expired, or you may have used
-            it already.
+            {t`This link no longer works. It may have expired, or you may have used it already.`}
           </p>
           <Link to="/forgot-password" className={cn(buttonVariants(), "mt-3")}>
-            Send a new link
+            {t`Send a new link`}
           </Link>
         </Card>
-        <CardFooterLine question="Remember your password?" to="/login">
-          Log in
+        <CardFooterLine question={t`Remember your password?`} to="/login">
+          {t`Log in`}
         </CardFooterLine>
       </>
     );
@@ -116,7 +116,7 @@ export function ResetPasswordPage() {
         flushSync(() => {
           refuse(
             "password",
-            "This password appears in known data leaks. Choose another.",
+            t`This password appears in known data leaks. Choose another.`,
           );
         });
         focusRefusal(form);
@@ -126,8 +126,8 @@ export function ResetPasswordPage() {
         setFailed(
           refusalText(
             error,
-            "Setting the password isn't working right now. Try again in a few minutes.",
-          ) ?? "The password wasn't set. Check your connection and try again.",
+            t`Setting the password isn't working right now. Try again in a few minutes.`,
+          ) ?? t`The password wasn't set. Check your connection and try again.`,
         );
       });
       focusRefusal(form);
@@ -145,32 +145,32 @@ export function ResetPasswordPage() {
       }}
     >
       <Field
-        label="New password"
+        label={t`New password`}
         secret
-        hint="15 to 128 characters. A phrase works well."
+        hint={t`15 to 128 characters. A phrase works well.`}
         autoComplete="new-password"
         {...field("password")}
       />
       <Field
-        label="Repeat new password"
+        label={t`Repeat new password`}
         secret
         autoComplete="new-password"
         {...field("repeat")}
       />
       <InfoLine icon={<Info />}>
-        You will be logged out on every device.
+        {t`You will be logged out on every device.`}
       </InfoLine>
       {failed && <FormError>{failed}</FormError>}
       <div className="mt-3">
         <ActionRow
           primary={
             <Button type="submit" busy={sending} disabled={!online}>
-              Set the password
+              {t`Set the password`}
             </Button>
           }
           cancel={
             <Button type="button" variant="outline" onClick={cancel}>
-              Cancel
+              {t`Cancel`}
             </Button>
           }
         />

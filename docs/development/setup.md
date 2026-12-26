@@ -225,10 +225,11 @@ pnpm check
 pnpm check:workflows
 ```
 
-`pnpm check` runs, in this order and stopping at the first failure, `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm test`. Success looks like this, per script:
+`pnpm check` runs, in this order and stopping at the first failure, `pnpm lint`, `pnpm format:check`, `pnpm check:translations`, `pnpm typecheck` and `pnpm test`. Success looks like this, per script:
 
 - `pnpm lint` (ESLint) and `pnpm typecheck` (the TypeScript compiler) print only the command they ran and exit with no errors or warnings.
 - `pnpm format:check` (Prettier) lists the files Prettier would change and exits with an error if there are any; when all is well it prints `All matched files use Prettier code style!`.
+- `pnpm check:translations` prints `The catalogs match the code.`
 - `pnpm test` (Vitest) ends with the lines `Test Files … passed` and `Tests … passed`, with no `failed` in between.
 - `pnpm check:workflows` (actionlint and zizmor) ends with `No findings to report. Good job!`.
 

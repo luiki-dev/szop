@@ -2,16 +2,23 @@
 // Logic: System, Light or Dark, saved and applied at once.
 // Exports: `ColorSchemeControl`, for device-card.tsx.
 
+import { i18n } from "@lingui/core";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg, t } from "@lingui/core/macro";
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 import { useId } from "react";
 import { useColorScheme, type ColorScheme } from "./color-scheme.ts";
 
-const options: { value: ColorScheme; label: string; icon: LucideIcon }[] = [
-  { value: "system", label: "System", icon: Monitor },
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
+const options: {
+  value: ColorScheme;
+  label: MessageDescriptor;
+  icon: LucideIcon;
+}[] = [
+  { value: "system", label: msg`System`, icon: Monitor },
+  { value: "light", label: msg`Light`, icon: Sun },
+  { value: "dark", label: msg`Dark`, icon: Moon },
 ];
 
 // The color scheme (APR-1; ADR 0049): three
@@ -24,7 +31,7 @@ export function ColorSchemeControl() {
   return (
     <div className="flex flex-col gap-1">
       <p id={labelId} className="text-sm font-semibold">
-        Color scheme
+        {t`Color scheme`}
       </p>
       <RadioGroup
         aria-labelledby={labelId}
@@ -39,7 +46,7 @@ export function ColorSchemeControl() {
             className="flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-inner text-xs font-semibold outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring data-checked:bg-accent data-checked:text-accent-foreground"
           >
             <Icon aria-hidden="true" className="size-4" />
-            {label}
+            {i18n._(label)}
           </Radio.Root>
         ))}
       </RadioGroup>

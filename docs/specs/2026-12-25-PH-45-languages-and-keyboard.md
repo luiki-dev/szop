@@ -198,26 +198,26 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 
 - **Files:** Modify every `apps/web/src/**/*.{ts,tsx}` with a text, without `/design` and tests; `eslint.config.js`; `package.json` (`check:translations`), `.github/workflows/ci.yml`.
 - **Steps:**
-  - [ ] The two lint rules on, and every place they find rewritten by 2.1 point 2: sentences whole, plurals with `plural`, words glued from pieces taken apart.
-  - [ ] "The haul" is "Cart" in the texts, the tests, the requirements and the living docs.
-  - [ ] No code finds an element by a translated text (`unarchiveHere` in `list-page.tsx`).
-  - [ ] `pnpm check:translations`, first for the catalogs' drift only.
+  - [x] The two lint rules on, and every place they find rewritten by 2.1 point 2: sentences whole, plurals with `plural`, words glued from pieces taken apart.
+  - [x] "The haul" is "Cart" in the texts, the tests, the requirements and the living docs.
+  - [x] No code finds an element by a translated text (`unarchiveHere` in `list-page.tsx`).
+  - [x] `pnpm check:translations`, first for the catalogs' drift only.
 - **Read:** 2.1; 2.7 points 1 and 2.
 - **Decided before the start:** the names in the code and the CSS keep "haul"; renaming them would touch 30 files for no reader of the app.
-- **Record:**
+- **Record:** `72d59b1d..` this task's commit, Opus 5.6, one fix round (4.3 point 14). 465 texts; the first screen is 190.1 KB of 200, so about 10 KB are left for the keyboard and Settings. For later tasks: a count that stands alone comes from `i18n/counts.ts`; `showFailed` and `withAdvice` take a whole sentence, never a piece of one; `pnpm check:translations` updates the catalogs in place and then fails, so run it twice. The screenshots with "The haul" are outdated until their baselines are refreshed in CI ([`testing.md`](../development/testing.md)). The two tasks were in the working tree together: the lockfile, the lint block of the server and the check of its catalogs are in this commit.
 
 ### Task 3: the server's texts
 
 - **Files:** Create `apps/api/src/i18n/{i18n.ts,locales/*}`, `apps/api/lingui.config.ts`, `packages/shared/src/messages.ts`. Modify `apps/api/src/{app,errors}.ts`, the routes and limits that answer with a shown message, `apps/api/src/email/templates.ts`, `packages/shared/src/{names,accounts,items,lists}.ts`, `eslint.config.js`.
 - **Interfaces:** produces `i18n._()`, `inLanguage(language, run)`, `requestLanguage()`; `setMessages(translate)` and `i18n._()` in `@szop/shared`.
 - **Steps:**
-  - [ ] LNG-2.2: a refused quota, a taken name and an archived list answer in the language of the request; two requests at once in two languages do not mix; no header gives English.
-  - [ ] LNG-2.3: each email in Polish, `lang` in its HTML; one sent after the answer keeps the language.
-  - [ ] A Zod message in the web's language.
-  - [ ] The lint rule for the server.
+  - [x] LNG-2.2: a refused quota, a taken name and an archived list answer in the language of the request; two requests at once in two languages do not mix; no header gives English.
+  - [x] LNG-2.3: each email in Polish, `lang` in its HTML; one sent after the answer keeps the language.
+  - [x] A Zod message in the web's language.
+  - [x] The lint rule for the server.
 - **Read:** 2.2.
 - **Decided before the start:** nothing beyond 2.2.
-- **Record:**
+- **Record:** the commit after task 2's, Opus 5.6, no fix round. All 60 texts are already in Polish and Ukrainian, since the tests need them. For task 4: `inLanguage(language, run)` around an email's text gives it the account's language. For task 7: the ten texts of `packages/shared` are in the web's catalog too and need the same translations there; the words settled here: "pozycja", "Osiągnięto limit …", "Przywróć" for Unarchive.
 
 ### Task 4: the user's language
 

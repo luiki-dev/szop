@@ -508,7 +508,7 @@ describe("lists", () => {
       expect(settled).toBe(false);
       await vi.advanceTimersByTimeAsync(1);
 
-      expect(await result).toEqual(new Error(timeoutMessage));
+      expect(await result).toEqual(new Error(timeoutMessage()));
     });
 
     it.each([
@@ -522,7 +522,7 @@ describe("lists", () => {
 
         await vi.advanceTimersByTimeAsync(timeLimit);
 
-        expect(await result).toEqual(new Error(timeoutMessage));
+        expect(await result).toEqual(new Error(timeoutMessage()));
       },
     );
 
@@ -533,7 +533,7 @@ describe("lists", () => {
 
       await vi.advanceTimersByTimeAsync(timeLimit);
 
-      expect(await result).toEqual(new Error(timeoutMessage));
+      expect(await result).toEqual(new Error(timeoutMessage()));
       expect(calls).toEqual(["POST /api/lists"]);
     });
 
@@ -555,7 +555,7 @@ describe("lists", () => {
 
       await vi.advanceTimersByTimeAsync(timeLimit);
 
-      expect(await result).toEqual(new Error(timeoutMessage));
+      expect(await result).toEqual(new Error(timeoutMessage()));
     });
 
     it("NET-1.4: the limit covers the whole change", async () => {
@@ -574,7 +574,7 @@ describe("lists", () => {
 
       await vi.advanceTimersByTimeAsync(timeLimit);
 
-      expect(await result).toEqual(new Error(timeoutMessage));
+      expect(await result).toEqual(new Error(timeoutMessage()));
     });
 
     it("NET-1.4: the import question with no answer fails after the limit", async () => {
@@ -583,7 +583,7 @@ describe("lists", () => {
 
       await vi.advanceTimersByTimeAsync(timeLimit);
 
-      expect(await result).toEqual(new Error(timeoutMessage));
+      expect(await result).toEqual(new Error(timeoutMessage()));
     });
   });
 
@@ -764,7 +764,7 @@ describe("notSaved", () => {
     for (const error of [
       new ApiRequestError("Sign in", 401),
       new ApiRequestError("Boom", 500),
-      new Error(timeoutMessage),
+      new Error(timeoutMessage()),
       new TypeError("Failed to fetch"),
     ]) {
       expect(notSaved(error)).toBe(true);
@@ -1435,7 +1435,7 @@ describe("which answers the client acts on", () => {
 
     await vi.advanceTimersByTimeAsync(timeLimit);
 
-    expect(await result).toEqual(new Error(timeoutMessage));
+    expect(await result).toEqual(new Error(timeoutMessage()));
   });
 });
 

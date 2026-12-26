@@ -21,6 +21,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { plural, t } from "@lingui/core/macro";
 import { useLocation, useNavigate, useParams } from "react-router";
 import {
   itemLimits,
@@ -50,7 +51,7 @@ import { ApiRequestError, notSaved, refusalText } from "../../api/client.ts";
 import { CatalogSkeleton } from "../../catalog/catalog-skeleton.tsx";
 import { CatalogView } from "../../catalog/catalog-view.tsx";
 import { Highlighted, indentOf } from "../../catalog/catalog-tree.tsx";
-import { pluralize, priceLabel, type CatalogNode } from "../../catalog/tree.ts";
+import { priceLabel, type CatalogNode } from "../../catalog/tree.ts";
 import { useCatalog } from "../../catalog/use-catalog.ts";
 import { NotFound } from "../../not-found/not-found.tsx";
 import { useLeaveQuestion } from "../../shell/leave-question.tsx";
@@ -65,7 +66,8 @@ import { useTicks } from "./use-ticks.ts";
 // at this many ticks (ITM-5.5, ITM-5.6): fewer are easy to tick again.
 const askFrom = 4;
 
-const tooMany = `A list holds at most ${String(itemLimits.perList)} items. Untick some products here.`;
+const tooMany = () =>
+  t`A list holds at most ${{ limit: itemLimits.perList }} items. Untick some products here.`;
 
 // A product's row; the square is the Checkbox's, at the right as in the
 // pictures, and a ticked name is semibold.
@@ -161,7 +163,7 @@ function Browser({
 
   // A layout effect, as in the shell: the title comes with the page.
   useLayoutEffect(() => {
-    document.title = `Add to ${list.name} · Szop`;
+    document.title = `${t`Add to ${{ name: list.name }}`} · Szop`;
   }, [list.name]);
 
   // Opened from the list: Back goes there. Opened from an address: there is
@@ -196,7 +198,7 @@ function Browser({
   const press = () => {
     if (busy) return;
     if (count > itemLimits.perList) {
-      say(tooMany);
+      say(tooMany());
       return;
     }
     setMessage(undefined);
@@ -205,10 +207,10 @@ function Browser({
       {
         onError: (error) => {
           say(
-            refusalText(error, "Not saved. Try again in a few minutes.") ??
+            refusalText(error, t`Not saved. Try again in a few minutes.`) ??
               (notSaved(error)
-                ? "Not saved. Check your connection and try again."
-                : "The products weren't added. Try again."),
+                ? t`Not saved. Check your connection and try again.`
+                : t`The products weren't added. Try again.`),
           );
         },
       },
@@ -230,7 +232,7 @@ function Browser({
     );
   const error = added ? (
     <p role="status" className="font-semibold">
-      The products were added.
+      {t`The products were added.`}
     </p>
   ) : (
     message && (
@@ -246,7 +248,9 @@ function Browser({
       onClick={press}
       className={desktop ? undefined : "w-full"}
     >
-      {count === 0 ? "Add items" : `Add ${pluralize(count, "item", "items")}`}
+      {count === 0
+        ? t`Add items`
+        : t`Add ${plural(count, { one: "# item", other: "# items" })}`}
     </Button>
   );
   // The button stays at the bottom of the column: pinned on a phone, stuck
@@ -275,7 +279,7 @@ function Browser({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Back"
+          aria-label={t`Back`}
           aria-disabled={busy || undefined}
           className="aria-disabled:opacity-50"
           onClick={back}
@@ -283,7 +287,7 @@ function Browser({
           <ArrowLeft aria-hidden="true" />
         </Button>
         <h1 className="min-w-0 flex-1 truncate text-xl font-extrabold">
-          {`Add to ${list.name}`}
+          {t`Add to ${{ name: list.name }}`}
         </h1>
         <img
           src={logo}
@@ -306,7 +310,7 @@ function Browser({
                   else change(ticks.clear);
                 }}
               >
-                Deselect all
+                {t`Deselect all`}
               </TextAction>
             )
           }
@@ -340,27 +344,31 @@ function Browser({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Leave without adding?</AlertDialogTitle>
+            <AlertDialogTitle>{t`Leave without adding?`}</AlertDialogTitle>
             <AlertDialogDescription>
-              {`${pluralize(count, "product", "products")} ${count === 1 ? "is" : "are"} selected. They won't be added to the list.`}
+              {plural(count, {
+                one: "# product is selected. They won't be added to the list.",
+                other:
+                  "# products are selected. They won't be added to the list.",
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <ActionRow
-            cancel={<AlertDialogCancel>Cancel</AlertDialogCancel>}
-            primary={<Button onClick={question.leave}>Leave</Button>}
+            cancel={<AlertDialogCancel>{t`Cancel`}</AlertDialogCancel>}
+            primary={<Button onClick={question.leave}>{t`Leave`}</Button>}
           />
         </AlertDialogContent>
       </AlertDialog>
       <AlertDialog open={clearing} onOpenChange={setClearing}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{`Deselect ${pluralize(count, "product", "products")}?`}</AlertDialogTitle>
+            <AlertDialogTitle>{t`Deselect ${plural(count, { one: "# product", other: "# products" })}?`}</AlertDialogTitle>
             <AlertDialogDescription>
-              This also clears the ones in closed categories.
+              {t`This also clears the ones in closed categories.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <ActionRow
-            cancel={<AlertDialogCancel>Cancel</AlertDialogCancel>}
+            cancel={<AlertDialogCancel>{t`Cancel`}</AlertDialogCancel>}
             primary={
               <Button
                 onClick={() => {
@@ -368,7 +376,7 @@ function Browser({
                   change(ticks.clear);
                 }}
               >
-                Deselect all
+                {t`Deselect all`}
               </Button>
             }
           />
@@ -392,10 +400,10 @@ export function BrowserPage() {
   if (missing) {
     return (
       <>
-        <h1 className="sr-only">List</h1>
+        <h1 className="sr-only">{t`List`}</h1>
         <ListHeader field={null} />
         <div className="mt-4">
-          <NotFound message="This list doesn't exist or was deleted." />
+          <NotFound message={t`This list doesn't exist or was deleted.`} />
         </div>
       </>
     );
@@ -403,11 +411,11 @@ export function BrowserPage() {
   if (query.isLoadingError || (catalog.isError && !catalog.data)) {
     return (
       <>
-        <h1 className="sr-only">Add to list</h1>
+        <h1 className="sr-only">{t`Add to list`}</h1>
         <ListHeader field={null} />
         <div className="mt-4">
           <LoadError
-            title="The list could not be loaded."
+            title={t`The list could not be loaded.`}
             // Stryker disable next-line OptionalChaining: one of the two errors is set whenever this card shows
             // Stryker disable next-line StringLiteral: one of the two errors is set whenever this card shows
             message={(query.error ?? catalog.error)?.message ?? ""}
@@ -423,7 +431,7 @@ export function BrowserPage() {
   if (!query.data || !catalog.data) {
     return (
       <>
-        <h1 className="sr-only">Add to list</h1>
+        <h1 className="sr-only">{t`Add to list`}</h1>
         <ListHeader field={null} />
         <div className="mt-4">
           <Skeleton loading>

@@ -4,6 +4,7 @@
 // Exports: `UndoRemove`, for the list page.
 
 import { useEffect } from "react";
+import { t } from "@lingui/core/macro";
 import type { ListItem } from "@szop/shared";
 import { toastManager } from "../../shell/toasts.tsx";
 import { useRestoreItem } from "../use-items.ts";
@@ -22,9 +23,9 @@ export function UndoRemove({
   useEffect(
     () => {
       const id = toastManager.add({
-        description: `Removed ${item.name}`,
+        description: t`Removed ${{ name: item.name }}`,
         actionProps: {
-          children: "Undo",
+          children: t`Undo`,
           onClick: () => {
             mutate(item);
             toastManager.close(id);

@@ -7,6 +7,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import brokenLink from "@/brand/broken-link.svg";
 import hourglass from "@/brand/hourglass.svg";
@@ -59,8 +60,8 @@ export function VerifyPage() {
       );
       toastManager.add({
         description: kept
-          ? "Welcome! Your lists are in your account now."
-          : "Welcome!",
+          ? t`Welcome! Your lists are in your account now.`
+          : t`Welcome!`,
       });
       // The cookie is the account's now: drop the guest's cached answers.
       void queryClient.resetQueries();
@@ -96,21 +97,23 @@ export function VerifyPage() {
     return (
       <>
         <Card picture={{ src: brokenLink, alt: "" }}>
-          <h2 className="text-center text-lg font-bold">Link not valid</h2>
+          <h2 className="text-center text-lg font-bold">{t`Link not valid`}</h2>
           <p className="text-center">
-            This link no longer works. It may have expired, or you may have used
-            it already.
+            {t`This link no longer works. It may have expired, or you may have used it already.`}
           </p>
           <Link
             to="/register/resend"
             // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
             className={cn(buttonVariants(), "mt-3")}
           >
-            Send a new link
+            {t`Send a new link`}
           </Link>
         </Card>
-        <CardFooterLine question="Already confirmed your address?" to="/login">
-          Log in
+        <CardFooterLine
+          question={t`Already confirmed your address?`}
+          to="/login"
+        >
+          {t`Log in`}
         </CardFooterLine>
       </>
     );
@@ -128,9 +131,9 @@ export function VerifyPage() {
             tabIndex={-1}
             className="text-lg font-bold outline-none"
           >
-            Your address isn't confirmed yet.
+            {t`Your address isn't confirmed yet.`}
           </h2>
-          <p>We couldn't reach Szop. Check your connection and try again.</p>
+          <p>{t`We couldn't reach Szop. Check your connection and try again.`}</p>
         </div>
         <Button
           disabled={!online}
@@ -139,10 +142,10 @@ export function VerifyPage() {
             void verify(token);
           }}
         >
-          Try again
+          {t`Try again`}
         </Button>
         <p className="text-center text-sm">
-          Your link still works: you can also open it from the email again.
+          {t`Your link still works: you can also open it from the email again.`}
         </p>
       </Card>
     );
@@ -151,7 +154,7 @@ export function VerifyPage() {
   return (
     <Card picture={{ src: hourglass, alt: "" }}>
       <p role="status" className="text-center">
-        Confirming your address…
+        {t`Confirming your address…`}
       </p>
     </Card>
   );

@@ -11,6 +11,7 @@
 // Exports: `CategoryRow`, for the catalog tree; `CategoryActions`, what the
 // page does for a row.
 
+import { products } from "../i18n/counts.ts";
 import {
   ArrowDown,
   ArrowUp,
@@ -22,6 +23,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
+import { t } from "@lingui/core/macro";
 import type { CatalogCategory } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
 import { CountPill, DragGrip } from "@/components/ui/drag.tsx";
@@ -34,7 +36,7 @@ import {
 } from "@/components/ui/dropdown-menu.tsx";
 import { cn } from "@/lib/utils.ts";
 import { useOnline } from "../shell/use-online.ts";
-import { pluralize, type CatalogNode } from "./tree.ts";
+import { type CatalogNode } from "./tree.ts";
 import { useReorderCategories } from "./use-categories.ts";
 
 // `opener` is the ⋮ button, where the focus returns to after the form.
@@ -95,7 +97,7 @@ export function CategoryRow({
     moved.current = true;
     reorder.mutate(ids);
   };
-  const label = `${category.name}, ${pluralize(node.productCount, "product", "products")}`;
+  const label = `${category.name}, ${products(node.productCount)}`;
   const handle = dragHandle ?? <DragGrip />;
   const chevron = hasChildren ? (
     isOpen ? (
@@ -145,7 +147,7 @@ export function CategoryRow({
             ref={trigger}
             variant="ghost"
             size="icon"
-            aria-label={`${category.name} actions`}
+            aria-label={t`${{ name: category.name }} actions`}
             className="shrink-0"
           />
         }
@@ -162,7 +164,7 @@ export function CategoryRow({
           }}
         >
           <Pencil aria-hidden="true" />
-          Edit
+          {t`Edit`}
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={!online}
@@ -173,7 +175,7 @@ export function CategoryRow({
           }}
         >
           <Plus aria-hidden="true" />
-          Add subcategory
+          {t`Add subcategory`}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -183,7 +185,7 @@ export function CategoryRow({
           }}
         >
           <ArrowUp aria-hidden="true" />
-          Move up
+          {t`Move up`}
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={!online || index === siblings.length - 1}
@@ -192,7 +194,7 @@ export function CategoryRow({
           }}
         >
           <ArrowDown aria-hidden="true" />
-          Move down
+          {t`Move down`}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -205,7 +207,7 @@ export function CategoryRow({
           }}
         >
           <Trash2 aria-hidden="true" />
-          Delete
+          {t`Delete`}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -13,7 +13,9 @@
 // - `RouteHandle`: what a route tells the shell about its page (title, own
 //   header, button in the header, skeleton), for app-shell.tsx.
 
+import type { MessageDescriptor } from "@lingui/core";
 import type { ReactNode } from "react";
+import { msg, t } from "@lingui/core/macro";
 import type { LoaderFunctionArgs, RouteObject } from "react-router";
 import { onlineManager, type QueryClient } from "@tanstack/react-query";
 import { listSchema, templateSchema } from "@szop/shared";
@@ -45,7 +47,7 @@ import { ItemCardsSkeleton } from "./lists/items/item-cards-skeleton.tsx";
 // with a header of its own (a list), "list": the shell then draws neither
 // its phone header nor its h1 and leaves the tab's title to the page.
 export interface RouteHandle {
-  title?: string;
+  title?: MessageDescriptor;
   header?: "list";
   action?: ReactNode;
   // The page's placeholder, which the shell draws while the first page loads.
@@ -150,7 +152,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               shouldRevalidate: samePage,
               loader: prefetch(() => [["lists"], getLists]),
               handle: {
-                title: "Lists",
+                title: msg`Lists`,
                 action: <NewListLink />,
                 skeleton: <ListsSkeleton />,
               } satisfies RouteHandle,
@@ -164,7 +166,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               shouldRevalidate: samePage,
               loader: prefetch(() => [["lists"], getLists]),
               handle: {
-                title: "Archive",
+                title: msg`Archive`,
                 skeleton: <ListsSkeleton />,
               } satisfies RouteHandle,
             },
@@ -177,7 +179,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               shouldRevalidate: samePage,
               loader: prefetch(() => [["templates"], getTemplates]),
               handle: {
-                title: "Templates",
+                title: msg`Templates`,
                 skeleton: <ListsSkeleton />,
               } satisfies RouteHandle,
             },
@@ -263,7 +265,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               shouldRevalidate: samePage,
               loader: prefetch(session),
               handle: {
-                title: "Create account",
+                title: msg`Create account`,
                 skeleton: <CardSkeleton />,
               } satisfies RouteHandle,
             },
@@ -273,7 +275,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                 Component: (await registration()).SentPage,
               }),
               handle: {
-                title: "Check your inbox",
+                title: msg`Check your inbox`,
                 skeleton: <CardSkeleton />,
               } satisfies RouteHandle,
             },
@@ -283,7 +285,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                 Component: (await registration()).ResendPage,
               }),
               handle: {
-                title: "Send a new link",
+                title: msg`Send a new link`,
                 skeleton: <CardSkeleton />,
               } satisfies RouteHandle,
             },
@@ -293,7 +295,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                 Component: (await registration()).VerifyPage,
               }),
               handle: {
-                title: "Confirm your address",
+                title: msg`Confirm your address`,
                 skeleton: <CardSkeleton />,
               } satisfies RouteHandle,
             },
@@ -303,7 +305,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                 Component: (await registration()).ForgotPasswordPage,
               }),
               handle: {
-                title: "Forgot password",
+                title: msg`Forgot password`,
                 skeleton: <CardSkeleton />,
               } satisfies RouteHandle,
             },
@@ -313,7 +315,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                 Component: (await registration()).ForgotSentPage,
               }),
               handle: {
-                title: "Check your inbox",
+                title: msg`Check your inbox`,
                 skeleton: <CardSkeleton />,
               } satisfies RouteHandle,
             },
@@ -323,7 +325,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                 Component: (await registration()).ResetPasswordPage,
               }),
               handle: {
-                title: "Set a new password",
+                title: msg`Set a new password`,
                 skeleton: <CardSkeleton />,
               } satisfies RouteHandle,
             },
@@ -335,7 +337,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               shouldRevalidate: samePage,
               loader: prefetch(session),
               handle: {
-                title: "Log in",
+                title: msg`Log in`,
                 skeleton: <CardSkeleton />,
               } satisfies RouteHandle,
             },
@@ -348,7 +350,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               shouldRevalidate: samePage,
               loader: prefetch(() => [["import"], getImportSummary]),
               handle: {
-                title: "Lists in this browser",
+                title: msg`Lists in this browser`,
                 skeleton: <CardSkeleton />,
               } satisfies RouteHandle,
             },
@@ -361,7 +363,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               shouldRevalidate: samePage,
               loader: prefetch(catalog),
               handle: {
-                title: "Catalog",
+                title: msg`Catalog`,
                 skeleton: <CatalogSkeleton />,
               } satisfies RouteHandle,
             },
@@ -373,7 +375,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               shouldRevalidate: samePage,
               loader: prefetch(catalog),
               handle: {
-                title: "Units",
+                title: msg`Units`,
                 skeleton: <CatalogSkeleton />,
               } satisfies RouteHandle,
             },
@@ -386,7 +388,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               shouldRevalidate: samePage,
               loader: prefetch(session, catalog),
               handle: {
-                title: "Settings",
+                title: msg`Settings`,
                 skeleton: <SectionSkeleton />,
               } satisfies RouteHandle,
             },
@@ -397,14 +399,14 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                   .DesignPage,
               }),
               handle: {
-                title: "Design system",
+                title: msg`Design system`,
                 skeleton: <CardSkeleton />,
               } satisfies RouteHandle,
             },
             {
               path: "*",
-              element: <NotFound message="This page doesn't exist." />,
-              handle: { title: "Not found" } satisfies RouteHandle,
+              element: <NotFound message={t`This page doesn't exist.`} />,
+              handle: { title: msg`Not found` } satisfies RouteHandle,
             },
           ],
         },

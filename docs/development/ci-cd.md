@@ -59,7 +59,7 @@ CodeQL's default setup also scans `main` once a week on its own schedule.
 | Job | Runs when | What it runs | Locally |
 |---|---|---|---|
 | `changes` | always | Lists the files the PR changes and decides which jobs are needed ([Change detection](#change-detection)) | — |
-| `lint` | code changed | ESLint, then Prettier in check mode, then `pnpm --filter @szop/api db:generate`, which must write nothing under `apps/api/drizzle/` (a schema change needs its migration) | `pnpm lint`, `pnpm format:check` and `pnpm --filter @szop/api db:generate` |
+| `lint` | code changed | ESLint, then Prettier in check mode, then `pnpm check:translations` (a text changed in the code needs its translations), then `pnpm --filter @szop/api db:generate`, which must write nothing under `apps/api/drizzle/` (a schema change needs its migration) | `pnpm lint`, `pnpm format:check`, `pnpm check:translations` and `pnpm --filter @szop/api db:generate` |
 | `typecheck` | code changed | TypeScript, without emitting files | `pnpm typecheck` |
 | `test` | code changed | Starts PostgreSQL, Redis and Mailpit from `compose.yaml` (`docker compose up -d --wait`, after copying `apps/api/.env.example` to `apps/api/.env`), then the tests: every Vitest project (`pnpm test:coverage`), with Vitest's test report and a coverage table in the job summary | `pnpm test` (or `pnpm test:coverage`) with `pnpm db:up` done |
 | `build` | code changed | `pnpm build`: the web app's production build, with its precompressed copies. It fails when the first screen's JavaScript exceeds 200 KB of Brotli ([NFR-3](../requirements/NFR-non-functional-requirements.md#nfr-3), [ADR 0023](../decisions/0023-production-build-and-serving-details.md)) and prints the size in its log. It needs no database | `pnpm build` |

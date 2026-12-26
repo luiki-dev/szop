@@ -1466,7 +1466,7 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
   it.each(
     ways.flatMap(([way, typed, act]) => [
       { way, typed, act, where: "on the list", item: litres },
-      { way, typed, act, where: "in the haul", item: inHaul },
+      { way, typed, act, where: "in the cart", item: inHaul },
     ]),
   )(
     "ITM-4.1: $way asks about an item $where, and sends nothing",
@@ -1594,7 +1594,7 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
 
     show({ ...inHaul, quantity: 5000 });
     await waitFor(() => {
-      expect(question()).toBe("Milk is already in the haul (5 l).");
+      expect(question()).toBe("Milk is already in the cart (5 l).");
     });
     await userEvent.click(button("Increase to 6 l"));
 
@@ -1699,7 +1699,7 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
       expect(field()).toHaveValue("");
       expect(field()).toHaveFocus();
       expect(question()).toBe(
-        `Milk is already ${_where === "on the list" ? "on the list" : "in the haul"} (3 l).`,
+        `Milk is already ${_where === "on the list" ? "on the list" : "in the cart"} (3 l).`,
       );
       await waitFor(() => {
         expect(question()).toBeUndefined();

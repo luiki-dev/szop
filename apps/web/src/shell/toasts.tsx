@@ -4,12 +4,13 @@
 // connection. Offline, a toast's action is off, unless the toast's data says
 // it only opens a page (`opens`).
 // Exports: `Toasts`, the region app.tsx draws beside the router, and what shows
-// a toast: `showError`, `showNotice`, `showNotSaved`, `showSortNotSaved`, and
+// a toast: `showError`, `showNotice`, `showFailed`, `showNotSaved`, and
 // `toastManager` for a toast with its own content. The list hooks, the account
 // box and several pages call them. `toastTimeout`, how long a toast stays, is
 // used only here.
 
 import { Toast } from "@base-ui/react/toast";
+import { t } from "@lingui/core/macro";
 import { TriangleAlert, X } from "lucide-react";
 import { refusalText } from "../api/client.ts";
 import { TextAction } from "@/components/ui/text-action.tsx";
@@ -21,8 +22,6 @@ export const toastManager = Toast.createToastManager();
 // How long a toast stays (ADR 0086), unless it is closed first; the provider
 // applies it to every toast added without a timeout of its own.
 export const toastTimeout = 10000;
-
-const notSaved = "Check your connection and try again.";
 
 // A failure: the destructive color and a warning icon, announced at once
 // (APP-3.4). Base UI reads a high-priority toast out in a role="alert" copy.
@@ -39,15 +38,18 @@ export function showNotice(description: string): void {
   toastManager.add({ description });
 }
 
-// A limit or a quota says its own reason; any other failure, the connection.
-export function showNotSaved(name: string, error?: unknown): void {
+// What failed, as a whole sentence, and why: a limit or a quota says its own
+// reason; any other failure, the connection.
+export function showFailed(sentence: string, error?: unknown): void {
   // The 503 text is empty: that failure keeps today's text.
-  showError(`${name} wasn't saved. ${refusalText(error, "") || notSaved}`);
+  const reason =
+    refusalText(error, "") || t`Check your connection and try again.`;
+  showError(`${sentence} ${reason}`);
 }
 
-// The sort setting has no item name.
-export function showSortNotSaved(): void {
-  showError(`Sorting wasn't saved. ${notSaved}`);
+// For a thing the user named.
+export function showNotSaved(name: string, error?: unknown): void {
+  showFailed(t`${name} wasn't saved.`, error);
 }
 
 function ToastList() {
@@ -83,7 +85,7 @@ function ToastList() {
             />
           )}
           <Toast.Close
-            aria-label="Close"
+            aria-label={t`Close`}
             // Base UI hides Close until the stack expands; with one toast it is the only way out.
             aria-hidden={false}
             className="flex size-12 cursor-pointer items-center justify-center rounded-control outline-none focus-visible:ring-3 focus-visible:ring-ring"

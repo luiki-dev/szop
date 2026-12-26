@@ -10,6 +10,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";
 import { ActionRow } from "@/components/ui/action-row.tsx";
@@ -37,9 +38,9 @@ import { useOnline } from "../shell/use-online.ts";
 export function DeletedData({ children }: { children?: React.ReactNode }) {
   return (
     <ul className="list-disc pl-5 text-sm">
-      <li>all your lists, archived ones too</li>
-      <li>your templates</li>
-      <li>your catalog: products, categories and units</li>
+      <li>{t`all your lists, archived ones too`}</li>
+      <li>{t`your templates`}</li>
+      <li>{t`your catalog: products, categories and units`}</li>
       {children}
     </ul>
   );
@@ -51,10 +52,9 @@ export function DeleteAccount() {
   const [busy, setBusy] = useState(false);
   const cancel = useRef<HTMLButtonElement>(null);
   return (
-    <Section title="Delete account">
+    <Section title={t`Delete account`}>
       <p className="text-sm">
-        Deletes the account and everything in it, at once. This can&apos;t be
-        undone.
+        {t`Deletes the account and everything in it, at once. This can't be undone.`}
       </p>
       <TextAction
         disabled={!online}
@@ -64,18 +64,18 @@ export function DeleteAccount() {
           setOpen(true);
         }}
       >
-        Delete my account
+        {t`Delete my account`}
       </TextAction>
       <AlertDialog open={open} busy={busy} onOpenChange={setOpen}>
         <AlertDialogContent initialFocus={cancel}>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+            <AlertDialogTitle>{t`Delete your account?`}</AlertDialogTitle>
             <AlertDialogDescription>
-              This can&apos;t be undone. It deletes at once:
+              {t`This can't be undone. It deletes at once:`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <DeletedData>
-            <li>your name, email and password</li>
+            <li>{t`your name, email and password`}</li>
           </DeletedData>
           <DeleteAccountForm busy={busy} setBusy={setBusy} cancel={cancel} />
         </AlertDialogContent>
@@ -106,8 +106,8 @@ function DeleteAccountForm({
   const answerLost = useRef(false);
 
   const verdict = (value: string) => {
-    if (value === "") return "Enter your password.";
-    return value === wrong ? "Wrong password." : undefined;
+    if (value === "") return t`Enter your password.`;
+    return value === wrong ? t`Wrong password.` : undefined;
   };
 
   const submit = async (form: HTMLFormElement) => {
@@ -135,14 +135,14 @@ function DeleteAccountForm({
           thrown.code === "wrong_password"
         ) {
           setWrong(password);
-          setError("Wrong password.");
+          setError(t`Wrong password.`);
         } else {
           setFailed(
             refusalText(
               thrown,
-              "Deleting the account isn't working right now. Try again in a few minutes.",
+              t`Deleting the account isn't working right now. Try again in a few minutes.`,
             ) ??
-              "Couldn't delete the account. Check your connection and try again.",
+              t`Couldn't delete the account. Check your connection and try again.`,
           );
         }
         setBusy(false);
@@ -151,7 +151,7 @@ function DeleteAccountForm({
       return;
     }
     await leaveAccount(queryClient, navigate);
-    showNotice("Your account was deleted.");
+    showNotice(t`Your account was deleted.`);
     // The button that opened the dialog is gone: keep the focus in the page.
     document.querySelector("main")?.focus();
   };
@@ -166,7 +166,7 @@ function DeleteAccountForm({
       }}
     >
       <Field
-        label="Your password"
+        label={t`Your password`}
         secret
         autoComplete="current-password"
         value={password}
@@ -183,7 +183,7 @@ function DeleteAccountForm({
       <ActionRow
         cancel={
           <AlertDialogCancel ref={cancel} disabled={busy}>
-            Cancel
+            {t`Cancel`}
           </AlertDialogCancel>
         }
         primary={
@@ -194,7 +194,7 @@ function DeleteAccountForm({
             disabled={!online}
             blocked={Boolean(error)}
           >
-            Delete account
+            {t`Delete account`}
           </Button>
         }
       />

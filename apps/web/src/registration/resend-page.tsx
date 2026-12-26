@@ -9,6 +9,7 @@
 //   the login and sent pages.
 
 import { useState } from "react";
+import { t } from "@lingui/core/macro";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";
 import { ActionRow } from "@/components/ui/action-row.tsx";
@@ -24,8 +25,8 @@ import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
 import { useOnline } from "../shell/use-online.ts";
 
-export const linkUnavailable =
-  "The link wasn't sent. Try again in a few minutes.";
+export const linkUnavailable = () =>
+  t`The link wasn't sent. Try again in a few minutes.`;
 
 // /register/resend: asks for the address and goes to "Check your inbox"
 // whatever the answer, so the page never says whether the address has an
@@ -57,7 +58,7 @@ export function ResendPage() {
     try {
       await resendLink(address);
     } catch (error) {
-      const stay = refusalText(error, linkUnavailable);
+      const stay = refusalText(error, linkUnavailable());
       if (stay) {
         flushSync(() => {
           setRefused(stay);
@@ -79,11 +80,10 @@ export function ResendPage() {
       }}
     >
       <p className="text-xs text-muted-foreground">
-        Enter the address you registered with. If it has an account waiting for
-        confirmation, we'll send it a new link.
+        {t`Enter the address you registered with. If it has an account waiting for confirmation, we'll send it a new link.`}
       </p>
       <Field
-        label="Email"
+        label={t`Email`}
         type="email"
         autoComplete="email"
         value={email}
@@ -101,12 +101,12 @@ export function ResendPage() {
         <ActionRow
           primary={
             <Button type="submit" busy={sending} disabled={!online}>
-              Send link
+              {t`Send link`}
             </Button>
           }
           cancel={
             <Button type="button" variant="outline" onClick={cancel}>
-              Cancel
+              {t`Cancel`}
             </Button>
           }
         />

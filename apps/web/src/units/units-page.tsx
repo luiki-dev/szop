@@ -9,6 +9,7 @@
 
 import { ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import { createPortal } from "react-dom";
 import { formatQuantity, type CatalogUnit } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
@@ -16,7 +17,6 @@ import { LoadError } from "@/components/ui/load-error.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { cn } from "@/lib/utils.ts";
 import { CatalogSkeleton } from "../catalog/catalog-skeleton.tsx";
-import { pluralize } from "../catalog/tree.ts";
 import { useCatalog } from "../catalog/use-catalog.ts";
 import { BottomBar } from "../lists/list-screen.tsx";
 import { useHeaderSlot } from "../shell/header-slot.ts";
@@ -63,7 +63,7 @@ export function UnitsPage() {
   if (query.isError && !query.data) {
     return (
       <LoadError
-        title="The units could not be loaded."
+        title={t`The units could not be loaded.`}
         message={query.error.message}
         onRetry={() => {
           void query.refetch();
@@ -91,7 +91,7 @@ export function UnitsPage() {
       }}
     >
       <Plus aria-hidden="true" />
-      Add unit
+      {t`Add unit`}
     </Button>
   );
 
@@ -99,12 +99,12 @@ export function UnitsPage() {
     <>
       {units.length === 0 ? (
         <p className="py-12 text-center text-xl font-semibold text-muted-foreground">
-          No units yet. Add the units you buy in, such as kg or pack.
+          {t`No units yet. Add the units you buy in, such as kg or pack.`}
         </p>
       ) : (
         <div className="flex min-w-0 flex-col divide-y divide-border overflow-hidden rounded-surface bg-card">
           <p className="flex min-h-14 items-center px-4 text-muted-foreground">
-            {pluralize(units.length, "unit", "units")}
+            {plural(units.length, { one: "# unit", other: "# units" })}
           </p>
           <ul className="flex min-w-0 flex-col divide-y divide-border">
             {units.map((unit) => (
@@ -129,11 +129,7 @@ export function UnitsPage() {
                   <span className="min-w-0 break-words">
                     <span className="block font-semibold">{unit.name}</span>
                     <small className="text-muted-foreground">
-                      {`step ${formatQuantity(unit.step)} · ${pluralize(
-                        counts.get(unit.id) ?? 0,
-                        "product",
-                        "products",
-                      )}`}
+                      {t`step ${{ step: formatQuantity(unit.step) }} · ${plural(counts.get(unit.id) ?? 0, { one: "# product", other: "# products" })}`}
                     </small>
                   </span>
                   <ChevronRight

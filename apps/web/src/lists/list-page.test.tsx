@@ -329,7 +329,7 @@ describe("ListPage", () => {
   it("ORD-1.9: says everything is in the haul when every item is checked, and the add bar stays", async () => {
     setup([{ ...bananas, checkedAt: "2026-11-06T10:00:00.000Z" }]);
 
-    expect(await screen.findByText("Everything's in the haul")).toBeVisible();
+    expect(await screen.findByText("Everything's in the cart")).toBeVisible();
     expect(
       screen.queryByText("Nothing on this list yet"),
     ).not.toBeInTheDocument();
@@ -529,7 +529,7 @@ describe("ListPage", () => {
     setup([milk]);
 
     expect(await screen.findByText("Milk")).toBeVisible();
-    expect(screen.queryByText("Everything's in the haul")).toBeNull();
+    expect(screen.queryByText("Everything's in the cart")).toBeNull();
   });
 
   it("APP-1.6: a list that fails to load still has a way back", async () => {
@@ -1110,7 +1110,7 @@ describe("ListPage", () => {
       }
 
       expect(card()).toBeVisible();
-      expect(screen.getByText(timeoutMessage)).toBeVisible();
+      expect(screen.getByText(timeoutMessage())).toBeVisible();
     });
 
     it("NET-1.5: a rename whose answer was lost shows the saved name", async () => {
@@ -1413,7 +1413,7 @@ describe("ListPage", () => {
 
       await user.click(screen.getByRole("checkbox", { name: "Bananas" }));
 
-      expect(await screen.findByText("Everything's in the haul")).toBeVisible();
+      expect(await screen.findByText("Everything's in the cart")).toBeVisible();
     });
   });
 
@@ -1584,10 +1584,8 @@ describe("ListPage", () => {
           return HttpResponse.json(body, { status: 201 });
         }),
       );
-      await user.click(
-        await screen.findByRole("button", { name: /^The haul/ }),
-      );
-      const drawer = await screen.findByRole("dialog", { name: "The haul" });
+      await user.click(await screen.findByRole("button", { name: /^Cart/ }));
+      const drawer = await screen.findByRole("dialog", { name: "Cart" });
       await user.click(
         within(drawer).getByRole("button", { name: /^Bananas/ }),
       );
@@ -1641,7 +1639,7 @@ describe("ListPage", () => {
     const checked = { ...bananas, checkedAt: "2026-10-30T12:00:00.000Z" };
     const addBar = () =>
       screen.findByRole("combobox", { name: "Add an item to Weekly shop" });
-    const haul = () => screen.queryByRole("region", { name: "The haul" });
+    const haul = () => screen.queryByRole("region", { name: "Cart" });
     const dimmer = () =>
       document.querySelector<HTMLElement>("div[aria-hidden='true'].fixed");
 
@@ -1670,7 +1668,7 @@ describe("ListPage", () => {
       const resize = phone();
       setup([checked]);
       const bar = await addBar();
-      await screen.findByRole("region", { name: "The haul" });
+      await screen.findByRole("region", { name: "Cart" });
       expect(dimmer()).toHaveClass("pointer-events-none", "opacity-0");
 
       // The keyboard alone, from another field: nothing changes.

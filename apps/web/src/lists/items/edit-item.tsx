@@ -12,6 +12,7 @@
 // Exports: `EditItem`, for the list page and the haul's drawer.
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { t } from "@lingui/core/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { Minus, Plus } from "lucide-react";
 import { useRef, useState } from "react";
@@ -52,7 +53,7 @@ import {
 } from "../../catalog/product-fields.tsx";
 import { findProduct, useSaveProduct } from "../../catalog/use-products.ts";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
-import { showNotSaved } from "../../shell/toasts.tsx";
+import { showFailed } from "../../shell/toasts.tsx";
 import { useOnline } from "../../shell/use-online.ts";
 import { useRemoveItem, useUpdateItem } from "../use-items.ts";
 import { CategoryPicker } from "./category-picker.tsx";
@@ -166,7 +167,7 @@ export function EditItem({
       onOpenChange={(next) => {
         if (next || !waiting) onOpenChange(next);
       }}
-      title="Edit item"
+      title={t`Edit item`}
       finalFocus={finalFocus}
       picking={picking}
     >
@@ -258,7 +259,7 @@ function EditForm({
   const unitName = (id: string | null) => units.find((u) => u.id === id)?.name;
   const priceLine = (cents: number | null, id: string | null) => {
     const name = unitName(id);
-    const text = cents === null ? "no price" : formatPrice(cents, currency);
+    const text = cents === null ? t`no price` : formatPrice(cents, currency);
     return name === undefined ? text : `${text} / ${name}`;
   };
   // Empty (a no-break space) without both numbers: "1.00 = 1.00" says nothing.
@@ -298,7 +299,10 @@ function EditForm({
                   changes: { price: values.price, unitId: values.unitId },
                 })
                 .catch((error: unknown) => {
-                  showNotSaved(`${product.name}'s catalog price`, error);
+                  showFailed(
+                    t`${{ name: product.name }}'s catalog price wasn't saved.`,
+                    error,
+                  );
                 });
             };
             // A save without a unit cannot be refused for one: it is optimistic
@@ -357,7 +361,7 @@ function EditForm({
         />
         <FieldRow>
           <FormField
-            label="Quantity"
+            label={t`Quantity`}
             htmlFor="edit-quantity"
             optional
             error={errors.quantity?.message}
@@ -365,7 +369,7 @@ function EditForm({
             <div className="flex rounded-control border-2 border-input bg-card focus-within:ring-3 focus-within:ring-ring">
               <button
                 type="button"
-                aria-label="Decrease quantity"
+                aria-label={t`Decrease quantity`}
                 className={stepper}
                 disabled={!canDecrease}
                 onClick={() => {
@@ -396,7 +400,7 @@ function EditForm({
               />
               <button
                 type="button"
-                aria-label="Increase quantity"
+                aria-label={t`Increase quantity`}
                 className={stepper}
                 disabled={!canIncrease}
                 onClick={() => {
@@ -418,7 +422,7 @@ function EditForm({
             label={deletedUnit || item.unitLabel}
             error={
               deletedUnit !== null
-                ? "This unit was deleted. Pick another or save without one."
+                ? t`This unit was deleted. Pick another or save without one.`
                 : undefined
             }
           />
@@ -442,14 +446,14 @@ function EditForm({
               setTickedId(on ? product.id : null);
             }}
             disabled={!differs}
-            label="Update catalog price"
+            label={t`Update catalog price`}
             hint={
               // A no-break space keeps the box two lines tall.
               !price.ok
                 ? "\u00a0"
                 : differs
                   ? `${priceLine(product.price, product.unitId)} → ${priceLine(price.value, pickedUnit)}`
-                  : "Same as in the catalog"
+                  : t`Same as in the catalog`
             }
           />
         )}
@@ -459,14 +463,14 @@ function EditForm({
           picking={picking}
           error={
             categoryDeleted
-              ? "This category was deleted. Pick another or save without one."
+              ? t`This category was deleted. Pick another or save without one.`
               : undefined
           }
           onOpen={() => {
             setPicking(true);
           }}
         />
-        <FormField label="Note" htmlFor="edit-note" optional>
+        <FormField label={t`Note`} htmlFor="edit-note" optional>
           <textarea
             id="edit-note"
             {...register("note")}
@@ -485,7 +489,7 @@ function EditForm({
                 disabled={!online}
                 blocked={Object.keys(errors).length > 0}
               >
-                Save
+                {t`Save`}
               </Button>
             }
             cancel={
@@ -497,7 +501,7 @@ function EditForm({
                   onOpenChange(false);
                 }}
               >
-                Cancel
+                {t`Cancel`}
               </Button>
             }
             side={
@@ -510,7 +514,7 @@ function EditForm({
                   onOpenChange(false);
                 }}
               >
-                Remove item
+                {t`Remove item`}
               </TextAction>
             }
           />

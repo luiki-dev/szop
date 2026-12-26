@@ -12,8 +12,10 @@
 // orders button.
 // Exports: `CatalogView`, for the catalog page and the add-items browser.
 
+import { products, selectedText } from "../i18n/counts.ts";
 import { ChevronsDownUp, ChevronsUpDown, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { plural, t } from "@lingui/core/macro";
 import type {
   CatalogCategory,
   CatalogProduct,
@@ -25,12 +27,7 @@ import { CatalogTree } from "./catalog-tree.tsx";
 import type { CategoryActions } from "./category-row.tsx";
 import { SavedOrders } from "./saved-orders.tsx";
 import { searchTree, type SearchNode } from "./search.ts";
-import {
-  allCategoryIds,
-  buildCatalogTree,
-  pluralize,
-  type CatalogNode,
-} from "./tree.ts";
+import { allCategoryIds, buildCatalogTree, type CatalogNode } from "./tree.ts";
 import { useOnline } from "../shell/use-online.ts";
 
 // What the tree shows for a search node: only the matches inside it, with the
@@ -67,21 +64,21 @@ function ExpandCollapse({
     <>
       <Button
         variant="outline"
-        aria-label="Expand all"
-        title="Expand all"
+        aria-label={t`Expand all`}
+        title={t`Expand all`}
         onClick={onExpand}
       >
         <ChevronsUpDown aria-hidden="true" />
-        <span className="hidden lg:inline">Expand all</span>
+        <span className="hidden lg:inline">{t`Expand all`}</span>
       </Button>
       <Button
         variant="outline"
-        aria-label="Collapse all"
-        title="Collapse all"
+        aria-label={t`Collapse all`}
+        title={t`Collapse all`}
         onClick={onCollapse}
       >
         <ChevronsDownUp aria-hidden="true" />
-        <span className="hidden lg:inline">Collapse all</span>
+        <span className="hidden lg:inline">{t`Collapse all`}</span>
       </Button>
     </>
   );
@@ -148,10 +145,9 @@ function CategoryMode({
     <div className="flex flex-col gap-3">
       {categories.length === 0 ? (
         <section className="flex flex-col gap-1 rounded-surface bg-card p-4 text-card-foreground">
-          <p className="font-semibold">No categories yet</p>
+          <p className="font-semibold">{t`No categories yet`}</p>
           <p className="text-muted-foreground">
-            Create categories in the order you walk through your store, and your
-            lists will follow it.
+            {t`Create categories in the order you walk through your store, and your lists will follow it.`}
           </p>
         </section>
       ) : (
@@ -362,8 +358,8 @@ export function CatalogView({
           ref={input}
           type="search"
           name="search"
-          aria-label="Search the catalog"
-          placeholder="Search the catalog"
+          aria-label={t`Search the catalog`}
+          placeholder={t`Search the catalog`}
           value={text}
           onChange={(event) => {
             changeText(event.target.value);
@@ -379,7 +375,7 @@ export function CatalogView({
         {text !== "" && (
           <button
             type="button"
-            aria-label="Clear search"
+            aria-label={t`Clear search`}
             onClick={() => {
               changeText("");
               // Stryker disable next-line OptionalChaining: the ref is set while the clear button, which is rendered with the input, exists
@@ -394,16 +390,15 @@ export function CatalogView({
       <div className="flex items-center justify-between gap-2">
         <p role="status" className="tabular-nums">
           {result
-            ? pluralize(result.productCount, "product", "products")
+            ? products(result.productCount)
             : selectedCount > 0
               ? null
-              : `${pluralize(
+              : `${plural(
                   nodes.filter((node) => node.category.id !== "none").length,
-                  "category",
-                  "categories",
-                )} · ${pluralize(catalog.products.length, "product", "products")}`}
+                  { one: "# category", other: "# categories" },
+                )} · ${products(catalog.products.length)}`}
           {selectedCount > 0 &&
-            `${result ? " · " : ""}${String(selectedCount)} selected`}
+            `${result ? " · " : ""}${selectedText(selectedCount)}`}
         </p>
         <div className="flex items-center gap-2">
           {aside}
@@ -422,7 +417,7 @@ export function CatalogView({
       {shown?.length === 0 ? (
         <section className="rounded-surface bg-card p-4 text-card-foreground">
           <div className="flex flex-col items-start gap-3">
-            <p>{`No products match "${trimmed}"`}</p>
+            <p>{t`No products match "${trimmed}"`}</p>
             {onAddNamed && (
               <Button
                 variant="outline"
@@ -432,7 +427,7 @@ export function CatalogView({
                 }}
               >
                 <Plus aria-hidden="true" />
-                {`Add "${trimmed}"`}
+                {t`Add "${trimmed}"`}
               </Button>
             )}
           </div>

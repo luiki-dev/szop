@@ -22,6 +22,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { t } from "@lingui/core/macro";
 import { useIsMutating } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { listNameSchema } from "@szop/shared";
@@ -82,7 +83,7 @@ export function BottomBar({
 export function ListHeader({
   field,
   menu,
-  back = { to: "/", label: "Back to lists" },
+  back = { to: "/", label: t`Back to lists` },
 }: {
   field: ReactNode;
   menu?: ReactNode;
@@ -131,7 +132,7 @@ export function ListHeader({
 // name is edited puts the saved one back when the person finishes.
 export function TitleField({
   initial,
-  label = "List name",
+  label = t`List name`,
   autoFocus,
   saveOnBlur,
   inputRef,
@@ -256,11 +257,15 @@ export function TitleField({
 // down, so the add bar does not cover it; from lg, from under
 // the sidebar's right edge (the sidebar is w-64 and paints over it). Only the
 // top of its head shows, down to just below the eyes.
-export function EmptyList({ noun = "list" }: { noun?: string }) {
+export function EmptyList({
+  text = t`Nothing on this list yet`,
+}: {
+  text?: string;
+}) {
   return (
     <>
       <p className="mt-16 text-center text-xl font-semibold text-muted-foreground">
-        Nothing on this {noun} yet
+        {text}
       </p>
       <ArrowDown
         aria-hidden="true"

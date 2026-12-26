@@ -12,8 +12,10 @@
 // Offline, Create list is disabled.
 // Exports: `NewListPage`, for the routes.
 
+import { items } from "../i18n/counts.ts";
 import { ChevronDown, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import { useNavigate, useSearchParams } from "react-router";
 import { listNameSchema, listSchema, uuidv7 } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
@@ -42,10 +44,8 @@ import { useTemplates } from "../templates/use-templates.ts";
 import { markCreated } from "./created-list.ts";
 
 function setTitle() {
-  document.title = "New list · Szop";
+  document.title = `${t`New list`} · Szop`;
 }
-
-const items = (n: number) => `${String(n)} ${n === 1 ? "item" : "items"}`;
 
 // /lists/new: Name, then From template (or the copy line for a duplicate),
 // then Create list: pinned at the bottom on a phone, under the fields on a
@@ -114,10 +114,10 @@ export function NewListPage() {
   if (missing) {
     return (
       <>
-        <h1 className="sr-only">New list</h1>
+        <h1 className="sr-only">{t`New list`}</h1>
         <ListHeader field={null} />
         <div className="mt-4">
-          <NotFound message="This list doesn't exist or was deleted." />
+          <NotFound message={t`This list doesn't exist or was deleted.`} />
         </div>
       </>
     );
@@ -131,9 +131,9 @@ export function NewListPage() {
         parsed.error.issues[0]?.message
       : undefined;
   const error = create.error
-    ? (refusalText(create.error, "Not saved. Try again in a few minutes.") ??
+    ? (refusalText(create.error, t`Not saved. Try again in a few minutes.`) ??
       (notSaved(create.error)
-        ? "Not saved. Check your connection and create again."
+        ? t`Not saved. Check your connection and create again.`
         : create.error.message))
     : undefined;
 
@@ -165,27 +165,30 @@ export function NewListPage() {
       // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
       className={desktop ? "self-start" : "w-full"}
     >
-      Create list
+      {t`Create list`}
     </Button>
   );
   const pickOrder = template && orderName(template.categoryOrderId);
   const pickHint =
     template &&
     [
-      `${items(template.itemCount)}, unchecked`,
-      ...(pickOrder ? [`Categories order: ${pickOrder}`] : []),
+      plural(template.itemCount, {
+        one: "# item, unchecked",
+        other: "# items, unchecked",
+      }),
+      ...(pickOrder ? [t`Categories order: ${pickOrder}`] : []),
     ].join(" · ");
 
   return (
     <>
-      <h1 className="sr-only">New list</h1>
+      <h1 className="sr-only">{t`New list`}</h1>
       <ListHeader
         field={
           <p
             aria-hidden="true"
             className="flex h-12 items-center px-2 text-xl font-extrabold"
           >
-            New list
+            {t`New list`}
           </p>
         }
       />
@@ -198,7 +201,7 @@ export function NewListPage() {
           submit();
         }}
       >
-        <FormField label="Name" htmlFor="list-name" error={live}>
+        <FormField label={t`Name`} htmlFor="list-name" error={live}>
           <input
             ref={nameField}
             id="list-name"
@@ -206,7 +209,7 @@ export function NewListPage() {
             autoFocus
             readOnly={create.isPending}
             maxLength={100}
-            placeholder="List name"
+            placeholder={t`List name`}
             aria-invalid={live ? true : undefined}
             aria-describedby={
               live ? "list-name-error" : error ? "new-list-error" : undefined
@@ -225,12 +228,12 @@ export function NewListPage() {
         </FormField>
         {source && (
           <InfoLine icon={<Copy />}>
-            {`Copy of «${source.name}»: ${items(source.itemCount)}, all unchecked, with its settings.`}
+            {t`Copy of «${{ name: source.name }}»: ${plural(source.itemCount, { one: "# item", other: "# items" })}, all unchecked, with its settings.`}
           </InfoLine>
         )}
         {templates.length > 0 && (
           <FormField
-            label="From template"
+            label={t`From template`}
             optional
             htmlFor="from-template"
             {...(pickHint ? { hint: pickHint } : {})}
@@ -245,7 +248,7 @@ export function NewListPage() {
                   />
                 }
               >
-                {template?.name ?? "None"}
+                {template?.name ?? t`None`}
                 <ChevronDown aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -263,7 +266,7 @@ export function NewListPage() {
                     setPicked(value);
                   }}
                 >
-                  <DropdownMenuRadioItem value="">None</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="">{t`None`}</DropdownMenuRadioItem>
                   {templates.map((one) => (
                     <DropdownMenuRadioItem key={one.id} value={one.id}>
                       {one.name}

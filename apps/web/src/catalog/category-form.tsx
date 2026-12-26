@@ -11,7 +11,9 @@
 // page, which closes this form and opens the delete dialog.
 // Exports: `CategoryForm`, for the catalog page's category mode.
 
+import { i18n } from "@lingui/core";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { msg, t } from "@lingui/core/macro";
 import { useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -44,8 +46,8 @@ import { useCatalog } from "./use-catalog.ts";
 type FormValues = { name: string; parentId: string | null };
 
 const messages = {
-  inside_itself: "A category can't go inside itself or its subcategories.",
-  too_deep: "Categories can be nested at most 5 levels deep.",
+  inside_itself: msg`A category can't go inside itself or its subcategories.`,
+  too_deep: msg`Categories can be nested at most 5 levels deep.`,
 } as const;
 
 // The refusal of a taken name, with the stored name of the category in the way.
@@ -63,8 +65,8 @@ function nameTaken(
   );
   const parent = categories.find((c) => c.id === parentId);
   return parent
-    ? `${parent.name} already has a category named ${twin?.name ?? name}.`
-    : `There is already a top-level category named ${twin?.name ?? name}.`;
+    ? t`${{ parent: parent.name }} already has a category named ${{ name: twin?.name ?? name }}.`
+    : t`There is already a top-level category named ${{ name: twin?.name ?? name }}.`;
 }
 
 // The field a taken name is shown under: a move that keeps the name is refused
@@ -132,7 +134,7 @@ export function CategoryForm({
                     values.name,
                     category?.id,
                   )
-                : messages[why],
+                : i18n._(messages[why]),
           });
         }),
     [categories, category],
@@ -208,7 +210,7 @@ export function CategoryForm({
         // Closing now would hide the refusal of a save still on its way.
         if (next || !save.isPending) onOpenChange(next);
       }}
-      title={category ? "Edit category" : "Add category"}
+      title={category ? t`Edit category` : t`Add category`}
       initialFocus={() => document.getElementById("category-name")}
       finalFocus={finalFocus}
       picking={picking}
@@ -238,8 +240,8 @@ export function CategoryForm({
         />
         <CategoryField
           id="category-parent"
-          label="Parent"
-          empty="Top level"
+          label={t`Parent`}
+          empty={t`Top level`}
           optional={false}
           category={parent}
           picking={picking}
@@ -258,7 +260,7 @@ export function CategoryForm({
                   disabled={!online || save.isPending}
                   onClick={onDelete}
                 >
-                  Delete category
+                  {t`Delete category`}
                 </TextAction>
               )
             }
@@ -269,7 +271,7 @@ export function CategoryForm({
                 disabled={!online}
                 blocked={Object.keys(errors).length > 0}
               >
-                Save
+                {t`Save`}
               </Button>
             }
             cancel={
@@ -281,7 +283,7 @@ export function CategoryForm({
                   onOpenChange(false);
                 }}
               >
-                Cancel
+                {t`Cancel`}
               </Button>
             }
           />

@@ -8,6 +8,7 @@
 // Exports: `DeleteUnitDialog`, for the Units page.
 
 import { useRef, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import type { CatalogResponse, CatalogUnit } from "@szop/shared";
 import {
   AlertDialog,
@@ -19,7 +20,6 @@ import {
 } from "@/components/ui/alert-dialog.tsx";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { pluralize } from "../catalog/tree.ts";
 import { useOnline } from "../shell/use-online.ts";
 import { useRemoveUnit } from "../catalog/use-units.ts";
 
@@ -43,8 +43,11 @@ export function DeleteUnitDialog({
   const cancel = useRef<HTMLButtonElement>(null);
   const used =
     products === 0
-      ? "No catalog product uses it."
-      : `${pluralize(products, "catalog product", "catalog products")} will have no unit.`;
+      ? t`No catalog product uses it.`
+      : plural(products, {
+          one: "# catalog product will have no unit.",
+          other: "# catalog products will have no unit.",
+        });
 
   return (
     <AlertDialog open busy={remove.isPending} onOpenChange={onOpenChange}>
@@ -59,15 +62,16 @@ export function DeleteUnitDialog({
         }}
       >
         <AlertDialogHeader>
-          <AlertDialogTitle>{`Delete unit "${unit.name}"?`}</AlertDialogTitle>
+          <AlertDialogTitle>{t`Delete unit "${{ name: unit.name }}"?`}</AlertDialogTitle>
           <AlertDialogDescription>
-            {`${used} Items on your lists keep “${unit.name}” as their label. This can't be undone.`}
+            {used}{" "}
+            {t`Items on your lists keep “${{ name: unit.name }}” as their label. This can't be undone.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <ActionRow
           cancel={
             <AlertDialogCancel ref={cancel} disabled={remove.isPending}>
-              Cancel
+              {t`Cancel`}
             </AlertDialogCancel>
           }
           primary={
@@ -83,7 +87,7 @@ export function DeleteUnitDialog({
                 });
               }}
             >
-              Delete
+              {t`Delete`}
             </Button>
           }
         />
