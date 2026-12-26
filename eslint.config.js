@@ -254,6 +254,22 @@ export default defineConfig(
       ],
     },
   },
+  // The same for the texts under a form's fields, which the shared schemas
+  // hold. The ones left out are said only to a client that is not the app.
+  {
+    files: ["packages/shared/src/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "Property[key.name=/^(error|message)$/] > :matches(Literal, TemplateLiteral):not([value=/^(Send a|The date cannot be)|must be (distinct|unique)$/])",
+          message: serverTextMessage,
+        },
+      ],
+    },
+  },
   // Last: turns off the rules that would fight Prettier.
   prettier,
 );

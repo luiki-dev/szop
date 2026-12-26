@@ -26,7 +26,8 @@
 //   - KEY-2.5: a field keeps its letters, and Esc leaves it
 //   - KEY-2.6: a letter works on a Ukrainian layout
 //   - KEY-2.7: a press with Ctrl, Alt or Meta is the browser's
-// - KEY-4.1: F6, the arrows and Esc on a message at the bottom
+// - KEY-4.1: F6, the arrows and Esc on a message at the bottom, also over an
+//   open window, where Z undoes too
 // - the help
 //   - KEY-3.1: ? opens a window with every shortcut, in sections
 //   - KEY-3.2: F shows the keys on the controls and the row, until the next key,
@@ -850,6 +851,46 @@ it("KEY-4.1: after F6 the arrows reach the message's action and Close, and Esc c
   });
   expect(button("Milk")).toHaveFocus();
   expect(back).not.toHaveBeenCalled();
+});
+
+it("KEY-2.3, KEY-4.1: with a window open, Z and F6 still reach the message, and Esc closes only it", async () => {
+  const undo = vi.fn();
+  const { user } = draw(
+    <>
+      <Window open>
+        <button>Inside</button>
+      </Window>
+      <Toasts />
+    </>,
+  );
+  const show = () => {
+    act(() => {
+      toastManager.add({
+        description: "Removed Bread",
+        actionProps: { children: "Undo", onClick: undo },
+      });
+    });
+  };
+  const gone = () =>
+    waitFor(() => {
+      expect(screen.queryByText("Removed Bread")).not.toBeInTheDocument();
+    });
+  const named = (name: string) =>
+    screen.getByRole("button", { name, hidden: true });
+  await waitFor(() => {
+    expect(button("Inside")).toHaveFocus();
+  });
+  show();
+  await user.keyboard("z");
+  expect(undo).toHaveBeenCalledOnce();
+
+  await user.keyboard("{F6}{ArrowDown}");
+  expect(named("Undo")).toHaveFocus();
+  await user.keyboard("{ArrowDown}");
+  expect(named("Close")).toHaveFocus();
+  await user.keyboard("{Escape}");
+  await gone();
+  expect(screen.getByRole("alertdialog")).toHaveAttribute("data-open");
 });
 
 describe("the help", () => {

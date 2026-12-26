@@ -433,6 +433,19 @@ export const screens: {
     open: () => openSettings(false),
   },
   {
+    name: "Settings with starting names in another language",
+    route: "settings",
+    open: async () => {
+      server.use(
+        http.get("/api/catalog/starting-language", () =>
+          HttpResponse.json({ from: "pl", count: 214 }),
+        ),
+      );
+      await openSettings(false);
+      await screen.findByRole("button", { name: "Change to English" });
+    },
+  },
+  {
     name: "Settings as a guest, the Delete my data window",
     route: "settings",
     open: async () => {

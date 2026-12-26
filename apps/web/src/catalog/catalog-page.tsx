@@ -35,7 +35,7 @@ import { CategoryForm } from "./category-form.tsx";
 import { DeleteCategoryDialog } from "./delete-category.tsx";
 import { ProductForm } from "./product-form.tsx";
 import { useCatalog } from "./use-catalog.ts";
-import { useRemoveProduct, useRestoreProduct } from "./use-products.ts";
+import { useRemoveAnyProduct, useRestoreProduct } from "./use-products.ts";
 
 // "Milk was removed from the catalog." with Undo for 10 seconds (PRD-1.3).
 // The page renders it with the removed product's key, so a second removal
@@ -165,7 +165,7 @@ export function CatalogPage() {
       }
     };
   const online = useOnline();
-  const remove = useRemoveProduct();
+  const remove = useRemoveAnyProduct();
   const onRemoved = (product: CatalogProduct) => {
     setRemoved((previous) => ({ product, n: (previous?.n ?? 0) + 1 }));
   };
@@ -182,7 +182,7 @@ export function CatalogPage() {
           destructive: true,
           leaves: true,
           run: () => {
-            remove.mutate(product);
+            remove(product);
             onRemoved(product);
           },
         },

@@ -128,7 +128,7 @@ export function Keyboard() {
   // Whether the key moved the focus.
   const move = (key: string, active: HTMLElement) => {
     const to = moves[key];
-    const scope = popup.current ?? currentToasts(active);
+    const scope = currentToasts(active) ?? popup.current;
     // A menu moves by itself.
     if (!to || scope?.role === "menu") return false;
     const { rows, stops } = stopsIn(scope, scope !== null || !letters);
@@ -189,7 +189,10 @@ export function Keyboard() {
       setOverlay({ kind: "help", open: true });
       return true;
     }
-    const control = findControl(id, popup.current);
+    // A message stands over a window too.
+    const control =
+      findControl(id, popup.current) ??
+      (id === "undo" ? findControl(id, null) : undefined);
     if (!control) return false;
     if (typesInto(control)) control.focus();
     else control.click();
@@ -197,15 +200,15 @@ export function Keyboard() {
   };
 
   const escape = (active: HTMLElement) => {
-    // A window and a menu close themselves; the second Esc of a quick pair is
-    // still theirs.
-    if (popup.current || popupCloses() || from.current.suggests) return false;
     const toasts = currentToasts(active);
     if (toasts) {
       // Its last control is Close.
       stopsIn(toasts, true).stops.at(-1)?.click();
       return true;
     }
+    // A window and a menu close themselves; the second Esc of a quick pair is
+    // still theirs.
+    if (popup.current || popupCloses() || from.current.suggests) return false;
     if (!typesInto(active)) return run("back", active);
     const main = mainOf(currentRow(active));
     if (main) main.focus();
@@ -303,6 +306,12 @@ export function Keyboard() {
       if (unlabel(event)) {
         held.current = { code: event.code, ours: true };
         stop(event);
+        return;
+      }
+      // The window under a message would close with it.
+      if (event.key === "Escape" && popup.current && currentToasts(active)) {
+        onKey(event);
+        event.stopPropagation();
         return;
       }
       const presses =

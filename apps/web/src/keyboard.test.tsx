@@ -414,6 +414,38 @@ describe("KEY-1 and KEY-2: the rows and the screens by the keyboard", () => {
       });
     });
 
+    it("a product: Z right after D waits for the removal, then brings it back", async () => {
+      const calls: string[] = [];
+      let answer: () => void = () => undefined;
+      server.use(
+        http.delete("/api/catalog/products/:id", async () => {
+          calls.push("remove");
+          await new Promise<void>((resolve) => {
+            answer = resolve;
+          });
+          calls.push("removed");
+          return new HttpResponse(null, { status: 204 });
+        }),
+        http.post("/api/catalog/products", async ({ request }) => {
+          calls.push("restore");
+          return HttpResponse.json(await request.json(), { status: 201 });
+        }),
+      );
+      await openCatalog();
+      await keys("{ArrowDown}d");
+      await screen.findByText(/ was removed from the catalog\.$/);
+      await waitFor(() => {
+        expect(calls).toEqual(["remove"]);
+      });
+      await keys("z");
+      // Time enough for a request that does not wait.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      answer();
+      await waitFor(() => {
+        expect(calls).toEqual(["remove", "removed", "restore"]);
+      });
+    });
+
     it("a unit: D asks", async () => {
       await openUnits();
       await keys("{ArrowDown}d");

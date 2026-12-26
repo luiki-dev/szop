@@ -10,6 +10,7 @@
 // - KEY-3.5: the switch and the menus' letters are only for a mouse or a
 //   touchpad
 // - KEY-4.1: F6 reaches the message, its action and its Close
+// - KEY-4.1: F6 reaches the message over the open cart, and Esc closes only it
 
 import { randomUUID } from "node:crypto";
 import { expectAccessible } from "../support/accessibility.ts";
@@ -305,6 +306,30 @@ test.describe("on a desktop", () => {
     await expect(
       page.getByRole("main").getByRole("button", { name: /^Item 1/ }),
     ).toBeVisible();
+  });
+
+  test("KEY-4.1: F6 reaches the message over the open cart, and Esc closes only it", async ({
+    page,
+  }) => {
+    // Narrow enough for the cart to be a drawer and not a panel beside.
+    await page.setViewportSize({ width: 600, height: 700 });
+    await listWith(page, 3);
+    await leaveField(page);
+    await press(page, "Home", "Space");
+    await expect(focused(page)).toHaveAccessibleName(/^Item 2/);
+    await press(page, "d");
+    const removed = page.getByText("Removed Item 2");
+    await expect(removed).toBeVisible();
+    await press(page, "h");
+    const cart = page.getByRole("dialog", { name: "Cart" });
+    await expect(cart).toBeVisible();
+    await press(page, "F6", "ArrowDown");
+    await expect(page.locator("button:focus")).toHaveText("Undo");
+    await press(page, "Escape");
+    await expect(removed).toBeHidden();
+    await expect(cart).toBeVisible();
+    await press(page, "Escape");
+    await expect(cart).toBeHidden();
   });
 });
 

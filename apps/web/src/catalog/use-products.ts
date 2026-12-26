@@ -6,12 +6,14 @@
 // message; the saves, removal and restore of one product run one after the
 // other.
 // The last write to settle asks the server for the catalog.
-// Exports: `useSaveProduct`, `useRemoveProduct`, `useRestoreProduct` (the
-// catalog page's, the product form's and the add bar's changes; the item
-// editor uses `useSaveProduct` too) and `findProduct` (the product with a
-// name, for the duplicate checks).
+// Exports: `useSaveProduct`, `useRemoveProduct`, `useRemoveAnyProduct`,
+// `useRestoreProduct` (the catalog page's, the product form's and the add bar's
+// changes; the item editor uses `useSaveProduct` too) and `findProduct` (the
+// product with a name, for the duplicate checks).
 
 import {
+  MutationObserver,
+  mutationOptions,
   useMutation,
   useQueryClient,
   type QueryClient,
@@ -134,9 +136,8 @@ export function useRestoreProduct(productId: string) {
   });
 }
 
-export function useRemoveProduct(productId?: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
+const removal = (queryClient: QueryClient, productId?: string) =>
+  mutationOptions({
     mutationFn: (product: CatalogProduct) => deleteProduct(product.id),
     networkMode,
     mutationKey: key,
@@ -185,4 +186,17 @@ export function useRemoveProduct(productId?: string) {
       refetchIfLast(queryClient);
     },
   });
+
+export const useRemoveProduct = (productId?: string) =>
+  useMutation(removal(useQueryClient(), productId));
+
+// For a page that removes any of its products, each in its own scope.
+export function useRemoveAnyProduct() {
+  const queryClient = useQueryClient();
+  return (product: CatalogProduct) => {
+    // The options already tell the user about a failure.
+    new MutationObserver(queryClient, removal(queryClient, product.id))
+      .mutate(product)
+      .catch(() => undefined);
+  };
 }

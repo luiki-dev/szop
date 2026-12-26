@@ -67,6 +67,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 61. **After F6 the arrows move inside the message and Esc closes only it** ([KEY-4.1](../../requirements/KEY-keyboard.md#key-4)).
 62. **G I works only for someone who is not logged in** ([KEY-1.1](../../requirements/KEY-keyboard.md#key-1)): their screen has no way to the login either, so the letter is left out of the strip and of the window of ?.
 63. **When two languages have as many starting names, Settings names English** ([LNG-4.2](../../requirements/LNG-language.md#lng-4)), the first of the languages: no source decides it, and the number of names, which matters, is the same.
+64. **With a window open Z and F6 still reach the message at the bottom, and Esc there closes only the message** ([KEY-2.3](../../requirements/KEY-keyboard.md#key-2), [KEY-4.1](../../requirements/KEY-keyboard.md#key-4)): a message stands over a window, so it is the thing on top.
 
 ## 4.2 Deviations
 
@@ -122,3 +123,7 @@ Found by the build's own tests:
 30. ✅ **Task 10: on a short screen the window of ? could not be scrolled by the keyboard,** which axe reports.
 31. ✅ **Review: G and ? offered "I · Log in" to someone logged in,** and G I only led back to the lists: a shortcut should lead where its label says. See 4.1 point 62.
 32. ✅ **Review: `architecture.md` did not have the two routes of the starting names' language,** though the document lists every route of the catalog.
+33. ✅ **Review: Z pressed right after D on a product of the catalog did not bring it back.** The message with Undo came only once the server had answered, but the row was gone at once with the code that would show it. [KEY-2.3](../../requirements/KEY-keyboard.md#key-2) wants Z to undo the last action. The removal now outlives its row.
+34. ✅ **Review: with a window open the message at the bottom was out of reach:** Z did nothing and Esc on the message closed the window under it, though [KEY-4.1](../../requirements/KEY-keyboard.md#key-4) wants the message usable by the keyboard. See 4.1 point 64.
+35. ✅ **Review: two behaviors had no test:** the dragging of the catalog's order beside the app's own keys, and Settings when the starting names are in another language than the app. Both have one now.
+36. ✅ **Review: a text written straight into a schema of `packages/shared` passed the lint,** so an English message could reach a Polish form. A lint rule reports it now ([ESLint](../../development/tools/eslint.md)).
