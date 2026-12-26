@@ -13,19 +13,20 @@ import {
   catalogUnitSchema,
   createUnitSchema,
   updateUnitSchema,
-  type Catalog,
   type CatalogUnit,
 } from "@szop/shared";
 import { and, eq, ne, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import type { Seed } from "./seed.ts";
 import { ownWorkspace, type Executor } from "../access/workspace.ts";
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
 import { listItems, templateItems, units } from "../db/schema.ts";
 import { sendError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 import type { Limits } from "../limits/limits.ts";
 import { checkUnitQuota } from "../limits/quotas.ts";
 import { lockWorkspace } from "./categories.ts";
@@ -34,7 +35,7 @@ import { isNameTaken } from "./repository.ts";
 export interface UnitRoutesOptions {
   db: Database;
   auth: Auth;
-  catalog: Catalog;
+  catalog: Seed;
   limits: Limits;
 }
 
@@ -230,7 +231,7 @@ function taken(reply: FastifyReply, name: string) {
     reply,
     409,
     "name_taken",
-    `A unit named ${name} already exists.`,
+    i18n._({ id: "A unit named {name} already exists.", values: { name } }),
   );
 }
 

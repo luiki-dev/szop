@@ -102,6 +102,7 @@ export function CardFooterLine({
   to,
   disabled,
   busy,
+  shortcut,
   children,
 }: {
   question: string;
@@ -110,12 +111,19 @@ export function CardFooterLine({
   disabled?: boolean;
   // The move waits for its data (ADR 0086, decision 7): a spinner, no more clicks.
   busy?: boolean;
+  // The keyboard's shortcut that clicks it.
+  shortcut?: string;
   children: ReactNode;
 }) {
   return (
     <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1 text-center text-sm">
       {question}{" "}
-      <TextAction to={to} busy={busy} {...(disabled ? inertLink : {})}>
+      <TextAction
+        to={to}
+        busy={busy}
+        data-shortcut={shortcut}
+        {...(disabled ? inertLink : {})}
+      >
         {children}
       </TextAction>
     </p>

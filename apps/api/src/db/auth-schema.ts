@@ -11,9 +11,11 @@
 // better-auth, generate into a scratch file and compare its columns with
 // these; copy over only what a new version added. The relations the CLI also
 // writes are left out: nothing uses them.
+import type { Language } from "@szop/shared";
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   foreignKey,
   index,
   pgTable,
@@ -50,6 +52,9 @@ export const users = pgTable(
     registeredByGuest: uuid("registered_by_guest"),
     keepGuestData: boolean("keep_guest_data").default(false).notNull(),
     convertedAt: timestamptz("converted_at"),
+    // Null for a user from before the languages. The list is Zod's; the check
+    // holds only the shape, so a new language needs no migration.
+    language: text("language").$type<Language>(),
   },
   (table) => [
     unique("users_email_key").on(table.email),
@@ -59,6 +64,7 @@ export const users = pgTable(
       columns: [table.registeredByGuest],
       foreignColumns: [table.id],
     }).onDelete("set null"),
+    check("users_language_check", sql`${table.language} ~ '^[a-z]{2}$'`),
   ],
 );
 

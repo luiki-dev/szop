@@ -1,6 +1,7 @@
 // What is tested: what can still be pressed while the connection is lost. Each
-// screen is opened with its data and its windows, goes offline, and the names
-// of its enabled controls are compared with a written list (the sweep).
+// screen is opened with its data and its windows (test/screens.ts), goes
+// offline, and the names of its enabled controls are compared with a written
+// list (the sweep).
 //
 // Cases:
 // - NET-1.2: the add field, offline: Enter and a suggestion's tap send nothing
@@ -33,14 +34,20 @@
 
 import { onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
-import type { CreateItem, ListItem } from "@szop/shared";
-import { bananas, listId, listWith, milk } from "./test/items.ts";
-import { threeLists } from "./test/lists.ts";
+import { bananas, listId } from "./test/items.ts";
 import { renderApp } from "./test/render-app.tsx";
-import { saveRegisteredAddress } from "./registration/registered-address.ts";
+import {
+  addField,
+  openList,
+  openLists,
+  openPage,
+  openSettings,
+  press,
+  screens,
+  user,
+} from "./test/screens.ts";
 import { server } from "./test/server.ts";
 
 afterEach(() => {
@@ -65,8 +72,10 @@ function enabledControls(): string[] {
   for (const role of roles) {
     screen.queryAllByRole(role, {
       name: (name, element) => {
-        // A disabled select's options don't match :disabled themselves.
+        // A closed menu whose entries stay drawn; and a disabled select's
+        // options, which don't match :disabled themselves.
         const off =
+          element.closest("[hidden]") !== null ||
           element.closest("select:disabled") !== null ||
           element.matches(":disabled, [aria-disabled='true'], [data-disabled]");
         if (!off) names.push(`${role}: ${name}`);
@@ -77,57 +86,12 @@ function enabledControls(): string[] {
   return names.sort();
 }
 
-const user = () => userEvent.setup();
-
-// The Party list: Bananas to buy, Milk in the haul; adds are stored.
-function serveList() {
-  const items: ListItem[] = [
-    bananas,
-    { ...milk, checkedAt: "2026-10-30T12:00:00.000Z" },
-  ];
-  server.use(
-    http.get(`/api/lists/${listId}`, () =>
-      HttpResponse.json(listWith(...items)),
-    ),
-    http.post(`/api/lists/${listId}/items`, async ({ request }) => {
-      const body = (await request.json()) as CreateItem;
-      // The catalog's category and unit IDs are not UUIDs, which an item's shape refuses.
-      const item = { ...bananas, ...body, categoryId: null, unitId: null };
-      items.push(item);
-      return HttpResponse.json(item, { status: 201 });
-    }),
-  );
-}
-
-async function openList() {
-  serveList();
-  await renderApp(`/lists/${listId}`);
-  await screen.findByRole("button", { name: "List actions" });
-  await screen.findByRole("checkbox", { name: "Bananas" });
-}
-
-const addField = () => screen.getByRole("combobox");
-
-async function openLists(path: "/" | "/archive") {
-  const archivedAt = path === "/" ? null : "2026-11-01T12:00:00.000Z";
-  server.use(
-    http.get("/api/lists", () =>
-      HttpResponse.json({
-        lists: threeLists.map((list) => ({ ...list, archivedAt })),
-      }),
-    ),
-  );
-  await renderApp(path);
-  await user().click(await screen.findByRole("button", { name: "Select" }));
-  await user().click(await screen.findByRole("checkbox", { name: /^Party/ }));
-}
-
 // What stays on around every screen of one list, its menu and its windows
 // (a window over the page does not hide it from jsdom).
 const listPage = [
   "button: Bananas",
   "button: List actions",
-  "button: The haul1 of 2 items",
+  "button: Cart1 of 2 items",
   "link: Back to lists",
 ];
 const nameForm = [...listPage, "link: Add from the catalog"];
@@ -141,759 +105,329 @@ const selection = [
   "checkbox: Weekend groceries",
 ];
 
-const templateId = "0198c000-0000-7000-8000-000000000001";
-const aTemplate = {
-  id: templateId,
-  name: "Weekly",
-  sortByCategory: true,
-  categoryOrderId: null,
-  itemCount: 1,
-  createdAt: "2026-12-18T12:00:00.000Z",
+// The controls that stay on, by the screen (test/screens.ts).
+const staysOn: Record<string, string[]> = {
+  Lists: [
+    "button: About guest mode",
+    "button: Open menu",
+    "button: Select",
+    "link: Hardware store",
+    "link: Party",
+    "link: Weekend groceries",
+  ],
+  "Lists with a selection": selection,
+  "Archive with a selection": selection,
+  // The icon buttons with no name are the dialog's focus guards.
+  "the Delete window": [
+    "button: ",
+    "button: ",
+    "button: About guest mode",
+    "button: Cancel",
+    "button: Open menu",
+    "checkbox: Hardware store",
+    "checkbox: Party",
+    "checkbox: Weekend groceries",
+  ],
+  "an archived list with its menu": [
+    "button: List actions",
+    "link: Back to archive",
+  ],
+  "New list": ["link: Back to lists"],
+  "a list with its menu": [...nameForm, "menuitemcheckbox: Ask for quantity"],
+  "a list with the haul's drawer": [
+    ...nameForm,
+    "button: Close",
+    "button: Milk",
+  ],
+  "Edit item": [
+    ...nameForm,
+    "button: Cancel",
+    "button: Category (optional) No category",
+    "button: Close",
+    "button: Increase quantity",
+    "option: No unit",
+    "option: kg",
+    "option: l",
+    "option: pcs",
+  ],
+  "the add bar with suggestions": nameForm,
+  "the add bar with the duplicate question": [...nameForm, "button: Close"],
+  "the add bar with the offer": [
+    ...nameForm.filter((name) => !name.startsWith("button: Cart")),
+    "button: Close",
+    "button: Kumquat",
+    "button: Cart1 of 3 items",
+  ],
+  "the add bar with the quantity": [
+    ...listPage.filter((name) => !name.startsWith("button: Cart")),
+    "button: Oat milk",
+    "button: Cart1 of 3 items",
+  ],
+  "the catalog browser with a tick": [
+    "button: Back",
+    "button: Bakery, 3 products",
+    "button: Collapse all",
+    "button: Dairy & eggs, 7 products",
+    "button: Deselect all",
+    "button: Empty shelf, 0 products",
+    "button: Expand all",
+    "checkbox: Bread",
+    "checkbox: Croissant pcs",
+    "checkbox: Wholegrain seeded rye bread with caraway pcs",
+  ],
+  Templates: [
+    "button: About guest mode",
+    "button: Open menu",
+    "button: Select",
+    "link: Weekly",
+  ],
+  "Templates with a selection": [
+    "button: About guest mode",
+    "button: Deselect all",
+    "button: Open menu",
+    "button: Stop selecting",
+    "checkbox: Weekly",
+  ],
+  // The icon buttons with no name are the dialog's focus guards.
+  "the templates' Delete window": [
+    "button: ",
+    "button: ",
+    "button: About guest mode",
+    "button: Cancel",
+    "button: Open menu",
+    "checkbox: Weekly",
+  ],
+  "a template with its menu": [
+    "button: Bananas",
+    "button: List actions",
+    "link: Back to templates",
+  ],
+  "the Catalog": [
+    "button: About guest mode",
+    "button: Bakery, 3 products",
+    "button: Bread",
+    "button: Collapse all",
+    "button: Croissant, pcs",
+    "button: Dairy & eggs, 7 products",
+    "button: Empty shelf, 0 products",
+    "button: Expand all",
+    "button: Open menu",
+    "button: Wholegrain seeded rye bread with caraway, pcs",
+  ],
+  "the Catalog with a search that finds nothing": [
+    "button: About guest mode",
+    "button: Clear search",
+    "button: Open menu",
+  ],
+  "the product form of a new product": [
+    "button: About guest mode",
+    "button: Bakery, 3 products",
+    "button: Bread",
+    "button: Cancel",
+    "button: Category (optional) No category",
+    "button: Close",
+    "button: Collapse all",
+    "button: Croissant, pcs",
+    "button: Dairy & eggs, 7 products",
+    "button: Empty shelf, 0 products",
+    "button: Expand all",
+    "button: Open menu",
+    "button: Wholegrain seeded rye bread with caraway, pcs",
+    "option: No unit",
+    "option: kg",
+    "option: l",
+    "option: pcs",
+  ],
+  "the product form of an existing product": [
+    "button: About guest mode",
+    "button: Bakery, 3 products",
+    "button: Bread",
+    "button: Cancel",
+    "button: Category (optional) Bakery",
+    "button: Close",
+    "button: Collapse all",
+    "button: Croissant, pcs",
+    "button: Dairy & eggs, 7 products",
+    "button: Empty shelf, 0 products",
+    "button: Expand all",
+    "button: Open menu",
+    "button: Wholegrain seeded rye bread with caraway, pcs",
+    "option: No unit",
+    "option: kg",
+    "option: l",
+    "option: pcs",
+  ],
+  Categories: [
+    "button: Bakery actions",
+    "button: Collapse all",
+    "button: Dairy & eggs actions",
+    "button: Dairy & eggs, 7 products",
+    "button: Done",
+    "button: Empty shelf actions",
+    "button: Expand all",
+    "button: Saved orders",
+  ],
+  "a category's form": [
+    "button: Bakery actions",
+    "button: Cancel",
+    "button: Close",
+    "button: Collapse all",
+    "button: Dairy & eggs actions",
+    "button: Dairy & eggs, 7 products",
+    "button: Done",
+    "button: Empty shelf actions",
+    "button: Expand all",
+    "button: Parent Top level",
+    "button: Saved orders",
+  ],
+  "Saved orders": [
+    "button: Bakery actions",
+    "button: Biedronka actions",
+    "button: Close",
+    "button: Collapse all",
+    "button: Dairy & eggs actions",
+    "button: Dairy & eggs, 7 products",
+    "button: Done",
+    "button: Empty shelf actions",
+    "button: Expand all",
+    "button: Saved orders",
+  ],
+  Units: [
+    "button: About guest mode",
+    "button: Open menu",
+    "button: kgstep 0.5 · 3 products",
+    "button: lstep 1 · 3 products",
+    "button: pcsstep 1 · 3 products",
+  ],
+  "a unit's form": [
+    "button: About guest mode",
+    "button: Cancel",
+    "button: Close",
+    "button: Open menu",
+    "button: kgstep 0.5 · 3 products",
+    "button: lstep 1 · 3 products",
+    "button: pcsstep 1 · 3 products",
+  ],
+  "Settings as a guest": [
+    "button: About guest mode",
+    "button: Open menu",
+    "checkbox: Keyboard shortcuts",
+  ],
+  "Settings with starting names in another language": [
+    "button: About guest mode",
+    "button: Open menu",
+    "checkbox: Keyboard shortcuts",
+  ],
+  "Settings as a guest, the Delete my data window": [
+    "button: About guest mode",
+    "button: Cancel",
+    "button: Open menu",
+    "checkbox: Keyboard shortcuts",
+  ],
+  "Settings as an account": [
+    "button: Open menu",
+    "checkbox: Keyboard shortcuts",
+  ],
+  "Settings, the Change password window": [
+    "button: Cancel",
+    "button: Close",
+    "button: Open menu",
+    "checkbox: Keyboard shortcuts",
+    "button: Show current password",
+    "button: Show new password",
+    "button: Show repeat new password",
+  ],
+  "Settings, the Delete account window": [
+    "button: Cancel",
+    "button: Open menu",
+    "checkbox: Keyboard shortcuts",
+    "button: Show your password",
+  ],
+  Import: [
+    "button: Deselect all",
+    "button: Open menu",
+    "checkbox: Weekly shop",
+    "link: Decide later",
+  ],
+  "Import's Discard window": [
+    "button: Cancel",
+    "button: Deselect all",
+    "button: Open menu",
+    "checkbox: Weekly shop",
+    "link: Decide later",
+  ],
+  "Log in": [
+    "button: Cancel",
+    "button: Open menu",
+    "button: Show password",
+    "link: Create account",
+    "link: Forgot password?",
+  ],
+  "Log in, the address not confirmed": ["button: Cancel", "button: Open menu"],
+  Register: [
+    "button: Cancel",
+    "button: Open menu",
+    "button: Show password",
+    "button: Show repeat password",
+    "link: Log in",
+  ],
+  "Check your inbox": [
+    "button: Open menu",
+    "link: Back to my lists",
+    "link: Wrong address? Start again",
+  ],
+  "Send a new link": ["button: Cancel", "button: Open menu"],
+  "Verify after a failed call": ["button: Open menu"],
+  "Forgot password": ["button: Cancel", "button: Open menu", "link: Log in"],
+  "Forgot password, sent": ["button: Open menu", "link: Back to log in"],
+  "Reset password": [
+    "button: Cancel",
+    "button: Open menu",
+    "button: Show new password",
+    "button: Show repeat new password",
+  ],
+  "the menu as a guest": [
+    "button: About guest mode",
+    "button: Close menu",
+    "button: Open menu",
+    "button: Server: down",
+    "link: Archive",
+    "link: Catalog",
+    "link: Design system",
+    "link: Lists",
+    "link: Settings",
+    "link: Szop, Lists",
+    "link: Templates",
+    "link: Units",
+  ],
+  "the menu as an account": [
+    "button: Close menu",
+    "button: Open menu",
+    "button: Server: down",
+    "link: Archive",
+    "link: Catalog",
+    "link: Design system",
+    "link: Lists",
+    "link: Settings",
+    "link: Szop, Lists",
+    "link: Templates",
+    "link: Units",
+  ],
+  "the guest's panel": [
+    "button: About guest mode",
+    "button: Close",
+    "button: Open menu",
+    "link: Settings",
+  ],
+  "Not found": [
+    "button: About guest mode",
+    "button: Open menu",
+    "link: Back to lists",
+  ],
 };
-
-async function openTemplates() {
-  server.use(
-    http.get("/api/templates", () =>
-      HttpResponse.json({ templates: [aTemplate] }),
-    ),
-  );
-  await renderApp("/templates");
-  await screen.findByRole("link", { name: /^Weekly/ });
-}
-
-const press = async (role: string, name: string | RegExp) =>
-  user().click(await screen.findByRole(role, { name }));
-
-async function openCatalog() {
-  await renderApp("/catalog");
-  await press("button", /^Bakery/);
-}
-
-async function openCategoryMode() {
-  await renderApp("/catalog");
-  await press("button", "Edit categories");
-}
-
-async function openSavedOrders() {
-  server.use(
-    http.get("/api/catalog/orders", () =>
-      HttpResponse.json({
-        orders: [
-          {
-            id: "0198c000-0000-7000-8000-0000000000a1",
-            name: "Biedronka",
-            listCount: 0,
-            templateCount: 0,
-          },
-        ],
-      }),
-    ),
-  );
-  await openCategoryMode();
-  await press("button", "Saved orders");
-  await screen.findByRole("button", { name: "Load Biedronka" });
-}
-
-const serveAccount = () => {
-  server.use(
-    http.get("/api/auth/get-session", () =>
-      HttpResponse.json({
-        user: { name: "Ala", email: "ala@example.com", isAnonymous: false },
-      }),
-    ),
-  );
-};
-
-async function openSettings(account: boolean) {
-  if (account) serveAccount();
-  else {
-    server.use(
-      http.get("/api/lists", () =>
-        HttpResponse.json({ lists: [], hasWorkspace: true }),
-      ),
-    );
-  }
-  await renderApp("/settings");
-  await screen.findByRole("combobox", { name: "Currency" });
-  await screen.findByRole("button", {
-    name: account ? "Change password" : "Delete my data",
-  });
-}
-
-async function openImport() {
-  serveAccount();
-  server.use(
-    http.get("/api/import", () =>
-      HttpResponse.json({
-        lists: [{ id: listId, name: "Weekly shop", itemCount: 3 }],
-        ownProductCount: 0,
-        ownCategoryCount: 0,
-        ownUnitCount: 0,
-        templates: [],
-        ownOrderCount: 0,
-      }),
-    ),
-  );
-  await renderApp("/import");
-  await screen.findByRole("checkbox", { name: /^Weekly shop/ });
-}
-
-async function openPage(
-  path: string | { pathname: string; state: unknown },
-  name: string,
-) {
-  await renderApp(path);
-  await screen.findByRole("button", { name });
-}
-
-async function openMenu(account: boolean) {
-  if (account) serveAccount();
-  await renderApp("/");
-  await press("button", "Open menu");
-  await screen.findByRole(account ? "button" : "link", {
-    name: account ? "Log out" : "Log in",
-  });
-}
-
-const screens: { name: string; open: () => Promise<void>; on: string[] }[] = [
-  {
-    name: "Lists",
-    open: async () => {
-      server.use(
-        http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
-      );
-      await renderApp("/");
-      await screen.findByRole("link", { name: "Party" });
-    },
-    on: [
-      "button: About guest mode",
-      "button: Open menu",
-      "button: Select",
-      "link: Hardware store",
-      "link: Party",
-      "link: Weekend groceries",
-    ],
-  },
-  { name: "Lists with a selection", open: () => openLists("/"), on: selection },
-  {
-    name: "Archive with a selection",
-    open: () => openLists("/archive"),
-    on: selection,
-  },
-  {
-    name: "the Delete window",
-    open: async () => {
-      await openLists("/");
-      await user().click(screen.getByRole("button", { name: "Delete" }));
-      await screen.findByRole("alertdialog");
-    },
-    // The icon buttons with no name are the dialog's focus guards.
-    on: [
-      "button: ",
-      "button: ",
-      "button: About guest mode",
-      "button: Cancel",
-      "button: Open menu",
-      "checkbox: Hardware store",
-      "checkbox: Party",
-      "checkbox: Weekend groceries",
-    ],
-  },
-  {
-    name: "an archived list with its menu",
-    open: async () => {
-      server.use(
-        http.get(`/api/lists/${listId}`, () =>
-          HttpResponse.json({
-            ...listWith(bananas),
-            archivedAt: "2026-11-01T12:00:00.000Z",
-          }),
-        ),
-      );
-      await renderApp(`/lists/${listId}`);
-      await user().click(
-        await screen.findByRole("button", { name: "List actions" }),
-      );
-      await screen.findByRole("menu");
-    },
-    on: ["button: List actions", "link: Back to archive"],
-  },
-  {
-    name: "New list",
-    open: async () => {
-      await renderApp("/lists/new");
-      await user().type(await screen.findByRole("textbox"), "Party");
-    },
-    on: ["link: Back to lists"],
-  },
-  {
-    name: "a list with its menu",
-    open: async () => {
-      await openList();
-      await user().click(screen.getByRole("button", { name: "List actions" }));
-      await screen.findByRole("menu");
-    },
-    on: [...nameForm, "menuitemcheckbox: Ask for quantity"],
-  },
-  {
-    name: "a list with the haul's drawer",
-    open: async () => {
-      await openList();
-      await user().click(screen.getByRole("button", { name: /^The haul/ }));
-      await screen.findByRole("dialog");
-    },
-    on: [...nameForm, "button: Close", "button: Milk"],
-  },
-  {
-    name: "Edit item",
-    open: async () => {
-      await openList();
-      await user().click(screen.getByRole("button", { name: /^Bananas/ }));
-      await screen.findByRole("dialog");
-    },
-    on: [
-      ...nameForm,
-      "button: Cancel",
-      "button: Category (optional) No category",
-      "button: Close",
-      "button: Increase quantity",
-      "option: No unit",
-      "option: kg",
-      "option: l",
-      "option: pcs",
-    ],
-  },
-  {
-    name: "the add bar with suggestions",
-    open: async () => {
-      await openList();
-      await user().type(addField(), "mil");
-      await screen.findByRole("listbox");
-    },
-    on: nameForm,
-  },
-  {
-    name: "the add bar with the duplicate question",
-    open: async () => {
-      await openList();
-      await user().type(addField(), "Bananas{Enter}");
-      await screen.findByRole("button", { name: "Add separately" });
-    },
-    on: [...nameForm, "button: Close"],
-  },
-  {
-    name: "the add bar with the offer",
-    open: async () => {
-      await openList();
-      await user().type(addField(), "Kumquat{Enter}");
-      await screen.findByRole("button", { name: "Save to catalog" });
-      await screen.findByRole("checkbox", { name: "Kumquat" });
-    },
-    on: [
-      ...nameForm.filter((name) => !name.startsWith("button: The haul")),
-      "button: Close",
-      "button: Kumquat",
-      "button: The haul1 of 3 items",
-    ],
-  },
-  {
-    name: "the add bar with the quantity",
-    open: async () => {
-      await openList();
-      await user().type(addField(), "Oat");
-      await user().click(await screen.findByRole("option", { name: /^Oat/ }));
-      await screen.findByRole("button", { name: "Done" });
-      await screen.findByRole("checkbox", { name: "Oat milk" });
-    },
-    on: [
-      ...listPage.filter((name) => !name.startsWith("button: The haul")),
-      "button: Oat milk",
-      "button: The haul1 of 3 items",
-    ],
-  },
-  {
-    name: "the catalog browser with a tick",
-    open: async () => {
-      serveList();
-      await renderApp(`/lists/${listId}/add`);
-      await user().click(
-        await screen.findByRole("button", { name: /^Bakery/ }),
-      );
-      await user().click(screen.getByRole("checkbox", { name: /^Croissant/ }));
-    },
-    on: [
-      "button: Back",
-      "button: Bakery, 3 products",
-      "button: Collapse all",
-      "button: Dairy & eggs, 7 products",
-      "button: Deselect all",
-      "button: Empty shelf, 0 products",
-      "button: Expand all",
-      "checkbox: Bread",
-      "checkbox: Croissant pcs",
-      "checkbox: Wholegrain seeded rye bread with caraway pcs",
-    ],
-  },
-  {
-    name: "Templates",
-    open: openTemplates,
-    on: [
-      "button: About guest mode",
-      "button: Open menu",
-      "button: Select",
-      "link: Weekly",
-    ],
-  },
-  {
-    name: "Templates with a selection",
-    open: async () => {
-      await openTemplates();
-      await press("button", "Select");
-      await press("checkbox", /^Weekly/);
-    },
-    on: [
-      "button: About guest mode",
-      "button: Deselect all",
-      "button: Open menu",
-      "button: Stop selecting",
-      "checkbox: Weekly",
-    ],
-  },
-  {
-    name: "the templates' Delete window",
-    open: async () => {
-      await openTemplates();
-      await press("button", "Select");
-      await press("checkbox", /^Weekly/);
-      await press("button", "Delete");
-      await screen.findByRole("alertdialog");
-    },
-    // The icon buttons with no name are the dialog's focus guards.
-    on: [
-      "button: ",
-      "button: ",
-      "button: About guest mode",
-      "button: Cancel",
-      "button: Open menu",
-      "checkbox: Weekly",
-    ],
-  },
-  {
-    name: "a template with its menu",
-    open: async () => {
-      server.use(
-        http.get(`/api/templates/${templateId}`, () =>
-          HttpResponse.json({
-            ...aTemplate,
-            items: listWith(bananas).items,
-            categoryOrder: null,
-          }),
-        ),
-      );
-      await renderApp(`/templates/${templateId}`);
-      await press("button", "List actions");
-      await screen.findByRole("menu");
-    },
-    on: ["button: Bananas", "button: List actions", "link: Back to templates"],
-  },
-  {
-    name: "the Catalog",
-    open: openCatalog,
-    on: [
-      "button: About guest mode",
-      "button: Bakery, 3 products",
-      "button: Bread",
-      "button: Collapse all",
-      "button: Croissant, pcs",
-      "button: Dairy & eggs, 7 products",
-      "button: Empty shelf, 0 products",
-      "button: Expand all",
-      "button: Open menu",
-      "button: Wholegrain seeded rye bread with caraway, pcs",
-    ],
-  },
-  {
-    name: "the Catalog with a search that finds nothing",
-    open: async () => {
-      await openCatalog();
-      await user().type(screen.getByRole("searchbox"), "kumquat");
-    },
-    on: [
-      "button: About guest mode",
-      "button: Clear search",
-      "button: Open menu",
-    ],
-  },
-  {
-    name: "the product form of a new product",
-    open: async () => {
-      await openCatalog();
-      await press("button", "Add product");
-      await screen.findByRole("dialog");
-    },
-    on: [
-      "button: About guest mode",
-      "button: Bakery, 3 products",
-      "button: Bread",
-      "button: Cancel",
-      "button: Category (optional) No category",
-      "button: Close",
-      "button: Collapse all",
-      "button: Croissant, pcs",
-      "button: Dairy & eggs, 7 products",
-      "button: Empty shelf, 0 products",
-      "button: Expand all",
-      "button: Open menu",
-      "button: Wholegrain seeded rye bread with caraway, pcs",
-      "option: No unit",
-      "option: kg",
-      "option: l",
-      "option: pcs",
-    ],
-  },
-  {
-    name: "the product form of an existing product",
-    open: async () => {
-      await openCatalog();
-      await press("button", /^Bread/);
-      await screen.findByRole("dialog");
-    },
-    on: [
-      "button: About guest mode",
-      "button: Bakery, 3 products",
-      "button: Bread",
-      "button: Cancel",
-      "button: Category (optional) Bakery",
-      "button: Close",
-      "button: Collapse all",
-      "button: Croissant, pcs",
-      "button: Dairy & eggs, 7 products",
-      "button: Empty shelf, 0 products",
-      "button: Expand all",
-      "button: Open menu",
-      "button: Wholegrain seeded rye bread with caraway, pcs",
-      "option: No unit",
-      "option: kg",
-      "option: l",
-      "option: pcs",
-    ],
-  },
-  {
-    name: "Categories",
-    open: openCategoryMode,
-    on: [
-      "button: Bakery actions",
-      "button: Collapse all",
-      "button: Dairy & eggs actions",
-      "button: Dairy & eggs, 7 products",
-      "button: Done",
-      "button: Empty shelf actions",
-      "button: Expand all",
-      "button: Saved orders",
-    ],
-  },
-  {
-    name: "a category's form",
-    open: async () => {
-      await openCategoryMode();
-      await press("button", "Bakery actions");
-      await press("menuitem", "Edit");
-      await screen.findByRole("dialog");
-    },
-    on: [
-      "button: Bakery actions",
-      "button: Cancel",
-      "button: Close",
-      "button: Collapse all",
-      "button: Dairy & eggs actions",
-      "button: Dairy & eggs, 7 products",
-      "button: Done",
-      "button: Empty shelf actions",
-      "button: Expand all",
-      "button: Parent Top level",
-      "button: Saved orders",
-    ],
-  },
-  {
-    name: "Saved orders",
-    open: openSavedOrders,
-    on: [
-      "button: Bakery actions",
-      "button: Biedronka actions",
-      "button: Close",
-      "button: Collapse all",
-      "button: Dairy & eggs actions",
-      "button: Dairy & eggs, 7 products",
-      "button: Done",
-      "button: Empty shelf actions",
-      "button: Expand all",
-      "button: Saved orders",
-    ],
-  },
-  {
-    name: "Units",
-    open: async () => {
-      await renderApp("/units");
-      await screen.findByRole("button", { name: "Add unit" });
-    },
-    on: [
-      "button: About guest mode",
-      "button: Open menu",
-      "button: kgstep 0.5 · 3 products",
-      "button: lstep 1 · 3 products",
-      "button: pcsstep 1 · 3 products",
-    ],
-  },
-  {
-    name: "a unit's form",
-    open: async () => {
-      await renderApp("/units");
-      await press("button", /^kg/);
-      await screen.findByRole("dialog");
-    },
-    on: [
-      "button: About guest mode",
-      "button: Cancel",
-      "button: Close",
-      "button: Open menu",
-      "button: kgstep 0.5 · 3 products",
-      "button: lstep 1 · 3 products",
-      "button: pcsstep 1 · 3 products",
-    ],
-  },
-  {
-    name: "Settings as a guest",
-    open: () => openSettings(false),
-    on: ["button: About guest mode", "button: Open menu"],
-  },
-  {
-    name: "Settings as a guest, the Delete my data window",
-    open: async () => {
-      await openSettings(false);
-      await press("button", "Delete my data");
-      await screen.findByRole("alertdialog");
-    },
-    on: ["button: About guest mode", "button: Cancel", "button: Open menu"],
-  },
-  {
-    name: "Settings as an account",
-    open: () => openSettings(true),
-    on: ["button: Open menu"],
-  },
-  {
-    name: "Settings, the Change password window",
-    open: async () => {
-      await openSettings(true);
-      await press("button", "Change password");
-      await screen.findByRole("dialog");
-    },
-    on: [
-      "button: Cancel",
-      "button: Close",
-      "button: Open menu",
-      "button: Show current password",
-      "button: Show new password",
-      "button: Show repeat new password",
-    ],
-  },
-  {
-    name: "Settings, the Delete account window",
-    open: async () => {
-      await openSettings(true);
-      await press("button", "Delete my account");
-      await screen.findByRole("alertdialog");
-    },
-    on: ["button: Cancel", "button: Open menu", "button: Show your password"],
-  },
-  {
-    name: "Import",
-    open: openImport,
-    on: [
-      "button: Deselect all",
-      "button: Open menu",
-      "checkbox: Weekly shop",
-      "link: Decide later",
-    ],
-  },
-  {
-    name: "Import's Discard window",
-    open: async () => {
-      await openImport();
-      await press("button", "Discard them");
-      await screen.findByRole("alertdialog");
-    },
-    on: [
-      "button: Cancel",
-      "button: Deselect all",
-      "button: Open menu",
-      "checkbox: Weekly shop",
-      "link: Decide later",
-    ],
-  },
-  {
-    name: "Log in",
-    open: () => openPage("/login", "Log in"),
-    on: [
-      "button: Cancel",
-      "button: Open menu",
-      "button: Show password",
-      "link: Create account",
-      "link: Forgot password?",
-    ],
-  },
-  {
-    name: "Log in, the address not confirmed",
-    open: async () => {
-      server.use(
-        http.post("/api/auth/sign-in/email", () =>
-          HttpResponse.json(
-            { code: "EMAIL_NOT_VERIFIED", message: "Email not verified" },
-            { status: 403 },
-          ),
-        ),
-      );
-      await openPage("/login", "Log in");
-      await user().type(screen.getByLabelText("Email"), "ala@example.com");
-      await user().type(
-        screen.getByLabelText("Password", { selector: "input" }),
-        "a long enough phrase",
-      );
-      await press("button", "Log in");
-      await screen.findByRole("button", { name: "Send the link again" });
-    },
-    on: ["button: Cancel", "button: Open menu"],
-  },
-  {
-    name: "Register",
-    open: () => openPage("/register", "Create account"),
-    on: [
-      "button: Cancel",
-      "button: Open menu",
-      "button: Show password",
-      "button: Show repeat password",
-      "link: Log in",
-    ],
-  },
-  {
-    name: "Check your inbox",
-    open: async () => {
-      saveRegisteredAddress("ala@example.com");
-      await openPage("/register/sent", "Send the link again");
-    },
-    on: [
-      "button: Open menu",
-      "link: Back to my lists",
-      "link: Wrong address? Start again",
-    ],
-  },
-  {
-    name: "Send a new link",
-    open: () => openPage("/register/resend", "Send link"),
-    on: ["button: Cancel", "button: Open menu"],
-  },
-  {
-    name: "Verify after a failed call",
-    open: async () => {
-      server.use(
-        http.get(
-          "/api/auth/verify-email",
-          () => new HttpResponse(null, { status: 500 }),
-        ),
-      );
-      window.history.replaceState(null, "", "/verify?token=abc");
-      await openPage("/verify?token=abc", "Try again");
-    },
-    on: ["button: Open menu"],
-  },
-  {
-    name: "Forgot password",
-    open: () => openPage("/forgot-password", "Send the link"),
-    on: ["button: Cancel", "button: Open menu", "link: Log in"],
-  },
-  {
-    name: "Forgot password, sent",
-    open: () =>
-      openPage(
-        {
-          pathname: "/forgot-password/sent",
-          state: { email: "ala@example.com" },
-        },
-        "Send the link again",
-      ),
-    on: ["button: Open menu", "link: Back to log in"],
-  },
-  {
-    name: "Reset password",
-    open: async () => {
-      window.history.replaceState(null, "", "/reset-password?token=abc");
-      await openPage("/reset-password?token=abc", "Set the password");
-    },
-    on: [
-      "button: Cancel",
-      "button: Open menu",
-      "button: Show new password",
-      "button: Show repeat new password",
-    ],
-  },
-  {
-    name: "the menu as a guest",
-    open: () => openMenu(false),
-    on: [
-      "button: About guest mode",
-      "button: Close menu",
-      "button: Open menu",
-      "button: Server: down",
-      "link: Archive",
-      "link: Catalog",
-      "link: Design system",
-      "link: Lists",
-      "link: Settings",
-      "link: Szop, Lists",
-      "link: Templates",
-      "link: Units",
-    ],
-  },
-  {
-    name: "the menu as an account",
-    open: () => openMenu(true),
-    on: [
-      "button: Close menu",
-      "button: Open menu",
-      "button: Server: down",
-      "link: Archive",
-      "link: Catalog",
-      "link: Design system",
-      "link: Lists",
-      "link: Settings",
-      "link: Szop, Lists",
-      "link: Templates",
-      "link: Units",
-    ],
-  },
-  {
-    name: "the guest's panel",
-    open: async () => {
-      server.use(
-        http.get("/api/lists", () =>
-          HttpResponse.json({ lists: [], hasWorkspace: false }),
-        ),
-      );
-      await renderApp("/");
-      await screen.findByRole("region", {
-        name: "You're using Szop as a guest",
-      });
-    },
-    on: [
-      "button: About guest mode",
-      "button: Close",
-      "button: Open menu",
-      "link: Settings",
-    ],
-  },
-];
 
 describe("NET-1.2: offline, only the listed controls are enabled", () => {
-  it.each(screens)("$name", async ({ open, on }) => {
+  it.each(screens)("$name", async ({ name, open }) => {
     await open();
     await waitFor(() => {
       expect(screen.queryByText("Loading")).not.toBeInTheDocument();
@@ -901,7 +435,7 @@ describe("NET-1.2: offline, only the listed controls are enabled", () => {
     act(() => {
       onlineManager.setOnline(false);
     });
-    expect(enabledControls()).toEqual([...on].sort());
+    expect(enabledControls()).toEqual([...(staysOn[name] ?? [])].sort());
   });
 
   it.each([

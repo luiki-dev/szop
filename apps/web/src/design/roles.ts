@@ -82,4 +82,9 @@ export const colorRoles: readonly ColorRole[] = [
   { name: "haul-muted", className: "bg-haul-muted" },
   { name: "haul-chip", className: "bg-haul-chip" },
   { name: "haul-accent", className: "bg-haul-accent" },
+  {
+    name: "hint",
+    className: "bg-hint",
+    foreground: { name: "hint-foreground", className: "text-hint-foreground" },
+  },
 ];

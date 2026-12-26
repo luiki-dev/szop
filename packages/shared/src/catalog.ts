@@ -8,12 +8,15 @@
 // Exports: the schemas and their types, `productLimits`, `categoryLimits`,
 // `unitLimits`, `orderCategories` with `OrderedCategory`, and
 // `withSavedOrder`, `levelPositions`, `categoryOrderLimits` and the saved
-// orders' schemas. The API checks
+// orders' schemas, and the answers about the starting catalog's language
+// (`startingLanguageSchema`, `startingChangedSchema`). The API checks
 // requests and answers with them, and the web application reads them.
 
 import { z } from "zod";
 import { currencySchema } from "./currencies.ts";
 import { itemLimits } from "./items.ts";
+import { languageSchema } from "./languages.ts";
+import { i18n } from "./messages.ts";
 import { compareNames, nameSchema } from "./names.ts";
 
 // The body of GET /api/catalog (PH-15a spec): the seed catalog, flattened.
@@ -61,8 +64,20 @@ export const productLimits = {
   price: itemLimits.price,
 } as const;
 
+// What a change of the starting catalog's language would do: the language most
+// of the names to change are in, and how many there are (LNG-4.2).
+export const startingLanguageSchema = z.object({
+  from: languageSchema,
+  count: z.int().min(1),
+});
+
+export type StartingLanguage = z.infer<typeof startingLanguageSchema>;
+
+// How many names a change of that language changed (LNG-4.6).
+export const startingChangedSchema = z.object({ changed: z.int().min(0) });
+
 const productFields = {
-  name: nameSchema("Enter a name.", productLimits.name),
+  name: nameSchema(() => i18n._({ id: "Enter a name." }), productLimits.name),
   categoryId: z.uuid().nullable(),
   unitId: z.uuid().nullable(),
   price: z
@@ -99,7 +114,10 @@ export const categoryLimits = {
 } as const;
 export const unitLimits = { name: 100, perWorkspace: 50 } as const;
 
-const categoryName = nameSchema("Enter a name.", categoryLimits.name);
+const categoryName = nameSchema(
+  () => i18n._({ id: "Enter a name." }),
+  categoryLimits.name,
+);
 
 export const createCategorySchema = z.object({
   id: z.uuid().toLowerCase(),
@@ -128,7 +146,10 @@ export const orderCategoriesSchema = z.object({
     }),
 });
 
-const unitName = nameSchema("Enter a name.", unitLimits.name);
+const unitName = nameSchema(
+  () => i18n._({ id: "Enter a name." }),
+  unitLimits.name,
+);
 // Up to the largest quantity, as the database's check says.
 const unitStep = z.int().min(1).max(itemLimits.quantity.max);
 
@@ -247,13 +268,19 @@ export const categoryOrderPositionsSchema = z.object({
 
 export const createCategoryOrderSchema = z.object({
   id: z.uuid(),
-  name: nameSchema("Enter a name.", categoryOrderLimits.name),
+  name: nameSchema(
+    () => i18n._({ id: "Enter a name." }),
+    categoryOrderLimits.name,
+  ),
 });
 
 // overwrite: save the current order over this one.
 export const updateCategoryOrderSchema = z
   .object({
-    name: nameSchema("Enter a name.", categoryOrderLimits.name).optional(),
+    name: nameSchema(
+      () => i18n._({ id: "Enter a name." }),
+      categoryOrderLimits.name,
+    ).optional(),
     overwrite: z.literal(true).optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {

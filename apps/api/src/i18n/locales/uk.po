@@ -1,0 +1,312 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-26 01:47+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: uk\n"
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Enter your name."
+msgstr "Введіть своє ім’я."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Password is too short (at least {min} characters)."
+msgstr "Пароль закороткий (щонайменше {min, plural, one {# символ} few {# символи} many {# символів} other {# символу}})."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Password is too long (at most {max} characters)."
+msgstr "Пароль задовгий (щонайбільше {max, plural, one {# символ} few {# символи} many {# символів} other {# символу}})."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Enter a valid email address."
+msgstr "Введіть правильну адресу електронної пошти."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/catalog.ts
+#: ../../packages/shared/src/items.ts
+msgid "Enter a name."
+msgstr "Введіть назву."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/items.ts
+msgid "Note is too long (at most {max} characters)"
+msgstr "Нотатка задовга (щонайбільше {max, plural, one {# символ} few {# символи} many {# символів} other {# символу}})"
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/items.ts
+msgid "Enter a unit label."
+msgstr "Введіть одиницю."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/lists.ts
+msgid "Name is required"
+msgstr "Назва обов’язкова"
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/names.ts
+msgid "Name is too long (at most {max} characters)"
+msgstr "Назва задовга (щонайбільше {max, plural, one {# символ} few {# символи} many {# символів} other {# символу}})"
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/names.ts
+msgid "Name can't contain control characters"
+msgstr "Назва не може містити керівних символів"
+
+#. js-lingui-explicit-id
+#: src/templates/routes.ts
+msgid "Nothing was added. This template has {items, plural, one {# item} other {# items}} and the limit is {max, number}."
+msgstr "Нічого не додано. У цьому шаблоні {items, plural, one {# позиція} few {# позиції} many {# позицій} other {# позиції}}, а ліміт — {max, number}."
+
+#. js-lingui-explicit-id
+#: src/templates/routes.ts
+msgid "A template with this name already exists."
+msgstr "Шаблон із такою назвою вже існує."
+
+#. js-lingui-explicit-id
+#: src/password/routes.ts
+msgid "This link no longer works."
+msgstr "Це посилання більше не працює."
+
+#. js-lingui-explicit-id
+#: src/account/routes.ts
+#: src/auth/sign-up.ts
+#: src/password/routes.ts
+msgid "This password appears in known data leaks. Choose another."
+msgstr "Цей пароль є у відомих витоках даних. Виберіть інший."
+
+#. js-lingui-explicit-id
+#: src/access/workspace.ts
+#: src/lists/routes.ts
+msgid "This list is archived. Unarchive it to change it."
+msgstr "Цей список в архіві. Відновіть його, щоб змінити."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} lists. Delete some to make room."
+msgstr "Досягнуто ліміту: {max, number} списків. Видаліть кілька, щоб звільнити місце."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} templates. Delete some to make room."
+msgstr "Досягнуто ліміту: {max, number} шаблонів. Видаліть кілька, щоб звільнити місце."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} saved orders. Delete some to make room."
+msgstr "Досягнуто ліміту: {max, number} збережених порядків. Видаліть кілька, щоб звільнити місце."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} items on this template. Delete some to make room."
+msgstr "Досягнуто ліміту: {max, number} позицій у цьому шаблоні. Видаліть кілька, щоб звільнити місце."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} items on this list. Delete some to make room."
+msgstr "Досягнуто ліміту: {max, number} позицій у цьому списку. Видаліть кілька, щоб звільнити місце."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} products. Remove some to make room."
+msgstr "Досягнуто ліміту: {max, number} продуктів. Видаліть кілька, щоб звільнити місце."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} categories. Remove some to make room."
+msgstr "Досягнуто ліміту: {max, number} категорій. Видаліть кілька, щоб звільнити місце."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You have {max, number} units, the most a workspace can hold. Delete one to add another."
+msgstr "Досягнуто ліміту: {max, number} одиниць. Видаліть одну, щоб додати іншу."
+
+#. js-lingui-explicit-id
+#: src/limits/refuse.ts
+msgid "Too many tries. Try again in {minutes, plural, one {# minute} other {# minutes}}."
+msgstr "Забагато спроб. Спробуйте ще раз через {minutes, plural, one {# хвилину} few {# хвилини} many {# хвилин} other {# хвилини}}."
+
+#. js-lingui-explicit-id
+#: src/limits/refuse.ts
+msgid "This isn't working right now. Try again in a few minutes."
+msgstr "Зараз це не працює. Спробуйте ще раз за кілька хвилин."
+
+#. js-lingui-explicit-id
+#: src/limits/request-limit.ts
+msgid "Too many changes at once. Try again in a minute."
+msgstr "Забагато змін одразу. Спробуйте ще раз за хвилину."
+
+#. js-lingui-explicit-id
+#: src/items/routes.ts
+msgid "Nothing was added. This list has {items, plural, one {# item} other {# items}} and the limit is {max, number}. Untick some products here."
+msgstr "Нічого не додано. У цьому списку {items, plural, one {# позиція} few {# позиції} many {# позицій} other {# позиції}}, а ліміт — {max, number}. Зніміть тут кілька позначок."
+
+#. js-lingui-explicit-id
+#: src/import/routes.ts
+msgid "Nothing was imported. “{name}” has more than {max, number} items, the limit for a list. Untick it here."
+msgstr "Нічого не імпортовано. У списку «{name}» більше позицій, ніж дозволяє ліміт ({max, number}). Зніміть тут його позначку."
+
+#. js-lingui-explicit-id
+#: src/import/routes.ts
+msgid "Nothing was imported. “{name}” has more than {max, number} items, the limit for a template. Untick it here."
+msgstr "Нічого не імпортовано. У шаблоні «{name}» більше позицій, ніж дозволяє ліміт ({max, number}). Зніміть тут його позначку."
+
+#. js-lingui-explicit-id
+#: src/import/routes.ts
+msgid "Nothing was imported. Your account has {lists, plural, one {# list} other {# lists}} and the limit is {max, number}. Untick some lists here, or delete some from your account first."
+msgstr "Нічого не імпортовано. У вашому акаунті {lists, plural, one {# список} few {# списки} many {# списків} other {# списку}}, а ліміт — {max, number}. Зніміть тут кілька позначок або спершу видаліть кілька списків з акаунта."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Hi,"
+msgstr "Вітаємо!"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Confirm your email for Szop"
+msgstr "Підтвердьте свою адресу для Szop"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Confirm your address to finish creating your Szop account:"
+msgstr "Підтвердьте свою адресу, щоб завершити створення акаунта Szop:"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Confirm my address"
+msgstr "Підтвердити мою адресу"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "The link works once, for 24 hours. If you didn't create an account, ignore this email; nothing happens."
+msgstr "Посилання працює один раз, протягом 24 годин. Якщо ви не створювали акаунт, не зважайте на цей лист; нічого не станеться."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Reset your Szop password"
+msgstr "Скидання пароля Szop"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Set a new password for your Szop account:"
+msgstr "Установіть новий пароль для свого акаунта Szop:"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Set a new password"
+msgstr "Установити новий пароль"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "The link works once, for 1 hour. If you didn't ask for it, ignore this email; your password stays the same."
+msgstr "Посилання працює один раз, протягом години. Якщо ви про це не просили, не зважайте на цей лист; пароль залишиться без змін."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Your Szop password was changed"
+msgstr "Ваш пароль Szop змінено"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "The password of your Szop account was just changed. Other devices have to log in again."
+msgstr "Пароль вашого акаунта Szop щойно змінено. На інших пристроях потрібно ввійти знову."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "It wasn't me"
+msgstr "Це не я"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "If it was you, there is nothing to do. If it wasn't, set a new password now with the link above."
+msgstr "Якщо це ви, нічого робити не потрібно. Якщо ні, установіть новий пароль зараз за посиланням вище."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "If it was you, there is nothing to do. If it wasn't, set a new password now with the button above."
+msgstr "Якщо це ви, нічого робити не потрібно. Якщо ні, установіть новий пароль зараз кнопкою вище."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "If it wasn't you, ignore this email."
+msgstr "Якщо це не ви, не зважайте на цей лист."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "You already have a Szop account"
+msgstr "У вас уже є акаунт Szop"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Someone, maybe you, tried to create a Szop account with this address. It already has one."
+msgstr "Хтось, можливо ви, намагався створити акаунт Szop із цією адресою. Такий акаунт уже існує."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Log in"
+msgstr "Увійти"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Forgot your password? Set a new one: {link}"
+msgstr "Забули пароль? Установіть новий: {link}"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Forgot your password? <0>Set a new one</0>."
+msgstr "Забули пароль? <0>Установіть новий</0>."
+
+#. js-lingui-explicit-id
+#: src/catalog/categories.ts
+msgid "Categories can be nested at most 5 levels deep."
+msgstr "Категорії можуть мати щонайбільше 5 рівнів."
+
+#. js-lingui-explicit-id
+#: src/catalog/categories.ts
+msgid "A category can't go inside itself or its subcategories."
+msgstr "Категорію не можна перемістити в неї саму або в її підкатегорії."
+
+#. js-lingui-explicit-id
+#: src/catalog/categories.ts
+msgid "{parent} already has a category named {name}."
+msgstr "У категорії «{parent}» вже є категорія «{name}»."
+
+#. js-lingui-explicit-id
+#: src/catalog/categories.ts
+msgid "There is already a top-level category named {name}."
+msgstr "На найвищому рівні вже є категорія «{name}»."
+
+#. js-lingui-explicit-id
+#: src/catalog/categories.ts
+msgid "A category named {name} already exists there."
+msgstr "Там уже є категорія «{name}»."
+
+#. js-lingui-explicit-id
+#: src/catalog/categories.ts
+msgid "The categories changed meanwhile. Try again."
+msgstr "Категорії тим часом змінилися. Спробуйте ще раз."
+
+#. js-lingui-explicit-id
+#: src/catalog/orders.ts
+msgid "A saved order named {name} already exists."
+msgstr "Збережений порядок «{name}» уже існує."
+
+#. js-lingui-explicit-id
+#: src/catalog/routes.ts
+msgid "{name} is already in the catalog."
+msgstr "Продукт «{name}» уже є в каталозі."
+
+#. js-lingui-explicit-id
+#: src/catalog/units.ts
+msgid "A unit named {name} already exists."
+msgstr "Одиниця «{name}» уже існує."
+
+#. js-lingui-explicit-id
+#: src/account/routes.ts
+msgid "Wrong password."
+msgstr "Неправильний пароль."

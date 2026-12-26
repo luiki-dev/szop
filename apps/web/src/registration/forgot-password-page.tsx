@@ -6,6 +6,7 @@
 // Exports: `ForgotPasswordPage`, through pages.ts.
 
 import { useState } from "react";
+import { t } from "@lingui/core/macro";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 import { ActionRow } from "@/components/ui/action-row.tsx";
@@ -50,8 +51,8 @@ export function ForgotPasswordPage() {
     } catch (error) {
       flushSync(() => {
         setFailed(
-          refusalText(error, linkUnavailable) ??
-            "The link wasn't sent. Check your connection and try again.",
+          refusalText(error, linkUnavailable()) ??
+            t`The link wasn't sent. Check your connection and try again.`,
         );
       });
       focusRefusal(form);
@@ -70,11 +71,10 @@ export function ForgotPasswordPage() {
         }}
       >
         <p>
-          Enter your account's email. We'll send you a link to set a new
-          password.
+          {t`Enter your account's email. We'll send you a link to set a new password.`}
         </p>
         <Field
-          label="Email"
+          label={t`Email`}
           type="email"
           autoComplete="email"
           value={email}
@@ -92,19 +92,24 @@ export function ForgotPasswordPage() {
           <ActionRow
             primary={
               <Button type="submit" busy={sending} disabled={!online}>
-                Send the link
+                {t`Send the link`}
               </Button>
             }
             cancel={
-              <Button type="button" variant="outline" onClick={cancel}>
-                Cancel
+              <Button
+                type="button"
+                variant="outline"
+                data-shortcut="back"
+                onClick={cancel}
+              >
+                {t`Cancel`}
               </Button>
             }
           />
         </div>
       </Card>
-      <CardFooterLine question="Remember it?" to="/login">
-        Log in
+      <CardFooterLine question={t`Remember it?`} to="/login">
+        {t`Log in`}
       </CardFooterLine>
     </>
   );

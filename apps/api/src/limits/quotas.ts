@@ -23,6 +23,7 @@ import {
   units,
   workspaces,
 } from "../db/schema.ts";
+import { i18n } from "../i18n/i18n.ts";
 
 // Its message is the user's text; the error handler answers it with 409.
 export class QuotaExceeded extends Error {}
@@ -37,7 +38,10 @@ export async function checkListQuota(
   workspaceId: string,
   max: number,
   message: (count: number) => string = () =>
-    `You've reached the limit of ${String(max)} lists. Delete some to make room.`,
+    i18n._({
+      id: "You've reached the limit of {max, number} lists. Delete some to make room.",
+      values: { max },
+    }),
 ): Promise<void> {
   await tx
     .select()
@@ -71,7 +75,10 @@ export async function checkTemplateQuota(
   const n = row?.n ?? 0;
   if (n > max) {
     throw new QuotaExceeded(
-      `You've reached the limit of ${String(max)} templates. Delete some to make room.`,
+      i18n._({
+        id: "You've reached the limit of {max, number} templates. Delete some to make room.",
+        values: { max },
+      }),
     );
   }
 }
@@ -94,7 +101,10 @@ export async function checkCategoryOrderQuota(
   const n = row?.n ?? 0;
   if (n > max) {
     throw new QuotaExceeded(
-      `You've reached the limit of ${String(max)} saved orders. Delete some to make room.`,
+      i18n._({
+        id: "You've reached the limit of {max, number} saved orders. Delete some to make room.",
+        values: { max },
+      }),
     );
   }
 }
@@ -104,7 +114,10 @@ export async function checkTemplateItemQuota(
   template: { workspaceId: string; id: string },
   max: number,
   message: (count: number) => string = () =>
-    `You've reached the limit of ${String(max)} items on this template. Delete some to make room.`,
+    i18n._({
+      id: "You've reached the limit of {max, number} items on this template. Delete some to make room.",
+      values: { max },
+    }),
 ): Promise<void> {
   const inTemplate = and(
     eq(templates.workspaceId, template.workspaceId),
@@ -130,7 +143,10 @@ export async function checkItemQuota(
   list: { workspaceId: string; id: string },
   max: number,
   message: (count: number) => string = () =>
-    `You've reached the limit of ${String(max)} items on this list. Delete some to make room.`,
+    i18n._({
+      id: "You've reached the limit of {max, number} items on this list. Delete some to make room.",
+      values: { max },
+    }),
 ): Promise<void> {
   const inList = and(
     eq(lists.workspaceId, list.workspaceId),
@@ -169,7 +185,10 @@ export async function checkProductQuota(
   const n = row?.n ?? 0;
   if (n > max) {
     throw new QuotaExceeded(
-      `You've reached the limit of ${max.toLocaleString("en-US")} products. Remove some to make room.`,
+      i18n._({
+        id: "You've reached the limit of {max, number} products. Remove some to make room.",
+        values: { max },
+      }),
     );
   }
 }
@@ -192,7 +211,10 @@ export async function checkCategoryQuota(
   const n = row?.n ?? 0;
   if (n > max) {
     throw new QuotaExceeded(
-      `You've reached the limit of ${max.toLocaleString("en-US")} categories. Remove some to make room.`,
+      i18n._({
+        id: "You've reached the limit of {max, number} categories. Remove some to make room.",
+        values: { max },
+      }),
     );
   }
 }
@@ -215,7 +237,10 @@ export async function checkUnitQuota(
   const n = row?.n ?? 0;
   if (n > max) {
     throw new QuotaExceeded(
-      `You have ${String(max)} units, the most a workspace can hold. Delete one to add another.`,
+      i18n._({
+        id: "You have {max, number} units, the most a workspace can hold. Delete one to add another.",
+        values: { max },
+      }),
     );
   }
 }

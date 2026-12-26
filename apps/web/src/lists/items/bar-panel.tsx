@@ -6,6 +6,7 @@
 
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
+import { t } from "@lingui/core/macro";
 import { Button } from "@/components/ui/button.tsx";
 import { desktopQuery, useMediaQuery } from "../../shell/use-media-query.ts";
 
@@ -27,7 +28,9 @@ export function BarPanel({
         event.preventDefault();
       }}
       onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        onClose();
       }}
       className="flex flex-col gap-2.5 rounded-surface bg-card p-3.5 text-card-foreground"
     >
@@ -37,7 +40,7 @@ export function BarPanel({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Close"
+          aria-label={t`Close`}
           onClick={onClose}
         >
           <X aria-hidden="true" />

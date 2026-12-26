@@ -15,17 +15,21 @@
 // - `isSelecting`: whether a history entry's state means selecting; exported
 //   for the tests.
 
+import { items } from "../i18n/counts.ts";
 import {
   Archive,
   ArchiveRestore,
   ChevronRight,
   ListOrdered,
   LoaderCircle,
+  Pencil,
   Plus,
+  SquareCheck,
   Trash2,
   X,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { List } from "@szop/shared";
 import raccoon from "@/brand/raccoon.svg";
@@ -41,12 +45,14 @@ import {
   desktopQuery,
   useMediaQuery,
 } from "../shell/use-media-query.ts";
-import { BottomBar, useBarOffset } from "./list-screen.tsx";
+import { useRowActions, type RowAction } from "../keyboard/row-actions.tsx";
+import { BottomBar, renaming, useBarOffset } from "./list-screen.tsx";
 import { useCategoryOrders } from "../catalog/use-category-orders.ts";
 import { usePendingTo } from "../shell/use-pending-to.ts";
 import { useOnline } from "../shell/use-online.ts";
 import { inertLink } from "@/components/ui/text-action.tsx";
-import { activeLists, archiveDate, archivedLists } from "./use-archive.ts";
+import { formatDate } from "../i18n/format.ts";
+import { activeLists, archivedLists } from "./use-archive.ts";
 import { useArchiveLists, useLists, useUnarchiveLists } from "./use-lists.ts";
 import { useLongPress } from "./use-long-press.ts";
 
@@ -69,6 +75,7 @@ export function NewListLink({ sticky }: { sticky?: boolean }) {
     // Stryker disable next-line StringLiteral: class names only, no behavior
     <Link
       to="/lists/new"
+      data-shortcut="create"
       {...inert}
       // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
       // Stryker disable next-line ConditionalExpression: a Tailwind class chosen by a flag, jsdom applies no CSS
@@ -76,7 +83,7 @@ export function NewListLink({ sticky }: { sticky?: boolean }) {
       className={cn(buttonVariants(), sticky && "w-full", inert?.className)}
     >
       <Plus aria-hidden="true" />
-      New list
+      {t`New list`}
     </Link>
   );
   return sticky ? <BottomBar>{link}</BottomBar> : link;
@@ -127,13 +134,16 @@ function metaLine(
   orderNames: ReadonlyMap<string, string>,
 ) {
   return [
-    archived && list.archivedAt && `Archived ${archiveDate(list.archivedAt)}`,
-    `${String(list.itemCount)} ${list.itemCount === 1 ? "item" : "items"}`,
-    list.checkedCount > 0 && `${String(list.checkedCount)} checked`,
-    list.templateName && `from: ${list.templateName}`,
+    archived &&
+      list.archivedAt &&
+      t`Archived ${{ date: formatDate(list.archivedAt) }}`,
+    items(list.itemCount),
+    list.checkedCount > 0 &&
+      plural(list.checkedCount, { one: "# checked", other: "# checked" }),
+    list.templateName && t`from: ${{ name: list.templateName }}`,
     list.categoryOrderId &&
       orderNames.has(list.categoryOrderId) &&
-      `order: ${orderNames.get(list.categoryOrderId) ?? ""}`,
+      t`order: ${{ name: orderNames.get(list.categoryOrderId) ?? "" }}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -189,6 +199,7 @@ function ListRow({
     "flex min-h-14 min-w-0 items-center px-4 font-semibold text-card-foreground outline-none";
   return (
     <li
+      data-row={list.id}
       className="min-w-0"
       {...(coarse ? press.handlers : {})}
       // The click that ends a long press must neither open nor toggle the row.
@@ -200,6 +211,7 @@ function ListRow({
     >
       {selecting ? (
         <Checkbox
+          rowMain
           checked={checked}
           onCheckedChange={onToggle}
           label={<span className="block truncate">{list.name}</span>}
@@ -217,6 +229,7 @@ function ListRow({
       ) : (
         <Link
           to={`/lists/${list.id}`}
+          data-row-main
           aria-busy={busy || undefined}
           aria-labelledby={`${id}-name`}
           aria-describedby={`${id}-meta`}
@@ -329,34 +342,6 @@ export function ListsView({ archived }: { archived: boolean }) {
     // loc.state only matters when the page mounts
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selecting]);
-  useEffect(() => {
-    if (!selecting || asking) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.repeat) stop();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-    };
-    // stop only wraps the stable navigate
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selecting, asking]);
-
-  // A failed refetch keeps the page: the card is for lists never loaded.
-  if (query.isLoadingError) {
-    return (
-      <>
-        <LoadError
-          title="The lists could not be loaded."
-          message={query.error.message}
-          onRetry={() => {
-            void query.refetch();
-          }}
-        />
-        {!desktop && !archived && <NewListLink sticky />}
-      </>
-    );
-  }
 
   const lists =
     query.data && (archived ? archivedLists : activeLists)(query.data);
@@ -371,6 +356,10 @@ export function ListsView({ archived }: { archived: boolean }) {
       setByLongPress(true);
     }
   };
+  const askDelete = (these: Pick<List, "id" | "name">[]) => {
+    setConfirming(these);
+    setAsking(true);
+  };
   // After an archive the opener is gone: selecting ends, focus to the title.
   const done = () => {
     refocus.current = true;
@@ -382,6 +371,63 @@ export function ListsView({ archived }: { archived: boolean }) {
     setSelected(next);
     if (next.size === 0 && byLongPress) stop();
   };
+  useRowActions((rowId) => {
+    const row = lists?.find((one) => one.id === rowId);
+    if (!row) return undefined;
+    const select: RowAction = {
+      id: "select",
+      label: t`Select`,
+      icon: <SquareCheck aria-hidden="true" />,
+      run: () => {
+        (selecting ? toggle : start)(rowId);
+      },
+    };
+    // While selecting, D is the bar's Delete, for all that is selected.
+    if (selecting) return [select];
+    return [
+      select,
+      ...(archived
+        ? []
+        : [
+            {
+              id: "rename",
+              label: t`Rename`,
+              icon: <Pencil aria-hidden="true" />,
+              off: !online,
+              run: () => {
+                void navigate(`/lists/${rowId}`, { state: renaming });
+              },
+            },
+          ]),
+      {
+        id: "delete",
+        label: t`Delete`,
+        icon: <Trash2 aria-hidden="true" />,
+        off: !online,
+        destructive: true,
+        apart: true,
+        run: () => {
+          askDelete([row]);
+        },
+      },
+    ];
+  });
+
+  // A failed refetch keeps the page: the card is for lists never loaded.
+  if (query.isLoadingError) {
+    return (
+      <>
+        <LoadError
+          title={t`The lists could not be loaded.`}
+          message={query.error.message}
+          onRetry={() => {
+            void query.refetch();
+          }}
+        />
+        {!desktop && !archived && <NewListLink sticky />}
+      </>
+    );
+  }
   return (
     <>
       {!lists ? (
@@ -398,11 +444,11 @@ export function ListsView({ archived }: { archived: boolean }) {
             className="opacity-55 grayscale"
           />
           <p className="text-xl font-semibold text-muted-foreground">
-            {archived ? "Nothing archived yet" : "Create your first list"}
+            {archived ? t`Nothing archived yet` : t`Create your first list`}
           </p>
           {archived && (
             <p className="text-muted-foreground">
-              Archive a list from its menu or from Select.
+              {t`Archive a list from its menu or from Select.`}
             </p>
           )}
         </div>
@@ -416,14 +462,15 @@ export function ListsView({ archived }: { archived: boolean }) {
                 key="cancel"
                 variant="ghost"
                 size="icon"
-                aria-label="Stop selecting"
+                aria-label={t`Stop selecting`}
+                data-shortcut="back"
                 onClick={stop}
               >
                 <X aria-hidden="true" />
               </Button>
               <p aria-live="polite" className="min-w-0 flex-1 font-bold">
                 <span className="max-xs:sr-only">
-                  {chosen.length} of {lists.length} selected
+                  {t`${{ chosen: chosen.length }} of ${{ total: lists.length }} selected`}
                 </span>
                 <span aria-hidden="true" className="xs:hidden">
                   {chosen.length}/{lists.length}
@@ -438,15 +485,13 @@ export function ListsView({ archived }: { archived: boolean }) {
                   );
                 }}
               >
-                {allChosen ? "Deselect all" : "Select all"}
+                {allChosen ? t`Deselect all` : t`Select all`}
               </TextAction>
             </div>
           ) : (
             <div className="flex min-h-14 items-center justify-between px-4">
               <p className="text-muted-foreground">
-                {lists.length === 1
-                  ? "1 list"
-                  : `${String(lists.length)} lists`}
+                {plural(lists.length, { one: "# list", other: "# lists" })}
               </p>
               <Button
                 key="select"
@@ -456,7 +501,7 @@ export function ListsView({ archived }: { archived: boolean }) {
                   start();
                 }}
               >
-                Select
+                {t`Select`}
               </Button>
             </div>
           )}
@@ -486,7 +531,7 @@ export function ListsView({ archived }: { archived: boolean }) {
           actions={[
             archived
               ? {
-                  label: "Unarchive",
+                  label: t`Unarchive`,
                   icon: ArchiveRestore,
                   disabled: !online || chosen.length === 0,
                   onClick: () => {
@@ -497,7 +542,7 @@ export function ListsView({ archived }: { archived: boolean }) {
                   },
                 }
               : {
-                  label: "Archive",
+                  label: t({ context: "the action", message: "Archive" }),
                   icon: Archive,
                   disabled: !online || chosen.length === 0,
                   onClick: () => {
@@ -511,7 +556,7 @@ export function ListsView({ archived }: { archived: boolean }) {
               ? []
               : [
                   {
-                    label: "Order…",
+                    label: t`Order…`,
                     icon: ListOrdered,
                     disabled: !online || chosen.length === 0,
                     onClick: () => {
@@ -520,13 +565,13 @@ export function ListsView({ archived }: { archived: boolean }) {
                   },
                 ]),
             {
-              label: "Delete",
+              label: t`Delete`,
               icon: Trash2,
               destructive: true,
+              shortcut: "delete",
               disabled: !online || chosen.length === 0,
               onClick: () => {
-                setConfirming(chosen);
-                setAsking(true);
+                askDelete(chosen);
               },
             },
           ]}
@@ -555,8 +600,8 @@ export function ListsView({ archived }: { archived: boolean }) {
             open={asking}
             onOpenChange={setAsking}
             onDeleted={() => {
-              refocus.current = true;
-              stop();
+              // Asked from a row's own menu: there is no selecting to end.
+              if (selecting) done();
             }}
           />
         )}

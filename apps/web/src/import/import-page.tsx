@@ -5,7 +5,9 @@
 // their errors. It goes to Lists when there is nothing to ask.
 // Exports: `ImportPage`, for the routes.
 
+import { items, listOf } from "../i18n/counts.ts";
 import { useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import { Navigate } from "react-router";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
@@ -15,7 +17,8 @@ import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { CardSkeleton, Skeleton } from "@/components/ui/skeleton.tsx";
 import { CardFooterLine, TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
-import { notSaved, refusalText } from "../api/client.ts";
+import { guestLists, guestTemplates, guestThings } from "./guest-things.ts";
+import { refusalText, withAdvice } from "../api/client.ts";
 import { usePendingTo } from "../shell/use-pending-to.ts";
 import { showNotice } from "../shell/toasts.tsx";
 import { DiscardDialog } from "./discard-dialog.tsx";
@@ -26,31 +29,39 @@ import {
 } from "./use-import.ts";
 import { useOnline } from "../shell/use-online.ts";
 
-const plural = (count: number, one: string, many: string) =>
-  `${String(count)} ${count === 1 ? one : many}`;
-
-const items = (count: number) =>
-  count === 0 ? "No items" : plural(count, "item", "items");
-
 // What a count of lists plus templates was, worded by what the request held; 0 is the own products alone.
-const outcome = (
-  count: number,
-  hasLists: boolean,
-  hasTemplates: boolean,
-  done: string,
-) =>
-  `${
-    count === 0
-      ? "Products"
-      : !hasTemplates
-        ? plural(count, "list", "lists")
-        : !hasLists
-          ? plural(count, "template", "templates")
-          : `${String(count)} lists and templates`
-  } ${done}`;
+const imported = (count: number, hasLists: boolean, hasTemplates: boolean) =>
+  count === 0
+    ? t`Products imported`
+    : !hasTemplates
+      ? plural(count, { one: "# list imported", other: "# lists imported" })
+      : !hasLists
+        ? plural(count, {
+            one: "# template imported",
+            other: "# templates imported",
+          })
+        : plural(count, {
+            one: "# lists and templates imported",
+            other: "# lists and templates imported",
+          });
+
+const discarded = (count: number, hasLists: boolean, hasTemplates: boolean) =>
+  count === 0
+    ? t`Products discarded`
+    : !hasTemplates
+      ? plural(count, { one: "# list discarded", other: "# lists discarded" })
+      : !hasLists
+        ? plural(count, {
+            one: "# template discarded",
+            other: "# templates discarded",
+          })
+        : plural(count, {
+            one: "# lists and templates discarded",
+            other: "# lists and templates discarded",
+          });
 
 const notImported = (error: Error) =>
-  `The import failed. Nothing has changed.${notSaved(error) ? " Check your connection and try again." : ""}`;
+  withAdvice(t`The import failed. Nothing has changed.`, error);
 
 // /import (ACC-4.7): the guest's lists and templates in two groups, each row
 // with a checkbox, ticked at first (an ID is unique across both).
@@ -89,20 +100,27 @@ export function ImportPage() {
   } = query.data;
   // What is lost, named only when there is some (ACC-4.10): "categories, units and saved orders".
   const lost = [
-    ownCategoryCount > 0 && "categories",
-    ownUnitCount > 0 && "units",
-    ownOrderCount > 0 && "saved orders",
-  ].filter((part): part is string => part !== false);
-  const lastLost = lost.pop();
-  const lostText =
-    lost.length > 0 ? `${lost.join(", ")} and ${String(lastLost)}` : lastLost;
+    ownCategoryCount > 0 && t`categories`,
+    ownUnitCount > 0 && t`units`,
+    ownOrderCount > 0 && t`saved orders`,
+  ].filter((part) => part !== false);
   const total = lists.length + templates.length;
   // One paragraph, each sentence only when it applies (picture 7.1).
   const own = [
     ownProductCount > 0 &&
-      `${plural(ownProductCount, "product", "products")} you added or changed in the catalog will be imported${total > 0 ? " too, whatever you tick" : ""}.`,
-    lostText &&
-      `Own ${lostText} you added or changed in this browser will be lost.`,
+      (total > 0
+        ? plural(ownProductCount, {
+            one: "# product you added or changed in the catalog will be imported too, whatever you tick.",
+            other:
+              "# products you added or changed in the catalog will be imported too, whatever you tick.",
+          })
+        : plural(ownProductCount, {
+            one: "# product you added or changed in the catalog will be imported.",
+            other:
+              "# products you added or changed in the catalog will be imported.",
+          })),
+    lost.length > 0 &&
+      t`Own ${{ things: listOf(lost) }} you added or changed in this browser will be lost.`,
   ]
     .filter(Boolean)
     .join(" ");
@@ -112,23 +130,14 @@ export function ImportPage() {
   const tickedTotal = count + tickedTemplates.length;
   const busy = importing.isPending || discarding.isPending;
   // "Import 2 lists and 1 template": the non-zero groups; "Import 0 lists" when nothing is ticked.
-  const importLabel = [
-    count > 0 && plural(count, "list", "lists"),
-    tickedTemplates.length > 0 &&
-      plural(tickedTemplates.length, "template", "templates"),
-  ].filter((part): part is string => part !== false);
-  const importText =
-    importLabel.length > 0
-      ? importLabel.join(" and ")
+  const importLabel =
+    tickedTotal > 0
+      ? t`Import ${{ things: listOf(guestThings(count, tickedTemplates.length)) }}`
       : ownProductCount > 0
-        ? plural(ownProductCount, "product", "products")
+        ? t`Import ${plural(ownProductCount, { one: "# product", other: "# products" })}`
         : total === 0
-          ? ""
-          : plural(
-              0,
-              lists.length > 0 ? "list" : "template",
-              lists.length > 0 ? "lists" : "templates",
-            );
+          ? t`Import`
+          : t`Import ${{ things: lists.length > 0 ? guestLists(0) : guestTemplates(0) }}`;
 
   const submit = () => {
     setFailed(null);
@@ -140,15 +149,8 @@ export function ImportPage() {
       {
         // The per-call onSuccess shows the toast before the page's <Navigate> unmounts it.
         // `imported` counts lists plus templates, so a mix says "lists and templates"; 0 is the own products alone.
-        onSuccess: (imported) => {
-          showNotice(
-            outcome(
-              imported,
-              count > 0,
-              tickedTemplates.length > 0,
-              "imported",
-            ),
-          );
+        onSuccess: (done) => {
+          showNotice(imported(done, count > 0, tickedTemplates.length > 0));
         },
         // A 409 answers the question: the hook has cleared it, and the page
         // goes to Lists before the failure shows.
@@ -161,15 +163,8 @@ export function ImportPage() {
 
   const discard = () => {
     discarding.mutate(undefined, {
-      onSuccess: (discarded) => {
-        showNotice(
-          outcome(
-            discarded,
-            lists.length > 0,
-            templates.length > 0,
-            "discarded",
-          ),
-        );
+      onSuccess: (done) => {
+        showNotice(discarded(done, lists.length > 0, templates.length > 0));
       },
     });
   };
@@ -190,9 +185,7 @@ export function ImportPage() {
         <div className="flex items-baseline justify-between text-sm text-muted-foreground">
           <span>
             <b>{title}</b> ·{" "}
-            <span>
-              {groupTicked} of {rows.length} ticked
-            </span>
+            <span>{t`${groupTicked} of ${{ total: rows.length }} ticked`}</span>
           </span>
           <TextAction
             disabled={busy}
@@ -207,7 +200,7 @@ export function ImportPage() {
               });
             }}
           >
-            {every ? "Deselect all" : "Select all"}
+            {every ? t`Deselect all` : t`Select all`}
           </TextAction>
         </div>
         {/* The rows in a panel of their own, a ticked row green like Lists' selection (ADR 0086, item 29). */}
@@ -223,7 +216,7 @@ export function ImportPage() {
                   busy && "opacity-60",
                 )}
                 label={<span className="block truncate">{row.name}</span>}
-                hint={items(row.itemCount)}
+                hint={row.itemCount === 0 ? t`No items` : items(row.itemCount)}
                 onCheckedChange={() => {
                   setUnticked((now) => {
                     const next = new Set(now);
@@ -243,21 +236,15 @@ export function ImportPage() {
     <>
       <Card>
         <p className="text-center font-bold">
-          This browser has{" "}
-          {[
-            lists.length > 0 && plural(lists.length, "list", "lists"),
-            templates.length > 0 &&
-              plural(templates.length, "template", "templates"),
-          ]
-            .filter((part) => part !== false)
-            .join(" and ") || "data"}{" "}
-          from before you logged in.
+          {total === 0
+            ? t`This browser has data from before you logged in.`
+            : t`This browser has ${{ things: listOf(guestThings(lists.length, templates.length)) }} from before you logged in.`}
         </p>
-        {lists.length > 0 ? group("Lists", lists) : null}
-        {templates.length > 0 ? group("Templates", templates) : null}
+        {lists.length > 0 ? group(t`Lists`, lists) : null}
+        {templates.length > 0 ? group(t`Templates`, templates) : null}
         {total > 0 ? (
           <p className="text-sm text-muted-foreground">
-            Tick what you want to keep, or discard it.
+            {t`Tick what you want to keep, or discard it.`}
           </p>
         ) : null}
         {own ? <p className="text-sm text-muted-foreground">{own}</p> : null}
@@ -278,7 +265,7 @@ export function ImportPage() {
                 busy={importing.isPending}
                 onClick={submit}
               >
-                {importText ? `Import ${importText}` : "Import"}
+                {importLabel}
               </Button>
             }
             cancel={
@@ -289,7 +276,7 @@ export function ImportPage() {
                   setAsking(true);
                 }}
               >
-                Discard them
+                {t`Discard them`}
               </Button>
             }
           />
@@ -309,15 +296,16 @@ export function ImportPage() {
         />
       </Card>
       <CardFooterLine
-        question="Not sure yet?"
+        question={t`Not sure yet?`}
         to="/"
         disabled={busy}
         busy={leaving}
+        shortcut="back"
       >
-        Decide later
+        {t`Decide later`}
       </CardFooterLine>
       <p className="text-center text-sm text-muted-foreground">
-        We&apos;ll ask each time you open Szop, until you log out.
+        {t`We'll ask each time you open Szop, until you log out.`}
       </p>
     </>
   );

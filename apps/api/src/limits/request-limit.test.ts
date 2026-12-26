@@ -39,10 +39,10 @@ import { waitText } from "./refuse.ts";
 
 describe("waitText", () => {
   it.each([
-    [1, "1 minute"],
-    [60_000, "1 minute"],
-    [60_001, "2 minutes"],
-    [720_000, "12 minutes"],
+    [1, "Too many tries. Try again in 1 minute."],
+    [60_000, "Too many tries. Try again in 1 minute."],
+    [60_001, "Too many tries. Try again in 2 minutes."],
+    [720_000, "Too many tries. Try again in 12 minutes."],
   ])("%i ms is %s", (ms, text) => {
     expect(waitText(ms)).toBe(text);
   });

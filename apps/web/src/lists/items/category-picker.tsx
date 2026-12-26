@@ -7,6 +7,7 @@
 
 import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
+import { t } from "@lingui/core/macro";
 import type { Catalog, CatalogCategory } from "@szop/shared";
 import { Highlighted } from "../../catalog/catalog-tree.tsx";
 import { searchTree, type SearchNode } from "../../catalog/search.ts";
@@ -69,7 +70,7 @@ function Radio({
       </span>
       {disabled ? (
         <span className="shrink-0 text-sm text-muted-foreground">
-          This category
+          {t`This category`}
         </span>
       ) : (
         <span
@@ -123,7 +124,7 @@ function RowItem({
           <button
             type="button"
             aria-expanded={isOpen}
-            aria-label={`${category.name}, subcategories`}
+            aria-label={t`${{ name: category.name }}, subcategories`}
             onClick={() => {
               onToggle(category.id);
             }}
@@ -186,7 +187,7 @@ export function CategoryPicker({
   // Categories that cannot be picked.
   disabledIds?: ReadonlySet<string>;
 }) {
-  const title = topLevel ? "Parent" : "Category";
+  const title = topLevel ? t`Parent` : t`Category`;
   const desktop = useMediaQuery(desktopQuery);
   const tree = useMemo(
     // Stryker disable next-line ArrayDeclaration: the picker reads categories only, so any products give the same tree
@@ -232,7 +233,8 @@ export function CategoryPicker({
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Back"
+            aria-label={t`Back`}
+            data-shortcut="back"
             onClick={onBack}
           >
             <ArrowLeft aria-hidden="true" />
@@ -242,8 +244,8 @@ export function CategoryPicker({
       )}
       <input
         type="search"
-        aria-label="Search categories"
-        placeholder="Search categories"
+        aria-label={t`Search categories`}
+        placeholder={t`Search categories`}
         autoComplete="off"
         value={text}
         onChange={(event) => {
@@ -267,7 +269,7 @@ export function CategoryPicker({
                 onPick(null);
               }}
             >
-              {topLevel ? "Top level" : <em>No category</em>}
+              {topLevel ? t`Top level` : <em>{t`No category`}</em>}
             </Radio>
           </li>
           {rows.map((row) => (

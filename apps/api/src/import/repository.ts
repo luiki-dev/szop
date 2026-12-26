@@ -3,12 +3,13 @@
 // Logic: finds the guest remembered on the session and can lock it, counts and
 // reads its lists and templates, counts its products the account lacks and the
 // categories, units and saved orders it added or changed, inserts the copies
-// in chunks, and deletes the guest.
+// in chunks, and deletes the guest. A starting category, unit or product that
+// neither side has renamed is the same one in any language.
 // Exports: seven functions, all used by import/routes.ts: `findImportGuest`,
 // `readSummary`, `readGuestLists`, `readGuestTemplates`, `insertCopies`,
 // `countGuestLists`, `deleteUser` (used by account/routes.ts too).
 
-import { uuidv7, type Catalog, type ImportSummary } from "@szop/shared";
+import { uuidv7, type ImportSummary } from "@szop/shared";
 import {
   and,
   count,
@@ -17,7 +18,6 @@ import {
   inArray,
   isNull,
   ne,
-  notInArray,
   or,
   sql,
   type AnyColumn,
@@ -30,6 +30,7 @@ import {
   type WorkspaceContext,
 } from "../access/workspace.ts";
 import { readCatalog } from "../catalog/repository.ts";
+import { catalogIn, startingNames, type Seed } from "../catalog/seed.ts";
 import {
   categories as categoriesTable,
   categoryOrders,
@@ -43,6 +44,7 @@ import {
   users,
   workspaces,
 } from "../db/schema.ts";
+import { requestLanguage } from "../i18n/i18n.ts";
 import { categoryMatcher, unitMatcher } from "./matching.ts";
 import {
   remapLists,
@@ -91,25 +93,55 @@ const changedByGuest = (table: {
     ne(table.updatedAt, table.createdAt),
   );
 
-// Only a product whose name the account lacks is copied (ACC-4.11).
-const lackedBy = (db: Executor, accountWorkspaceId: string) =>
-  notInArray(
-    sql`lower(${productsTable.name})`,
-    db
-      .select({ name: sql<string>`lower(${productsTable.name})` })
-      .from(productsTable)
-      .where(eq(productsTable.workspaceId, accountWorkspaceId)),
+// The guest's own products the account lacks (ACC-4.11): by lower-case name,
+// and a starting one, whose price or category the guest changed, also when the
+// account has it in another language.
+async function ownProducts(
+  db: Executor,
+  ofGuest: SQL,
+  account: WorkspaceContext | null,
+  seed: Seed,
+) {
+  const key = sql<string>`lower(${productsTable.name})`;
+  const own = await db
+    .select({
+      id: productsTable.id,
+      name: productsTable.name,
+      key,
+      categoryId: productsTable.categoryId,
+      unitId: productsTable.unitId,
+      price: productsTable.price,
+    })
+    .from(workspaces)
+    .innerJoin(productsTable, eq(productsTable.workspaceId, workspaces.id))
+    .where(and(ofGuest, changedByGuest(productsTable)));
+  // An account without a workspace gets the starting catalog first.
+  const accountProducts = account
+    ? await db
+        .select({ id: productsTable.id, name: productsTable.name, key })
+        .from(productsTable)
+        .where(eq(productsTable.workspaceId, account.workspaceId))
+    : catalogIn(seed, requestLanguage()).products.map((product) => ({
+        ...product,
+        key: product.name.toLowerCase(),
+      }));
+  const keys = new Set(accountProducts.map((product) => product.key));
+  const starting = new Set(
+    accountProducts.filter((p) => startingNames(seed, p)).map((p) => p.id),
   );
+  return own.filter(
+    (p) => !keys.has(p.key) && !(starting.has(p.id) && startingNames(seed, p)),
+  );
+}
 
 // The guest's lists and templates, newest first, with their item counts, and
 // how many of its own products the import would copy; null when the guest has
-// no workspace, or no list, template or product to copy. An account without a
-// workspace gets the seed's products first, so their names count as its own.
+// no workspace, or no list, template or product to copy.
 export async function readSummary(
   db: Executor,
   guestId: string,
   accountId: string,
-  seed: Catalog,
+  seed: Seed,
 ): Promise<ImportSummary | null> {
   const guestLists = await db
     .select({
@@ -154,25 +186,21 @@ export async function readSummary(
       createdAt: AnyColumn;
       updatedAt: AnyColumn;
     },
-    only?: SQL,
   ) => {
     const [row] = await db
       .select({ n: count() })
       .from(workspaces)
       .innerJoin(table, eq(table.workspaceId, workspaces.id))
-      .where(and(eq(workspaces.userId, guestId), changedByGuest(table), only));
+      .where(and(eq(workspaces.userId, guestId), changedByGuest(table)));
     // Stryker disable next-line OptionalChaining: a count with no GROUP BY always answers one row
     return row?.n ?? 0;
   };
   const account = await findOwnWorkspace(db, { id: accountId });
-  const ownProductCount = await ownCount(
-    productsTable,
-    account
-      ? lackedBy(db, account.workspaceId)
-      : notInArray(
-          sql`lower(${productsTable.name})`,
-          seed.products.map((product) => product.name.toLowerCase()),
-        ),
+  const { length: ownProductCount } = await ownProducts(
+    db,
+    eq(workspaces.userId, guestId),
+    account,
+    seed,
   );
   // Saved orders alone are not worth a question: nothing of them is kept.
   if (guestLists.length + guestTemplates.length + ownProductCount === 0) {
@@ -285,8 +313,8 @@ export async function readGuestTemplates(
 }
 
 // Copies the rows into `to`, categories and units matched by name, and the
-// guest's own products the account lacks (by lower-case name), and answers the
-// number of lists and of templates. Items go in chunks to stay under the
+// guest's own products the account lacks, and answers the number of lists and
+// of templates. Items go in chunks to stay under the
 // driver's limit of bound parameters.
 export async function insertCopies(
   tx: Executor,
@@ -298,18 +326,29 @@ export async function insertCopies(
     templates: GuestTemplate[];
     templateItems: GuestTemplateItem[];
   },
+  seed: Seed,
 ): Promise<{ lists: number; templates: number }> {
   const [guestCatalog, accountCatalog] = await Promise.all([
     readCatalog(tx, from),
     readCatalog(tx, to),
   ]);
+  // The two catalogs may be in different languages (ACC-4.12), so what neither
+  // side has renamed is compared by its English name.
+  const comparable = <Row extends { id: string; name: string }>(rows: Row[]) =>
+    rows.map((row) => ({
+      ...row,
+      name: startingNames(seed, row)?.en ?? row.name,
+    }));
   const matching = {
     start: Date.now(),
     category: categoryMatcher(
-      guestCatalog.categories,
-      accountCatalog.categories,
+      comparable(guestCatalog.categories),
+      comparable(accountCatalog.categories),
     ),
-    unit: unitMatcher(guestCatalog.units, accountCatalog.units),
+    unit: unitMatcher(
+      comparable(guestCatalog.units),
+      comparable(accountCatalog.units),
+    ),
     unitName: (id: string | null) =>
       guestCatalog.units.find((u) => u.id === id)?.name ?? null,
   };
@@ -359,51 +398,28 @@ export async function insertCopies(
           .map((item) => ({ ...item, workspaceId: to.workspaceId })),
       );
   }
-  await insertOwnProducts(tx, from, to, matching);
-  return {
-    lists: copies.lists.length,
-    templates: templateCopies.templates.length,
-  };
-}
-
-// The guest's own products (ACC-4.11) whose name the account lacks; on a clash
-// the account's product stays.
-async function insertOwnProducts(
-  tx: Executor,
-  from: WorkspaceContext,
-  to: WorkspaceContext,
-  matching: {
-    category: (id: string | null) => string | null;
-    unit: (id: string | null) => string | null;
-  },
-): Promise<void> {
-  const own = await tx
-    .select({
-      name: productsTable.name,
-      categoryId: productsTable.categoryId,
-      unitId: productsTable.unitId,
-      price: productsTable.price,
-    })
-    .from(workspaces)
-    .innerJoin(productsTable, eq(productsTable.workspaceId, workspaces.id))
-    .where(
-      and(
-        eq(workspaces.id, from.workspaceId),
-        changedByGuest(productsTable),
-        lackedBy(tx, to.workspaceId),
-      ),
-    );
+  const own = await ownProducts(
+    tx,
+    eq(workspaces.id, from.workspaceId),
+    to,
+    seed,
+  );
   for (let i = 0; i < own.length; i += 1000) {
     await tx.insert(productsTable).values(
-      own.slice(i, i + 1000).map((p) => ({
-        ...p,
+      own.slice(i, i + 1000).map(({ name, price, categoryId, unitId }) => ({
         id: uuidv7(),
-        categoryId: matching.category(p.categoryId),
-        unitId: matching.unit(p.unitId),
+        name,
+        price,
+        categoryId: matching.category(categoryId),
+        unitId: matching.unit(unitId),
         workspaceId: to.workspaceId,
       })),
     );
   }
+  return {
+    lists: copies.lists.length,
+    templates: templateCopies.templates.length,
+  };
 }
 
 // How many lists the guest has; 0 when it has no workspace.

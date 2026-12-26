@@ -10,6 +10,7 @@
 // Exports: `SavedOrders`, for the category mode's tools row.
 
 import { useEffect, useRef, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import { Bookmark, MoreVertical } from "lucide-react";
 import { categoryOrderLimits, uuidv7, type CategoryOrder } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
@@ -33,9 +34,13 @@ import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
 import { FormWindow } from "@/components/ui/form-window.tsx";
 import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
-import { ApiRequestError, notSaved, refusalText } from "../api/client.ts";
+import {
+  ApiRequestError,
+  notSaved,
+  refusalText,
+  withAdvice,
+} from "../api/client.ts";
 import { useOnline } from "../shell/use-online.ts";
-import { pluralize } from "./tree.ts";
 import {
   useCategoryOrders,
   useDeleteOrder,
@@ -49,37 +54,52 @@ type Dialog =
   | { kind: "saveAs" }
   | { kind: "over" | "delete" | "rename"; order: CategoryOrder };
 
-// "2 lists and 1 template", or "" when nothing uses the order.
-function users({ listCount, templateCount }: CategoryOrder) {
-  return [
-    listCount > 0 && pluralize(listCount, "list", "lists"),
-    templateCount > 0 && pluralize(templateCount, "template", "templates"),
-  ]
-    .filter(Boolean)
-    .join(" and ");
+function usedBy({ listCount: lists, templateCount: templates }: CategoryOrder) {
+  if (lists === 0 && templates === 0) return t`Not used`;
+  if (templates === 0)
+    return t`Used by ${plural(lists, { one: "# list", other: "# lists" })}`;
+  if (lists === 0)
+    return t`Used by ${plural(templates, { one: "# template", other: "# templates" })}`;
+  return t`Used by ${plural(lists, { one: "# list", other: "# lists" })}, ${plural(templates, { one: "# template", other: "# templates" })}`;
 }
 
-function usedBy(order: CategoryOrder) {
-  const text = users(order).replace(" and ", ", ");
-  return text === "" ? "Not used" : `Used by ${text}`;
-}
-
-// "2 lists and 1 template use it and will …"; a lone 1 uses it.
-function consequence(order: CategoryOrder, what: string) {
-  const text = users(order);
-  if (text === "") return "Nothing uses it yet.";
-  const verb =
-    text.startsWith("1 ") && !text.includes(" and ") ? "uses" : "use";
-  return `${text} ${verb} it and will ${what}.`;
+// What happens to the lists and templates that use the order. Each case is a
+// whole sentence, since a language may change every word of it.
+function consequence(
+  { listCount: lists, templateCount: templates }: CategoryOrder,
+  kind: "over" | "delete",
+) {
+  if (lists === 0 && templates === 0) return t`Nothing uses it yet.`;
+  if (templates === 0)
+    return kind === "over"
+      ? plural(lists, {
+          one: "# list uses it and will change order now.",
+          other: "# lists use it and will change order now.",
+        })
+      : plural(lists, {
+          one: "# list uses it and will go back to the current order.",
+          other: "# lists use it and will go back to the current order.",
+        });
+  if (lists === 0)
+    return kind === "over"
+      ? plural(templates, {
+          one: "# template uses it and will change order now.",
+          other: "# templates use it and will change order now.",
+        })
+      : plural(templates, {
+          one: "# template uses it and will go back to the current order.",
+          other: "# templates use it and will go back to the current order.",
+        });
+  return kind === "over"
+    ? t`${plural(lists, { one: "# list", other: "# lists" })} and ${plural(templates, { one: "# template", other: "# templates" })} use it and will change order now.`
+    : t`${plural(lists, { one: "# list", other: "# lists" })} and ${plural(templates, { one: "# template", other: "# templates" })} use it and will go back to the current order.`;
 }
 
 function failure(error: Error | null, what: string) {
   if (!error) return undefined;
   return (
-    refusalText(error, `${what} Try again in a few minutes.`) ??
-    (notSaved(error)
-      ? `${what} Check your connection and try again.`
-      : error.message)
+    refusalText(error, `${what} ${t`Try again in a few minutes.`}`) ??
+    (notSaved(error) ? withAdvice(what, error) : error.message)
   );
 }
 
@@ -114,7 +134,7 @@ function NameForm({
   const same = order.find(
     (one) => one.name.toLowerCase() === name.trim().toLowerCase(),
   );
-  const other = taken ? undefined : failure(error, "Not saved.");
+  const other = taken ? undefined : failure(error, t`Not saved.`);
   return (
     <form
       className="mt-4 flex flex-col gap-6"
@@ -128,12 +148,12 @@ function NameForm({
     >
       {limited ? (
         <p className="font-semibold">
-          {`You've reached the limit of ${String(categoryOrderLimits.perWorkspace)} saved orders. Delete some to make room.`}
+          {t`You've reached the limit of ${{ limit: categoryOrderLimits.perWorkspace }} saved orders. Delete some to make room.`}
         </p>
       ) : (
         <div className="flex flex-col gap-2">
           <FormField
-            label="Name"
+            label={t`Name`}
             htmlFor="saved-order-name"
             error={taken ? error.message : undefined}
           >
@@ -159,7 +179,7 @@ function NameForm({
                 onTaken(same);
               }}
             >
-              Save over it instead
+              {t`Save over it instead`}
             </TextAction>
           )}
         </div>
@@ -175,7 +195,7 @@ function NameForm({
               onOpenChange(false);
             }}
           >
-            Cancel
+            {t`Cancel`}
           </Button>
         }
         primary={
@@ -184,7 +204,7 @@ function NameForm({
             busy={pending}
             disabled={!online || limited || name.trim() === ""}
           >
-            Save
+            {t`Save`}
           </Button>
         }
       />
@@ -209,7 +229,7 @@ function SaveAsWindow({
     <FormWindow
       open
       onOpenChange={onOpenChange}
-      title="Save current order as"
+      title={t`Save current order as`}
       initialFocus={() => input.current}
       finalFocus={() => true}
       picking={false}
@@ -247,7 +267,7 @@ function RenameWindow({
     <FormWindow
       open
       onOpenChange={onOpenChange}
-      title="Rename"
+      title={t`Rename`}
       initialFocus={() => input.current}
       finalFocus={() => true}
       picking={false}
@@ -291,19 +311,17 @@ function AskWindow({
         <AlertDialogHeader>
           <AlertDialogTitle>
             {kind === "over"
-              ? `Save over «${order.name}»?`
-              : `Delete «${order.name}»?`}
+              ? t`Save over «${{ name: order.name }}»?`
+              : t`Delete «${{ name: order.name }}»?`}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {kind === "over"
-              ? consequence(order, "change order now")
-              : consequence(order, "go back to the current order")}
+            {consequence(order, kind)}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <ActionRow
           cancel={
             <AlertDialogCancel ref={cancel} disabled={run.isPending}>
-              Cancel
+              {t`Cancel`}
             </AlertDialogCancel>
           }
           primary={
@@ -321,7 +339,7 @@ function AskWindow({
                 else remove.mutate(order.id, done);
               }}
             >
-              {kind === "over" ? "Save over" : "Delete"}
+              {kind === "over" ? t`Save over` : t`Delete`}
             </Button>
           }
         />
@@ -349,12 +367,12 @@ function OrderRow({
         variant="outline"
         busy={load.isPending}
         disabled={!online}
-        aria-label={`Load ${order.name}`}
+        aria-label={t`Load ${{ name: order.name }}`}
         onClick={() => {
           load.mutate({ id: order.id, name: order.name });
         }}
       >
-        Load
+        {t`Load`}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -362,7 +380,7 @@ function OrderRow({
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`${order.name} actions`}
+              aria-label={t`${{ name: order.name }} actions`}
             />
           }
         >
@@ -375,7 +393,7 @@ function OrderRow({
               onDialog({ kind: "over", order });
             }}
           >
-            Save current order over it
+            {t`Save current order over it`}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={!online}
@@ -383,7 +401,7 @@ function OrderRow({
               onDialog({ kind: "rename", order });
             }}
           >
-            Rename
+            {t`Rename`}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={!online}
@@ -391,7 +409,7 @@ function OrderRow({
               onDialog({ kind: "delete", order });
             }}
           >
-            Delete
+            {t`Delete`}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -420,15 +438,15 @@ export function SavedOrders() {
         }}
       >
         <Bookmark aria-hidden="true" />
-        Saved orders
+        {t`Saved orders`}
       </Button>
       <Sheet open={sheet} onOpenChange={setSheet}>
-        <SheetContent side="bottom" title="Saved orders">
+        <SheetContent side="bottom" title={t`Saved orders`}>
           <div className="mt-3 flex min-h-0 flex-col gap-3">
             <div className="max-h-options overflow-y-auto">
               {orders.length === 0 && (
                 <p className="text-muted-foreground">
-                  No saved orders yet. Save the current order to reuse it.
+                  {t`No saved orders yet. Save the current order to reuse it.`}
                 </p>
               )}
               {orders.map((order) => (
@@ -443,7 +461,7 @@ export function SavedOrders() {
               }}
             >
               <Bookmark aria-hidden="true" />
-              Save current order as…
+              {t`Save current order as…`}
             </Button>
           </div>
         </SheetContent>

@@ -1,11 +1,11 @@
 // Purpose: the access layer: the one place that decides which workspace and
 // which list a user may touch.
 // Logic: finds the user's workspace, or creates it on the first write with its
-// own copy of the catalog; that creation answers 401 [Unauthorized] without a
-// user. The check of a list answers 404 [Not found] when the list is missing or
-// someone else's, or when there is no user; for a write, it answers an archived
-// list with 409 [Conflict] list_archived. The check of a template answers the
-// same 404.
+// own copy of the catalog, in the language of the request; that creation
+// answers 401 [Unauthorized] without a user. The check of a list answers 404
+// [Not found] when the list is missing or someone else's, or when there is no
+// user; for a write, it answers an archived list with 409 [Conflict]
+// list_archived. The check of a template answers the same 404.
 // Exports:
 // - `Executor`: the database or an open transaction, taken by every repository
 // - `WorkspaceContext`: the user with their workspace, which the repositories
@@ -15,12 +15,14 @@
 // - `requireListAccess`: the check before every read or write of one list
 // - `requireTemplateAccess`: the same check for one template
 
-import type { Catalog, List, Template } from "@szop/shared";
+import type { List, Template } from "@szop/shared";
 import { eq } from "drizzle-orm";
 import { insertCatalog } from "../catalog/repository.ts";
+import { catalogIn, type Seed } from "../catalog/seed.ts";
 import { workspaces } from "../db/schema.ts";
 import type { Database } from "../db/database.ts";
 import { ClientError } from "../errors.ts";
+import { i18n, requestLanguage } from "../i18n/i18n.ts";
 import { findList } from "../lists/repository.ts";
 import { findTemplate } from "../templates/repository.ts";
 import type { SessionUser } from "../auth/session.ts";
@@ -60,7 +62,7 @@ export async function findOwnWorkspace(
 export async function ownWorkspace(
   db: Executor,
   user: Pick<SessionUser, "id"> | null,
-  catalog: Catalog,
+  catalog: Seed,
 ): Promise<WorkspaceContext> {
   if (user === null) throw httpError(401, "Sign-in required");
   // Stryker disable next-line ObjectLiteral: the target only names the constraint; any conflict here is the userId one, so `{}` does the same
@@ -76,7 +78,7 @@ export async function ownWorkspace(
       workspaceId: created.id,
       role: "owner",
     };
-    await insertCatalog(db, context, catalog);
+    await insertCatalog(db, context, catalogIn(catalog, requestLanguage()));
     return context;
   }
   const context = await findOwnWorkspace(db, user);
@@ -102,7 +104,7 @@ export async function requireListAccess(
     throw new ClientError(
       409,
       "list_archived",
-      "This list is archived. Unarchive it to change it.",
+      i18n._({ id: "This list is archived. Unarchive it to change it." }),
     );
   }
   return { context, list };

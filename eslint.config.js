@@ -2,6 +2,7 @@
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import prettier from "eslint-config-prettier";
+import lingui from "eslint-plugin-lingui";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
@@ -34,12 +35,41 @@ const houseValueRules = [
   },
 ];
 
+// The server's messages that the web app never shows, having its own words.
+const neverShown =
+  "/^(Sign-in required|Not found|Nothing to import|Unknown list|Internal server error|Cross-site request refused|Invalid token|You were logged out|Your address was confirmed in another browser)$/";
+const serverTextMessage =
+  'Write a text a user sees as i18n._({ id: "…", values }), so that it is translated (docs/development/tools/eslint.md).';
+
+const houseValues = [
+  ...houseValueRules.map(({ pattern, message }) => ({
+    // One selector per rule, so a literal inside cn() inside className
+    // is reported once.
+    selector: [
+      `:matches(JSXAttribute[name.name='className'], CallExpression[callee.name=/^(cn|cva)$/]) :matches(Literal[value=${pattern}], TemplateElement[value.raw=${pattern}])`,
+      // A class kept in a constant (chipClass, tray): the string or
+      // template that is the declarator's init, or a branch of it. A
+      // string deeper in a call (a querySelector) is not a class.
+      `VariableDeclarator > Literal[value=${pattern}]`,
+      `VariableDeclarator > TemplateLiteral > TemplateElement[value.raw=${pattern}]`,
+      `VariableDeclarator > ConditionalExpression > Literal[value=${pattern}]`,
+    ].join(", "),
+    message,
+  })),
+  {
+    selector:
+      "JSXAttribute[name.name='style'] > JSXExpressionContainer > ObjectExpression:not(:has(Property[value.type!='Literal']))",
+    message:
+      "Do not hand-write style values in a page: use a token from index.css or a house element from components/ui/ (a style that passes a variable is fine).",
+  },
+];
+
 export default defineConfig(
   // Docs hold no code; .superpowers/ and .sessions/ hold the brainstorm companion's and the sessions'
   // untracked files; coverage/ holds Vitest's generated report; dist/ holds
   // the web app's build; e2e/playwright-report/ and e2e/test-results/ hold
   // Playwright's output; reports/ and .stryker-tmp/ hold Stryker's report and
-  // sandbox copies.
+  // sandbox copies; the server's compiled texts are generated.
   globalIgnores([
     "docs/",
     ".superpowers/",
@@ -51,6 +81,7 @@ export default defineConfig(
     "e2e/test-results/",
     "reports/",
     ".stryker-tmp/",
+    "apps/api/src/i18n/locales/",
   ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
@@ -110,27 +141,131 @@ export default defineConfig(
     files: ["apps/web/src/**/*.tsx"],
     ignores: ["apps/web/src/components/ui/**", "**/*.test.tsx"],
     rules: {
+      "no-restricted-syntax": ["error", ...houseValues],
+    },
+  },
+  {
+    // The same rule once more, since the later of two blocks replaces it. The
+    // design page is for the people who build the app.
+    files: ["apps/web/src/**/*.tsx"],
+    ignores: [
+      "apps/web/src/components/ui/**",
+      "apps/web/src/design/**",
+      "**/*.test.tsx",
+    ],
+    rules: {
       "no-restricted-syntax": [
         "error",
-        ...houseValueRules.map(({ pattern, message }) => ({
-          // One selector per rule, so a literal inside cn() inside className
-          // is reported once.
+        ...houseValues,
+        {
+          // The word lingui/no-unlocalized-strings takes for a key: one in
+          // lower case, drawn as it stands ("left" after a number).
           selector: [
-            `:matches(JSXAttribute[name.name='className'], CallExpression[callee.name=/^(cn|cva)$/]) :matches(Literal[value=${pattern}], TemplateElement[value.raw=${pattern}])`,
-            // A class kept in a constant (chipClass, tray): the string or
-            // template that is the declarator's init, or a branch of it. A
-            // string deeper in a call (a querySelector) is not a class.
-            `VariableDeclarator > Literal[value=${pattern}]`,
-            `VariableDeclarator > TemplateLiteral > TemplateElement[value.raw=${pattern}]`,
-            `VariableDeclarator > ConditionalExpression > Literal[value=${pattern}]`,
+            "JSXText[value=/(^|\\s)(?!szop\\b)[a-z]{2,}/]:not(JSXElement[openingElement.name.name='Trans'] JSXText)",
+            "JSXElement > JSXExpressionContainer > TemplateLiteral > TemplateElement[value.raw=/(^|\\s)[a-z]{2,}/]",
+            "JSXAttribute[name.name=/^(alt|aria-label|placeholder|title)$/] TemplateLiteral:not(TaggedTemplateExpression > *) > TemplateElement[value.raw=/(^|\\s)[a-z]{2,}/]",
           ].join(", "),
-          message,
-        })),
+          message:
+            "A user sees this text: put it through Lingui's macros (t, Trans, Plural).",
+        },
+      ],
+    },
+  },
+  // Every text a user can see goes through Lingui's macros, or it would stay
+  // English in the other languages (LNG-2.1). A string the rule takes for a
+  // text and no user sees goes into the ignore lists, not behind a disable.
+  {
+    files: ["apps/web/src/**/*.{ts,tsx}"],
+    ignores: [
+      "**/*.test.{ts,tsx}",
+      "apps/web/src/test/**",
+      // The design page is for the people who build the app.
+      "apps/web/src/design/**",
+    ],
+    plugins: {
+      // Its own types are those of an older ESLint.
+      lingui: /** @type {import("eslint").ESLint.Plugin} */ (
+        /** @type {unknown} */ (lingui)
+      ),
+    },
+    rules: {
+      "lingui/t-call-in-function": "error",
+      "lingui/no-expression-in-message": "error",
+      "lingui/no-trans-inside-trans": "error",
+      "lingui/no-unlocalized-strings": [
+        "error",
+        {
+          useTsTypes: true,
+          ignore: [
+            // One word that starts in lower case, such as a key or a path.
+            "^(?![A-Z])\\S+$",
+            // HTTP methods, media queries and selectors.
+            "^[A-Z]+$",
+            "^ApiRequestError$",
+            "^\\(.*\\)$",
+            "\\[(aria|contenteditable|data|href|role|type)\\b[^\\]]*\\]",
+            // Names of keys.
+            "^(Shift\\+)?(Arrow\\w+|Enter|Escape|Space|Home|End|Slash|Key)$",
+            "^(G |Shift\\+)[A-Z]?$",
+            // Tailwind classes kept in a constant.
+            "(^|\\s)-?(rounded|text|outline|px|pr|ml|min-h|min-w|items|font|inset|my)-[\\w.-]+(\\s|$)",
+            // The end of every page's title.
+            "^· Szop$",
+            "^Szop$",
+          ],
+          ignoreNames: [{ regex: { pattern: "className$", flags: "i" } }],
+          ignoreFunctions: ["cn", "cva", "Error", "headers.set"],
+        },
+      ],
+    },
+  },
+  // The same for the server: a message the web app shows, and every text of an
+  // email, comes from i18n._ (LNG-2.2, LNG-2.3). The ones listed are never
+  // shown; the app has its own words for them.
+  {
+    files: ["apps/api/src/**/*.ts"],
+    ignores: ["**/*.test.ts", "apps/api/src/test/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: [
+            `:matches(CallExpression[callee.name='sendError'] > :matches(Literal, TemplateLiteral):nth-child(4), NewExpression[callee.name='ClientError'] > :matches(Literal, TemplateLiteral):nth-child(3)):not([value=${neverShown}], [quasis.0.value.raw=/^Route /])`,
+            "NewExpression[callee.name='QuotaExceeded'] > :matches(Literal, TemplateLiteral)",
+            "CallExpression[callee.name='refuseTooMany'] > :matches(Literal, TemplateLiteral):nth-child(3)",
+            `CallExpression[callee.object.name='APIError'] Property[key.name='message'] > :matches(Literal, TemplateLiteral):not([value=${neverShown}])`,
+          ].join(", "),
+          message: serverTextMessage,
+        },
+      ],
+    },
+  },
+  {
+    files: ["apps/api/src/email/templates.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          // A sentence, or a word in upper case, outside i18n._({ id }).
+          selector:
+            ":not(Property[key.name='id']) > Literal[value=/^[A-Z]/], TemplateElement[value.raw=/[A-Za-z]{2,} [a-z]+ [a-z]+ /]",
+          message: serverTextMessage,
+        },
+      ],
+    },
+  },
+  // The same for the texts under a form's fields, which the shared schemas
+  // hold. The ones left out are said only to a client that is not the app.
+  {
+    files: ["packages/shared/src/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
         {
           selector:
-            "JSXAttribute[name.name='style'] > JSXExpressionContainer > ObjectExpression:not(:has(Property[value.type!='Literal']))",
-          message:
-            "Do not hand-write style values in a page: use a token from index.css or a house element from components/ui/ (a style that passes a variable is fine).",
+            "Property[key.name=/^(error|message)$/] > :matches(Literal, TemplateLiteral):not([value=/^(Send a|The date cannot be)|must be (distinct|unique)$/])",
+          message: serverTextMessage,
         },
       ],
     },

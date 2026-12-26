@@ -2,18 +2,18 @@
 // Logic: Name (focused) and Step (starts at 1, read by `parseAmount`, so a
 // point or a comma). A name another unit has, in any letter case, and a step
 // that is 0 or not a number, or past the largest quantity (which names it), are
-// refused under their field before sending, on leaving the field and again on Save; the
-// server's name_taken shows under Name, and a quota or a lost connection in
-// the box above Save, with what was typed kept. A new unit gets a fresh ID
-// kept for a second try. An edit sends only what changed. While a save is on
-// its way nothing closes the window. An edit offers Delete unit at the left
+// refused under their field before sending, on leaving the field and again on
+// Save; the server's name_taken shows under Name, and a quota or a lost
+// connection in the box above Save, with what was typed kept. A new unit gets a
+// fresh ID kept for a second try. An edit sends only what changed. While a save
+// is on its way nothing closes the window. An edit offers Delete unit at the left
 // of the buttons, off offline: it asks the page, which closes this form and
 // opens the delete dialog.
 // Exports: `UnitForm`, for the Units page.
 
 import { useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import {
-  formatQuantity,
   itemLimits,
   parseAmount,
   sameNameKey,
@@ -22,6 +22,7 @@ import {
   type CatalogUnit,
   type UpdateUnit,
 } from "@szop/shared";
+import { formatAmountInput } from "../i18n/format.ts";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
@@ -37,9 +38,6 @@ import { refusal } from "../catalog/product-form.tsx";
 import { useCatalog } from "../catalog/use-catalog.ts";
 import { useOnline } from "../shell/use-online.ts";
 import { useSaveUnit } from "../catalog/use-units.ts";
-
-const stepMessage = "Enter a step above 0, such as 0.5.";
-const tooBig = `Enter a step of at most ${formatQuantity(itemLimits.quantity.max)}.`;
 
 // The step in thousandths, or undefined when the text is no step.
 function readStep(text: string) {
@@ -75,7 +73,9 @@ export function UnitForm({
   // A second try after a lost answer sends the same ID, so it makes one unit.
   const id = useRef(uuidv7());
   const [name, setName] = useState(unit?.name ?? "");
-  const [step, setStep] = useState(unit ? formatQuantity(unit.step) : "1");
+  const [step, setStep] = useState(
+    unit ? formatAmountInput(unit.step, 3) : "1",
+  );
   const [errors, setErrors] = useState<{
     name?: string | undefined;
     step?: string | undefined;
@@ -84,19 +84,21 @@ export function UnitForm({
 
   const nameError = (text: string) => {
     const trimmed = text.trim();
-    if (trimmed === "") return "Enter a name.";
+    if (trimmed === "") return t`Enter a name.`;
     const twin = units.find(
       (one) =>
         one.id !== unit?.id && sameNameKey(one.name) === sameNameKey(trimmed),
     );
-    return twin ? `A unit named ${twin.name} already exists.` : undefined;
+    return twin
+      ? t`A unit named ${{ name: twin.name }} already exists.`
+      : undefined;
   };
   const stepError = (text: string) => {
     if (readStep(text) !== undefined) return undefined;
     const parsed = parseAmount(text, 3);
     return parsed.ok && parsed.value !== null && parsed.value > 0
-      ? tooBig
-      : stepMessage;
+      ? t`Enter a step of at most ${{ most: formatAmountInput(itemLimits.quantity.max, 3) }}.`
+      : t`Enter a step above 0, such as 0.5.`;
   };
   const show = (field: "name" | "step", message: string | undefined) => {
     setErrors((previous) => ({ ...previous, [field]: message }));
@@ -162,7 +164,7 @@ export function UnitForm({
         // Closing now would hide the refusal of a save still on its way.
         if (next || !save.isPending) onOpenChange(next);
       }}
-      title={unit ? "Edit unit" : "Add unit"}
+      title={unit ? t`Edit unit` : t`Add unit`}
       initialFocus={() => document.getElementById("unit-name")}
       finalFocus={finalFocus}
       picking={false}
@@ -175,7 +177,7 @@ export function UnitForm({
           void send();
         }}
       >
-        <FormField label="Name" htmlFor="unit-name" error={errors.name}>
+        <FormField label={t`Name`} htmlFor="unit-name" error={errors.name}>
           <input
             id="unit-name"
             {...noPasswordManager}
@@ -197,10 +199,10 @@ export function UnitForm({
           />
         </FormField>
         <FormField
-          label="Step"
+          label={t`Step`}
           htmlFor="unit-step"
           error={errors.step}
-          hint="− and + change a quantity by this much."
+          hint={t`− and + change a quantity by this much.`}
         >
           <input
             id="unit-step"
@@ -215,7 +217,7 @@ export function UnitForm({
               setStep(event.target.value);
             }}
             onBlur={() => {
-              if (step !== (unit ? formatQuantity(unit.step) : "1"))
+              if (step !== (unit ? formatAmountInput(unit.step, 3) : "1"))
                 show("step", stepError(step));
             }}
           />
@@ -230,7 +232,7 @@ export function UnitForm({
                   disabled={!online || save.isPending}
                   onClick={onDelete}
                 >
-                  Delete unit
+                  {t`Delete unit`}
                 </TextAction>
               )
             }
@@ -241,7 +243,7 @@ export function UnitForm({
                 disabled={!online}
                 blocked={!!(errors.name || errors.step)}
               >
-                Save
+                {t`Save`}
               </Button>
             }
             cancel={
@@ -253,7 +255,7 @@ export function UnitForm({
                   onOpenChange(false);
                 }}
               >
-                Cancel
+                {t`Cancel`}
               </Button>
             }
           />

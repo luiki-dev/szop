@@ -70,7 +70,7 @@ test("NET-1.1, NET-1.2: a shopper loses the connection: nothing can be ticked or
   await expect(page.getByRole("checkbox", { name: "Item 3" })).toBeVisible();
   await expect(first).toBeHidden();
   await expect(
-    page.getByRole("button", { name: /^The haul.*1 of 3/ }),
+    page.getByRole("button", { name: /^Cart.*1 of 3/ }),
   ).toBeVisible();
 });
 

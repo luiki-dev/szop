@@ -1,6 +1,6 @@
 // Purpose: the calls to the API about the account: sign up, log in, log out,
-// verify the email, reset a forgotten password, change the name and the
-// password, delete the account or the guest.
+// verify the email, reset a forgotten password, change the name, the
+// language and the password, delete the account or the guest.
 // Logic: turns each answer into a result that a screen can show, and an
 // unexpected one into an error. `getSession` keeps the marker of an account's
 // session (account-marker.ts). None of these signs in a guest. A call that ends
@@ -9,12 +9,18 @@
 // but for a converted guest.
 // Exports: one function per call (`signUp`, `signIn`, `signOut`, `resendLink`,
 // `getSession`, `getWorkspace`, `verifyEmail`, `requestReset`,
-// `isResetLinkDead`, `resetPassword`, `updateName`, `changePassword`,
-// `deleteAccount`, `deleteGuest`) and the result types. The registration pages,
+// `isResetLinkDead`, `resetPassword`, `updateName`, `updateLanguage`,
+// `changePassword`, `deleteAccount`, `deleteGuest`) and the result types. The registration pages,
 // the account box, the settings, use-session.ts and the router use them.
 
+import { t } from "@lingui/core/macro";
 import { z } from "zod";
-import { listsResponseSchema, type Registration } from "@szop/shared";
+import {
+  languageSchema,
+  listsResponseSchema,
+  type Language,
+  type Registration,
+} from "@szop/shared";
 import {
   forgetAccount,
   hasAccount,
@@ -104,6 +110,13 @@ export async function updateName(displayName: string): Promise<void> {
   if (!response.ok) throw await failure("PATCH", path, response);
 }
 
+// A visitor without a session gets the same answer, and nothing is stored.
+export async function updateLanguage(language: Language): Promise<void> {
+  const path = "/api/language";
+  const response = await send("PUT", path, { language }, deadline());
+  if (!response.ok) throw await failure("PUT", path, response);
+}
+
 export async function changePassword(body: {
   currentPassword: string;
   newPassword: string;
@@ -158,6 +171,8 @@ const sessionSchema = z
       name: z.string(),
       email: z.string(),
       isAnonymous: z.boolean().default(false),
+      // None: a user from before the app had languages.
+      language: languageSchema.nullish(),
     }),
   })
   .nullable();
@@ -184,7 +199,7 @@ async function readSession() {
   }
   const session = sessionSchema.safeParse(await response.json());
   if (!session.success) {
-    throw new Error("The session came in a shape this page does not know");
+    throw new Error(t`The session came in a shape this page does not know`);
   }
   return session.data;
 }
@@ -207,7 +222,7 @@ export async function getWorkspace(): Promise<{
   }
   const body = listsResponseSchema.safeParse(await response.json());
   if (!body.success) {
-    throw new Error("The lists came in a shape this page does not know");
+    throw new Error(t`The lists came in a shape this page does not know`);
   }
   return {
     lists: body.data.lists.length,

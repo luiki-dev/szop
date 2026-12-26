@@ -12,18 +12,19 @@
 // catalog; `refusal`, the text of a refused save, for the category form too.
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { t } from "@lingui/core/macro";
 import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import {
   createProductSchema,
-  formatAmountInput,
   productLimits,
   uuidv7,
   type CatalogProduct,
   type CatalogResponse,
   type UpdateProduct,
 } from "@szop/shared";
+import { formatAmountInput } from "../i18n/format.ts";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
@@ -56,9 +57,9 @@ type Values = z.output<typeof productFormSchema>;
 
 export function refusal(error: unknown): string {
   return (
-    refusalText(error, "Not saved. Try again in a few minutes.") ??
+    refusalText(error, t`Not saved. Try again in a few minutes.`) ??
     (error instanceof Error && notSaved(error)
-      ? "Not saved. Check your connection and try again."
+      ? t`Not saved. Check your connection and try again.`
       : String(error instanceof Error ? error.message : error))
   );
 }
@@ -193,7 +194,7 @@ export function ProductForm({
         // Closing now would hide the refusal of a save still on its way.
         if (next || !save.isPending) onOpenChange(next);
       }}
-      title={product ? "Edit product" : "Add product"}
+      title={product ? t`Edit product` : t`Add product`}
       initialFocus={
         product ? undefined : () => document.getElementById("product-name")
       }
@@ -254,7 +255,7 @@ export function ProductForm({
                 disabled={!online}
                 blocked={Object.keys(errors).length > 0}
               >
-                Save
+                {t`Save`}
               </Button>
             }
             cancel={
@@ -266,7 +267,7 @@ export function ProductForm({
                   onOpenChange(false);
                 }}
               >
-                Cancel
+                {t`Cancel`}
               </Button>
             }
             side={
@@ -281,7 +282,7 @@ export function ProductForm({
                     onOpenChange(false);
                   }}
                 >
-                  Remove product
+                  {t`Remove product`}
                 </TextAction>
               )
             }

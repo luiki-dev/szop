@@ -24,6 +24,7 @@ import {
   verificationEmail,
 } from "../email/templates.ts";
 import type { RateLimiter } from "../limits/limiter.ts";
+import { inLanguageOf, requestLanguage } from "../i18n/i18n.ts";
 import { emailSubject } from "../limits/subjects.ts";
 import { deleteResetLinks } from "../password/reset-links.ts";
 import { beforeVerification, verifyAfter } from "./verify.ts";
@@ -112,9 +113,11 @@ export function createAuth(options: {
       ...(options.password && { password: options.password }),
       // A real user's ID is a UUIDv7 from the database; Better Auth's own
       // would be a v4 and tell an existing address from a new one (ACC-2.5).
+      // Its language is the request's, as a new user's is.
       customSyntheticUser: ({ coreFields, additionalFields }) => ({
         ...coreFields,
         ...additionalFields,
+        language: requestLanguage(),
         id: uuidv7(),
       }),
       onExistingUserSignUp: ({ user }) => {
@@ -123,7 +126,9 @@ export function createAuth(options: {
           email,
           {
             to: user.email,
-            ...existingAccountEmail(`${options.origin}/login`, forgotLink),
+            ...inLanguageOf(user, () =>
+              existingAccountEmail(`${options.origin}/login`, forgotLink),
+            ),
           },
           "existing-account",
           log,
@@ -142,8 +147,10 @@ export function createAuth(options: {
           email,
           {
             to: user.email,
-            ...resetPasswordEmail(
-              `${options.origin}/reset-password?token=${encodeURIComponent(token)}`,
+            ...inLanguageOf(user, () =>
+              resetPasswordEmail(
+                `${options.origin}/reset-password?token=${encodeURIComponent(token)}`,
+              ),
             ),
           },
           "password-reset",
@@ -156,7 +163,10 @@ export function createAuth(options: {
       onPasswordReset: async ({ user }) => {
         sendInBackground(
           email,
-          { to: user.email, ...passwordChangedEmail(forgotLink) },
+          {
+            to: user.email,
+            ...inLanguageOf(user, () => passwordChangedEmail(forgotLink)),
+          },
           "password-changed",
           log,
         );
@@ -186,8 +196,10 @@ export function createAuth(options: {
           email,
           {
             to: user.email,
-            ...verificationEmail(
-              `${options.origin}/verify?token=${encodeURIComponent(token)}`,
+            ...inLanguageOf(user, () =>
+              verificationEmail(
+                `${options.origin}/verify?token=${encodeURIComponent(token)}`,
+              ),
             ),
           },
           "verification",
@@ -198,8 +210,8 @@ export function createAuth(options: {
     },
     user: {
       modelName: "users",
-      // Never returned: an answer carrying the registering guest would tell a
-      // new address from an existing one (ACC-2.5).
+      // Only the language is returned: an answer carrying the registering guest
+      // would tell a new address from an existing one (ACC-2.5).
       additionalFields: {
         registeredByGuest: {
           type: "string",
@@ -219,17 +231,19 @@ export function createAuth(options: {
           input: false,
           returned: false,
         },
+        language: { type: "string", required: false, input: false },
       },
     },
     databaseHooks: {
       user: {
         create: {
           before: async (user, ctx) => {
-            if (ctx?.path !== "/sign-up/email") return;
+            const data = { ...user, language: requestLanguage() };
+            if (ctx?.path !== "/sign-up/email") return { data };
             const guest = await registeringGuest(options.db, ctx);
-            return guest
-              ? { data: { ...user, registeredByGuest: guest } }
-              : undefined;
+            return {
+              data: guest ? { ...data, registeredByGuest: guest } : data,
+            };
           },
         },
       },

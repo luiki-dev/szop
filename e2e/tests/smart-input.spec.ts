@@ -222,12 +222,12 @@ for (const size of [
     // The check-off's own PATCH must not satisfy the wait for the edit's.
     const checkedOff = written(page, "PATCH", itemRequest);
     await page.getByRole("checkbox", { name: "Milk" }).click();
-    await expect(page.getByText("1 of 1 items")).toBeVisible();
+    await expect(page.getByText("1 of 1 item")).toBeVisible();
     await checkedOff;
 
     // A tap on the haul's row opens the same edit over the open drawer.
-    await page.getByRole("button", { name: /^The haul/ }).click();
-    const drawer = page.getByRole("dialog", { name: "The haul" });
+    await page.getByRole("button", { name: /^Cart/ }).click();
+    const drawer = page.getByRole("dialog", { name: "Cart" });
     await expect(drawer).toBeVisible();
     await drawer.getByRole("button", { name: /^Milk/ }).click();
     const edit = page.getByRole("dialog", { name: "Edit item" });
@@ -263,14 +263,14 @@ for (const size of [
 
     // The server holds both: the item's price and the product's.
     await page.reload();
-    await page.getByRole("button", { name: /^The haul/ }).click();
+    await page.getByRole("button", { name: /^Cart/ }).click();
     await expect(
       page
-        .getByRole("dialog", { name: "The haul" })
+        .getByRole("dialog", { name: "Cart" })
         .getByRole("button", { name: /^Milk/ }),
     ).toContainText("€1.49");
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog", { name: "The haul" })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Cart" })).toBeHidden();
     await addField(page).fill("milk");
     await expect(
       page.getByRole("listbox", { name: "Suggestions" }).getByRole("option", {

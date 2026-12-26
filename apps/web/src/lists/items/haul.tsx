@@ -11,9 +11,8 @@
 import { Undo2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import {
-  formatPrice,
-  formatQuantity,
   haulAmounts,
   haulItems,
   lineTotal,
@@ -23,14 +22,16 @@ import {
   type ListWithItems,
   unitText,
 } from "@szop/shared";
+import { formatPrice, formatQuantity } from "../../i18n/format.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
+import { ItemActions } from "./item-actions.tsx";
 import { EditItem } from "./edit-item.tsx";
 import { useCheckItems } from "./use-check-items.ts";
 import { useUpdateItem } from "../use-items.ts";
 import { useHandedness } from "../../shell/handedness.ts";
 import { useOnline } from "../../shell/use-online.ts";
-import { showNotSaved, toastManager } from "../../shell/toasts.tsx";
+import { showFailed, toastManager } from "../../shell/toasts.tsx";
 import { fitChips } from "./fit-chips.ts";
 
 const GAP = 8;
@@ -85,7 +86,7 @@ function Chip({
   return (
     <button
       type="button"
-      aria-label={`Put ${item.name} back`}
+      aria-label={t`Put ${{ name: item.name }} back`}
       disabled={!online}
       onClick={putBack}
       // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
@@ -102,6 +103,7 @@ function DrawerRow({
   unitName,
   currency,
   onEdit,
+  onRemoved,
 }: {
   listId: string;
   item: ListItem;
@@ -109,6 +111,7 @@ function DrawerRow({
   currency: CurrencyCode;
   // keyboard: opened by Enter or Space, whose click has no pointer (detail 0).
   onEdit: (item: ListItem, keyboard: boolean, opener: HTMLElement) => void;
+  onRemoved: (item: ListItem) => void;
 }) {
   const online = useOnline();
   const putBack = usePutBack(listId, item);
@@ -117,7 +120,7 @@ function DrawerRow({
   const undo = (
     <button
       type="button"
-      aria-label={`Put ${item.name} back`}
+      aria-label={t`Put ${{ name: item.name }} back`}
       disabled={!online}
       onClick={putBack}
       className="flex size-12 shrink-0 items-center justify-center rounded-control border border-haul-muted outline-none focus-visible:ring-3 focus-visible:ring-haul-accent disabled:opacity-50"
@@ -130,11 +133,16 @@ function DrawerRow({
       ? null
       : [formatQuantity(item.quantity), unitName].filter(Boolean).join(" ");
   return (
-    <li className="flex min-h-14 items-center gap-3 border-t border-haul-chip">
+    <li
+      data-row={item.id}
+      className="flex min-h-14 items-center gap-3 border-t border-haul-chip"
+    >
+      <ItemActions listId={listId} item={item} onRemoved={onRemoved} />
       {left && undo}
       <button
         type="button"
         data-item-id={item.id}
+        data-row-main
         onClick={(event) => {
           onEdit(item, event.detail === 0, event.currentTarget);
         }}
@@ -173,6 +181,8 @@ function Lead({
   currency: CurrencyCode;
 }) {
   const { total, inHaul, noPrice } = amounts;
+  const ofTotal =
+    total !== null && t`of ${{ total: formatPrice(total, currency) }}`;
   const muted = "text-xs font-normal text-haul-muted";
   const row = "flex items-baseline justify-between gap-2";
   return (
@@ -184,7 +194,7 @@ function Lead({
         ) : noPrice === 0 ? (
           <span className="font-bold">
             {formatPrice(inHaul, currency)}{" "}
-            <span className={muted}>of {formatPrice(total, currency)}</span>
+            <span className={muted}>{ofTotal}</span>
           </span>
         ) : (
           <span className="font-bold">{formatPrice(inHaul, currency)}</span>
@@ -193,10 +203,12 @@ function Lead({
       {total !== null && noPrice > 0 && (
         <span className={`${row} ${muted}`}>
           <span>
-            {String(noPrice)} {noPrice === 1 ? "item has" : "items have"} no
-            price
+            {plural(noPrice, {
+              one: "# item has no price",
+              other: "# items have no price",
+            })}
           </span>
-          <span>of {formatPrice(total, currency)}</span>
+          <span>{ofTotal}</span>
         </span>
       )}
     </span>
@@ -217,7 +229,7 @@ function Beneath({
   return (
     <p className="mt-1 flex items-baseline justify-between gap-2 text-sm">
       <span>{count}</span>
-      <span>{formatPrice(amounts.toGo, currency)} to go</span>
+      <span>{t`${{ money: formatPrice(amounts.toGo, currency) }} to go`}</span>
     </p>
   );
 }
@@ -226,7 +238,7 @@ function Progress({ k, n }: { k: number; n: number }) {
   return (
     <div
       role="progressbar"
-      aria-label="The haul"
+      aria-label={t`Cart`}
       aria-valuemin={0}
       aria-valuenow={k}
       aria-valuemax={n}
@@ -313,12 +325,12 @@ export function Haul({
   // only a failure speaks (visual-design.md, the save-state rule).
   const send = (
     body: { id: string; checkedAt: string | null }[],
-    name: string,
+    failure: string,
     onFailure?: () => void,
   ) => {
     check.mutateAsync({ items: body }).catch((error: unknown) => {
       onFailure?.();
-      showNotSaved(name, error);
+      showFailed(failure, error);
     });
   };
   // The offer holds the times of this moment, so an item checked meanwhile
@@ -328,9 +340,12 @@ export function Haul({
     setOpen(false);
     setEditing(null);
     const toast = toastManager.add({
-      description: `${String(k)} ${k === 1 ? "item" : "items"} put back`,
+      description: plural(k, {
+        one: "# item put back",
+        other: "# items put back",
+      }),
       actionProps: {
-        children: "Undo",
+        children: t`Undo`,
         onClick: () => {
           // An item removed meanwhile would fail the whole batch with 404.
           const present = new Set(
@@ -339,14 +354,14 @@ export function Haul({
               ?.items.map((item) => item.id),
           );
           const kept = former.filter(({ id }) => present.has(id));
-          if (kept.length > 0) send(kept, "Undo");
+          if (kept.length > 0) send(kept, t`Undo wasn't saved.`);
           toastManager.close(toast);
         },
       },
     });
     send(
       former.map(({ id }) => ({ id, checkedAt: null })),
-      "Put all back",
+      t`Put all back wasn't saved.`,
       () => {
         toastManager.close(toast);
       },
@@ -359,7 +374,7 @@ export function Haul({
 
   const unitNames = new Map(catalog.units.map((unit) => [unit.id, unit.name]));
   const shown = fit === null ? k : fit;
-  const count = `${String(k)} of ${String(n)} items`;
+  const count = t`${k} of ${plural(n, { one: "# item", other: "# items" })}`;
   // With no price on the list the header says the count, as before.
   const lead =
     amounts.total === null ? count : formatPrice(amounts.inHaul, currency);
@@ -377,19 +392,21 @@ export function Haul({
       {folded ? (
         <button
           type="button"
+          data-shortcut="cart"
           onClick={() => {
             setOpen(true);
           }}
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           className={`${tray} flex min-h-11 w-full items-center text-left font-bold outline-none focus-visible:ring-3 focus-visible:ring-haul-accent`}
         >
-          The haul · {lead}
+          {t`Cart · ${lead}`}
         </button>
       ) : (
         // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-        <section aria-label="The haul" className={`${tray} pb-3`}>
+        <section aria-label={t`Cart`} className={`${tray} pb-3`}>
           <button
             type="button"
+            data-shortcut="cart"
             onClick={() => {
               setOpen(true);
             }}
@@ -411,7 +428,7 @@ export function Haul({
           >
             <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-haul-chip" />
             <Lead
-              title="The haul"
+              title={t`Cart`}
               count={count}
               amounts={amounts}
               currency={currency}
@@ -421,7 +438,7 @@ export function Haul({
           <Beneath count={count} amounts={amounts} currency={currency} />
           {k === 0 ? (
             <p className="mt-2 flex min-h-11 items-center text-sm text-haul-muted">
-              Check items off to drop them here
+              {t`Check items off to drop them here`}
             </p>
           ) : (
             <div ref={row} className="relative mt-2 flex gap-2 overflow-hidden">
@@ -437,14 +454,17 @@ export function Haul({
               {shown < k && (
                 <button
                   type="button"
-                  aria-label={`Show all ${String(k)} items in the haul`}
+                  aria-label={plural(k, {
+                    one: "Show # item in the cart",
+                    other: "Show all # items in the cart",
+                  })}
                   onClick={() => {
                     setOpen(true);
                   }}
                   // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
                   className={`${chipClass} border border-haul-muted outline-none focus-visible:ring-3 focus-visible:ring-haul-accent`}
                 >
-                  +{k - shown} more
+                  {t`+${{ count: k - shown }} more`}
                 </button>
               )}
               {/* Hidden copies, measured to see how many chips fit. */}
@@ -458,14 +478,14 @@ export function Haul({
                     <ChipContent item={item} currency={currency} />
                   </span>
                 ))}
-                <span className={chipClass}>+{k} more</span>
+                <span className={chipClass}>{t`+${{ count: k }} more`}</span>
               </div>
             </div>
           )}
         </section>
       )}
       <SheetContent
-        title="The haul"
+        title={t`Cart`}
         side="bottom"
         surface="haul"
         className="h-sheet-mid"
@@ -480,7 +500,7 @@ export function Haul({
         </div>
         <Beneath count={count} amounts={amounts} currency={currency} />
         <p className="mt-2 pb-2 text-xs text-haul-muted">
-          Newest first · ↶ puts an item back
+          {t`Newest first · ↶ puts an item back`}
         </p>
         <ul
           ref={rows}
@@ -492,6 +512,7 @@ export function Haul({
               key={item.id}
               listId={listId}
               item={item}
+              onRemoved={onRemoved}
               onEdit={(item, keyboard, opener) => {
                 setEditing({ item, keyboard, opener });
               }}
@@ -507,7 +528,7 @@ export function Haul({
             disabled={!online}
             onClick={putAllBack}
           >
-            Put all back
+            {t`Put all back`}
           </Button>
         )}
         {/* Inside the drawer, so the windows nest: Esc and the backdrop

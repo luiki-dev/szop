@@ -14,6 +14,7 @@
 // Exports: `useCategoryOrders`, `useSaveOrder`, `useOverwriteOrder`,
 // `useRenameOrder`, `useDeleteOrder`, `useAssignOrder` and `useLoadOrder`.
 
+import { t } from "@lingui/core/macro";
 import {
   useMutation,
   useQuery,
@@ -36,7 +37,7 @@ import {
   updateCategoryOrder,
   updateList,
 } from "../api/client.ts";
-import { showError, showNotSaved, toastManager } from "../shell/toasts.tsx";
+import { showError, showFailed, toastManager } from "../shell/toasts.tsx";
 
 // The saved orders, for their names and counts. No retries, as for the
 // templates.
@@ -85,7 +86,7 @@ export function useOverwriteOrder() {
       void refreshUsers(queryClient);
     },
     onError: (error) => {
-      showNotSaved("The saved order", error);
+      showFailed(t`The saved order wasn't saved.`, error);
     },
   });
 }
@@ -112,7 +113,7 @@ export function useDeleteOrder() {
       void refreshUsers(queryClient);
     },
     onError: (error) => {
-      showNotSaved("The deletion", error);
+      showFailed(t`The deletion wasn't saved.`, error);
     },
   });
 }
@@ -138,7 +139,7 @@ export function useAssignOrder() {
     networkMode,
     onSuccess: () => refreshUsers(queryClient),
     onError: (error) => {
-      showNotSaved("The categories order", error);
+      showFailed(t`The categories order wasn't saved.`, error);
     },
   });
 }
@@ -176,7 +177,7 @@ export function useLoadOrder() {
     } catch (error) {
       if (error instanceof ApiRequestError && error.code === "order_stale")
         showError(refused);
-      else showNotSaved("The order", error);
+      else showFailed(t`The order wasn't saved.`, error);
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
       return false;
     }
@@ -197,18 +198,18 @@ export function useLoadOrder() {
         ),
       );
       if (
-        !(await send(next, "The categories changed, so this can't be loaded."))
+        !(await send(next, t`The categories changed, so this can't be loaded.`))
       ) {
         return;
       }
       toastManager.add({
-        description: `Loaded «${name}»`,
+        description: t`Loaded «${name}»`,
         actionProps: {
-          children: "Undo",
+          children: t`Undo`,
           onClick: () => {
             void send(
               before,
-              "The categories changed, so this can't be undone.",
+              t`The categories changed, so this can't be undone.`,
             );
           },
         },
@@ -216,7 +217,7 @@ export function useLoadOrder() {
     },
     networkMode,
     onError: (error) => {
-      showNotSaved("The order", error);
+      showFailed(t`The order wasn't saved.`, error);
     },
   });
 }

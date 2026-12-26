@@ -10,6 +10,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import { flushSync } from "react-dom";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import {
@@ -33,17 +34,17 @@ import { useOnline } from "../shell/use-online.ts";
 
 export function emailError(email: string): string | undefined {
   // Stryker disable next-line MethodExpression: a value of spaces alone never arrives: the field strips them, and the saved address that fills the login's field was trimmed and checked before it was saved
-  if (email.trim() === "") return "Enter an email address.";
+  if (email.trim() === "") return t`Enter an email address.`;
   return registrationSchema.shape.email.safeParse(email.trim()).success
     ? undefined
-    : "Enter a valid email address.";
+    : t`Enter a valid email address.`;
 }
 
 // The password's length is counted in UTF-16 code units, as the server counts
 // it (the schema's own refinements), so an emoji counts as 2.
 export function passwordError(password: string): string | undefined {
   if (password.length < passwordLimits.min)
-    return "Use at least 15 characters.";
+    return t`Use at least 15 characters.`;
   const issue =
     registrationSchema.shape.password.safeParse(password).error?.issues[0];
   return issue?.message;
@@ -53,8 +54,8 @@ function nameError(name: string): string | undefined {
   return displayNameSchema.safeParse(name).error?.issues[0]?.message;
 }
 
-const unreachable =
-  "Couldn't create the account. Check your connection and try again.";
+const unreachable = () =>
+  t`Couldn't create the account. Check your connection and try again.`;
 
 // /register: the form of the mockup. Errors show under their field when it is
 // left and on submit; the breached-password refusal comes from the server.
@@ -127,7 +128,7 @@ export function RegisterPage() {
           setFailed(
             refusalText(
               error,
-              "Creating an account isn't working right now. Try again in a few minutes.",
+              t`Creating an account isn't working right now. Try again in a few minutes.`,
             ) ??
               (error instanceof ApiRequestError &&
               error.status < 500 &&
@@ -153,34 +154,34 @@ export function RegisterPage() {
         }}
       >
         <Field
-          label="Your name"
-          hint="Shown to people you share lists with."
+          label={t`Your name`}
+          hint={t`Shown to people you share lists with.`}
           autoComplete="name"
           {...field("name")}
         />
         <Field
-          label="Email"
+          label={t`Email`}
           type="email"
           autoComplete="email"
           {...field("email")}
         />
         <Field
-          label="Password"
+          label={t`Password`}
           secret
-          hint="15 to 128 characters. A phrase works well."
+          hint={t`15 to 128 characters. A phrase works well.`}
           autoComplete="new-password"
           {...field("password")}
         />
         <Field
-          label="Repeat password"
+          label={t`Repeat password`}
           secret
           autoComplete="new-password"
           {...field("repeat")}
         />
         {workspace.data?.hasWorkspace && (
           <Checkbox
-            label="Keep this browser's lists"
-            hint={`${lists(workspace.data.lists)} move into the account. Untick to start fresh.`}
+            label={t`Keep this browser's lists`}
+            hint={kept(workspace.data.lists)}
             checked={keep}
             onCheckedChange={setKeep}
           />
@@ -190,26 +191,35 @@ export function RegisterPage() {
           <ActionRow
             primary={
               <Button type="submit" busy={sending} disabled={!online}>
-                Create account
+                {t`Create account`}
               </Button>
             }
             cancel={
-              <Button type="button" variant="outline" onClick={cancel}>
-                Cancel
+              <Button
+                type="button"
+                variant="outline"
+                data-shortcut="back"
+                onClick={cancel}
+              >
+                {t`Cancel`}
               </Button>
             }
           />
         </div>
       </Card>
-      <CardFooterLine question="Have an account?" to="/login">
-        Log in
+      <CardFooterLine question={t`Have an account?`} to="/login">
+        {t`Log in`}
       </CardFooterLine>
     </>
   );
 }
 
-function lists(count: number): string {
-  return count === 0
-    ? "Your catalog"
-    : `${String(count)} ${count === 1 ? "list" : "lists"} and your catalog`;
+function kept(lists: number): string {
+  return lists === 0
+    ? t`Your catalog moves into the account. Untick to start fresh.`
+    : plural(lists, {
+        one: "# list and your catalog move into the account. Untick to start fresh.",
+        other:
+          "# lists and your catalog move into the account. Untick to start fresh.",
+      });
 }

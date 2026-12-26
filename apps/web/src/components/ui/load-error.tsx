@@ -2,6 +2,7 @@
 // Logic: none.
 // Exports: `LoadError`, for the catalog, lists and list pages.
 
+import { t } from "@lingui/core/macro";
 import { TriangleAlert } from "lucide-react";
 import { Button } from "./button.tsx";
 import { Card } from "./card.tsx";
@@ -25,7 +26,7 @@ export function LoadError({
       />
       <h2 className="text-lg font-bold text-destructive-text">{title}</h2>
       <p className="text-muted-foreground">{message}</p>
-      <Button onClick={onRetry}>Try again</Button>
+      <Button onClick={onRetry}>{t`Try again`}</Button>
     </Card>
   );
 }

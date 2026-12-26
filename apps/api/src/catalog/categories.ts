@@ -24,12 +24,12 @@ import {
   subtreeOf,
   updateCategorySchema,
   type CatalogCategory,
-  type Catalog,
 } from "@szop/shared";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import type { Seed } from "./seed.ts";
 import { ownWorkspace, type Executor } from "../access/workspace.ts";
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
@@ -41,6 +41,7 @@ import {
   workspaces,
 } from "../db/schema.ts";
 import { sendError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 import type { Limits } from "../limits/limits.ts";
 import { checkCategoryQuota } from "../limits/quotas.ts";
 import { isNameTaken } from "./repository.ts";
@@ -48,7 +49,7 @@ import { isNameTaken } from "./repository.ts";
 export interface CategoryRoutesOptions {
   db: Database;
   auth: Auth;
-  catalog: Catalog;
+  catalog: Seed;
   limits: Limits;
 }
 
@@ -79,8 +80,6 @@ const readCategories = (tx: Executor, workspaceId: string) =>
     .from(categories)
     .where(eq(categories.workspaceId, workspaceId));
 
-const depthMessage = "Categories can be nested at most 5 levels deep.";
-
 // The message of a refusal; the stored name of the category in the way and of
 // the parent come from the rows read inside the lock.
 function refusalMessage(
@@ -89,9 +88,13 @@ function refusalMessage(
   parentId: string | null,
   name: string,
 ): string {
-  if (refusal === "too_deep") return depthMessage;
+  if (refusal === "too_deep") {
+    return i18n._({ id: "Categories can be nested at most 5 levels deep." });
+  }
   if (refusal === "inside_itself") {
-    return "A category can't go inside itself or its subcategories.";
+    return i18n._({
+      id: "A category can't go inside itself or its subcategories.",
+    });
   }
   const stored =
     // Stryker disable next-line OptionalChaining: name_taken means a sibling holds the name, so the find always finds it
@@ -101,8 +104,14 @@ function refusalMessage(
     )?.name ?? name;
   const parent = all.find((c) => c.id === parentId);
   return parent
-    ? `${parent.name} already has a category named ${stored}.`
-    : `There is already a top-level category named ${stored}.`;
+    ? i18n._({
+        id: "{parent} already has a category named {name}.",
+        values: { parent: parent.name, name: stored },
+      })
+    : i18n._({
+        id: "There is already a top-level category named {name}.",
+        values: { name: stored },
+      });
 }
 
 // The position after the last category under parentId, or 0.
@@ -397,7 +406,10 @@ export function categoryRoutes(
       reply,
       409,
       "name_taken",
-      `A category named ${name} already exists there.`,
+      i18n._({
+        id: "A category named {name} already exists there.",
+        values: { name },
+      }),
     );
   }
 }
@@ -411,7 +423,7 @@ function orderStale(reply: FastifyReply) {
     reply,
     409,
     "order_stale",
-    "The categories changed meanwhile. Try again.",
+    i18n._({ id: "The categories changed meanwhile. Try again." }),
   );
 }
 

@@ -5,9 +5,11 @@
 // choice is saved at once.
 // Exports: `PricesCard`, for the settings page.
 
-import { currencies, formatPrice, type CurrencyCode } from "@szop/shared";
+import { t } from "@lingui/core/macro";
+import { currencies, type CurrencyCode } from "@szop/shared";
 import { useCatalog } from "../catalog/use-catalog.ts";
 import { useSaveCurrency } from "../catalog/use-currency.ts";
+import { currencyName, formatPrice } from "../i18n/format.ts";
 import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { Section } from "@/components/ui/section.tsx";
@@ -22,7 +24,7 @@ export function PricesCard() {
   if (catalog.isError && !catalog.data)
     return (
       <LoadError
-        title="The prices' currency could not be loaded."
+        title={t`The prices' currency could not be loaded.`}
         message={catalog.error.message}
         onRetry={() => void catalog.refetch()}
       />
@@ -34,11 +36,11 @@ export function PricesCard() {
       </Skeleton>
     );
   return (
-    <Section title="Prices">
+    <Section title={t`Prices`}>
       <FormField
-        label="Currency"
+        label={t`Currency`}
         htmlFor="settings-currency"
-        hint={`Changes the currency shown, not the numbers: ${formatPrice(250, "EUR")} becomes ${formatPrice(250, "PLN")}.`}
+        hint={t`Changes the currency shown, not the numbers: ${{ from: formatPrice(250, "EUR") }} becomes ${{ to: formatPrice(250, "PLN") }}.`}
       >
         <select
           id="settings-currency"
@@ -50,9 +52,9 @@ export function PricesCard() {
           }}
           className={fieldControl}
         >
-          {currencies.map(({ code, name, prefix, suffix }) => (
+          {currencies.map(({ code, prefix, suffix }) => (
             <option key={code} value={code}>
-              {code} - {name} ({(prefix + suffix).trim()})
+              {code} - {currencyName(code)} ({(prefix + suffix).trim()})
             </option>
           ))}
         </select>

@@ -22,7 +22,6 @@ import {
   Copy,
   FilePlus,
   ListOrdered,
-  MoreVertical,
   Pencil,
   Trash2,
 } from "lucide-react";
@@ -33,6 +32,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { t } from "@lingui/core/macro";
 import type { ListItem } from "@szop/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -44,12 +44,9 @@ import {
 import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import {
-  DropdownMenu,
   DropdownMenuCheckboxItem,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { storeAskQuantity, useAskQuantity } from "../shell/ask-quantity.ts";
 import { forgetCreated, isCreated } from "./created-list.ts";
@@ -69,10 +66,11 @@ import { ArchivedItemCards, ItemCards } from "./items/item-cards.tsx";
 import { ItemCardsSkeleton } from "./items/item-cards-skeleton.tsx";
 import { UndoRemove } from "./items/undo-remove.tsx";
 import { EmptyList, ListHeader, TitleField } from "./list-screen.tsx";
+import { ScreenMenu } from "./screen-menu.tsx";
 import { useKeyboardOpen } from "./items/use-keyboard-open.ts";
 import { useSortByCategory } from "./use-items.ts";
 import { useOnline } from "../shell/use-online.ts";
-import { archiveDate } from "./use-archive.ts";
+import { formatDate } from "../i18n/format.ts";
 import {
   useArchiveLists,
   useList,
@@ -116,13 +114,12 @@ export function ListPage() {
   const unarchive = useUnarchiveLists({ undo: false });
   const archive = useArchiveLists();
   const online = useOnline();
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   // The bar's button unmounts when the list is unarchived: the focus goes to ⋮.
   const unarchiveHere = () => {
     unarchive.mutate([id], {
       onSuccess: () => {
-        document
-          .querySelector<HTMLElement>('[aria-label="List actions"]')
-          ?.focus();
+        menuTrigger.current?.focus();
       },
     });
   };
@@ -136,12 +133,6 @@ export function ListPage() {
   const [savingTemplate, setSavingTemplate] = useState(false);
   const queryClient = useQueryClient();
   const deleted = useRef(false);
-  const askDelete = useRef(false);
-  const askTemplate = useRef(false);
-  const askOrder = useRef(false);
-  // Set when a dialog opens from the menu: the menu's focus return, which
-  // comes after, must not take the focus from the dialog's field.
-  const handedOver = useRef(false);
   const [ordering, setOrdering] = useState(false);
   const bottomBlock = useToastOffset();
   const [barFocused, setBarFocused] = useState(false);
@@ -174,7 +165,6 @@ export function ListPage() {
     [queryClient, id],
   );
   const input = useRef<HTMLInputElement>(null);
-  const renaming = useRef(false);
   const name = query.data?.name;
   const archivedAt = query.data?.archivedAt ?? null;
 
@@ -214,10 +204,10 @@ export function ListPage() {
   if (missing) {
     return (
       <>
-        <h1 className="sr-only">List</h1>
+        <h1 className="sr-only">{t`List`}</h1>
         <ListHeader field={null} />
         <div className="mt-4">
-          <NotFound message="This list doesn't exist or was deleted." />
+          <NotFound message={t`This list doesn't exist or was deleted.`} />
         </div>
       </>
     );
@@ -229,7 +219,7 @@ export function ListPage() {
         <ListHeader field={null} />
         <div className="mt-4">
           <LoadError
-            title="The list could not be loaded."
+            title={t`The list could not be loaded.`}
             // Stryker disable next-line OptionalChaining: one of the two errors is set whenever this card shows
             // Stryker disable next-line StringLiteral: one of the two errors is set whenever this card shows
             message={(query.error ?? catalog.error)?.message ?? ""}
@@ -245,7 +235,7 @@ export function ListPage() {
   if (name === undefined) {
     return (
       <>
-        <h1 className="sr-only">List</h1>
+        <h1 className="sr-only">{t`List`}</h1>
         <ListHeader field={null} />
         <Skeleton loading>
           <ItemCardsSkeleton />
@@ -271,8 +261,9 @@ export function ListPage() {
 
   // "from: …" stays after the template is deleted: the name is kept as text.
   const meta = [
-    query.data?.templateName && `from: ${query.data.templateName}`,
-    query.data?.categoryOrder && `order: ${query.data.categoryOrder.name}`,
+    query.data?.templateName && t`from: ${{ name: query.data.templateName }}`,
+    query.data?.categoryOrder &&
+      t`order: ${{ name: query.data.categoryOrder.name }}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -283,7 +274,7 @@ export function ListPage() {
       <ListHeader
         back={
           archivedAt !== null
-            ? { to: "/archive", label: "Back to archive" }
+            ? { to: "/archive", label: t`Back to archive` }
             : undefined
         }
         field={
@@ -321,172 +312,139 @@ export function ListPage() {
           )
         }
         menu={
-          // The dialog opens once the menu has closed; the menu's focus return
-          // comes after that and is skipped (`handedOver`), or it would take the
-          // focus from the dialog's field or Cancel.
-          <DropdownMenu
-            onOpenChangeComplete={(open) => {
-              if (open) return;
-              handedOver.current =
-                askTemplate.current || askOrder.current || askDelete.current;
-              if (askTemplate.current) {
-                askTemplate.current = false;
-                setSavingTemplate(true);
-              }
-              if (askOrder.current) {
-                askOrder.current = false;
-                setOrdering(true);
-              }
-              if (askDelete.current) setDeleting(true);
-            }}
-          >
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="List actions"
-                  className="shrink-0"
-                />
-              }
-            >
-              <MoreVertical aria-hidden="true" />
-            </DropdownMenuTrigger>
-            {/* After Rename, focus goes to the title; otherwise back to ⋮. */}
-            <DropdownMenuContent
-              finalFocus={() => {
-                if (handedOver.current) {
-                  handedOver.current = false;
-                  return false;
-                }
-                if (!renaming.current) return true;
-                renaming.current = false;
-                // Stryker disable next-line OptionalChaining: the ref is set while the field is mounted
-                input.current?.select();
-                return input.current;
-              }}
-            >
-              {archivedAt !== null ? (
-                <>
-                  <DropdownMenuItem
-                    disabled={!online}
-                    onClick={() => {
-                      void navigate(`/lists/new?from=${id}`);
-                    }}
-                  >
-                    <Copy aria-hidden="true" />
-                    Duplicate
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    disabled={!online}
-                    onClick={() => {
-                      askTemplate.current = true;
-                    }}
-                  >
-                    <FilePlus aria-hidden="true" />
-                    Save as template
-                  </DropdownMenuItem>
-                  <DropdownMenuItem disabled={!online} onClick={unarchiveHere}>
-                    <ArchiveRestore aria-hidden="true" />
-                    Unarchive
-                  </DropdownMenuItem>
-                </>
-              ) : (
-                <>
-                  <DropdownMenuCheckboxItem
-                    disabled={!online}
-                    // Stryker disable next-line BooleanLiteral: the screen is drawn only once the list is in, so the default is never read
-                    checked={query.data?.sortByCategory ?? true}
-                    onCheckedChange={(checked) => {
-                      sort.mutate(checked);
-                    }}
-                  >
-                    Sort by category
-                  </DropdownMenuCheckboxItem>
-                  <DropdownMenuCheckboxItem
-                    checked={askQuantity}
-                    onCheckedChange={(checked) => {
-                      storeAskQuantity(checked);
-                    }}
-                  >
-                    Ask for quantity
-                  </DropdownMenuCheckboxItem>
-                  <DropdownMenuItem
-                    disabled={!online}
-                    onClick={() => {
-                      askOrder.current = true;
-                    }}
-                  >
-                    <ListOrdered aria-hidden="true" />
-                    <span className="flex flex-col">
-                      Categories order
-                      <small className="font-normal text-muted-foreground">
-                        {query.data?.categoryOrder?.name ?? "Current order"}
-                      </small>
-                    </span>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    disabled={!online}
-                    onClick={() => {
-                      void navigate(`/lists/new?from=${id}`);
-                    }}
-                  >
-                    <Copy aria-hidden="true" />
-                    Duplicate
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    disabled={!online}
-                    onClick={() => {
-                      askTemplate.current = true;
-                    }}
-                  >
-                    <FilePlus aria-hidden="true" />
-                    Save as template
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    disabled={!online}
-                    onClick={() => {
-                      archive.mutate([id], {
-                        onSuccess: () => {
-                          void navigate("/");
-                        },
-                      });
-                    }}
-                  >
-                    <Archive aria-hidden="true" />
-                    Archive
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    disabled={!online}
-                    onClick={() => {
-                      renaming.current = true;
-                    }}
-                  >
-                    <Pencil aria-hidden="true" />
-                    Rename
-                  </DropdownMenuItem>
-                </>
-              )}
-              <DropdownMenuItem
-                disabled={!online}
-                className="text-destructive data-highlighted:text-destructive"
-                onClick={() => {
-                  askDelete.current = true;
-                }}
-              >
-                <Trash2 aria-hidden="true" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ScreenMenu triggerRef={menuTrigger}>
+            {(after) => (
+              <>
+                {archivedAt !== null ? (
+                  <>
+                    <DropdownMenuItem
+                      disabled={!online}
+                      onClick={() => {
+                        void navigate(`/lists/new?from=${id}`);
+                      }}
+                    >
+                      <Copy aria-hidden="true" />
+                      {t`Duplicate`}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={!online}
+                      onClick={after(() => {
+                        setSavingTemplate(true);
+                      })}
+                    >
+                      <FilePlus aria-hidden="true" />
+                      {t`Save as template`}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={!online}
+                      onClick={unarchiveHere}
+                    >
+                      <ArchiveRestore aria-hidden="true" />
+                      {t`Unarchive`}
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <>
+                    <DropdownMenuCheckboxItem
+                      disabled={!online}
+                      // Stryker disable next-line BooleanLiteral: the screen is drawn only once the list is in, so the default is never read
+                      checked={query.data?.sortByCategory ?? true}
+                      onCheckedChange={(checked) => {
+                        sort.mutate(checked);
+                      }}
+                    >
+                      {t`Sort by category`}
+                    </DropdownMenuCheckboxItem>
+                    <DropdownMenuCheckboxItem
+                      checked={askQuantity}
+                      onCheckedChange={(checked) => {
+                        storeAskQuantity(checked);
+                      }}
+                    >
+                      {t`Ask for quantity`}
+                    </DropdownMenuCheckboxItem>
+                    <DropdownMenuItem
+                      disabled={!online}
+                      onClick={after(() => {
+                        setOrdering(true);
+                      })}
+                    >
+                      <ListOrdered aria-hidden="true" />
+                      <span className="flex flex-col">
+                        {t`Categories order`}
+                        <small className="font-normal text-muted-foreground">
+                          {query.data?.categoryOrder?.name ?? t`Current order`}
+                        </small>
+                      </span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      disabled={!online}
+                      onClick={() => {
+                        void navigate(`/lists/new?from=${id}`);
+                      }}
+                    >
+                      <Copy aria-hidden="true" />
+                      {t`Duplicate`}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={!online}
+                      onClick={after(() => {
+                        setSavingTemplate(true);
+                      })}
+                    >
+                      <FilePlus aria-hidden="true" />
+                      {t`Save as template`}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={!online}
+                      onClick={() => {
+                        archive.mutate([id], {
+                          onSuccess: () => {
+                            void navigate("/");
+                          },
+                        });
+                      }}
+                    >
+                      <Archive aria-hidden="true" />
+                      {t({ context: "the action", message: "Archive" })}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={!online}
+                      shortcut="rename"
+                      onClick={after(() => {
+                        // Stryker disable next-line OptionalChaining: the ref is set while the field is mounted
+                        input.current?.focus();
+                        // Stryker disable next-line OptionalChaining: the ref is set while the field is mounted
+                        input.current?.select();
+                      })}
+                    >
+                      <Pencil aria-hidden="true" />
+                      {t`Rename`}
+                    </DropdownMenuItem>
+                  </>
+                )}
+                <DropdownMenuItem
+                  disabled={!online}
+                  className="text-destructive data-highlighted:text-destructive"
+                  shortcut="delete"
+                  onClick={after(() => {
+                    setDeleting(true);
+                  })}
+                >
+                  <Trash2 aria-hidden="true" />
+                  {t`Delete`}
+                </DropdownMenuItem>
+              </>
+            )}
+          </ScreenMenu>
         }
       />
       {archivedAt !== null && (
         <div className="mt-4 flex min-h-14 items-center gap-3 rounded-surface bg-card px-4 text-card-foreground">
           <Archive aria-hidden="true" className="size-5 shrink-0" />
           <span className="min-w-0 flex-1 font-semibold">
-            Archived {archiveDate(archivedAt)} · read-only
+            {t`Archived ${{ date: formatDate(archivedAt) }} · read-only`}
           </span>
           <Button
             variant="outline"
@@ -494,7 +452,7 @@ export function ListPage() {
             disabled={!online}
             onClick={unarchiveHere}
           >
-            Unarchive
+            {t`Unarchive`}
           </Button>
         </div>
       )}
@@ -505,7 +463,7 @@ export function ListPage() {
       ) : archivedAt !== null ? (
         query.data.items.length === 0 ? (
           <p className="mt-16 text-center text-xl font-semibold text-muted-foreground">
-            Nothing on this list
+            {t`Nothing on this list`}
           </p>
         ) : (
           <ArchivedItemCards
@@ -521,7 +479,7 @@ export function ListPage() {
         <>
           {cards.length === 0 && (
             <p className="mt-16 text-center text-xl font-semibold text-muted-foreground">
-              Everything&apos;s in the haul
+              {t`Everything's in the cart`}
             </p>
           )}
           <ItemCards
@@ -529,6 +487,7 @@ export function ListPage() {
             cards={cards}
             units={catalog.data.units}
             currency={currency}
+            onRemoved={onRemoved}
             onEdit={(item, keyboard, opener) => {
               setEditing({ item, keyboard, opener });
             }}
@@ -610,11 +569,7 @@ export function ListPage() {
       <DeleteListsDialog
         lists={[{ id, name }]}
         open={deleting}
-        onOpenChange={(open) => {
-          setDeleting(open);
-          // Stryker disable next-line ConditionalExpression: the dialog never calls onOpenChange(true), so `true` behaves as `!open`
-          if (!open) askDelete.current = false;
-        }}
+        onOpenChange={setDeleting}
         onDeleted={() => {
           deleted.current = true;
           // Stryker disable next-line BooleanLiteral: the lists page reads only whether the `deleted` key is there

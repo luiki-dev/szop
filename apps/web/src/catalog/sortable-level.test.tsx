@@ -1,7 +1,8 @@
 // What is tested: reordering a level of the category mode's tree by the
 // keyboard (dnd-kit's keyboard sensor), drawn through the catalog tree with
-// the catalog in the query cache. jsdom has no layout, so each row of a level
-// is given a box by its place among its siblings.
+// the catalog in the query cache, beside the app's own keyboard, which must
+// leave a handle its keys (KEY-1.9). jsdom has no layout, so each row of a
+// level is given a box by its place among its siblings.
 //
 // Cases:
 // - SortableLevel:
@@ -40,8 +41,10 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogResponse } from "@szop/shared";
+import { Keyboard } from "../keyboard/keyboard.tsx";
 import * as toasts from "../shell/toasts.tsx";
 import { server } from "../test/server.ts";
 import { CatalogTree } from "./catalog-tree.tsx";
@@ -124,7 +127,12 @@ function setup() {
   client.setQueryData(["catalog"], catalog);
   render(
     <QueryClientProvider client={client}>
-      <Tree />
+      <MemoryRouter>
+        <main tabIndex={-1}>
+          <Tree />
+        </main>
+        <Keyboard />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   return { user: userEvent.setup() };

@@ -16,6 +16,7 @@
 // - `othersWait`, `refetchIfLast`: the rule about the last change, also used by
 //   use-lists.ts
 
+import { t } from "@lingui/core/macro";
 import {
   useMutation,
   useQueryClient,
@@ -41,7 +42,7 @@ import {
   updateList,
 } from "../api/client.ts";
 import { passOn, subjectOf } from "../lib/pass-on.ts";
-import { showNotSaved, showSortNotSaved } from "../shell/toasts.tsx";
+import { showFailed, showNotSaved } from "../shell/toasts.tsx";
 
 // Every change shows on the screen at once (onMutate), is sent in the order
 // made (one mutation scope per list, so TanStack Query runs the list's changes
@@ -361,7 +362,7 @@ export function useSortByCategory(listId: string) {
       const previous = context?.previous;
       setSort(previous);
       passOn(queryClient, scope, previous);
-      showSortNotSaved();
+      showFailed(t`Sorting wasn't saved.`);
     },
     onSettled: () => {
       refetchIfLast(queryClient, listId);

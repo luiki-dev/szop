@@ -3,7 +3,9 @@
 // the request runs. The request itself belongs to the page.
 // Exports: `DiscardDialog`, for the import page.
 
+import { listOf } from "../i18n/counts.ts";
 import { useRef } from "react";
+import { t } from "@lingui/core/macro";
 import { FormError } from "@/components/ui/form-error.tsx";
 import {
   AlertDialog,
@@ -15,7 +17,8 @@ import {
 } from "@/components/ui/alert-dialog.tsx";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { notSaved } from "../api/client.ts";
+import { guestThings } from "./guest-things.ts";
+import { withAdvice } from "../api/client.ts";
 import { useOnline } from "../shell/use-online.ts";
 
 // The confirmation before every guest list is deleted. The page owns the
@@ -43,12 +46,12 @@ export function DiscardDialog({
   const online = useOnline();
   const cancel = useRef<HTMLButtonElement>(null);
   // "3 lists and 1 template", "your own products": what is deleted, only what there is.
-  const what = [
-    lists > 0 && `${String(lists)} ${lists === 1 ? "list" : "lists"}`,
-    templates > 0 &&
-      `${String(templates)} ${templates === 1 ? "template" : "templates"}`,
-    products && "your own products",
-  ].filter((part) => part !== false);
+  const things = listOf([
+    ...guestThings(lists, templates),
+    ...(products
+      ? [t({ context: "after Discard", message: "your own products" })]
+      : []),
+  ]);
   const one = lists === 1 && templates === 0 && !products;
   const onlyLists = templates === 0 && !products;
 
@@ -62,24 +65,29 @@ export function DiscardDialog({
     >
       <AlertDialogContent initialFocus={cancel}>
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            Discard {what.join(", ").replace(/, ([^,]*)$/, " and $1")}?
-          </AlertDialogTitle>
+          <AlertDialogTitle>{t`Discard ${things}?`}</AlertDialogTitle>
           <AlertDialogDescription>
             {one
-              ? "It and its items are deleted for good."
-              : "They and their items are deleted for good."}
+              ? t`It and its items are deleted for good.`
+              : t`They and their items are deleted for good.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error ? (
           <FormError>
-            {`${one ? "The list wasn't discarded." : onlyLists ? "The lists weren't discarded." : "Nothing was discarded."}${notSaved(error) ? " Check your connection and try again." : ""}`}
+            {withAdvice(
+              one
+                ? t`The list wasn't discarded.`
+                : onlyLists
+                  ? t`The lists weren't discarded.`
+                  : t`Nothing was discarded.`,
+              error,
+            )}
           </FormError>
         ) : null}
         <ActionRow
           cancel={
             <AlertDialogCancel ref={cancel} disabled={pending}>
-              Cancel
+              {t`Cancel`}
             </AlertDialogCancel>
           }
           primary={
@@ -89,7 +97,7 @@ export function DiscardDialog({
               disabled={!online}
               onClick={onConfirm}
             >
-              Discard
+              {t`Discard`}
             </Button>
           }
         />

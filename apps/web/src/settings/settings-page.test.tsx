@@ -4,6 +4,7 @@
 // - SettingsPage:
 //   - APR-1.1, APR-2.1, ACC-5.5: "This device" offers a guest and an account
 //     the color scheme and Handedness, each saved at once
+//   - KEY-3.3: "This device" turns the keyboard shortcuts off, on at first
 //   - ACC-5.2, ACC-5.3: a chosen currency shows at once and is sent
 //   - ACC-5.3: a failed save puts the old currency back and says so
 //   - two quick choices end with the later one
@@ -63,6 +64,26 @@ function gate() {
 }
 
 describe("SettingsPage", () => {
+  it("KEY-3.3: the switch turns the letters off on this device; they are on at first", async () => {
+    const router = await renderApp("/settings");
+    const shortcuts = await screen.findByRole("checkbox", {
+      name: "Keyboard shortcuts",
+    });
+    expect(shortcuts).toBeChecked();
+
+    await userEvent.click(shortcuts);
+    expect(shortcuts).not.toBeChecked();
+    expect(localStorage.getItem("szop-keyboard-shortcuts")).toBe("off");
+    await userEvent.keyboard("gl");
+    expect(router.state.location.pathname).toBe("/settings");
+
+    await userEvent.click(shortcuts);
+    await userEvent.keyboard("gl");
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
+  });
+
   it("ACC-5.2, ACC-5.3: a chosen currency shows at once and is sent", async () => {
     const hold = gate();
     const api = serveCurrency(async () => {
@@ -73,7 +94,7 @@ describe("SettingsPage", () => {
     const field = await select();
     expect(field).toHaveValue("EUR");
     expect(
-      within(field).getByRole("option", { name: "PLN - Polish złoty (zł)" }),
+      within(field).getByRole("option", { name: "PLN - Polish Zloty (zł)" }),
     ).toBeInTheDocument();
     expect(within(field).getAllByRole("option")).toHaveLength(10);
 

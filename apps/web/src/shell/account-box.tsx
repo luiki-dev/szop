@@ -6,6 +6,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { t } from "@lingui/core/macro";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { inertLink, TextAction } from "@/components/ui/text-action.tsx";
@@ -35,7 +36,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
     try {
       await signOut();
     } catch {
-      showError("Couldn't log out. Check your connection and try again.");
+      showError(t`Couldn't log out. Check your connection and try again.`);
       setLeaving(false);
       return;
     }
@@ -61,7 +62,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
           disabled={!online}
           onClick={() => void logOut()}
         >
-          Log out
+          {t`Log out`}
         </Button>
       </div>
     );
@@ -70,9 +71,10 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
   const current = (to: string) => (pathname === to ? "page" : undefined);
   return (
     <div className="flex flex-col gap-1.5 rounded-surface bg-muted p-3">
-      <span className="text-sm">Keep your lists on every device.</span>
+      <span className="text-sm">{t`Keep your lists on every device.`}</span>
       <Link
         to="/login"
+        data-shortcut="go-login"
         onClick={onNavigate}
         {...inert}
         aria-current={current("/login")}
@@ -82,10 +84,10 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
           inert?.className,
         )}
       >
-        Log in
+        {t`Log in`}
       </Link>
       <p className="mt-2 flex flex-wrap items-center justify-center gap-1 text-center text-sm">
-        No account?
+        {t`No account?`}
         <TextAction
           to="/register"
           onClick={onNavigate}
@@ -93,7 +95,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
           aria-current={current("/register")}
           className={cn("text-sm", inert?.className)}
         >
-          Create account
+          {t`Create account`}
         </TextAction>
       </p>
     </div>

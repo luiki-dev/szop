@@ -5,6 +5,7 @@
 // checks in the other files of this folder).
 
 import { z } from "zod";
+import { i18n } from "./messages.ts";
 
 // Names sort by Polish rules, numbers by value (PH-15a spec, decision 13;
 // ORD-2 in docs/requirements/ORD-list-display-and-ordering.md): "śmietana"
@@ -20,7 +21,7 @@ export function compareNames(a: string, b: string): number {
 // A name: trimmed, NFC-normalized, 1 to 100 Unicode code points (not UTF-16
 // units, so one emoji counts once), without control characters. The message
 // for an empty name differs per entity.
-export const nameSchema = (emptyMessage: string, max = 100) =>
+export const nameSchema = (emptyMessage: () => string, max = 100) =>
   z
     .string()
     .transform((value) => value.trim().normalize("NFC"))
@@ -28,14 +29,18 @@ export const nameSchema = (emptyMessage: string, max = 100) =>
       error: emptyMessage,
     })
     .refine((value) => Array.from(value).length <= max, {
-      error: `Name is too long (at most ${String(max)} characters)`,
+      error: () =>
+        i18n._({
+          id: "Name is too long (at most {max} characters)",
+          values: { max },
+        }),
     })
     // Control and format characters, except the joiner and the tag characters
     // that build emoji sequences (ZWJ families, flags of regions).
     .refine(
       (value) => !/(?![\u200D\u{E0020}-\u{E007F}])[\p{Cc}\p{Cf}]/u.test(value),
       {
-        error: "Name can't contain control characters",
+        error: () => i18n._({ id: "Name can't contain control characters" }),
       },
     );
 

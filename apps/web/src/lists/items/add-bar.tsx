@@ -17,8 +17,10 @@
 // The catalog button is left out for a template (the browser adds to lists).
 // Exports: `AddBar`, for the list page and the template editor.
 
+import { Trans } from "@lingui/react/macro";
 import { isTemplateOwner } from "../../api/client.ts";
 import { Autocomplete } from "@base-ui/react/autocomplete";
+import { plural, t } from "@lingui/core/macro";
 import {
   useEffect,
   useId,
@@ -30,7 +32,6 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import {
-  formatQuantity,
   increased,
   itemLimits,
   itemNameSchema,
@@ -45,6 +46,7 @@ import {
   type ListWithItems,
   type UpdateItem,
 } from "@szop/shared";
+import { formatQuantity } from "../../i18n/format.ts";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { ListTree } from "lucide-react";
 import { Link } from "react-router";
@@ -54,7 +56,6 @@ import { FormError } from "@/components/ui/form-error.tsx";
 import { FormField, noPasswordManager } from "@/components/ui/form-field.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { ProductForm } from "../../catalog/product-form.tsx";
-import { pluralize } from "../../catalog/tree.ts";
 import { findProduct } from "../../catalog/use-products.ts";
 import { useAskQuantity } from "../../shell/ask-quantity.ts";
 import { holdsScreen } from "../../shell/holds-screen.ts";
@@ -233,7 +234,7 @@ function QuantityStep({
       }}
     >
       <FormField
-        label={`Quantity of ${item.name} (optional)`}
+        label={t`Quantity of ${{ name: item.name }} (optional)`}
         htmlFor={id}
         error={error}
       >
@@ -273,7 +274,7 @@ function QuantityStep({
               event.preventDefault();
             }}
           >
-            Done
+            {t`Done`}
           </Button>
         </div>
       </FormField>
@@ -317,15 +318,17 @@ function DuplicateQuestion({
   );
   const amount = (quantity: number) =>
     [formatQuantity(quantity), unitName].filter(Boolean).join(" ");
+  const { name } = item;
+  const held = item.quantity === null ? "" : ` (${amount(item.quantity)})`;
   const step = stepOf(item.unitId, units);
   const next = increased(item.quantity, step);
-  const label = `Increase to ${amount(next)}`;
+  const label = t`Increase to ${{ amount: amount(next) }}`;
   // Until the catalog brings its unit, the step is a guess.
   const unitKnown =
     item.unitId === null || units.some((unit) => unit.id === item.unitId);
   const separately = (
     <Button variant="outline" disabled={!online} onClick={onAddSeparately}>
-      Add separately
+      {t`Add separately`}
     </Button>
   );
   return (
@@ -355,9 +358,15 @@ function DuplicateQuestion({
       }
     >
       <p id={textId} role="alert">
-        <b>{item.name}</b>
-        {` is already ${item.checkedAt ? "in the haul" : "on the list"}`}
-        {item.quantity !== null && ` (${amount(item.quantity)})`}.
+        {item.checkedAt ? (
+          <Trans>
+            <b>{name}</b> is already in the cart{held}.
+          </Trans>
+        ) : (
+          <Trans>
+            <b>{name}</b> is already on the list{held}.
+          </Trans>
+        )}
       </p>
     </BarPanel>
   );
@@ -381,8 +390,9 @@ function SaveOffer({
   return (
     <BarPanel onClose={onClose}>
       <p id={textId} role="alert" className="inline">
-        <b>{name}</b>
-        {" isn't in your catalog."}
+        <Trans>
+          <b>{name}</b> isn&apos;t in your catalog.
+        </Trans>
       </p>{" "}
       <TextAction
         disabled={!online}
@@ -390,7 +400,7 @@ function SaveOffer({
           onSave(event.detail === 0);
         }}
       >
-        Save to catalog
+        {t`Save to catalog`}
       </TextAction>
     </BarPanel>
   );
@@ -804,7 +814,10 @@ export function AddBar({
           >
             <Autocomplete.Status className="sr-only">
               {suggested.length > 0 &&
-                pluralize(suggested.length, "suggestion", "suggestions")}
+                plural(suggested.length, {
+                  one: "# suggestion",
+                  other: "# suggestions",
+                })}
             </Autocomplete.Status>
             {panel.kind === "suggestions" && (
               <Suggestions
@@ -835,13 +848,14 @@ export function AddBar({
                       reportFocus(false);
                   }}
                   to={`/lists/${listId}/add`}
+                  data-shortcut="browse"
                   state={{ fromList: true }}
                   aria-disabled={busy || undefined}
                   onClick={(event) => {
                     if (busy) event.preventDefault();
                   }}
-                  aria-label="Add from the catalog"
-                  title="Add from the catalog"
+                  aria-label={t`Add from the catalog`}
+                  title={t`Add from the catalog`}
                   className={buttonVariants({
                     variant: "outline",
                     size: "icon",
@@ -883,6 +897,9 @@ export function AddBar({
                     // On a phone the field keeps the focus under the form's
                     // sheet, and the sheet's own Esc closes only the form.
                     if (formOpen.current) return;
+                    // Then the field keeps the focus (KEY-2.5).
+                    if (question || panel.kind === "offer")
+                      event.preventDefault();
                     if (question) setQuestion(undefined);
                     else if (panel.kind === "offer") setOffer(undefined);
                     else setClosed(true);
@@ -890,9 +907,10 @@ export function AddBar({
                 }}
                 maxLength={itemLimits.name}
                 data-add-bar
+                data-shortcut="add"
                 {...noPasswordManager}
-                placeholder="+ Add item"
-                aria-label={`Add an item to ${listName}`}
+                placeholder={t`+ Add item`}
+                aria-label={t`Add an item to ${listName}`}
                 autoComplete="off"
                 // Base UI turns these off; a list's items are plain words.
                 autoCapitalize="sentences"
@@ -914,7 +932,7 @@ export function AddBar({
                   className="h-12 px-5"
                   disabled={!online || !itemNameSchema.safeParse(text).success}
                 >
-                  Add
+                  {t`Add`}
                 </Button>
               </span>
             </div>

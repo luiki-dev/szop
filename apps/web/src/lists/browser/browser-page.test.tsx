@@ -264,7 +264,7 @@ describe("the catalog browser", () => {
     expect(within(row as HTMLElement).getByText("On the list")).toBeVisible();
     expect(screen.queryByRole("checkbox", { name: "Milk" })).toBeNull();
     const bread = document.querySelector<HTMLElement>('[data-product-id="p8"]');
-    expect(within(bread as HTMLElement).getByText("In the haul")).toBeVisible();
+    expect(within(bread as HTMLElement).getByText("In the cart")).toBeVisible();
     expect(screen.queryByRole("checkbox", { name: "Bread" })).toBeNull();
   });
 

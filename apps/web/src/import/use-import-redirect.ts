@@ -5,15 +5,19 @@
 // again. On the pages of a forgotten password it waits for the next page.
 // Exports: `useImportRedirect`, used by the app shell.
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
 import { useSession } from "../shell/use-session.ts";
 import { useImportSummary } from "./use-import.ts";
 
+// The applications that acted on their answer. Not a ref: a change of the
+// language draws the shell anew, and that is no new start.
+const acted = new WeakSet<QueryClient>();
+
 // The shell's question (ACC-4.8): an account session asks once whether this
 // browser's guest has lists to import, and the first answer with lists sends
-// the app to /import, replacing the page it opened on. The ref says the answer
-// was acted on; it is cleared whenever the session is not an account's, so a
+// the app to /import, replacing the page it opened on. `acted` is cleared whenever the session is not an account's, so a
 // login, or a logout and a login, asks again. The pages of a forgotten password
 // are not replaced: their token is already out of the address.
 export function useImportRedirect(): void {
@@ -24,16 +28,15 @@ export function useImportRedirect(): void {
   const waits = /^\/(forgot-password|reset-password)(\/|$)/.test(
     useLocation().pathname,
   );
-  // Stryker disable next-line BooleanLiteral: the session is loading at first, and the effect clears the ref there
-  const acted = useRef(false);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!account) {
-      acted.current = false;
+      acted.delete(queryClient);
       return;
     }
-    if (waits || acted.current || summary.isPending) return;
-    acted.current = true;
+    if (waits || acted.has(queryClient) || summary.isPending) return;
+    acted.add(queryClient);
     if (summary.data) void navigate("/import", { replace: true });
-  }, [account, waits, summary.isPending, summary.data, navigate]);
+  }, [queryClient, account, waits, summary.isPending, summary.data, navigate]);
 }

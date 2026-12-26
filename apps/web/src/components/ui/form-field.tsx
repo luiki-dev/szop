@@ -8,6 +8,7 @@
 // look around a bare input), for the forms and the design page;
 // `noPasswordManager`, for the fields that take the name of a thing.
 
+import { t } from "@lingui/core/macro";
 import { CircleAlert } from "lucide-react";
 
 const controlLook =
@@ -33,7 +34,9 @@ export const noPasswordManager = {
 };
 
 export function OptionalMark() {
-  return <span className="font-normal text-muted-foreground">(optional)</span>;
+  return (
+    <span className="font-normal text-muted-foreground">{t`(optional)`}</span>
+  );
 }
 
 // Fields side by side: each field takes three grid rows (label, control,

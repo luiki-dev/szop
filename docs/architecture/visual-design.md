@@ -18,7 +18,7 @@ This page is the guide to the design system, not a description of the screens: *
 - [5. Layout and navigation](#5-layout-and-navigation)
   - [The page frame](#the-page-frame)
   - [The lists panel](#the-lists-panel)
-  - [The list and the haul](#the-list-and-the-haul)
+  - [The list and the cart](#the-list-and-the-cart)
   - [Items on the list](#items-on-the-list)
   - [The tree](#the-tree)
 - [6. The standard: house elements and interaction patterns](#6-the-standard-house-elements-and-interaction-patterns)
@@ -41,6 +41,7 @@ This page is the guide to the design system, not a description of the screens: *
   - [The login page](#the-login-page)
   - [The pages of a forgotten password](#the-pages-of-a-forgotten-password)
   - [The account box](#the-account-box)
+  - [The keyboard](#the-keyboard)
   - [The settings page](#the-settings-page)
   - [The information for guests](#the-information-for-guests)
   - [The import page](#the-import-page)
@@ -50,9 +51,9 @@ This page is the guide to the design system, not a description of the screens: *
 
 ## 1. The look
 
-**Ring tail**: a fur-gray page holds white, generously rounded category cards, and a dark tray at the bottom, **the haul**, collects what is already in the basket ([The list and the haul](#the-list-and-the-haul)). Sage is the one accent, and color is used sparingly. Rows are 56 px high with large round checkboxes, for one hand on a phone in a store. The look comes from a design exploration ([its screenshot](../ideas/visual-design/ring-tail.png)), adjusted in [ADR 0022](../decisions/0022-ring-tail-redesign.md).
+**Ring tail**: a fur-gray page holds white, generously rounded category cards, and a dark tray at the bottom, **the cart**, collects what is already in the basket ([The list and the cart](#the-list-and-the-cart)). Sage is the one accent, and color is used sparingly. Rows are 56 px high with large round checkboxes, for one hand on a phone in a store. The look comes from a design exploration ([its screenshot](../ideas/visual-design/ring-tail.png)), adjusted in [ADR 0022](../decisions/0022-ring-tail-redesign.md).
 
-![The list screen in light and dark mode: white category cards on a fur-gray page, large round checkboxes, quantities and prices on the right, the add bar, and the dark haul at the bottom with its progress bar and chips](visual-design/list-screen.png)
+![The list screen in light and dark mode: white category cards on a fur-gray page, large round checkboxes, quantities and prices on the right, the add bar, and the dark cart at the bottom with its progress bar and chips](visual-design/list-screen.png)
 
 ## 2. Components and styling
 
@@ -72,7 +73,7 @@ The CSP ([ADR 0012](../decisions/0012-security-baseline.md), decision 8) allows 
 
 ## 3. Design tokens
 
-Tokens are CSS custom properties in two tiers, all in `apps/web/src/index.css` ([Tailwind CSS](../development/tools/tailwind-css.md) explains the file). The public page **`/design`** shows every role, the palette, the type, the buttons, the icons and the shapes in the current color scheme, for checking them in the browser ([ADR 0048](../decisions/0048-design-system-phase-details.md)). **The palette** is Tailwind's built-in colors plus two of Szop's own, `fur` and `sage`; **semantic roles** point into it, and components use only the roles (`bg-primary`, `text-muted-foreground`), never a raw color. A new brand color, dark mode or a future theme then changes tokens only. The roles are shadcn/ui's, plus `warning` and the `haul-*` roles of the haul; a phase adds a role when it needs one and records it here.
+Tokens are CSS custom properties in two tiers, all in `apps/web/src/index.css` ([Tailwind CSS](../development/tools/tailwind-css.md) explains the file). The public page **`/design`** shows every role, the palette, the type, the buttons, the icons and the shapes in the current color scheme, for checking them in the browser ([ADR 0048](../decisions/0048-design-system-phase-details.md)). **The palette** is Tailwind's built-in colors plus two of Szop's own, `fur` and `sage`; **semantic roles** point into it, and components use only the roles (`bg-primary`, `text-muted-foreground`), never a raw color. A new brand color, dark mode or a future theme then changes tokens only. The roles are shadcn/ui's, plus `warning` and the `haul-*` roles of the cart; a phase adds a role when it needs one and records it here.
 
 ### Color
 
@@ -98,13 +99,14 @@ The accent is **sage**; neutrals come from Tailwind's **`gray`**, and the light 
 | `destructive-text` / `destructive-surface` | The red box's text and fill, the load error's ⚠ and heading | `red-700` / `red-50` | `red-300` / `red-950` |
 | `backdrop` | The one backdrop of every overlay ([Overlays and layers](#overlays-and-layers)) | 40 % black | 40 % black |
 | `ring` | The focus ring | `sage-700` | `sage-300` |
-| `haul` / `haul-foreground` | The haul tray and drawer, and their text | `gray-800` / `white` | `gray-950` / `white` |
-| `haul-muted` | Secondary text in the haul: prices, the caption | `fur` | `gray-400` |
+| `haul` / `haul-foreground` | The cart tray and drawer, and their text | `gray-800` / `white` | `gray-950` / `white` |
+| `haul-muted` | Secondary text in the cart: prices, the caption | `fur` | `gray-400` |
 | `haul-chip` | Chips, the ↶ buttons, the progress bar's track, the handle | `gray-700` | `gray-800` |
-| `haul-accent` | The progress fill, the focus ring inside the haul | `sage-300` | `sage-300` |
+| `haul-accent` | The progress fill, the focus ring inside the cart | `sage-300` | `sage-300` |
 | `destructive` / `destructive-foreground` | Deleting, and the text on it | `red-600` / `white` | `red-400` / `gray-950` |
 | `warning` / `warning-foreground` | The offline banner ([NET-1](../requirements/NET-connectivity.md#net-1)) and its text | `amber-100` / `amber-900` | `amber-950` / `amber-200` |
 | `status-warning` | The amber dot of the menu's Server line when it says "problem" ([APP-1](../requirements/APP-app-wide-behavior.md#app-1).11) | `amber-700` | `amber-500` |
+| `hint` / `hint-foreground` | The keys that F draws on the controls ([The keyboard](#the-keyboard)), and their letters | `amber-100` / `amber-950` | `amber-200` / `amber-950` |
 
 **The hover and pressed colors are tokens** (`primary-hover`, `hover`, `destructive-hover`), so no component mixes or fades a color of its own. The main button's hover darkens in light and lightens in dark: 6.4:1 and 8.4:1 against `primary-foreground`, where the earlier `primary/90` over the fur page was 4.46:1 in light ([#459](https://github.com/luiki-dev/szop/issues/459)). Every text pair and ring of these states is checked by the E2E contrast test ([NFR-2](../requirements/NFR-non-functional-requirements.md#nfr-2).9).
 
@@ -112,12 +114,13 @@ The accent is **sage**; neutrals come from Tailwind's **`gray`**, and the light 
 
 ### Dark mode
 
-**The user chooses the color scheme**: System (the default), Light or Dark, with three labelled options in the "This device" card of [Settings](#the-settings-page) ([APR-1](../requirements/APR-appearance.md#apr-1), [ADR 0049](../decisions/0049-app-shell-phase-details.md), decision 6). Dark mode is **the class `dark` on `<html>`**, which Tailwind's `dark:` variant and the dark roles (`:root.dark` in `index.css`) follow, so components use the roles and never ask which scheme is on. The choice is kept in `localStorage` under `szop-color-scheme` (System removes it; when the storage is blocked, the choice holds for the visit only). **`apps/web/public/color-scheme.js`**, a few lines loaded first in `<head>` as a file (the CSP forbids inline scripts), sets the class before the page paints; **`src/shell/color-scheme.ts`** holds the same rules for the app, and while the choice is System it follows the system setting as it changes. **The haul stays the darkest surface in both schemes**: `gray-800` on the fur page in light mode, `gray-950` on the `gray-900` page in dark mode, so the screen keeps its shape.
+**The user chooses the color scheme**: System (the default), Light or Dark, with three labelled options in the "This device" card of [Settings](#the-settings-page) ([APR-1](../requirements/APR-appearance.md#apr-1), [ADR 0049](../decisions/0049-app-shell-phase-details.md), decision 6). Dark mode is **the class `dark` on `<html>`**, which Tailwind's `dark:` variant and the dark roles (`:root.dark` in `index.css`) follow, so components use the roles and never ask which scheme is on. The choice is kept in `localStorage` under `szop-color-scheme` (System removes it; when the storage is blocked, the choice holds for the visit only). **`apps/web/public/color-scheme.js`**, a few lines loaded first in `<head>` as a file (the CSP forbids inline scripts), sets the class before the page paints; **`src/shell/color-scheme.ts`** holds the same rules for the app, and while the choice is System it follows the system setting as it changes. **The cart stays the darkest surface in both schemes**: `gray-800` on the fur page in light mode, `gray-950` on the `gray-900` page in dark mode, so the screen keeps its shape.
 
 ### Typography
 
 - **[Gabarito](https://fontsource.org/fonts/gabarito)**, self-hosted from `@fontsource-variable/gabarito`, under the SIL Open Font License (OFL): one variable font for every weight, 36 KB for Latin, with Latin Extended downloaded only when a character needs it, such as a Polish product name. Bundled by Vite and served from our origin; `font-display: swap`, with the system font as the fallback.
-- **Tailwind's default type scale.** Item names and inputs are 16 px (`text-base`); the small size is 14 px (`text-sm`), and 13 px is not used; nothing is smaller than 12 px (`text-xs`). Weights 400, 600, 700 and 800; 800 is for the screen title and the haul's amount.
+- **[Onest](https://fontsource.org/fonts/onest) for Cyrillic letters,** which Gabarito does not have, under the OFL too ([LNG-2.6](../requirements/LNG-language.md#lng-2)). `index.css` declares its one Cyrillic file with a `unicode-range`, so a browser downloads it only for a page with such letters.
+- **Tailwind's default type scale.** Item names and inputs are 16 px (`text-base`); the small size is 14 px (`text-sm`), and 13 px is not used; nothing is smaller than 12 px (`text-xs`). Weights 400, 600, 700 and 800; 800 is for the screen title and the cart's amount.
 - **Tabular figures** (`tabular-nums`) for quantities, prices and totals, so they line up in columns.
 
 ### Spacing, size, shape and motion
@@ -129,7 +132,7 @@ The accent is **sage**; neutrals come from Tailwind's **`gray`**, and the light 
 | `--radius-inner` (`rounded-inner`) | 8 px for small parts inside a control: the form checkbox, the segmented controls, the dialog's media box |
 | `--radius-control` (`rounded-control`) | 12 px for buttons and inputs; the list's round checkboxes, chips and pills fully round (`rounded-full`) |
 | `--radius-surface` (`rounded-surface`) | 18 px for category cards and the page card |
-| `--radius-sheet` (`rounded-sheet`) | 24 px for the top corners of every sheet and the haul |
+| `--radius-sheet` (`rounded-sheet`) | 24 px for the top corners of every sheet and the cart |
 | Layers | The z scale `z-page` < `z-raised` < `z-overlay` < `z-toast`: a toast never shares a layer with a dialog |
 | Elevation | Flat; one shadow level, only for floating elements (dialogs, menus, toasts) |
 | Motion | 150–200 ms for checking items off; every dialog, sheet, menu and screen change fades in and out in `--duration-fade` (200 ms), the one token the house elements use (a screen fades as one picture, in place, with nothing sliding, and only when the path changes, not for a change inside one screen); none when the system asks for reduced motion (`motion-safe:`, and no view transition) |
@@ -147,7 +150,7 @@ The accent is **sage**; neutrals come from Tailwind's **`gray`**, and the light 
 - **Mobile first.** Styles are written for the phone; wider screens add to them, using Tailwind's default breakpoints.
 - **The lists are the home screen.** Everything else (archive, catalog, units, templates, settings) is in one menu: **a drawer opened from ☰ on phones, a permanent sidebar from `lg` (1024 px)**, with the setup screens grouped under their own heading. The menu ends with the **Server line** (`shell/api-status.tsx`): a ghost button with a dot and a word ("Server: ok", "problem" in the `status-warning` amber, "down" in the destructive color), which opens a dialog with the API, Database, Redis, Version and Schema version rows; a polite live region announces a change of state.
 - **The shell as built** ([ADR 0049](../decisions/0049-app-shell-phase-details.md)): every page is a child of one layout route, `AppShell` in `apps/web/src/shell/`. On a phone, a header bar holds ☰ and the page's title, cut with "…" when too long; ☰ opens the menu as a modal drawer from the left (focus trapped, Esc or a tap on the dimmed page closes it, focus returns to ☰, following a link closes it). From `lg`, the menu is a sidebar and the title tops the content column. Only one of the two is rendered. The menu is one component (`shell/menu.tsx`): the logo and wordmark (a link to the lists page), **only the pages that exist** (Lists and Archive; Catalog, Units and Templates under "Setup"; Design system under "Developer"; each phase adds its own), and at the bottom, under a line, Settings, [the account box](#the-account-box) and the API's status. Each route names its title in its `handle`, which the shell shows as the `h1` and in the tab ("Lists · Szop").
-- **Inside a list**, the menu gives way to a back arrow, and the add bar and the haul sit at the bottom ([below](#the-list-and-the-haul)).
+- **Inside a list**, the menu gives way to a back arrow, and the add bar and the cart sit at the bottom ([below](#the-list-and-the-cart)).
 - **Desktop content is at most about 720 px wide**, so rows don't stretch across a wide screen.
 - **On phones, a screen's main action** ("New list", the add bar) **is pinned at the bottom**, within thumb reach. Sticky bars never cover the focused element.
 
@@ -160,7 +163,7 @@ Every screen puts its fixed parts at the same place, so moving between pages nev
 - **The right end of the row** holds the screen's actions: from `lg`, the main action ("New list"); in a list, ⋮ and, on a phone only, the raccoon tile (48 px, the size of the sidebar's), 12 px apart. From `lg` the sidebar shows the tile, so a list's header does not repeat it.
 - **On a phone, the main action** fills a bar fixed to the bottom of the screen, 16 px from each side and 12 px from the bottom, as on the [navigation mockup](visual-design/navigation.png); the content leaves room below it so the bar never covers the last row, and a row reached with Tab scrolls clear of it: the bar's `data-pinned-bar` and the `useBarOffset` hook set `--bar-offset` to its real height, which `index.css` turns into the page's scroll padding (the browser's sticky bar on a desktop does the same).
 - **The content** starts 16 px below the row on every page, in a column at most 720 px wide; no page adds a top margin of its own (the shell gives the 16 px: `pt-4` on `<main>` on a phone, `mb-4` under the title row from `lg`), so Lists, a list, the cards and the not-found pages start at 72 px on a phone and 88 px on a desktop. The page always keeps the scrollbar's gutter (`scrollbar-gutter: stable`), so a long page does not shift the centered column sideways. While a dialog or the menu is open, the page's background takes the backdrop's tint, since a backdrop cannot paint over the gutter ([#424](https://github.com/luiki-dev/szop/issues/424)). The body fills at least the window's height, so the tinted background shows only in the gutter: below a short page the backdrop dimmed it a second time, a dark band. And the tint goes as soon as the backdrop starts to fade out, not when it is gone, which Firefox otherwise kept ([#476](https://github.com/luiki-dev/szop/issues/476)).
-- **Layers center on the column.** The shell sets `--column-center` and `--column-width`; the toasts, dialogs and the haul use them ([Overlays and layers](#overlays-and-layers)).
+- **Layers center on the column.** The shell sets `--column-center` and `--column-width`; the toasts, dialogs and the cart use them ([Overlays and layers](#overlays-and-layers)).
 - **A page never draws its own title row.** It names its title and action in its route's `handle`, and the shell draws them; a list's screen asks for the list header (`header: "list"`). A new kind of header is added to the shell or beside the list header, never inside one page.
 - **A page's mode tints the title row.** A page in a mode (the category mode of the catalog) asks the frame for it with `useHeaderMode(label)`: the row turns the accent color with rounded bottom corners, says the mode's name in place of the title, and on a phone drops ☰. The page's buttons go into the row's slot (`useHeaderSlot`, on a phone as well as from `lg`): Done, and from `lg` Add category. From `lg` the mode's row stays at the top while the page scrolls (`sticky`, `z-raised`, marked `data-mode-bar`), and `index.css` sets `scroll-padding-top` so a row reached with Tab scrolls into view below it. In every title row the title takes the free width, so the page's buttons stand together at the right.
 
@@ -180,69 +183,69 @@ Decision 9. The lists page shows **one panel**: its first row holds the count ("
 
 ![Selection mode on a desktop](visual-design/standard-lists-selection-desktop.png)
 
-### The list and the haul
+### The list and the cart
 
-The main screen's pattern, decided in [ADR 0022](../decisions/0022-ring-tail-redesign.md), decisions 3 to 8: **checked items leave the list and drop into the haul**, a dark tray at the bottom, so the list shows only what is left. The list phases build it and design their screens on top of it.
+The main screen's pattern, decided in [ADR 0022](../decisions/0022-ring-tail-redesign.md), decisions 3 to 8: **checked items leave the list and drop into the cart**, a dark tray at the bottom, so the list shows only what is left. The list phases build it and design their screens on top of it.
 
-![Three phones: the haul's drawer open at 75% of the screen, scrolled to its "Put all back" button; the haul before anything is checked; and the haul folded to one line while typing in the add bar](visual-design/haul-drawer.png)
+![Three phones: the cart's drawer open at 75% of the screen, scrolled to its "Put all back" button; the cart before anything is checked; and the cart folded to one line while typing in the add bar](visual-design/haul-drawer.png)
 
 From top to bottom, on a phone:
 
 1. **Header**: ← back (to Lists, or to Archive while the list is archived), the list's name (Gabarito 800, cut with "…" when too long), the raccoon tile. List actions (rename, sort setting and so on) are placed by the phases that add them.
 2. **Category cards with the unchecked items only**, ordered as [ORD-2](../requirements/ORD-list-display-and-ordering.md#ord-2) and [ORD-3](../requirements/ORD-list-display-and-ordering.md#ord-3) say. The card's header shows the category and "N left". A card disappears when all its items are checked.
-3. **The add bar**, pinned above the haul, on the page: a catalog button that opens [the catalog browser](#the-tree) (greyed out while a change is in flight, as [←](#the-title-field) is), a white field "+ Add item" and a sage "Add" button, disabled while the name is empty. What stands above the field, and the quantity step, are in [The add bar's panel](#items-on-the-list) ([PH-23](../roadmap.md#ph-23-smart-input)). While the phone's keyboard is open for the field, the haul folds to one line ("The haul · €28.47"), so the keyboard leaves room for the list; with the keyboard closed, and always on a desktop, it stays open ([ADR 0073](../decisions/0073-list-items-polish-phase-details.md), decision 3). While the keyboard is open, everything above the add bar is dimmed with 40 % black (150 ms fade): a tap there only closes the keyboard, and the list still scrolls.
-4. **The collapsed haul**, a dark tray with rounded top corners and a fixed height:
+3. **The add bar**, pinned above the cart, on the page: a catalog button that opens [the catalog browser](#the-tree) (greyed out while a change is in flight, as [←](#the-title-field) is), a white field "+ Add item" and a sage "Add" button, disabled while the name is empty. What stands above the field, and the quantity step, are in [The add bar's panel](#items-on-the-list) ([PH-23](../roadmap.md#ph-23-smart-input)). While the phone's keyboard is open for the field, the cart folds to one line ("Cart · €28.47"), so the keyboard leaves room for the list; with the keyboard closed, and always on a desktop, it stays open ([ADR 0073](../decisions/0073-list-items-polish-phase-details.md), decision 3). While the keyboard is open, everything above the add bar is dimmed with 40 % black (150 ms fade): a tap there only closes the keyboard, and the list still scrolls.
+4. **The collapsed cart**, a dark tray with rounded top corners and a fixed height:
    - a handle;
-   - "The haul" and the amount, "€28.47 of €36.54";
+   - "Cart" and the amount, "€28.47 of €36.54";
    - the progress bar, with "8 of 11 items" and "€8.07 to go" under it;
    - **one row of chips, most recently checked first**, as many as fit, then "+N more". A chip shows the name and the line total, or the name alone without a price. **Tapping a chip puts the item back** in the list.
-5. **The drawer**, the haul pulled up to **75% of the screen's height**:
-   - opened by dragging the handle up, tapping the haul's header or tapping "+N more"; closed by dragging it down, tapping the dimmed list or pressing Esc;
+5. **The drawer**, the cart pulled up to **75% of the screen's height**:
+   - opened by dragging the handle up, tapping the cart's header or tapping "+N more"; closed by dragging it down, tapping the dimmed list or pressing Esc;
    - the list behind it is dimmed; the drawer traps focus while open and returns it when closed;
-   - **the header stays pinned**: handle, amount, bar and caption, as in the collapsed haul;
-   - then "Newest first · ↶ puts an item back", and **rows**: name, quantity and unit, line total and a **↶ button**. Only the button puts an item back; a tap on the rest of the row opens the item's edit over the open haul, the item stays checked, and closing the edit returns to the haul with the focus on the row ([PH-23](../roadmap.md#ph-23-smart-input));
-   - at the end, a **"Put all back"** button ([LST-5](../requirements/LST-shopping-lists.md#lst-5)), off offline: the drawer closes, every item returns to the list at once, and the toast "8 items put back" offers "Undo" for 10 seconds, which returns only those items to the haul.
+   - **the header stays pinned**: handle, amount, bar and caption, as in the collapsed cart;
+   - then "Newest first · ↶ puts an item back", and **rows**: name, quantity and unit, line total and a **↶ button**. Only the button puts an item back; a tap on the rest of the row opens the item's edit over the open cart, the item stays checked, and closing the edit returns to the cart with the focus on the row ([PH-23](../roadmap.md#ph-23-smart-input));
+   - at the end, a **"Put all back"** button ([LST-5](../requirements/LST-shopping-lists.md#lst-5)), off offline: the drawer closes, every item returns to the list at once, and the toast "8 items put back" offers "Undo" for 10 seconds, which returns only those items to the cart.
 
-**Checking an item**: its row leaves its card and its chip appears first in the haul, in 150 to 200 ms, without motion when the system asks for reduced motion. Putting an item back reverses it: the item returns to its place in its card.
+**Checking an item**: its row leaves its card and its chip appears first in the cart, in 150 to 200 ms, without motion when the system asks for reduced motion. Putting an item back reverses it: the item returns to its place in its card.
 
-**An archived list** ([LST-3](../requirements/LST-shopping-lists.md#lst-3)) is read-only: the cards stay as they stood, each item a line of text (`ArchivedItemCards`), a checked one with a check mark and the others with an empty place of the same width so every name starts at one spot; a tap does nothing, and there is no add bar and no haul. A bar says the list is archived and offers Unarchive.
+**An archived list** ([LST-3](../requirements/LST-shopping-lists.md#lst-3)) is read-only: the cards stay as they stood, each item a line of text (`ArchivedItemCards`), a checked one with a check mark and the others with an empty place of the same width so every name starts at one spot; a tap does nothing, and there is no add bar and no cart. A bar says the list is archived and offers Unarchive.
 
-**Amounts.** Since [PH-21](../roadmap.md#ph-21-shop-in-a-store) the haul shows all three totals of [ITM-8](../requirements/ITM-list-items.md#itm-8):
+**Amounts.** Since [PH-21](../roadmap.md#ph-21-shop-in-a-store) the cart shows all three totals of [ITM-8](../requirements/ITM-list-items.md#itm-8):
 
 - **"€28.47"**: the checked items;
 - **"of €36.54"**: all items;
 - **"€8.07 to go"**: the unchecked items.
 
-**A price is written in the currency chosen in [Settings](#the-settings-page)** ([ACC-5](../requirements/ACC-accounts-and-guest-mode.md#acc-5)), with its sign where that currency puts it ("€28.47", "28.47 zł"); this guide's examples are in euro. Items without a price are left out of all three, and when there are any, "3 items have no price" (or "1 item has no price") stands on the line of "of €36.54", under "The haul". The folded haul says "The haul · €28.47". When no item has a price, the money is not shown, and the header keeps the count ("8 of 11 items"). The progress bar always follows the count of items, not the money.
+**A price is written in the currency chosen in [Settings](#the-settings-page)** ([ACC-5](../requirements/ACC-accounts-and-guest-mode.md#acc-5)), with its sign where that currency puts it ("€28.47", "28.47 zł"); this guide's examples are in euro. Items without a price are left out of all three, and when there are any, "3 items have no price" (or "1 item has no price") stands on the line of "of €36.54", under "Cart". The folded cart says "Cart · €28.47". When no item has a price, the money is not shown, and the header keeps the count ("8 of 11 items"). The progress bar always follows the count of items, not the money.
 
-**Desktop.** The same pattern inside the content column of at most 720 px, next to the sidebar from `lg`: the add bar and the haul are pinned at the bottom of the column, and the drawer covers 75% of the window's height, within the column. One row of chips holds more chips.
+**Desktop.** The same pattern inside the content column of at most 720 px, next to the sidebar from `lg`: the add bar and the cart are pinned at the bottom of the column, and the drawer covers 75% of the window's height, within the column. One row of chips holds more chips.
 
 **States:**
 
-| State | List area | Haul |
+| State | List area | Cart |
 |---|---|---|
 | Loading | Skeleton cards | A skeleton header |
 | Empty list | "Nothing on this list yet", pointing at the add bar | Hidden |
 | Nothing checked yet | The cards | Header with an empty bar; "Check items off to drop them here" instead of chips |
-| Everything checked | "Everything's in the haul" | Unchanged |
+| Everything checked | "Everything's in the cart" | Unchanged |
 | Long names | Rows wrap to two lines | Chips cut with "…" at about 12 characters; drawer rows wrap |
 | Offline | The amber banner at the top, the one reason; checkboxes disabled | Chips, ↶ and "Put all back" disabled; "+N more" and the drawer's header on |
 | Dark mode | `gray-900` page, `gray-800` cards | `gray-950`, the darkest surface |
 
 **Accessibility.**
 
-- Chips and ↶ buttons are buttons named "Put *item* back". "+N more" is named "Show all N items in the haul".
-- The drawer is a modal dialog named "The haul": focus moves into it, is trapped, and returns to what opened it. Dragging is never the only way: the header and "+N more" open it, Esc and the dimmed list close it.
+- Chips and ↶ buttons are buttons named "Put *item* back". "+N more" is named "Show all N items in the cart".
+- The drawer is a modal dialog named "Cart": focus moves into it, is trapped, and returns to what opened it. Dragging is never the only way: the header and "+N more" open it, Esc and the dimmed list close it.
 - The progress bar is a `progressbar` with its value and maximum, labelled by the caption.
-- The handle is decoration: it shows the haul can be pulled up, but the header is the control, so it needs no 3:1 contrast.
+- The handle is decoration: it shows the cart can be pulled up, but the header is the control, so it needs no 3:1 contrast.
 
 ### Items on the list
 
-Decided in [ADR 0071](../decisions/0071-list-items-phase-details.md) for [PH-17](../roadmap.md); the approved mockups are in [the spec's folder](../superpowers/specs/2026-11-06-PH-17-list-items/). The images below are the built screens, on a phone, light then dark. The haul's amounts above arrive with [PH-21](../roadmap.md); until then the haul shows counts only.
+Decided in [ADR 0071](../decisions/0071-list-items-phase-details.md) for [PH-17](../roadmap.md); the approved mockups are in [the spec's folder](../superpowers/specs/2026-11-06-PH-17-list-items/). The images below are the built screens, on a phone, light then dark. The cart's amounts above arrive with [PH-21](../roadmap.md); until then the cart shows counts only.
 
 - **The row.** The name, then the note under it in `muted-foreground`; the quantity and unit over the line total on the right. The checkbox is on the **right** by default and on the **left** by Handedness in [Settings](#the-settings-page) ([APR-2](../requirements/APR-appearance.md#apr-2)). The row has two targets: the checkbox checks, the rest opens the edit sheet.
 
-  ![The list on a phone with the checkboxes on the right](visual-design/standard-list-light-phone.png) ![The same list in dark mode](visual-design/standard-list-dark-phone.png) ![The checkboxes on the left, one item in the haul](visual-design/standard-list-checkboxes-left-phone.png)
+  ![The list on a phone with the checkboxes on the right](visual-design/standard-list-light-phone.png) ![The same list in dark mode](visual-design/standard-list-dark-phone.png) ![The checkboxes on the left, one item in the cart](visual-design/standard-list-checkboxes-left-phone.png)
 
 - **The add bar's panel** ([PH-23](../roadmap.md#ph-23-smart-input)). One thing at a time stands above the field, the first that applies: the quota's refusal (the red box), the duplicate question, the suggestions, the "Save to catalog" offer.
   - **The suggestions:** up to five catalog products, the best one lowest, nearest the field. A row holds the name with the typed text marked, its category under it with the one above it ("Milk › Plant-based"), and the price and unit on the right ("€1.29 / l", or the unit alone). A long name is cut with "…". ↑ from the field reaches the lowest row; the highlighted row has the ring drawn whole, also at the box's rounded corners. Esc closes the box and keeps the text.
@@ -253,13 +256,13 @@ Decided in [ADR 0071](../decisions/0071-list-items-phase-details.md) for [PH-17]
 
   ![The edit sheet on a phone](visual-design/standard-list-item-editor-phone.png) ![The category picker over the edit sheet on a phone](visual-design/standard-list-category-picker-phone.png)
 
-- **The toast and the sort setting.** Removing an item shows "Removed *name*" with Undo above the add bar for 10 seconds ([Error messages and toasts](#error-messages-and-toasts)). Every toast is centered on the haul, at 75 % of its width on a phone and 60 % from `lg` ([ADR 0073](../decisions/0073-list-items-polish-phase-details.md), decision 5). A list's screen sets the haul; every other screen has none, so its toast is centered on the content column, the window less the 16 rem sidebar from `lg`, up to 720 px ([ADR 0081](../decisions/0081-login-and-logout-phase-details.md), decision 11 and settled entry 5). A failure ("*name* wasn't saved. …") takes the destructive color (`destructive` with `destructive-foreground`) and a warning icon first, so it is not told by color alone, and is announced at once ([APP-3](../requirements/APP-app-wide-behavior.md#app-3).4); the Undo toast keeps the `foreground` look. "Sort by category" is a checkable item of the list's ⋮ menu, and "Ask for quantity" ([PH-23](../roadmap.md#ph-23-smart-input); on by default, kept on the device for every list) is another under it; "Categories order", with the order's name under it, a separator and the list's actions follow. The checkboxes' side is Handedness in [Settings](#the-settings-page). With the sorting off, the list is one card without category headings.
+- **The toast and the sort setting.** Removing an item shows "Removed *name*" with Undo above the add bar for 10 seconds ([Error messages and toasts](#error-messages-and-toasts)). Every toast is centered on the cart, at 75 % of its width on a phone and 60 % from `lg` ([ADR 0073](../decisions/0073-list-items-polish-phase-details.md), decision 5). A list's screen sets the cart; every other screen has none, so its toast is centered on the content column, the window less the 16 rem sidebar from `lg`, up to 720 px ([ADR 0081](../decisions/0081-login-and-logout-phase-details.md), decision 11 and settled entry 5). A failure ("*name* wasn't saved. …") takes the destructive color (`destructive` with `destructive-foreground`) and a warning icon first, so it is not told by color alone, and is announced at once ([APP-3](../requirements/APP-app-wide-behavior.md#app-3).4); the Undo toast keeps the `foreground` look. "Sort by category" is a checkable item of the list's ⋮ menu, and "Ask for quantity" ([PH-23](../roadmap.md#ph-23-smart-input); on by default, kept on the device for every list) is another under it; "Categories order", with the order's name under it, a separator and the list's actions follow. The checkboxes' side is Handedness in [Settings](#the-settings-page). With the sorting off, the list is one card without category headings.
 
   ![The toast after Remove on a phone, with Undo and ✕](visual-design/standard-list-toast-phone.png)
 
-- **The haul without sums.** The haul shows the count ("2 of 4 items"), the progress bar, chips with the name and the line total (the name alone without a price) and, in the drawer, rows with the name, the quantity and unit, the line total and the ↶ button ([ADR 0071](../decisions/0071-list-items-phase-details.md), decision 12).
+- **The cart without sums.** The cart shows the count ("2 of 4 items"), the progress bar, chips with the name and the line total (the name alone without a price) and, in the drawer, rows with the name, the quantity and unit, the line total and the ↶ button ([ADR 0071](../decisions/0071-list-items-phase-details.md), decision 12).
 
-  ![The open haul drawer on a phone; the collapsed haul is at the bottom of the list's pictures above](visual-design/standard-list-haul-drawer-phone.png)
+  ![The open cart drawer on a phone; the collapsed cart is at the bottom of the list's pictures above](visual-design/standard-list-haul-drawer-phone.png)
 
 ### The tree
 
@@ -268,7 +271,7 @@ Decided in [ADR 0050](../decisions/0050-seed-catalog-phase-details.md), decision
 - **A category** is one button with `aria-expanded`, in a nested `<ul>`: the disclosure pattern, not an ARIA tree. Each top-level category is a `card`. A row is 56 px high at the top level and 52 px below it, with a chevron in `link` (right when closed, down when open), the name in semibold and a count pill in `accent` / `accent-foreground`. Rows below the top level sit on the `muted` band. The accessible name holds the count: "Dairy & eggs, 31 products".
 - **A product** is a 48 px row with a small bullet in `muted-foreground`, the name in regular weight and, on the right in `muted-foreground`, the price and unit ("€1.29 / l"), the one it has, or nothing. On `/catalog` the whole row is a button that opens "Edit product"; a product just saved has its categories opened, is scrolled to and shaded for about two seconds, then the shade fades out (`transition-shade`) ([PH-26](../roadmap.md#ph-26-catalog-and-units)).
 - **"No category"** is the last group, shown only when it holds a product.
-- **Picking products** ([PH-24](../roadmap.md#ph-24-catalog-browser)). In the browser (`/lists/:id/add`) a product's row is a `Checkbox` with the square last, so its whole width ticks; a product already on the list or in the haul says "On the list" or "In the haul" and is disabled. A closed category with ticked products shows "2 selected" in a second pill. From the first tick the counts line says "4 selected" with a "Deselect all" `TextAction`. "Add items" (disabled at 0), then "Add 1 item", "Add 4 items", stands in the bottom bar. With 4 or more ticked, leaving and "Deselect all" ask first with the `AlertDialog`.
+- **Picking products** ([PH-24](../roadmap.md#ph-24-catalog-browser)). In the browser (`/lists/:id/add`) a product's row is a `Checkbox` with the square last, so its whole width ticks; a product already on the list or in the cart says "On the list" or "In the cart" and is disabled. A closed category with ticked products shows "2 selected" in a second pill. From the first tick the counts line says "4 selected" with a "Deselect all" `TextAction`. "Add items" (disabled at 0), then "Add 1 item", "Add 4 items", stands in the bottom bar. With 4 or more ticked, leaving and "Deselect all" ask first with the `AlertDialog`.
 - **The bottom bar** of the browser and of `/catalog` on a phone is the lists page's one (`BottomBar` in `lists/list-screen.tsx`). On a desktop the browser's button stays in view at the right under the tree, and the catalog's "Add product" stands at the right of the header row.
 - **Indent** is 20 px per level, set by classes chosen by depth, never by a `style` attribute (the CSP). Within a category, products come before subcategories. Long names wrap. Counts use `tabular-nums`.
 - **Expand all** and **Collapse all** are icon buttons on a phone, with the names as `aria-label` and a tooltip, and show their label from `lg`. All categories start collapsed.
@@ -305,10 +308,11 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 | `OfflineBanner` | The amber strip that says "No connection. Changes are off until it is back." (`shell/offline-banner.tsx`): the `warning` colors, a 20 px icon, 14 px text, no button, no ✕. Drawn once for the whole app, only while the connection is lost. On a phone it takes the full width and pushes everything down, the sticky header included; from `lg` it takes the content column with its lower corners rounded, and the side menu does not move. It is there above an open window too. |
 | `RouteError` | The error element of the routes inside the shell (`shell/route-error.tsx`), for a page whose code could not be loaded: a centered "This page could not be loaded", a line that asks for the connection to be checked and a full-width Reload button. Offline the line says that the page can be loaded when the connection is back, and Reload is off. |
 | `CardPicture` | The 208 × 144 picture box: [Pictures](#pictures). |
-| `Sheet` | The one bottom sheet, for the item editor, the category picker, the haul drawer and the menu drawer: [Overlays and layers](#overlays-and-layers). The scrolling part of a bottom sheet (not of the side menu) is 4 px wider than the content at each side, so a field's focus ring is not cut. |
-| `FormWindow` | The window of a form: the sheet on a phone, the centered dialog from `lg`. Used by Edit item, Add product and Edit product; no field takes the focus on opening, except Name in Add product (`initialFocus`). `picking` says the category picker is open: in the desktop dialog the picker then takes the form's place. |
+| `Sheet` | The one bottom sheet, for the item editor, the category picker, the cart drawer and the menu drawer: [Overlays and layers](#overlays-and-layers). The scrolling part of a bottom sheet (not of the side menu) is 4 px wider than the content at each side, so a field's focus ring is not cut. |
+| `FormWindow` | The window of a form: the sheet on a phone, the centered dialog from `lg`. Used by Edit item, Add product and Edit product; no field takes the focus on opening, except Name in Add product (`initialFocus`). `wide` makes it as wide as the content column, for a window that shows much (the ? window). `picking` says the category picker is open: in the desktop dialog the picker then takes the form's place. |
 | `AlertDialog` | The confirmation dialog, in the standard's look. |
 | `DragHandle`, `DragGrip`, `LiftedRow`, `dragSlot` | Reordering rows by dragging (`drag.tsx`, the category mode's levels): the 32 × 48 px grip button a drag starts from, which selects no text, opens no iOS callout on a long press and fades when disabled; the grip drawn alone; the row that floats under the pointer (the card surface, `shadow-lg`, `rounded-control`); and the dashed `outline-input` slot the dragged row leaves in its place. |
+| `Kbd` | One key, framed, 12 px: [The keyboard](#the-keyboard). |
 | `CountPill` | The accent pill with a row's count, on the catalog's category rows. |
 | Toasts | `shell/toasts.tsx`: [Error messages and toasts](#error-messages-and-toasts). |
 | The navigation bar, `Skeleton` | The loading rule's two signs: [Loading and transitions](#loading-and-transitions). |
@@ -321,7 +325,7 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 | `--primary-hover`, `--hover`, `--destructive-hover` | The hover and pressed colors, light and dark ([Color](#color)) |
 | `--destructive-text`, `--destructive-surface` | The text and fill of the red box, with the load error's ⚠ and heading |
 | `--backdrop` | 40 % black, the one backdrop of every overlay |
-| `--column-center`, `--column-width` | The content column's center and width, set by the shell; toasts, dialogs and the haul take theirs from them |
+| `--column-center`, `--column-width` | The content column's center and width, set by the shell; toasts, dialogs and the cart take theirs from them |
 | The z scale `z-page`, `z-raised`, `z-overlay`, `z-toast` | The layers in order (`z-behind` is the decorative raccoon's) |
 | `--breakpoint-xs` | 360 px, where the selection row can say "1 of 3 selected" instead of "1/3" |
 
@@ -356,17 +360,17 @@ These loading pictures are taken locally with a delay set on the API's answer, s
 Decisions 10 and 11 ([OP-155](https://github.com/luiki-dev/szop/issues/480)):
 
 - **One backdrop:** `--backdrop`, 40 % black, no blur, for every sheet, the confirmation dialog and the menu drawer. A sheet over another dims what is below it once more: only the top layer looks active.
-- **The sheet:** the handle, then the title (18 px, weight 700) at the left and ✕ on its line at the right, the same distances in the item editor, the category picker, the haul drawer and the menu drawer; radius `rounded-sheet` (24) at the top. The haul keeps its dark surface (it passes its surface color) and has the ✕ too. A tall sheet (the picker, the editor beside it) and a middle one (the haul) take their heights from `h-sheet-tall` and `h-sheet-mid`. From `lg` the category picker is no second layer: it takes the editor dialog's place, with ← back to the editor where the sheet has ✕, so nothing is dimmed twice.
+- **The sheet:** the handle, then the title (18 px, weight 700) at the left and ✕ on its line at the right, the same distances in the item editor, the category picker, the cart drawer and the menu drawer; radius `rounded-sheet` (24) at the top. The cart keeps its dark surface (it passes its surface color) and has the ✕ too. A tall sheet (the picker, the editor beside it) and a middle one (the cart) take their heights from `h-sheet-tall` and `h-sheet-mid`. From `lg` the category picker is no second layer: it takes the editor dialog's place, with ← back to the editor where the sheet has ✕, so nothing is dimmed twice.
 - **The confirmation dialog** stays centered, without ✕ (Cancel closes it), its title 18/700 at the left, its buttons an `ActionRow`. A tap on the backdrop never closes it; while `busy` (the request runs) Escape does nothing either.
 - **Closing** gives the focus back to what opened the window. When that is gone or disabled, as an opener is while offline, the page's `<main>` takes the focus (`FocusFallback`, in `FormWindow` and `AlertDialog`), so the next Tab does not start at the top of the document.
 - **The offline banner is above every layer,** a window's backdrop included: windows and sheets start below it (`--banner-height`).
-- **Layers:** toasts, dialogs, sheets and the haul take the content column's center and width from `--column-center` and `--column-width`, never from a formula of their own; the z scale puts toasts above overlays and overlays above the page.
+- **Layers:** toasts, dialogs, sheets and the cart take the content column's center and width from `--column-center` and `--column-width`, never from a formula of their own; the z scale puts toasts above overlays and overlays above the page.
 
 ![The item editor on a phone: a sheet with its handle, the title and ✕ on one line, the fields and the action row](visual-design/standard-list-item-editor-phone.png)
 
 ![The category picker over the editor on a phone: the editor dimmed under the picker's own backdrop](visual-design/standard-list-category-picker-phone.png)
 
-![The haul drawer on a phone: the dark sheet with the same header and ✕](visual-design/standard-list-haul-drawer-phone.png)
+![The cart drawer on a phone: the dark sheet with the same header and ✕](visual-design/standard-list-haul-drawer-phone.png)
 
 ![The confirmation dialog on a phone, centered, its buttons stacked](visual-design/standard-list-confirmation-dialog-phone.png)
 
@@ -374,7 +378,7 @@ Decisions 10 and 11 ([OP-155](https://github.com/luiki-dev/szop/issues/480)):
 
 ![The item editor on a desktop: a centered dialog on the column](visual-design/standard-list-item-editor-desktop.png)
 
-![The haul drawer on a desktop, within the content column](visual-design/standard-list-haul-drawer-desktop.png)
+![The cart drawer on a desktop, within the content column](visual-design/standard-list-haul-drawer-desktop.png)
 
 ### Action rows
 
@@ -463,7 +467,7 @@ Decision 17:
 - **Type:** 13 px goes: the warn banner and the account box use 14 px, the small size of the scale; nothing is below 12 px.
 - **The menu drawer and the sidebar:** every box (an entry's highlight, the account box) at 12 px from the edge, every text and icon at 24 px; the bottom block's gaps 12 px; the drawer scrolls where its entries do not fit.
 - **Hover and pressed colors** are the tokens `--primary-hover`, `--hover` and `--destructive-hover`, never `color-mix` or `/90` in a component; `e2e/tests/design.spec.ts` checks every pair against 4.5:1 ([NFR-2](../requirements/NFR-non-functional-requirements.md#nfr-2).9).
-- **Radii:** `rounded-inner` (8) for small parts inside a control (the form checkbox, the segmented controls, the dialog's media box), `rounded-control` (12), `rounded-surface` (18), `rounded-sheet` (24) for sheets and the haul. The menu drawer, dropdowns and toasts take one of them; none is written by hand.
+- **Radii:** `rounded-inner` (8) for small parts inside a control (the form checkbox, the segmented controls, the dialog's media box), `rounded-control` (12), `rounded-surface` (18), `rounded-sheet` (24) for sheets and the cart. The menu drawer, dropdowns and toasts take one of them; none is written by hand.
 - **Dark mode** uses the dark roles of [Color](#color) and nothing of its own: the screens below are the same screens in the other scheme.
 
 ![The lists page in dark mode on a phone](visual-design/standard-lists-dark-phone.png)
@@ -482,7 +486,7 @@ Decision 17:
 - **Undo rather than "Are you sure?"** for reversible actions; a confirmation dialog only for what cannot be undone, such as deleting an account. Which actions get undo is decided by their phases ([OP-051](https://github.com/luiki-dev/szop/issues/103)).
 - **Loading:** [the loading rule](#loading-and-transitions): the old screen stays during a move, skeletons only on a page's first load, never a full-screen spinner.
 - **Empty states:** every empty page says what it is for and offers the next action ("Create your first list" with "New list" on the lists page). An illustration is optional: the raccoon, in grayscale at 55% opacity.
-- **Offline ([NET-1](../requirements/NET-connectivity.md#net-1)):** an amber `warning` banner stays at the top while the connection is lost ([`OfflineBanner`](#house-elements-and-tokens)) and is the one visible reason: no line in a form, no message on a tap. **Off, at half opacity:** every control that changes data, and one that only starts a change ("New list", "Add product", "Log in"). **On:** moving, opening what also shows something (Edit item, a ⋮ menu, the haul), searching, folding, and typing, so nothing typed is lost; an open window stays, with its Cancel on. A list's name is the exception: it cannot be edited offline and keeps its full opacity, as it is the page's title.
+- **Offline ([NET-1](../requirements/NET-connectivity.md#net-1)):** an amber `warning` banner stays at the top while the connection is lost ([`OfflineBanner`](#house-elements-and-tokens)) and is the one visible reason: no line in a form, no message on a tap. **Off, at half opacity:** every control that changes data, and one that only starts a change ("New list", "Add product", "Log in"). **On:** moving, opening what also shows something (Edit item, a ⋮ menu, the cart), searching, folding, and typing, so nothing typed is lost; an open window stays, with its Cancel on. A list's name is the exception: it cannot be edited offline and keeps its full opacity, as it is the page's title.
 
 ### Forms and focus
 
@@ -546,16 +550,31 @@ The menu's `AccountBox` (`shell/account-box.tsx`) sits at the bottom of the menu
 
 `/verify` has a third state for a verification call that fails with no answer, the time limit, a 5xx or a 2xx the page cannot read ([`ph-18c-verify-failed.html`](visual-design/ph-18c-verify-failed.html), [ADR 0081](../decisions/0081-login-and-logout-phase-details.md), decision 10): the same hourglass as "Confirming your address…", the heading "Your address isn't confirmed yet." and "We couldn't reach Szop. Check your connection and try again." in one `role="alert"` region with focus on the heading, the main button "Try again" (the call again with the token kept in memory, back to "Confirming…" meanwhile) and "Your link still works: you can also open it from the email again." (14 px). A refused token stays "Link not valid": a 4xx, and a spent link, which answers 200 `{ verified: false }` and which a retry could never confirm.
 
+### The keyboard
+
+Every screen works without the mouse and without Tab ([KEY](../requirements/KEY-keyboard.md), agreed on [the keyboard mockup](../specs/2026-12-25-PH-45-languages-and-keyboard/mockups/keyboard.html)). A new screen, window or control follows these rules, and [the keyboard sweep](../development/testing.md#writing-a-component-test) fails when one does not:
+
+- **A list's rows** say `data-row` and their main control `data-row-main`. ↑, ↓, J, K, Home and End move between them. The row in focus has the ring on its main control and **a shade over the whole row**: `accent`, and `haul-chip` in the cart's dark drawer. `index.css` draws it; a page adds nothing.
+- **Other controls** come after the last row as stops of ↑ and ↓. In a window every control is a stop, in the order it is read. ← and → go to the neighbouring stop, except where they mean something: in a text, a group of choices, an open menu.
+- **Passing a control never changes it.** The arrows walk past a group of choices and a closed select; Space chooses or opens.
+- **A shortcut is a control's `data-shortcut`,** with its key in `keyboard/shortcuts.ts`. Pressing it clicks the control, so it asks the same question and is off when the control is. One key has one meaning in the whole app. No shortcut uses Ctrl, Alt or the Windows or Command key: those are the browser's.
+- **What can be done with a row** is given once, to `useRowActions`: it makes the letters and the menu that M opens.
+- **Esc goes back one level:** the way back of a screen, a mode or a step in a window carries `data-shortcut="back"`.
+- **A key is drawn with `Kbd`:** a small framed letter, in the ? window, in the menus and on the labels of F. Menus and Settings show them only under **the `mouse:` variant** (a mouse or a touchpad is there, so probably a keyboard too), so a phone never sees them.
+- **The labels of F** are `Kbd` in the `hint` colors, over the controls, until the next key, click or scroll.
+- **After G** a strip at the bottom names the screens and their letters, in the cart's colors with a border.
+
 ### The settings page
 
-`/settings` ([PH-30](../roadmap.md#ph-30-settings-and-account-deletion), "Settings" in [the approved mockup](../specs/2026-12-23-PH-29-accounts-settings-cleanup/mockups/accounts-settings-cleanup.html)) is a column of `Section` cards, 12 px apart. An account sees Account, Prices, This device and Delete account; a guest sees Prices, This device and Your data as a guest. While the session loads, only the two everyone has are there.
+`/settings` ([PH-30](../roadmap.md#ph-30-settings-and-account-deletion), "Settings" in [the approved mockup](../specs/2026-12-23-PH-29-accounts-settings-cleanup/mockups/accounts-settings-cleanup.html)) is a column of `Section` cards, 12 px apart. An account sees Account, Language, Prices, This device and Delete account; a guest sees Language, Prices, This device and Your data as a guest. While the session loads, only the two everyone has are there.
 
 - **Account:** the name with its own Save beside the field, the email as text (it can't be changed here), and the password as dots with "Change password", which opens a `FormWindow`.
 - **Prices:** the currency, a native select ([ACC-5](../requirements/ACC-accounts-and-guest-mode.md#acc-5)). Its hint says that the numbers stay as they are.
-- **This device:** the color scheme and Handedness ([APR-1](../requirements/APR-appearance.md#apr-1), [APR-2](../requirements/APR-appearance.md#apr-2)), kept in this browser.
+- **Language:** a native select of the languages under their own names, stored with the user; outside English the title also says "(Language)" ([LNG-1](../requirements/LNG-language.md#lng-1)). While some starting names of the catalog are in another language, a line under it says how many would change, with a button. It is never called a translation: the names are the user's own data ([LNG-4](../requirements/LNG-language.md#lng-4)).
+- **This device:** the color scheme, Handedness ([APR-1](../requirements/APR-appearance.md#apr-1), [APR-2](../requirements/APR-appearance.md#apr-2)) and, with a mouse or a touchpad, the switch "Keyboard shortcuts" ([KEY-3](../requirements/KEY-keyboard.md#key-3)), kept in this browser.
 - **Delete account** and **Your data as a guest:** what goes, then a destructive `TextAction` that opens [the confirmation](#the-confirmation-dialog).
 
-A choice (the currency, the color scheme, Handedness) is saved when it is made; what is typed is saved by its own button.
+A choice (the language, the currency, the color scheme, Handedness, the shortcuts) is saved when it is made; what is typed is saved by its own button.
 
 ### The information for guests
 
@@ -580,13 +599,13 @@ An empty list shows the grayscale raccoon (200 px, 55% opacity) peeking in, only
 
 ### Writing
 
-Plain, friendly, short English in **sentence case**: "New list", not "Create New List".
+Plain, friendly, short English in **sentence case**: "New list", not "Create New List". Every text is written in Polish and Ukrainian too, by [the rules for a translation](../development/tools/lingui.md#everyday-use); both are often longer than English, so a screen is looked at in Polish as well.
 
 ## 7. How a phase designs its screens
 
 1. **The phase brainstorm designs its screens as mockups**, HTML pages shown to the owner as the tool can, by Claude as private artifacts ([`docs/specs/AGENTS.md`](../specs/AGENTS.md#the-file)), using the tokens on this page. **Every UI or UX element being decided gets one**, not only a new screen: a change to an existing screen, a control, a state, an interaction, wherever it is decided (a brainstorm, while building, a review's triage, a bug fix). The owner sees it before the spec describes it, or before the code changes when it comes up later; the agent asks the owner before making each mockup, and a refusal skips it: the element is agreed in text with the owner's explicit consent, and the spec notes it ([ADR 0069](../decisions/0069-ask-before-a-mockup.md)); otherwise a design agreed in text only is not approved. A mockup is static, one picture per state, with the dynamic changes described (what appears, disappears or moves, and what triggers it); a change between states is shown as a before-and-after pair at the same scale, so whatever moves is visible ([ADR 0068](../decisions/0068-mockups-before-ui.md)).
 2. **The approved mockups are committed** as their HTML files in `docs/specs/<spec-name>/mockups/`, and the spec links each file and its artifact ([ADR 0087](../decisions/0087-autonomous-phases.md), decision 12). Mockups of phases before it are screenshots next to their spec in `docs/superpowers/specs/`.
-3. **The spec lists each screen's states:** empty, loading ([the loading rule](#loading-and-transitions)), error, offline (which controls are off, by [the rule](#feedback); a new screen or window gets its row in the sweep, [testing](../development/testing.md#writing-a-component-test)), long content (a 40-character product name) and dark mode.
+3. **The spec lists each screen's states:** empty, loading ([the loading rule](#loading-and-transitions)), error, offline (which controls are off, by [the rule](#feedback); a new screen or window gets its row in the sweeps, [testing](../development/testing.md#writing-a-component-test)), long content (a 40-character product name), Polish texts and dark mode. It also says what the arrows, Enter and the shortcuts do there, by [the rules of the keyboard](#the-keyboard).
 4. **The PR shows screenshots of what was built**: phone in light and dark, desktop in light ([definition of done](../development/definition-of-done.md), item 11).
 5. **This page is updated** when the phase adds a token, a role, a pattern or a component convention.
 6. **Extending the standard** ([ADR 0086](../decisions/0086-visual-design-standard-phase-details.md), decision 2): when a new screen needs an element the house elements lack, the element is added **first**, to `apps/web/src/components/ui/` (or its token to `index.css`), to the table and rules of [section 6](#6-the-standard-house-elements-and-interaction-patterns) and with its screenshot, and gets a step in the screenshot comparison (`e2e/tests/screenshots.spec.ts`, whose baselines the `e2e-baselines` workflow takes: [testing guide](../development/testing.md#writing-a-screenshot-test)); only then does the screen use it. A page never writes the value itself: the lint rule fails it. A change made on purpose to the look updates the baselines in the same PR, and the reviewer sees the new pictures.

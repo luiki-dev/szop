@@ -5,13 +5,8 @@
 
 import type { ReactNode } from "react";
 import { useHandedness } from "../../shell/handedness.ts";
-import {
-  formatPrice,
-  formatQuantity,
-  lineTotal,
-  type CurrencyCode,
-  type ListItem,
-} from "@szop/shared";
+import { lineTotal, type CurrencyCode, type ListItem } from "@szop/shared";
+import { formatPrice, formatQuantity } from "../../i18n/format.ts";
 
 // One item: the name, note, quantity and line total are a single button that
 // opens the edit; the checkbox is its sibling, so it
@@ -37,11 +32,15 @@ export function ItemRow({
       ? null
       : [formatQuantity(item.quantity), unitName].filter(Boolean).join(" ");
   return (
-    <li className="flex min-h-14 items-center gap-2 border-t border-border first:border-t-0">
+    <li
+      data-row={item.id}
+      className="flex min-h-14 items-center gap-2 border-t border-border first:border-t-0"
+    >
       {left && checkbox}
       <button
         type="button"
         data-item-id={item.id}
+        data-row-main
         onClick={(event) => {
           onEdit(event.detail === 0, event.currentTarget);
         }}

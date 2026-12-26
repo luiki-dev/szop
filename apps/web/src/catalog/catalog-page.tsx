@@ -11,17 +11,20 @@
 // heading when it is disabled, offline). Add category, and Edit and Add
 // subcategory in a row's menu, open the category form; the category saved is
 // opened to and shaded. Delete in a row's menu, or in the form when editing,
-// opens the delete dialog.
+// opens the delete dialog. By the keyboard a product's row removes it as the
+// form does.
 // Exports: `CatalogPage`, for the routes (its own chunk).
 
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { createPortal } from "react-dom";
 import type { CatalogCategory, CatalogProduct } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { BottomBar } from "../lists/list-screen.tsx";
+import { useRowActions } from "../keyboard/row-actions.tsx";
 import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
 import { useHeaderMode, useHeaderSlot } from "../shell/header-slot.ts";
 import { useOnline } from "../shell/use-online.ts";
@@ -32,7 +35,7 @@ import { CategoryForm } from "./category-form.tsx";
 import { DeleteCategoryDialog } from "./delete-category.tsx";
 import { ProductForm } from "./product-form.tsx";
 import { useCatalog } from "./use-catalog.ts";
-import { useRestoreProduct } from "./use-products.ts";
+import { useRemoveAnyProduct, useRestoreProduct } from "./use-products.ts";
 
 // "Milk was removed from the catalog." with Undo for 10 seconds (PRD-1.3).
 // The page renders it with the removed product's key, so a second removal
@@ -42,9 +45,9 @@ function UndoRemoveProduct({ product }: { product: CatalogProduct }) {
   useEffect(
     () => {
       const id = toastManager.add({
-        description: `${product.name} was removed from the catalog.`,
+        description: t`${{ name: product.name }} was removed from the catalog.`,
         actionProps: {
-          children: "Undo",
+          children: t`Undo`,
           onClick: () => {
             mutate(product);
             toastManager.close(id);
@@ -73,12 +76,13 @@ function AddProductButton({
     <Button
       {...(className ? { className } : {})}
       disabled={!online}
+      data-shortcut="create"
       onClick={(event) => {
         onOpen(event.currentTarget, event.detail === 0);
       }}
     >
       <Plus aria-hidden="true" />
-      Add product
+      {t`Add product`}
     </Button>
   );
 }
@@ -96,12 +100,13 @@ function AddCategoryButton({
     <Button
       {...(className ? { className } : {})}
       disabled={disabled}
+      data-shortcut="create"
       onClick={(event) => {
         onOpen(event.currentTarget);
       }}
     >
       <Plus aria-hidden="true" />
-      Add category
+      {t`Add category`}
     </Button>
   );
 }
@@ -144,7 +149,7 @@ export function CatalogPage() {
     category: CatalogCategory;
     opener: HTMLElement | null;
   } | null>(null);
-  useHeaderMode(editing ? "Editing categories" : null);
+  useHeaderMode(editing ? t`Editing categories` : null);
   // The button the focus goes to once the mode changes: the one that was
   // pressed is gone.
   const pendingFocus = useRef<"done" | "edit" | null>(null);
@@ -160,11 +165,35 @@ export function CatalogPage() {
       }
     };
   const online = useOnline();
+  const remove = useRemoveAnyProduct();
+  const onRemoved = (product: CatalogProduct) => {
+    setRemoved((previous) => ({ product, n: (previous?.n ?? 0) + 1 }));
+  };
+  // The categories' rows say their own.
+  useRowActions((rowId) => {
+    const product = query.data?.products.find((one) => one.id === rowId);
+    return (
+      product && [
+        {
+          id: "delete",
+          label: t`Remove product`,
+          icon: <Trash2 aria-hidden="true" />,
+          off: !online,
+          destructive: true,
+          leaves: true,
+          run: () => {
+            remove(product);
+            onRemoved(product);
+          },
+        },
+      ]
+    );
+  });
   // A failed refetch keeps the catalog on screen: the card is for one never loaded.
   if (query.isError && !query.data) {
     return (
       <LoadError
-        title="The catalog could not be loaded."
+        title={t`The catalog could not be loaded.`}
         message={query.error.message}
         onRetry={() => {
           void query.refetch();
@@ -186,25 +215,27 @@ export function CatalogPage() {
       ref={focusWhenPending("edit")}
       variant="outline"
       disabled={!online}
+      data-shortcut="edit-categories"
       onClick={() => {
         pendingFocus.current = "done";
         setEditing(true);
       }}
     >
       <Pencil aria-hidden="true" />
-      Edit categories
+      {t`Edit categories`}
     </Button>
   );
   const doneButton = (
     <Button
       ref={focusWhenPending("done")}
       variant="outline"
+      data-shortcut="back"
       onClick={() => {
         pendingFocus.current = "edit";
         setEditing(false);
       }}
     >
-      Done
+      {t`Done`}
     </Button>
   );
   const openNewCategory = (opener: HTMLElement) => {
@@ -288,9 +319,7 @@ export function CatalogPage() {
             setLastCategory(product.categoryId);
             setSaved(product);
           }}
-          onRemoved={(product) => {
-            setRemoved((previous) => ({ product, n: (previous?.n ?? 0) + 1 }));
-          }}
+          onRemoved={onRemoved}
           onOpenChange={(next) => {
             if (!next) setOpen(null);
           }}

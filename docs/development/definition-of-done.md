@@ -25,6 +25,8 @@ Whoever made an item true, **the owner verifies every item when reviewing the PR
 | 9 | **Open points handled** (`Open points`) | Claude | Open points closed, re-assigned or added on GitHub (`open-point` issues); every finding of the whole-branch review is fixed, filed as an open point or bug, or dropped by Claude, and listed with what was done in the spec's part 4. | ADR 0011, decision 1; ADR 0027, decision 2; ADR 0087, decision 4 |
 | 10 | **Commits follow the convention** (`Conventional Commits`) | Claude | Commit messages and the PR title follow Conventional Commits; in a phase, commits follow the spec's tasks. | ADR 0009, decisions 3 and 9 |
 | 11 | **UI changes shown** (`Screenshots`) | Claude | A PR that changes what users see includes screenshots of it: phone in light and dark mode, desktop in light mode. The PR also committed the approved mockups of every UI or UX decision it built, next to its spec, except those the owner declined. | ADR 0013, decision 21; ADR 0068, decision 1; ADR 0069, decision 1 |
+| 12 | **Texts in every language** (`Translations`) | Claude | Every new or changed text a user sees goes through [Lingui](tools/lingui.md) and has its Polish and Ukrainian translation; the spec's summary lists the new Polish ones. The screens the PR changes were looked at in Polish, on a phone's width too. | [`AGENTS.md`](../../AGENTS.md#every-ui-change-three-languages-and-the-keyboard) |
+| 13 | **Usable by the keyboard** (`Keyboard`) | Claude | Every control the PR adds is reached with the arrows and used with Enter, Space, Esc or a shortcut, without Tab ([the rules](../architecture/visual-design.md#the-keyboard)); a new screen or window has its row in the sweeps. | [`AGENTS.md`](../../AGENTS.md#every-ui-change-three-languages-and-the-keyboard) |
 
 Item 3, "CI is green", was removed: the ruleset for `main` requires `ci-ok` and the PR title check, so a PR with a red check cannot be merged and the box said nothing more. The other numbers stay, since ADRs and guides refer to them.
 
@@ -53,7 +55,7 @@ Tick `Checks` in the PR when every chosen check passed. The PR does not record t
 Item 4 applies to every PR by its diff, a phase or not: a PR whose diff calls for no check marks it `➖ N/A`.
 
 - **A phase PR** meets every item, or marks it `➖ N/A`.
-- **Any other PR** (a foundation ADR, a documentation fix, a Dependabot update, the release PR) meets items 1, 4 and 10, and items 6–9 and 11 when it changes what they cover.
+- **Any other PR** (a foundation ADR, a documentation fix, a Dependabot update, the release PR) meets items 1, 4 and 10, and items 6–9 and 11–13 when it changes what they cover.
 
 ## When a check must be repeated
 

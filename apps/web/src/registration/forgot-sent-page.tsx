@@ -4,7 +4,9 @@
 // address has an account.
 // Exports: `ForgotSentPage`, through pages.ts.
 
+import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
+import { t } from "@lingui/core/macro";
 import { Link, Navigate, useLocation } from "react-router";
 import mailbox from "@/brand/mailbox.svg";
 import { buttonVariants } from "@/components/ui/button.tsx";
@@ -31,14 +33,15 @@ export function ForgotSentPage() {
     try {
       await requestReset(email);
       toastManager.add({
-        description:
-          "If this address has an account, a new link is on its way.",
+        description: t`If this address has an account, a new link is on its way.`,
       });
     } catch (error) {
-      const stay = refusalText(error, linkUnavailable);
+      const stay = refusalText(error, linkUnavailable());
       if (stay) setRefused(stay);
       else {
-        showError("The link wasn't sent. Check your connection and try again.");
+        showError(
+          t`The link wasn't sent. Check your connection and try again.`,
+        );
       }
     } finally {
       setSending(false);
@@ -48,15 +51,17 @@ export function ForgotSentPage() {
   return (
     <Card picture={{ src: mailbox, alt: "" }}>
       <p className="text-center">
-        If <b className="wrap-anywhere">{email}</b> has an account, we sent it a
-        link to set a new password.
+        <Trans>
+          If <b className="wrap-anywhere">{email}</b> has an account, we sent it
+          a link to set a new password.
+        </Trans>
       </p>
       <p className="text-center text-xs text-muted-foreground">
-        The link works once, for 1 hour.
+        {t`The link works once, for 1 hour.`}
       </p>
       {refused && <FormError>{refused}</FormError>}
-      <Link to="/login" className={buttonVariants()}>
-        Back to log in
+      <Link to="/login" data-shortcut="back" className={buttonVariants()}>
+        {t`Back to log in`}
       </Link>
       <TextAction
         busy={sending}
@@ -66,7 +71,7 @@ export function ForgotSentPage() {
           void again();
         }}
       >
-        Send the link again
+        {t`Send the link again`}
       </TextAction>
     </Card>
   );

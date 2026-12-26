@@ -25,6 +25,9 @@
 //     a null entry, a bad name in a subcategory, unknown keys and a missing key
 //   - starts the path of a limit error at the list or the categories
 //   - accepts exactly the limit of units
+//   - LNG-4.1: names the entry without a name in Polish or Ukrainian
+//   - LNG-4.1: refuses a name used twice in another language than English
+//   - LNG-4.1: takes one name twice when it is in two languages
 //   - computes version 5 UUIDs as RFC 9562 does
 //   - gives every entry a UUIDv5 and the same one on every parse
 //   - takes the ID from the trimmed, lower-cased name, per kind
@@ -34,17 +37,35 @@
 //   - compares names in lower case, so names that differ only in upper case are
 //     different
 // - the real seed file:
-//   - passes every rule
+//   - passes every rule in each language
+//   - LNG-4.1: has every name in the three languages, under the same ID
 //   - stays within the quotas and logs how much of them it uses
 //   - has 18 to 22 top-level categories and 300 to 500 products
 //   - keeps known IDs
 //   - UNT-1: holds each unit with its step, under the ID it always had
 //   - holds Dairy & eggs > Milk > Plant-based > Oat milk
 
-import { catalogSchema } from "@szop/shared";
+import { catalogSchema, languages } from "@szop/shared";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { loadSeed, parseSeed, seedLimits, uuidv5 } from "./seed.ts";
+import {
+  catalogIn,
+  loadSeed,
+  parseSeed as parseSeedFile,
+  seedLimits,
+  uuidv5,
+} from "./seed.ts";
+
+// Gives every entry of a small file its English name in the other languages
+// too, so that a test writes them only when it is about them.
+const translated = (text: string) =>
+  text
+    .replace(
+      /\{ name: ("[^"]*"|[^,}]+?)(?=,| \})/g,
+      "{ name: $1, pl: $1, uk: $1",
+    )
+    .replace(/^( *)- name: (.*)$/gm, "$1- name: $2\n$1  pl: $2\n$1  uk: $2");
+const parseSeed = (text: string) => parseSeedFile(translated(text));
 
 const valid = `
 units: [{ name: pcs, step: 1 }, { name: kg, step: 1 }, { name: g, step: 1 }, { name: l, step: 1 }, { name: ml, step: 1 }, { name: pack, step: 1 }]
@@ -80,7 +101,11 @@ function withCategory(lines: string): string {
 describe("parseSeed", () => {
   it("turns a valid file into the flat catalog", () => {
     const catalog = parseSeed(valid);
-    expect(catalogSchema.parse(catalog)).toEqual(catalog);
+    expect(catalogSchema.parse(catalog)).toMatchObject({
+      categories: catalog.categories,
+      products: catalog.products,
+      units: catalog.units,
+    });
 
     const byName = (name: string) =>
       must(catalog.categories.find((c) => c.name === name));
@@ -318,6 +343,44 @@ describe("parseSeed messages and ids", () => {
     ).toHaveLength(seedLimits.units);
   });
 
+  it.each([
+    ["pl", "{ name: A, uk: A }"],
+    ["uk", "{ name: A, pl: A }"],
+  ])("LNG-4.1: names the entry without a name in %s", (language, category) => {
+    expect(() =>
+      parseSeedFile(`units: []\ncategories: [${category}]\n`),
+    ).toThrow(
+      `categories › A › ${language}: Invalid input: expected string, received undefined`,
+    );
+  });
+
+  it("LNG-4.1: refuses a name used twice in another language than English", () => {
+    const kg = "{ name: kg, pl: kg, uk: кг, step: 1 }";
+    expect(() =>
+      parseSeedFile(
+        `units: [${kg}, { name: g, pl: KG, uk: г, step: 1 }]\ncategories: []\n`,
+      ),
+    ).toThrow('units: the name "KG" is used twice');
+    expect(() =>
+      parseSeedFile(
+        "units: []\ncategories: [{ name: A, pl: A, uk: Я }, { name: B, pl: B, uk: я }]\n",
+      ),
+    ).toThrow('categories › B: the name "я" is used twice');
+    expect(() =>
+      parseSeedFile(
+        "units: []\ncategories: [{ name: A, pl: A, uk: A, products: [{ name: Ham, pl: Szynka, uk: Х }, { name: Gammon, pl: szynka, uk: У }] }]\n",
+      ),
+    ).toThrow('categories › A › Gammon: the name "szynka" is used twice');
+  });
+
+  it("LNG-4.1: takes one name twice when it is in two languages", () => {
+    expect(() =>
+      parseSeedFile(
+        "units: []\ncategories: [{ name: A, pl: B, uk: C }, { name: B, pl: A, uk: D }]\n",
+      ),
+    ).not.toThrow();
+  });
+
   it("computes version 5 UUIDs as RFC 9562 does", () => {
     expect(
       uuidv5("www.example.com", "6ba7b810-9dad-11d1-80b4-00c04fd430c8"),
@@ -326,13 +389,13 @@ describe("parseSeed messages and ids", () => {
 
   it("gives every entry a UUIDv5 and the same one on every parse", () => {
     const text = readFileSync(new URL("./seed.yaml", import.meta.url), "utf8");
-    const catalog = parseSeed(text);
+    const catalog = parseSeedFile(text);
     const v5 =
       /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
     for (const list of [catalog.categories, catalog.products, catalog.units]) {
       for (const entry of list) expect(entry.id).toMatch(v5);
     }
-    expect(parseSeed(text)).toEqual(catalog);
+    expect(parseSeedFile(text)).toEqual(catalog);
   });
 
   it("takes the ID from the trimmed, lower-cased name, per kind", () => {
@@ -387,8 +450,30 @@ describe("parseSeed messages and ids", () => {
 describe("the real seed file", () => {
   const catalog = loadSeed();
 
-  it("passes every rule", () => {
-    expect(catalogSchema.parse(catalog)).toEqual(catalog);
+  it.each(languages)("passes every rule in %s", (language) => {
+    const named = catalogIn(catalog, language);
+    expect(catalogSchema.parse(named)).toEqual(named);
+  });
+
+  it("LNG-4.1: has every name in the three languages, under the same ID", () => {
+    const names = (id: string) =>
+      languages.map(
+        (language) =>
+          catalogIn(catalog, language).products.find((p) => p.id === id)?.name,
+      );
+    expect(names("8ad28561-c512-5dee-9696-290b912a3c56")).toEqual([
+      "Oat milk",
+      "Mleko owsiane",
+      "Вівсяне молоко",
+    ]);
+    expect(catalogIn(catalog, "pl").units.map((u) => u.name)).toEqual([
+      "szt.",
+      "kg",
+      "g",
+      "l",
+      "ml",
+      "opak.",
+    ]);
   });
 
   it("stays within the quotas and logs how much of them it uses", () => {

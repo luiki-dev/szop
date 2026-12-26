@@ -3,6 +3,7 @@
 // connection.
 // Cases:
 // - a chunk that fails to load shows the error with Reload, inside the shell
+// - LNG-1.1: in Polish its texts are Polish
 // - Reload loads the app again
 // - NET-1.1: with no connection it finds that out by itself: Reload goes off
 //   though no request of the app failed, and one check runs
@@ -19,6 +20,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { switchLanguage } from "../i18n/language.ts";
 import { createRoutes } from "../routes.tsx";
 import { stubMatchMedia } from "../test/match-media.ts";
 import { server } from "../test/server.ts";
@@ -66,6 +68,18 @@ describe("RouteError", () => {
     await failed();
     expect(reload()).toBeInTheDocument();
     expect(screen.getByRole("main")).toBeInTheDocument();
+  });
+
+  it("LNG-1.1: in Polish its texts are Polish", async () => {
+    await switchLanguage("pl");
+    open("/archive");
+
+    expect(
+      await screen.findByRole("button", { name: "Wczytaj ponownie" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Nie udało się wczytać tej strony",
+    );
   });
 
   it("Reload loads the app again", async () => {

@@ -3,6 +3,7 @@
 // Logic: marks the current page, and the one that is being loaded.
 // Exports: `Menu`, for app-shell.tsx.
 
+import { t } from "@lingui/core/macro";
 import {
   Archive,
   FileText,
@@ -17,6 +18,7 @@ import {
 import { Link, NavLink } from "react-router";
 import logo from "@/brand/logo.svg";
 import { cn } from "@/lib/utils.ts";
+import type { ShortcutId } from "../keyboard/shortcuts.ts";
 import { usePendingTo } from "./use-pending-to.ts";
 import { AccountBox } from "./account-box.tsx";
 import { ApiStatus } from "./api-status.tsx";
@@ -25,11 +27,13 @@ function MenuLink({
   to,
   icon: Icon,
   label,
+  shortcut,
   onNavigate,
 }: {
   to: string;
   icon: LucideIcon;
   label: string;
+  shortcut?: ShortcutId;
   onNavigate?: (() => void) | undefined;
 }) {
   const busy = usePendingTo(to);
@@ -38,6 +42,7 @@ function MenuLink({
       to={to}
       end
       aria-busy={busy || undefined}
+      data-shortcut={shortcut}
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
@@ -68,7 +73,7 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
       <Link
         to="/"
         onClick={onNavigate}
-        aria-label="Szop, Lists"
+        aria-label={t`Szop, Lists`}
         className="flex min-h-12 items-center gap-2 self-start rounded-control px-3 outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <img src={logo} alt="" width={48} height={48} />
@@ -76,27 +81,35 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
       </Link>
       <ul className="flex flex-col gap-1">
         <li>
-          <MenuLink to="/" icon={List} label="Lists" onNavigate={onNavigate} />
+          <MenuLink
+            to="/"
+            icon={List}
+            label={t`Lists`}
+            shortcut="go-lists"
+            onNavigate={onNavigate}
+          />
         </li>
         <li>
           <MenuLink
             to="/archive"
             icon={Archive}
-            label="Archive"
+            label={t`Archive`}
+            shortcut="go-archive"
             onNavigate={onNavigate}
           />
         </li>
       </ul>
       <div>
         <p className="px-3 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Setup
+          {t`Setup`}
         </p>
         <ul className="flex flex-col gap-1">
           <li>
             <MenuLink
               to="/catalog"
               icon={ListTree}
-              label="Catalog"
+              label={t`Catalog`}
+              shortcut="go-catalog"
               onNavigate={onNavigate}
             />
           </li>
@@ -104,7 +117,8 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
             <MenuLink
               to="/units"
               icon={Ruler}
-              label="Units"
+              label={t`Units`}
+              shortcut="go-units"
               onNavigate={onNavigate}
             />
           </li>
@@ -112,7 +126,8 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
             <MenuLink
               to="/templates"
               icon={FileText}
-              label="Templates"
+              label={t`Templates`}
+              shortcut="go-templates"
               onNavigate={onNavigate}
             />
           </li>
@@ -120,14 +135,14 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
       </div>
       <div>
         <p className="px-3 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Developer
+          {t`Developer`}
         </p>
         <ul className="flex flex-col gap-1">
           <li>
             <MenuLink
               to="/design"
               icon={Palette}
-              label="Design system"
+              label={t`Design system`}
               onNavigate={onNavigate}
             />
           </li>
@@ -137,7 +152,8 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
         <MenuLink
           to="/settings"
           icon={Settings}
-          label="Settings"
+          label={t`Settings`}
+          shortcut="go-settings"
           onNavigate={onNavigate}
         />
         <AccountBox onNavigate={onNavigate} />

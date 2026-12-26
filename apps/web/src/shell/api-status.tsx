@@ -6,6 +6,7 @@
 
 import { Info } from "lucide-react";
 import { useState } from "react";
+import { t } from "@lingui/core/macro";
 import { Button } from "@/components/ui/button.tsx";
 import {
   AlertDialog,
@@ -22,19 +23,16 @@ import { useOnline } from "./use-online.ts";
 type Query = ReturnType<typeof useHealth>;
 
 // Decoration: the words carry the state, the dot only repeats it.
-function stateOf(
-  query: Query,
-  online: boolean,
-): { words: string; dot: string } {
+function stateOf(query: Query, online: boolean): { text: string; dot: string } {
   // Offline, the check is paused and would show "checking…" for ever.
-  if (!online) return { words: "down", dot: "bg-destructive" };
+  if (!online) return { text: t`Server: down`, dot: "bg-destructive" };
   if (query.isPending)
-    return { words: "checking…", dot: "bg-muted-foreground" };
-  if (query.isError) return { words: "down", dot: "bg-destructive" };
+    return { text: t`Server: checking…`, dot: "bg-muted-foreground" };
+  if (query.isError) return { text: t`Server: down`, dot: "bg-destructive" };
   // An "ok" answer means the database and Redis are up too.
   return query.data.status === "ok"
-    ? { words: "ok", dot: "bg-primary" }
-    : { words: "problem", dot: "bg-status-warning" };
+    ? { text: t`Server: ok`, dot: "bg-primary" }
+    : { text: t`Server: problem`, dot: "bg-status-warning" };
 }
 
 function Row({ name, children }: { name: string; children: string }) {
@@ -47,20 +45,20 @@ function Row({ name, children }: { name: string; children: string }) {
 }
 
 function Details({ query, online }: { query: Query; online: boolean }) {
-  if (!online) return <Row name="API">can't be reached</Row>;
-  if (query.isPending) return <Row name="API">checking…</Row>;
-  if (query.isError) return <Row name="API">can't be reached</Row>;
+  if (!online) return <Row name="API">{t`can't be reached`}</Row>;
+  if (query.isPending) return <Row name="API">{t`checking…`}</Row>;
+  if (query.isError) return <Row name="API">{t`can't be reached`}</Row>;
   const { status, database, redis, version, commit } = query.data;
   return (
     <>
-      <Row name="API">{status === "ok" ? "ok" : "reachable"}</Row>
-      <Row name="Database">{database.status}</Row>
-      <Row name="Redis">{redis.status}</Row>
-      <Row name="Version">
+      <Row name="API">{status === "ok" ? t`ok` : t`reachable`}</Row>
+      <Row name={t`Database`}>{database.status === "up" ? t`up` : t`down`}</Row>
+      <Row name={t`Redis`}>{redis.status === "up" ? t`up` : t`down`}</Row>
+      <Row name={t`Version`}>
         {commit === "unknown" ? version : `${version} · ${commit.slice(0, 7)}`}
       </Row>
       {database.status === "up" && (
-        <Row name="Schema version">{database.schemaVersion}</Row>
+        <Row name={t`Schema version`}>{database.schemaVersion}</Row>
       )}
     </>
   );
@@ -73,7 +71,7 @@ export function ApiStatus() {
   const query = useHealth();
   const [open, setOpen] = useState(false);
   const online = useOnline();
-  const { words, dot } = stateOf(query, online);
+  const { text, dot } = stateOf(query, online);
 
   return (
     <>
@@ -91,14 +89,14 @@ export function ApiStatus() {
             // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
             className={cn("size-2 rounded-full", dot)}
           />
-          {`Server: ${words}`}
+          {text}
           <Info aria-hidden="true" className="ml-auto" />
         </Button>
       </div>
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Server</AlertDialogTitle>
+            <AlertDialogTitle>{t`Server`}</AlertDialogTitle>
           </AlertDialogHeader>
           <dl className="grid gap-2 text-sm">
             <Details query={query} online={online} />

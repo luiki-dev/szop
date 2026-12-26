@@ -5,6 +5,7 @@
 // Exports: `Suggestions`, for the add bar.
 
 import { Autocomplete } from "@base-ui/react/autocomplete";
+import { t } from "@lingui/core/macro";
 import type {
   CatalogCategory,
   CatalogProduct,
@@ -42,7 +43,7 @@ export function Suggestions({
   const unitNames = new Map(catalog.units.map((unit) => [unit.id, unit.name]));
   return (
     <Autocomplete.List
-      aria-label="Suggestions"
+      aria-label={t`Suggestions`}
       className="overflow-hidden rounded-surface bg-card"
     >
       {products.map((product) => {

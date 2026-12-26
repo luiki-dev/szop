@@ -8,8 +8,18 @@
 // phone.
 // Exports: `TemplatesPage`, for the route.
 
-import { ChevronRight, LoaderCircle, Plus, Trash2, X } from "lucide-react";
+import { items, selectedText } from "../i18n/counts.ts";
+import {
+  ChevronRight,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  SquareCheck,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router";
 import { compareNames, type Template } from "@szop/shared";
@@ -20,7 +30,8 @@ import { LoadError } from "@/components/ui/load-error.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { inertLink, TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
-import { BottomBar } from "../lists/list-screen.tsx";
+import { useRowActions, type RowAction } from "../keyboard/row-actions.tsx";
+import { BottomBar, renaming } from "../lists/list-screen.tsx";
 import {
   isSelecting,
   ListsSkeleton,
@@ -42,10 +53,9 @@ import { useTemplates } from "./use-templates.ts";
 
 // "42 items · order: Biedronka".
 function metaLine(template: Template, orderName: string | undefined) {
-  const n = template.itemCount;
   return [
-    `${String(n)} ${n === 1 ? "item" : "items"}`,
-    orderName && `order: ${orderName}`,
+    items(template.itemCount),
+    orderName && t`order: ${{ name: orderName }}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -77,6 +87,7 @@ function TemplateRow({
   const inert = useOnline() ? undefined : inertLink;
   return (
     <li
+      data-row={template.id}
       className="min-w-0"
       {...(coarse ? press.handlers : {})}
       // The click that ends a long press must neither open nor toggle the row.
@@ -88,6 +99,7 @@ function TemplateRow({
     >
       {selecting ? (
         <Checkbox
+          rowMain
           checked={checked}
           onCheckedChange={onToggle}
           label={<span className="block truncate">{template.name}</span>}
@@ -101,6 +113,7 @@ function TemplateRow({
         <div className="flex items-center">
           <Link
             to={`/templates/${template.id}`}
+            data-row-main
             aria-busy={busy || undefined}
             aria-labelledby={`${id}-name`}
             aria-describedby={`${id}-meta`}
@@ -124,12 +137,12 @@ function TemplateRow({
           </Link>
           <TextAction
             to={`/lists/new?template=${template.id}`}
-            aria-label={`New list from ${template.name}`}
+            aria-label={t`New list from ${{ name: template.name }}`}
             {...inert}
             className={cn("px-2", inert?.className)}
           >
             <Plus aria-hidden="true" className="mr-1 size-4" />
-            New list
+            {t`New list`}
           </TextAction>
           {busy ? (
             <LoaderCircle
@@ -185,43 +198,6 @@ export function TemplatesPage() {
       setAsking(false);
     }
   }
-  useEffect(() => {
-    if (!selecting || asking) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.repeat) stop();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-    };
-    // stop only wraps the stable navigate
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selecting, asking]);
-
-  // Drawn by both returns below, at different places in them: the keys keep the
-  // button, and with it an open window and its text, when one follows the other.
-  const headerButton =
-    desktop && slot && createPortal(<NewTemplateButton />, slot, "header");
-
-  if (query.isLoadingError) {
-    return (
-      <>
-        <LoadError
-          title="The templates could not be loaded."
-          message={query.error.message}
-          onRetry={() => {
-            void query.refetch();
-          }}
-        />
-        {headerButton}
-        {!desktop && (
-          <BottomBar key="bottom">
-            <NewTemplateButton className="w-full" />
-          </BottomBar>
-        )}
-      </>
-    );
-  }
 
   const templates = query.data
     ? [...query.data].sort((a, b) => compareNames(a.name, b.name))
@@ -238,12 +214,88 @@ export function TemplatesPage() {
       setByLongPress(true);
     }
   };
+  const askDelete = (these: Pick<Template, "id" | "name">[]) => {
+    setConfirming(these);
+    setAsking(true);
+  };
   const toggle = (id: string) => {
     const next = new Set(chosen.map((one) => one.id));
     if (!next.delete(id)) next.add(id);
     setSelected(next);
     if (next.size === 0 && byLongPress) stop();
   };
+
+  useRowActions((rowId) => {
+    const row = templates?.find((one) => one.id === rowId);
+    if (!row) return undefined;
+    const select: RowAction = {
+      id: "select",
+      label: t`Select`,
+      icon: <SquareCheck aria-hidden="true" />,
+      run: () => {
+        (selecting ? toggle : start)(rowId);
+      },
+    };
+    // While selecting, D is the bar's Delete, for all that is selected.
+    if (selecting) return [select];
+    return [
+      select,
+      {
+        id: "new-list",
+        label: t`New list`,
+        icon: <Plus aria-hidden="true" />,
+        off: !online,
+        run: () => {
+          void navigate(`/lists/new?template=${rowId}`);
+        },
+      },
+      {
+        id: "rename",
+        label: t`Rename`,
+        icon: <Pencil aria-hidden="true" />,
+        off: !online,
+        run: () => {
+          void navigate(`/templates/${rowId}`, { state: renaming });
+        },
+      },
+      {
+        id: "delete",
+        label: t`Delete`,
+        icon: <Trash2 aria-hidden="true" />,
+        off: !online,
+        destructive: true,
+        apart: true,
+        run: () => {
+          askDelete([row]);
+        },
+      },
+    ];
+  });
+
+  // Drawn by both returns below, at different places in them: the keys keep the
+  // button, and with it an open window and its text, when one follows the other.
+  const headerButton =
+    desktop && slot && createPortal(<NewTemplateButton />, slot, "header");
+
+  if (query.isLoadingError) {
+    return (
+      <>
+        <LoadError
+          title={t`The templates could not be loaded.`}
+          message={query.error.message}
+          onRetry={() => {
+            void query.refetch();
+          }}
+        />
+        {headerButton}
+        {!desktop && (
+          <BottomBar key="bottom">
+            <NewTemplateButton className="w-full" />
+          </BottomBar>
+        )}
+      </>
+    );
+  }
 
   return (
     <>
@@ -261,10 +313,10 @@ export function TemplatesPage() {
             className="opacity-55 grayscale"
           />
           <p className="text-xl font-semibold text-muted-foreground">
-            No templates yet
+            {t`No templates yet`}
           </p>
           <p className="text-muted-foreground">
-            Make one here, or with Save as template on a list.
+            {t`Make one here, or with Save as template on a list.`}
           </p>
         </div>
       ) : (
@@ -275,13 +327,14 @@ export function TemplatesPage() {
                 key="cancel"
                 variant="ghost"
                 size="icon"
-                aria-label="Stop selecting"
+                aria-label={t`Stop selecting`}
+                data-shortcut="back"
                 onClick={stop}
               >
                 <X aria-hidden="true" />
               </Button>
               <p aria-live="polite" className="min-w-0 flex-1 font-bold">
-                {chosen.length} selected
+                {selectedText(chosen.length)}
               </p>
               <TextAction
                 onClick={() => {
@@ -292,15 +345,16 @@ export function TemplatesPage() {
                   );
                 }}
               >
-                {allChosen ? "Deselect all" : "Select all"}
+                {allChosen ? t`Deselect all` : t`Select all`}
               </TextAction>
             </div>
           ) : (
             <div className="flex min-h-14 items-center justify-between px-4">
               <p className="text-muted-foreground">
-                {templates.length === 1
-                  ? "1 template"
-                  : `${String(templates.length)} templates`}
+                {plural(templates.length, {
+                  one: "# template",
+                  other: "# templates",
+                })}
               </p>
               <Button
                 key="select"
@@ -310,7 +364,7 @@ export function TemplatesPage() {
                   start();
                 }}
               >
-                Select
+                {t`Select`}
               </Button>
             </div>
           )}
@@ -338,13 +392,13 @@ export function TemplatesPage() {
         <SelectionActions
           actions={[
             {
-              label: "Delete",
+              label: t`Delete`,
               icon: Trash2,
               destructive: true,
+              shortcut: "delete",
               disabled: !online || chosen.length === 0,
               onClick: () => {
-                setConfirming(chosen);
-                setAsking(true);
+                askDelete(chosen);
               },
             },
           ]}
@@ -360,7 +414,10 @@ export function TemplatesPage() {
         templates={confirming}
         open={asking}
         onOpenChange={setAsking}
-        onDeleted={stop}
+        onDeleted={() => {
+          // Asked from a row's own menu: there is no selecting to end.
+          if (selecting) stop();
+        }}
       />
     </>
   );

@@ -11,6 +11,7 @@
 // the lists page's selection.
 
 import { useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { FormWindow } from "@/components/ui/form-window.tsx";
@@ -46,14 +47,14 @@ function OrderForm({
     <div className="mt-4 flex flex-col gap-4">
       <div className="max-h-options overflow-y-auto">
         <RadioGroup
-          label="Categories order"
+          label={t`Categories order`}
           value={value}
           disabled={assign.isPending}
           onValueChange={(next) => {
             setChosen(next === current ? null : next);
           }}
           options={[
-            { value: current, label: "Current order" },
+            { value: current, label: t`Current order` },
             ...(orders.data ?? []).map((order) => ({
               value: order.id,
               label: order.name,
@@ -71,7 +72,7 @@ function OrderForm({
               onOpenChange(false);
             }}
           >
-            Cancel
+            {t`Cancel`}
           </Button>
         }
         primary={
@@ -87,14 +88,17 @@ function OrderForm({
                     onApplied?.();
                     if (owners.length > 1)
                       showNotice(
-                        `Categories order set for ${String(owners.length)} lists`,
+                        plural(owners.length, {
+                          one: "Categories order set for # list",
+                          other: "Categories order set for # lists",
+                        }),
                       );
                   },
                 },
               );
             }}
           >
-            Apply
+            {t`Apply`}
           </Button>
         }
       />
@@ -128,8 +132,11 @@ export function CategoriesOrderDialog({
       }}
       title={
         owners.length > 1
-          ? `Categories order for ${String(owners.length)} lists`
-          : "Categories order"
+          ? plural(owners.length, {
+              one: "Categories order for # list",
+              other: "Categories order for # lists",
+            })
+          : t`Categories order`
       }
       finalFocus={() => true}
       picking={false}

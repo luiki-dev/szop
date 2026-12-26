@@ -1,0 +1,2288 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-26 01:20+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: uk\n"
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Enter your name."
+msgstr "Введіть своє ім’я."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Password is too short (at least {min} characters)."
+msgstr "Пароль закороткий (щонайменше {min, plural, one {# символ} few {# символи} many {# символів} other {# символу}})."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Password is too long (at most {max} characters)."
+msgstr "Пароль задовгий (щонайбільше {max, plural, one {# символ} few {# символи} many {# символів} other {# символу}})."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Enter a valid email address."
+msgstr "Введіть правильну адресу електронної пошти."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/catalog.ts
+#: ../../packages/shared/src/items.ts
+msgid "Enter a name."
+msgstr "Введіть назву."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/items.ts
+msgid "Note is too long (at most {max} characters)"
+msgstr "Нотатка задовга (щонайбільше {max, plural, one {# символ} few {# символи} many {# символів} other {# символу}})"
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/items.ts
+msgid "Enter a unit label."
+msgstr "Введіть одиницю."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/lists.ts
+msgid "Name is required"
+msgstr "Назва обов’язкова"
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/names.ts
+msgid "Name is too long (at most {max} characters)"
+msgstr "Назва задовга (щонайбільше {max, plural, one {# символ} few {# символи} many {# символів} other {# символу}})"
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/names.ts
+msgid "Name can't contain control characters"
+msgstr "Назва не може містити керівних символів"
+
+#: src/components/ui/form-field.tsx
+msgid "(optional)"
+msgstr "(необов’язково)"
+
+#. placeholder {0}: ids.length
+#: src/lists/use-lists.ts
+msgid "{0, plural, =1 {List archived} one {# list archived} other {# lists archived}}"
+msgstr "{0, plural, =1 {Список переміщено до архіву} one {# список переміщено до архіву} few {# списки переміщено до архіву} many {# списків переміщено до архіву} other {# списки переміщено до архіву}}"
+
+#. placeholder {0}: nodes.filter((node) => node.category.id !== "none").length
+#: src/catalog/catalog-view.tsx
+msgid "{0, plural, one {# category} other {# categories}}"
+msgstr "{0, plural, one {# категорія} few {# категорії} many {# категорій} other {# категорії}}"
+
+#. placeholder {0}: list.checkedCount
+#: src/lists/lists-page.tsx
+msgid "{0, plural, one {# checked} other {# checked}}"
+msgstr "Викреслено: {0}"
+
+#. placeholder {0}: template.itemCount
+#: src/lists/new-list-page.tsx
+msgid "{0, plural, one {# item, unchecked} other {# items, unchecked}}"
+msgstr "{0, plural, one {# позиція, не викреслена} few {# позиції, не викреслені} many {# позицій, не викреслених} other {# позиції, не викреслені}}"
+
+#. placeholder {0}: card.items.length
+#: src/lists/items/item-cards.tsx
+msgid "{0, plural, one {# left} other {# left}}"
+msgstr "Залишилося: {0}"
+
+#. placeholder {0}: lists.length
+#: src/lists/lists-page.tsx
+msgid "{0, plural, one {# list} other {# lists}}"
+msgstr "{0, plural, one {# список} few {# списки} many {# списків} other {# списку}}"
+
+#. placeholder {0}: suggested.length
+#: src/lists/items/add-bar.tsx
+msgid "{0, plural, one {# suggestion} other {# suggestions}}"
+msgstr "{0, plural, one {# підказка} few {# підказки} many {# підказок} other {# підказки}}"
+
+#. placeholder {0}: templates.length
+#: src/templates/templates-page.tsx
+msgid "{0, plural, one {# template} other {# templates}}"
+msgstr "{0, plural, one {# шаблон} few {# шаблони} many {# шаблонів} other {# шаблону}}"
+
+#. placeholder {0}: units.length
+#: src/units/units-page.tsx
+msgid "{0, plural, one {# unit} other {# units}}"
+msgstr "{0, plural, one {# одиниця} few {# одиниці} many {# одиниць} other {# одиниці}}"
+
+#. placeholder {0}: owners.length
+#: src/lists/categories-order-dialog.tsx
+msgid "{0, plural, one {Categories order for # list} other {Categories order for # lists}}"
+msgstr "Порядок категорій для {0, plural, one {# списку} few {# списків} many {# списків} other {# списків}}"
+
+#. placeholder {0}: owners.length
+#: src/lists/categories-order-dialog.tsx
+msgid "{0, plural, one {Categories order set for # list} other {Categories order set for # lists}}"
+msgstr "Порядок категорій установлено для {0, plural, one {# списку} few {# списків} many {# списків} other {# списків}}"
+
+#. placeholder {0}: lists.length
+#: src/lists/delete-lists-dialog.tsx
+msgid "{0, plural, one {Delete # list?} other {Delete # lists?}}"
+msgstr "{0, plural, one {Видалити # список?} few {Видалити # списки?} many {Видалити # списків?} other {Видалити # списки?}}"
+
+#. placeholder {0}: templates.length
+#: src/templates/delete-templates-dialog.tsx
+msgid "{0, plural, one {Delete # template?} other {Delete # templates?}}"
+msgstr "{0, plural, one {Видалити # шаблон?} few {Видалити # шаблони?} many {Видалити # шаблонів?} other {Видалити # шаблони?}}"
+
+#: src/settings/starting-catalog.tsx
+msgid "{changed, plural, one {Changed # starting name} other {Changed # starting names}}"
+msgstr "{changed, plural, one {Змінено # початкову назву} few {Змінено # початкові назви} many {Змінено # початкових назв} other {Змінено # початкової назви}}"
+
+#: src/lists/lists-page.tsx
+msgid "{chosen} of {total} selected"
+msgstr "Вибрано {chosen} з {total}"
+
+#: src/lists/use-lists.ts
+msgid "{count, plural, =1 {List unarchived} one {# list unarchived} other {# lists unarchived}}"
+msgstr "{count, plural, =1 {Список відновлено} one {# список відновлено} few {# списки відновлено} many {# списків відновлено} other {# списки відновлено}}"
+
+#: src/i18n/counts.ts
+msgid "{count, plural, one {# item} other {# items}}"
+msgstr "{count, plural, one {# позиція} few {# позиції} many {# позицій} other {# позиції}}"
+
+#: src/import/import-page.tsx
+msgid "{count, plural, one {# list discarded} other {# lists discarded}}"
+msgstr "{count, plural, one {Відхилено # список} few {Відхилено # списки} many {Відхилено # списків} other {Відхилено # списки}}"
+
+#: src/import/import-page.tsx
+msgid "{count, plural, one {# list imported} other {# lists imported}}"
+msgstr "{count, plural, one {Імпортовано # список} few {Імпортовано # списки} many {Імпортовано # списків} other {Імпортовано # списки}}"
+
+#: src/i18n/counts.ts
+msgid "{count, plural, one {# list} other {# lists}}"
+msgstr "{count, plural, one {# список} few {# списки} many {# списків} other {# списку}}"
+
+#: src/import/guest-things.ts
+msgctxt "after Import, Discard and This browser has"
+msgid "{count, plural, one {# list} other {# lists}}"
+msgstr "{count, plural, one {# список} few {# списки} many {# списків} other {# списку}}"
+
+#: src/import/import-page.tsx
+msgid "{count, plural, one {# lists and templates discarded} other {# lists and templates discarded}}"
+msgstr "Відхилено списків і шаблонів: {count}"
+
+#: src/import/import-page.tsx
+msgid "{count, plural, one {# lists and templates imported} other {# lists and templates imported}}"
+msgstr "Імпортовано списків і шаблонів: {count}"
+
+#: src/lists/browser/browser-page.tsx
+msgid "{count, plural, one {# product is selected. They won't be added to the list.} other {# products are selected. They won't be added to the list.}}"
+msgstr "{count, plural, one {Вибрано # продукт. Він не потрапить до списку.} few {Вибрано # продукти. Вони не потраплять до списку.} many {Вибрано # продуктів. Вони не потраплять до списку.} other {Вибрано # продукти. Вони не потраплять до списку.}}"
+
+#: src/i18n/counts.ts
+msgid "{count, plural, one {# product} other {# products}}"
+msgstr "{count, plural, one {# продукт} few {# продукти} many {# продуктів} other {# продукту}}"
+
+#: src/i18n/counts.ts
+msgid "{count, plural, one {# selected} other {# selected}}"
+msgstr "Вибрано: {count}"
+
+#: src/import/import-page.tsx
+msgid "{count, plural, one {# template discarded} other {# templates discarded}}"
+msgstr "{count, plural, one {Відхилено # шаблон} few {Відхилено # шаблони} many {Відхилено # шаблонів} other {Відхилено # шаблони}}"
+
+#: src/import/import-page.tsx
+msgid "{count, plural, one {# template imported} other {# templates imported}}"
+msgstr "{count, plural, one {Імпортовано # шаблон} few {Імпортовано # шаблони} many {Імпортовано # шаблонів} other {Імпортовано # шаблони}}"
+
+#: src/i18n/counts.ts
+msgid "{count, plural, one {# template} other {# templates}}"
+msgstr "{count, plural, one {# шаблон} few {# шаблони} many {# шаблонів} other {# шаблону}}"
+
+#: src/import/guest-things.ts
+msgctxt "after Import, Discard and This browser has"
+msgid "{count, plural, one {# template} other {# templates}}"
+msgstr "{count, plural, one {# шаблон} few {# шаблони} many {# шаблонів} other {# шаблону}}"
+
+#: src/settings/starting-catalog.tsx
+msgid "{count, plural, one {Changes # starting name, also on lists and in templates.} other {Changes # starting names, also on lists and in templates.}}"
+msgstr "{count, plural, one {Змінить # початкову назву, також у списках і шаблонах.} few {Змінить # початкові назви, також у списках і шаблонах.} many {Змінить # початкових назв, також у списках і шаблонах.} other {Змінить # початкової назви, також у списках і шаблонах.}}"
+
+#: src/import/import-page.tsx
+msgid "{groupTicked} of {total} ticked"
+msgstr "Вибрано {groupTicked} з {total}"
+
+#: src/lists/save-template-dialog.tsx
+msgid "{itemCount, plural, one {# item, without its checked state, and the list's categories order.} other {# items, without their checked state, and the list's categories order.}}"
+msgstr "{itemCount, plural, one {# позиція, без позначки, і порядок категорій зі списку.} few {# позиції, без позначок, і порядок категорій зі списку.} many {# позицій, без позначок, і порядок категорій зі списку.} other {# позиції, без позначок, і порядок категорій зі списку.}}"
+
+#: src/catalog/delete-category.tsx
+msgid "{items, plural, one {# item} other {# items}} on your lists will have no category."
+msgstr "{items, plural, one {# позиція у ваших списках не матиме категорії.} few {# позиції у ваших списках не матимуть категорії.} many {# позицій у ваших списках не матимуть категорії.} other {# позиції у ваших списках не матимуть категорії.}}"
+
+#: src/lists/items/haul.tsx
+msgid "{k, plural, one {# item put back} other {# items put back}}"
+msgstr "{k, plural, one {# позицію повернуто до списку} few {# позиції повернуто до списку} many {# позицій повернуто до списку} other {# позиції повернуто до списку}}"
+
+#: src/lists/items/haul.tsx
+msgid "{k, plural, one {Show # item in the cart} other {Show all # items in the cart}}"
+msgstr "{k, plural, one {Показати # позицію в кошику} few {Показати всі # позиції в кошику} many {Показати всі # позицій у кошику} other {Показати всі # позиції в кошику}}"
+
+#: src/lists/items/haul.tsx
+msgid "{k} of {n, plural, one {# item} other {# items}}"
+msgstr "{k} з {n, plural, one {# позиції} few {# позицій} many {# позицій} other {# позицій}}"
+
+#: src/registration/register-page.tsx
+msgid "{lists, plural, one {# list and your catalog move into the account. Untick to start fresh.} other {# lists and your catalog move into the account. Untick to start fresh.}}"
+msgstr "{lists, plural, one {# список і ваш каталог перейдуть до акаунта. Зніміть позначку, щоб почати з нуля.} few {# списки і ваш каталог перейдуть до акаунта. Зніміть позначку, щоб почати з нуля.} many {# списків і ваш каталог перейдуть до акаунта. Зніміть позначку, щоб почати з нуля.} other {# списки і ваш каталог перейдуть до акаунта. Зніміть позначку, щоб почати з нуля.}}"
+
+#: src/catalog/saved-orders.tsx
+msgid "{lists, plural, one {# list uses it and will change order now.} other {# lists use it and will change order now.}}"
+msgstr "{lists, plural, one {Його використовує # список. Він зараз змінить порядок.} few {Його використовують # списки. Вони зараз змінять порядок.} many {Його використовують # списків. Вони зараз змінять порядок.} other {Його використовують # списки. Вони зараз змінять порядок.}}"
+
+#: src/catalog/saved-orders.tsx
+msgid "{lists, plural, one {# list uses it and will go back to the current order.} other {# lists use it and will go back to the current order.}}"
+msgstr "{lists, plural, one {Його використовує # список. Він повернеться до поточного порядку.} few {Його використовують # списки. Вони повернуться до поточного порядку.} many {Його використовують # списків. Вони повернуться до поточного порядку.} other {Його використовують # списки. Вони повернуться до поточного порядку.}}"
+
+#: src/catalog/saved-orders.tsx
+msgid "{lists, plural, one {# list} other {# lists}} and {templates, plural, one {# template} other {# templates}} use it and will change order now."
+msgstr "Використовують {lists, plural, one {# список} few {# списки} many {# списків} other {# списки}} і {templates, plural, one {# шаблон} few {# шаблони} many {# шаблонів} other {# шаблони}}. Вони зараз змінять порядок."
+
+#: src/catalog/saved-orders.tsx
+msgid "{lists, plural, one {# list} other {# lists}} and {templates, plural, one {# template} other {# templates}} use it and will go back to the current order."
+msgstr "Використовують {lists, plural, one {# список} few {# списки} many {# списків} other {# списки}} і {templates, plural, one {# шаблон} few {# шаблони} many {# шаблонів} other {# шаблони}}. Вони повернуться до поточного порядку."
+
+#: src/lists/items/haul.tsx
+msgid "{money} to go"
+msgstr "Залишилось: {money}"
+
+#: src/catalog/category-row.tsx
+#: src/catalog/saved-orders.tsx
+msgid "{name} actions"
+msgstr "{name}: дії"
+
+#: src/catalog/sortable-level.tsx
+msgid "{name} dropped at position {place} of {count}"
+msgstr "«{name}» відпущено на місці {place} з {count}"
+
+#: src/catalog/sortable-level.tsx
+msgid "{name} moved to position {place} of {count}"
+msgstr "«{name}» на місці {place} з {count}"
+
+#: src/catalog/catalog-page.tsx
+msgid "{name} was removed from the catalog."
+msgstr "Видалено з каталогу: {name}."
+
+#: src/shell/toasts.tsx
+msgid "{name} wasn't saved."
+msgstr "Не збережено: {name}."
+
+#: src/lists/items/category-picker.tsx
+msgid "{name}, subcategories"
+msgstr "{name}, підкатегорії"
+
+#: src/lists/items/edit-item.tsx
+msgid "{name}'s catalog price wasn't saved."
+msgstr "Ціну в каталозі не збережено: {name}."
+
+#: src/lists/items/haul.tsx
+msgid "{noPrice, plural, one {# item has no price} other {# items have no price}}"
+msgstr "{noPrice, plural, one {# позиція не має ціни} few {# позиції не мають ціни} many {# позицій не мають ціни} other {# позиції не мають ціни}}"
+
+#: src/import/import-page.tsx
+msgid "{ownProductCount, plural, one {# product you added or changed in the catalog will be imported too, whatever you tick.} other {# products you added or changed in the catalog will be imported too, whatever you tick.}}"
+msgstr "Незалежно від того, що ви виберете, {ownProductCount, plural, one {імпортується також # продукт, доданий чи змінений у каталозі.} few {імпортуються також # продукти, додані чи змінені в каталозі.} many {імпортуються також # продуктів, доданих чи змінених у каталозі.} other {імпортуються також # продукти, додані чи змінені в каталозі.}}"
+
+#: src/import/import-page.tsx
+msgid "{ownProductCount, plural, one {# product you added or changed in the catalog will be imported.} other {# products you added or changed in the catalog will be imported.}}"
+msgstr "{ownProductCount, plural, one {Імпортується # продукт, доданий чи змінений у каталозі.} few {Імпортуються # продукти, додані чи змінені в каталозі.} many {Імпортуються # продуктів, доданих чи змінених у каталозі.} other {Імпортуються # продукти, додані чи змінені в каталозі.}}"
+
+#: src/catalog/category-form.tsx
+msgid "{parent} already has a category named {name}."
+msgstr "У категорії «{parent}» вже є категорія «{name}»."
+
+#: src/units/delete-unit.tsx
+msgid "{products, plural, one {# catalog product will have no unit.} other {# catalog products will have no unit.}}"
+msgstr "{products, plural, one {# продукт у каталозі не матиме одиниці.} few {# продукти в каталозі не матимуть одиниці.} many {# продуктів у каталозі не матимуть одиниці.} other {# продукти в каталозі не матимуть одиниці.}}"
+
+#: src/catalog/delete-category.tsx
+msgid "{products, plural, one {# catalog product} other {# catalog products}} and {items, plural, one {# item} other {# items}} on your lists will have no category."
+msgstr "Без категорії залишаться {products, plural, one {# продукт у каталозі} few {# продукти в каталозі} many {# продуктів у каталозі} other {# продукти в каталозі}} і {items, plural, one {# позиція} few {# позиції} many {# позицій} other {# позиції}} у ваших списках."
+
+#: src/catalog/delete-category.tsx
+msgid "{products, plural, one {# catalog product} other {# catalog products}} will have no category."
+msgstr "{products, plural, one {# продукт у каталозі не матиме категорії.} few {# продукти в каталозі не матимуть категорії.} many {# продуктів у каталозі не матимуть категорії.} other {# продукти в каталозі не матимуть категорії.}}"
+
+#: src/api/client.ts
+msgid "{request} answered {status}"
+msgstr "{request}: відповідь {status}"
+
+#: src/catalog/delete-category.tsx
+msgid "{subcategories, plural, one {Its # subcategory goes with it.} other {Its # subcategories go with it.}}"
+msgstr "{subcategories, plural, one {Разом із нею зникне # підкатегорія.} few {Разом із нею зникнуть # підкатегорії.} many {Разом із нею зникнуть # підкатегорій.} other {Разом із нею зникнуть # підкатегорії.}}"
+
+#: src/catalog/saved-orders.tsx
+msgid "{templates, plural, one {# template uses it and will change order now.} other {# templates use it and will change order now.}}"
+msgstr "{templates, plural, one {Його використовує # шаблон. Він зараз змінить порядок.} few {Його використовують # шаблони. Вони зараз змінять порядок.} many {Його використовують # шаблонів. Вони зараз змінять порядок.} other {Його використовують # шаблони. Вони зараз змінять порядок.}}"
+
+#: src/catalog/saved-orders.tsx
+msgid "{templates, plural, one {# template uses it and will go back to the current order.} other {# templates use it and will go back to the current order.}}"
+msgstr "{templates, plural, one {Його використовує # шаблон. Він повернеться до поточного порядку.} few {Його використовують # шаблони. Вони повернуться до поточного порядку.} many {Його використовують # шаблонів. Вони повернуться до поточного порядку.} other {Його використовують # шаблони. Вони повернуться до поточного порядку.}}"
+
+#: src/lists/items/add-bar.tsx
+msgid "+ Add item"
+msgstr "+ Додати позицію"
+
+#: src/lists/items/haul.tsx
+msgid "+{count} more"
+msgstr "ще {count}"
+
+#: src/lists/items/add-bar.tsx
+msgid "<0>{name}</0> is already in the cart{held}."
+msgstr "<0>{name}</0> уже в кошику{held}."
+
+#: src/lists/items/add-bar.tsx
+msgid "<0>{name}</0> is already on the list{held}."
+msgstr "<0>{name}</0> уже в списку{held}."
+
+#: src/lists/items/add-bar.tsx
+msgid "<0>{name}</0> isn't in your catalog."
+msgstr "Цього немає в каталозі: <0>{name}</0>."
+
+#: src/shell/offline-banner.tsx
+msgid "<0>No connection.</0> Changes are off until it is back."
+msgstr "<0>Немає з’єднання.</0> Зміни будуть можливі, коли воно повернеться."
+
+#: src/units/unit-form.tsx
+msgid "− and + change a quantity by this much."
+msgstr "На стільки − і + змінюють кількість."
+
+#: src/registration/register-page.tsx
+#: src/registration/reset-password-page.tsx
+#: src/settings/change-password.tsx
+msgid "15 to 128 characters. A phrase works well."
+msgstr "Від 15 до 128 символів. Добре підходить ціла фраза."
+
+#: src/catalog/category-form.tsx
+msgid "A category can't go inside itself or its subcategories."
+msgstr "Категорію не можна перемістити в неї саму або в її підкатегорії."
+
+#: src/lists/browser/browser-page.tsx
+msgid "A list holds at most {limit} items. Untick some products here."
+msgstr "Список уміщує щонайбільше {limit} позицій. Зніміть тут кілька позначок."
+
+#: src/keyboard/help.tsx
+msgid "A row"
+msgstr "Рядок"
+
+#: src/units/unit-form.tsx
+msgid "A unit named {name} already exists."
+msgstr "Одиниця «{name}» уже існує."
+
+#: src/shell/guest-info.tsx
+msgid "About guest mode"
+msgstr "Про режим гостя"
+
+#: src/settings/account-card.tsx
+msgid "Account"
+msgstr "Акаунт"
+
+#: src/lists/items/add-bar.tsx
+msgid "Add"
+msgstr "Додати"
+
+#: src/catalog/catalog-view.tsx
+msgid "Add \"{trimmed}\""
+msgstr "Додати «{trimmed}»"
+
+#: src/lists/browser/browser-page.tsx
+msgid "Add {count, plural, one {# item} other {# items}}"
+msgstr "Додати {count, plural, one {# позицію} few {# позиції} many {# позицій} other {# позиції}}"
+
+#: src/keyboard/shortcuts.ts
+msgid "Add an item"
+msgstr "Додати позицію"
+
+#: src/lists/items/add-bar.tsx
+msgid "Add an item to {listName}"
+msgstr "Додати позицію до: {listName}"
+
+#: src/catalog/catalog-page.tsx
+#: src/catalog/category-form.tsx
+msgid "Add category"
+msgstr "Додати категорію"
+
+#: src/keyboard/shortcuts.ts
+#: src/lists/items/add-bar.tsx
+msgid "Add from the catalog"
+msgstr "Додати з каталогу"
+
+#: src/lists/browser/browser-page.tsx
+msgid "Add items"
+msgstr "Додати позиції"
+
+#: src/catalog/catalog-page.tsx
+#: src/catalog/product-form.tsx
+msgid "Add product"
+msgstr "Додати продукт"
+
+#: src/lists/items/add-bar.tsx
+msgid "Add separately"
+msgstr "Додати окремо"
+
+#: src/catalog/category-row.tsx
+msgid "Add subcategory"
+msgstr "Додати підкатегорію"
+
+#: src/lists/browser/browser-page.tsx
+msgid "Add to {name}"
+msgstr "Додати до: {name}"
+
+#: src/lists/browser/browser-page.tsx
+msgid "Add to list"
+msgstr "Додати до списку"
+
+#: src/units/unit-form.tsx
+#: src/units/units-page.tsx
+msgid "Add unit"
+msgstr "Додати одиницю"
+
+#: src/settings/delete-account.tsx
+msgid "all your lists, archived ones too"
+msgstr "усі ваші списки, зокрема в архіві"
+
+#: src/registration/verify-page.tsx
+msgid "Already confirmed your address?"
+msgstr "Адресу вже підтверджено?"
+
+#: src/lists/categories-order-dialog.tsx
+msgid "Apply"
+msgstr "Застосувати"
+
+#: src/keyboard/shortcuts.ts
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Archive"
+msgstr "Архів"
+
+#: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
+msgctxt "the action"
+msgid "Archive"
+msgstr "Архівувати"
+
+#: src/lists/lists-page.tsx
+msgid "Archive a list from its menu or from Select."
+msgstr "Перемістіть список до архіву з його меню або після вибору."
+
+#: src/lists/use-lists.ts
+msgid "Archive wasn't saved."
+msgstr "Переміщення до архіву не збережено."
+
+#: src/lists/lists-page.tsx
+msgid "Archived {date}"
+msgstr "В архіві з {date}"
+
+#: src/lists/list-page.tsx
+msgid "Archived {date} · read-only"
+msgstr "В архіві з {date} · лише для читання"
+
+#: src/lists/list-page.tsx
+msgid "Ask for quantity"
+msgstr "Питати про кількість"
+
+#: src/lists/browser/browser-page.tsx
+#: src/lists/items/category-picker.tsx
+msgid "Back"
+msgstr "Назад"
+
+#: src/lists/list-page.tsx
+msgid "Back to archive"
+msgstr "Назад до архіву"
+
+#: src/lists/list-screen.tsx
+#: src/not-found/not-found.tsx
+msgid "Back to lists"
+msgstr "Назад до списків"
+
+#: src/registration/forgot-sent-page.tsx
+msgid "Back to log in"
+msgstr "Назад до входу"
+
+#: src/registration/sent-page.tsx
+msgid "Back to my lists"
+msgstr "Назад до моїх списків"
+
+#: src/templates/template-page.tsx
+msgid "Back to templates"
+msgstr "Назад до шаблонів"
+
+#: src/shell/api-status.tsx
+msgid "can't be reached"
+msgstr "немає з’єднання"
+
+#: src/catalog/category-form.tsx
+#: src/catalog/delete-category.tsx
+#: src/catalog/product-form.tsx
+#: src/catalog/saved-orders.tsx
+#: src/import/discard-dialog.tsx
+#: src/lists/browser/browser-page.tsx
+#: src/lists/categories-order-dialog.tsx
+#: src/lists/delete-lists-dialog.tsx
+#: src/lists/items/edit-item.tsx
+#: src/lists/save-template-dialog.tsx
+#: src/registration/forgot-password-page.tsx
+#: src/registration/login-page.tsx
+#: src/registration/register-page.tsx
+#: src/registration/resend-page.tsx
+#: src/registration/reset-password-page.tsx
+#: src/settings/change-password.tsx
+#: src/settings/delete-account.tsx
+#: src/settings/guest-data.tsx
+#: src/templates/delete-templates-dialog.tsx
+#: src/templates/new-template.tsx
+#: src/units/delete-unit.tsx
+#: src/units/unit-form.tsx
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: src/lists/items/haul.tsx
+msgid "Cart"
+msgstr "Кошик"
+
+#: src/lists/items/haul.tsx
+msgid "Cart · {lead}"
+msgstr "Кошик · {lead}"
+
+#: src/keyboard/shortcuts.ts
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Catalog"
+msgstr "Каталог"
+
+#: src/import/import-page.tsx
+msgid "categories"
+msgstr "категорії"
+
+#: src/catalog/category-form.tsx
+msgid "Categories can be nested at most 5 levels deep."
+msgstr "Категорії можуть мати щонайбільше 5 рівнів."
+
+#: src/lists/categories-order-dialog.tsx
+#: src/lists/list-page.tsx
+#: src/templates/template-page.tsx
+msgid "Categories order"
+msgstr "Порядок категорій"
+
+#: src/lists/new-list-page.tsx
+msgid "Categories order: {pickOrder}"
+msgstr "Порядок категорій: {pickOrder}"
+
+#: src/catalog/product-fields.tsx
+#: src/lists/items/category-picker.tsx
+msgid "Category"
+msgstr "Категорія"
+
+#: src/settings/change-password.tsx
+msgid "Change password"
+msgstr "Змінити пароль"
+
+#: src/settings/starting-catalog.tsx
+msgid "Change to English"
+msgstr "Змінити на англійську"
+
+#: src/settings/starting-catalog.tsx
+msgid "Change to Polish"
+msgstr "Змінити на польську"
+
+#: src/settings/starting-catalog.tsx
+msgid "Change to Ukrainian"
+msgstr "Змінити на українську"
+
+#: src/settings/prices-card.tsx
+msgid "Changes the currency shown, not the numbers: {from} becomes {to}."
+msgstr "Змінює лише показану валюту, а не числа: {from} стане {to}."
+
+#: src/settings/change-password.tsx
+msgid "Changing the password isn't working right now. Try again in a few minutes."
+msgstr "Зміна пароля зараз не працює. Спробуйте ще раз за кілька хвилин."
+
+#: src/lists/items/haul.tsx
+msgid "Check items off to drop them here"
+msgstr "Викреслюйте позиції, і вони опиняться тут"
+
+#: src/api/client.ts
+#: src/shell/route-error.tsx
+#: src/shell/toasts.tsx
+msgid "Check your connection and try again."
+msgstr "Перевірте з’єднання та спробуйте ще раз."
+
+#: src/routes.tsx
+msgid "Check your inbox"
+msgstr "Перевірте пошту"
+
+#: src/lists/items/item-cards.tsx
+msgid "Checked"
+msgstr "Викреслені"
+
+#: src/shell/api-status.tsx
+msgid "checking…"
+msgstr "перевірка…"
+
+#: src/catalog/catalog-view.tsx
+msgid "Clear search"
+msgstr "Очистити пошук"
+
+#: src/components/ui/form-window.tsx
+#: src/components/ui/sheet.tsx
+#: src/lists/items/bar-panel.tsx
+#: src/shell/guest-info.tsx
+#: src/shell/toasts.tsx
+msgid "Close"
+msgstr "Закрити"
+
+#: src/shell/app-shell.tsx
+msgid "Close menu"
+msgstr "Закрити меню"
+
+#: src/keyboard/shortcuts.ts
+msgid "Close or go back"
+msgstr "Закрити або повернутися"
+
+#: src/catalog/catalog-view.tsx
+#: src/keyboard/shortcuts.ts
+msgid "Collapse all"
+msgstr "Згорнути всі"
+
+#: src/shell/color-scheme-control.tsx
+msgid "Color scheme"
+msgstr "Кольори"
+
+#: src/routes.tsx
+msgid "Confirm your address"
+msgstr "Підтвердьте свою адресу"
+
+#: src/registration/login-page.tsx
+msgid "Confirm your address first. Open the link we sent to <0>{address}</0>."
+msgstr "Спершу підтвердьте свою адресу. Відкрийте посилання, яке ми надіслали на <0>{address}</0>."
+
+#: src/registration/verify-page.tsx
+msgid "Confirming your address…"
+msgstr "Підтвердження адреси…"
+
+#. placeholder {0}: source.itemCount
+#: src/lists/new-list-page.tsx
+msgid "Copy of «{name}»: {0, plural, one {# item} other {# items}}, all unchecked, with its settings."
+msgstr "Копія «{name}»: {0, plural, one {# позиція} few {# позиції} many {# позицій} other {# позиції}}, нічого не викреслено, з тими самими налаштуваннями."
+
+#: src/settings/change-password.tsx
+msgid "Couldn't change the password. Check your connection and try again."
+msgstr "Не вдалося змінити пароль. Перевірте з’єднання та спробуйте ще раз."
+
+#: src/catalog/delete-category.tsx
+msgid "Couldn't count the items on your lists."
+msgstr "Не вдалося порахувати позиції у ваших списках."
+
+#: src/registration/register-page.tsx
+msgid "Couldn't create the account. Check your connection and try again."
+msgstr "Не вдалося створити акаунт. Перевірте з’єднання та спробуйте ще раз."
+
+#: src/settings/delete-account.tsx
+msgid "Couldn't delete the account. Check your connection and try again."
+msgstr "Не вдалося видалити акаунт. Перевірте з’єднання та спробуйте ще раз."
+
+#: src/lists/delete-lists-dialog.tsx
+msgid "Couldn't delete the list."
+msgstr "Не вдалося видалити список."
+
+#: src/lists/delete-lists-dialog.tsx
+msgid "Couldn't delete the lists."
+msgstr "Не вдалося видалити списки."
+
+#: src/settings/guest-data.tsx
+msgid "Couldn't delete your data. Check your connection and try again."
+msgstr "Не вдалося видалити ваші дані. Перевірте з’єднання та спробуйте ще раз."
+
+#: src/templates/delete-templates-dialog.tsx
+msgid "Couldn't delete."
+msgstr "Не вдалося видалити."
+
+#: src/registration/login-page.tsx
+msgid "Couldn't log in. Check your connection and try again."
+msgstr "Не вдалося ввійти. Перевірте з’єднання та спробуйте ще раз."
+
+#: src/shell/account-box.tsx
+msgid "Couldn't log out. Check your connection and try again."
+msgstr "Не вдалося вийти. Перевірте з’єднання та спробуйте ще раз."
+
+#: src/templates/new-template.tsx
+msgid "Create"
+msgstr "Створити"
+
+#: src/registration/login-page.tsx
+#: src/registration/register-page.tsx
+#: src/routes.tsx
+#: src/settings/guest-data.tsx
+#: src/shell/account-box.tsx
+#: src/shell/guest-info.tsx
+msgid "Create account"
+msgstr "Створити акаунт"
+
+#: src/shell/guest-info.tsx
+msgid "Create an account to keep it all and use it on every device."
+msgstr "Створіть акаунт, щоб зберегти все й користуватися цим на кожному пристрої."
+
+#: src/catalog/catalog-view.tsx
+msgid "Create categories in the order you walk through your store, and your lists will follow it."
+msgstr "Розташуйте категорії так, як ви ходите магазином, і ваші списки матимуть цей порядок."
+
+#: src/lists/new-list-page.tsx
+msgid "Create list"
+msgstr "Створити список"
+
+#: src/lists/lists-page.tsx
+msgid "Create your first list"
+msgstr "Створіть перший список"
+
+#: src/registration/register-page.tsx
+msgid "Creating an account isn't working right now. Try again in a few minutes."
+msgstr "Створення акаунта зараз не працює. Спробуйте ще раз за кілька хвилин."
+
+#: src/settings/prices-card.tsx
+msgid "Currency"
+msgstr "Валюта"
+
+#: src/lists/categories-order-dialog.tsx
+#: src/lists/list-page.tsx
+#: src/templates/template-page.tsx
+msgid "Current order"
+msgstr "Поточний порядок"
+
+#: src/settings/change-password.tsx
+msgid "Current password"
+msgstr "Поточний пароль"
+
+#: src/shell/color-scheme-control.tsx
+msgid "Dark"
+msgstr "Темні"
+
+#: src/shell/api-status.tsx
+msgid "Database"
+msgstr "База даних"
+
+#: src/import/import-page.tsx
+msgid "Decide later"
+msgstr "Вирішити пізніше"
+
+#: src/lists/items/edit-item.tsx
+msgid "Decrease quantity"
+msgstr "Зменшити кількість"
+
+#: src/catalog/category-row.tsx
+#: src/catalog/delete-category.tsx
+#: src/catalog/saved-orders.tsx
+#: src/keyboard/shortcuts.ts
+#: src/lists/delete-lists-dialog.tsx
+#: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
+#: src/templates/delete-templates-dialog.tsx
+#: src/templates/template-page.tsx
+#: src/templates/templates-page.tsx
+#: src/units/delete-unit.tsx
+msgid "Delete"
+msgstr "Видалити"
+
+#: src/catalog/saved-orders.tsx
+msgid "Delete «{name}»?"
+msgstr "Видалити «{name}»?"
+
+#: src/settings/delete-account.tsx
+msgid "Delete account"
+msgstr "Видалити акаунт"
+
+#: src/catalog/category-form.tsx
+msgid "Delete category"
+msgstr "Видалити категорію"
+
+#: src/catalog/delete-category.tsx
+msgid "Delete category \"{name}\"?"
+msgstr "Видалити категорію «{name}»?"
+
+#: src/lists/delete-lists-dialog.tsx
+msgid "Delete list \"{name}\"?"
+msgstr "Видалити список «{name}»?"
+
+#: src/settings/delete-account.tsx
+msgid "Delete my account"
+msgstr "Видалити мій акаунт"
+
+#: src/settings/guest-data.tsx
+msgid "Delete my data"
+msgstr "Видалити мої дані"
+
+#: src/templates/delete-templates-dialog.tsx
+msgid "Delete template \"{name}\"?"
+msgstr "Видалити шаблон «{name}»?"
+
+#: src/units/unit-form.tsx
+#: src/units/units-page.tsx
+msgid "Delete unit"
+msgstr "Видалити одиницю"
+
+#: src/units/delete-unit.tsx
+msgid "Delete unit \"{name}\"?"
+msgstr "Видалити одиницю «{name}»?"
+
+#: src/settings/delete-account.tsx
+msgid "Delete your account?"
+msgstr "Видалити акаунт?"
+
+#: src/settings/guest-data.tsx
+msgid "Delete your data?"
+msgstr "Видалити ваші дані?"
+
+#: src/settings/delete-account.tsx
+msgid "Deletes the account and everything in it, at once. This can't be undone."
+msgstr "Одразу видаляє акаунт і все, що в ньому є. Цього не можна скасувати."
+
+#: src/settings/delete-account.tsx
+msgid "Deleting the account isn't working right now. Try again in a few minutes."
+msgstr "Видалення акаунта зараз не працює. Спробуйте ще раз за кілька хвилин."
+
+#: src/settings/guest-data.tsx
+msgid "Deleting your data isn't working right now. Try again in a few minutes."
+msgstr "Видалення даних зараз не працює. Спробуйте ще раз за кілька хвилин."
+
+#: src/lists/browser/browser-page.tsx
+msgid "Deselect {count, plural, one {# product} other {# products}}?"
+msgstr "Зняти позначку з {count, plural, one {# продукту} few {# продуктів} many {# продуктів} other {# продуктів}}?"
+
+#: src/import/import-page.tsx
+#: src/lists/browser/browser-page.tsx
+#: src/lists/lists-page.tsx
+#: src/templates/templates-page.tsx
+msgid "Deselect all"
+msgstr "Зняти всі позначки"
+
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Design system"
+msgstr "Дизайн-система"
+
+#: src/shell/menu.tsx
+msgid "Developer"
+msgstr "Для розробника"
+
+#: src/import/discard-dialog.tsx
+msgid "Discard"
+msgstr "Відхилити"
+
+#: src/import/discard-dialog.tsx
+msgid "Discard {things}?"
+msgstr "Відхилити {things}?"
+
+#: src/import/import-page.tsx
+msgid "Discard them"
+msgstr "Відхилити їх"
+
+#: src/catalog/catalog-page.tsx
+#: src/lists/items/add-bar.tsx
+msgid "Done"
+msgstr "Готово"
+
+#: src/shell/api-status.tsx
+msgid "down"
+msgstr "не працює"
+
+#: src/lists/list-page.tsx
+msgid "Duplicate"
+msgstr "Дублювати"
+
+#: src/catalog/category-row.tsx
+msgid "Edit"
+msgstr "Редагувати"
+
+#: src/catalog/catalog-page.tsx
+#: src/keyboard/shortcuts.ts
+msgid "Edit categories"
+msgstr "Категорії"
+
+#: src/catalog/category-form.tsx
+msgid "Edit category"
+msgstr "Редагувати категорію"
+
+#: src/lists/items/edit-item.tsx
+msgid "Edit item"
+msgstr "Редагувати позицію"
+
+#: src/catalog/product-form.tsx
+msgid "Edit product"
+msgstr "Редагувати продукт"
+
+#: src/units/unit-form.tsx
+msgid "Edit unit"
+msgstr "Редагувати одиницю"
+
+#: src/catalog/catalog-page.tsx
+msgid "Editing categories"
+msgstr "Редагування категорій"
+
+#: src/registration/forgot-password-page.tsx
+#: src/registration/login-page.tsx
+#: src/registration/register-page.tsx
+#: src/registration/resend-page.tsx
+#: src/settings/account-card.tsx
+msgid "Email"
+msgstr "Електронна пошта"
+
+#: src/units/unit-form.tsx
+msgid "Enter a name."
+msgstr "Введіть назву."
+
+#: src/lib/amount-schema.ts
+msgid "Enter a number, such as 1.5."
+msgstr "Введіть число, наприклад 1,5."
+
+#: src/units/unit-form.tsx
+msgid "Enter a step above 0, such as 0.5."
+msgstr "Введіть крок, більший за 0, наприклад 0,5."
+
+#: src/units/unit-form.tsx
+msgid "Enter a step of at most {most}."
+msgstr "Введіть крок, не більший за {most}."
+
+#: src/registration/register-page.tsx
+msgid "Enter a valid email address."
+msgstr "Введіть правильну адресу електронної пошти."
+
+#: src/registration/register-page.tsx
+msgid "Enter an email address."
+msgstr "Введіть адресу електронної пошти."
+
+#: src/registration/resend-page.tsx
+msgid "Enter the address you registered with. If it has an account waiting for confirmation, we'll send it a new link."
+msgstr "Введіть адресу, указану під час реєстрації. Якщо на ній є акаунт, що чекає на підтвердження, ми надішлемо нове посилання."
+
+#: src/registration/forgot-password-page.tsx
+msgid "Enter your account's email. We'll send you a link to set a new password."
+msgstr "Введіть адресу електронної пошти свого акаунта. Ми надішлемо посилання, щоб установити новий пароль."
+
+#: src/registration/login-page.tsx
+#: src/settings/change-password.tsx
+#: src/settings/delete-account.tsx
+msgid "Enter your password."
+msgstr "Введіть пароль."
+
+#: src/lists/list-page.tsx
+msgid "Everything's in the cart"
+msgstr "Усе в кошику"
+
+#: src/catalog/catalog-view.tsx
+#: src/keyboard/shortcuts.ts
+msgid "Expand all"
+msgstr "Розгорнути всі"
+
+#: src/keyboard/help.tsx
+msgid "Expand, collapse a category"
+msgstr "Розгорнути, згорнути категорію"
+
+#: src/keyboard/help.tsx
+msgid "First, last row"
+msgstr "Перший, останній рядок"
+
+#: src/routes.tsx
+msgid "Forgot password"
+msgstr "Забули пароль"
+
+#: src/registration/login-page.tsx
+msgid "Forgot password?"
+msgstr "Забули пароль?"
+
+#: src/lists/new-list-page.tsx
+msgid "From template"
+msgstr "Із шаблону"
+
+#: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
+msgid "from: {name}"
+msgstr "із шаблону: {name}"
+
+#: src/shell/handedness-control.tsx
+msgid "Handedness"
+msgstr "Рука"
+
+#: src/registration/register-page.tsx
+msgid "Have an account?"
+msgstr "Маєте акаунт?"
+
+#: src/keyboard/help.tsx
+msgid "Help"
+msgstr "Довідка"
+
+#: src/components/ui/field.tsx
+msgid "Hide"
+msgstr "Сховати"
+
+#: src/components/ui/field.tsx
+msgid "Hide {field}"
+msgstr "Сховати: {field}"
+
+#: src/registration/forgot-sent-page.tsx
+msgid "If <0>{email}</0> has an account, we sent it a link to set a new password."
+msgstr "Якщо <0>{email}</0> має акаунт, ми надіслали на цю адресу посилання, щоб установити новий пароль."
+
+#: src/registration/forgot-sent-page.tsx
+msgid "If this address has an account, a new link is on its way."
+msgstr "Якщо ця адреса має акаунт, нове посилання вже в дорозі."
+
+#: src/shell/guest-info.tsx
+msgid "If you don't open Szop for 30 days, everything you made here is deleted. You can also delete it yourself in <0>Settings</0>."
+msgstr "Якщо ви не відкриєте Szop протягом 30 днів, усе, що ви тут маєте, буде видалено. Ви також можете видалити це самостійно в <0>Налаштуваннях</0>."
+
+#: src/import/import-page.tsx
+msgid "Import"
+msgstr "Імпортувати"
+
+#: src/import/import-page.tsx
+msgid "Import {ownProductCount, plural, one {# product} other {# products}}"
+msgstr "Імпортувати {ownProductCount, plural, one {# продукт} few {# продукти} many {# продуктів} other {# продукти}}"
+
+#: src/import/import-page.tsx
+msgid "Import {things}"
+msgstr "Імпортувати {things}"
+
+#: src/lists/browser/use-ticks.ts
+msgid "In the cart"
+msgstr "У кошику"
+
+#: src/lists/items/edit-item.tsx
+msgid "Increase quantity"
+msgstr "Збільшити кількість"
+
+#: src/lists/items/add-bar.tsx
+msgid "Increase to {amount}"
+msgstr "Збільшити до {amount}"
+
+#: src/settings/language-card.tsx
+msgid "Interface language"
+msgstr "Мова інтерфейсу"
+
+#: src/import/discard-dialog.tsx
+msgid "It and its items are deleted for good."
+msgstr "Список і його позиції буде видалено назавжди."
+
+#: src/shell/route-error.tsx
+msgid "It can be loaded when the connection is back."
+msgstr "Її можна буде завантажити, коли з’єднання відновиться."
+
+#: src/units/delete-unit.tsx
+msgid "Items on your lists keep “{name}” as their label. This can't be undone."
+msgstr "Позиції у ваших списках збережуть одиницю «{name}». Цього не можна скасувати."
+
+#: src/registration/register-page.tsx
+msgid "Keep this browser's lists"
+msgstr "Зберегти списки з цього браузера"
+
+#: src/shell/account-box.tsx
+msgid "Keep your lists on every device."
+msgstr "Майте свої списки на кожному пристрої."
+
+#: src/keyboard/help.tsx
+#: src/settings/device-card.tsx
+msgid "Keyboard shortcuts"
+msgstr "Клавіатурні скорочення"
+
+#: src/settings/language-card.tsx
+msgid "Language"
+msgstr "Мова"
+
+#: src/lists/browser/browser-page.tsx
+msgid "Leave"
+msgstr "Вийти"
+
+#: src/keyboard/help.tsx
+msgid "Leave a quantity"
+msgstr "Вийти з кількості"
+
+#: src/lists/browser/browser-page.tsx
+msgid "Leave without adding?"
+msgstr "Вийти без додавання?"
+
+#: src/shell/handedness-control.tsx
+msgctxt "the hand"
+msgid "Left"
+msgstr "Ліва"
+
+#: src/shell/color-scheme-control.tsx
+msgid "Light"
+msgstr "Світлі"
+
+#: src/registration/reset-password-page.tsx
+#: src/registration/verify-page.tsx
+msgid "Link not valid"
+msgstr "Посилання недійсне"
+
+#: src/registration/sent-page.tsx
+msgid "Link sent to {address}."
+msgstr "Посилання надіслано на {address}."
+
+#: src/lists/browser/browser-page.tsx
+#: src/lists/list-page.tsx
+msgid "List"
+msgstr "Список"
+
+#: src/lists/screen-menu.tsx
+msgid "List actions"
+msgstr "Дії зі списком"
+
+#: src/lists/list-screen.tsx
+#: src/lists/new-list-page.tsx
+msgid "List name"
+msgstr "Назва списку"
+
+#: src/import/import-page.tsx
+#: src/keyboard/shortcuts.ts
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Lists"
+msgstr "Списки"
+
+#: src/routes.tsx
+msgid "Lists in this browser"
+msgstr "Списки в цьому браузері"
+
+#: src/templates/delete-templates-dialog.tsx
+msgid "Lists made from it stay as they are."
+msgstr "Списки, створені з нього, залишаться без змін."
+
+#: src/templates/delete-templates-dialog.tsx
+msgid "Lists made from them stay as they are."
+msgstr "Списки, створені з них, залишаться без змін."
+
+#: src/catalog/saved-orders.tsx
+msgid "Load"
+msgstr "Завантажити"
+
+#: src/catalog/saved-orders.tsx
+msgid "Load {name}"
+msgstr "Завантажити: {name}"
+
+#: src/catalog/use-category-orders.ts
+msgid "Loaded «{name}»"
+msgstr "Завантажено «{name}»"
+
+#: src/keyboard/shortcuts.ts
+#: src/registration/forgot-password-page.tsx
+#: src/registration/login-page.tsx
+#: src/registration/register-page.tsx
+#: src/registration/reset-password-page.tsx
+#: src/registration/verify-page.tsx
+#: src/routes.tsx
+#: src/shell/account-box.tsx
+msgid "Log in"
+msgstr "Увійти"
+
+#: src/shell/account-box.tsx
+msgid "Log out"
+msgstr "Вийти"
+
+#: src/registration/login-page.tsx
+msgid "Logging in isn't working right now. Try again in a few minutes."
+msgstr "Вхід зараз не працює. Спробуйте ще раз за кілька хвилин."
+
+#: src/templates/templates-page.tsx
+msgid "Make one here, or with Save as template on a list."
+msgstr "Створіть його тут або в списку через «Зберегти як шаблон»."
+
+#: src/shell/app-shell.tsx
+msgid "Menu"
+msgstr "Меню"
+
+#: src/catalog/sortable-level.tsx
+msgid "Move {name}"
+msgstr "Перемістити: {name}"
+
+#: src/catalog/category-row.tsx
+msgid "Move down"
+msgstr "Перемістити вниз"
+
+#: src/catalog/category-row.tsx
+msgid "Move up"
+msgstr "Перемістити вгору"
+
+#: src/keyboard/help.tsx
+msgid "Moving around"
+msgstr "Переміщення"
+
+#: src/catalog/sortable-level.tsx
+msgid "Moving cancelled, {name} is back at position {place}"
+msgstr "Переміщення скасовано, «{name}» повертається на місце {place}"
+
+#: src/catalog/product-fields.tsx
+#: src/catalog/saved-orders.tsx
+#: src/lists/new-list-page.tsx
+#: src/units/unit-form.tsx
+msgid "Name"
+msgstr "Назва"
+
+#: src/settings/account-card.tsx
+msgid "Name saved."
+msgstr "Ім’я збережено."
+
+#: src/settings/starting-catalog.tsx
+msgid "Names you renamed or added stay as they are."
+msgstr "Назви, які ви змінили або додали, залишаться без змін."
+
+#: src/lists/lists-page.tsx
+#: src/lists/new-list-page.tsx
+#: src/templates/templates-page.tsx
+msgid "New list"
+msgstr "Новий список"
+
+#: src/templates/templates-page.tsx
+msgid "New list from {name}"
+msgstr "Новий список із шаблону: {name}"
+
+#: src/keyboard/shortcuts.ts
+msgid "New list, product or unit"
+msgstr "Новий список, продукт або одиниця"
+
+#: src/registration/reset-password-page.tsx
+#: src/settings/change-password.tsx
+msgid "New password"
+msgstr "Новий пароль"
+
+#: src/templates/new-template.tsx
+msgid "New template"
+msgstr "Новий шаблон"
+
+#: src/lists/items/haul.tsx
+msgid "Newest first · ↶ puts an item back"
+msgstr "Спершу найновіші · ↶ повертає до списку"
+
+#: src/shell/guest-info.tsx
+msgid "No account needed. Only this browser can open your lists: you won't see them on other devices, and clearing cookies cuts you off from them."
+msgstr "Акаунт не потрібен. Відкрити ваші списки може лише цей браузер: ви не побачите їх на інших пристроях, а очищення файлів cookie позбавить доступу до них."
+
+#: src/registration/login-page.tsx
+#: src/shell/account-box.tsx
+msgid "No account?"
+msgstr "Немає акаунта?"
+
+#: src/units/delete-unit.tsx
+msgid "No catalog product uses it."
+msgstr "Її не використовує жоден продукт у каталозі."
+
+#: src/catalog/catalog-view.tsx
+msgid "No categories yet"
+msgstr "Категорій ще немає"
+
+#: src/catalog/product-fields.tsx
+#: src/catalog/tree.ts
+#: src/lists/items/category-picker.tsx
+#: src/lists/items/item-cards.tsx
+msgid "No category"
+msgstr "Без категорії"
+
+#: src/import/import-page.tsx
+msgid "No items"
+msgstr "Без позицій"
+
+#: src/lists/items/edit-item.tsx
+msgid "no price"
+msgstr "без ціни"
+
+#: src/catalog/catalog-view.tsx
+msgid "No products match \"{trimmed}\""
+msgstr "Немає продуктів за запитом «{trimmed}»"
+
+#: src/catalog/saved-orders.tsx
+msgid "No saved orders yet. Save the current order to reuse it."
+msgstr "Збережених порядків ще немає. Збережіть поточний, щоб використати його знову."
+
+#: src/templates/templates-page.tsx
+msgid "No templates yet"
+msgstr "Шаблонів ще немає"
+
+#: src/catalog/product-fields.tsx
+msgid "No unit"
+msgstr "Без одиниці"
+
+#: src/units/units-page.tsx
+msgid "No units yet. Add the units you buy in, such as kg or pack."
+msgstr "Одиниць ще немає. Додайте ті, у яких ви купуєте, наприклад кг або уп."
+
+#: src/lists/new-list-page.tsx
+msgid "None"
+msgstr "Немає"
+
+#: src/routes.tsx
+msgid "Not found"
+msgstr "Не знайдено"
+
+#: src/catalog/saved-orders.tsx
+msgid "Not saved."
+msgstr "Не збережено."
+
+#: src/lists/new-list-page.tsx
+msgid "Not saved. Check your connection and create again."
+msgstr "Не збережено. Перевірте з’єднання та створіть ще раз."
+
+#: src/catalog/product-form.tsx
+#: src/lists/browser/browser-page.tsx
+#: src/lists/save-template-dialog.tsx
+#: src/templates/new-template.tsx
+msgid "Not saved. Check your connection and try again."
+msgstr "Не збережено. Перевірте з’єднання та спробуйте ще раз."
+
+#: src/catalog/product-form.tsx
+#: src/lists/browser/browser-page.tsx
+#: src/lists/new-list-page.tsx
+#: src/lists/save-template-dialog.tsx
+#: src/templates/new-template.tsx
+msgid "Not saved. Try again in a few minutes."
+msgstr "Не збережено. Спробуйте ще раз за кілька хвилин."
+
+#: src/import/import-page.tsx
+msgid "Not sure yet?"
+msgstr "Ще не знаєте?"
+
+#: src/catalog/saved-orders.tsx
+msgid "Not used"
+msgstr "Не використовується"
+
+#: src/lists/items/edit-item.tsx
+msgid "Note"
+msgstr "Нотатка"
+
+#: src/lists/lists-page.tsx
+msgid "Nothing archived yet"
+msgstr "Архів ще порожній"
+
+#: src/not-found/not-found.tsx
+msgid "Nothing here"
+msgstr "Тут нічого немає"
+
+#: src/lists/list-page.tsx
+msgid "Nothing on this list"
+msgstr "У цьому списку нічого немає"
+
+#: src/lists/list-screen.tsx
+msgid "Nothing on this list yet"
+msgstr "У цьому списку ще нічого немає"
+
+#: src/templates/template-page.tsx
+msgid "Nothing on this template yet"
+msgstr "У цьому шаблоні ще нічого немає"
+
+#: src/catalog/saved-orders.tsx
+msgid "Nothing uses it yet."
+msgstr "Його ще ніщо не використовує."
+
+#: src/import/discard-dialog.tsx
+msgid "Nothing was discarded."
+msgstr "Нічого не відхилено."
+
+#: src/shell/toasts.tsx
+msgid "Notifications"
+msgstr "Сповіщення"
+
+#: src/lists/items/haul.tsx
+msgid "of {total}"
+msgstr "з {total}"
+
+#: src/shell/api-status.tsx
+msgid "ok"
+msgstr "ок"
+
+#: src/lists/browser/use-ticks.ts
+msgid "On the list"
+msgstr "У списку"
+
+#: src/settings/guest-data.tsx
+msgid "Only this browser can open it. If you don't open Szop for 30 days, it is deleted."
+msgstr "Відкрити їх може лише цей браузер. Якщо ви не відкриєте Szop протягом 30 днів, їх буде видалено."
+
+#: src/templates/use-templates.ts
+msgid "Open"
+msgstr "Відкрити"
+
+#: src/shell/app-shell.tsx
+msgid "Open menu"
+msgstr "Відкрити меню"
+
+#: src/keyboard/help.tsx
+msgid "Open or edit"
+msgstr "Відкрити або редагувати"
+
+#: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
+#: src/templates/template-page.tsx
+#: src/templates/templates-page.tsx
+msgid "order: {name}"
+msgstr "порядок: {name}"
+
+#: src/lists/lists-page.tsx
+msgid "Order…"
+msgstr "Порядок…"
+
+#: src/import/import-page.tsx
+msgid "Own {things} you added or changed in this browser will be lost."
+msgstr "Власні {things}, додані чи змінені в цьому браузері, буде втрачено."
+
+#: src/catalog/category-form.tsx
+#: src/lists/items/category-picker.tsx
+msgid "Parent"
+msgstr "Батьківська категорія"
+
+#: src/registration/login-page.tsx
+#: src/registration/register-page.tsx
+#: src/settings/account-card.tsx
+msgid "Password"
+msgstr "Пароль"
+
+#: src/settings/change-password.tsx
+msgid "Password changed. Your other devices are logged out."
+msgstr "Пароль змінено. На інших пристроях відбувся вихід."
+
+#: src/catalog/sortable-level.tsx
+msgid "Picked up {name}, position {place} of {count} in {parent}. Use the arrow keys to move, Space to drop, Escape to cancel."
+msgstr "Піднято «{name}», місце {place} з {count} у категорії «{parent}». Стрілки переміщують, Пробіл відпускає, Escape скасовує."
+
+#: src/catalog/sortable-level.tsx
+msgid "Picked up {name}, position {place} of {count} in the top level. Use the arrow keys to move, Space to drop, Escape to cancel."
+msgstr "Піднято «{name}», місце {place} з {count} на найвищому рівні. Стрілки переміщують, Пробіл відпускає, Escape скасовує."
+
+#: src/catalog/sortable-level.tsx
+msgid "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel. With a screen reader, turn off scan or browse mode first."
+msgstr "Натисніть Пробіл, щоб підняти категорію, потім переміщуйте її стрілками; Пробіл відпускає, Escape скасовує. У програмі зчитування з екрана спершу вимкніть режим огляду."
+
+#: src/keyboard/help.tsx
+msgid "Previous, next row"
+msgstr "Попередній, наступний рядок"
+
+#: src/catalog/product-fields.tsx
+msgid "Price per unit"
+msgstr "Ціна за одиницю"
+
+#: src/settings/prices-card.tsx
+msgid "Prices"
+msgstr "Ціни"
+
+#: src/import/import-page.tsx
+msgid "Products discarded"
+msgstr "Продукти відхилено"
+
+#: src/import/import-page.tsx
+msgid "Products imported"
+msgstr "Продукти імпортовано"
+
+#: src/lists/items/haul.tsx
+msgid "Put {name} back"
+msgstr "Повернути до списку: {name}"
+
+#: src/lists/items/haul.tsx
+msgid "Put all back"
+msgstr "Повернути все"
+
+#: src/lists/items/haul.tsx
+msgid "Put all back wasn't saved."
+msgstr "Повернення всього не збережено."
+
+#: src/lists/items/item-actions.tsx
+msgid "Put back"
+msgstr "Повернути до списку"
+
+#: src/lists/items/item-actions.tsx
+msgid "Put in the cart"
+msgstr "Покласти в кошик"
+
+#: src/lists/items/edit-item.tsx
+msgid "Quantity"
+msgstr "Кількість"
+
+#: src/lists/items/add-bar.tsx
+msgid "Quantity of {name} (optional)"
+msgstr "Кількість: {name} (необов’язково)"
+
+#: src/shell/api-status.tsx
+msgid "reachable"
+msgstr "з’єднано"
+
+#: src/shell/api-status.tsx
+msgid "Redis"
+msgstr "Redis"
+
+#: src/shell/route-error.tsx
+msgid "Reload"
+msgstr "Завантажити знову"
+
+#: src/registration/forgot-password-page.tsx
+msgid "Remember it?"
+msgstr "Згадали пароль?"
+
+#: src/registration/reset-password-page.tsx
+msgid "Remember your password?"
+msgstr "Пам’ятаєте пароль?"
+
+#: src/lists/items/edit-item.tsx
+#: src/lists/items/item-actions.tsx
+msgid "Remove item"
+msgstr "Видалити позицію"
+
+#: src/catalog/catalog-page.tsx
+#: src/catalog/product-form.tsx
+msgid "Remove product"
+msgstr "Видалити продукт"
+
+#: src/lists/items/undo-remove.tsx
+msgid "Removed {name}"
+msgstr "Видалено: {name}"
+
+#: src/catalog/saved-orders.tsx
+#: src/keyboard/shortcuts.ts
+#: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
+#: src/templates/template-page.tsx
+#: src/templates/templates-page.tsx
+msgid "Rename"
+msgstr "Перейменувати"
+
+#: src/registration/reset-password-page.tsx
+#: src/settings/change-password.tsx
+msgid "Repeat new password"
+msgstr "Повторіть новий пароль"
+
+#: src/registration/register-page.tsx
+msgid "Repeat password"
+msgstr "Повторіть пароль"
+
+#: src/shell/handedness-control.tsx
+msgctxt "the hand"
+msgid "Right"
+msgstr "Права"
+
+#: src/lists/items/edit-item.tsx
+msgid "Same as in the catalog"
+msgstr "Така сама, як у каталозі"
+
+#: src/catalog/category-form.tsx
+#: src/catalog/product-form.tsx
+#: src/catalog/saved-orders.tsx
+#: src/lists/items/edit-item.tsx
+#: src/lists/save-template-dialog.tsx
+#: src/settings/account-card.tsx
+#: src/units/unit-form.tsx
+msgid "Save"
+msgstr "Зберегти"
+
+#: src/lists/list-page.tsx
+#: src/lists/save-template-dialog.tsx
+msgid "Save as template"
+msgstr "Зберегти як шаблон"
+
+#: src/catalog/saved-orders.tsx
+msgid "Save current order as"
+msgstr "Зберегти поточний порядок як"
+
+#: src/catalog/saved-orders.tsx
+msgid "Save current order as…"
+msgstr "Зберегти поточний порядок як…"
+
+#: src/catalog/saved-orders.tsx
+msgid "Save current order over it"
+msgstr "Замінити поточним порядком"
+
+#: src/catalog/saved-orders.tsx
+msgid "Save over"
+msgstr "Замінити"
+
+#: src/catalog/saved-orders.tsx
+msgid "Save over «{name}»?"
+msgstr "Замінити «{name}»?"
+
+#: src/catalog/saved-orders.tsx
+msgid "Save over it instead"
+msgstr "Замінити наявний"
+
+#: src/lists/items/add-bar.tsx
+msgid "Save to catalog"
+msgstr "Зберегти в каталозі"
+
+#: src/import/import-page.tsx
+msgid "saved orders"
+msgstr "збережені порядки"
+
+#: src/catalog/saved-orders.tsx
+msgid "Saved orders"
+msgstr "Збережені порядки"
+
+#: src/shell/api-status.tsx
+msgid "Schema version"
+msgstr "Версія схеми"
+
+#: src/keyboard/help.tsx
+msgid "Screens"
+msgstr "Екрани"
+
+#: src/keyboard/shortcuts.ts
+msgid "Search"
+msgstr "Шукати"
+
+#: src/lists/items/category-picker.tsx
+msgid "Search categories"
+msgstr "Шукати категорії"
+
+#: src/catalog/catalog-view.tsx
+msgid "Search the catalog"
+msgstr "Шукати в каталозі"
+
+#: src/keyboard/shortcuts.ts
+#: src/lists/lists-page.tsx
+#: src/templates/templates-page.tsx
+msgid "Select"
+msgstr "Вибрати"
+
+#: src/import/import-page.tsx
+#: src/lists/lists-page.tsx
+#: src/templates/templates-page.tsx
+msgid "Select all"
+msgstr "Вибрати все"
+
+#: src/components/ui/selection-bar.tsx
+msgid "Selection actions"
+msgstr "Дії з вибраними"
+
+#: src/registration/reset-password-page.tsx
+#: src/registration/verify-page.tsx
+#: src/routes.tsx
+msgid "Send a new link"
+msgstr "Надіслати нове посилання"
+
+#: src/registration/resend-page.tsx
+msgid "Send link"
+msgstr "Надіслати посилання"
+
+#: src/registration/forgot-password-page.tsx
+msgid "Send the link"
+msgstr "Надіслати посилання"
+
+#: src/registration/forgot-sent-page.tsx
+#: src/registration/login-page.tsx
+#: src/registration/sent-page.tsx
+msgid "Send the link again"
+msgstr "Надіслати посилання ще раз"
+
+#: src/shell/api-status.tsx
+msgid "Server"
+msgstr "Сервер"
+
+#: src/shell/api-status.tsx
+msgid "Server: checking…"
+msgstr "Сервер: перевірка…"
+
+#: src/shell/api-status.tsx
+msgid "Server: down"
+msgstr "Сервер: не працює"
+
+#: src/shell/api-status.tsx
+msgid "Server: ok"
+msgstr "Сервер: ок"
+
+#: src/shell/api-status.tsx
+msgid "Server: problem"
+msgstr "Сервер: проблема"
+
+#: src/routes.tsx
+msgid "Set a new password"
+msgstr "Установіть новий пароль"
+
+#: src/registration/reset-password-page.tsx
+msgid "Set the password"
+msgstr "Установити пароль"
+
+#: src/registration/reset-password-page.tsx
+msgid "Setting the password isn't working right now. Try again in a few minutes."
+msgstr "Установлення пароля зараз не працює. Спробуйте ще раз за кілька хвилин."
+
+#: src/keyboard/shortcuts.ts
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Settings"
+msgstr "Налаштування"
+
+#: src/shell/menu.tsx
+msgid "Setup"
+msgstr "Підготовка"
+
+#: src/components/ui/field.tsx
+msgid "Show"
+msgstr "Показати"
+
+#: src/components/ui/field.tsx
+msgid "Show {field}"
+msgstr "Показати: {field}"
+
+#: src/keyboard/shortcuts.ts
+msgid "Show the cart"
+msgstr "Показати кошик"
+
+#: src/keyboard/shortcuts.ts
+msgid "Show the shortcuts on the buttons"
+msgstr "Показати скорочення на кнопках"
+
+#: src/keyboard/shortcuts.ts
+msgid "Show this window"
+msgstr "Показати це вікно"
+
+#: src/registration/register-page.tsx
+#: src/settings/account-card.tsx
+msgid "Shown to people you share lists with."
+msgstr "Його бачать люди, з якими ви ділитеся списками."
+
+#: src/settings/device-card.tsx
+msgid "Single keys control Szop. Press <0>?</0> to see them all."
+msgstr "Окремі клавіші керують Szop. Натисніть <0>?</0>, щоб побачити всі."
+
+#: src/lists/list-page.tsx
+#: src/templates/template-page.tsx
+msgid "Sort by category"
+msgstr "Сортувати за категоріями"
+
+#: src/lists/use-items.ts
+msgid "Sorting wasn't saved."
+msgstr "Сортування не збережено."
+
+#: src/keyboard/keys.tsx
+msgctxt "the key"
+msgid "Space"
+msgstr "Пробіл"
+
+#: src/settings/starting-catalog.tsx
+msgid "Starting catalog: English"
+msgstr "Початковий каталог: англійська"
+
+#: src/settings/starting-catalog.tsx
+msgid "Starting catalog: Polish"
+msgstr "Початковий каталог: польська"
+
+#: src/settings/starting-catalog.tsx
+msgid "Starting catalog: Ukrainian"
+msgstr "Початковий каталог: українська"
+
+#: src/units/unit-form.tsx
+msgid "Step"
+msgstr "Крок"
+
+#. placeholder {0}: counts.get(unit.id) ?? 0
+#: src/units/units-page.tsx
+msgid "step {step} · {0, plural, one {# product} other {# products}}"
+msgstr "крок {step} · {0, plural, one {# продукт} few {# продукти} many {# продуктів} other {# продукти}}"
+
+#: src/lists/lists-page.tsx
+#: src/templates/templates-page.tsx
+msgid "Stop selecting"
+msgstr "Завершити вибір"
+
+#: src/lists/items/suggestions.tsx
+msgid "Suggestions"
+msgstr "Підказки"
+
+#: src/shell/color-scheme-control.tsx
+msgid "System"
+msgstr "Як у системі"
+
+#: src/shell/menu.tsx
+msgid "Szop, Lists"
+msgstr "Szop, Списки"
+
+#: src/templates/template-page.tsx
+msgid "Template"
+msgstr "Шаблон"
+
+#: src/templates/use-templates.ts
+msgid "Template «{name}» saved"
+msgstr "Шаблон «{name}» збережено"
+
+#: src/lists/save-template-dialog.tsx
+#: src/templates/new-template.tsx
+#: src/templates/template-page.tsx
+msgid "Template name"
+msgstr "Назва шаблону"
+
+#: src/import/import-page.tsx
+#: src/keyboard/shortcuts.ts
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Templates"
+msgstr "Шаблони"
+
+#: src/api/client.ts
+msgid "The answer came in a shape this page does not know"
+msgstr "Ця сторінка не розпізнає вигляду, у якому надійшла відповідь"
+
+#: src/api/client.ts
+msgid "The catalog came in a shape this page does not know"
+msgstr "Ця сторінка не розпізнає вигляду, у якому надійшов каталог"
+
+#: src/catalog/catalog-page.tsx
+msgid "The catalog could not be loaded."
+msgstr "Не вдалося завантажити каталог."
+
+#: src/catalog/use-category-orders.ts
+msgid "The categories changed, so this can't be loaded."
+msgstr "Категорії змінилися, тому це не можна завантажити."
+
+#: src/catalog/use-category-orders.ts
+msgid "The categories changed, so this can't be undone."
+msgstr "Категорії змінилися, тому це не можна скасувати."
+
+#: src/catalog/use-category-orders.ts
+msgid "The categories order wasn't saved."
+msgstr "Порядок категорій не збережено."
+
+#: src/catalog/use-categories.ts
+msgid "The category"
+msgstr "категорія"
+
+#: src/catalog/use-currency.ts
+msgid "The currency wasn't saved."
+msgstr "Валюту не збережено."
+
+#: src/catalog/use-category-orders.ts
+msgid "The deletion wasn't saved."
+msgstr "Видалення не збережено."
+
+#: src/api/client.ts
+msgid "The import came in a shape this page does not know"
+msgstr "Ця сторінка не розпізнає вигляду, у якому надійшов імпорт"
+
+#: src/import/import-page.tsx
+msgid "The import failed. Nothing has changed."
+msgstr "Імпорт не вдався. Нічого не змінилося."
+
+#: src/api/client.ts
+msgid "The item came in a shape this page does not know"
+msgstr "Ця сторінка не розпізнає вигляду, у якому надійшла позиція"
+
+#: src/api/client.ts
+msgid "The items came in a shape this page does not know"
+msgstr "Ця сторінка не розпізнає вигляду, у якому надійшли позиції"
+
+#: src/i18n/use-language.ts
+msgid "The language wasn't changed."
+msgstr "Мову не змінено."
+
+#: src/registration/forgot-password-page.tsx
+#: src/registration/forgot-sent-page.tsx
+msgid "The link wasn't sent. Check your connection and try again."
+msgstr "Посилання не надіслано. Перевірте з’єднання та спробуйте ще раз."
+
+#: src/registration/resend-page.tsx
+msgid "The link wasn't sent. Try again in a few minutes."
+msgstr "Посилання не надіслано. Спробуйте ще раз за кілька хвилин."
+
+#: src/registration/login-page.tsx
+#: src/registration/sent-page.tsx
+msgid "The link wasn't sent. Wait a minute and try again."
+msgstr "Посилання не надіслано. Зачекайте хвилину та спробуйте ще раз."
+
+#: src/registration/forgot-sent-page.tsx
+msgid "The link works once, for 1 hour."
+msgstr "Посилання працює один раз, протягом години."
+
+#: src/api/client.ts
+msgid "The list came in a shape this page does not know"
+msgstr "Ця сторінка не розпізнає вигляду, у якому надійшов список"
+
+#: src/lists/browser/browser-page.tsx
+#: src/lists/list-page.tsx
+msgid "The list could not be loaded."
+msgstr "Не вдалося завантажити список."
+
+#: src/import/discard-dialog.tsx
+msgid "The list wasn't discarded."
+msgstr "Список не відхилено."
+
+#: src/api/auth.ts
+#: src/api/client.ts
+msgid "The lists came in a shape this page does not know"
+msgstr "Ця сторінка не розпізнає вигляду, у якому надійшли списки"
+
+#: src/lists/lists-page.tsx
+msgid "The lists could not be loaded."
+msgstr "Не вдалося завантажити списки."
+
+#: src/import/discard-dialog.tsx
+msgid "The lists weren't discarded."
+msgstr "Списки не відхилено."
+
+#: src/settings/account-card.tsx
+msgid "The name wasn't saved."
+msgstr "Ім’я не збережено."
+
+#: src/catalog/use-categories.ts
+#: src/catalog/use-category-orders.ts
+msgid "The order wasn't saved."
+msgstr "Порядок не збережено."
+
+#: src/registration/reset-password-page.tsx
+msgid "The password wasn't set. Check your connection and try again."
+msgstr "Пароль не встановлено. Перевірте з’єднання та спробуйте ще раз."
+
+#: src/registration/form.tsx
+msgid "The passwords don't match."
+msgstr "Паролі не збігаються."
+
+#: src/settings/prices-card.tsx
+msgid "The prices' currency could not be loaded."
+msgstr "Не вдалося завантажити валюту цін."
+
+#: src/api/client.ts
+msgid "The product came in a shape this page does not know"
+msgstr "Ця сторінка не розпізнає вигляду, у якому надійшов продукт"
+
+#: src/lists/browser/browser-page.tsx
+msgid "The products were added."
+msgstr "Продукти додано."
+
+#: src/lists/browser/browser-page.tsx
+msgid "The products weren't added. Try again."
+msgstr "Продукти не додано. Спробуйте ще раз."
+
+#: src/keyboard/shortcuts.ts
+msgid "The row's menu"
+msgstr "Меню рядка"
+
+#: src/keyboard/help.tsx
+msgid "The same without the arrows"
+msgstr "Те саме без стрілок"
+
+#: src/catalog/use-category-orders.ts
+msgid "The saved order wasn't saved."
+msgstr "Не вдалося змінити збережений порядок."
+
+#: src/api/client.ts
+msgid "The saved orders came in a shape this page does not know"
+msgstr "Ця сторінка не розпізнає вигляду, у якому надійшли збережені порядки"
+
+#: src/keyboard/shortcuts.ts
+msgid "The screen's menu"
+msgstr "Меню екрана"
+
+#: src/api/client.ts
+msgid "The server didn't answer in time."
+msgstr "Сервер не відповів вчасно."
+
+#: src/api/auth.ts
+msgid "The session came in a shape this page does not know"
+msgstr "Ця сторінка не розпізнає вигляду, у якому надійшов сеанс"
+
+#: src/settings/starting-catalog.tsx
+msgid "The starting catalog wasn't changed."
+msgstr "Початковий каталог не змінено."
+
+#: src/api/client.ts
+msgid "The template came in a shape this page does not know"
+msgstr "Ця сторінка не розпізнає вигляду, у якому надійшов шаблон"
+
+#: src/templates/template-page.tsx
+msgid "The template could not be loaded."
+msgstr "Не вдалося завантажити шаблон."
+
+#: src/api/client.ts
+msgid "The templates came in a shape this page does not know"
+msgstr "Ця сторінка не розпізнає вигляду, у якому надійшли шаблони"
+
+#: src/templates/templates-page.tsx
+msgid "The templates could not be loaded."
+msgstr "Не вдалося завантажити шаблони."
+
+#: src/units/units-page.tsx
+msgid "The units could not be loaded."
+msgstr "Не вдалося завантажити одиниці."
+
+#: src/catalog/category-form.tsx
+msgid "There is already a top-level category named {name}."
+msgstr "На найвищому рівні вже є категорія «{name}»."
+
+#: src/api/client.ts
+msgid "There is no connection."
+msgstr "Немає з’єднання."
+
+#: src/import/discard-dialog.tsx
+msgid "They and their items are deleted for good."
+msgstr "Усе це разом із позиціями буде видалено назавжди."
+
+#: src/lists/browser/browser-page.tsx
+msgid "This also clears the ones in closed categories."
+msgstr "Це стосується й продуктів у згорнутих категоріях."
+
+#: src/import/import-page.tsx
+msgid "This browser has {things} from before you logged in."
+msgstr "Цей браузер має {things}, створені до входу."
+
+#: src/import/import-page.tsx
+msgid "This browser has data from before you logged in."
+msgstr "Цей браузер має дані, створені до входу."
+
+#: src/catalog/delete-category.tsx
+#: src/lists/delete-lists-dialog.tsx
+msgid "This can't be undone."
+msgstr "Цього не можна скасувати."
+
+#: src/settings/delete-account.tsx
+#: src/settings/guest-data.tsx
+msgid "This can't be undone. It deletes at once:"
+msgstr "Цього не можна скасувати. Одразу зникнуть:"
+
+#: src/lists/items/category-picker.tsx
+msgid "This category"
+msgstr "Ця категорія"
+
+#: src/lists/items/edit-item.tsx
+msgid "This category was deleted. Pick another or save without one."
+msgstr "Цю категорію видалено. Виберіть іншу або збережіть без категорії."
+
+#: src/settings/device-card.tsx
+msgid "This device"
+msgstr "Цей пристрій"
+
+#: src/registration/reset-password-page.tsx
+#: src/registration/verify-page.tsx
+msgid "This link no longer works. It may have expired, or you may have used it already."
+msgstr "Це посилання більше не працює. Можливо, його термін минув або його вже використано."
+
+#: src/lists/browser/browser-page.tsx
+#: src/lists/list-page.tsx
+#: src/lists/new-list-page.tsx
+msgid "This list doesn't exist or was deleted."
+msgstr "Цього списку немає або його видалено."
+
+#: src/shell/route-error.tsx
+msgid "This page could not be loaded"
+msgstr "Не вдалося завантажити цю сторінку"
+
+#: src/routes.tsx
+msgid "This page doesn't exist."
+msgstr "Цієї сторінки немає."
+
+#: src/registration/reset-password-page.tsx
+msgid "This password appears in known data leaks. Choose another."
+msgstr "Цей пароль є у відомих витоках даних. Виберіть інший."
+
+#: src/keyboard/help.tsx
+msgid "This screen"
+msgstr "Цей екран"
+
+#: src/templates/template-page.tsx
+msgid "This template doesn't exist or was deleted."
+msgstr "Цього шаблону немає або його видалено."
+
+#: src/lists/items/edit-item.tsx
+msgid "This unit was deleted. Pick another or save without one."
+msgstr "Цю одиницю видалено. Виберіть іншу або збережіть без одиниці."
+
+#: src/import/import-page.tsx
+msgid "Tick what you want to keep, or discard it."
+msgstr "Виберіть, що хочете зберегти, або відхиліть усе."
+
+#: src/keyboard/help.tsx
+msgid "To a message at the bottom"
+msgstr "До повідомлення внизу"
+
+#: src/keyboard/shortcuts.ts
+msgid "To the cart, or back"
+msgstr "До кошика або назад"
+
+#: src/catalog/category-form.tsx
+#: src/lists/items/category-picker.tsx
+msgid "Top level"
+msgstr "Найвищий рівень"
+
+#: src/catalog/delete-category.tsx
+#: src/components/ui/load-error.tsx
+#: src/registration/verify-page.tsx
+msgid "Try again"
+msgstr "Спробувати ще раз"
+
+#: src/catalog/saved-orders.tsx
+msgid "Try again in a few minutes."
+msgstr "Спробуйте ще раз за кілька хвилин."
+
+#: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
+msgid "Unarchive"
+msgstr "Відновити"
+
+#: src/lists/use-lists.ts
+msgid "Unarchive wasn't saved."
+msgstr "Відновлення не збережено."
+
+#: src/catalog/catalog-page.tsx
+#: src/catalog/use-category-orders.ts
+#: src/keyboard/shortcuts.ts
+#: src/lists/items/haul.tsx
+#: src/lists/items/undo-remove.tsx
+#: src/lists/use-lists.ts
+msgid "Undo"
+msgstr "Скасувати дію"
+
+#: src/lists/items/haul.tsx
+#: src/lists/use-lists.ts
+msgid "Undo wasn't saved."
+msgstr "Скасування не збережено."
+
+#: src/catalog/product-fields.tsx
+msgid "Unit"
+msgstr "Одиниця"
+
+#: src/import/import-page.tsx
+msgid "units"
+msgstr "одиниці"
+
+#: src/keyboard/shortcuts.ts
+#: src/routes.tsx
+#: src/shell/menu.tsx
+msgid "Units"
+msgstr "Одиниці"
+
+#: src/registration/sent-page.tsx
+msgid "Until then you stay a guest, and your lists stay in this browser."
+msgstr "До того часу ви гість, а ваші списки залишаються в цьому браузері."
+
+#: src/shell/api-status.tsx
+msgid "up"
+msgstr "працює"
+
+#: src/lists/items/edit-item.tsx
+msgid "Update catalog price"
+msgstr "Змінити ціну в каталозі"
+
+#: src/registration/register-page.tsx
+msgid "Use at least 15 characters."
+msgstr "Використайте щонайменше 15 символів."
+
+#: src/catalog/saved-orders.tsx
+msgid "Used by {lists, plural, one {# list} other {# lists}}"
+msgstr "Використовують {lists, plural, one {# список} few {# списки} many {# списків} other {# списки}}"
+
+#: src/catalog/saved-orders.tsx
+msgid "Used by {lists, plural, one {# list} other {# lists}}, {templates, plural, one {# template} other {# templates}}"
+msgstr "Використовують {lists, plural, one {# список} few {# списки} many {# списків} other {# списки}} і {templates, plural, one {# шаблон} few {# шаблони} many {# шаблонів} other {# шаблони}}"
+
+#: src/catalog/saved-orders.tsx
+msgid "Used by {templates, plural, one {# template} other {# templates}}"
+msgstr "Використовують {templates, plural, one {# шаблон} few {# шаблони} many {# шаблонів} other {# шаблони}}"
+
+#: src/shell/api-status.tsx
+msgid "Version"
+msgstr "Версія"
+
+#: src/registration/verify-page.tsx
+msgid "We couldn't reach Szop. Check your connection and try again."
+msgstr "Не вдалося з’єднатися із Szop. Перевірте з’єднання та спробуйте ще раз."
+
+#: src/registration/sent-page.tsx
+msgid "We sent a link to<0/><1>{address}</1>.<2/>Open it to confirm your address."
+msgstr "Ми надіслали посилання на<0/><1>{address}</1>.<2/>Відкрийте його, щоб підтвердити свою адресу."
+
+#: src/import/import-page.tsx
+msgid "We'll ask each time you open Szop, until you log out."
+msgstr "Ми питатимемо щоразу, коли ви відкриєте Szop, доки ви не вийдете."
+
+#: src/registration/verify-page.tsx
+msgid "Welcome!"
+msgstr "Вітаємо!"
+
+#: src/registration/verify-page.tsx
+msgid "Welcome! Your lists are in your account now."
+msgstr "Вітаємо! Ваші списки вже у вашому акаунті."
+
+#: src/registration/sent-page.tsx
+msgid "Wrong address? Start again"
+msgstr "Неправильна адреса? Почніть спочатку"
+
+#: src/registration/login-page.tsx
+msgid "Wrong email or password."
+msgstr "Неправильна електронна пошта або пароль."
+
+#: src/settings/change-password.tsx
+#: src/settings/delete-account.tsx
+msgid "Wrong password."
+msgstr "Неправильний пароль."
+
+#: src/settings/guest-data.tsx
+msgid "You can keep using Szop and start again."
+msgstr "Ви можете й далі користуватися Szop і почати знову."
+
+#: src/registration/login-page.tsx
+msgid "You were logged out. Log in again."
+msgstr "Сеанс завершено. Увійдіть знову."
+
+#: src/registration/reset-password-page.tsx
+msgid "You will be logged out on every device."
+msgstr "На всіх пристроях відбудеться вихід."
+
+#: src/shell/guest-info.tsx
+msgid "You're using Szop as a guest"
+msgstr "Ви користуєтеся Szop як гість"
+
+#: src/catalog/saved-orders.tsx
+msgid "You've reached the limit of {limit} saved orders. Delete some to make room."
+msgstr "Досягнуто ліміту: {limit} збережених порядків. Видаліть кілька, щоб звільнити місце."
+
+#: src/settings/delete-account.tsx
+msgid "Your account was deleted."
+msgstr "Ваш акаунт видалено."
+
+#: src/registration/verify-page.tsx
+msgid "Your address isn't confirmed yet."
+msgstr "Вашу адресу ще не підтверджено."
+
+#: src/registration/login-page.tsx
+msgid "Your address was confirmed in another browser. Log in here to see your lists."
+msgstr "Вашу адресу підтверджено в іншому браузері. Увійдіть тут, щоб побачити свої списки."
+
+#: src/registration/register-page.tsx
+msgid "Your catalog moves into the account. Untick to start fresh."
+msgstr "Ваш каталог перейде до акаунта. Зніміть позначку, щоб почати з нуля."
+
+#: src/settings/delete-account.tsx
+msgid "your catalog: products, categories and units"
+msgstr "ваш каталог: продукти, категорії та одиниці"
+
+#: src/settings/guest-data.tsx
+msgid "Your data as a guest"
+msgstr "Ваші дані як гостя"
+
+#: src/settings/guest-data.tsx
+msgid "Your data was deleted."
+msgstr "Ваші дані видалено."
+
+#: src/registration/verify-page.tsx
+msgid "Your link still works: you can also open it from the email again."
+msgstr "Ваше посилання досі працює: ви також можете відкрити його з листа ще раз."
+
+#: src/registration/register-page.tsx
+#: src/settings/account-card.tsx
+msgid "Your name"
+msgstr "Ваше ім’я"
+
+#: src/settings/delete-account.tsx
+msgid "your name, email and password"
+msgstr "ваше ім’я, електронна пошта й пароль"
+
+#: src/settings/change-password.tsx
+msgid "Your other devices will be logged out."
+msgstr "На інших пристроях відбудеться вихід."
+
+#: src/import/discard-dialog.tsx
+msgctxt "after Discard"
+msgid "your own products"
+msgstr "власні продукти"
+
+#: src/settings/delete-account.tsx
+msgid "Your password"
+msgstr "Ваш пароль"
+
+#: src/registration/login-page.tsx
+msgid "Your password was changed. Log in with the new one."
+msgstr "Ваш пароль змінено. Увійдіть із новим."
+
+#: src/settings/delete-account.tsx
+msgid "your templates"
+msgstr "ваші шаблони"

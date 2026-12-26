@@ -2,14 +2,15 @@
 // the batch they make.
 // Logic: keeps the ticked product IDs in the order of ticking (an untick and
 // a new tick goes last). A ticked product that left the catalog, or whose
-// name is now on the list or in the haul, loses its tick, so the counts are
+// name is now on the list or in the cart, loses its tick, so the counts are
 // always what would be sent. The batch makes its IDs once per set of ticks,
 // at the first press, and keeps them while the ticks stay the same, so a
 // repeat after a lost answer sends the same IDs. Item `i` gets the UUID
 // version 7 of start + i, so the IDs grow in the order of ticking.
-// Exports: `useTicks`, for the browser page, and the `Taken` marks.
+// Exports: `useTicks`, for the browser page.
 
 import { useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import {
   sameNameKey,
   uuidv7,
@@ -19,18 +20,16 @@ import {
   type ListItem,
 } from "@szop/shared";
 
-export type Taken = "On the list" | "In the haul";
-
 export function useTicks(catalog: CatalogResponse, items: ListItem[]) {
   const [ids, setIds] = useState<string[]>([]);
   const batch = useRef<{ key: string; ids: string[] }>(undefined);
 
-  // "On the list" wins over "In the haul" when a name is in both.
-  const taken = new Map<string, Taken>();
+  // "On the list" wins over "In the cart" when a name is in both.
+  const taken = new Map<string, string>();
   for (const item of items) {
     const key = sameNameKey(item.name);
-    if (item.checkedAt === null) taken.set(key, "On the list");
-    else if (!taken.has(key)) taken.set(key, "In the haul");
+    if (item.checkedAt === null) taken.set(key, t`On the list`);
+    else if (!taken.has(key)) taken.set(key, t`In the cart`);
   }
   const takenBy = (product: CatalogProduct) =>
     taken.get(sameNameKey(product.name));

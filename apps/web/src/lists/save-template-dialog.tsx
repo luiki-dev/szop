@@ -7,6 +7,7 @@
 // Exports: `SaveTemplateDialog`, for the list page.
 
 import { useEffect, useRef, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import { uuidv7 } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -43,9 +44,9 @@ function SaveForm({
   const taken = error instanceof ApiRequestError && error.code === "name_taken";
   const other =
     error && !taken
-      ? (refusalText(error, "Not saved. Try again in a few minutes.") ??
+      ? (refusalText(error, t`Not saved. Try again in a few minutes.`) ??
         (notSaved(error)
-          ? "Not saved. Check your connection and try again."
+          ? t`Not saved. Check your connection and try again.`
           : error.message))
       : undefined;
 
@@ -67,10 +68,14 @@ function SaveForm({
       }}
     >
       <FormField
-        label="Template name"
+        label={t`Template name`}
         htmlFor="template-name"
         error={taken ? error.message : undefined}
-        hint={`${String(itemCount)} ${itemCount === 1 ? "item" : "items"}, without their checked state, and the list's categories order.`}
+        hint={plural(itemCount, {
+          one: "# item, without its checked state, and the list's categories order.",
+          other:
+            "# items, without their checked state, and the list's categories order.",
+        })}
       >
         <input
           ref={input}
@@ -98,7 +103,7 @@ function SaveForm({
               onOpenChange(false);
             }}
           >
-            Cancel
+            {t`Cancel`}
           </Button>
         }
         primary={
@@ -107,7 +112,7 @@ function SaveForm({
             busy={create.isPending}
             disabled={!online || name.trim() === ""}
           >
-            Save
+            {t`Save`}
           </Button>
         }
       />
@@ -133,7 +138,7 @@ export function SaveTemplateDialog({
     <FormWindow
       open={open}
       onOpenChange={onOpenChange}
-      title="Save as template"
+      title={t`Save as template`}
       initialFocus={() => input.current}
       finalFocus={() => true}
       picking={false}

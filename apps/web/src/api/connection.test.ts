@@ -12,6 +12,7 @@
 //   - two requests that fail together start one check
 //   - the caller gets the error of its own request
 // - an answer of any status starts no check
+// - LNG-2.2: a request says the app's language and keeps its own headers
 // - while offline:
 //   - NET-1.1: asks again 5 seconds after each failed check, and an answer
 //     ends it
@@ -24,6 +25,7 @@
 
 import { onlineManager } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { switchLanguage } from "../i18n/language.ts";
 import { connectedFetch, followConnection } from "./connection.ts";
 
 const live = "/api/live";
@@ -64,6 +66,14 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it("LNG-2.2: a request says the app's language and keeps its own headers", async () => {
+  await switchLanguage("pl");
+  await connectedFetch(live, { headers: { "X-Own": "1" } });
+  const sent = new Headers(fetchStub.mock.calls.at(-1)?.[1]?.headers);
+  expect(sent.get("Accept-Language")).toBe("pl");
+  expect(sent.get("X-Own")).toBe("1");
 });
 
 describe("after a request with no answer", () => {

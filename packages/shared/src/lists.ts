@@ -7,9 +7,12 @@
 
 import { z } from "zod";
 import { listItemSchema } from "./items.ts";
+import { i18n } from "./messages.ts";
 import { nameSchema } from "./names.ts";
 
-export const listNameSchema = nameSchema("Name is required");
+export const listNameSchema = nameSchema(() =>
+  i18n._({ id: "Name is required" }),
+);
 
 export const listSchema = z.object({
   id: z.uuid(),

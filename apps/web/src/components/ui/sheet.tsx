@@ -7,6 +7,7 @@
 // the item editor, the category picker and the haul.
 
 import { Drawer as SheetPrimitive } from "@base-ui/react/drawer";
+import { t } from "@lingui/core/macro";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -29,7 +30,7 @@ function SheetContent({
   className,
   children,
   title,
-  closeLabel = "Close",
+  closeLabel = t`Close`,
   side,
   surface,
   ...props
@@ -43,6 +44,10 @@ function SheetContent({
   const haul = surface === "haul";
   const popup = (
     <SheetPrimitive.Popup
+      // Base UI would stop the arrows here; the app's keyboard needs them.
+      onKeyDown={(event) => {
+        event.preventBaseUIHandler();
+      }}
       data-slot="sheet-content"
       className={cn(
         // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS

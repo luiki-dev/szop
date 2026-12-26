@@ -46,13 +46,14 @@ These call Docker Compose with `compose.yaml` ([Docker Compose](tools/docker-com
 
 ## Checks
 
-The same commands CI runs in its jobs ([CI/CD](ci-cd.md#the-jobs)); run them before pushing, all four at once with `pnpm check`.
+The same commands CI runs in its jobs ([CI/CD](ci-cd.md#the-jobs)); run them before pushing, all five at once with `pnpm check`.
 
 | Script | Purpose | Runs | CI job |
 |---|---|---|---|
-| `pnpm check` | Run the everyday checks in one go | `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test`, in that order, stopping at the first failure. Needs PostgreSQL (`pnpm db:up`) for the tests | — (CI runs its parts as `lint`, `typecheck` and `test`) |
+| `pnpm check` | Run the everyday checks in one go | `pnpm lint && pnpm format:check && pnpm check:translations && pnpm typecheck && pnpm test`, in that order, stopping at the first failure. Needs PostgreSQL (`pnpm db:up`) for the tests | — (CI runs its parts as `lint`, `typecheck` and `test`) |
 | `pnpm lint` | Find code problems | `eslint .`: ESLint over the whole repository ([ESLint](tools/eslint.md)) | `lint` |
 | `pnpm format:check` | Check the formatting | `prettier --check .`: lists the files Prettier would change, and fails if there are any ([Prettier](tools/prettier.md)) | `lint` |
+| `pnpm check:translations` | Check that the catalogs of texts match the code | `scripts/check-translations.sh`: `lingui extract` for both apps and `lingui compile` for the API, then fails when a committed catalog changed. The change is left in the working tree, to translate and commit | `lint` |
 | `pnpm typecheck` | Check the types | `tsc --noEmit` for the root, then each package's own `typecheck` ([TypeScript](tools/typescript.md)) | `typecheck` |
 | `pnpm check:infra` | Check the Terraform code | `scripts/check-infra.sh`: `terraform fmt -check`, then `terraform init -backend=false` and `terraform validate` in every module under `infra/`, then tflint; no AWS access ([Terraform](tools/terraform.md), [tflint](tools/tflint.md)). Needs the tools of the [setup guide](setup.md#8-terraform-tflint-and-the-aws-cli) | `infra` |
 | `pnpm check:workflows` | Check the workflow files | `scripts/check-workflows.sh`: `actionlint` over every workflow, then `zizmor --offline .github`; no network access, so zizmor's online audits are skipped ([actionlint](tools/actionlint.md), [zizmor](tools/zizmor.md)). Needs the tools of the [setup guide](setup.md#9-actionlint-zizmor-and-uv). No CI job runs the script: CI's `workflows` job runs the two tools directly, with zizmor's online audits | — |

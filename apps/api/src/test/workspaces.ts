@@ -4,12 +4,12 @@
 // Exports: `twoWorkspaces` and the type `Guest`, used by the tests of the
 // catalog, lists and items routes and of the quotas.
 
-import type { Catalog } from "@szop/shared";
 import type {
   FastifyInstance,
   InjectOptions,
   LightMyRequestResponse,
 } from "fastify";
+import type { Seed } from "../catalog/seed.ts";
 import { ownWorkspace, type WorkspaceContext } from "../access/workspace.ts";
 import type { Database } from "../db/database.ts";
 import { sameOrigin, signIn } from "./auth.ts";
@@ -25,7 +25,7 @@ export interface Guest {
 async function guest(
   app: FastifyInstance,
   db: Database,
-  catalog: Catalog,
+  catalog: Seed,
 ): Promise<Guest> {
   const cookie = await signIn(app);
   const session = await app.inject({
@@ -49,7 +49,7 @@ async function guest(
 export async function twoWorkspaces(
   app: FastifyInstance,
   db: Database,
-  catalog: Catalog,
+  catalog: Seed,
 ): Promise<[Guest, Guest]> {
   return [await guest(app, db, catalog), await guest(app, db, catalog)];
 }

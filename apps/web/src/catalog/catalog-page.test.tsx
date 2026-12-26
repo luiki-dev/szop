@@ -1249,7 +1249,14 @@ describe("CatalogPage, category menu and form", () => {
     await userEvent.click(actions("Dairy & eggs"));
     expect(
       (await screen.findAllByRole("menuitem")).map((one) => one.textContent),
-    ).toEqual(["Edit", "Add subcategory", "Move up", "Move down", "Delete"]);
+    ).toEqual([
+      // Some end with the letter that chooses them.
+      "EditR",
+      "Add subcategory",
+      "Move up",
+      "Move down",
+      "DeleteD",
+    ]);
     expect(await item("Move up")).toHaveAttribute("aria-disabled", "true");
     expect(await item("Move down")).not.toHaveAttribute(
       "aria-disabled",
@@ -1449,7 +1456,7 @@ describe("CatalogPage, category menu and form", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     const row = await screen.findByRole("group", { name: "Rolls, 0 products" });
-    expect(row).toHaveClass("bg-accent");
+    expect(row.closest("[data-category-id]")).toHaveClass("bg-accent");
     expect(category("Bakery")).toHaveAttribute("aria-expanded", "true");
     expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
   });

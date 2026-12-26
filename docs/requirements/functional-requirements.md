@@ -2,7 +2,7 @@
 
 Living source of truth for what Szop does, and the qualities it must have while doing it ([non-functional requirements](NFR-non-functional-requirements.md): browsers, accessibility, performance, security). Technical and visual design are out of scope here and are documented separately.
 
-Decisions behind these requirements are recorded in [ADR 0001](../decisions/0001-functional-requirements-scope.md), [ADR 0002](../decisions/0002-technical-architecture.md) (guest workspaces live on the server), [ADR 0003](../decisions/0003-abuse-protection.md) (lazy guest workspaces, limits), [ADR 0013](../decisions/0013-visual-design.md) (the non-functional requirements), [ADR 0022](../decisions/0022-ring-tail-redesign.md) (checked items go to the haul) and [ADR 0051](../decisions/0051-acceptance-criteria.md) (acceptance criteria and their status). Acronyms are explained in the [glossary](../glossary.md).
+Decisions behind these requirements are recorded in [ADR 0001](../decisions/0001-functional-requirements-scope.md), [ADR 0002](../decisions/0002-technical-architecture.md) (guest workspaces live on the server), [ADR 0003](../decisions/0003-abuse-protection.md) (lazy guest workspaces, limits), [ADR 0013](../decisions/0013-visual-design.md) (the non-functional requirements), [ADR 0022](../decisions/0022-ring-tail-redesign.md) (checked items go to the cart) and [ADR 0051](../decisions/0051-acceptance-criteria.md) (acceptance criteria and their status). Acronyms are explained in the [glossary](../glossary.md).
 
 ## Contents
 
@@ -28,6 +28,7 @@ Decisions behind these requirements are recorded in [ADR 0001](../decisions/0001
   - [Connectivity (NET)](#connectivity-net)
   - [Appearance (APR)](#appearance-apr)
   - [Language (LNG)](#language-lng)
+  - [Keyboard (KEY)](#keyboard-key)
   - [App-wide behavior (APP)](#app-wide-behavior-app)
   - [Non-functional requirements (NFR)](#non-functional-requirements-nfr)
 - [General assumptions, actors, domain concepts](#general-assumptions-actors-domain-concepts)
@@ -104,7 +105,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 | [ACC-1](ACC-accounts-and-guest-mode.md#acc-1) | 🎯 MVP | 🚧 In progress | 8 of 9 | ❔ Not finalized |
 | [ACC-2](ACC-accounts-and-guest-mode.md#acc-2) | 🎯 MVP | ✅ Done | 12 of 12 | ✅ Finalized |
 | [ACC-3](ACC-accounts-and-guest-mode.md#acc-3) | 🎯 MVP | ✅ Done | 14 of 14 | ✅ Finalized |
-| [ACC-4](ACC-accounts-and-guest-mode.md#acc-4) | 🎯 MVP | ✅ Done | 11 of 11 | ✅ Finalized |
+| [ACC-4](ACC-accounts-and-guest-mode.md#acc-4) | 🎯 MVP | ✅ Done | 12 of 12 | ✅ Finalized |
 | [ACC-5](ACC-accounts-and-guest-mode.md#acc-5) | 🎯 MVP | ✅ Done | 5 of 5 | ✅ Finalized |
 | [ACC-6](ACC-accounts-and-guest-mode.md#acc-6) | 🎯 MVP | 🚧 In progress | 2 of 3 | ❔ Not finalized |
 | [ACC-7](ACC-accounts-and-guest-mode.md#acc-7) | 🎯 MVP | ✅ Done | 2 of 2 | ✅ Finalized |
@@ -158,7 +159,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
 | [PRD-1](PRD-catalog.md#prd-1) | 🎯 MVP | ✅ Done | 7 of 7 | ✅ Finalized |
-| [PRD-2](PRD-catalog.md#prd-2) | 🎯 MVP | ✅ Done | 12 of 12 | ✅ Finalized |
+| [PRD-2](PRD-catalog.md#prd-2) | 🎯 MVP | ✅ Done | 13 of 13 | ✅ Finalized |
 | [PRD-3](PRD-catalog.md#prd-3) | 🎯 MVP | ✅ Done | 1 of 1 | ✅ Finalized |
 
 ### Units (UNT)
@@ -218,7 +219,19 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
-| [LNG-1](LNG-language.md#lng-1) | 🔜 Later | ❔ Draft | 0 of 5 | ❔ Not finalized |
+| [LNG-1](LNG-language.md#lng-1) | 🔜 Later | ✅ Done | 9 of 9 | ✅ Finalized |
+| [LNG-2](LNG-language.md#lng-2) | 🔜 Later | ✅ Done | 6 of 6 | ✅ Finalized |
+| [LNG-3](LNG-language.md#lng-3) | 🔜 Later | ✅ Done | 4 of 4 | ✅ Finalized |
+| [LNG-4](LNG-language.md#lng-4) | 🔜 Later | ✅ Done | 7 of 7 | ✅ Finalized |
+
+### Keyboard (KEY)
+
+| Requirement | Release | Status | Criteria done | Criteria list |
+|---|---|---|---|---|
+| [KEY-1](KEY-keyboard.md#key-1) | 🔜 Later | ✅ Done | 9 of 9 | ✅ Finalized |
+| [KEY-2](KEY-keyboard.md#key-2) | 🔜 Later | ✅ Done | 7 of 7 | ✅ Finalized |
+| [KEY-3](KEY-keyboard.md#key-3) | 🔜 Later | ✅ Done | 5 of 5 | ✅ Finalized |
+| [KEY-4](KEY-keyboard.md#key-4) | 🔜 Later | ✅ Done | 1 of 1 | ✅ Finalized |
 
 ### App-wide behavior (APP)
 
@@ -246,7 +259,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 ### Assumptions
 
 - Szop is a web application for shopping lists of any kind (groceries, DIY, events, general shopping), used on phones in stores and on desktops for planning.
-- The UI is English only.
+- The UI is in English, Polish and Ukrainian ([LNG](LNG-language.md)).
 - The app requires an internet connection, for guests and registered users alike.
 - A user's workspace is private, except for lists they explicitly share.
 - The requirements describe Szop as a public, always-on service, including the parts that matter only for one, such as cleaning up guest workspaces ([ACC-7](ACC-accounts-and-guest-mode.md#acc-7)) and unverified accounts ([ACC-8](ACC-accounts-and-guest-mode.md#acc-8)) and the rate limits ([LIM-4](LIM-limits.md#lim-4)). Where and how it runs is decided separately: for now, only as an on-demand demo environment that starts empty ([ADR 0008](../decisions/0008-hosting.md)).
@@ -281,7 +294,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 
 ### Later (planned core functionality)
 
-🔜 [SHR](SHR-sharing.md) (sharing, roles, links), [SYN](SYN-live-updates.md) (live updates) and [LNG](LNG-language.md) (English and Polish).
+🔜 [SHR](SHR-sharing.md) (sharing, roles, links), [SYN](SYN-live-updates.md) (live updates), [LNG](LNG-language.md) (English, Polish and Ukrainian) and [KEY](KEY-keyboard.md) (working by keyboard).
 
 ### Future extensions (ideas, not committed)
 

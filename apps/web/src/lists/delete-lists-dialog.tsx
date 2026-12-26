@@ -6,6 +6,7 @@
 // Exports: `DeleteListsDialog`, for the lists page and the list page.
 
 import { useEffect, useRef } from "react";
+import { plural, t } from "@lingui/core/macro";
 import type { List } from "@szop/shared";
 import { FormError } from "@/components/ui/form-error.tsx";
 import {
@@ -18,7 +19,7 @@ import {
 } from "@/components/ui/alert-dialog.tsx";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { notSaved } from "../api/client.ts";
+import { withAdvice } from "../api/client.ts";
 import { useDeleteLists, useLists } from "./use-lists.ts";
 import { useOnline } from "../shell/use-online.ts";
 
@@ -51,8 +52,11 @@ export function DeleteListsDialog({
     lists.length === 1
       ? // Stryker disable next-line StringLiteral: first exists when lists.length is 1
         // Stryker disable next-line OptionalChaining: first exists when lists.length is 1
-        `Delete list "${first?.name ?? ""}"?`
-      : `Delete ${String(lists.length)} lists?`;
+        t`Delete list "${{ name: first?.name ?? "" }}"?`
+      : plural(lists.length, {
+          one: "Delete # list?",
+          other: "Delete # lists?",
+        });
 
   // The answer was lost but the lists are gone: do what onSuccess does. The
   // mutation has settled here, so the shell's blocker does not hold the
@@ -77,17 +81,22 @@ export function DeleteListsDialog({
       <AlertDialogContent initialFocus={cancel}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>This can't be undone.</AlertDialogDescription>
+          <AlertDialogDescription>{t`This can't be undone.`}</AlertDialogDescription>
         </AlertDialogHeader>
         {remove.isError ? (
           <FormError>
-            {`${lists.length === 1 ? "Couldn't delete the list." : "Couldn't delete the lists."}${notSaved(remove.error) ? " Check your connection and try again." : ""}`}
+            {withAdvice(
+              lists.length === 1
+                ? t`Couldn't delete the list.`
+                : t`Couldn't delete the lists.`,
+              remove.error,
+            )}
           </FormError>
         ) : null}
         <ActionRow
           cancel={
             <AlertDialogCancel ref={cancel} disabled={remove.isPending}>
-              Cancel
+              {t`Cancel`}
             </AlertDialogCancel>
           }
           primary={
@@ -109,7 +118,7 @@ export function DeleteListsDialog({
                 );
               }}
             >
-              Delete
+              {t`Delete`}
             </Button>
           }
         />

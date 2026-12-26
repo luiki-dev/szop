@@ -387,7 +387,7 @@ describe("signIn", () => {
 
     await vi.advanceTimersByTimeAsync(timeLimit);
 
-    expect(await result).toEqual(new Error(timeoutMessage));
+    expect(await result).toEqual(new Error(timeoutMessage()));
   });
 });
 
@@ -441,7 +441,7 @@ describe("signOut", () => {
 
     await vi.advanceTimersByTimeAsync(timeLimit);
 
-    expect(await result).toEqual(new Error(timeoutMessage));
+    expect(await result).toEqual(new Error(timeoutMessage()));
   });
 });
 
@@ -611,7 +611,7 @@ describe("NET-1.4: the reads abort after the time limit", () => {
 
     await vi.advanceTimersByTimeAsync(timeLimit);
 
-    expect(await result).toEqual(new Error(timeoutMessage));
+    expect(await result).toEqual(new Error(timeoutMessage()));
   });
 });
 

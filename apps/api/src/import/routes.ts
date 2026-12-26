@@ -13,15 +13,16 @@ import {
   importedSchema,
   importListsSchema,
   importSummarySchema,
-  type Catalog,
 } from "@szop/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import type { Seed } from "../catalog/seed.ts";
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook, type SessionUser } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
 import { sendError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 import type { Limits } from "../limits/limits.ts";
 import {
   checkListQuota,
@@ -43,7 +44,7 @@ import {
 export interface ImportRoutesOptions {
   db: Database;
   auth: Auth;
-  catalog: Catalog;
+  catalog: Seed;
   limits: Limits;
 }
 
@@ -127,7 +128,10 @@ export function importRoutes(
           const items = rows.items.filter((i) => i.listId === list.id).length;
           if (items > limits.itemsPerList) {
             throw new QuotaExceeded(
-              `Nothing was imported. “${list.name}” has more than ${String(limits.itemsPerList)} items, the limit for a list. Untick it here.`,
+              i18n._({
+                id: "Nothing was imported. “{name}” has more than {max, number} items, the limit for a list. Untick it here.",
+                values: { name: list.name, max: limits.itemsPerList },
+              }),
             );
           }
         }
@@ -137,21 +141,32 @@ export function importRoutes(
           ).length;
           if (items > limits.itemsPerList) {
             throw new QuotaExceeded(
-              `Nothing was imported. “${template.name}” has more than ${String(limits.itemsPerList)} items, the limit for a template. Untick it here.`,
+              i18n._({
+                id: "Nothing was imported. “{name}” has more than {max, number} items, the limit for a template. Untick it here.",
+                values: { name: template.name, max: limits.itemsPerList },
+              }),
             );
           }
         }
         const to = await ownWorkspace(tx, user, catalog);
-        const copied = await insertCopies(tx, from, to, {
-          ...rows,
-          templates: templateRows.templates,
-          templateItems: templateRows.items,
-        });
+        const copied = await insertCopies(
+          tx,
+          from,
+          to,
+          {
+            ...rows,
+            templates: templateRows.templates,
+            templateItems: templateRows.items,
+          },
+          catalog,
+        );
         const imported = copied.lists;
-        await checkListQuota(tx, to.workspaceId, limits.lists, (total) => {
-          const own = total - imported;
-          return `Nothing was imported. Your account has ${String(own)} ${own === 1 ? "list" : "lists"} and the limit is ${String(limits.lists)}. Untick some lists here, or delete some from your account first.`;
-        });
+        await checkListQuota(tx, to.workspaceId, limits.lists, (total) =>
+          i18n._({
+            id: "Nothing was imported. Your account has {lists, plural, one {# list} other {# lists}} and the limit is {max, number}. Untick some lists here, or delete some from your account first.",
+            values: { lists: total - imported, max: limits.lists },
+          }),
+        );
         await checkTemplateQuota(tx, to.workspaceId, limits.templates);
         await checkProductQuota(tx, to.workspaceId, limits.products);
         await deleteUser(tx, guestId);

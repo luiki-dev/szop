@@ -7,9 +7,10 @@
 // Exports: `ItemCards` and `ArchivedItemCards`, for the list page; `ItemCards`
 // also for the template editor.
 
+import { plural, t } from "@lingui/core/macro";
 import { Check } from "lucide-react";
+import { Fragment } from "react";
 import {
-  formatQuantity,
   itemCards,
   orderCategories,
   unitText,
@@ -19,6 +20,8 @@ import {
   type ListItem,
   type CurrencyCode,
 } from "@szop/shared";
+import { formatQuantity } from "../../i18n/format.ts";
+import { ItemActions } from "./item-actions.tsx";
 import { ItemCheckbox } from "./item-checkbox.tsx";
 import { ItemRow } from "./item-row.tsx";
 
@@ -32,6 +35,7 @@ export function ItemCards({
   currency,
   template = false,
   onEdit,
+  onRemoved,
 }: {
   listId: string;
   cards: ItemCard[];
@@ -39,6 +43,7 @@ export function ItemCards({
   currency: CurrencyCode;
   template?: boolean;
   onEdit: (item: ListItem, keyboard: boolean, opener: HTMLElement) => void;
+  onRemoved: (item: ListItem) => void;
 }) {
   const unitNames = new Map(units.map((unit) => [unit.id, unit.name]));
   return (
@@ -53,31 +58,38 @@ export function ItemCards({
               <h2 className="font-bold">{card.category.name}</h2>
             )}
             {card.kind === "uncategorized" && (
-              <h2 className="font-bold italic">No category</h2>
+              <h2 className="font-bold italic">{t`No category`}</h2>
             )}
             {card.kind === "all" && <span />}
             {!template && (
               <span className="text-muted-foreground">
-                {card.items.length} left
+                {plural(card.items.length, { one: "# left", other: "# left" })}
               </span>
             )}
           </header>
           <ul>
             {card.items.map((item) => (
-              <ItemRow
-                key={item.id}
-                item={item}
-                unitName={unitText(item, unitNames) || null}
-                currency={currency}
-                onEdit={(keyboard, opener) => {
-                  onEdit(item, keyboard, opener);
-                }}
-                checkbox={
-                  template ? undefined : (
-                    <ItemCheckbox listId={listId} item={item} />
-                  )
-                }
-              />
+              <Fragment key={item.id}>
+                <ItemActions
+                  listId={listId}
+                  item={item}
+                  template={template}
+                  onRemoved={onRemoved}
+                />
+                <ItemRow
+                  item={item}
+                  unitName={unitText(item, unitNames) || null}
+                  currency={currency}
+                  onEdit={(keyboard, opener) => {
+                    onEdit(item, keyboard, opener);
+                  }}
+                  checkbox={
+                    template ? undefined : (
+                      <ItemCheckbox listId={listId} item={item} />
+                    )
+                  }
+                />
+              </Fragment>
             ))}
           </ul>
         </section>
@@ -118,7 +130,7 @@ export function ArchivedItemCards({
         >
           {card.kind !== "all" && (
             <h2 className="px-3 pt-3 pb-1 text-sm font-bold">
-              {card.kind === "category" ? card.category.name : "No category"}
+              {card.kind === "category" ? card.category.name : t`No category`}
             </h2>
           )}
           <ul>
@@ -141,7 +153,7 @@ export function ArchivedItemCards({
                           aria-hidden="true"
                           className="size-5 text-primary"
                         />
-                        <span className="sr-only">Checked</span>
+                        <span className="sr-only">{t`Checked`}</span>
                       </>
                     )}
                   </span>

@@ -91,7 +91,7 @@ describe("the template editor", () => {
     expect(await screen.findByText("Bread")).toBeInTheDocument();
     expect(screen.getByText("order: Biedronka")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-    expect(screen.queryByText(/in the haul/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/in the cart/i)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Add from the catalog" }),
     ).not.toBeInTheDocument();
@@ -216,7 +216,12 @@ describe("the template editor", () => {
     await screen.findByRole("menuitem", { name: "Rename" });
     expect(
       screen.getAllByRole("menuitem").map((entry) => entry.textContent),
-    ).toEqual(["Categories orderBiedronka", "Rename", "Delete"]);
+    ).toEqual([
+      // Some end with the letter that chooses them.
+      "Categories orderBiedronka",
+      "RenameR",
+      "DeleteD",
+    ]);
     expect(
       screen.getByRole("menuitemcheckbox", { name: "Sort by category" }),
     ).toBeChecked();

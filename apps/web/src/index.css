@@ -8,6 +8,23 @@
    public/color-scheme.js and src/shell/color-scheme.ts (APR-1; ADR 0049). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* mouse: there is a mouse or a touchpad, so probably a keyboard too: the
+   shortcuts' letters show (KEY-3.5). */
+@custom-variant mouse (@media (any-hover: hover) and (any-pointer: fine));
+
+/* Onest for Cyrillic letters, which Gabarito has none of (visual-design.md,
+   Typography). Only this one file of the package: English and Polish have no
+   character of its range, so they never download it. */
+@font-face {
+  font-family: "Onest Cyrillic";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/onest/files/onest-cyrillic-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range: U+0400-045F, U+0490-0491;
+}
+
 /* The palette: Tailwind's built-in colors plus Szop's own fur and sage, and
    the shapes and font, which do not change with the color scheme. */
 @theme {
@@ -21,7 +38,7 @@
   --color-sage-950: #10261a;
 
   --font-sans:
-    "Gabarito Variable", ui-sans-serif, system-ui, sans-serif,
+    "Gabarito Variable", "Onest Cyrillic", ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
   /* Buttons and inputs; category cards and other surfaces. */
@@ -180,6 +197,9 @@
   --haul-muted: var(--color-fur);
   --haul-chip: var(--color-gray-700);
   --haul-accent: var(--color-sage-300);
+  /* The keys F draws on the controls, the same in both schemes but a shade. */
+  --hint: var(--color-amber-100);
+  --hint-foreground: var(--color-amber-950);
   /* Hover states, each a step from its rest color; checked against the text
      and focus ring they carry by e2e/tests/design.spec.ts (NFR-2.9). */
   --primary-hover: var(--color-sage-800);
@@ -238,6 +258,7 @@
   --haul-muted: var(--color-gray-400);
   --haul-chip: var(--color-gray-800);
   --haul-accent: var(--color-sage-300);
+  --hint: var(--color-amber-200);
   --primary-hover: color-mix(
     in oklab,
     var(--color-sage-300) 50%,
@@ -277,6 +298,8 @@
   --color-haul-muted: var(--haul-muted);
   --color-haul-chip: var(--haul-chip);
   --color-haul-accent: var(--haul-accent);
+  --color-hint: var(--hint);
+  --color-hint-foreground: var(--hint-foreground);
   --color-primary-hover: var(--primary-hover);
   --color-hover: var(--hover);
   --color-destructive-hover: var(--destructive-hover);
@@ -421,4 +444,15 @@ body * {
     opacity: 0;
     transform: translateY(-8px) scale(0.9);
   }
+}
+
+/* The row the keyboard is on is shaded, beside the ring its main control has
+   (KEY-1.3). Outside the layers, so it wins over the row's own background. */
+[data-row]:has([data-row-main]:focus-visible) {
+  background-color: var(--accent);
+}
+
+/* The cart's drawer is dark, so its rows take its own shade. */
+.bg-haul [data-row]:has([data-row-main]:focus-visible) {
+  background-color: var(--haul-chip);
 }

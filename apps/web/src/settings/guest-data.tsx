@@ -8,6 +8,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { Link, useNavigate } from "react-router";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import {
@@ -56,30 +57,29 @@ export function GuestData() {
       setFailed(
         refusalText(
           error,
-          "Deleting your data isn't working right now. Try again in a few minutes.",
-        ) ?? "Couldn't delete your data. Check your connection and try again.",
+          t`Deleting your data isn't working right now. Try again in a few minutes.`,
+        ) ?? t`Couldn't delete your data. Check your connection and try again.`,
       );
       setBusy(false);
       return;
     }
     await leaveAccount(queryClient, navigate);
-    showNotice("Your data was deleted.");
+    showNotice(t`Your data was deleted.`);
     // The button that opened the dialog is gone: keep the focus in the page.
     document.querySelector("main")?.focus();
   };
 
   return (
-    <Section title="Your data as a guest">
+    <Section title={t`Your data as a guest`}>
       <p className="text-sm">
-        Only this browser can open it. If you don&apos;t open Szop for 30 days,
-        it is deleted.
+        {t`Only this browser can open it. If you don't open Szop for 30 days, it is deleted.`}
       </p>
       <Link
         to="/register"
         {...inert}
         className={cn(buttonVariants({ variant: "outline" }), inert?.className)}
       >
-        Create account
+        {t`Create account`}
       </Link>
       <TextAction
         disabled={!online}
@@ -90,23 +90,23 @@ export function GuestData() {
           setOpen(true);
         }}
       >
-        Delete my data
+        {t`Delete my data`}
       </TextAction>
       <AlertDialog open={open} busy={busy} onOpenChange={setOpen}>
         <AlertDialogContent initialFocus={cancel}>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete your data?</AlertDialogTitle>
+            <AlertDialogTitle>{t`Delete your data?`}</AlertDialogTitle>
             <AlertDialogDescription>
-              This can&apos;t be undone. It deletes at once:
+              {t`This can't be undone. It deletes at once:`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <DeletedData />
-          <p className="text-sm">You can keep using Szop and start again.</p>
+          <p className="text-sm">{t`You can keep using Szop and start again.`}</p>
           {failed && <FormError>{failed}</FormError>}
           <ActionRow
             cancel={
               <AlertDialogCancel ref={cancel} disabled={busy}>
-                Cancel
+                {t`Cancel`}
               </AlertDialogCancel>
             }
             primary={
@@ -116,7 +116,7 @@ export function GuestData() {
                 disabled={!online}
                 onClick={() => void remove()}
               >
-                Delete my data
+                {t`Delete my data`}
               </Button>
             }
           />

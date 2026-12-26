@@ -21,12 +21,12 @@ import {
   updateCategoryOrderSchema,
   type CategoryOrder,
   type CategoryOrderRef,
-  type Catalog,
 } from "@szop/shared";
 import { and, count, eq, isNotNull, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import type { Seed } from "./seed.ts";
 import {
   findOwnWorkspace,
   ownWorkspace,
@@ -43,6 +43,7 @@ import {
   templates,
 } from "../db/schema.ts";
 import { sendError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 import type { Limits } from "../limits/limits.ts";
 import { checkCategoryOrderQuota } from "../limits/quotas.ts";
 import { lockWorkspace } from "./categories.ts";
@@ -51,7 +52,7 @@ import { isNameTaken } from "./repository.ts";
 export interface CategoryOrderRoutesOptions {
   db: Database;
   auth: Auth;
-  catalog: Catalog;
+  catalog: Seed;
   limits: Limits;
 }
 
@@ -352,7 +353,10 @@ async function nameTaken(
     409,
     "name_taken",
     // Stryker disable next-line OptionalChaining: unreachable without a race, the other order deleted between the failed write and this read; the mutant would then throw a 500 instead of using the typed name
-    `A saved order named ${row?.name ?? name} already exists.`,
+    i18n._({
+      id: "A saved order named {name} already exists.",
+      values: { name: row?.name ?? name },
+    }),
   );
 }
 

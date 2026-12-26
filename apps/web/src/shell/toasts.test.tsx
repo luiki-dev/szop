@@ -8,6 +8,8 @@
 //   - APP-3.4: a failure has a warning icon, a plain toast has none and keeps
 //     the inverted colors
 //   - a new toast replaces the shown one
+// - KEY-4.1: F6 moves the focus to the toast, and from there to its action and
+//   its Close
 // - toast timing and Close:
 //   - a toast lasts 10 s
 //   - a toast added without a timeout lasts 10 s
@@ -95,6 +97,41 @@ describe("the toast region", () => {
       within(region).queryByText(/^Bananas wasn't saved/),
     ).not.toBeInTheDocument();
   });
+});
+
+it("KEY-4.1: F6 moves the focus to the toast, and from there to its action and its Close", async () => {
+  const user = userEvent.setup();
+  const undo = vi.fn();
+  render(
+    <>
+      <button>Milk</button>
+      <Toasts />
+    </>,
+  );
+  act(() => {
+    toastManager.add({
+      description: "Removed Milk",
+      actionProps: { children: "Undo", onClick: undo },
+    });
+  });
+  act(() => {
+    screen.getByRole("button", { name: "Milk" }).focus();
+  });
+
+  await user.keyboard("{F6}");
+  expect(screen.getByRole("region", { name: "Notifications" })).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole("dialog")).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole("button", { name: "Undo" })).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+  await user.keyboard("{Enter}");
+  await waitFor(() => {
+    expect(screen.queryByText("Removed Milk")).not.toBeInTheDocument();
+  });
+  expect(screen.getByRole("button", { name: "Milk" })).toHaveFocus();
+  expect(undo).not.toHaveBeenCalled();
 });
 
 describe("toast timing and Close", () => {

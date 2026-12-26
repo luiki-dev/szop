@@ -7,6 +7,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { t } from "@lingui/core/macro";
 import { flushSync } from "react-dom";
 import { displayNameSchema } from "@szop/shared";
 import { Button } from "@/components/ui/button.tsx";
@@ -14,7 +15,7 @@ import { Field } from "@/components/ui/field.tsx";
 import { Section } from "@/components/ui/section.tsx";
 import { updateName, type getSession } from "../api/auth.ts";
 import { focusRefusal, shownError } from "../registration/form.tsx";
-import { showNotice, showNotSaved } from "../shell/toasts.tsx";
+import { showFailed, showNotice } from "../shell/toasts.tsx";
 import { ChangePassword } from "./change-password.tsx";
 import { useOnline } from "../shell/use-online.ts";
 
@@ -44,7 +45,7 @@ export function AccountCard({ name, email }: { name: string; email: string }) {
     try {
       await updateName(sent);
     } catch (failed) {
-      showNotSaved("The name", failed);
+      showFailed(t`The name wasn't saved.`, failed);
       return;
     } finally {
       setSaving(false);
@@ -58,11 +59,11 @@ export function AccountCard({ name, email }: { name: string; email: string }) {
     );
     // What was typed while the save ran stays.
     setDraft((now) => (now?.trim() === sent ? undefined : now));
-    showNotice("Name saved.");
+    showNotice(t`Name saved.`);
   };
 
   return (
-    <Section title="Account">
+    <Section title={t`Account`}>
       <form
         noValidate
         className="flex items-start gap-2"
@@ -73,8 +74,8 @@ export function AccountCard({ name, email }: { name: string; email: string }) {
       >
         <div className="min-w-0 flex-1">
           <Field
-            label="Your name"
-            hint="Shown to people you share lists with."
+            label={t`Your name`}
+            hint={t`Shown to people you share lists with.`}
             autoComplete="name"
             value={value}
             error={error}
@@ -95,15 +96,15 @@ export function AccountCard({ name, email }: { name: string; email: string }) {
           busy={saving}
           disabled={!online}
         >
-          Save
+          {t`Save`}
         </Button>
       </form>
       <div>
-        <p className="mb-1 text-sm font-semibold">Email</p>
+        <p className="mb-1 text-sm font-semibold">{t`Email`}</p>
         <p className="wrap-anywhere">{email}</p>
       </div>
       <div>
-        <p className="mb-1 text-sm font-semibold">Password</p>
+        <p className="mb-1 text-sm font-semibold">{t`Password`}</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span aria-hidden="true">••••••••••</span>
           <ChangePassword email={email} />

@@ -11,6 +11,7 @@
 // - `Highlighted`: a name with the matched part marked, here and in the
 //   category picker.
 
+import { products, selectedText } from "../i18n/counts.ts";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import type { CatalogProduct, CurrencyCode } from "@szop/shared";
@@ -19,7 +20,7 @@ import { cn } from "@/lib/utils.ts";
 import { CategoryRow, type CategoryActions } from "./category-row.tsx";
 import { findMatch } from "./search.ts";
 import { SortableItem, SortableLevel } from "./sortable-level.tsx";
-import { pluralize, priceLabel, type CatalogNode } from "./tree.ts";
+import { priceLabel, type CatalogNode } from "./tree.ts";
 
 // 20 px per level, as classes: the CSP blocks a style attribute, so a
 // computed padding cannot be set inline. The spec allows five levels of
@@ -102,7 +103,7 @@ function CategoryItem({
   const hasRows =
     (!categoryMode && node.products.length > 0) || node.children.length > 0;
   const panelId = `category-${category.id}`;
-  const count = pluralize(node.productCount, "product", "products");
+  const count = products(node.productCount);
   const selected = selectedIn?.(node) ?? 0;
 
   const card = cn(depth === 0 && "overflow-hidden rounded-surface bg-card");
@@ -122,51 +123,54 @@ function CategoryItem({
         handle={handle}
       />
     ) : (
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls={isOpen && hasRows ? panelId : undefined}
-        aria-label={`${category.name}, ${count}${!isOpen && selected > 0 ? `, ${String(selected)} selected` : ""}`}
-        onClick={() => {
-          onToggle(category.id);
-        }}
-        className={cn(
-          // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-          "flex w-full items-center gap-2 pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
-          depth === 0 ? "min-h-14 rounded-surface" : "min-h-13 bg-muted",
-          depth > 0 && "border-t border-border",
-          indentOf(depth),
-        )}
-      >
-        {isOpen ? (
-          <ChevronDown
-            aria-hidden="true"
-            className="size-5 shrink-0 text-link"
-          />
-        ) : (
-          <ChevronRight
-            aria-hidden="true"
-            className="size-5 shrink-0 text-link"
-          />
-        )}
-        <span
+      <div data-row={category.id}>
+        <button
+          type="button"
+          data-row-main
+          aria-expanded={isOpen}
+          aria-controls={isOpen && hasRows ? panelId : undefined}
+          aria-label={`${category.name}, ${count}${!isOpen && selected > 0 ? `, ${selectedText(selected)}` : ""}`}
+          onClick={() => {
+            onToggle(category.id);
+          }}
           className={cn(
-            "min-w-0 flex-1 py-2 font-semibold wrap-break-word",
-            category.id === "none" && "italic",
+            // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
+            "flex w-full items-center gap-2 pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
+            depth === 0 ? "min-h-14 rounded-surface" : "min-h-13 bg-muted",
+            depth > 0 && "border-t border-border",
+            indentOf(depth),
           )}
         >
-          <Highlighted text={category.name} query={highlight} />
-        </span>
-        {!isOpen && selected > 0 && (
+          {isOpen ? (
+            <ChevronDown
+              aria-hidden="true"
+              className="size-5 shrink-0 text-link"
+            />
+          ) : (
+            <ChevronRight
+              aria-hidden="true"
+              className="size-5 shrink-0 text-link"
+            />
+          )}
           <span
-            aria-hidden="true"
-            className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground tabular-nums"
+            className={cn(
+              "min-w-0 flex-1 py-2 font-semibold wrap-break-word",
+              category.id === "none" && "italic",
+            )}
           >
-            {`${String(selected)} selected`}
+            <Highlighted text={category.name} query={highlight} />
           </span>
-        )}
-        <CountPill>{node.productCount}</CountPill>
-      </button>
+          {!isOpen && selected > 0 && (
+            <span
+              aria-hidden="true"
+              className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground tabular-nums"
+            >
+              {selectedText(selected)}
+            </span>
+          )}
+          <CountPill>{node.productCount}</CountPill>
+        </button>
+      </div>
     );
   const item = (child: CatalogNode, siblings: readonly CatalogNode[]) => (
     <CategoryItem
@@ -254,6 +258,7 @@ function CategoryItem({
               <li
                 key={product.id}
                 data-product-id={product.id}
+                {...(onOpenProduct && { "data-row": product.id })}
                 // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS
                 className={cn(
                   "border-t border-border",
@@ -267,6 +272,7 @@ function CategoryItem({
                 {onOpenProduct ? (
                   <button
                     type="button"
+                    data-row-main
                     // The spans would read as one word: "Milkl".
                     aria-label={
                       label === "" ? product.name : `${product.name}, ${label}`
@@ -296,7 +302,7 @@ function CategoryItem({
 }
 
 // The categories as nested lists, each opened by a disclosure button (the
-// pattern, not an ARIA tree: no arrow-key model to learn). Top-level
+// pattern, not an ARIA tree: the arrows are the whole app's, KEY-1.5). Top-level
 // categories are cards; below them a tinted band sets category rows apart
 // from product rows.
 export function CatalogTree({

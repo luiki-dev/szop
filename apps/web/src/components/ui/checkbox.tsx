@@ -22,6 +22,7 @@ export function Checkbox({
   boxLast = false,
   busy = false,
   disabled,
+  rowMain,
   className,
 }: {
   checked: boolean;
@@ -36,6 +37,8 @@ export function Checkbox({
   // A change is on its way: the box says so and does not change.
   busy?: boolean;
   disabled?: boolean;
+  // The main control of a page's row, for the keyboard (KEY).
+  rowMain?: boolean;
   className?: string;
 }) {
   const id = useId();
@@ -43,6 +46,7 @@ export function Checkbox({
     <span className="relative flex size-6 shrink-0 items-center justify-center">
       <input
         type="checkbox"
+        data-row-main={rowMain || undefined}
         checked={checked}
         disabled={disabled}
         aria-disabled={busy || undefined}

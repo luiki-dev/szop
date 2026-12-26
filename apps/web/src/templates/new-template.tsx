@@ -8,6 +8,7 @@
 
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { useNavigate } from "react-router";
 import { uuidv7 } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
@@ -37,9 +38,9 @@ function NewTemplateForm({
   const taken = error instanceof ApiRequestError && error.code === "name_taken";
   const other =
     error && !taken
-      ? (refusalText(error, "Not saved. Try again in a few minutes.") ??
+      ? (refusalText(error, t`Not saved. Try again in a few minutes.`) ??
         (notSaved(error)
-          ? "Not saved. Check your connection and try again."
+          ? t`Not saved. Check your connection and try again.`
           : error.message))
       : undefined;
 
@@ -63,7 +64,7 @@ function NewTemplateForm({
       }}
     >
       <FormField
-        label="Template name"
+        label={t`Template name`}
         htmlFor="new-template-name"
         error={taken ? error.message : undefined}
       >
@@ -93,7 +94,7 @@ function NewTemplateForm({
               onOpenChange(false);
             }}
           >
-            Cancel
+            {t`Cancel`}
           </Button>
         }
         primary={
@@ -102,7 +103,7 @@ function NewTemplateForm({
             busy={create.isPending}
             disabled={!online || name.trim() === ""}
           >
-            Create
+            {t`Create`}
           </Button>
         }
       />
@@ -118,18 +119,19 @@ export function NewTemplateButton({ className }: { className?: string }) {
     <>
       <Button
         className={className}
+        data-shortcut="create"
         disabled={!online}
         onClick={() => {
           setOpen(true);
         }}
       >
         <Plus aria-hidden="true" />
-        New template
+        {t`New template`}
       </Button>
       <FormWindow
         open={open}
         onOpenChange={setOpen}
-        title="New template"
+        title={t`New template`}
         initialFocus={() => input.current}
         finalFocus={() => true}
         picking={false}

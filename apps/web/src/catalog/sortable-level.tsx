@@ -12,6 +12,7 @@
 // rows in the order to draw; `SortableItem`, a row's <li>, which hands the row
 // its handle.
 
+import { i18n } from "@lingui/core";
 import {
   closestCenter,
   DndContext,
@@ -32,6 +33,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { msg, t } from "@lingui/core/macro";
 import { useIsMutating } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, MoreVertical } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
@@ -47,10 +49,7 @@ import { useOnline } from "../shell/use-online.ts";
 import type { CatalogNode } from "./tree.ts";
 import { orderKey, useReorderCategories } from "./use-categories.ts";
 
-const instructions = {
-  draggable:
-    "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel. With a screen reader, turn off scan or browse mode first.",
-};
+const instructions = msg`Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel. With a screen reader, turn off scan or browse mode first.`;
 
 export function SortableLevel({
   parentId,
@@ -115,26 +114,30 @@ export function SortableLevel({
     // Stryker disable next-line StringLiteral: the ID is always one of the level's
     nodes.find((node) => node.category.id === id)?.category.name ?? "";
   const placeOf = (id: UniqueIdentifier) => ids.indexOf(String(id)) + 1;
-  const of = String(ids.length);
+  const count = ids.length;
   const announcements: Announcements = {
     onDragStart: ({ active }) => {
       justPicked.current = true;
-      return `Picked up ${nameOf(active.id)}, position ${String(placeOf(active.id))} of ${of} in ${parentName ?? "the top level"}. Use the arrow keys to move, Space to drop, Escape to cancel.`;
+      const name = nameOf(active.id);
+      const place = placeOf(active.id);
+      return parentName === null
+        ? t`Picked up ${name}, position ${place} of ${count} in the top level. Use the arrow keys to move, Space to drop, Escape to cancel.`
+        : t`Picked up ${name}, position ${place} of ${count} in ${{ parent: parentName }}. Use the arrow keys to move, Space to drop, Escape to cancel.`;
     },
     onDragOver: ({ active, over }) => {
       const first = justPicked.current;
       justPicked.current = false;
       if (!over || first) return undefined;
-      return `${nameOf(active.id)} moved to position ${String(placeOf(over.id))} of ${of}`;
+      return t`${{ name: nameOf(active.id) }} moved to position ${{ place: placeOf(over.id) }} of ${count}`;
     },
     onDragEnd: ({ active, over }) =>
       over
-        ? `${nameOf(active.id)} dropped at position ${String(placeOf(over.id))} of ${of}`
+        ? t`${{ name: nameOf(active.id) }} dropped at position ${{ place: placeOf(over.id) }} of ${count}`
         : cancelled(active.id),
     onDragCancel: ({ active }) => cancelled(active.id),
   };
   function cancelled(id: UniqueIdentifier) {
-    return `Moving cancelled, ${nameOf(id)} is back at position ${String(placeOf(id))}`;
+    return t`Moving cancelled, ${{ name: nameOf(id) }} is back at position ${{ place: placeOf(id) }}`;
   }
 
   const active = nodes.find((node) => node.category.id === activeId);
@@ -142,7 +145,10 @@ export function SortableLevel({
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
-      accessibility={{ announcements, screenReaderInstructions: instructions }}
+      accessibility={{
+        announcements,
+        screenReaderInstructions: { draggable: i18n._(instructions) },
+      }}
       onDragStart={({ active: picked }) => {
         setActiveId(picked.id);
       }}
@@ -243,7 +249,7 @@ export function SortableItem({
           ref={setActivatorNodeRef}
           {...attributes}
           {...listeners}
-          aria-label={`Move ${node.category.name}`}
+          aria-label={t`Move ${{ name: node.category.name }}`}
         />,
       )}
     </li>

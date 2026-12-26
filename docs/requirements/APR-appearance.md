@@ -25,6 +25,6 @@ The user chooses a hand, Left or Right, Right by default: it places the checkbox
 | ID | Criterion | Status |
 |---|---|---|
 | APR-2.1 | Settings offer "Handedness", Left or Right; Right is the default. | ✅ [PH-30](../roadmap.md#ph-30-settings-and-account-deletion) · in the menu since [PH-17](../roadmap.md#ph-17-list-items) |
-| APR-2.2 | With Right, the checkbox sits at the row's right edge, after the quantity and price; with Left, at its left edge; the haul drawer's ↶ buttons follow the same side. The choice applies to every list. | ✅ [PH-17](../roadmap.md#ph-17-list-items) |
+| APR-2.2 | With Right, the checkbox sits at the row's right edge, after the quantity and price; with Left, at its left edge; the cart drawer's ↶ buttons follow the same side. The choice applies to every list. | ✅ [PH-17](../roadmap.md#ph-17-list-items) |
 | APR-2.3 | The choice survives a reload; when the browser cannot store it, the control still switches the page for as long as it stays open. | ✅ [PH-17](../roadmap.md#ph-17-list-items) |
 | APR-2.4 | The selection's actions bar orders its actions by Handedness, the most used under the thumb: with Right, Delete, Order… and Archive from left to right; with Left, the reverse. | ✅ [PH-28](../roadmap.md#ph-28-templates) |

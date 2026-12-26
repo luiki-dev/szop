@@ -47,6 +47,12 @@
 //   - ACC-4.11: own products the account lacks are copied, matched; on a clash
 //     the account's stays
 //   - ACC-4.11: untouched seed products are not copied
+//   - ACC-4.12: with the two catalogs in different languages, starting
+//     categories and units match, renamed ones do not, and an unmatched unit
+//     leaves the guest's name for it
+//   - ACC-4.12: a starting product the account has in another language is not
+//     copied when the guest changed its price; the guest's own product with
+//     the name of one is
 //   - ACC-4.5: over the products or templates limit, or a template over the
 //     items limit, nothing is imported and the guest stays
 //   - another guest's template is refused with 400
@@ -75,7 +81,7 @@ import {
 import { buildApp } from "../app.ts";
 import type { Limits } from "../limits/limits.ts";
 import { sameOrigin, signIn } from "../test/auth.ts";
-import { testCatalog } from "../test/catalog.ts";
+import { testCatalog, testSeed } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { captureLog } from "../test/log.ts";
@@ -936,11 +942,11 @@ describe("POST /api/import templates and own products", () => {
   let app: FastifyInstance;
   let fake: ReturnType<typeof fakeEmail>;
 
-  const build = (limits: Partial<Limits> = {}) => {
+  const build = (limits: Partial<Limits> = {}, catalog = testCatalog) => {
     app = buildApp({
       config: testConfig({ limits }),
       db: database.db,
-      catalog: testCatalog,
+      catalog,
       email: fake.sender,
       breachFetch: () => Promise.resolve(new Response("")),
       redis: testRedis(),
@@ -1146,6 +1152,79 @@ describe("POST /api/import templates and own products", () => {
         sql`SELECT name FROM products WHERE workspace_id = ${accountWs} AND lower(name) = 'salt'`,
       ),
     ).toEqual([]);
+  });
+
+  // Both workspaces start in English; the guest's then goes to Ukrainian, the
+  // one language with another name for the unit.
+  async function setupInTwoLanguages() {
+    await app.close();
+    build({}, testSeed);
+    const context = await setup([1]);
+    const changed = await app.inject({
+      method: "POST",
+      url: "/api/catalog/starting-language",
+      headers: { ...sameOrigin, cookie: context.guest.cookie },
+      payload: { language: "uk" },
+    });
+    expect(changed.json()).toEqual({ changed: 5 });
+    return context;
+  }
+
+  it("ACC-4.12: starting categories and units match in different languages", async () => {
+    const { cookie, guest, guestWs, accountWs } = await setupInTwoLanguages();
+    await run(
+      sql`UPDATE list_items SET category_id = ${MILK}, unit_id = ${LITRE} WHERE workspace_id = ${guestWs}`,
+    );
+
+    const response = await post(cookie, guest.listIds, []);
+
+    expect(response.statusCode).toBe(200);
+    expect(
+      await rows(
+        sql`SELECT category_id, unit_id, unit_label FROM list_items WHERE workspace_id = ${accountWs}`,
+      ),
+    ).toEqual([{ category_id: MILK, unit_id: LITRE, unit_label: null }]);
+  });
+
+  it("ACC-4.12: a renamed category or unit does not match its counterpart, and the unit leaves the guest's name for it", async () => {
+    const { cookie, guest, guestWs, accountWs } = await setupInTwoLanguages();
+    await run(
+      sql`UPDATE list_items SET category_id = ${MILK}, unit_id = ${LITRE} WHERE workspace_id = ${guestWs}`,
+      sql`UPDATE categories SET name = 'Drinks' WHERE workspace_id = ${accountWs} AND id = ${MILK}`,
+      sql`UPDATE units SET name = 'litre' WHERE workspace_id = ${accountWs}`,
+    );
+
+    await post(cookie, guest.listIds, []);
+
+    expect(
+      await rows(
+        sql`SELECT category_id, unit_id, unit_label FROM list_items WHERE workspace_id = ${accountWs}`,
+      ),
+    ).toEqual([{ category_id: null, unit_id: null, unit_label: "л" }]);
+  });
+
+  it("ACC-4.12: a starting product the account has in another language is not copied when the guest changed its price; the guest's own product with the name of one is", async () => {
+    const { cookie, guestWs, accountWs } = await setupInTwoLanguages();
+    await run(
+      sql`UPDATE products SET price = 999, updated_at = now() WHERE workspace_id = ${guestWs} AND name = 'Сіль'`,
+      sql`INSERT INTO products (workspace_id, id, name) VALUES (${guestWs}, ${randomUUID()}, 'Mleko owsiane')`,
+    );
+    const summary = await app.inject({
+      method: "GET",
+      url: "/api/import",
+      headers: { cookie },
+    });
+    expect(summary.json()).toMatchObject({ ownProductCount: 1 });
+
+    await post(cookie, [], []);
+
+    expect(
+      (
+        await rows<{ name: string }>(
+          sql`SELECT name FROM products WHERE workspace_id = ${accountWs} ORDER BY name`,
+        )
+      ).map((p) => p.name),
+    ).toEqual(["Mleko owsiane", "Oat milk", "Salt"]);
   });
 
   it("ACC-4.5: over the products limit nothing is imported, lists and templates neither, and the guest stays; fewer products then pass", async () => {

@@ -11,6 +11,7 @@
 // that did not load); and `followConnection`, which main.tsx calls once.
 
 import { onlineManager } from "@tanstack/react-query";
+import { currentLanguage } from "../i18n/language.ts";
 
 const checkLimit = 5_000;
 const checkPause = 5_000;
@@ -52,13 +53,16 @@ export function checkConnection(): void {
   if (!current) void check();
 }
 
-// `fetch`, with the same result; one that gets no answer starts a check.
+// `fetch`, with the same result, that says the app's language; one that gets no
+// answer starts a check.
 export async function connectedFetch(
   input: string,
   init?: RequestInit,
 ): Promise<Response> {
+  const headers = new Headers(init?.headers);
+  headers.set("Accept-Language", currentLanguage());
   try {
-    return await fetch(input, init);
+    return await fetch(input, { ...init, headers });
   } catch (error) {
     checkConnection();
     throw error;

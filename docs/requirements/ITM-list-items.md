@@ -46,11 +46,11 @@ After an ad-hoc item is added, the app offers to save it to the catalog. Saving 
 
 🎯 [MVP] · ✅ Done (2 of 2) · ✅ Criteria finalized ([PH-23](../roadmap.md#ph-23-smart-input))
 
-If an item with the same name (case-insensitive) is already on the list or in the haul, the app asks whether to increase its quantity or add a separate item.
+If an item with the same name (case-insensitive) is already on the list or in the cart, the app asks whether to increase its quantity or add a separate item.
 
 | ID | Criterion | Status |
 |---|---|---|
-| ITM-4.1 | Adding a name that an item on the list or in the haul already has, ignoring case, asks whether to increase that item or add separately; with one in each, it is about the one on the list. | ✅ [PH-23](../roadmap.md#ph-23-smart-input) · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
+| ITM-4.1 | Adding a name that an item on the list or in the cart already has, ignoring case, asks whether to increase that item or add separately; with one in each, it is about the one on the list. | ✅ [PH-23](../roadmap.md#ph-23-smart-input) · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
 | ITM-4.2 | The question is asked whatever the units. The increase is one step of the existing item's unit ([UNT-1](UNT-units.md#unt-1)), and two steps when it has no quantity. | ✅ [PH-23](../roadmap.md#ph-23-smart-input) · [OP-047](https://github.com/luiki-dev/szop/issues/111), [OP-045](https://github.com/luiki-dev/szop/issues/112) |
 | ITM-4.3 | Every press of "Increase" counts: two at the same moment, from two tabs or a double tap, add two steps. | ✖️ Dropped by [ADR 0089](../decisions/0089-catalog-to-list.md), decision 5: a user who presses too many times cannot take a step back there, so only the first press counts |
 
@@ -65,7 +65,7 @@ Catalog browser: navigate the category tree, select multiple products and add th
 | ITM-5.1 | From a list, the user opens the catalog browser and moves through the category tree or searches it. | ✅ [PH-24](../roadmap.md#ph-24-catalog-browser) |
 | ITM-5.2 | The user ticks several products, also from different categories, and adds them in one go, each with its category, unit and price; the ticks survive searching and collapsing. | ✅ [PH-24](../roadmap.md#ph-24-catalog-browser) |
 | ITM-5.3 | Products added together keep the order they were ticked in. | ✅ [PH-24](../roadmap.md#ph-24-catalog-browser) · moved from ORD-5.2 · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
-| ITM-5.4 | A product already on the list is marked "On the list", and one in the haul "In the haul"; neither can be ticked. | ✅ [PH-24](../roadmap.md#ph-24-catalog-browser) |
+| ITM-5.4 | A product already on the list is marked "On the list", and one in the cart "In the cart"; neither can be ticked. | ✅ [PH-24](../roadmap.md#ph-24-catalog-browser) |
 | ITM-5.5 | "Deselect all" clears every tick, also the hidden ones. | ✅ [PH-24](../roadmap.md#ph-24-catalog-browser) |
 | ITM-5.6 | With more than 3 products ticked, leaving and "Deselect all" ask first. | ✅ [PH-24](../roadmap.md#ph-24-catalog-browser) |
 
@@ -82,7 +82,7 @@ Edit any field of an item. Changes affect only that item, and the catalog only w
 | ITM-6.3 | Tapping an item's name opens its edit; the checkbox only checks it. | ✅ [PH-17](../roadmap.md#ph-17-list-items) |
 | ITM-6.4 | "Update catalog price" shows for every item whose name is in the catalog, starts unticked, and is enabled only when the price or unit differs from the catalog's. | ✅ [PH-26](../roadmap.md#ph-26-catalog-and-units) |
 | ITM-6.5 | − and + change the quantity by the unit's step ([UNT-1](UNT-units.md#unt-1)), never to zero or below. | ✅ [PH-23](../roadmap.md#ph-23-smart-input) |
-| ITM-6.6 | In the haul's open drawer, tapping an item opens the same edit; the item stays checked, and closing the edit returns to the drawer. | ✅ [PH-23](../roadmap.md#ph-23-smart-input) |
+| ITM-6.6 | In the cart's open drawer, tapping an item opens the same edit; the item stays checked, and closing the edit returns to the drawer. | ✅ [PH-23](../roadmap.md#ph-23-smart-input) |
 
 ## ITM-7
 
@@ -109,4 +109,4 @@ Totals: the list shows the sum of line totals for all items, for remaining (unch
 | ITM-8.2 | An item's line total is its price times its quantity, or its price alone when it has no quantity. | ✅ [PH-21](../roadmap.md#ph-21-shop-in-a-store) |
 | ITM-8.3 | Items without a price are left out of every total; when no item has a price, no amount is shown. | ✅ [PH-21](../roadmap.md#ph-21-shop-in-a-store) |
 | ITM-8.4 | A total always equals the sum of the line totals shown, each rounded to the cent. | ✅ [PH-21](../roadmap.md#ph-21-shop-in-a-store) · [OP-041](https://github.com/luiki-dev/szop/issues/100) |
-| ITM-8.5 | When some items have no price, the haul's drawer says how many ("3 items have no price"). | ✅ [PH-21](../roadmap.md#ph-21-shop-in-a-store) |
+| ITM-8.5 | When some items have no price, the cart's drawer says how many ("3 items have no price"). | ✅ [PH-21](../roadmap.md#ph-21-shop-in-a-store) |

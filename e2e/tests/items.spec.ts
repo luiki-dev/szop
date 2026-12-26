@@ -354,7 +354,7 @@ test("ITM-7.1, ORD-1.4, ORD-1.6, ORD-1.7, ORD-1.11: a guest checks items into th
   await expectAccessible(page);
 
   // The haul sits under the add bar, at the bottom of the screen.
-  const tray = page.getByRole("region", { name: "The haul" });
+  const tray = page.getByRole("region", { name: "Cart" });
   expect(
     await tray.evaluate((el) => el.getBoundingClientRect().bottom),
   ).toBeCloseTo(700, 0);
@@ -381,14 +381,14 @@ test("ITM-7.1, ORD-1.4, ORD-1.6, ORD-1.7, ORD-1.11: a guest checks items into th
   await expect(page.getByRole("checkbox", { name: "Streamers" })).toBeVisible();
 
   // Drag the handle up to open the drawer.
-  const header = page.getByRole("button", { name: /^The haul/ });
+  const header = page.getByRole("button", { name: /^Cart/ });
   const box = (await header.boundingBox()) ?? { x: 0, y: 0, width: 0 };
   const x = box.x + box.width / 2;
   await page.mouse.move(x, box.y + 10);
   await page.mouse.down();
   await page.mouse.move(x, box.y - 80, { steps: 5 });
   await page.mouse.up();
-  const drawer = page.getByRole("dialog", { name: "The haul" });
+  const drawer = page.getByRole("dialog", { name: "Cart" });
   await expect(drawer).toBeVisible();
   await expectAccessible(page);
   await drawer.getByRole("button", { name: "Put Balloons back" }).click();
@@ -409,7 +409,7 @@ test("ITM-7.1, ORD-1.4, ORD-1.6, ORD-1.7, ORD-1.11: a guest checks items into th
   expect(wide.width).toBeLessThanOrEqual(720);
   expect(wide.bottom).toBeCloseTo(800, 0);
   const block = await tray.boundingBox();
-  await page.getByRole("button", { name: /^The haul/ }).click();
+  await page.getByRole("button", { name: /^Cart/ }).click();
   const popup = await drawer.boundingBox();
   expect(popup?.width).toBeLessThanOrEqual(720);
   // The drawer sits within the column, not the viewport: the bottom block's x range.
@@ -443,8 +443,8 @@ test("ORD-1.8: the haul folds only while the keyboard is open for the add bar (O
 }) => {
   test.skip(!hasTouch, "the keyboard is a touch screen's");
   const add = await listWith(page, 2);
-  const tray = page.getByRole("region", { name: "The haul" });
-  const folded = page.getByRole("button", { name: /^The haul · 0 of 2/ });
+  const tray = page.getByRole("region", { name: "Cart" });
+  const folded = page.getByRole("button", { name: /^Cart · 0 of 2/ });
   // Focused with the keyboard closed, as on a desktop: the haul stays open.
   await expect(add).toBeFocused();
   await expect(tray).toBeVisible();
@@ -466,8 +466,8 @@ test("ORD-1.8: the first tap after typing opens the drawer from the folded line"
   // The add bar still has the focus and the keyboard is open, so the haul is
   // folded to one line.
   await openKeyboard(page);
-  await tap(page, page.getByRole("button", { name: /^The haul · 0 of 2/ }));
-  await expect(page.getByRole("dialog", { name: "The haul" })).toBeVisible();
+  await tap(page, page.getByRole("button", { name: /^Cart · 0 of 2/ }));
+  await expect(page.getByRole("dialog", { name: "Cart" })).toBeVisible();
 });
 
 test("ITM-2.6: with the keyboard open, a tap on the dimmed list only closes the keyboard, and the list still scrolls", async ({
@@ -488,7 +488,7 @@ test("ITM-2.6: with the keyboard open, a tap on the dimmed list only closes the 
   const item = page.getByRole("checkbox", { name: "Item 16" });
   await tap(page, item);
   await expect(add).not.toBeFocused();
-  await expect(page.getByRole("region", { name: "The haul" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Cart" })).toBeVisible();
   await expect(page.getByText("0 of 16 items")).toBeVisible();
   // The dimming is gone: the next tap checks the item, once the taller haul no
   // longer covers it.
@@ -506,7 +506,7 @@ test("ORD-1.3: the collapsed haul keeps its height at the first check", async ({
   await page
     .getByRole("combobox", { name: "Add an item to Weekend groceries" })
     .blur();
-  const tray = page.getByRole("region", { name: "The haul" });
+  const tray = page.getByRole("region", { name: "Cart" });
   const height = async () => (await tray.boundingBox())?.height ?? 0;
   const before = await height();
   await page.getByRole("checkbox", { name: "Item 1" }).click();
@@ -553,7 +553,7 @@ test("ORD-5.1, ORD-5.2, ORD-5.3, APR-2.2, APR-2.3: a guest turns sorting off and
 
   // Checked items go to the haul with sorting off too.
   await page.getByRole("checkbox", { name: "Balloons" }).click();
-  await expect(page.getByText("Everything's in the haul")).toBeVisible();
+  await expect(page.getByText("Everything's in the cart")).toBeVisible();
   await page.getByRole("button", { name: "Put Balloons back" }).click();
 
   // A list's changes are sent one after another, so the last one's answer
@@ -635,8 +635,8 @@ for (const size of [
     await expect(page.getByText("2 of 3 items")).toBeVisible();
     await page.getByRole("button", { name: "Put Milk back" }).click();
     await expect(page.getByRole("checkbox", { name: "Milk" })).toBeVisible();
-    await page.getByRole("button", { name: /^The haul/ }).click();
-    const drawer = page.getByRole("dialog", { name: "The haul" });
+    await page.getByRole("button", { name: /^Cart/ }).click();
+    const drawer = page.getByRole("dialog", { name: "Cart" });
     await expect(drawer).toBeVisible();
     await expectAccessible(page);
     await drawer.getByRole("button", { name: "Put Balloons back" }).click();
@@ -701,11 +701,8 @@ test("ORD-1.8: by touch, the first tap after typing opens the drawer from the fo
   test.skip(!hasTouch, "needs a touch screen");
   await listWith(page, 2);
   await openKeyboard(page);
-  await touchTap(
-    page,
-    page.getByRole("button", { name: /^The haul · 0 of 2/ }),
-  );
-  await expect(page.getByRole("dialog", { name: "The haul" })).toBeVisible();
+  await touchTap(page, page.getByRole("button", { name: /^Cart · 0 of 2/ }));
+  await expect(page.getByRole("dialog", { name: "Cart" })).toBeVisible();
 });
 
 test("ITM-2.6: by touch, with the keyboard open, a tap on the dimmed list only closes the keyboard", async ({
@@ -721,7 +718,7 @@ test("ITM-2.6: by touch, with the keyboard open, a tap on the dimmed list only c
   const item = page.getByRole("checkbox", { name: "Item 16" });
   await touchTap(page, item);
   await expect(add).not.toBeFocused();
-  await expect(page.getByRole("region", { name: "The haul" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Cart" })).toBeVisible();
   await expect(page.getByText("0 of 16 items")).toBeVisible();
   await page.evaluate(() => {
     window.scrollTo(0, document.body.scrollHeight);
@@ -735,8 +732,8 @@ test("ORD-1.6: dragging the haul's drawer down closes it (#404)", async ({
 }) => {
   await listWith(page, 2);
   await page.getByRole("checkbox", { name: "Item 1" }).click();
-  await page.getByRole("button", { name: /^The haul/ }).click();
-  const drawer = page.getByRole("dialog", { name: "The haul" });
+  await page.getByRole("button", { name: /^Cart/ }).click();
+  const drawer = page.getByRole("dialog", { name: "Cart" });
   await expect(drawer).toBeVisible();
   // Measured once it has slid in, not on the way.
   await drawer.evaluate((el) =>
@@ -1073,8 +1070,8 @@ test("ITM-8.1, ITM-8.3, LST-5.1, LST-5.2: the haul shows its amounts and the ite
   await expect(page.getByText("3 of 4 items")).toBeVisible();
   await expect(page.getByText("€0.00 to go")).toBeVisible();
 
-  await page.getByRole("button", { name: /^The haul/ }).click();
-  const drawer = page.getByRole("dialog", { name: "The haul" });
+  await page.getByRole("button", { name: /^Cart/ }).click();
+  const drawer = page.getByRole("dialog", { name: "Cart" });
   await expect(drawer).toContainText("€3.50");
   await expect(drawer).toContainText("2 items have no price");
   await expectAccessible(page);
@@ -1115,8 +1112,8 @@ test("ITM-8.1, ITM-8.3, LST-5.1, LST-5.2: the haul shows its amounts and the ite
   expect(after.Figs).not.toBeNull();
 
   // The drawer lists exactly the four.
-  await page.getByRole("button", { name: /^The haul/ }).click();
-  const drawer2 = page.getByRole("dialog", { name: "The haul" });
+  await page.getByRole("button", { name: /^Cart/ }).click();
+  const drawer2 = page.getByRole("dialog", { name: "Cart" });
   const rows = drawer2.getByRole("button", {
     name: /^Put (?!all back).* back$/,
   });

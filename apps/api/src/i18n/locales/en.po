@@ -1,0 +1,312 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-26 01:47+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Enter your name."
+msgstr "Enter your name."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Password is too short (at least {min} characters)."
+msgstr "Password is too short (at least {min} characters)."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Password is too long (at most {max} characters)."
+msgstr "Password is too long (at most {max} characters)."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/accounts.ts
+msgid "Enter a valid email address."
+msgstr "Enter a valid email address."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/catalog.ts
+#: ../../packages/shared/src/items.ts
+msgid "Enter a name."
+msgstr "Enter a name."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/items.ts
+msgid "Note is too long (at most {max} characters)"
+msgstr "Note is too long (at most {max} characters)"
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/items.ts
+msgid "Enter a unit label."
+msgstr "Enter a unit label."
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/lists.ts
+msgid "Name is required"
+msgstr "Name is required"
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/names.ts
+msgid "Name is too long (at most {max} characters)"
+msgstr "Name is too long (at most {max} characters)"
+
+#. js-lingui-explicit-id
+#: ../../packages/shared/src/names.ts
+msgid "Name can't contain control characters"
+msgstr "Name can't contain control characters"
+
+#. js-lingui-explicit-id
+#: src/templates/routes.ts
+msgid "Nothing was added. This template has {items, plural, one {# item} other {# items}} and the limit is {max, number}."
+msgstr "Nothing was added. This template has {items, plural, one {# item} other {# items}} and the limit is {max, number}."
+
+#. js-lingui-explicit-id
+#: src/templates/routes.ts
+msgid "A template with this name already exists."
+msgstr "A template with this name already exists."
+
+#. js-lingui-explicit-id
+#: src/password/routes.ts
+msgid "This link no longer works."
+msgstr "This link no longer works."
+
+#. js-lingui-explicit-id
+#: src/account/routes.ts
+#: src/auth/sign-up.ts
+#: src/password/routes.ts
+msgid "This password appears in known data leaks. Choose another."
+msgstr "This password appears in known data leaks. Choose another."
+
+#. js-lingui-explicit-id
+#: src/access/workspace.ts
+#: src/lists/routes.ts
+msgid "This list is archived. Unarchive it to change it."
+msgstr "This list is archived. Unarchive it to change it."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} lists. Delete some to make room."
+msgstr "You've reached the limit of {max, number} lists. Delete some to make room."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} templates. Delete some to make room."
+msgstr "You've reached the limit of {max, number} templates. Delete some to make room."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} saved orders. Delete some to make room."
+msgstr "You've reached the limit of {max, number} saved orders. Delete some to make room."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} items on this template. Delete some to make room."
+msgstr "You've reached the limit of {max, number} items on this template. Delete some to make room."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} items on this list. Delete some to make room."
+msgstr "You've reached the limit of {max, number} items on this list. Delete some to make room."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} products. Remove some to make room."
+msgstr "You've reached the limit of {max, number} products. Remove some to make room."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You've reached the limit of {max, number} categories. Remove some to make room."
+msgstr "You've reached the limit of {max, number} categories. Remove some to make room."
+
+#. js-lingui-explicit-id
+#: src/limits/quotas.ts
+msgid "You have {max, number} units, the most a workspace can hold. Delete one to add another."
+msgstr "You have {max, number} units, the most a workspace can hold. Delete one to add another."
+
+#. js-lingui-explicit-id
+#: src/limits/refuse.ts
+msgid "Too many tries. Try again in {minutes, plural, one {# minute} other {# minutes}}."
+msgstr "Too many tries. Try again in {minutes, plural, one {# minute} other {# minutes}}."
+
+#. js-lingui-explicit-id
+#: src/limits/refuse.ts
+msgid "This isn't working right now. Try again in a few minutes."
+msgstr "This isn't working right now. Try again in a few minutes."
+
+#. js-lingui-explicit-id
+#: src/limits/request-limit.ts
+msgid "Too many changes at once. Try again in a minute."
+msgstr "Too many changes at once. Try again in a minute."
+
+#. js-lingui-explicit-id
+#: src/items/routes.ts
+msgid "Nothing was added. This list has {items, plural, one {# item} other {# items}} and the limit is {max, number}. Untick some products here."
+msgstr "Nothing was added. This list has {items, plural, one {# item} other {# items}} and the limit is {max, number}. Untick some products here."
+
+#. js-lingui-explicit-id
+#: src/import/routes.ts
+msgid "Nothing was imported. “{name}” has more than {max, number} items, the limit for a list. Untick it here."
+msgstr "Nothing was imported. “{name}” has more than {max, number} items, the limit for a list. Untick it here."
+
+#. js-lingui-explicit-id
+#: src/import/routes.ts
+msgid "Nothing was imported. “{name}” has more than {max, number} items, the limit for a template. Untick it here."
+msgstr "Nothing was imported. “{name}” has more than {max, number} items, the limit for a template. Untick it here."
+
+#. js-lingui-explicit-id
+#: src/import/routes.ts
+msgid "Nothing was imported. Your account has {lists, plural, one {# list} other {# lists}} and the limit is {max, number}. Untick some lists here, or delete some from your account first."
+msgstr "Nothing was imported. Your account has {lists, plural, one {# list} other {# lists}} and the limit is {max, number}. Untick some lists here, or delete some from your account first."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Hi,"
+msgstr "Hi,"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Confirm your email for Szop"
+msgstr "Confirm your email for Szop"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Confirm your address to finish creating your Szop account:"
+msgstr "Confirm your address to finish creating your Szop account:"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Confirm my address"
+msgstr "Confirm my address"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "The link works once, for 24 hours. If you didn't create an account, ignore this email; nothing happens."
+msgstr "The link works once, for 24 hours. If you didn't create an account, ignore this email; nothing happens."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Reset your Szop password"
+msgstr "Reset your Szop password"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Set a new password for your Szop account:"
+msgstr "Set a new password for your Szop account:"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Set a new password"
+msgstr "Set a new password"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "The link works once, for 1 hour. If you didn't ask for it, ignore this email; your password stays the same."
+msgstr "The link works once, for 1 hour. If you didn't ask for it, ignore this email; your password stays the same."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Your Szop password was changed"
+msgstr "Your Szop password was changed"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "The password of your Szop account was just changed. Other devices have to log in again."
+msgstr "The password of your Szop account was just changed. Other devices have to log in again."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "It wasn't me"
+msgstr "It wasn't me"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "If it was you, there is nothing to do. If it wasn't, set a new password now with the link above."
+msgstr "If it was you, there is nothing to do. If it wasn't, set a new password now with the link above."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "If it was you, there is nothing to do. If it wasn't, set a new password now with the button above."
+msgstr "If it was you, there is nothing to do. If it wasn't, set a new password now with the button above."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "If it wasn't you, ignore this email."
+msgstr "If it wasn't you, ignore this email."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "You already have a Szop account"
+msgstr "You already have a Szop account"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Someone, maybe you, tried to create a Szop account with this address. It already has one."
+msgstr "Someone, maybe you, tried to create a Szop account with this address. It already has one."
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Log in"
+msgstr "Log in"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Forgot your password? Set a new one: {link}"
+msgstr "Forgot your password? Set a new one: {link}"
+
+#. js-lingui-explicit-id
+#: src/email/templates.ts
+msgid "Forgot your password? <0>Set a new one</0>."
+msgstr "Forgot your password? <0>Set a new one</0>."
+
+#. js-lingui-explicit-id
+#: src/catalog/categories.ts
+msgid "Categories can be nested at most 5 levels deep."
+msgstr "Categories can be nested at most 5 levels deep."
+
+#. js-lingui-explicit-id
+#: src/catalog/categories.ts
+msgid "A category can't go inside itself or its subcategories."
+msgstr "A category can't go inside itself or its subcategories."
+
+#. js-lingui-explicit-id
+#: src/catalog/categories.ts
+msgid "{parent} already has a category named {name}."
+msgstr "{parent} already has a category named {name}."
+
+#. js-lingui-explicit-id
+#: src/catalog/categories.ts
+msgid "There is already a top-level category named {name}."
+msgstr "There is already a top-level category named {name}."
+
+#. js-lingui-explicit-id
+#: src/catalog/categories.ts
+msgid "A category named {name} already exists there."
+msgstr "A category named {name} already exists there."
+
+#. js-lingui-explicit-id
+#: src/catalog/categories.ts
+msgid "The categories changed meanwhile. Try again."
+msgstr "The categories changed meanwhile. Try again."
+
+#. js-lingui-explicit-id
+#: src/catalog/orders.ts
+msgid "A saved order named {name} already exists."
+msgstr "A saved order named {name} already exists."
+
+#. js-lingui-explicit-id
+#: src/catalog/routes.ts
+msgid "{name} is already in the catalog."
+msgstr "{name} is already in the catalog."
+
+#. js-lingui-explicit-id
+#: src/catalog/units.ts
+msgid "A unit named {name} already exists."
+msgstr "A unit named {name} already exists."
+
+#. js-lingui-explicit-id
+#: src/account/routes.ts
+msgid "Wrong password."
+msgstr "Wrong password."

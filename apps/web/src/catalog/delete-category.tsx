@@ -10,6 +10,7 @@
 // Exports: `DeleteCategoryDialog`, for the catalog page's category mode.
 
 import { useRef, useState } from "react";
+import { plural, t } from "@lingui/core/macro";
 import {
   subtreeOf,
   type CatalogCategory,
@@ -28,7 +29,6 @@ import { Button } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useOnline } from "../shell/use-online.ts";
-import { pluralize } from "./tree.ts";
 import { useCategoryUsage, useRemoveCategory } from "./use-categories.ts";
 
 // The subcategories and catalog products below `id`, itself left out.
@@ -51,22 +51,24 @@ function consequences(
   const parts: string[] = [];
   if (subcategories > 0)
     parts.push(
-      subcategories === 1
-        ? "Its 1 subcategory goes with it."
-        : `Its ${String(subcategories)} subcategories go with it.`,
+      plural(subcategories, {
+        one: "Its # subcategory goes with it.",
+        other: "Its # subcategories go with it.",
+      }),
     );
-  const onLists = pluralize(items, "item", "items");
   if (products > 0 && items > 0)
     parts.push(
-      `${pluralize(products, "catalog product", "catalog products")} and ${onLists} on your lists will have no category.`,
+      t`${plural(products, { one: "# catalog product", other: "# catalog products" })} and ${plural(items, { one: "# item", other: "# items" })} on your lists will have no category.`,
     );
   else if (products > 0)
     parts.push(
-      `${pluralize(products, "catalog product", "catalog products")} will have no category.`,
+      t`${plural(products, { one: "# catalog product", other: "# catalog products" })} will have no category.`,
     );
   else if (items > 0)
-    parts.push(`${onLists} on your lists will have no category.`);
-  parts.push("This can't be undone.");
+    parts.push(
+      t`${plural(items, { one: "# item", other: "# items" })} on your lists will have no category.`,
+    );
+  parts.push(t`This can't be undone.`);
   return parts.join(" ");
 }
 
@@ -101,7 +103,7 @@ export function DeleteCategoryDialog({
         }}
       >
         <AlertDialogHeader>
-          <AlertDialogTitle>{`Delete category "${category.name}"?`}</AlertDialogTitle>
+          <AlertDialogTitle>{t`Delete category "${{ name: category.name }}"?`}</AlertDialogTitle>
           {usage.data === undefined ? (
             <Skeleton loading={usage.isPending}>
               <span
@@ -117,21 +119,21 @@ export function DeleteCategoryDialog({
         </AlertDialogHeader>
         {usage.isError ? (
           <>
-            <FormError>Couldn't count the items on your lists.</FormError>
+            <FormError>{t`Couldn't count the items on your lists.`}</FormError>
             <Button
               variant="outline"
               onClick={() => {
                 void usage.refetch();
               }}
             >
-              Try again
+              {t`Try again`}
             </Button>
           </>
         ) : null}
         <ActionRow
           cancel={
             <AlertDialogCancel ref={cancel} disabled={remove.isPending}>
-              Cancel
+              {t`Cancel`}
             </AlertDialogCancel>
           }
           primary={
@@ -147,7 +149,7 @@ export function DeleteCategoryDialog({
                 });
               }}
             >
-              Delete
+              {t`Delete`}
             </Button>
           }
         />

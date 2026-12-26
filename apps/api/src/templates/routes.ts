@@ -19,7 +19,6 @@ import {
   createTemplateItemsSchema,
   createTemplateSchema,
   deleteTemplatesSchema,
-  type Catalog,
   templateItemSchema,
   templateSchema,
   templatesResponseSchema,
@@ -30,6 +29,7 @@ import {
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import type { Seed } from "../catalog/seed.ts";
 import {
   findOwnWorkspace,
   ownWorkspace,
@@ -41,6 +41,7 @@ import { findCategoryOrderRef } from "../catalog/orders.ts";
 import { isNameTaken } from "../catalog/repository.ts";
 import type { Database } from "../db/database.ts";
 import { ClientError, sendError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 import { ItemNotFound } from "../items/repository.ts";
 import type { Limits } from "../limits/limits.ts";
 import {
@@ -65,7 +66,7 @@ import {
 export interface TemplatesRoutesOptions {
   db: Database;
   auth: Auth;
-  catalog: Catalog;
+  catalog: Seed;
   limits: Limits;
 }
 
@@ -318,7 +319,13 @@ export function templatesRoutes(
               { workspaceId: context.workspaceId, id: templateId.data },
               limits.itemsPerList,
               (n) =>
-                `Nothing was added. This template has ${String(n - batch.created)} items and the limit is ${String(limits.itemsPerList)}.`,
+                i18n._({
+                  id: "Nothing was added. This template has {items, plural, one {# item} other {# items}} and the limit is {max, number}.",
+                  values: {
+                    items: n - batch.created,
+                    max: limits.itemsPerList,
+                  },
+                }),
             );
           }
           return batch.items;
@@ -398,7 +405,7 @@ function nameTaken(error: unknown, reply: Parameters<typeof sendError>[0]) {
     reply,
     409,
     "name_taken",
-    "A template with this name already exists.",
+    i18n._({ id: "A template with this name already exists." }),
   );
 }
 

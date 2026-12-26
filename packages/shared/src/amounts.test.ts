@@ -11,9 +11,8 @@
 //   - rounds to the cent, counts no quantity as one, gives null without a
 //     price, and is exact for the largest values
 // - formats:
-//   - formats a quantity
-//   - formats a price
-//   - formats a field's text
+//   - LNG-3.1: a quantity, a price (ITM-1.3) and a field's text in each language
+//   - LNG-3.3: a field's text is read back to the same number
 
 import { describe, expect, it } from "vitest";
 import {
@@ -23,6 +22,7 @@ import {
   lineTotal,
   parseAmount,
 } from "./amounts.ts";
+import { languages } from "./languages.ts";
 
 describe("parseAmount", () => {
   it.each([
@@ -71,36 +71,68 @@ describe("lineTotal", () => {
 });
 
 describe("formats", () => {
-  it("formats a quantity", () => {
-    expect(formatQuantity(1500)).toBe("1.5");
-    expect(formatQuantity(6000)).toBe("6");
-    expect(formatQuantity(1)).toBe("0.001");
-  });
+  it.each([
+    ["en", "1.5", "0.001", "9,999"],
+    ["pl", "1,5", "0,001", "9999"],
+    ["uk", "1,5", "0,001", "9\u00a0999"],
+  ] as const)(
+    "LNG-3.1: writes a quantity in %s",
+    (language, decimal, smallest, largest) => {
+      expect(formatQuantity(1500, language)).toBe(decimal);
+      expect(formatQuantity(1, language)).toBe(smallest);
+      expect(formatQuantity(9_999_000, language)).toBe(largest);
+      expect(formatQuantity(6000, language)).toBe("6");
+    },
+  );
 
   it.each([
-    ["EUR", "€2.50"],
-    ["PLN", "2.50\u00a0zł"],
-    ["USD", "$2.50"],
-    ["GBP", "£2.50"],
-    ["CHF", "CHF\u00a02.50"],
-    ["CZK", "2.50\u00a0Kč"],
-    ["SEK", "2.50\u00a0kr"],
-    ["NOK", "2.50\u00a0kr"],
-    ["DKK", "2.50\u00a0kr"],
-    ["UAH", "2.50\u00a0₴"],
-  ] as const)("ITM-1.3: formats a price in %s", (currency, text) => {
-    expect(formatPrice(250, currency)).toBe(text);
+    ["EUR", "€2.50", "2,50\u00a0€"],
+    ["PLN", "2.50\u00a0zł", "2,50\u00a0zł"],
+    ["USD", "$2.50", "2,50\u00a0$"],
+    ["GBP", "£2.50", "2,50\u00a0£"],
+    ["CHF", "CHF\u00a02.50", "2,50\u00a0CHF"],
+    ["CZK", "2.50\u00a0Kč", "2,50\u00a0Kč"],
+    ["SEK", "2.50\u00a0kr", "2,50\u00a0kr"],
+    ["NOK", "2.50\u00a0kr", "2,50\u00a0kr"],
+    ["DKK", "2.50\u00a0kr", "2,50\u00a0kr"],
+    ["UAH", "2.50\u00a0₴", "2,50\u00a0₴"],
+  ] as const)(
+    "ITM-1.3, LNG-3.1: writes a price in %s",
+    (currency, english, other) => {
+      expect(formatPrice(250, currency, "en")).toBe(english);
+      expect(formatPrice(250, currency, "pl")).toBe(other);
+      expect(formatPrice(250, currency, "uk")).toBe(other);
+    },
+  );
+
+  it("ITM-1.3, LNG-3.1: writes the smallest and the largest price", () => {
+    expect(formatPrice(0, "EUR", "en")).toBe("€0.00");
+    expect(formatPrice(99_999_999, "PLN", "en")).toBe("999,999.99\u00a0zł");
+    expect(formatPrice(99_999_999, "PLN", "pl")).toBe(
+      "999\u00a0999,99\u00a0zł",
+    );
+    // The largest total of one item.
+    expect(formatPrice(99_989_990_001, "EUR", "en")).toBe("€999,899,900.01");
   });
 
-  it("ITM-1.3: formats the smallest and the largest price", () => {
-    expect(formatPrice(0, "EUR")).toBe("€0.00");
-    expect(formatPrice(99_999_999, "PLN")).toBe("999999.99\u00a0zł");
+  it("LNG-3.1: a field holds the number alone, without thousands", () => {
+    expect(formatAmountInput(50, 2, "en")).toBe("0.50");
+    expect(formatAmountInput(1500, 3, "pl")).toBe("1,5");
+    expect(formatAmountInput(9_999_999, 2, "uk")).toBe("99999,99");
   });
 
-  it("formats a field's text", () => {
-    // ITM-1.3: a field holds the number alone, whatever the currency
-    expect(formatAmountInput(250, 2)).toBe("2.50");
-    expect(formatAmountInput(50, 2)).toBe("0.50");
-    expect(formatAmountInput(1500, 3)).toBe("1.5");
-  });
+  it.each(languages)(
+    "LNG-3.3: the text of a field is read back to the same number in %s",
+    (language) => {
+      for (const cents of [0, 5, 250, 123_456, 9_999_999])
+        expect(parseAmount(formatAmountInput(cents, 2, language), 2)).toEqual({
+          ok: true,
+          value: cents,
+        });
+      for (const thousandths of [1, 500, 1500, 1_234_567, 9_999_000])
+        expect(
+          parseAmount(formatAmountInput(thousandths, 3, language), 3),
+        ).toEqual({ ok: true, value: thousandths });
+    },
+  );
 });

@@ -4,6 +4,7 @@
 // Exports: `DeleteTemplatesDialog`, for the Templates page and the editor.
 
 import { useRef } from "react";
+import { plural, t } from "@lingui/core/macro";
 import type { Template } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import {
@@ -16,7 +17,7 @@ import {
 } from "@/components/ui/alert-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
-import { notSaved } from "../api/client.ts";
+import { withAdvice } from "../api/client.ts";
 import { useDeleteTemplates } from "./use-templates.ts";
 import { useOnline } from "../shell/use-online.ts";
 
@@ -37,8 +38,11 @@ export function DeleteTemplatesDialog({
   const [first] = templates;
   const title =
     templates.length === 1
-      ? `Delete template "${first?.name ?? ""}"?`
-      : `Delete ${String(templates.length)} templates?`;
+      ? t`Delete template "${{ name: first?.name ?? "" }}"?`
+      : plural(templates.length, {
+          one: "Delete # template?",
+          other: "Delete # templates?",
+        });
 
   return (
     <AlertDialog
@@ -54,19 +58,17 @@ export function DeleteTemplatesDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>
             {templates.length === 1
-              ? "Lists made from it stay as they are."
-              : "Lists made from them stay as they are."}
+              ? t`Lists made from it stay as they are.`
+              : t`Lists made from them stay as they are.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {remove.isError ? (
-          <FormError>
-            {`Couldn't delete.${notSaved(remove.error) ? " Check your connection and try again." : ""}`}
-          </FormError>
+          <FormError>{withAdvice(t`Couldn't delete.`, remove.error)}</FormError>
         ) : null}
         <ActionRow
           cancel={
             <AlertDialogCancel ref={cancel} disabled={remove.isPending}>
-              Cancel
+              {t`Cancel`}
             </AlertDialogCancel>
           }
           primary={
@@ -87,7 +89,7 @@ export function DeleteTemplatesDialog({
                 );
               }}
             >
-              Delete
+              {t`Delete`}
             </Button>
           }
         />

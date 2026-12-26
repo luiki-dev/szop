@@ -3,7 +3,9 @@
 // without a saved address it goes to /register.
 // Exports: `SentPage`, through pages.ts.
 
+import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
+import { t } from "@lingui/core/macro";
 import { Link, Navigate, useLocation } from "react-router";
 import mailbox from "@/brand/mailbox.svg";
 import { buttonVariants } from "@/components/ui/button.tsx";
@@ -33,11 +35,11 @@ export function SentPage() {
     setRefused(undefined);
     try {
       await resendLink(address);
-      toastManager.add({ description: `Link sent to ${address}.` });
+      toastManager.add({ description: t`Link sent to ${address}.` });
     } catch (error) {
-      const stay = refusalText(error, linkUnavailable);
+      const stay = refusalText(error, linkUnavailable());
       if (stay) setRefused(stay);
-      else showError("The link wasn't sent. Wait a minute and try again.");
+      else showError(t`The link wasn't sent. Wait a minute and try again.`);
     } finally {
       setSending(false);
     }
@@ -47,21 +49,23 @@ export function SentPage() {
     <>
       <Card picture={{ src: mailbox, alt: "" }}>
         <p className="text-center">
-          We sent a link to
-          <br />
-          <b className="wrap-anywhere">{address}</b>.
-          <br />
-          Open it to confirm your address.
+          <Trans>
+            We sent a link to
+            <br />
+            <b className="wrap-anywhere">{address}</b>.
+            <br />
+            Open it to confirm your address.
+          </Trans>
         </p>
         <p className="text-center text-xs text-muted-foreground">
-          Until then you stay a guest, and your lists stay in this browser.
+          {t`Until then you stay a guest, and your lists stay in this browser.`}
         </p>
         {refused && <FormError>{refused}</FormError>}
-        <Link to="/" className={buttonVariants()}>
-          Back to my lists
+        <Link to="/" data-shortcut="back" className={buttonVariants()}>
+          {t`Back to my lists`}
         </Link>
         <TextAction to="/register" state={{ name }} className="justify-center">
-          Wrong address? Start again
+          {t`Wrong address? Start again`}
         </TextAction>
         <TextAction
           busy={sending}
@@ -71,7 +75,7 @@ export function SentPage() {
             void again();
           }}
         >
-          Send the link again
+          {t`Send the link again`}
         </TextAction>
       </Card>
     </>
