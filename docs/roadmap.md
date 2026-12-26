@@ -375,7 +375,7 @@ What is built in which order, and how far along it is. Each **phase** is a brain
 | [PH-28 Templates](#ph-28-templates) | 🚧 In progress | [Spec](specs/2026-12-20-PH-25-archive-orders-templates.md) | ➖ N/A: in the spec | [#565](https://github.com/luiki-dev/szop/pull/565) | [#57](https://github.com/luiki-dev/szop/issues/57) |
 | [PH-29 Password reset and change](#ph-29-password-reset-and-change) | 🚧 In progress | [Spec](specs/2026-12-23-PH-29-accounts-settings-cleanup.md) | ➖ N/A: in the spec | [#583](https://github.com/luiki-dev/szop/pull/583) | [#58](https://github.com/luiki-dev/szop/issues/58) |
 | [PH-30 Settings and account deletion](#ph-30-settings-and-account-deletion) | 🚧 In progress | [Spec](specs/2026-12-23-PH-29-accounts-settings-cleanup.md) | ➖ N/A: in the spec | [#583](https://github.com/luiki-dev/szop/pull/583) | [#59](https://github.com/luiki-dev/szop/issues/59) |
-| [PH-52 Keyboard navigation on desktop](#ph-52-keyboard-navigation-on-desktop) | 🚧 In progress | [spec](specs/2026-12-25-PH-45-languages-and-keyboard.md) | ➖ N/A: in the spec | — | [#538](https://github.com/luiki-dev/szop/issues/538) |
+| [PH-52 Keyboard navigation on desktop](#ph-52-keyboard-navigation-on-desktop) | 🚧 In progress | [spec](specs/2026-12-25-PH-45-languages-and-keyboard.md) | ➖ N/A: in the spec | [#591](https://github.com/luiki-dev/szop/pull/591) | [#538](https://github.com/luiki-dev/szop/issues/538) |
 | [PH-31 Automatic cleanup](#ph-31-automatic-cleanup) | 🚧 In progress | [Spec](specs/2026-12-23-PH-29-accounts-settings-cleanup.md) | ➖ N/A: in the spec | [#583](https://github.com/luiki-dev/szop/pull/583) | [#60](https://github.com/luiki-dev/szop/issues/60) |
 
 ### PH-14a Design system
@@ -762,7 +762,7 @@ PH-32 and PH-33 are rough: each is split into smaller phases once the MVP is don
 
 | Phase | Status | Spec | Plan | PR | Issue |
 |---|---|---|---|---|---|
-| [PH-45 Internationalization](#ph-45-internationalization) | 🚧 In progress | [spec](specs/2026-12-25-PH-45-languages-and-keyboard.md) | ➖ N/A: in the spec | — | [#394](https://github.com/luiki-dev/szop/issues/394) |
+| [PH-45 Internationalization](#ph-45-internationalization) | 🚧 In progress | [spec](specs/2026-12-25-PH-45-languages-and-keyboard.md) | ➖ N/A: in the spec | [#591](https://github.com/luiki-dev/szop/pull/591) | [#394](https://github.com/luiki-dev/szop/issues/394) |
 | [PH-32 Sharing](#ph-32-sharing) | ⬜ Not started | — | — | — | [#61](https://github.com/luiki-dev/szop/issues/61) |
 | [PH-33 Live updates](#ph-33-live-updates) | ⬜ Not started | — | — | — | [#62](https://github.com/luiki-dev/szop/issues/62) |
 | [PH-38 Autoscaling](#ph-38-autoscaling) | ⬜ Not started | — | — | — | [#234](https://github.com/luiki-dev/szop/issues/234) |
