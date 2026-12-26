@@ -8,6 +8,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
+import { i18n } from "@lingui/core";
+import "../i18n/language.ts";
 import { resetOrigin } from "../registration/use-cancel.ts";
 import { stubMatchMedia } from "./match-media.ts";
 import { server } from "./server.ts";
@@ -24,6 +26,8 @@ window.scrollTo = () => undefined;
 beforeEach(() => {
   stubMatchMedia();
   resetOrigin();
+  // jsdom's browser prefers "en-US"; a test in another language switches.
+  i18n.activate("en");
 });
 
 // A request nobody wrote a handler for must fail the test, not reach a real

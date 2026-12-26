@@ -14,6 +14,8 @@
     "@dnd-kit/utilities": "3.2.2",
     "@fontsource-variable/gabarito": "^5.3.1",
     "@hookform/resolvers": "^7.0.18",
+    "@lingui/core": "^6.13.0",
+    "@lingui/react": "^6.13.0",
     "@szop/shared": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.7",
@@ -28,6 +30,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@lingui/cli": "^6.13.0",
+    "@lingui/format-po": "^6.13.0",
+    "@lingui/native-tools": "^0.2.1",
+    "@lingui/vite-plugin": "^6.13.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

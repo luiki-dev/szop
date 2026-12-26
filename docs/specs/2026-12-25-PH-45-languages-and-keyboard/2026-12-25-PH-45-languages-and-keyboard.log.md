@@ -15,10 +15,12 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 9. **An item typed by hand under a starting product's name changes with the product,** since items hold no reference to it (the spec's 2.5 point 4). Switching back gives the names in the seed's letter case.
 10. **An item imported from a guest's list keeps its name,** also when the account's catalog is in another language: it is the guest's own text. If wrong, the import maps the names of starting products too.
 11. **A language chosen on another device comes at the next start or login,** not into a running page, where the redraw could lose a half-typed form.
+12. **The English catalog is part of the first screen's files,** Polish and Ukrainian are files of their own: a language that does not load can always fall back to English, and the production build needs no message compiler. It costs the first screen the English texts of every page.
 
 ## 4.2 Deviations
 
-None yet.
+1. **No provider component around the app** (the spec's 2.1): the macros' `<Trans>` reads the global language, since a change redraws everything anyway.
+2. **Task 1 brought the first end-to-end test of a language** (`e2e/tests/language.spec.ts`), planned for task 11: the built app draws Polish.
 
 ## 4.3 Findings
 
@@ -36,3 +38,7 @@ The review of the spec (`critical`, two subagents), all ✅ fixed in the spec be
 10. ✅ **Skipping one name that collides could block another,** and an item could be renamed twice.
 11. ✖️ **A starting name that the user changed to its form in another language counts as starting:** known, 4.1 point 4.
 
+Found by the build's own tests:
+
+12. ✅ **Task 1: an earlier language change that loaded late was stored on the device** though the later one had won, so the next visit would have started in the wrong language. Fixed before the commit.
+13. ✅ **Task 1: a top-level `await` in `main.tsx` broke the build's size check,** and a language's file that imports the entry's chunk would have waited for it forever. The start is a `.then`.

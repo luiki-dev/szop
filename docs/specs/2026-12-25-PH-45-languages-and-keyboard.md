@@ -187,12 +187,12 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 - **Files:** Create `apps/web/lingui.config.ts`, `apps/web/src/i18n/language.ts`, `apps/web/src/locales/*.po`, `packages/shared/src/languages.ts`. Modify `apps/web/{package.json,vite.config.ts,vitest.config.ts,index.html}`, `apps/web/src/{main,app}.tsx`, `apps/web/src/api/connection.ts`, `apps/web/src/test/setup.ts`.
 - **Interfaces:** produces `languages`, `Language`, `matchLanguage(preferred: readonly string[]): Language`, `currentLanguage()`, `switchLanguage(language)`, `startLanguage()`.
 - **Steps:**
-  - [ ] `languages.test.ts` and `language.test.ts`, LNG-1.2, LNG-1.3, LNG-1.5, LNG-1.8: `pl-PL` gives Polish, `de, uk` gives Ukrainian, `de` gives English; the device's copy wins over the browser; a broken copy is ignored; `lang` follows; a catalog that does not load keeps the old language.
-  - [ ] One screen's texts through the macros, drawn in Polish in a test and in the built app; the first screen's budget measured.
-  - [ ] Every request carries `Accept-Language`.
+  - [x] `languages.test.ts` and `language.test.ts`, LNG-1.2, LNG-1.3, LNG-1.5, LNG-1.8: `pl-PL` gives Polish, `de, uk` gives Ukrainian, `de` gives English; the device's copy wins over the browser; a broken copy is ignored; `lang` follows; a catalog that does not load keeps the old language.
+  - [x] One screen's texts through the macros, drawn in Polish in a test and in the built app; the first screen's budget measured.
+  - [x] Every request carries `Accept-Language`.
 - **Read:** 2.1.
 - **Decided before the start:** nothing beyond 2.1.
-- **Record:**
+- **Record:** `29922ecb..` this task's commit, Opus 5.6, no fix round. The first screen is 182.5 KB of 200 (180.6 before). For task 2: the English catalog of the whole app lands in the first screen, so measure after the texts are moved; a second `lingui extract` changes nothing, `POT-Creation-Date` included, so the drift check needs no special care; in tests `switchLanguage("pl")` changes the language and `setup.ts` puts English back.
 
 ### Task 2: the web app's texts
 

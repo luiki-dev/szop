@@ -6,6 +6,7 @@
 // Exports: `RouteError`, the error element of the routes inside the shell.
 
 import { useEffect } from "react";
+import { t } from "@lingui/core/macro";
 import { Button } from "@/components/ui/button.tsx";
 import { checkConnection } from "../api/connection.ts";
 import { useOnline } from "./use-online.ts";
@@ -19,11 +20,11 @@ export function RouteError() {
       role="alert"
       className="flex flex-col items-center gap-3 pt-8 text-center"
     >
-      <h2 className="text-lg font-bold">This page could not be loaded</h2>
+      <h2 className="text-lg font-bold">{t`This page could not be loaded`}</h2>
       <p className="text-muted-foreground">
         {online
-          ? "Check your connection and try again."
-          : "It can be loaded when the connection is back."}
+          ? t`Check your connection and try again.`
+          : t`It can be loaded when the connection is back.`}
       </p>
       <Button
         className="mt-3 w-full max-w-100"
@@ -32,7 +33,7 @@ export function RouteError() {
           window.location.reload();
         }}
       >
-        Reload
+        {t`Reload`}
       </Button>
     </section>
   );

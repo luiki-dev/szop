@@ -1,0 +1,24 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-26 01:20+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: pl\n"
+
+#: src/shell/route-error.tsx
+msgid "Check your connection and try again."
+msgstr "Sprawdź połączenie i spróbuj ponownie."
+
+#: src/shell/route-error.tsx
+msgid "It can be loaded when the connection is back."
+msgstr "Będzie można ją wczytać, gdy wróci połączenie."
+
+#: src/shell/route-error.tsx
+msgid "Reload"
+msgstr "Wczytaj ponownie"
+
+#: src/shell/route-error.tsx
+msgid "This page could not be loaded"
+msgstr "Nie udało się wczytać tej strony"
