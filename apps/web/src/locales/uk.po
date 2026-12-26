@@ -82,6 +82,11 @@ msgstr "Викреслено: {0}"
 msgid "{0, plural, one {# item, unchecked} other {# items, unchecked}}"
 msgstr "{0, plural, one {# позиція, не викреслена} few {# позиції, не викреслені} many {# позицій, не викреслених} other {# позиції, не викреслені}}"
 
+#. placeholder {0}: card.items.length
+#: src/lists/items/item-cards.tsx
+msgid "{0, plural, one {# left} other {# left}}"
+msgstr "Залишилося: {0}"
+
 #. placeholder {0}: lists.length
 #: src/lists/lists-page.tsx
 msgid "{0, plural, one {# list} other {# lists}}"
@@ -125,6 +130,10 @@ msgstr "{0, plural, one {Видалити # шаблон?} few {Видалити
 #: src/settings/starting-catalog.tsx
 msgid "{changed, plural, one {Changed # starting name} other {Changed # starting names}}"
 msgstr "{changed, plural, one {Змінено # початкову назву} few {Змінено # початкові назви} many {Змінено # початкових назв} other {Змінено # початкової назви}}"
+
+#: src/lists/lists-page.tsx
+msgid "{chosen} of {total} selected"
+msgstr "Вибрано {chosen} з {total}"
 
 #: src/lists/use-lists.ts
 msgid "{count, plural, =1 {List unarchived} one {# list unarchived} other {# lists unarchived}}"
@@ -241,6 +250,7 @@ msgid "{money} to go"
 msgstr "Залишилось: {money}"
 
 #: src/catalog/category-row.tsx
+#: src/catalog/saved-orders.tsx
 msgid "{name} actions"
 msgstr "{name}: дії"
 
@@ -804,6 +814,7 @@ msgid "Delete template \"{name}\"?"
 msgstr "Видалити шаблон «{name}»?"
 
 #: src/units/unit-form.tsx
+#: src/units/units-page.tsx
 msgid "Delete unit"
 msgstr "Видалити одиницю"
 
@@ -1088,8 +1099,7 @@ msgstr "Посилання надіслано на {address}."
 msgid "List"
 msgstr "Список"
 
-#: src/lists/list-page.tsx
-#: src/templates/template-page.tsx
+#: src/lists/screen-menu.tsx
 msgid "List actions"
 msgstr "Дії зі списком"
 
@@ -1367,6 +1377,7 @@ msgstr "Відкрити меню"
 
 #: src/lists/list-page.tsx
 #: src/lists/lists-page.tsx
+#: src/templates/template-page.tsx
 #: src/templates/templates-page.tsx
 msgid "order: {name}"
 msgstr "порядок: {name}"
@@ -1434,6 +1445,14 @@ msgstr "Повернути все"
 msgid "Put all back wasn't saved."
 msgstr "Повернення всього не збережено."
 
+#: src/lists/items/item-actions.tsx
+msgid "Put back"
+msgstr "Повернути до списку"
+
+#: src/lists/items/item-actions.tsx
+msgid "Put in the cart"
+msgstr "Покласти в кошик"
+
 #: src/lists/items/edit-item.tsx
 msgid "Quantity"
 msgstr "Кількість"
@@ -1463,9 +1482,11 @@ msgid "Remember your password?"
 msgstr "Пам’ятаєте пароль?"
 
 #: src/lists/items/edit-item.tsx
+#: src/lists/items/item-actions.tsx
 msgid "Remove item"
 msgstr "Видалити позицію"
 
+#: src/catalog/catalog-page.tsx
 #: src/catalog/product-form.tsx
 msgid "Remove product"
 msgstr "Видалити продукт"
@@ -1477,7 +1498,9 @@ msgstr "Видалено: {name}"
 #: src/catalog/saved-orders.tsx
 #: src/keyboard/shortcuts.ts
 #: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
 #: src/templates/template-page.tsx
+#: src/templates/templates-page.tsx
 msgid "Rename"
 msgstr "Перейменувати"
 

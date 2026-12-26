@@ -216,7 +216,12 @@ describe("the template editor", () => {
     await screen.findByRole("menuitem", { name: "Rename" });
     expect(
       screen.getAllByRole("menuitem").map((entry) => entry.textContent),
-    ).toEqual(["Categories orderBiedronka", "Rename", "Delete"]);
+    ).toEqual([
+      // Some end with the letter that chooses them.
+      "Categories orderBiedronka",
+      "RenameR",
+      "DeleteD",
+    ]);
     expect(
       screen.getByRole("menuitemcheckbox", { name: "Sort by category" }),
     ).toBeChecked();

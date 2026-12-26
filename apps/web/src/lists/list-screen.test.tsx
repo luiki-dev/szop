@@ -9,6 +9,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { act } from "react";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { BottomBar, TitleField } from "./list-screen.tsx";
 
@@ -18,12 +19,14 @@ describe("TitleField", () => {
   it("LST-1.2: with saveOnBlur, Enter leaves the field, and leaving saves", async () => {
     const onSave = vi.fn();
     render(
-      <TitleField
-        initial="Party"
-        saveOnBlur
-        onSave={onSave}
-        onCancel={vi.fn()}
-      />,
+      <MemoryRouter>
+        <TitleField
+          initial="Party"
+          saveOnBlur
+          onSave={onSave}
+          onCancel={vi.fn()}
+        />
+      </MemoryRouter>,
     );
 
     await userEvent.type(field(), " 2{Enter}");
@@ -35,23 +38,27 @@ describe("TitleField", () => {
   it("LST-1.2: a name that comes while the field is left replaces what it shows", async () => {
     const onSave = vi.fn();
     const { rerender } = render(
-      <TitleField
-        initial="Party"
-        saveOnBlur
-        onSave={onSave}
-        onCancel={vi.fn()}
-      />,
+      <MemoryRouter>
+        <TitleField
+          initial="Party"
+          saveOnBlur
+          onSave={onSave}
+          onCancel={vi.fn()}
+        />
+      </MemoryRouter>,
     );
     await userEvent.type(field(), " 2");
     await userEvent.tab();
 
     rerender(
-      <TitleField
-        initial="PARTY 2"
-        saveOnBlur
-        onSave={onSave}
-        onCancel={vi.fn()}
-      />,
+      <MemoryRouter>
+        <TitleField
+          initial="PARTY 2"
+          saveOnBlur
+          onSave={onSave}
+          onCancel={vi.fn()}
+        />
+      </MemoryRouter>,
     );
 
     expect(field()).toHaveValue("PARTY 2");

@@ -5,14 +5,21 @@
 // else clicks the control that carries it (data-shortcut), so it does what a
 // click does. G waits 3 s for the letter of a screen and shows the letters. M
 // opens the row's menu. A field keeps its letters. A press runs once however
-// long the key is held.
+// long the key is held. Coming back to a page by the keyboard puts the focus on
+// the row it was on.
 // Exports: `Keyboard`, for the app's shell.
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { i18n } from "@lingui/core";
 import { useLocation, useNavigate } from "react-router";
 import { Kbd } from "@/components/ui/kbd.tsx";
-import { RowMenu, rowActions } from "./row-actions.tsx";
+import { RowMenu, rowActions, runAction } from "./row-actions.tsx";
 import { keyOf, shortcuts, type ShortcutId } from "./shortcuts.ts";
 import {
   currentRow,
@@ -49,7 +56,6 @@ const focused = () =>
 
 export function Keyboard() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   // G was pressed: the next letter names a screen.
   const [waiting, setWaiting] = useState(false);
   const [menu, setMenu] = useState<{ main: HTMLElement; open: boolean }>();
@@ -59,6 +65,25 @@ export function Keyboard() {
   // The window or menu on top when the key went down: a page's own listener
   // may have closed it by the time ours runs.
   const popup = useRef<HTMLElement | null>(null);
+  // Where the focus was then, for the same reason, and whether it was in a
+  // field with its suggestions open.
+  const from = useRef({ active: document.body, suggests: false });
+  // The row the focus was last on, by page, and whether a key came last.
+  const lastRow = useRef(new Map<string, string>());
+  const byKey = useRef(false);
+
+  // Coming back to a page, or a page that draws its rows anew (selecting), by
+  // the keyboard: the focus is on the same row again. A focus the page itself
+  // moves (to its title) comes later and wins.
+  const location = useLocation();
+  useLayoutEffect(() => {
+    const row = lastRow.current.get(location.pathname);
+    if (!byKey.current || !row || document.activeElement !== document.body)
+      return;
+    document
+      .querySelector<HTMLElement>(`[data-row="${row}"] [data-row-main]`)
+      ?.focus();
+  }, [location]);
 
   useEffect(() => {
     if (!waiting) return;
@@ -119,18 +144,7 @@ export function Keyboard() {
         (one) => one.id === id && (id !== "check" || active === main),
       );
       if (action) {
-        if (action.off) return true;
-        if (id !== "check") {
-          action.run(main);
-          return true;
-        }
-        // The checked row leaves its place, so the focus goes on (KEY-1.8).
-        const { rows } = stopsIn(popup.current, false);
-        const at = rows.indexOf(main);
-        const next = rows[at + 1] ?? rows[at - 1];
-        action.run(main);
-        if (next) next.focus();
-        else toPage();
+        runAction(action, main);
         return true;
       }
     }
@@ -149,7 +163,7 @@ export function Keyboard() {
 
   const escape = (active: HTMLElement) => {
     // A window and a menu close themselves.
-    if (popup.current) return false;
+    if (popup.current || from.current.suggests) return false;
     if (!typesInto(active)) return run("back", active);
     const main = mainOf(currentRow(active));
     if (main) main.focus();
@@ -159,17 +173,22 @@ export function Keyboard() {
 
   // Whether the key was one of ours.
   const act = (event: KeyboardEvent, key: string) => {
-    const active = focused();
+    const { active } = from.current;
     // The window has just closed: its last key is not the page's.
     if (active.closest("[data-closed]")) return false;
     const typing = typesInto(active);
     if (waiting && !popup.current && !typing) {
       setWaiting(false);
       const screen = screens.find((one) => one.key === `G ${key}`);
-      if (screen && screen.to !== pathname) void navigate(screen.to);
+      if (screen && screen.to !== location.pathname) void navigate(screen.to);
       return true;
     }
     if (key === "Escape") return escape(active);
+    // Enter does what a click on the row does; a checkbox has only Space.
+    if (key === "Enter" && active.matches("input[data-row-main]")) {
+      active.click();
+      return true;
+    }
     // A held ← or → that came to the end of a number stays there.
     const sideways = event.repeat && /^Arrow(Left|Right)$/.test(key);
     if (typing && (event.key.length === 1 || sideways || keepsKey(active, key)))
@@ -199,6 +218,10 @@ export function Keyboard() {
     else done(event);
   });
 
+  const keepRow = useEffectEvent((row: string) => {
+    lastRow.current.set(location.pathname, row);
+  });
+
   useEffect(() => {
     const stop = (event: KeyboardEvent) => {
       event.preventDefault();
@@ -208,6 +231,11 @@ export function Keyboard() {
     const before = (event: KeyboardEvent) => {
       popup.current = topPopup();
       const active = focused();
+      from.current = {
+        active,
+        suggests: typesInto(active) && active.ariaExpanded === "true",
+      };
+      byKey.current = true;
       if (event.repeat && held.current?.code === event.code) {
         stop(event);
         return;
@@ -246,10 +274,21 @@ export function Keyboard() {
       if (held.current.ours) event.preventDefault();
       held.current = null;
     };
+    const pointer = () => {
+      byKey.current = false;
+    };
+    const focusIn = (event: FocusEvent) => {
+      const row = currentRow(event.target as Element);
+      if (row) keepRow(row.dataset["row"] ?? "");
+    };
+    window.addEventListener("pointerdown", pointer, true);
+    window.addEventListener("focusin", focusIn);
     window.addEventListener("keydown", before, true);
     window.addEventListener("keydown", after);
     window.addEventListener("keyup", up, true);
     return () => {
+      window.removeEventListener("pointerdown", pointer, true);
+      window.removeEventListener("focusin", focusIn);
       window.removeEventListener("keydown", before, true);
       window.removeEventListener("keydown", after);
       window.removeEventListener("keyup", up, true);

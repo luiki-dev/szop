@@ -40,8 +40,9 @@ export function findControl(id: string, popup: HTMLElement | null) {
 const usable = (element: HTMLElement) =>
   shown(element) &&
   !element.matches(':disabled, [aria-disabled="true"], [aria-hidden="true"]') &&
-  // A radio button is a stop of its own, though Tab takes the group as one.
-  (element.tabIndex >= 0 || element.matches('[role="radio"]'));
+  // A radio button is a stop of its own, though Tab takes the group as one, and
+  // so is a row with nothing to press.
+  (element.tabIndex >= 0 || element.matches('[role="radio"], [data-row-main]'));
 
 // The rows' main controls, then what else there is to use; with `every`, all
 // the controls as they stand.

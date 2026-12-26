@@ -95,6 +95,7 @@ function ProductRow({
   return (
     <li
       data-product-id={product.id}
+      {...(!takenBy && { "data-row": product.id })}
       className={cn("border-t border-border", ticked && "bg-hover")}
     >
       {takenBy ? (
@@ -109,6 +110,7 @@ function ProductRow({
         </div>
       ) : (
         <Checkbox
+          rowMain
           checked={ticked}
           onCheckedChange={onToggle}
           boxLast
@@ -280,6 +282,7 @@ function Browser({
           variant="ghost"
           size="icon"
           aria-label={t`Back`}
+          data-shortcut="back"
           aria-disabled={busy || undefined}
           className="aria-disabled:opacity-50"
           onClick={back}

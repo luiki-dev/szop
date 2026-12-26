@@ -25,6 +25,7 @@ import {
 import { formatPrice, formatQuantity } from "../../i18n/format.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
+import { ItemActions } from "./item-actions.tsx";
 import { EditItem } from "./edit-item.tsx";
 import { useCheckItems } from "./use-check-items.ts";
 import { useUpdateItem } from "../use-items.ts";
@@ -102,6 +103,7 @@ function DrawerRow({
   unitName,
   currency,
   onEdit,
+  onRemoved,
 }: {
   listId: string;
   item: ListItem;
@@ -109,6 +111,7 @@ function DrawerRow({
   currency: CurrencyCode;
   // keyboard: opened by Enter or Space, whose click has no pointer (detail 0).
   onEdit: (item: ListItem, keyboard: boolean, opener: HTMLElement) => void;
+  onRemoved: (item: ListItem) => void;
 }) {
   const online = useOnline();
   const putBack = usePutBack(listId, item);
@@ -130,11 +133,16 @@ function DrawerRow({
       ? null
       : [formatQuantity(item.quantity), unitName].filter(Boolean).join(" ");
   return (
-    <li className="flex min-h-14 items-center gap-3 border-t border-haul-chip">
+    <li
+      data-row={item.id}
+      className="flex min-h-14 items-center gap-3 border-t border-haul-chip"
+    >
+      <ItemActions listId={listId} item={item} onRemoved={onRemoved} />
       {left && undo}
       <button
         type="button"
         data-item-id={item.id}
+        data-row-main
         onClick={(event) => {
           onEdit(item, event.detail === 0, event.currentTarget);
         }}
@@ -384,6 +392,7 @@ export function Haul({
       {folded ? (
         <button
           type="button"
+          data-shortcut="cart"
           onClick={() => {
             setOpen(true);
           }}
@@ -397,6 +406,7 @@ export function Haul({
         <section aria-label={t`Cart`} className={`${tray} pb-3`}>
           <button
             type="button"
+            data-shortcut="cart"
             onClick={() => {
               setOpen(true);
             }}
@@ -502,6 +512,7 @@ export function Haul({
               key={item.id}
               listId={listId}
               item={item}
+              onRemoved={onRemoved}
               onEdit={(item, keyboard, opener) => {
                 setEditing({ item, keyboard, opener });
               }}

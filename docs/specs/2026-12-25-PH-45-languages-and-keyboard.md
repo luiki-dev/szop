@@ -282,12 +282,12 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 
 - **Files:** Modify the pages, rows and windows of `apps/web/src/{lists,templates,catalog,units,settings,import,registration,shell}`, `apps/web/src/components/ui/{dropdown-menu,selection-bar}.tsx`. Create `apps/web/src/keyboard.test.tsx`.
 - **Steps:**
-  - [ ] The sweep of 2.7 point 3, failing first on every screen.
-  - [ ] The attributes and the rows' actions of 2.6 point 5; the pages' own Esc listeners go where the mechanism takes over.
-  - [ ] KEY-1.4, KEY-1.8, KEY-2.2, KEY-2.3 on the real pages.
+  - [x] The sweep of 2.7 point 3, failing first on every screen.
+  - [x] The attributes and the rows' actions of 2.6 point 5; the pages' own Esc listeners go where the mechanism takes over.
+  - [x] KEY-1.4, KEY-1.8, KEY-2.2, KEY-2.3 on the real pages.
 - **Read:** 2.6; 2.7 point 3.
 - **Decided before the start:** nothing beyond 2.6.
-- **Record:**
+- **Record:** the commit after task 8's, Opus 5.6, no fix round. For task 10: `runAction` in `row-actions.tsx` runs a row's action; the screens of `test/screens.ts` serve any test that goes through all of them; a control that gets a shortcut leaves the arrows' stops. For task 11: the budget of the first screen was not measured in tasks 8 and 9.
 
 ### Task 10: help, labels and the switch
 

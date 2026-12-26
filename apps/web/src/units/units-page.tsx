@@ -2,12 +2,13 @@
 // delete.
 // Logic: loads the catalog and lists its units alphabetically, each with its
 // step and the number of catalog products that use it; a tap on a row opens
-// the unit form, whose Delete unit opens the delete dialog. A unit saved is
+// the unit form, whose Delete unit opens the delete dialog, as the row's own
+// action by the keyboard does. A unit saved is
 // shaded for two seconds. Add unit (disabled offline) is drawn in the shell's
 // title row on a desktop and in a bar at the bottom on a phone.
 // Exports: `UnitsPage`, for the routes (its own chunk).
 
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { plural, t } from "@lingui/core/macro";
 import { createPortal } from "react-dom";
@@ -22,6 +23,7 @@ import { useCatalog } from "../catalog/use-catalog.ts";
 import { BottomBar } from "../lists/list-screen.tsx";
 import { useHeaderSlot } from "../shell/header-slot.ts";
 import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
+import { useRowActions } from "../keyboard/row-actions.tsx";
 import { useOnline } from "../shell/use-online.ts";
 import { DeleteUnitDialog } from "./delete-unit.tsx";
 import { UnitForm } from "./unit-form.tsx";
@@ -61,6 +63,24 @@ export function UnitsPage() {
     return byUnit;
   }, [products]);
 
+  useRowActions((rowId) => {
+    const unit = query.data?.units.find((one) => one.id === rowId);
+    return (
+      unit && [
+        {
+          id: "delete",
+          label: t`Delete unit`,
+          icon: <Trash2 aria-hidden="true" />,
+          off: !online,
+          destructive: true,
+          run: (opener) => {
+            setDeleting({ unit, opener });
+          },
+        },
+      ]
+    );
+  });
+
   if (query.isError && !query.data) {
     return (
       <LoadError
@@ -87,6 +107,7 @@ export function UnitsPage() {
     <Button
       {...(className ? { className } : {})}
       disabled={!online}
+      data-shortcut="create"
       onClick={(event) => {
         setForm({ opener: event.currentTarget });
       }}
@@ -112,6 +133,7 @@ export function UnitsPage() {
               <li
                 key={unit.id}
                 data-unit-id={unit.id}
+                data-row={unit.id}
                 className={cn(
                   "min-w-0",
                   // The shade comes at once and fades out.
@@ -122,6 +144,7 @@ export function UnitsPage() {
               >
                 <button
                   type="button"
+                  data-row-main
                   className="flex min-h-14 w-full min-w-0 items-center justify-between gap-2 px-4 py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
                   onClick={(event) => {
                     setForm({ unit, opener: event.currentTarget });

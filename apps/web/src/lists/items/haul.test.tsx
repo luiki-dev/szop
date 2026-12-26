@@ -137,6 +137,7 @@ function Screen({
         units={smallCatalog.units}
         currency={currency}
         onEdit={() => undefined}
+        onRemoved={() => undefined}
       />
       <Haul
         listId={listId}

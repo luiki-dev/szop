@@ -61,7 +61,7 @@ export function SentPage() {
           {t`Until then you stay a guest, and your lists stay in this browser.`}
         </p>
         {refused && <FormError>{refused}</FormError>}
-        <Link to="/" className={buttonVariants()}>
+        <Link to="/" data-shortcut="back" className={buttonVariants()}>
           {t`Back to my lists`}
         </Link>
         <TextAction to="/register" state={{ name }} className="justify-center">

@@ -848,6 +848,7 @@ export function AddBar({
                       reportFocus(false);
                   }}
                   to={`/lists/${listId}/add`}
+                  data-shortcut="browse"
                   state={{ fromList: true }}
                   aria-disabled={busy || undefined}
                   onClick={(event) => {
@@ -896,6 +897,9 @@ export function AddBar({
                     // On a phone the field keeps the focus under the form's
                     // sheet, and the sheet's own Esc closes only the form.
                     if (formOpen.current) return;
+                    // Then the field keeps the focus (KEY-2.5).
+                    if (question || panel.kind === "offer")
+                      event.preventDefault();
                     if (question) setQuestion(undefined);
                     else if (panel.kind === "offer") setOffer(undefined);
                     else setClosed(true);
@@ -903,6 +907,7 @@ export function AddBar({
                 }}
                 maxLength={itemLimits.name}
                 data-add-bar
+                data-shortcut="add"
                 {...noPasswordManager}
                 placeholder={t`+ Add item`}
                 aria-label={t`Add an item to ${listName}`}

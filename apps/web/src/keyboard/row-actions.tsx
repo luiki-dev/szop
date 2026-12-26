@@ -7,6 +7,7 @@
 // - `RowAction`: one action.
 // - `useRowActions`: the page's side.
 // - `rowActions`: the keyboard's side.
+// - `runAction`: runs one, and moves the focus when the row goes.
 // - `RowActionItems`: the entries, for a menu.
 // - `RowMenu`: the menu M opens.
 
@@ -18,6 +19,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu.tsx";
 import { shortcuts, type ShortcutId } from "./shortcuts.ts";
+import { stopsIn, topPopup } from "./stops.ts";
 
 export interface RowAction {
   // A shortcut's ID, or any other name.
@@ -28,6 +30,8 @@ export interface RowAction {
   run: (opener: HTMLElement) => void;
   off?: boolean;
   destructive?: boolean;
+  // The row leaves its place at once, so the focus goes on to the next.
+  leaves?: boolean;
   // A line above the entry.
   apart?: boolean;
 }
@@ -52,6 +56,17 @@ export function rowActions(rowId: string): RowAction[] {
     if (actions) return actions;
   }
   return [];
+}
+
+// The focus is on the next row at once, else the previous, else the page
+// (KEY-1.8).
+export function runAction(action: RowAction, main: HTMLElement) {
+  if (action.off) return;
+  const { rows } = stopsIn(topPopup(), false);
+  const at = rows.indexOf(main);
+  const next = rows[at + 1] ?? rows[at - 1];
+  action.run(main);
+  if (action.leaves) (next ?? document.querySelector("main"))?.focus();
 }
 
 const isShortcut = (id: string): id is ShortcutId => id in shortcuts;
@@ -106,10 +121,14 @@ export function RowMenu({
       onOpenChangeComplete={(next) => {
         if (next) return;
         onClosed();
-        chosen.current?.run(main);
+        if (chosen.current) runAction(chosen.current, main);
       }}
     >
-      <DropdownMenuContent anchor={main} align="start" finalFocus={() => main}>
+      <DropdownMenuContent
+        anchor={main}
+        align="start"
+        finalFocus={() => (chosen.current?.leaves ? false : main)}
+      >
         <RowActionItems
           actions={rowActions(rowId)}
           onChoose={(action) => {

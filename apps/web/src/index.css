@@ -445,3 +445,8 @@ body * {
 [data-row]:has([data-row-main]:focus-visible) {
   background-color: var(--accent);
 }
+
+/* The cart's drawer is dark, so its rows take its own shade. */
+.bg-haul [data-row]:has([data-row-main]:focus-visible) {
+  background-color: var(--haul-chip);
+}

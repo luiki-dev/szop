@@ -32,11 +32,15 @@ export function ItemRow({
       ? null
       : [formatQuantity(item.quantity), unitName].filter(Boolean).join(" ");
   return (
-    <li className="flex min-h-14 items-center gap-2 border-t border-border first:border-t-0">
+    <li
+      data-row={item.id}
+      className="flex min-h-14 items-center gap-2 border-t border-border first:border-t-0"
+    >
       {left && checkbox}
       <button
         type="button"
         data-item-id={item.id}
+        data-row-main
         onClick={(event) => {
           onEdit(event.detail === 0, event.currentTarget);
         }}

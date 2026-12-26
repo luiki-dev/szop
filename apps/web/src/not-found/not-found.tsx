@@ -22,6 +22,7 @@ export function NotFound({ message }: { message: string }) {
       <p className="text-muted-foreground">{message}</p>
       <Link
         to="/"
+        data-shortcut="back"
         // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
         className={cn(buttonVariants(), "mt-3 w-full max-w-100")}
       >

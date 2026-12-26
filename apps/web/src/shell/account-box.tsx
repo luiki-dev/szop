@@ -74,6 +74,7 @@ export function AccountBox({ onNavigate }: { onNavigate?: () => void }) {
       <span className="text-sm">{t`Keep your lists on every device.`}</span>
       <Link
         to="/login"
+        data-shortcut="go-login"
         onClick={onNavigate}
         {...inert}
         aria-current={current("/login")}

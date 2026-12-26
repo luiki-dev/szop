@@ -11,10 +11,11 @@
 // heading when it is disabled, offline). Add category, and Edit and Add
 // subcategory in a row's menu, open the category form; the category saved is
 // opened to and shaded. Delete in a row's menu, or in the form when editing,
-// opens the delete dialog.
+// opens the delete dialog. By the keyboard a product's row removes it as the
+// form does.
 // Exports: `CatalogPage`, for the routes (its own chunk).
 
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { createPortal } from "react-dom";
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { BottomBar } from "../lists/list-screen.tsx";
+import { useRowActions } from "../keyboard/row-actions.tsx";
 import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
 import { useHeaderMode, useHeaderSlot } from "../shell/header-slot.ts";
 import { useOnline } from "../shell/use-online.ts";
@@ -33,7 +35,7 @@ import { CategoryForm } from "./category-form.tsx";
 import { DeleteCategoryDialog } from "./delete-category.tsx";
 import { ProductForm } from "./product-form.tsx";
 import { useCatalog } from "./use-catalog.ts";
-import { useRestoreProduct } from "./use-products.ts";
+import { useRemoveProduct, useRestoreProduct } from "./use-products.ts";
 
 // "Milk was removed from the catalog." with Undo for 10 seconds (PRD-1.3).
 // The page renders it with the removed product's key, so a second removal
@@ -74,6 +76,7 @@ function AddProductButton({
     <Button
       {...(className ? { className } : {})}
       disabled={!online}
+      data-shortcut="create"
       onClick={(event) => {
         onOpen(event.currentTarget, event.detail === 0);
       }}
@@ -97,6 +100,7 @@ function AddCategoryButton({
     <Button
       {...(className ? { className } : {})}
       disabled={disabled}
+      data-shortcut="create"
       onClick={(event) => {
         onOpen(event.currentTarget);
       }}
@@ -161,6 +165,30 @@ export function CatalogPage() {
       }
     };
   const online = useOnline();
+  const remove = useRemoveProduct();
+  const onRemoved = (product: CatalogProduct) => {
+    setRemoved((previous) => ({ product, n: (previous?.n ?? 0) + 1 }));
+  };
+  // The categories' rows say their own.
+  useRowActions((rowId) => {
+    const product = query.data?.products.find((one) => one.id === rowId);
+    return (
+      product && [
+        {
+          id: "delete",
+          label: t`Remove product`,
+          icon: <Trash2 aria-hidden="true" />,
+          off: !online,
+          destructive: true,
+          leaves: true,
+          run: () => {
+            remove.mutate(product);
+            onRemoved(product);
+          },
+        },
+      ]
+    );
+  });
   // A failed refetch keeps the catalog on screen: the card is for one never loaded.
   if (query.isError && !query.data) {
     return (
@@ -187,6 +215,7 @@ export function CatalogPage() {
       ref={focusWhenPending("edit")}
       variant="outline"
       disabled={!online}
+      data-shortcut="edit-categories"
       onClick={() => {
         pendingFocus.current = "done";
         setEditing(true);
@@ -200,6 +229,7 @@ export function CatalogPage() {
     <Button
       ref={focusWhenPending("done")}
       variant="outline"
+      data-shortcut="back"
       onClick={() => {
         pendingFocus.current = "edit";
         setEditing(false);
@@ -289,9 +319,7 @@ export function CatalogPage() {
             setLastCategory(product.categoryId);
             setSaved(product);
           }}
-          onRemoved={(product) => {
-            setRemoved((previous) => ({ product, n: (previous?.n ?? 0) + 1 }));
-          }}
+          onRemoved={onRemoved}
           onOpenChange={(next) => {
             if (!next) setOpen(null);
           }}

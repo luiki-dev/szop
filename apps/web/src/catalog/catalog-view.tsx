@@ -64,6 +64,7 @@ function ExpandCollapse({
     <>
       <Button
         variant="outline"
+        data-shortcut="expand-all"
         aria-label={t`Expand all`}
         title={t`Expand all`}
         onClick={onExpand}
@@ -73,6 +74,7 @@ function ExpandCollapse({
       </Button>
       <Button
         variant="outline"
+        data-shortcut="collapse-all"
         aria-label={t`Collapse all`}
         title={t`Collapse all`}
         onClick={onCollapse}
@@ -358,6 +360,7 @@ export function CatalogView({
           ref={input}
           type="search"
           name="search"
+          data-shortcut="search"
           aria-label={t`Search the catalog`}
           placeholder={t`Search the catalog`}
           value={text}

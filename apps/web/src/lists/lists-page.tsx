@@ -22,7 +22,9 @@ import {
   ChevronRight,
   ListOrdered,
   LoaderCircle,
+  Pencil,
   Plus,
+  SquareCheck,
   Trash2,
   X,
 } from "lucide-react";
@@ -43,7 +45,8 @@ import {
   desktopQuery,
   useMediaQuery,
 } from "../shell/use-media-query.ts";
-import { BottomBar, useBarOffset } from "./list-screen.tsx";
+import { useRowActions, type RowAction } from "../keyboard/row-actions.tsx";
+import { BottomBar, renaming, useBarOffset } from "./list-screen.tsx";
 import { useCategoryOrders } from "../catalog/use-category-orders.ts";
 import { usePendingTo } from "../shell/use-pending-to.ts";
 import { useOnline } from "../shell/use-online.ts";
@@ -72,6 +75,7 @@ export function NewListLink({ sticky }: { sticky?: boolean }) {
     // Stryker disable next-line StringLiteral: class names only, no behavior
     <Link
       to="/lists/new"
+      data-shortcut="create"
       {...inert}
       // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
       // Stryker disable next-line ConditionalExpression: a Tailwind class chosen by a flag, jsdom applies no CSS
@@ -195,6 +199,7 @@ function ListRow({
     "flex min-h-14 min-w-0 items-center px-4 font-semibold text-card-foreground outline-none";
   return (
     <li
+      data-row={list.id}
       className="min-w-0"
       {...(coarse ? press.handlers : {})}
       // The click that ends a long press must neither open nor toggle the row.
@@ -206,6 +211,7 @@ function ListRow({
     >
       {selecting ? (
         <Checkbox
+          rowMain
           checked={checked}
           onCheckedChange={onToggle}
           label={<span className="block truncate">{list.name}</span>}
@@ -223,6 +229,7 @@ function ListRow({
       ) : (
         <Link
           to={`/lists/${list.id}`}
+          data-row-main
           aria-busy={busy || undefined}
           aria-labelledby={`${id}-name`}
           aria-describedby={`${id}-meta`}
@@ -335,18 +342,76 @@ export function ListsView({ archived }: { archived: boolean }) {
     // loc.state only matters when the page mounts
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selecting]);
-  useEffect(() => {
-    if (!selecting || asking) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.repeat) stop();
+
+  const lists =
+    query.data && (archived ? archivedLists : activeLists)(query.data);
+  // A selected list that a refetch dropped is not counted.
+  // Stryker disable next-line ArrayDeclaration: a non-list entry is filtered out the same as no entry
+  const chosen = (lists ?? []).filter((list) => selected.has(list.id));
+  const allChosen = lists !== undefined && chosen.length === lists.length;
+  const start = (id?: string) => {
+    void navigate(loc.pathname, { state: { selecting: true } });
+    if (id) {
+      setSelected(new Set([id]));
+      setByLongPress(true);
+    }
+  };
+  const askDelete = (these: Pick<List, "id" | "name">[]) => {
+    setConfirming(these);
+    setAsking(true);
+  };
+  // After an archive the opener is gone: selecting ends, focus to the title.
+  const done = () => {
+    refocus.current = true;
+    stop();
+  };
+  const toggle = (id: string) => {
+    const next = new Set(chosen.map((list) => list.id));
+    if (!next.delete(id)) next.add(id);
+    setSelected(next);
+    if (next.size === 0 && byLongPress) stop();
+  };
+  useRowActions((rowId) => {
+    const row = lists?.find((one) => one.id === rowId);
+    if (!row) return undefined;
+    const select: RowAction = {
+      id: "select",
+      label: t`Select`,
+      icon: <SquareCheck aria-hidden="true" />,
+      run: () => {
+        (selecting ? toggle : start)(rowId);
+      },
     };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-    };
-    // stop only wraps the stable navigate
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selecting, asking]);
+    // While selecting, D is the bar's Delete, for all that is selected.
+    if (selecting) return [select];
+    return [
+      select,
+      ...(archived
+        ? []
+        : [
+            {
+              id: "rename",
+              label: t`Rename`,
+              icon: <Pencil aria-hidden="true" />,
+              off: !online,
+              run: () => {
+                void navigate(`/lists/${rowId}`, { state: renaming });
+              },
+            },
+          ]),
+      {
+        id: "delete",
+        label: t`Delete`,
+        icon: <Trash2 aria-hidden="true" />,
+        off: !online,
+        destructive: true,
+        apart: true,
+        run: () => {
+          askDelete([row]);
+        },
+      },
+    ];
+  });
 
   // A failed refetch keeps the page: the card is for lists never loaded.
   if (query.isLoadingError) {
@@ -363,31 +428,6 @@ export function ListsView({ archived }: { archived: boolean }) {
       </>
     );
   }
-
-  const lists =
-    query.data && (archived ? archivedLists : activeLists)(query.data);
-  // A selected list that a refetch dropped is not counted.
-  // Stryker disable next-line ArrayDeclaration: a non-list entry is filtered out the same as no entry
-  const chosen = (lists ?? []).filter((list) => selected.has(list.id));
-  const allChosen = lists !== undefined && chosen.length === lists.length;
-  const start = (id?: string) => {
-    void navigate(loc.pathname, { state: { selecting: true } });
-    if (id) {
-      setSelected(new Set([id]));
-      setByLongPress(true);
-    }
-  };
-  // After an archive the opener is gone: selecting ends, focus to the title.
-  const done = () => {
-    refocus.current = true;
-    stop();
-  };
-  const toggle = (id: string) => {
-    const next = new Set(chosen.map((list) => list.id));
-    if (!next.delete(id)) next.add(id);
-    setSelected(next);
-    if (next.size === 0 && byLongPress) stop();
-  };
   return (
     <>
       {!lists ? (
@@ -423,13 +463,14 @@ export function ListsView({ archived }: { archived: boolean }) {
                 variant="ghost"
                 size="icon"
                 aria-label={t`Stop selecting`}
+                data-shortcut="back"
                 onClick={stop}
               >
                 <X aria-hidden="true" />
               </Button>
               <p aria-live="polite" className="min-w-0 flex-1 font-bold">
                 <span className="max-xs:sr-only">
-                  {chosen.length} of {lists.length} selected
+                  {t`${{ chosen: chosen.length }} of ${{ total: lists.length }} selected`}
                 </span>
                 <span aria-hidden="true" className="xs:hidden">
                   {chosen.length}/{lists.length}
@@ -527,10 +568,10 @@ export function ListsView({ archived }: { archived: boolean }) {
               label: t`Delete`,
               icon: Trash2,
               destructive: true,
+              shortcut: "delete",
               disabled: !online || chosen.length === 0,
               onClick: () => {
-                setConfirming(chosen);
-                setAsking(true);
+                askDelete(chosen);
               },
             },
           ]}
@@ -559,8 +600,8 @@ export function ListsView({ archived }: { archived: boolean }) {
             open={asking}
             onOpenChange={setAsking}
             onDeleted={() => {
-              refocus.current = true;
-              stop();
+              // Asked from a row's own menu: there is no selecting to end.
+              if (selecting) done();
             }}
           />
         )}

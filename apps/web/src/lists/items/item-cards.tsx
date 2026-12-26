@@ -7,8 +7,9 @@
 // Exports: `ItemCards` and `ArchivedItemCards`, for the list page; `ItemCards`
 // also for the template editor.
 
-import { t } from "@lingui/core/macro";
+import { plural, t } from "@lingui/core/macro";
 import { Check } from "lucide-react";
+import { Fragment } from "react";
 import {
   itemCards,
   orderCategories,
@@ -20,6 +21,7 @@ import {
   type CurrencyCode,
 } from "@szop/shared";
 import { formatQuantity } from "../../i18n/format.ts";
+import { ItemActions } from "./item-actions.tsx";
 import { ItemCheckbox } from "./item-checkbox.tsx";
 import { ItemRow } from "./item-row.tsx";
 
@@ -33,6 +35,7 @@ export function ItemCards({
   currency,
   template = false,
   onEdit,
+  onRemoved,
 }: {
   listId: string;
   cards: ItemCard[];
@@ -40,6 +43,7 @@ export function ItemCards({
   currency: CurrencyCode;
   template?: boolean;
   onEdit: (item: ListItem, keyboard: boolean, opener: HTMLElement) => void;
+  onRemoved: (item: ListItem) => void;
 }) {
   const unitNames = new Map(units.map((unit) => [unit.id, unit.name]));
   return (
@@ -59,26 +63,33 @@ export function ItemCards({
             {card.kind === "all" && <span />}
             {!template && (
               <span className="text-muted-foreground">
-                {card.items.length} left
+                {plural(card.items.length, { one: "# left", other: "# left" })}
               </span>
             )}
           </header>
           <ul>
             {card.items.map((item) => (
-              <ItemRow
-                key={item.id}
-                item={item}
-                unitName={unitText(item, unitNames) || null}
-                currency={currency}
-                onEdit={(keyboard, opener) => {
-                  onEdit(item, keyboard, opener);
-                }}
-                checkbox={
-                  template ? undefined : (
-                    <ItemCheckbox listId={listId} item={item} />
-                  )
-                }
-              />
+              <Fragment key={item.id}>
+                <ItemActions
+                  listId={listId}
+                  item={item}
+                  template={template}
+                  onRemoved={onRemoved}
+                />
+                <ItemRow
+                  item={item}
+                  unitName={unitText(item, unitNames) || null}
+                  currency={currency}
+                  onEdit={(keyboard, opener) => {
+                    onEdit(item, keyboard, opener);
+                  }}
+                  checkbox={
+                    template ? undefined : (
+                      <ItemCheckbox listId={listId} item={item} />
+                    )
+                  }
+                />
+              </Fragment>
             ))}
           </ul>
         </section>

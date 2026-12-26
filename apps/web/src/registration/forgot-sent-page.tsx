@@ -60,7 +60,7 @@ export function ForgotSentPage() {
         {t`The link works once, for 1 hour.`}
       </p>
       {refused && <FormError>{refused}</FormError>}
-      <Link to="/login" className={buttonVariants()}>
+      <Link to="/login" data-shortcut="back" className={buttonVariants()}>
         {t`Back to log in`}
       </Link>
       <TextAction

@@ -2,10 +2,11 @@
 // Logic: a handle, a button that opens or closes the category (when it has
 // subcategories; one with none has no chevron and nothing to open) holding
 // the name (wrapping) and the count pill, and, when the page gives it actions,
-// the ⋮ menu: Edit and Add subcategory open the category form once the menu
-// has closed, Delete opens the delete dialog the same way, Move up and Move
-// down send the level's new order and leave the focus on ⋮ (greyed at the
-// ends). Every item is off offline. The row is shaded while it is the one
+// the row's actions, for the ⋮ menu and the keyboard: Edit and Add subcategory
+// open the category form, Delete opens the delete dialog, Move up and Move
+// down send the level's new order (greyed at the ends). Each runs once the
+// menu has closed and leaves the focus on ⋮ or, by the keyboard, on the row.
+// Every item is off offline. The row is shaded while it is the one
 // just saved. The drag handle comes from the level (a plain icon without
 // one) and stands outside the button that opens the category.
 // Exports: `CategoryRow`, for the catalog tree; `CategoryActions`, what the
@@ -30,16 +31,19 @@ import { CountPill, DragGrip } from "@/components/ui/drag.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { cn } from "@/lib/utils.ts";
+import {
+  RowActionItems,
+  useRowActions,
+  type RowAction,
+} from "../keyboard/row-actions.tsx";
 import { useOnline } from "../shell/use-online.ts";
 import { type CatalogNode } from "./tree.ts";
 import { useReorderCategories } from "./use-categories.ts";
 
-// `opener` is the ⋮ button, where the focus returns to after the form.
+// `opener` is the ⋮ button or, by the keyboard, the row, where the focus returns to after the form.
 export interface CategoryActions {
   onEdit: (category: CatalogCategory, opener: HTMLElement | null) => void;
   onAddSubcategory: (
@@ -80,23 +84,79 @@ export function CategoryRow({
   const reorder = useReorderCategories(category.parentId);
   const index = siblings.findIndex((one) => one.category.id === category.id);
   const trigger = useRef<HTMLButtonElement>(null);
-  // What the closed menu does next, and whether a move is waiting to put the
-  // focus back on ⋮ (the row changes place in the list).
-  const pending = useRef<(() => void) | null>(null);
-  const moved = useRef(false);
+  // What the closed menu does next, and where a move puts the focus back (the
+  // row changes place in the list).
+  const chosen = useRef<RowAction | null>(null);
+  const moved = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (moved.current) {
-      moved.current = false;
-      trigger.current?.focus();
-    }
+    moved.current?.focus();
+    moved.current = null;
   }, [index]);
-  const move = (by: -1 | 1) => {
+  const move = (by: -1 | 1, opener: HTMLElement) => {
     const ids = siblings.map((one) => one.category.id);
     ids.splice(index, 1);
     ids.splice(index + by, 0, category.id);
-    moved.current = true;
-    reorder.mutate(ids);
+    moved.current = opener;
+    reorder.mutate(ids, {
+      // A move that left the row in its place does not take the focus later.
+      onSettled: () => {
+        moved.current = null;
+      },
+    });
   };
+  const rowActions: RowAction[] = actions
+    ? [
+        {
+          id: "rename",
+          label: t`Edit`,
+          icon: <Pencil aria-hidden="true" />,
+          off: !online,
+          run: (opener) => {
+            actions.onEdit(category, opener);
+          },
+        },
+        {
+          id: "add-subcategory",
+          label: t`Add subcategory`,
+          icon: <Plus aria-hidden="true" />,
+          off: !online,
+          run: (opener) => {
+            actions.onAddSubcategory(category, opener);
+          },
+        },
+        {
+          id: "move-up",
+          label: t`Move up`,
+          icon: <ArrowUp aria-hidden="true" />,
+          off: !online || index === 0,
+          apart: true,
+          run: (opener) => {
+            move(-1, opener);
+          },
+        },
+        {
+          id: "move-down",
+          label: t`Move down`,
+          icon: <ArrowDown aria-hidden="true" />,
+          off: !online || index === siblings.length - 1,
+          run: (opener) => {
+            move(1, opener);
+          },
+        },
+        {
+          id: "delete",
+          label: t`Delete`,
+          icon: <Trash2 aria-hidden="true" />,
+          off: !online,
+          destructive: true,
+          apart: true,
+          run: (opener) => {
+            actions.onDelete(category, opener);
+          },
+        },
+      ]
+    : [];
+  useRowActions((rowId) => (rowId === category.id ? rowActions : undefined));
   const label = `${category.name}, ${products(node.productCount)}`;
   const handle = dragHandle ?? <DragGrip />;
   const chevron = hasChildren ? (
@@ -131,14 +191,8 @@ export function CategoryRow({
     <DropdownMenu
       onOpenChangeComplete={(open) => {
         if (open) return;
-        const next = pending.current;
-        pending.current = null;
-        // Taken here, so a move that left the row in its place does not
-        // carry over to the next change of place.
-        const wasMoved = moved.current;
-        moved.current = false;
-        if (next) next();
-        else if (wasMoved) trigger.current?.focus();
+        if (trigger.current) chosen.current?.run(trigger.current);
+        chosen.current = null;
       }}
     >
       <DropdownMenuTrigger
@@ -155,92 +209,46 @@ export function CategoryRow({
         <MoreVertical aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuItem
-          disabled={!online}
-          onClick={() => {
-            pending.current = () => {
-              actions.onEdit(category, trigger.current);
-            };
+        <RowActionItems
+          actions={rowActions}
+          onChoose={(action) => {
+            chosen.current = action;
           }}
-        >
-          <Pencil aria-hidden="true" />
-          {t`Edit`}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={!online}
-          onClick={() => {
-            pending.current = () => {
-              actions.onAddSubcategory(category, trigger.current);
-            };
-          }}
-        >
-          <Plus aria-hidden="true" />
-          {t`Add subcategory`}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          disabled={!online || index === 0}
-          onClick={() => {
-            move(-1);
-          }}
-        >
-          <ArrowUp aria-hidden="true" />
-          {t`Move up`}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={!online || index === siblings.length - 1}
-          onClick={() => {
-            move(1);
-          }}
-        >
-          <ArrowDown aria-hidden="true" />
-          {t`Move down`}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          className="text-destructive data-highlighted:text-destructive"
-          disabled={!online}
-          onClick={() => {
-            pending.current = () => {
-              actions.onDelete(category, trigger.current);
-            };
-          }}
-        >
-          <Trash2 aria-hidden="true" />
-          {t`Delete`}
-        </DropdownMenuItem>
+        />
       </DropdownMenuContent>
     </DropdownMenu>
   );
-  if (!hasChildren) {
-    return (
-      <div
-        aria-label={label}
-        role="group"
-        data-category-id={category.id}
-        className={row}
-      >
-        {handle}
-        {chevron}
-        {text}
-        {menu}
-      </div>
-    );
-  }
+  const main =
+    "flex min-h-13 min-w-0 flex-1 items-center gap-2 self-stretch text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset";
   return (
-    <div data-category-id={category.id} className={row}>
+    <div data-category-id={category.id} data-row={category.id} className={row}>
       {handle}
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? panelId : undefined}
-        aria-label={label}
-        onClick={onToggle}
-        className="flex min-h-13 min-w-0 flex-1 items-center gap-2 self-stretch text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
-      >
-        {chevron}
-        {text}
-      </button>
+      {hasChildren ? (
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? panelId : undefined}
+          aria-label={label}
+          data-row-main
+          onClick={onToggle}
+          className={main}
+        >
+          {chevron}
+          {text}
+        </button>
+      ) : (
+        // Nothing to press, but the arrows stop here for the row's actions.
+        <div
+          role="group"
+          aria-label={label}
+          tabIndex={-1}
+          data-row-main
+          className={main}
+        >
+          {chevron}
+          {text}
+        </div>
+      )}
       {menu}
     </div>
   );

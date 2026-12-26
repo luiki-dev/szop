@@ -380,7 +380,7 @@ function OrderRow({
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`${order.name} actions`}
+              aria-label={t`${{ name: order.name }} actions`}
             />
           }
         >

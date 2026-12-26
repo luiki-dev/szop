@@ -70,6 +70,10 @@ export function FormWindow({
             initialFocus={initialFocus ?? popup}
             finalFocus={finalFocus}
             ref={popup}
+            // Base UI would stop the arrows here; the app's keyboard needs them.
+            onKeyDown={(event) => {
+              event.preventBaseUIHandler();
+            }}
             className={cn(
               // Centered on the column beside the 16rem sidebar (#406).
               // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS

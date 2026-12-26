@@ -82,6 +82,11 @@ msgstr "{0, plural, one {# checked} other {# checked}}"
 msgid "{0, plural, one {# item, unchecked} other {# items, unchecked}}"
 msgstr "{0, plural, one {# item, unchecked} other {# items, unchecked}}"
 
+#. placeholder {0}: card.items.length
+#: src/lists/items/item-cards.tsx
+msgid "{0, plural, one {# left} other {# left}}"
+msgstr "{0, plural, one {# left} other {# left}}"
+
 #. placeholder {0}: lists.length
 #: src/lists/lists-page.tsx
 msgid "{0, plural, one {# list} other {# lists}}"
@@ -125,6 +130,10 @@ msgstr "{0, plural, one {Delete # template?} other {Delete # templates?}}"
 #: src/settings/starting-catalog.tsx
 msgid "{changed, plural, one {Changed # starting name} other {Changed # starting names}}"
 msgstr "{changed, plural, one {Changed # starting name} other {Changed # starting names}}"
+
+#: src/lists/lists-page.tsx
+msgid "{chosen} of {total} selected"
+msgstr "{chosen} of {total} selected"
 
 #: src/lists/use-lists.ts
 msgid "{count, plural, =1 {List unarchived} one {# list unarchived} other {# lists unarchived}}"
@@ -241,6 +250,7 @@ msgid "{money} to go"
 msgstr "{money} to go"
 
 #: src/catalog/category-row.tsx
+#: src/catalog/saved-orders.tsx
 msgid "{name} actions"
 msgstr "{name} actions"
 
@@ -804,6 +814,7 @@ msgid "Delete template \"{name}\"?"
 msgstr "Delete template \"{name}\"?"
 
 #: src/units/unit-form.tsx
+#: src/units/units-page.tsx
 msgid "Delete unit"
 msgstr "Delete unit"
 
@@ -1088,8 +1099,7 @@ msgstr "Link sent to {address}."
 msgid "List"
 msgstr "List"
 
-#: src/lists/list-page.tsx
-#: src/templates/template-page.tsx
+#: src/lists/screen-menu.tsx
 msgid "List actions"
 msgstr "List actions"
 
@@ -1367,6 +1377,7 @@ msgstr "Open menu"
 
 #: src/lists/list-page.tsx
 #: src/lists/lists-page.tsx
+#: src/templates/template-page.tsx
 #: src/templates/templates-page.tsx
 msgid "order: {name}"
 msgstr "order: {name}"
@@ -1434,6 +1445,14 @@ msgstr "Put all back"
 msgid "Put all back wasn't saved."
 msgstr "Put all back wasn't saved."
 
+#: src/lists/items/item-actions.tsx
+msgid "Put back"
+msgstr "Put back"
+
+#: src/lists/items/item-actions.tsx
+msgid "Put in the cart"
+msgstr "Put in the cart"
+
 #: src/lists/items/edit-item.tsx
 msgid "Quantity"
 msgstr "Quantity"
@@ -1463,9 +1482,11 @@ msgid "Remember your password?"
 msgstr "Remember your password?"
 
 #: src/lists/items/edit-item.tsx
+#: src/lists/items/item-actions.tsx
 msgid "Remove item"
 msgstr "Remove item"
 
+#: src/catalog/catalog-page.tsx
 #: src/catalog/product-form.tsx
 msgid "Remove product"
 msgstr "Remove product"
@@ -1477,7 +1498,9 @@ msgstr "Removed {name}"
 #: src/catalog/saved-orders.tsx
 #: src/keyboard/shortcuts.ts
 #: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
 #: src/templates/template-page.tsx
+#: src/templates/templates-page.tsx
 msgid "Rename"
 msgstr "Rename"
 

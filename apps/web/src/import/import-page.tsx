@@ -300,6 +300,7 @@ export function ImportPage() {
         to="/"
         disabled={busy}
         busy={leaving}
+        shortcut="back"
       >
         {t`Decide later`}
       </CardFooterLine>

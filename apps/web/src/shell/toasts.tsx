@@ -78,6 +78,7 @@ function ToastList() {
             <Toast.Action
               render={
                 <TextAction
+                  {...(!toast.data?.opens && { "data-shortcut": "undo" })}
                   disabled={!online && !toast.data?.opens}
                   className="px-3 text-inherit"
                 />

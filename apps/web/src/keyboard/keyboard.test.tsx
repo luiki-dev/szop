@@ -101,6 +101,7 @@ function Rows({
             id: "check",
             label: "To the cart",
             icon: null,
+            leaves: true,
             run: () => {
               ran(`check ${id}`);
               setLeft((all) => all.filter((one) => one !== id));

@@ -58,6 +58,7 @@ function show(
         units={smallCatalog.units}
         currency={currency}
         onEdit={onEdit}
+        onRemoved={() => undefined}
       />
     </QueryClientProvider>,
   );
@@ -214,6 +215,7 @@ describe("the checkboxes' side", () => {
           units={smallCatalog.units}
           currency="EUR"
           onEdit={() => undefined}
+          onRemoved={() => undefined}
         />
       </QueryClientProvider>
     );

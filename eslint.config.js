@@ -41,6 +41,29 @@ const neverShown =
 const serverTextMessage =
   'Write a text a user sees as i18n._({ id: "…", values }), so that it is translated (docs/development/tools/eslint.md).';
 
+const houseValues = [
+  ...houseValueRules.map(({ pattern, message }) => ({
+    // One selector per rule, so a literal inside cn() inside className
+    // is reported once.
+    selector: [
+      `:matches(JSXAttribute[name.name='className'], CallExpression[callee.name=/^(cn|cva)$/]) :matches(Literal[value=${pattern}], TemplateElement[value.raw=${pattern}])`,
+      // A class kept in a constant (chipClass, tray): the string or
+      // template that is the declarator's init, or a branch of it. A
+      // string deeper in a call (a querySelector) is not a class.
+      `VariableDeclarator > Literal[value=${pattern}]`,
+      `VariableDeclarator > TemplateLiteral > TemplateElement[value.raw=${pattern}]`,
+      `VariableDeclarator > ConditionalExpression > Literal[value=${pattern}]`,
+    ].join(", "),
+    message,
+  })),
+  {
+    selector:
+      "JSXAttribute[name.name='style'] > JSXExpressionContainer > ObjectExpression:not(:has(Property[value.type!='Literal']))",
+    message:
+      "Do not hand-write style values in a page: use a token from index.css or a house element from components/ui/ (a style that passes a variable is fine).",
+  },
+];
+
 export default defineConfig(
   // Docs hold no code; .superpowers/ and .sessions/ hold the brainstorm companion's and the sessions'
   // untracked files; coverage/ holds Vitest's generated report; dist/ holds
@@ -118,27 +141,32 @@ export default defineConfig(
     files: ["apps/web/src/**/*.tsx"],
     ignores: ["apps/web/src/components/ui/**", "**/*.test.tsx"],
     rules: {
+      "no-restricted-syntax": ["error", ...houseValues],
+    },
+  },
+  {
+    // The same rule once more, since the later of two blocks replaces it. The
+    // design page is for the people who build the app.
+    files: ["apps/web/src/**/*.tsx"],
+    ignores: [
+      "apps/web/src/components/ui/**",
+      "apps/web/src/design/**",
+      "**/*.test.tsx",
+    ],
+    rules: {
       "no-restricted-syntax": [
         "error",
-        ...houseValueRules.map(({ pattern, message }) => ({
-          // One selector per rule, so a literal inside cn() inside className
-          // is reported once.
-          selector: [
-            `:matches(JSXAttribute[name.name='className'], CallExpression[callee.name=/^(cn|cva)$/]) :matches(Literal[value=${pattern}], TemplateElement[value.raw=${pattern}])`,
-            // A class kept in a constant (chipClass, tray): the string or
-            // template that is the declarator's init, or a branch of it. A
-            // string deeper in a call (a querySelector) is not a class.
-            `VariableDeclarator > Literal[value=${pattern}]`,
-            `VariableDeclarator > TemplateLiteral > TemplateElement[value.raw=${pattern}]`,
-            `VariableDeclarator > ConditionalExpression > Literal[value=${pattern}]`,
-          ].join(", "),
-          message,
-        })),
+        ...houseValues,
         {
-          selector:
-            "JSXAttribute[name.name='style'] > JSXExpressionContainer > ObjectExpression:not(:has(Property[value.type!='Literal']))",
+          // The word lingui/no-unlocalized-strings takes for a key: one in
+          // lower case, drawn as it stands ("left" after a number).
+          selector: [
+            "JSXText[value=/(^|\\s)(?!szop\\b)[a-z]{2,}/]:not(JSXElement[openingElement.name.name='Trans'] JSXText)",
+            "JSXElement > JSXExpressionContainer > TemplateLiteral > TemplateElement[value.raw=/(^|\\s)[a-z]{2,}/]",
+            "JSXAttribute[name.name=/^(alt|aria-label|placeholder|title)$/] TemplateLiteral:not(TaggedTemplateExpression > *) > TemplateElement[value.raw=/(^|\\s)[a-z]{2,}/]",
+          ].join(", "),
           message:
-            "Do not hand-write style values in a page: use a token from index.css or a house element from components/ui/ (a style that passes a variable is fine).",
+            "A user sees this text: put it through Lingui's macros (t, Trans, Plural).",
         },
       ],
     },

@@ -45,6 +45,17 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 39. **G is the page's only:** in an open window or menu it does nothing, since the window would have to close, with its question, first.
 40. **No two shortcuts share a key anywhere,** though 2.6 asks for it only within one place: it is simpler to learn, and the test is one line.
 41. **A letter in an open menu that no entry has** keeps the library's meaning: it moves to the entry that starts with it.
+42. **R on a list or a template opens it with its name ready to write over** (2.6 point 5 says only "rename"): a small window for the name would be a new element without a mockup. Off offline and for an archived list.
+43. **X while selecting ticks the row, and is then the row's only action** (2.6 point 5): D is the bar's Delete then, for all that is selected. Selecting started with X ends with its last tick, as after a long press.
+44. **The focus comes back to its row when the page is drawn anew or returned to,** but only when a key was pressed last: after a tap or a click it would put a ring where nobody asked for one.
+45. **An action that takes the row away says so (`leaves`)** (2.6 point 8), so the check, the removal and their menu entries move the focus in one place.
+46. **D on a product removes it at once, with Undo** (2.6 point 5: "asks as its form does"), since its form does not ask either. D on a unit, a category, a list and a template asks.
+47. **Removing a template's item offers Undo too,** as on a list: 2.6 point 5 gives both rows the same action, and D is easier to press by mistake than a button in a form.
+48. **Esc also ends selecting, the category mode and import's question ("Decide later")** (2.6 point 7), each by a click on the control that does it. A field with suggestions or a panel open closes those first.
+49. **A category without subcategories is a stop for the arrows, not for Tab,** or its actions could not be reached by the keyboard: it has no button of its own.
+50. **With no row in focus D and R on a list's page act on the list,** through the entries of its ⋮. One component now draws the ⋮ of a list and of a template.
+51. **Move up and Move down leave the focus on the moved row** when chosen from the row's menu, and on ⋮ when chosen from ⋮.
+52. **The sweep leaves out `/design`** (2.7 point 3): only the people who build the app see it. It runs as on a desktop, the two menu screens as on a phone.
 
 ## 4.2 Deviations
 
@@ -56,6 +67,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 6. **`Seed` is the English catalog with a map of names,** and two functions read it (`catalogIn`, `startingNames`), instead of an object with two methods: the 38 test files that pass a plain catalog stay as they were.
 7. **`GET /api/catalog/starting-language` answers 204 [No content]** when there is nothing to change, as the import's summary does, instead of `null`.
 8. **`import/matching.ts` did not change:** the names are made comparable before they reach it, in `import/repository.ts`.
+9. **Task 8 changed more files than it lists:** `components/ui/{kbd,dropdown-menu,alert-dialog,sheet}.tsx` (the letters, and the arrows the library kept), `test/setup.ts` and `eslint.config.js`.
+10. **Task 9 changed more files than it lists:** `keyboard/{keyboard,row-actions}.tsx` and `keyboard/stops.ts` (what the real pages showed was missing), `components/ui/{form-window,checkbox,text-action}.tsx`, `not-found/not-found.tsx`, `eslint.config.js`, `offline.test.tsx`, whose screens moved to the new `test/screens.ts` for both sweeps, and the new `lists/screen-menu.tsx` and `lists/items/item-actions.tsx`.
 
 ## 4.3 Findings
 
@@ -85,3 +98,6 @@ Found by the build's own tests:
 19. ✅ **Task 7: "This page doesn't exist." stayed English in every language,** as it was read once, when the routes were made.
 20. ✅ **Task 7: the region of the toasts was called "Notifications" by the library** in every language; it takes its name from the catalog now.
 21. ✅ **Task 8: the library's windows kept the arrows to themselves,** so none reached the app's listener in a window. The house's two windows let them through.
+22. ✅ **Task 9: four texts were left in English** ("3 left", "2 of 5 selected", "order: …" on a template, the label of a saved order's menu), though [LNG-2.1](../../requirements/LNG-language.md#lng-2) wants every text in the chosen language. The lint rule took a single word in lower case for a key. They are translated, and a second rule reports such a word where it is drawn.
+23. ✅ **Task 9: after a window opened from a screen's ⋮ closed, the focus was lost on the page,** so the next arrow started from the first row. It returns to ⋮.
+24. ✅ **Task 9: the row in focus would have been white on pale green in the cart's drawer,** which is dark in both themes; [KEY-1.3](../../requirements/KEY-keyboard.md#key-1) asks for a shade, and the text must stay readable. The drawer's rows take the shade of its chips.

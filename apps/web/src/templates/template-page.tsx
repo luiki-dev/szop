@@ -7,7 +7,7 @@
 // decides the cards' order), Rename and Delete, which asks first.
 // Exports: `TemplatePage`, which the routes load as a separate chunk.
 
-import { ListOrdered, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { ListOrdered, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,13 +19,9 @@ import {
   withSavedOrder,
   type ListItem,
 } from "@szop/shared";
-import { Button } from "@/components/ui/button.tsx";
 import {
-  DropdownMenu,
   DropdownMenuCheckboxItem,
-  DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
@@ -36,8 +32,10 @@ import { AddBar } from "../lists/items/add-bar.tsx";
 import { EditItem } from "../lists/items/edit-item.tsx";
 import { ItemCardsSkeleton } from "../lists/items/item-cards-skeleton.tsx";
 import { ItemCards } from "../lists/items/item-cards.tsx";
+import { UndoRemove } from "../lists/items/undo-remove.tsx";
 import { useKeyboardOpen } from "../lists/items/use-keyboard-open.ts";
 import { EmptyList, ListHeader, TitleField } from "../lists/list-screen.tsx";
+import { ScreenMenu } from "../lists/screen-menu.tsx";
 import { useToastOffset } from "../lists/list-page.tsx";
 import { useSortByCategory } from "../lists/use-items.ts";
 import { useList, useRenameList } from "../lists/use-lists.ts";
@@ -61,9 +59,6 @@ export function TemplatePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
-  const renaming = useRef(false);
-  const askDelete = useRef(false);
-  const askOrder = useRef(false);
   const [ordering, setOrdering] = useState(false);
   const deleted = useRef(false);
   const [deleting, setDeleting] = useState(false);
@@ -75,6 +70,13 @@ export function TemplatePage() {
     keyboard: boolean;
     opener: HTMLElement;
   } | null>(null);
+  // The latest removed item holds the Undo toast; the count renews it when the same item goes twice.
+  const [removed, setRemoved] = useState<{ item: ListItem; n: number } | null>(
+    null,
+  );
+  const onRemoved = (item: ListItem) => {
+    setRemoved((last) => ({ item, n: (last?.n ?? 0) + 1 }));
+  };
   const name = query.data?.name;
 
   // A layout effect, as in the shell: the title comes with the page.
@@ -171,87 +173,63 @@ export function TemplatePage() {
             />
             {order && (
               <p className="truncate px-2 text-sm text-muted-foreground">
-                order: {order}
+                {t`order: ${{ name: order }}`}
               </p>
             )}
           </>
         }
         menu={
-          // The dialog opens once the menu has closed and given the focus back.
-          <DropdownMenu
-            onOpenChangeComplete={(open) => {
-              if (open) return;
-              if (askOrder.current) {
-                askOrder.current = false;
-                setOrdering(true);
-              }
-              if (askDelete.current) setDeleting(true);
-            }}
-          >
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t`List actions`}
-                  className="shrink-0"
-                />
-              }
-            >
-              <MoreVertical aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              finalFocus={() => {
-                if (!renaming.current) return true;
-                renaming.current = false;
-                input.current?.select();
-                return input.current;
-              }}
-            >
-              <DropdownMenuCheckboxItem
-                disabled={!online}
-                checked={query.data?.sortByCategory ?? true}
-                onCheckedChange={(checked) => {
-                  sort.mutate(checked);
-                }}
-              >
-                {t`Sort by category`}
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuItem
-                disabled={!online}
-                onClick={() => {
-                  askOrder.current = true;
-                }}
-              >
-                <ListOrdered aria-hidden="true" />
-                <span className="flex flex-col">
-                  {t`Categories order`}
-                  <small className="font-normal text-muted-foreground">
-                    {order ?? t`Current order`}
-                  </small>
-                </span>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={!online}
-                onClick={() => {
-                  renaming.current = true;
-                }}
-              >
-                <Pencil aria-hidden="true" />
-                {t`Rename`}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={!online}
-                className="text-destructive data-highlighted:text-destructive"
-                onClick={() => {
-                  askDelete.current = true;
-                }}
-              >
-                <Trash2 aria-hidden="true" />
-                {t`Delete`}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ScreenMenu>
+            {(after) => (
+              <>
+                <DropdownMenuCheckboxItem
+                  disabled={!online}
+                  checked={query.data?.sortByCategory ?? true}
+                  onCheckedChange={(checked) => {
+                    sort.mutate(checked);
+                  }}
+                >
+                  {t`Sort by category`}
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuItem
+                  disabled={!online}
+                  onClick={after(() => {
+                    setOrdering(true);
+                  })}
+                >
+                  <ListOrdered aria-hidden="true" />
+                  <span className="flex flex-col">
+                    {t`Categories order`}
+                    <small className="font-normal text-muted-foreground">
+                      {order ?? t`Current order`}
+                    </small>
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={!online}
+                  shortcut="rename"
+                  onClick={after(() => {
+                    input.current?.focus();
+                    input.current?.select();
+                  })}
+                >
+                  <Pencil aria-hidden="true" />
+                  {t`Rename`}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={!online}
+                  className="text-destructive data-highlighted:text-destructive"
+                  shortcut="delete"
+                  onClick={after(() => {
+                    setDeleting(true);
+                  })}
+                >
+                  <Trash2 aria-hidden="true" />
+                  {t`Delete`}
+                </DropdownMenuItem>
+              </>
+            )}
+          </ScreenMenu>
         }
       />
       {!query.data || !catalog.data ? (
@@ -267,6 +245,7 @@ export function TemplatePage() {
           units={catalog.data.units}
           currency={currency}
           template
+          onRemoved={onRemoved}
           onEdit={(item, keyboard, opener) => {
             setEditing({ item, keyboard, opener });
           }}
@@ -303,11 +282,14 @@ export function TemplatePage() {
           onOpenChange={(open) => {
             if (!open) setEditing(null);
           }}
-          onRemoved={() => undefined}
+          onRemoved={onRemoved}
           units={catalog.data.units}
           catalog={catalog.data}
           currency={currency}
         />
+      )}
+      {removed && (
+        <UndoRemove key={removed.n} listId={owner} item={removed.item} />
       )}
       <CategoriesOrderDialog
         owners={[owner]}
@@ -318,10 +300,7 @@ export function TemplatePage() {
       <DeleteTemplatesDialog
         templates={[{ id, name }]}
         open={deleting}
-        onOpenChange={(open) => {
-          setDeleting(open);
-          if (!open) askDelete.current = false;
-        }}
+        onOpenChange={setDeleting}
         onDeleted={() => {
           deleted.current = true;
           void navigate("/templates", { replace: true });

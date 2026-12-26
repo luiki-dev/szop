@@ -119,6 +119,7 @@ export function NewTemplateButton({ className }: { className?: string }) {
     <>
       <Button
         className={className}
+        data-shortcut="create"
         disabled={!online}
         onClick={() => {
           setOpen(true);

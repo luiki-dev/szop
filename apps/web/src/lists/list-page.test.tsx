@@ -1366,8 +1366,9 @@ describe("ListPage", () => {
           "Duplicate",
           "Save as template",
           "Archive",
-          "Rename",
-          "Delete",
+          // With the letters that choose them.
+          "RenameR",
+          "DeleteD",
         ],
       );
     });

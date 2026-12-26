@@ -105,7 +105,12 @@ export function ResendPage() {
             </Button>
           }
           cancel={
-            <Button type="button" variant="outline" onClick={cancel}>
+            <Button
+              type="button"
+              variant="outline"
+              data-shortcut="back"
+              onClick={cancel}
+            >
               {t`Cancel`}
             </Button>
           }

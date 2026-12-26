@@ -28,7 +28,9 @@ export function BarPanel({
         event.preventDefault();
       }}
       onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        onClose();
       }}
       className="flex flex-col gap-2.5 rounded-surface bg-card p-3.5 text-card-foreground"
     >

@@ -134,7 +134,7 @@ export function useRestoreProduct(productId: string) {
   });
 }
 
-export function useRemoveProduct(productId: string | undefined) {
+export function useRemoveProduct(productId?: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (product: CatalogProduct) => deleteProduct(product.id),

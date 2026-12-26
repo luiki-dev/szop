@@ -1,6 +1,7 @@
 // Purpose: the parts shared by a list's screen and the New list screen.
 // Logic: the title field checks the name, saves it on Enter or on leaving the
-// field, and Escape brings the old name back. Offline it is read only; a
+// field, and Escape brings the old name back; it takes the focus when a row's
+// Rename opened the page. Offline it is read only; a
 // connection lost while it is edited puts the old name back instead of saving.
 // The other parts are layout.
 // Exports:
@@ -12,10 +13,13 @@
 //   page.
 // - `useBarOffset`: the ref callback that keeps scrolling a focused element
 //   into view clear of a pinned bar (APP-1.8).
+// - `renaming`: the history state that opens the page with its title field
+//   ready, for a row's Rename.
 
 import { ArrowDown, ArrowLeft, CircleAlert } from "lucide-react";
 import {
   useCallback,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -24,7 +28,7 @@ import {
 } from "react";
 import { t } from "@lingui/core/macro";
 import { useIsMutating } from "@tanstack/react-query";
-import { Link } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { listNameSchema } from "@szop/shared";
 import { holdsScreen } from "../shell/holds-screen.ts";
 import { useOnline } from "../shell/use-online.ts";
@@ -96,6 +100,7 @@ export function ListHeader({
     <header className="-ml-2 flex items-start gap-3 pt-2 md:-ml-4 lg:ml-0 lg:pt-0">
       <Link
         to={back.to}
+        data-shortcut="back"
         aria-label={back.label}
         {...(busy ? { "aria-disabled": true } : {})}
         onClick={(event) => {
@@ -123,6 +128,11 @@ export function ListHeader({
     </header>
   );
 }
+
+// The state of the history entry a row's Rename makes.
+export const renaming = { rename: true };
+const isRenaming = (state: unknown) =>
+  typeof state === "object" && state !== null && "rename" in state;
 
 // The list's name: at rest it reads as the title, with a dotted underline as
 // the only hint that it can be edited; focused it becomes a field. Enter
@@ -185,6 +195,22 @@ export function TitleField({
     setTooLong(undefined);
     if (parsed.data !== initial) onSave(parsed.data);
   }
+
+  // A row's Rename opens the page to rename it here; the state is spent, so
+  // Back does not ask again.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const asked = isRenaming(location.state);
+  useEffect(() => {
+    if (!asked) return;
+    field.current?.focus();
+    field.current?.select();
+    void navigate(location, {
+      replace: true,
+      state: null,
+      preventScrollReset: true,
+    });
+  }, [asked, field, navigate, location]);
 
   const message = tooLong;
   const errorId = useId();

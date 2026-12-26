@@ -18,6 +18,7 @@ import {
 import { Link, NavLink } from "react-router";
 import logo from "@/brand/logo.svg";
 import { cn } from "@/lib/utils.ts";
+import type { ShortcutId } from "../keyboard/shortcuts.ts";
 import { usePendingTo } from "./use-pending-to.ts";
 import { AccountBox } from "./account-box.tsx";
 import { ApiStatus } from "./api-status.tsx";
@@ -26,11 +27,13 @@ function MenuLink({
   to,
   icon: Icon,
   label,
+  shortcut,
   onNavigate,
 }: {
   to: string;
   icon: LucideIcon;
   label: string;
+  shortcut?: ShortcutId;
   onNavigate?: (() => void) | undefined;
 }) {
   const busy = usePendingTo(to);
@@ -39,6 +42,7 @@ function MenuLink({
       to={to}
       end
       aria-busy={busy || undefined}
+      data-shortcut={shortcut}
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
@@ -81,6 +85,7 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
             to="/"
             icon={List}
             label={t`Lists`}
+            shortcut="go-lists"
             onNavigate={onNavigate}
           />
         </li>
@@ -89,6 +94,7 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
             to="/archive"
             icon={Archive}
             label={t`Archive`}
+            shortcut="go-archive"
             onNavigate={onNavigate}
           />
         </li>
@@ -103,6 +109,7 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
               to="/catalog"
               icon={ListTree}
               label={t`Catalog`}
+              shortcut="go-catalog"
               onNavigate={onNavigate}
             />
           </li>
@@ -111,6 +118,7 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
               to="/units"
               icon={Ruler}
               label={t`Units`}
+              shortcut="go-units"
               onNavigate={onNavigate}
             />
           </li>
@@ -119,6 +127,7 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
               to="/templates"
               icon={FileText}
               label={t`Templates`}
+              shortcut="go-templates"
               onNavigate={onNavigate}
             />
           </li>
@@ -144,6 +153,7 @@ export function Menu({ onNavigate }: { onNavigate?: () => void }) {
           to="/settings"
           icon={Settings}
           label={t`Settings`}
+          shortcut="go-settings"
           onNavigate={onNavigate}
         />
         <AccountBox onNavigate={onNavigate} />

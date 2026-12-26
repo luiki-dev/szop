@@ -446,7 +446,13 @@ describe("an archived list", () => {
     await screen.findByRole("menuitem", { name: "Unarchive" });
     expect(
       screen.getAllByRole("menuitem").map((item) => item.textContent),
-    ).toEqual(["Duplicate", "Save as template", "Unarchive", "Delete"]);
+    ).toEqual([
+      // It ends with the letter that chooses it.
+      "Duplicate",
+      "Save as template",
+      "Unarchive",
+      "DeleteD",
+    ]);
     expect(screen.queryByRole("menuitemcheckbox")).not.toBeInTheDocument();
   });
 });
