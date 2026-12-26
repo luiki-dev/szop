@@ -44,6 +44,10 @@ function SheetContent({
   const haul = surface === "haul";
   const popup = (
     <SheetPrimitive.Popup
+      // Base UI would stop the arrows here; the app's keyboard needs them.
+      onKeyDown={(event) => {
+        event.preventBaseUIHandler();
+      }}
       data-slot="sheet-content"
       className={cn(
         // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS

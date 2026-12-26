@@ -8,6 +8,10 @@
    public/color-scheme.js and src/shell/color-scheme.ts (APR-1; ADR 0049). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* mouse: there is a mouse or a touchpad, so probably a keyboard too: the
+   shortcuts' letters show (KEY-3.5). */
+@custom-variant mouse (@media (any-hover: hover) and (any-pointer: fine));
+
 /* Onest for Cyrillic letters, which Gabarito has none of (visual-design.md,
    Typography). Only this one file of the package: English and Polish have no
    character of its range, so they never download it. */
@@ -434,4 +438,10 @@ body * {
     opacity: 0;
     transform: translateY(-8px) scale(0.9);
   }
+}
+
+/* The row the keyboard is on is shaded, beside the ring its main control has
+   (KEY-1.3). Outside the layers, so it wins over the row's own background. */
+[data-row]:has([data-row-main]:focus-visible) {
+  background-color: var(--accent);
 }

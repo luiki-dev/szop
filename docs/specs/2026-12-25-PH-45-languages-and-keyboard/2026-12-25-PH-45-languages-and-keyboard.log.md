@@ -39,6 +39,12 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 33. **The app declares Onest's Cyrillic file itself** in `index.css`: the package has no CSS for one subset, and its whole CSS would name Latin files too.
 34. **In Ukrainian the button "Edit categories" says "Категорії",** beside its pencil: the full text pushed the page's title off a phone's header.
 35. **The walk over the screens skips Firefox** and runs on a phone 390 px wide and on a desktop: the texts and the fonts are the same in both browsers.
+36. **↑ and ↓ pass a group of choices without choosing** (the theme, the hand, a dialog's options): each choice is a stop, ← and → work as the browser has them, Space chooses. Otherwise passing through Settings would change them.
+37. **← and → leave a list of choices** (a currency, a unit) and, at its ends, a number, since ↑ and ↓ are the field's own there; a longer text lets ↑ and ↓ go at its start and end. Without it the focus would be trapped ([KEY-1.9](../../requirements/KEY-keyboard.md#key-1)).
+38. **On a Ukrainian layout / and ? work by the key's place,** where the layout types a dot and a comma, as the letters do.
+39. **G is the page's only:** in an open window or menu it does nothing, since the window would have to close, with its question, first.
+40. **No two shortcuts share a key anywhere,** though 2.6 asks for it only within one place: it is simpler to learn, and the test is one line.
+41. **A letter in an open menu that no entry has** keeps the library's meaning: it moves to the entry that starts with it.
 
 ## 4.2 Deviations
 
@@ -78,3 +84,4 @@ Found by the build's own tests:
 18. ✅ **Task 7: the first page's data was asked for in English in every browser,** since the router starts its requests when it is made, before the language's texts are in. A new user's first look at the catalog was English while the rest was Polish ([LNG-4.1](../../requirements/LNG-language.md#lng-4)). The router is now made after the language is known; the walk over the screens found it and checks it.
 19. ✅ **Task 7: "This page doesn't exist." stayed English in every language,** as it was read once, when the routes were made.
 20. ✅ **Task 7: the region of the toasts was called "Notifications" by the library** in every language; it takes its name from the catalog now.
+21. ✅ **Task 8: the library's windows kept the arrows to themselves,** so none reached the app's listener in a window. The house's two windows let them through.

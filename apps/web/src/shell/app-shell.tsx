@@ -4,8 +4,8 @@
 // page's own button (and a tinted title row for a page's mode), the user's
 // language, the redirect to /import, no leaving the page while a change that holds the screen
 // (holds-screen.ts) is being saved, the page's question before it is left, the
-// scroll position, the fade between screens (none under reduced motion) and the
-// information for guests (guest-info.tsx).
+// scroll position, the fade between screens (none under reduced motion), the
+// information for guests (guest-info.tsx) and the keyboard's shortcuts.
 // Exports:
 // - `AppShell`: the frame, for the routes.
 // - `AppShellFallback`: the frame with the page's skeleton, shown on the first
@@ -38,6 +38,7 @@ import { cn } from "@/lib/utils.ts";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ListHeader } from "../lists/list-screen.tsx";
+import { Keyboard } from "../keyboard/keyboard.tsx";
 import { holdsScreen } from "./holds-screen.ts";
 import { GuestInfo } from "./guest-info.tsx";
 import { useGuestInfo, type GuestInfoState } from "./use-guest-info.ts";
@@ -340,6 +341,7 @@ export function AppShell({
           <NavigationBar />
           {/* A new page starts at the top; Back and Forward restore the scroll. */}
           <ScrollRestoration />
+          <Keyboard />
         </>
       }
     >

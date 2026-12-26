@@ -378,6 +378,10 @@ msgstr "Dodaj „{trimmed}”"
 msgid "Add {count, plural, one {# item} other {# items}}"
 msgstr "Dodaj {count, plural, one {# pozycję} few {# pozycje} many {# pozycji} other {# pozycje}}"
 
+#: src/keyboard/shortcuts.ts
+msgid "Add an item"
+msgstr "Dodaj pozycję"
+
 #: src/lists/items/add-bar.tsx
 msgid "Add an item to {listName}"
 msgstr "Dodaj pozycję do: {listName}"
@@ -387,6 +391,7 @@ msgstr "Dodaj pozycję do: {listName}"
 msgid "Add category"
 msgstr "Dodaj kategorię"
 
+#: src/keyboard/shortcuts.ts
 #: src/lists/items/add-bar.tsx
 msgid "Add from the catalog"
 msgstr "Dodaj z katalogu"
@@ -433,6 +438,7 @@ msgstr "Adres już potwierdzony?"
 msgid "Apply"
 msgstr "Zastosuj"
 
+#: src/keyboard/shortcuts.ts
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Archive"
@@ -527,6 +533,7 @@ msgstr "Koszyk"
 msgid "Cart · {lead}"
 msgstr "Koszyk · {lead}"
 
+#: src/keyboard/shortcuts.ts
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Catalog"
@@ -617,7 +624,12 @@ msgstr "Zamknij"
 msgid "Close menu"
 msgstr "Zamknij menu"
 
+#: src/keyboard/shortcuts.ts
+msgid "Close or go back"
+msgstr "Zamknij albo wróć"
+
 #: src/catalog/catalog-view.tsx
+#: src/keyboard/shortcuts.ts
 msgid "Collapse all"
 msgstr "Zwiń wszystkie"
 
@@ -748,6 +760,7 @@ msgstr "Zmniejsz ilość"
 #: src/catalog/category-row.tsx
 #: src/catalog/delete-category.tsx
 #: src/catalog/saved-orders.tsx
+#: src/keyboard/shortcuts.ts
 #: src/lists/delete-lists-dialog.tsx
 #: src/lists/list-page.tsx
 #: src/lists/lists-page.tsx
@@ -868,6 +881,7 @@ msgid "Edit"
 msgstr "Edytuj"
 
 #: src/catalog/catalog-page.tsx
+#: src/keyboard/shortcuts.ts
 msgid "Edit categories"
 msgstr "Edytuj kategorie"
 
@@ -942,6 +956,7 @@ msgid "Everything's in the cart"
 msgstr "Wszystko jest w koszyku"
 
 #: src/catalog/catalog-view.tsx
+#: src/keyboard/shortcuts.ts
 msgid "Expand all"
 msgstr "Rozwiń wszystkie"
 
@@ -1084,6 +1099,7 @@ msgid "List name"
 msgstr "Nazwa listy"
 
 #: src/import/import-page.tsx
+#: src/keyboard/shortcuts.ts
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Lists"
@@ -1113,6 +1129,7 @@ msgstr "Wczytaj: {name}"
 msgid "Loaded «{name}»"
 msgstr "Wczytano „{name}”"
 
+#: src/keyboard/shortcuts.ts
 #: src/registration/forgot-password-page.tsx
 #: src/registration/login-page.tsx
 #: src/registration/register-page.tsx
@@ -1179,6 +1196,10 @@ msgstr "Nowa lista"
 #: src/templates/templates-page.tsx
 msgid "New list from {name}"
 msgstr "Nowa lista z szablonu: {name}"
+
+#: src/keyboard/shortcuts.ts
+msgid "New list, product or unit"
+msgstr "Nowa lista, produkt albo jednostka"
 
 #: src/registration/reset-password-page.tsx
 #: src/settings/change-password.tsx
@@ -1454,6 +1475,7 @@ msgid "Removed {name}"
 msgstr "Usunięto: {name}"
 
 #: src/catalog/saved-orders.tsx
+#: src/keyboard/shortcuts.ts
 #: src/lists/list-page.tsx
 #: src/templates/template-page.tsx
 msgid "Rename"
@@ -1532,6 +1554,10 @@ msgstr "Zapisane kolejności"
 msgid "Schema version"
 msgstr "Wersja schematu"
 
+#: src/keyboard/shortcuts.ts
+msgid "Search"
+msgstr "Szukaj"
+
 #: src/lists/items/category-picker.tsx
 msgid "Search categories"
 msgstr "Szukaj kategorii"
@@ -1540,6 +1566,7 @@ msgstr "Szukaj kategorii"
 msgid "Search the catalog"
 msgstr "Szukaj w katalogu"
 
+#: src/keyboard/shortcuts.ts
 #: src/lists/lists-page.tsx
 #: src/templates/templates-page.tsx
 msgid "Select"
@@ -1607,6 +1634,7 @@ msgstr "Ustaw hasło"
 msgid "Setting the password isn't working right now. Try again in a few minutes."
 msgstr "Ustawianie hasła teraz nie działa. Spróbuj ponownie za kilka minut."
 
+#: src/keyboard/shortcuts.ts
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Settings"
@@ -1623,6 +1651,10 @@ msgstr "Pokaż"
 #: src/components/ui/field.tsx
 msgid "Show {field}"
 msgstr "Pokaż: {field}"
+
+#: src/keyboard/shortcuts.ts
+msgid "Show the cart"
+msgstr "Pokaż koszyk"
 
 #: src/registration/register-page.tsx
 #: src/settings/account-card.tsx
@@ -1691,6 +1723,7 @@ msgid "Template name"
 msgstr "Nazwa szablonu"
 
 #: src/import/import-page.tsx
+#: src/keyboard/shortcuts.ts
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Templates"
@@ -1829,6 +1862,10 @@ msgstr "Dodano produkty."
 msgid "The products weren't added. Try again."
 msgstr "Nie dodano produktów. Spróbuj ponownie."
 
+#: src/keyboard/shortcuts.ts
+msgid "The row's menu"
+msgstr "Menu wiersza"
+
 #: src/catalog/use-category-orders.ts
 msgid "The saved order wasn't saved."
 msgstr "Zmiana zapisanej kolejności się nie udała."
@@ -1836,6 +1873,10 @@ msgstr "Zmiana zapisanej kolejności się nie udała."
 #: src/api/client.ts
 msgid "The saved orders came in a shape this page does not know"
 msgstr "Ta strona nie rozpoznaje postaci, w jakiej przyszły zapisane kolejności"
+
+#: src/keyboard/shortcuts.ts
+msgid "The screen's menu"
+msgstr "Menu ekranu"
 
 #: src/api/client.ts
 msgid "The server didn't answer in time."
@@ -1950,6 +1991,10 @@ msgstr "Ta jednostka została usunięta. Wybierz inną albo zapisz bez jednostki
 msgid "Tick what you want to keep, or discard it."
 msgstr "Zaznacz, co chcesz zachować, albo odrzuć wszystko."
 
+#: src/keyboard/shortcuts.ts
+msgid "To the cart, or back"
+msgstr "Do koszyka albo z powrotem"
+
 #: src/catalog/category-form.tsx
 #: src/lists/items/category-picker.tsx
 msgid "Top level"
@@ -1976,6 +2021,7 @@ msgstr "Nie zapisano przywrócenia."
 
 #: src/catalog/catalog-page.tsx
 #: src/catalog/use-category-orders.ts
+#: src/keyboard/shortcuts.ts
 #: src/lists/items/haul.tsx
 #: src/lists/items/undo-remove.tsx
 #: src/lists/use-lists.ts
@@ -1995,6 +2041,7 @@ msgstr "Jednostka"
 msgid "units"
 msgstr "jednostki"
 
+#: src/keyboard/shortcuts.ts
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Units"

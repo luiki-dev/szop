@@ -66,6 +66,10 @@ function AlertDialogContent({
     <AlertDialogPortal>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Popup
+        // Base UI would stop the arrows here; the app's keyboard needs them.
+        onKeyDown={(event) => {
+          event.preventBaseUIHandler();
+        }}
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(

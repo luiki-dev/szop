@@ -272,11 +272,11 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 - **Files:** Create `apps/web/src/keyboard/{shortcuts.ts,keyboard.tsx,stops.ts,row-actions.tsx}` with their tests. Modify `apps/web/src/shell/app-shell.tsx`, `apps/web/src/index.css`.
 - **Interfaces:** produces `shortcuts`, `<Keyboard />`, `useRowActions(actionsOf)`, the attributes of 2.6.
 - **Steps:**
-  - [ ] KEY-1.1 to KEY-1.3, KEY-1.5 to KEY-1.7, KEY-2.1, KEY-2.4 to KEY-2.7 on small test pages; 3.1 points 4 and 5; two shortcuts on one key in one place fail a test.
-  - [ ] The strip of G.
+  - [x] KEY-1.1 to KEY-1.3, KEY-1.5 to KEY-1.7, KEY-2.1, KEY-2.4 to KEY-2.7 on small test pages; 3.1 points 4 and 5; two shortcuts on one key in one place fail a test.
+  - [x] The strip of G.
 - **Read:** 2.6; the mockup of the keyboard.
 - **Decided before the start:** nothing beyond 2.6.
-- **Record:**
+- **Record:** the commit after task 7's, Opus 5.6, no fix round. For task 9: the attributes are `data-row`, `data-row-main`, `data-shortcut`, and `data-screen-menu` on the kept-mounted content of a screen's ⋮; `check` moves the focus to the next row by itself; an entry of a closed menu runs by `click()`, so what it does "once the menu has closed" must also run while it is closed; a row on the haul needs its own shade. For task 10: `<Kbd>` in `components/ui/`, the variant `mouse:` for point 6's condition, `stopsIn(…, every)` for the letters off.
 
 ### Task 9: every screen by keyboard
 

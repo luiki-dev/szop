@@ -175,7 +175,10 @@ export default defineConfig(
             "^[A-Z]+$",
             "^ApiRequestError$",
             "^\\(.*\\)$",
-            "^\\[data-",
+            "\\[(aria|contenteditable|data|href|role|type)\\b[^\\]]*\\]",
+            // Names of keys.
+            "^(Shift\\+)?(Arrow\\w+|Enter|Escape|Space|Home|End|Slash|Key)$",
+            "^(G |Shift\\+)[A-Z]?$",
             // Tailwind classes kept in a constant.
             "(^|\\s)-?(rounded|text|outline|px|pr|ml|min-h|min-w|items|font|inset|my)-[\\w.-]+(\\s|$)",
             // The end of every page's title.

@@ -378,6 +378,10 @@ msgstr "Додати «{trimmed}»"
 msgid "Add {count, plural, one {# item} other {# items}}"
 msgstr "Додати {count, plural, one {# позицію} few {# позиції} many {# позицій} other {# позиції}}"
 
+#: src/keyboard/shortcuts.ts
+msgid "Add an item"
+msgstr "Додати позицію"
+
 #: src/lists/items/add-bar.tsx
 msgid "Add an item to {listName}"
 msgstr "Додати позицію до: {listName}"
@@ -387,6 +391,7 @@ msgstr "Додати позицію до: {listName}"
 msgid "Add category"
 msgstr "Додати категорію"
 
+#: src/keyboard/shortcuts.ts
 #: src/lists/items/add-bar.tsx
 msgid "Add from the catalog"
 msgstr "Додати з каталогу"
@@ -433,6 +438,7 @@ msgstr "Адресу вже підтверджено?"
 msgid "Apply"
 msgstr "Застосувати"
 
+#: src/keyboard/shortcuts.ts
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Archive"
@@ -527,6 +533,7 @@ msgstr "Кошик"
 msgid "Cart · {lead}"
 msgstr "Кошик · {lead}"
 
+#: src/keyboard/shortcuts.ts
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Catalog"
@@ -617,7 +624,12 @@ msgstr "Закрити"
 msgid "Close menu"
 msgstr "Закрити меню"
 
+#: src/keyboard/shortcuts.ts
+msgid "Close or go back"
+msgstr "Закрити або повернутися"
+
 #: src/catalog/catalog-view.tsx
+#: src/keyboard/shortcuts.ts
 msgid "Collapse all"
 msgstr "Згорнути всі"
 
@@ -748,6 +760,7 @@ msgstr "Зменшити кількість"
 #: src/catalog/category-row.tsx
 #: src/catalog/delete-category.tsx
 #: src/catalog/saved-orders.tsx
+#: src/keyboard/shortcuts.ts
 #: src/lists/delete-lists-dialog.tsx
 #: src/lists/list-page.tsx
 #: src/lists/lists-page.tsx
@@ -868,6 +881,7 @@ msgid "Edit"
 msgstr "Редагувати"
 
 #: src/catalog/catalog-page.tsx
+#: src/keyboard/shortcuts.ts
 msgid "Edit categories"
 msgstr "Категорії"
 
@@ -942,6 +956,7 @@ msgid "Everything's in the cart"
 msgstr "Усе в кошику"
 
 #: src/catalog/catalog-view.tsx
+#: src/keyboard/shortcuts.ts
 msgid "Expand all"
 msgstr "Розгорнути всі"
 
@@ -1084,6 +1099,7 @@ msgid "List name"
 msgstr "Назва списку"
 
 #: src/import/import-page.tsx
+#: src/keyboard/shortcuts.ts
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Lists"
@@ -1113,6 +1129,7 @@ msgstr "Завантажити: {name}"
 msgid "Loaded «{name}»"
 msgstr "Завантажено «{name}»"
 
+#: src/keyboard/shortcuts.ts
 #: src/registration/forgot-password-page.tsx
 #: src/registration/login-page.tsx
 #: src/registration/register-page.tsx
@@ -1179,6 +1196,10 @@ msgstr "Новий список"
 #: src/templates/templates-page.tsx
 msgid "New list from {name}"
 msgstr "Новий список із шаблону: {name}"
+
+#: src/keyboard/shortcuts.ts
+msgid "New list, product or unit"
+msgstr "Новий список, продукт або одиниця"
 
 #: src/registration/reset-password-page.tsx
 #: src/settings/change-password.tsx
@@ -1454,6 +1475,7 @@ msgid "Removed {name}"
 msgstr "Видалено: {name}"
 
 #: src/catalog/saved-orders.tsx
+#: src/keyboard/shortcuts.ts
 #: src/lists/list-page.tsx
 #: src/templates/template-page.tsx
 msgid "Rename"
@@ -1532,6 +1554,10 @@ msgstr "Збережені порядки"
 msgid "Schema version"
 msgstr "Версія схеми"
 
+#: src/keyboard/shortcuts.ts
+msgid "Search"
+msgstr "Шукати"
+
 #: src/lists/items/category-picker.tsx
 msgid "Search categories"
 msgstr "Шукати категорії"
@@ -1540,6 +1566,7 @@ msgstr "Шукати категорії"
 msgid "Search the catalog"
 msgstr "Шукати в каталозі"
 
+#: src/keyboard/shortcuts.ts
 #: src/lists/lists-page.tsx
 #: src/templates/templates-page.tsx
 msgid "Select"
@@ -1607,6 +1634,7 @@ msgstr "Установити пароль"
 msgid "Setting the password isn't working right now. Try again in a few minutes."
 msgstr "Установлення пароля зараз не працює. Спробуйте ще раз за кілька хвилин."
 
+#: src/keyboard/shortcuts.ts
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Settings"
@@ -1623,6 +1651,10 @@ msgstr "Показати"
 #: src/components/ui/field.tsx
 msgid "Show {field}"
 msgstr "Показати: {field}"
+
+#: src/keyboard/shortcuts.ts
+msgid "Show the cart"
+msgstr "Показати кошик"
 
 #: src/registration/register-page.tsx
 #: src/settings/account-card.tsx
@@ -1691,6 +1723,7 @@ msgid "Template name"
 msgstr "Назва шаблону"
 
 #: src/import/import-page.tsx
+#: src/keyboard/shortcuts.ts
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Templates"
@@ -1829,6 +1862,10 @@ msgstr "Продукти додано."
 msgid "The products weren't added. Try again."
 msgstr "Продукти не додано. Спробуйте ще раз."
 
+#: src/keyboard/shortcuts.ts
+msgid "The row's menu"
+msgstr "Меню рядка"
+
 #: src/catalog/use-category-orders.ts
 msgid "The saved order wasn't saved."
 msgstr "Не вдалося змінити збережений порядок."
@@ -1836,6 +1873,10 @@ msgstr "Не вдалося змінити збережений порядок."
 #: src/api/client.ts
 msgid "The saved orders came in a shape this page does not know"
 msgstr "Ця сторінка не розпізнає вигляду, у якому надійшли збережені порядки"
+
+#: src/keyboard/shortcuts.ts
+msgid "The screen's menu"
+msgstr "Меню екрана"
 
 #: src/api/client.ts
 msgid "The server didn't answer in time."
@@ -1950,6 +1991,10 @@ msgstr "Цю одиницю видалено. Виберіть іншу або �
 msgid "Tick what you want to keep, or discard it."
 msgstr "Виберіть, що хочете зберегти, або відхиліть усе."
 
+#: src/keyboard/shortcuts.ts
+msgid "To the cart, or back"
+msgstr "До кошика або назад"
+
 #: src/catalog/category-form.tsx
 #: src/lists/items/category-picker.tsx
 msgid "Top level"
@@ -1976,6 +2021,7 @@ msgstr "Відновлення не збережено."
 
 #: src/catalog/catalog-page.tsx
 #: src/catalog/use-category-orders.ts
+#: src/keyboard/shortcuts.ts
 #: src/lists/items/haul.tsx
 #: src/lists/items/undo-remove.tsx
 #: src/lists/use-lists.ts
@@ -1995,6 +2041,7 @@ msgstr "Одиниця"
 msgid "units"
 msgstr "одиниці"
 
+#: src/keyboard/shortcuts.ts
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Units"

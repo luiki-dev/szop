@@ -1,0 +1,286 @@
+// Purpose: the whole app by the keyboard (KEY).
+// Logic: one listener on the window. It works in the window or menu on top,
+// else on the page. Arrows, J, K, Home and End move the focus (stops.ts); a
+// shortcut runs the action of the row the focus is on (row-actions.tsx), or
+// else clicks the control that carries it (data-shortcut), so it does what a
+// click does. G waits 3 s for the letter of a screen and shows the letters. M
+// opens the row's menu. A field keeps its letters. A press runs once however
+// long the key is held.
+// Exports: `Keyboard`, for the app's shell.
+
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { i18n } from "@lingui/core";
+import { useLocation, useNavigate } from "react-router";
+import { Kbd } from "@/components/ui/kbd.tsx";
+import { RowMenu, rowActions } from "./row-actions.tsx";
+import { keyOf, shortcuts, type ShortcutId } from "./shortcuts.ts";
+import {
+  currentRow,
+  findControl,
+  keepsKey,
+  stopsIn,
+  topPopup,
+  typesInto,
+} from "./stops.ts";
+
+const ids = Object.keys(shortcuts) as ShortcutId[];
+const screens = Object.values(shortcuts).filter((one) => "to" in one);
+
+const moves: Partial<Record<string, "next" | "previous" | "first" | "last">> = {
+  ArrowDown: "next",
+  J: "next",
+  ArrowRight: "next",
+  ArrowUp: "previous",
+  K: "previous",
+  ArrowLeft: "previous",
+  Home: "first",
+  End: "last",
+};
+
+const mainOf = (row: HTMLElement | null) =>
+  row?.querySelector<HTMLElement>("[data-row-main]") ?? null;
+
+const toPage = () => document.querySelector("main")?.focus();
+
+const focused = () =>
+  document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : document.body;
+
+export function Keyboard() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // G was pressed: the next letter names a screen.
+  const [waiting, setWaiting] = useState(false);
+  const [menu, setMenu] = useState<{ main: HTMLElement; open: boolean }>();
+  // The key that is down and has done its work, and whether the browser's own
+  // click for it must not come (Space clicks when it is let go).
+  const held = useRef<{ code: string; ours: boolean } | null>(null);
+  // The window or menu on top when the key went down: a page's own listener
+  // may have closed it by the time ours runs.
+  const popup = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => {
+      setWaiting(false);
+    }, 3000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [waiting]);
+
+  const done = (event: KeyboardEvent) => {
+    event.preventDefault();
+    held.current = { code: event.code, ours: true };
+  };
+
+  // Whether the key moved the focus.
+  const move = (key: string, active: HTMLElement) => {
+    const to = moves[key];
+    const scope = popup.current;
+    // A menu moves by itself.
+    if (!to || scope?.role === "menu") return false;
+    const { rows, stops } = stopsIn(scope, scope !== null);
+    const main = mainOf(currentRow(active));
+    if (key === "ArrowRight" || key === "ArrowLeft") {
+      // A category opens and closes; another row of a page has no sideways.
+      if (main?.ariaExpanded === String(key === "ArrowLeft")) {
+        main.click();
+        return true;
+      }
+      if (main && !scope) return false;
+    }
+    const inPlace = stops.indexOf(active);
+    const at = inPlace < 0 && main ? stops.indexOf(main) : inPlace;
+    const ends = rows.length > 0 && !scope ? rows : stops;
+    const stop = {
+      first: ends[0],
+      last: ends.at(-1),
+      next: stops[at + 1],
+      previous: stops[at - 1],
+    }[to];
+    stop?.focus();
+    return stop !== undefined;
+  };
+
+  // Whether the shortcut has something here; one that is off does nothing.
+  const run = (id: ShortcutId, active: HTMLElement) => {
+    const row = currentRow(active);
+    const main = mainOf(row);
+    if (row && main && (popup.current?.contains(row) ?? true)) {
+      const actions = rowActions(row.dataset["row"] ?? "");
+      if (id === "row-menu" && actions.length > 0) {
+        setMenu({ main, open: true });
+        return true;
+      }
+      // Space on another control of the row is that control's own.
+      const action = actions.find(
+        (one) => one.id === id && (id !== "check" || active === main),
+      );
+      if (action) {
+        if (action.off) return true;
+        if (id !== "check") {
+          action.run(main);
+          return true;
+        }
+        // The checked row leaves its place, so the focus goes on (KEY-1.8).
+        const { rows } = stopsIn(popup.current, false);
+        const at = rows.indexOf(main);
+        const next = rows[at + 1] ?? rows[at - 1];
+        action.run(main);
+        if (next) next.focus();
+        else toPage();
+        return true;
+      }
+    }
+    if (id === "check") {
+      // A link has no Space of its own.
+      if (!active.matches("a[data-row-main]")) return false;
+      active.click();
+      return true;
+    }
+    const control = findControl(id, popup.current);
+    if (!control) return false;
+    if (typesInto(control)) control.focus();
+    else control.click();
+    return true;
+  };
+
+  const escape = (active: HTMLElement) => {
+    // A window and a menu close themselves.
+    if (popup.current) return false;
+    if (!typesInto(active)) return run("back", active);
+    const main = mainOf(currentRow(active));
+    if (main) main.focus();
+    else toPage();
+    return true;
+  };
+
+  // Whether the key was one of ours.
+  const act = (event: KeyboardEvent, key: string) => {
+    const active = focused();
+    // The window has just closed: its last key is not the page's.
+    if (active.closest("[data-closed]")) return false;
+    const typing = typesInto(active);
+    if (waiting && !popup.current && !typing) {
+      setWaiting(false);
+      const screen = screens.find((one) => one.key === `G ${key}`);
+      if (screen && screen.to !== pathname) void navigate(screen.to);
+      return true;
+    }
+    if (key === "Escape") return escape(active);
+    // A held ← or → that came to the end of a number stays there.
+    const sideways = event.repeat && /^Arrow(Left|Right)$/.test(key);
+    if (typing && (event.key.length === 1 || sideways || keepsKey(active, key)))
+      return false;
+    if (move(key, active)) return true;
+    if (key === "G" && !popup.current) {
+      setWaiting(true);
+      return true;
+    }
+    const id = ids.find((one) => shortcuts[one].key === key);
+    return id !== undefined && !typing && run(id, active);
+  };
+
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.metaKey ||
+      /^(Shift|CapsLock)$/.test(event.key)
+    )
+      return;
+    const key = keyOf(event);
+    if (!act(event, key)) return;
+    if (moves[key]) event.preventDefault();
+    else done(event);
+  });
+
+  useEffect(() => {
+    const stop = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    // Before the page's own listeners.
+    const before = (event: KeyboardEvent) => {
+      popup.current = topPopup();
+      const active = focused();
+      if (event.repeat && held.current?.code === event.code) {
+        stop(event);
+        return;
+      }
+      held.current = null;
+      const presses =
+        /^(Enter| )$/.test(event.key) &&
+        active.tabIndex >= 0 &&
+        !typesInto(active);
+      // The window is open, though the focus has not reached it yet.
+      if (presses && popup.current && active.closest("main")) {
+        stop(event);
+        return;
+      }
+      if (presses || event.key === "Escape")
+        held.current = { code: event.code, ours: false };
+      // Passing a group of choices must not choose.
+      if (
+        /^Arrow(Up|Down)$/.test(event.key) &&
+        active.matches('[role="radio"], [type="radio"]')
+      ) {
+        onKey(event);
+        event.stopPropagation();
+      }
+      // A menu would look for an entry that starts with the letter.
+      if (popup.current?.role === "menu" && /^\S$/u.test(event.key)) {
+        onKey(event);
+        if (event.defaultPrevented) event.stopPropagation();
+      }
+    };
+    const after = (event: KeyboardEvent) => {
+      onKey(event);
+    };
+    const up = (event: KeyboardEvent) => {
+      if (event.code !== held.current?.code) return;
+      if (held.current.ours) event.preventDefault();
+      held.current = null;
+    };
+    window.addEventListener("keydown", before, true);
+    window.addEventListener("keydown", after);
+    window.addEventListener("keyup", up, true);
+    return () => {
+      window.removeEventListener("keydown", before, true);
+      window.removeEventListener("keydown", after);
+      window.removeEventListener("keyup", up, true);
+    };
+  }, []);
+
+  return (
+    <>
+      {waiting && (
+        <div
+          role="status"
+          className="fixed bottom-6 left-(--column-center) z-overlay flex w-max max-w-(--column-width) -translate-x-1/2 flex-wrap gap-x-3.5 gap-y-1.5 rounded-control bg-haul px-4 py-2.5 text-sm text-haul-foreground shadow-md"
+        >
+          {screens.map(({ key, label }) => (
+            <span key={key}>
+              <Kbd>{key.slice(2)}</Kbd> {i18n._(label)}
+            </span>
+          ))}
+        </div>
+      )}
+      {menu && (
+        <RowMenu
+          {...menu}
+          onClose={() => {
+            setMenu({ ...menu, open: false });
+          }}
+          onClosed={() => {
+            setMenu(undefined);
+          }}
+        />
+      )}
+    </>
+  );
+}
