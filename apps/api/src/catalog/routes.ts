@@ -26,6 +26,7 @@ import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
 import { sendError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 import type { Limits } from "../limits/limits.ts";
 import { checkProductQuota } from "../limits/quotas.ts";
 import {
@@ -178,7 +179,10 @@ export function catalogRoutes(
       reply,
       409,
       "name_taken",
-      `${stored} is already in the catalog.`,
+      i18n._({
+        id: "{name} is already in the catalog.",
+        values: { name: stored },
+      }),
     );
   }
 }

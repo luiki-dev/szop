@@ -17,8 +17,11 @@
 //   - links to the login and to "Forgot password", in the plain text and in the
 //     HTML
 //   - escapes both links in the HTML
+// - LNG-2.3: every email is written in the language it is asked for in, and its
+//   HTML says which
 
 import { describe, expect, it } from "vitest";
+import { inLanguage } from "../i18n/i18n.ts";
 import {
   existingAccountEmail,
   passwordChangedEmail,
@@ -146,5 +149,22 @@ describe("ACC-3.10: existingAccountEmail", () => {
 
     expect(html).toContain('href="https://a.test/&lt;"');
     expect(html).toContain('href="https://b.test/&lt;"');
+  });
+});
+
+describe("LNG-2.3: the emails' language", () => {
+  it.each([
+    ["the verification", () => verificationEmail("L"), "Potwierdź swój adres"],
+    ["the reset", () => resetPasswordEmail("L"), "Ustaw nowe hasło"],
+    ["the change", () => passwordChangedEmail("L"), "Hasło do Szopa"],
+    ["the account", () => existingAccountEmail("L", "F"), "Masz już konto"],
+  ])("%s email is Polish, and its HTML says so", (_, email, subject) => {
+    const polish = inLanguage("pl", email);
+
+    expect(polish.subject).toContain(subject);
+    expect(polish.text.startsWith("Cześć,")).toBe(true);
+    expect(polish.html).toMatch(/^<div lang="pl"><p>Cześć,/);
+    expect(polish.html).not.toMatch(/<\/?0>/);
+    expect(email().html).toMatch(/^<div lang="en"><p>Hi,/);
   });
 });

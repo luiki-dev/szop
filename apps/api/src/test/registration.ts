@@ -30,7 +30,7 @@ export async function registerAndGetLink(
   app: FastifyInstance,
   fake: { sent: Email[] },
   body: object,
-  options: { cookie?: string; ip?: string } = {},
+  options: { cookie?: string; ip?: string; language?: string } = {},
 ): Promise<{ token: string }> {
   const before = fake.sent.length;
   const response = await app.inject({
@@ -40,6 +40,7 @@ export async function registerAndGetLink(
       ...sameOrigin,
       "x-forwarded-for": options.ip ?? nextIp(),
       ...(options.cookie ? { cookie: options.cookie } : {}),
+      ...(options.language ? { "accept-language": options.language } : {}),
     },
     payload: body,
   });

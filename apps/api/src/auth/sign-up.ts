@@ -17,6 +17,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import type { FastifyBaseLogger } from "fastify";
 import type { Database } from "../db/database.ts";
+import { i18n } from "../i18n/i18n.ts";
 import { isBreached } from "./breach.ts";
 
 const signUpPath = "/sign-up/email";
@@ -73,7 +74,9 @@ export const signUpBefore = (
     if (await isBreached(parsed.data.password, log, breachFetch)) {
       throw APIError.from("BAD_REQUEST", {
         code: "password_breached",
-        message: "This password appears in known data leaks. Choose another.",
+        message: i18n._({
+          id: "This password appears in known data leaks. Choose another.",
+        }),
       });
     }
     const body = { ...(ctx.body as object), ...parsed.data };

@@ -3,22 +3,24 @@
 // Retry-After header; 503 [Service unavailable] when Redis cannot count.
 // Exports: `refuseTooMany` and `refuseUnavailable` (used by the account, auth,
 // registration and password routes, the first also by the request limit) and
-// `waitText` (the words, for its test).
+// `waitText` (the text of the first, for its test).
 
 import type { FastifyReply } from "fastify";
 import { sendError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 
 // "1 minute", "12 minutes": rounded up, never below 1.
-export function waitText(waitMs: number): string {
-  const minutes = Math.max(1, Math.ceil(waitMs / 60_000));
-  return `${String(minutes)} ${minutes === 1 ? "minute" : "minutes"}`;
-}
+export const waitText = (waitMs: number): string =>
+  i18n._({
+    id: "Too many tries. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    values: { minutes: Math.max(1, Math.ceil(waitMs / 60_000)) },
+  });
 
 // The 429 [Too Many Requests] of every limit (PH-39 spec, 2.4, point 1).
 export function refuseTooMany(
   reply: FastifyReply,
   waitMs: number,
-  message = `Too many tries. Try again in ${waitText(waitMs)}.`,
+  message = waitText(waitMs),
 ): FastifyReply {
   return sendError(
     reply.header("retry-after", Math.max(1, Math.ceil(waitMs / 1000))),
@@ -35,6 +37,6 @@ export function refuseUnavailable(reply: FastifyReply): FastifyReply {
     reply,
     503,
     "service_unavailable",
-    "This isn't working right now. Try again in a few minutes.",
+    i18n._({ id: "This isn't working right now. Try again in a few minutes." }),
   );
 }

@@ -11,6 +11,7 @@ import fp from "fastify-plugin";
 import { refuseTooMany } from "./refuse.ts";
 import type { RateLimiter } from "./limiter.ts";
 import { ipSubject, sessionSubject } from "./subjects.ts";
+import { i18n } from "../i18n/i18n.ts";
 
 export interface RequestLimitOptions {
   limiter: RateLimiter;
@@ -66,7 +67,7 @@ function requestLimit(
       return refuseTooMany(
         reply,
         waitMs,
-        "Too many changes at once. Try again in a minute.",
+        i18n._({ id: "Too many changes at once. Try again in a minute." }),
       );
     }
   });

@@ -43,6 +43,7 @@ import {
   templates,
 } from "../db/schema.ts";
 import { sendError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 import type { Limits } from "../limits/limits.ts";
 import { checkCategoryOrderQuota } from "../limits/quotas.ts";
 import { lockWorkspace } from "./categories.ts";
@@ -352,7 +353,10 @@ async function nameTaken(
     409,
     "name_taken",
     // Stryker disable next-line OptionalChaining: unreachable without a race, the other order deleted between the failed write and this read; the mutant would then throw a 500 instead of using the typed name
-    `A saved order named ${row?.name ?? name} already exists.`,
+    i18n._({
+      id: "A saved order named {name} already exists.",
+      values: { name: row?.name ?? name },
+    }),
   );
 }
 

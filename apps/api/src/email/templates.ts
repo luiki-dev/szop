@@ -7,6 +7,7 @@
 // - `passwordChangedEmail`: your password was changed
 // - `existingAccountEmail`: you already have an account
 
+import { i18n, requestLanguage } from "../i18n/i18n.ts";
 import type { Email } from "./sender.ts";
 
 // Only the origin and the token are put into an email, never user input, so
@@ -28,47 +29,58 @@ function layout(
   // button that the plain text does not have.
   htmlClosing = closing,
 ): Omit<Email, "to" | "subject"> {
+  const hi = i18n._({ id: "Hi," });
   return {
-    text: `Hi,\n\n${intro}\n\n${link}\n\n${closing}\n`,
-    html: `<p>Hi,</p><p>${intro}</p><p><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 20px;background:#1a56db;color:#ffffff;text-decoration:none;border-radius:6px">${button}</a></p><p>${htmlClosing}</p>`,
+    text: `${hi}\n\n${intro}\n\n${link}\n\n${closing}\n`,
+    html: `<div lang="${requestLanguage()}"><p>${hi}</p><p>${intro}</p><p><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 20px;background:#1a56db;color:#ffffff;text-decoration:none;border-radius:6px">${button}</a></p><p>${htmlClosing}</p></div>`,
   };
 }
 
 export function verificationEmail(link: string): Omit<Email, "to"> {
   return {
-    subject: "Confirm your email for Szop",
+    subject: i18n._({ id: "Confirm your email for Szop" }),
     ...layout(
-      "Confirm your address to finish creating your Szop account:",
+      i18n._({
+        id: "Confirm your address to finish creating your Szop account:",
+      }),
       link,
-      "Confirm my address",
-      "The link works once, for 24 hours. If you didn't create an account, ignore this email; nothing happens.",
+      i18n._({ id: "Confirm my address" }),
+      i18n._({
+        id: "The link works once, for 24 hours. If you didn't create an account, ignore this email; nothing happens.",
+      }),
     ),
   };
 }
 
 export function resetPasswordEmail(link: string): Omit<Email, "to"> {
   return {
-    subject: "Reset your Szop password",
+    subject: i18n._({ id: "Reset your Szop password" }),
     ...layout(
-      "Set a new password for your Szop account:",
+      i18n._({ id: "Set a new password for your Szop account:" }),
       link,
-      "Set a new password",
-      "The link works once, for 1 hour. If you didn't ask for it, ignore this email; your password stays the same.",
+      i18n._({ id: "Set a new password" }),
+      i18n._({
+        id: "The link works once, for 1 hour. If you didn't ask for it, ignore this email; your password stays the same.",
+      }),
     ),
   };
 }
 
 export function passwordChangedEmail(forgotLink: string): Omit<Email, "to"> {
-  const closing = (place: string) =>
-    `If it was you, there is nothing to do. If it wasn't, set a new password now with the ${place} above.`;
   return {
-    subject: "Your Szop password was changed",
+    subject: i18n._({ id: "Your Szop password was changed" }),
     ...layout(
-      "The password of your Szop account was just changed. Other devices have to log in again.",
+      i18n._({
+        id: "The password of your Szop account was just changed. Other devices have to log in again.",
+      }),
       forgotLink,
-      "It wasn't me",
-      closing("link"),
-      closing("button"),
+      i18n._({ id: "It wasn't me" }),
+      i18n._({
+        id: "If it was you, there is nothing to do. If it wasn't, set a new password now with the link above.",
+      }),
+      i18n._({
+        id: "If it was you, there is nothing to do. If it wasn't, set a new password now with the button above.",
+      }),
     ),
   };
 }
@@ -77,15 +89,22 @@ export function existingAccountEmail(
   loginLink: string,
   forgotLink: string,
 ): Omit<Email, "to"> {
-  const ignore = "If it wasn't you, ignore this email.";
+  const ignore = i18n._({ id: "If it wasn't you, ignore this email." });
   return {
-    subject: "You already have a Szop account",
+    subject: i18n._({ id: "You already have a Szop account" }),
     ...layout(
-      "Someone, maybe you, tried to create a Szop account with this address. It already has one.",
+      i18n._({
+        id: "Someone, maybe you, tried to create a Szop account with this address. It already has one.",
+      }),
       loginLink,
-      "Log in",
-      `${ignore}\n\nForgot your password? Set a new one: ${forgotLink}`,
-      `Forgot your password? <a href="${escapeHtml(forgotLink)}">Set a new one</a>. ${ignore}`,
+      i18n._({ id: "Log in" }),
+      `${ignore}\n\n${i18n._({ id: "Forgot your password? Set a new one: {link}", values: { link: forgotLink } })}`,
+      `${i18n
+        ._({
+          id: "Forgot your password? <0>Set a new one</0>.",
+        })
+        .replace("<0>", `<a href="${escapeHtml(forgotLink)}">`)
+        .replace("</0>", "</a>")} ${ignore}`,
     ),
   };
 }

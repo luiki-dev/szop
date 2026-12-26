@@ -26,6 +26,7 @@ import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
 import { sendError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 import type { Limits } from "../limits/limits.ts";
 import { checkItemQuota } from "../limits/quotas.ts";
 import {
@@ -150,7 +151,13 @@ export function itemsRoutes(
               { workspaceId: context.workspaceId, id: listId.data },
               limits.itemsPerList,
               (n) =>
-                `Nothing was added. This list has ${String(n - batch.created)} items and the limit is ${String(limits.itemsPerList)}. Untick some products here.`,
+                i18n._({
+                  id: "Nothing was added. This list has {items, plural, one {# item} other {# items}} and the limit is {max, number}. Untick some products here.",
+                  values: {
+                    items: n - batch.created,
+                    max: limits.itemsPerList,
+                  },
+                }),
             );
           }
           return batch.items;

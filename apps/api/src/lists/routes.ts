@@ -34,6 +34,7 @@ import { sessionHook } from "../auth/session.ts";
 import { findCategoryOrderRef } from "../catalog/orders.ts";
 import type { Database } from "../db/database.ts";
 import { ClientError, sendError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 import { checkListQuota } from "../limits/quotas.ts";
 import type { Limits } from "../limits/limits.ts";
 import { listItemsOf } from "../items/repository.ts";
@@ -258,7 +259,7 @@ export function listsRoutes(
           reply,
           409,
           "list_archived",
-          "This list is archived. Unarchive it to change it.",
+          i18n._({ id: "This list is archived. Unarchive it to change it." }),
         );
       }
       return result === "ok" ? reply.code(204).send() : notFound(reply);

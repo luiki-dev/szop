@@ -34,6 +34,7 @@ import { sendInBackground } from "../email/background.ts";
 import type { EmailSender } from "../email/sender.ts";
 import { passwordChangedEmail } from "../email/templates.ts";
 import { sendError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 import { deleteUser } from "../import/repository.ts";
 import { guard } from "../import/routes.ts";
 import type { RateLimiter } from "../limits/limiter.ts";
@@ -119,7 +120,12 @@ export function accountRoutes(
       }
     }
     if (outcome === "holdIfFull") {
-      sendError(reply, 400, "wrong_password", "Wrong password.");
+      sendError(
+        reply,
+        400,
+        "wrong_password",
+        i18n._({ id: "Wrong password." }),
+      );
       return null;
     }
     return { ...user, ...account };
@@ -151,7 +157,9 @@ export function accountRoutes(
           reply,
           400,
           "password_breached",
-          "This password appears in known data leaks. Choose another.",
+          i18n._({
+            id: "This password appears in known data leaks. Choose another.",
+          }),
         );
       }
       const hash = await (await auth.$context).password.hash(newPassword);

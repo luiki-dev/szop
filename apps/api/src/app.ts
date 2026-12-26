@@ -31,6 +31,7 @@ import { readJournal } from "./db/schema-version.ts";
 import type { Redis } from "./redis/redis.ts";
 import { errorHandler } from "./errors.ts";
 import { healthRoutes } from "./health/routes.ts";
+import { languageHook } from "./i18n/i18n.ts";
 import { importRoutes } from "./import/routes.ts";
 import { createRateLimiter } from "./limits/limiter.ts";
 import { requestLimitPlugin } from "./limits/request-limit.ts";
@@ -124,6 +125,9 @@ export function buildApp({
   // One JSON shape for every error, including the ones the plugins below
   // raise.
   app.setErrorHandler(errorHandler);
+
+  // First, so that every answer below speaks the language of its request.
+  languageHook(app);
 
   // The web baseline, before any route, so every response and request goes
   // through it (ADR 0012, decisions 7 and 8).

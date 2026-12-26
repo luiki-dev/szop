@@ -14,6 +14,7 @@
 import { z } from "zod";
 import { currencySchema } from "./currencies.ts";
 import { itemLimits } from "./items.ts";
+import { i18n } from "./messages.ts";
 import { compareNames, nameSchema } from "./names.ts";
 
 // The body of GET /api/catalog (PH-15a spec): the seed catalog, flattened.
@@ -62,7 +63,7 @@ export const productLimits = {
 } as const;
 
 const productFields = {
-  name: nameSchema("Enter a name.", productLimits.name),
+  name: nameSchema(() => i18n._({ id: "Enter a name." }), productLimits.name),
   categoryId: z.uuid().nullable(),
   unitId: z.uuid().nullable(),
   price: z
@@ -99,7 +100,10 @@ export const categoryLimits = {
 } as const;
 export const unitLimits = { name: 100, perWorkspace: 50 } as const;
 
-const categoryName = nameSchema("Enter a name.", categoryLimits.name);
+const categoryName = nameSchema(
+  () => i18n._({ id: "Enter a name." }),
+  categoryLimits.name,
+);
 
 export const createCategorySchema = z.object({
   id: z.uuid().toLowerCase(),
@@ -128,7 +132,10 @@ export const orderCategoriesSchema = z.object({
     }),
 });
 
-const unitName = nameSchema("Enter a name.", unitLimits.name);
+const unitName = nameSchema(
+  () => i18n._({ id: "Enter a name." }),
+  unitLimits.name,
+);
 // Up to the largest quantity, as the database's check says.
 const unitStep = z.int().min(1).max(itemLimits.quantity.max);
 
@@ -247,13 +254,19 @@ export const categoryOrderPositionsSchema = z.object({
 
 export const createCategoryOrderSchema = z.object({
   id: z.uuid(),
-  name: nameSchema("Enter a name.", categoryOrderLimits.name),
+  name: nameSchema(
+    () => i18n._({ id: "Enter a name." }),
+    categoryOrderLimits.name,
+  ),
 });
 
 // overwrite: save the current order over this one.
 export const updateCategoryOrderSchema = z
   .object({
-    name: nameSchema("Enter a name.", categoryOrderLimits.name).optional(),
+    name: nameSchema(
+      () => i18n._({ id: "Enter a name." }),
+      categoryOrderLimits.name,
+    ).optional(),
     overwrite: z.literal(true).optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {

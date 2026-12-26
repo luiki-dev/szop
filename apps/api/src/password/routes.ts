@@ -22,6 +22,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import type { Auth } from "../auth/auth.ts";
 import { isBreached } from "../auth/breach.ts";
 import { sendError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 import type { RateLimiter } from "../limits/limiter.ts";
 import { refuseTooMany, refuseUnavailable } from "../limits/refuse.ts";
 import { emailSubject, ipSubject } from "../limits/subjects.ts";
@@ -34,7 +35,12 @@ const invalidLinkCodes: (string | undefined)[] = [
 ];
 
 const refuseLink = (reply: FastifyReply) =>
-  sendError(reply, 400, "invalid_token", "This link no longer works.");
+  sendError(
+    reply,
+    400,
+    "invalid_token",
+    i18n._({ id: "This link no longer works." }),
+  );
 
 export function passwordRoutes(
   app: FastifyInstance,
@@ -108,7 +114,9 @@ export function passwordRoutes(
           reply,
           400,
           "password_breached",
-          "This password appears in known data leaks. Choose another.",
+          i18n._({
+            id: "This password appears in known data leaks. Choose another.",
+          }),
         );
       }
       try {

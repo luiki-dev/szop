@@ -8,6 +8,7 @@
 // routes and the item screens use them.
 
 import { z } from "zod";
+import { i18n } from "./messages.ts";
 import { nameSchema } from "./names.ts";
 
 // The limits, once (LIM-2.1). Quantity is in thousandths, price in cents.
@@ -21,12 +22,19 @@ export const itemLimits = {
   perList: 500,
 } as const;
 
-export const itemNameSchema = nameSchema("Enter a name.", itemLimits.name);
+export const itemNameSchema = nameSchema(
+  () => i18n._({ id: "Enter a name." }),
+  itemLimits.name,
+);
 
 export const itemNoteSchema = z
   .string()
   .refine((value) => Array.from(value).length <= itemLimits.note, {
-    error: `Note is too long (at most ${String(itemLimits.note)} characters)`,
+    error: () =>
+      i18n._({
+        id: "Note is too long (at most {max} characters)",
+        values: { max: itemLimits.note },
+      }),
   })
   .transform((value) => (value === "" ? null : value));
 
@@ -70,7 +78,10 @@ export const createItemSchema = z.object({
   id: z.uuid().toLowerCase(),
   ...itemFields,
   // Absent is null: the API writes none.
-  unitLabel: nameSchema("Enter a unit label.", itemLimits.unitLabel)
+  unitLabel: nameSchema(
+    () => i18n._({ id: "Enter a unit label." }),
+    itemLimits.unitLabel,
+  )
     .nullable()
     .optional(),
   checkedAt: z.iso.datetime().nullable().optional(),

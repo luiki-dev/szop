@@ -64,6 +64,7 @@ export {
   matchLanguage,
   type Language,
 } from "./languages.ts";
+export { setMessages, type Message } from "./messages.ts";
 export { compareNames, sameNameKey } from "./names.ts";
 export { stepOf, increased } from "./step.ts";
 export { uuidv7 } from "./uuid.ts";

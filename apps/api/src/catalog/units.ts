@@ -26,6 +26,7 @@ import { sessionHook } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
 import { listItems, templateItems, units } from "../db/schema.ts";
 import { sendError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 import type { Limits } from "../limits/limits.ts";
 import { checkUnitQuota } from "../limits/quotas.ts";
 import { lockWorkspace } from "./categories.ts";
@@ -230,7 +231,7 @@ function taken(reply: FastifyReply, name: string) {
     reply,
     409,
     "name_taken",
-    `A unit named ${name} already exists.`,
+    i18n._({ id: "A unit named {name} already exists.", values: { name } }),
   );
 }
 

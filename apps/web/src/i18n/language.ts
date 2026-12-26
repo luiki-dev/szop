@@ -3,13 +3,18 @@
 // file of their own when it is needed, and one that does not load leaves the
 // language as it was. The last language is kept in localStorage, so the next
 // visit starts in it, also after logging out; without one the browser's
-// preferred languages decide.
+// preferred languages decide. The shared rules speak the same language.
 // Exports: `currentLanguage`, `useCurrentLanguage` (app.tsx), `switchLanguage`,
 // `startLanguage` (main.tsx) and the storage key `languageKey` (for the tests).
 
 import { useSyncExternalStore } from "react";
 import { i18n, type Messages } from "@lingui/core";
-import { languageSchema, matchLanguage, type Language } from "@szop/shared";
+import {
+  languageSchema,
+  matchLanguage,
+  setMessages,
+  type Language,
+} from "@szop/shared";
 import { messages as english } from "../locales/en.po";
 
 export const languageKey = "szop-language";
@@ -23,6 +28,7 @@ const catalogs: Record<
 };
 
 i18n.loadAndActivate({ locale: "en", messages: english });
+setMessages((message) => i18n._(message));
 
 export function currentLanguage(): Language {
   return i18n.locale as Language;

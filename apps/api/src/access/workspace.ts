@@ -21,6 +21,7 @@ import { insertCatalog } from "../catalog/repository.ts";
 import { workspaces } from "../db/schema.ts";
 import type { Database } from "../db/database.ts";
 import { ClientError } from "../errors.ts";
+import { i18n } from "../i18n/i18n.ts";
 import { findList } from "../lists/repository.ts";
 import { findTemplate } from "../templates/repository.ts";
 import type { SessionUser } from "../auth/session.ts";
@@ -102,7 +103,7 @@ export async function requireListAccess(
     throw new ClientError(
       409,
       "list_archived",
-      "This list is archived. Unarchive it to change it.",
+      i18n._({ id: "This list is archived. Unarchive it to change it." }),
     );
   }
   return { context, list };
