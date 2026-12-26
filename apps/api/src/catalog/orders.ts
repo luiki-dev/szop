@@ -21,12 +21,12 @@ import {
   updateCategoryOrderSchema,
   type CategoryOrder,
   type CategoryOrderRef,
-  type Catalog,
 } from "@szop/shared";
 import { and, count, eq, isNotNull, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import type { Seed } from "./seed.ts";
 import {
   findOwnWorkspace,
   ownWorkspace,
@@ -52,7 +52,7 @@ import { isNameTaken } from "./repository.ts";
 export interface CategoryOrderRoutesOptions {
   db: Database;
   auth: Auth;
-  catalog: Catalog;
+  catalog: Seed;
   limits: Limits;
 }
 

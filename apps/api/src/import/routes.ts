@@ -13,11 +13,11 @@ import {
   importedSchema,
   importListsSchema,
   importSummarySchema,
-  type Catalog,
 } from "@szop/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import type { Seed } from "../catalog/seed.ts";
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook, type SessionUser } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
@@ -44,7 +44,7 @@ import {
 export interface ImportRoutesOptions {
   db: Database;
   auth: Auth;
-  catalog: Catalog;
+  catalog: Seed;
   limits: Limits;
 }
 
@@ -149,11 +149,17 @@ export function importRoutes(
           }
         }
         const to = await ownWorkspace(tx, user, catalog);
-        const copied = await insertCopies(tx, from, to, {
-          ...rows,
-          templates: templateRows.templates,
-          templateItems: templateRows.items,
-        });
+        const copied = await insertCopies(
+          tx,
+          from,
+          to,
+          {
+            ...rows,
+            templates: templateRows.templates,
+            templateItems: templateRows.items,
+          },
+          catalog,
+        );
         const imported = copied.lists;
         await checkListQuota(tx, to.workspaceId, limits.lists, (total) =>
           i18n._({

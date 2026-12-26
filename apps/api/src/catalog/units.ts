@@ -13,13 +13,13 @@ import {
   catalogUnitSchema,
   createUnitSchema,
   updateUnitSchema,
-  type Catalog,
   type CatalogUnit,
 } from "@szop/shared";
 import { and, eq, ne, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import type { Seed } from "./seed.ts";
 import { ownWorkspace, type Executor } from "../access/workspace.ts";
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
@@ -35,7 +35,7 @@ import { isNameTaken } from "./repository.ts";
 export interface UnitRoutesOptions {
   db: Database;
   auth: Auth;
-  catalog: Catalog;
+  catalog: Seed;
   limits: Limits;
 }
 

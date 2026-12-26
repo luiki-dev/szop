@@ -1,708 +1,973 @@
 # Szop's default catalog: the categories, products and units every
 # workspace starts with (ACC-1). Categories are shown in this file's
 # order, the store's order; products are shown alphabetically.
+# `name` is the English name, and `pl` and `uk` are the others (LNG-4.1); each
+# is used once among the units, the categories and the products of a language.
+# A row's ID comes from `name`: a changed one is a new entry, while a changed
+# `pl` or `uk` leaves workspaces that have the old one with it, as a renamed
+# product.
 # The E2E test relies on "Dairy & eggs", its subcategory "Milk",
 # "Buttermilk" and "Oat milk": rename them together with
 # e2e/tests/catalog.spec.ts.
 # A unit's step is how much - and + change a quantity, in that unit.
 units:
-  - { name: pcs, step: 1 }
-  - { name: kg, step: 0.5 }
-  - { name: g, step: 100 }
-  - { name: l, step: 1 }
-  - { name: ml, step: 100 }
-  - { name: pack, step: 1 }
+  - { name: pcs, pl: szt., uk: шт., step: 1 }
+  - { name: kg, pl: kg, uk: кг, step: 0.5 }
+  - { name: g, pl: g, uk: г, step: 100 }
+  - { name: l, pl: l, uk: л, step: 1 }
+  - { name: ml, pl: ml, uk: мл, step: 100 }
+  - { name: pack, pl: opak., uk: уп., step: 1 }
 
 categories:
   - name: Fruit & vegetables
+    pl: Owoce i warzywa
+    uk: Фрукти та овочі
     subcategories:
       - name: Fresh fruit
+        pl: Świeże owoce
+        uk: Свіжі фрукти
         products:
-          - { name: Apples, unit: kg }
-          - { name: Bananas, unit: kg }
-          - { name: Pears, unit: kg }
-          - { name: Oranges, unit: kg }
+          - { name: Apples, pl: Jabłka, uk: Яблука, unit: kg }
+          - { name: Bananas, pl: Banany, uk: Банани, unit: kg }
+          - { name: Pears, pl: Gruszki, uk: Груші, unit: kg }
+          - { name: Oranges, pl: Pomarańcze, uk: Апельсини, unit: kg }
       - name: Fresh vegetables
+        pl: Świeże warzywa
+        uk: Свіжі овочі
         products:
-          - { name: Tomatoes, unit: kg }
-          - { name: Cucumbers, unit: kg }
-          - { name: Carrots, unit: kg }
-          - { name: Onions, unit: kg }
+          - { name: Tomatoes, pl: Pomidory, uk: Помідори, unit: kg }
+          - { name: Cucumbers, pl: Ogórki, uk: Огірки, unit: kg }
+          - { name: Carrots, pl: Marchew, uk: Морква, unit: kg }
+          - { name: Onions, pl: Cebula, uk: Цибуля, unit: kg }
       - name: Salad & herbs
+        pl: Sałaty i zioła
+        uk: Салати та зелень
         products:
-          - { name: Lettuce, unit: pcs }
-          - { name: Rocket, unit: pcs }
-          - { name: Spinach, unit: pcs }
-          - { name: Parsley, unit: pcs }
+          - { name: Lettuce, pl: Sałata, uk: Салат листовий, unit: pcs }
+          - { name: Rocket, pl: Rukola, uk: Рукола, unit: pcs }
+          - { name: Spinach, pl: Szpinak, uk: Шпинат, unit: pcs }
+          - { name: Parsley, pl: Natka pietruszki, uk: Петрушка, unit: pcs }
       - name: Mushrooms
+        pl: Grzyby
+        uk: Гриби
         products:
-          - { name: Button mushrooms, unit: g }
-          - { name: Chestnut mushrooms, unit: g }
-          - { name: Oyster mushrooms, unit: g }
-          - { name: Shiitake, unit: g }
+          - { name: Button mushrooms, pl: Pieczarki, uk: Печериці, unit: g }
+          - { name: Chestnut mushrooms, pl: Pieczarki brązowe, uk: Печериці коричневі, unit: g }
+          - { name: Oyster mushrooms, pl: Boczniaki, uk: Гливи, unit: g }
+          - { name: Shiitake, pl: Shiitake, uk: Шиітаке, unit: g }
       - name: Exotic fruit
+        pl: Owoce egzotyczne
+        uk: Екзотичні фрукти
         products:
-          - { name: Avocado, unit: pcs }
-          - { name: Mango, unit: pcs }
-          - { name: Pineapple, unit: pcs }
-          - { name: Pomegranate, unit: pcs }
+          - { name: Avocado, pl: Awokado, uk: Авокадо, unit: pcs }
+          - { name: Mango, pl: Mango, uk: Манго, unit: pcs }
+          - { name: Pineapple, pl: Ananas, uk: Ананас, unit: pcs }
+          - { name: Pomegranate, pl: Granat, uk: Гранат, unit: pcs }
       - name: Nuts & dried fruit
+        pl: Orzechy i bakalie
+        uk: Горіхи та сухофрукти
         products:
-          - { name: Almonds, unit: g }
-          - { name: Walnuts, unit: g }
-          - { name: Cashews, unit: g }
-          - { name: Raisins, unit: g }
+          - { name: Almonds, pl: Migdały, uk: Мигдаль, unit: g }
+          - { name: Walnuts, pl: Orzechy włoskie, uk: Волоські горіхи, unit: g }
+          - { name: Cashews, pl: Orzechy nerkowca, uk: Кеш'ю, unit: g }
+          - { name: Raisins, pl: Rodzynki, uk: Родзинки, unit: g }
   - name: Bakery
+    pl: Pieczywo
+    uk: Хліб і випічка
     subcategories:
       - name: Bread
+        pl: Chleb
+        uk: Хліб
         products:
-          - { name: Wholegrain bread, unit: pcs }
-          - { name: Rye bread, unit: pcs }
-          - { name: Sourdough loaf, unit: pcs }
-          - { name: Toast bread, unit: pcs }
+          - { name: Wholegrain bread, pl: Chleb pełnoziarnisty, uk: Хліб цільнозерновий, unit: pcs }
+          - { name: Rye bread, pl: Chleb żytni, uk: Хліб житній, unit: pcs }
+          - { name: Sourdough loaf, pl: Chleb na zakwasie, uk: Хліб на заквасці, unit: pcs }
+          - { name: Toast bread, pl: Chleb tostowy, uk: Хліб тостовий, unit: pcs }
       - name: Rolls
+        pl: Bułki
+        uk: Булочки
         products:
-          - { name: Wheat rolls, unit: pcs }
-          - { name: Kaiser rolls, unit: pcs }
-          - { name: Seeded rolls, unit: pcs }
-          - { name: Burger buns, unit: pcs }
+          - { name: Wheat rolls, pl: Bułki pszenne, uk: Булочки пшеничні, unit: pcs }
+          - { name: Kaiser rolls, pl: Kajzerki, uk: Булочки кайзер, unit: pcs }
+          - { name: Seeded rolls, pl: Bułki z ziarnami, uk: Булочки із зернами, unit: pcs }
+          - { name: Burger buns, pl: Bułki do burgerów, uk: Булочки для бургерів, unit: pcs }
       - name: Sweet pastries
+        pl: Słodkie wypieki
+        uk: Солодка випічка
         products:
-          - { name: Croissants, unit: pcs }
-          - { name: Cinnamon rolls, unit: pcs }
-          - { name: Doughnuts, unit: pcs }
-          - { name: Cheese danish, unit: pcs }
+          - { name: Croissants, pl: Croissanty, uk: Круасани, unit: pcs }
+          - { name: Cinnamon rolls, pl: Cynamonki, uk: Булочки з корицею, unit: pcs }
+          - { name: Doughnuts, pl: Pączki, uk: Пончики, unit: pcs }
+          - { name: Cheese danish, pl: Drożdżówka z serem, uk: Булочка із сиром, unit: pcs }
       - name: Cakes
+        pl: Ciasta
+        uk: Торти та пироги
         products:
-          - { name: Cheesecake, unit: pcs }
-          - { name: Apple pie, unit: pcs }
-          - { name: Chocolate cake, unit: pcs }
-          - { name: Muffins, unit: pcs }
+          - { name: Cheesecake, pl: Sernik, uk: Сирник, unit: pcs }
+          - { name: Apple pie, pl: Szarlotka, uk: Яблучний пиріг, unit: pcs }
+          - { name: Chocolate cake, pl: Ciasto czekoladowe, uk: Шоколадний торт, unit: pcs }
+          - { name: Muffins, pl: Muffiny, uk: Мафіни, unit: pcs }
       - name: Bake-off
+        pl: Pieczywo do odpieku
+        uk: Випічка для допікання
         products:
-          - { name: Bake-off baguettes, unit: pack }
-          - { name: Bake-off rolls, unit: pack }
-          - { name: Pretzels, unit: pack }
-          - { name: Pizza dough, unit: pack }
+          - { name: Bake-off baguettes, pl: Bagietki do odpieku, uk: Багети для допікання, unit: pack }
+          - { name: Bake-off rolls, pl: Bułki do odpieku, uk: Булочки для допікання, unit: pack }
+          - { name: Pretzels, pl: Precle, uk: Кренделі, unit: pack }
+          - { name: Pizza dough, pl: Ciasto na pizzę, uk: Тісто для піци, unit: pack }
   - name: Dairy & eggs
+    pl: Nabiał i jajka
+    uk: Молочні продукти та яйця
     subcategories:
       - name: Milk
+        pl: Mleko
+        uk: Молоко
         products:
-          - { name: Milk, unit: l }
-          - { name: Lactose-free milk, unit: l }
-          - { name: Buttermilk, unit: l }
-          - { name: Condensed milk, unit: l }
+          - { name: Milk, pl: Mleko, uk: Молоко, unit: l }
+          - { name: Lactose-free milk, pl: Mleko bez laktozy, uk: Молоко безлактозне, unit: l }
+          - { name: Buttermilk, pl: Maślanka, uk: Маслянка, unit: l }
+          - { name: Condensed milk, pl: Mleko skondensowane, uk: Згущене молоко, unit: l }
         subcategories:
           - name: Plant-based
+            pl: Roślinne
+            uk: Рослинне
             products:
-              - { name: Oat milk, unit: l }
-              - { name: Soy milk, unit: l }
-              - { name: Almond milk, unit: l }
-              - { name: Coconut milk, unit: l }
+              - { name: Oat milk, pl: Mleko owsiane, uk: Вівсяне молоко, unit: l }
+              - { name: Soy milk, pl: Mleko sojowe, uk: Соєве молоко, unit: l }
+              - { name: Almond milk, pl: Mleko migdałowe, uk: Мигдалеве молоко, unit: l }
+              - { name: Coconut milk, pl: Mleko kokosowe, uk: Кокосове молоко, unit: l }
       - name: Yoghurt & desserts
+        pl: Jogurty i desery
+        uk: Йогурти та десерти
         products:
-          - { name: Natural yoghurt, unit: pcs }
-          - { name: Greek yoghurt, unit: pcs }
-          - { name: Fruit yoghurt, unit: pcs }
-          - { name: Skyr, unit: pcs }
+          - { name: Natural yoghurt, pl: Jogurt naturalny, uk: Йогурт натуральний, unit: pcs }
+          - { name: Greek yoghurt, pl: Jogurt grecki, uk: Йогурт грецький, unit: pcs }
+          - { name: Fruit yoghurt, pl: Jogurt owocowy, uk: Йогурт фруктовий, unit: pcs }
+          - { name: Skyr, pl: Skyr, uk: Скір, unit: pcs }
       - name: Cheese
+        pl: Sery
+        uk: Сири
         products:
-          - { name: Gouda, unit: g }
-          - { name: Edam, unit: g }
-          - { name: Mozzarella, unit: g }
-          - { name: Feta, unit: g }
+          - { name: Gouda, pl: Gouda, uk: Гауда, unit: g }
+          - { name: Edam, pl: Edam, uk: Едам, unit: g }
+          - { name: Mozzarella, pl: Mozzarella, uk: Моцарела, unit: g }
+          - { name: Feta, pl: Feta, uk: Фета, unit: g }
       - name: Butter & cream
+        pl: Masło i śmietana
+        uk: Масло та сметана
         products:
-          - { name: Butter, unit: g }
-          - { name: Crème fraîche, unit: g }
-          - { name: Sour cream, unit: g }
-          - { name: Whipping cream, unit: g }
+          - { name: Butter, pl: Masło, uk: Вершкове масло, unit: g }
+          - { name: Crème fraîche, pl: Crème fraîche, uk: Крем-фреш, unit: g }
+          - { name: Sour cream, pl: Śmietana, uk: Сметана, unit: g }
+          - { name: Whipping cream, pl: Śmietanka kremówka, uk: Вершки для збивання, unit: g }
       - name: Eggs
+        pl: Jajka
+        uk: Яйця
         products:
-          - { name: Eggs, unit: pcs }
-          - { name: Free-range eggs, unit: pcs }
-          - { name: Quail eggs, unit: pcs }
-          - { name: Eggs 10 pack, unit: pcs }
+          - { name: Eggs, pl: Jajka, uk: Яйця, unit: pcs }
+          - { name: Free-range eggs, pl: Jajka z wolnego wybiegu, uk: Яйця вільного вигулу, unit: pcs }
+          - { name: Quail eggs, pl: Jajka przepiórcze, uk: Перепелині яйця, unit: pcs }
+          - { name: Eggs 10 pack, pl: Jajka 10 szt., uk: Яйця 10 шт., unit: pcs }
   - name: Meat & poultry
+    pl: Mięso i drób
+    uk: М'ясо та птиця
     subcategories:
       - name: Chicken
+        pl: Kurczak
+        uk: Курятина
         products:
-          - { name: Chicken breast, unit: kg }
-          - { name: Chicken thighs, unit: kg }
-          - { name: Whole chicken, unit: kg }
-          - { name: Chicken wings, unit: kg }
+          - { name: Chicken breast, pl: Pierś z kurczaka, uk: Куряче філе, unit: kg }
+          - { name: Chicken thighs, pl: Udka z kurczaka, uk: Курячі стегна, unit: kg }
+          - { name: Whole chicken, pl: Kurczak cały, uk: Курка ціла, unit: kg }
+          - { name: Chicken wings, pl: Skrzydełka z kurczaka, uk: Курячі крильця, unit: kg }
       - name: Pork
+        pl: Wieprzowina
+        uk: Свинина
         products:
-          - { name: Pork loin, unit: kg }
-          - { name: Pork neck, unit: kg }
-          - { name: Pork ribs, unit: kg }
-          - { name: Minced pork, unit: kg }
+          - { name: Pork loin, pl: Schab, uk: Свиняча корейка, unit: kg }
+          - { name: Pork neck, pl: Karkówka, uk: Свинячий ошийок, unit: kg }
+          - { name: Pork ribs, pl: Żeberka wieprzowe, uk: Свинячі ребра, unit: kg }
+          - { name: Minced pork, pl: Mięso mielone wieprzowe, uk: Свинячий фарш, unit: kg }
       - name: Beef
+        pl: Wołowina
+        uk: Яловичина
         products:
-          - { name: Beef steak, unit: kg }
-          - { name: Minced beef, unit: kg }
-          - { name: Beef rump, unit: kg }
-          - { name: Beef ribs, unit: kg }
+          - { name: Beef steak, pl: Stek wołowy, uk: Яловичий стейк, unit: kg }
+          - { name: Minced beef, pl: Mięso mielone wołowe, uk: Яловичий фарш, unit: kg }
+          - { name: Beef rump, pl: Rumsztyk wołowy, uk: Яловичий огузок, unit: kg }
+          - { name: Beef ribs, pl: Żeberka wołowe, uk: Яловичі ребра, unit: kg }
       - name: Turkey & duck
+        pl: Indyk i kaczka
+        uk: Індичка та качка
         products:
-          - { name: Turkey breast, unit: kg }
-          - { name: Duck breast, unit: kg }
-          - { name: Whole duck, unit: kg }
-          - { name: Turkey thighs, unit: kg }
+          - { name: Turkey breast, pl: Pierś z indyka, uk: Філе індички, unit: kg }
+          - { name: Duck breast, pl: Pierś z kaczki, uk: Качина грудка, unit: kg }
+          - { name: Whole duck, pl: Kaczka cała, uk: Качка ціла, unit: kg }
+          - { name: Turkey thighs, pl: Udka z indyka, uk: Стегна індички, unit: kg }
       - name: Burgers & marinated
+        pl: Burgery i mięso marynowane
+        uk: Бургери та мариноване м'ясо
         products:
-          - { name: Beef burgers, unit: pack }
-          - { name: Marinated skewers, unit: pack }
-          - { name: Meatballs, unit: pack }
-          - { name: Chicken nuggets, unit: pack }
+          - { name: Beef burgers, pl: Burgery wołowe, uk: Яловичі бургери, unit: pack }
+          - { name: Marinated skewers, pl: Szaszłyki marynowane, uk: Маринований шашлик, unit: pack }
+          - { name: Meatballs, pl: Klopsiki, uk: Фрикадельки, unit: pack }
+          - { name: Chicken nuggets, pl: Nuggetsy z kurczaka, uk: Курячі нагетси, unit: pack }
   - name: Cold cuts & sausages
+    pl: Wędliny i kiełbasy
+    uk: Ковбасні вироби
     subcategories:
       - name: Ham
+        pl: Szynka
+        uk: Шинка
         products:
-          - { name: Cooked ham, unit: g }
-          - { name: Smoked ham, unit: g }
-          - { name: Turkey ham, unit: g }
-          - { name: Prosciutto, unit: g }
+          - { name: Cooked ham, pl: Szynka gotowana, uk: Шинка варена, unit: g }
+          - { name: Smoked ham, pl: Szynka wędzona, uk: Шинка копчена, unit: g }
+          - { name: Turkey ham, pl: Szynka z indyka, uk: Шинка з індички, unit: g }
+          - { name: Prosciutto, pl: Prosciutto, uk: Прошуто, unit: g }
       - name: Sausages
+        pl: Kiełbasy
+        uk: Ковбаси та сосиски
         products:
-          - { name: Frankfurters, unit: pack }
-          - { name: Kabanos, unit: pack }
-          - { name: Chorizo, unit: pack }
-          - { name: Smoked sausage, unit: pack }
+          - { name: Frankfurters, pl: Parówki, uk: Сосиски, unit: pack }
+          - { name: Kabanos, pl: Kabanosy, uk: Кабаноси, unit: pack }
+          - { name: Chorizo, pl: Chorizo, uk: Чорізо, unit: pack }
+          - { name: Smoked sausage, pl: Kiełbasa wędzona, uk: Копчена ковбаса, unit: pack }
       - name: Salami
+        pl: Salami
+        uk: Салямі
         products:
-          - { name: Salami, unit: g }
-          - { name: Pepperoni, unit: g }
-          - { name: Mortadella, unit: g }
-          - { name: Pâté, unit: g }
+          - { name: Salami, pl: Salami, uk: Салямі, unit: g }
+          - { name: Pepperoni, pl: Pepperoni, uk: Пепероні, unit: g }
+          - { name: Mortadella, pl: Mortadela, uk: Мортадела, unit: g }
+          - { name: Pâté, pl: Pasztet, uk: Паштет, unit: g }
       - name: Bacon
+        pl: Boczek
+        uk: Бекон
         products:
-          - { name: Bacon rashers, unit: g }
-          - { name: Diced bacon, unit: g }
-          - { name: Smoked bacon, unit: g }
-          - { name: Pancetta, unit: g }
+          - { name: Bacon rashers, pl: Boczek w plastrach, uk: Бекон скибочками, unit: g }
+          - { name: Diced bacon, pl: Boczek w kostkach, uk: Бекон кубиками, unit: g }
+          - { name: Smoked bacon, pl: Boczek wędzony, uk: Копчений бекон, unit: g }
+          - { name: Pancetta, pl: Pancetta, uk: Панчета, unit: g }
       - name: Spreads
+        pl: Pasty kanapkowe
+        uk: Намазки
         products:
-          - { name: Chicken spread, unit: pcs }
-          - { name: Pork spread, unit: pcs }
-          - { name: Vegetable spread, unit: pcs }
-          - { name: Tuna spread, unit: pcs }
+          - { name: Chicken spread, pl: Pasta z kurczaka, uk: Куряча намазка, unit: pcs }
+          - { name: Pork spread, pl: Smalec ze skwarkami, uk: Смалець зі шкварками, unit: pcs }
+          - { name: Vegetable spread, pl: Pasta warzywna, uk: Овочева намазка, unit: pcs }
+          - { name: Tuna spread, pl: Pasta z tuńczyka, uk: Намазка з тунця, unit: pcs }
   - name: Fish & seafood
+    pl: Ryby i owoce morza
+    uk: Риба та морепродукти
     subcategories:
       - name: Fresh fish
+        pl: Świeże ryby
+        uk: Свіжа риба
         products:
-          - { name: Salmon fillet, unit: kg }
-          - { name: Cod fillet, unit: kg }
-          - { name: Trout, unit: kg }
-          - { name: Sea bass, unit: kg }
+          - { name: Salmon fillet, pl: Filet z łososia, uk: Філе лосося, unit: kg }
+          - { name: Cod fillet, pl: Filet z dorsza, uk: Філе тріски, unit: kg }
+          - { name: Trout, pl: Pstrąg, uk: Форель, unit: kg }
+          - { name: Sea bass, pl: Okoń morski, uk: Сібас, unit: kg }
       - name: Smoked fish
+        pl: Ryby wędzone
+        uk: Копчена риба
         products:
-          - { name: Smoked salmon, unit: g }
-          - { name: Smoked mackerel, unit: g }
-          - { name: Smoked trout, unit: g }
-          - { name: Smoked sprats, unit: g }
+          - { name: Smoked salmon, pl: Łosoś wędzony, uk: Копчений лосось, unit: g }
+          - { name: Smoked mackerel, pl: Makrela wędzona, uk: Копчена скумбрія, unit: g }
+          - { name: Smoked trout, pl: Pstrąg wędzony, uk: Копчена форель, unit: g }
+          - { name: Smoked sprats, pl: Szprotki wędzone, uk: Копчені шпроти, unit: g }
       - name: Seafood
+        pl: Owoce morza
+        uk: Морепродукти
         products:
-          - { name: Prawns, unit: g }
-          - { name: Mussels, unit: g }
-          - { name: Squid rings, unit: g }
-          - { name: Crab sticks, unit: g }
+          - { name: Prawns, pl: Krewetki, uk: Креветки, unit: g }
+          - { name: Mussels, pl: Małże, uk: Мідії, unit: g }
+          - { name: Squid rings, pl: Krążki z kalmara, uk: Кільця кальмара, unit: g }
+          - { name: Crab sticks, pl: Paluszki krabowe, uk: Крабові палички, unit: g }
       - name: Canned fish
+        pl: Konserwy rybne
+        uk: Рибні консерви
         products:
-          - { name: Tuna in water, unit: pcs }
-          - { name: Tuna in oil, unit: pcs }
-          - { name: Sardines, unit: pcs }
-          - { name: Mackerel in tomato sauce, unit: pcs }
+          - { name: Tuna in water, pl: Tuńczyk w sosie własnym, uk: Тунець у власному соку, unit: pcs }
+          - { name: Tuna in oil, pl: Tuńczyk w oleju, uk: Тунець в олії, unit: pcs }
+          - { name: Sardines, pl: Sardynki, uk: Сардини, unit: pcs }
+          - { name: Mackerel in tomato sauce, pl: Makrela w sosie pomidorowym, uk: Скумбрія в томатному соусі, unit: pcs }
       - name: Frozen fish
+        pl: Ryby mrożone
+        uk: Заморожена риба
         products:
-          - { name: Fish fingers, unit: pack }
-          - { name: Breaded cod, unit: pack }
-          - { name: Frozen salmon, unit: pack }
-          - { name: Frozen shrimps, unit: pack }
+          - { name: Fish fingers, pl: Paluszki rybne, uk: Рибні палички, unit: pack }
+          - { name: Breaded cod, pl: Dorsz panierowany, uk: Тріска в паніруванні, unit: pack }
+          - { name: Frozen salmon, pl: Mrożony łosoś, uk: Заморожений лосось, unit: pack }
+          - { name: Frozen shrimps, pl: Mrożone krewetki, uk: Заморожені креветки, unit: pack }
   - name: Ready meals & deli
+    pl: Dania gotowe i garmażerka
+    uk: Готові страви та кулінарія
     subcategories:
       - name: Salads
+        pl: Sałatki
+        uk: Готові салати
         products:
-          - { name: Pasta salad, unit: pcs }
-          - { name: Coleslaw, unit: pcs }
-          - { name: Potato salad, unit: pcs }
-          - { name: Greek salad, unit: pcs }
+          - { name: Pasta salad, pl: Sałatka makaronowa, uk: Салат із макаронами, unit: pcs }
+          - { name: Coleslaw, pl: Surówka coleslaw, uk: Салат коулслоу, unit: pcs }
+          - { name: Potato salad, pl: Sałatka ziemniaczana, uk: Картопляний салат, unit: pcs }
+          - { name: Greek salad, pl: Sałatka grecka, uk: Грецький салат, unit: pcs }
       - name: Soups
+        pl: Zupy
+        uk: Супи
         products:
-          - { name: Tomato soup, unit: pcs }
-          - { name: Chicken soup, unit: pcs }
-          - { name: Pea soup, unit: pcs }
-          - { name: Borscht, unit: pcs }
+          - { name: Tomato soup, pl: Zupa pomidorowa, uk: Томатний суп, unit: pcs }
+          - { name: Chicken soup, pl: Rosół, uk: Курячий суп, unit: pcs }
+          - { name: Pea soup, pl: Grochówka, uk: Гороховий суп, unit: pcs }
+          - { name: Borscht, pl: Barszcz, uk: Борщ, unit: pcs }
       - name: Chilled meals
+        pl: Dania chłodzone
+        uk: Охолоджені страви
         products:
-          - { name: Lasagne, unit: pack }
-          - { name: Pierogi, unit: pack }
-          - { name: Gnocchi, unit: pack }
-          - { name: Fresh pasta, unit: pack }
+          - { name: Lasagne, pl: Lasagne, uk: Лазанья, unit: pack }
+          - { name: Pierogi, pl: Pierogi, uk: Вареники, unit: pack }
+          - { name: Gnocchi, pl: Gnocchi, uk: Ньокі, unit: pack }
+          - { name: Fresh pasta, pl: Świeży makaron, uk: Свіжа паста, unit: pack }
       - name: Dips & hummus
+        pl: Dipy i hummus
+        uk: Соуси-діпи та хумус
         products:
-          - { name: Hummus, unit: pcs }
-          - { name: Guacamole, unit: pcs }
-          - { name: Tzatziki, unit: pcs }
-          - { name: Salsa dip, unit: pcs }
+          - { name: Hummus, pl: Hummus, uk: Хумус, unit: pcs }
+          - { name: Guacamole, pl: Guacamole, uk: Гуакамоле, unit: pcs }
+          - { name: Tzatziki, pl: Tzatziki, uk: Дзадзікі, unit: pcs }
+          - { name: Salsa dip, pl: Dip salsa, uk: Соус сальса, unit: pcs }
       - name: Sandwiches & wraps
+        pl: Kanapki i wrapy
+        uk: Сендвічі та роли
         products:
-          - { name: Ham sandwich, unit: pcs }
-          - { name: Chicken wrap, unit: pcs }
-          - { name: Veggie wrap, unit: pcs }
-          - { name: Egg sandwich, unit: pcs }
+          - { name: Ham sandwich, pl: Kanapka z szynką, uk: Сендвіч із шинкою, unit: pcs }
+          - { name: Chicken wrap, pl: Wrap z kurczakiem, uk: Рол із куркою, unit: pcs }
+          - { name: Veggie wrap, pl: Wrap warzywny, uk: Рол з овочами, unit: pcs }
+          - { name: Egg sandwich, pl: Kanapka z jajkiem, uk: Сендвіч із яйцем, unit: pcs }
   - name: Frozen food
+    pl: Mrożonki
+    uk: Заморожені продукти
     subcategories:
       - name: Frozen vegetables
+        pl: Mrożone warzywa
+        uk: Заморожені овочі
         products:
-          - { name: Frozen peas, unit: pack }
-          - { name: Frozen spinach, unit: pack }
-          - { name: Frozen broccoli, unit: pack }
-          - { name: Stir-fry mix, unit: pack }
+          - { name: Frozen peas, pl: Mrożony groszek, uk: Заморожений горошок, unit: pack }
+          - { name: Frozen spinach, pl: Mrożony szpinak, uk: Заморожений шпинат, unit: pack }
+          - { name: Frozen broccoli, pl: Mrożone brokuły, uk: Заморожена броколі, unit: pack }
+          - { name: Stir-fry mix, pl: Warzywa na patelnię, uk: Овочі для смаження, unit: pack }
       - name: Frozen fruit
+        pl: Mrożone owoce
+        uk: Заморожені фрукти
         products:
-          - { name: Frozen strawberries, unit: pack }
-          - { name: Frozen raspberries, unit: pack }
-          - { name: Frozen blueberries, unit: pack }
-          - { name: Smoothie mix, unit: pack }
+          - { name: Frozen strawberries, pl: Mrożone truskawki, uk: Заморожена полуниця, unit: pack }
+          - { name: Frozen raspberries, pl: Mrożone maliny, uk: Заморожена малина, unit: pack }
+          - { name: Frozen blueberries, pl: Mrożone borówki, uk: Заморожена чорниця, unit: pack }
+          - { name: Smoothie mix, pl: Mieszanka na smoothie, uk: Суміш для смузі, unit: pack }
       - name: Frozen pizza & snacks
+        pl: Mrożona pizza i przekąski
+        uk: Заморожена піца та закуски
         products:
-          - { name: Frozen pizza margherita, unit: pcs }
-          - { name: Frozen pizza salami, unit: pcs }
-          - { name: Garlic bread, unit: pcs }
-          - { name: Spring rolls, unit: pcs }
+          - { name: Frozen pizza margherita, pl: Mrożona pizza margherita, uk: Заморожена піца Маргарита, unit: pcs }
+          - { name: Frozen pizza salami, pl: Mrożona pizza salami, uk: Заморожена піца із салямі, unit: pcs }
+          - { name: Garlic bread, pl: Pieczywo czosnkowe, uk: Часниковий хліб, unit: pcs }
+          - { name: Spring rolls, pl: Sajgonki, uk: Спринг-роли, unit: pcs }
       - name: Chips & potatoes
+        pl: Frytki i ziemniaki
+        uk: Картопля фрі та картопля
         products:
-          - { name: French fries, unit: pack }
-          - { name: Potato wedges, unit: pack }
-          - { name: Hash browns, unit: pack }
-          - { name: Croquettes, unit: pack }
+          - { name: French fries, pl: Frytki, uk: Картопля фрі, unit: pack }
+          - { name: Potato wedges, pl: Ćwiartki ziemniaczane, uk: Картопля по-селянськи, unit: pack }
+          - { name: Hash browns, pl: Placuszki ziemniaczane, uk: Картопляні оладки, unit: pack }
+          - { name: Croquettes, pl: Krokiety ziemniaczane, uk: Картопляні крокети, unit: pack }
       - name: Ice cream
+        pl: Lody
+        uk: Морозиво
         products:
-          - { name: Vanilla ice cream, unit: pcs }
-          - { name: Chocolate ice cream, unit: pcs }
-          - { name: Ice lollies, unit: pcs }
-          - { name: Ice cream tub 1 l, unit: pcs }
+          - { name: Vanilla ice cream, pl: Lody waniliowe, uk: Ванільне морозиво, unit: pcs }
+          - { name: Chocolate ice cream, pl: Lody czekoladowe, uk: Шоколадне морозиво, unit: pcs }
+          - { name: Ice lollies, pl: Lody na patyku, uk: Морозиво на паличці, unit: pcs }
+          - { name: Ice cream tub 1 l, pl: Lody w pudełku 1 l, uk: Морозиво у відерці 1 л, unit: pcs }
       - name: Frozen bread
+        pl: Mrożone pieczywo
+        uk: Заморожена випічка
         products:
-          - { name: Frozen croissants, unit: pack }
-          - { name: Frozen buns, unit: pack }
-          - { name: Frozen dumplings, unit: pack }
+          - { name: Frozen croissants, pl: Mrożone croissanty, uk: Заморожені круасани, unit: pack }
+          - { name: Frozen buns, pl: Mrożone bułki, uk: Заморожені булочки, unit: pack }
+          - { name: Frozen dumplings, pl: Mrożone pierogi, uk: Заморожені вареники, unit: pack }
   - name: Pasta, rice & grains
+    pl: Makarony, ryż i kasze
+    uk: Макарони, рис і крупи
     subcategories:
       - name: Pasta
+        pl: Makaron
+        uk: Макарони
         products:
-          - { name: Spaghetti, unit: pack }
-          - { name: Penne, unit: pack }
-          - { name: Fusilli, unit: pack }
-          - { name: Tagliatelle, unit: pack }
+          - { name: Spaghetti, pl: Spaghetti, uk: Спагеті, unit: pack }
+          - { name: Penne, pl: Penne, uk: Пене, unit: pack }
+          - { name: Fusilli, pl: Świderki, uk: Фузілі, unit: pack }
+          - { name: Tagliatelle, pl: Tagliatelle, uk: Тальятеле, unit: pack }
       - name: Rice
+        pl: Ryż
+        uk: Рис
         products:
-          - { name: Basmati rice, unit: pack }
-          - { name: Jasmine rice, unit: pack }
-          - { name: Long-grain rice, unit: pack }
-          - { name: Risotto rice, unit: pack }
+          - { name: Basmati rice, pl: Ryż basmati, uk: Рис басматі, unit: pack }
+          - { name: Jasmine rice, pl: Ryż jaśminowy, uk: Рис жасмин, unit: pack }
+          - { name: Long-grain rice, pl: Ryż długoziarnisty, uk: Рис довгозернистий, unit: pack }
+          - { name: Risotto rice, pl: Ryż do risotto, uk: Рис для різото, unit: pack }
       - name: Groats & grains
+        pl: Kasze i ziarna
+        uk: Крупи та зерна
         products:
-          - { name: Buckwheat, unit: pack }
-          - { name: Couscous, unit: pack }
-          - { name: Bulgur, unit: pack }
-          - { name: Pearl barley, unit: pack }
+          - { name: Buckwheat, pl: Kasza gryczana, uk: Гречка, unit: pack }
+          - { name: Couscous, pl: Kuskus, uk: Кускус, unit: pack }
+          - { name: Bulgur, pl: Bulgur, uk: Булгур, unit: pack }
+          - { name: Pearl barley, pl: Kasza jęczmienna perłowa, uk: Перлова крупа, unit: pack }
       - name: Flour
+        pl: Mąka
+        uk: Борошно
         products:
-          - { name: Wheat flour, unit: kg }
-          - { name: Rye flour, unit: kg }
-          - { name: Wholemeal flour, unit: kg }
-          - { name: Spelt flour, unit: kg }
+          - { name: Wheat flour, pl: Mąka pszenna, uk: Пшеничне борошно, unit: kg }
+          - { name: Rye flour, pl: Mąka żytnia, uk: Житнє борошно, unit: kg }
+          - { name: Wholemeal flour, pl: Mąka pełnoziarnista, uk: Цільнозернове борошно, unit: kg }
+          - { name: Spelt flour, pl: Mąka orkiszowa, uk: Борошно зі спельти, unit: kg }
       - name: Noodles
+        pl: Makarony azjatyckie
+        uk: Азійська локшина
         products:
-          - { name: Egg noodles, unit: pack }
-          - { name: Rice noodles, unit: pack }
-          - { name: Instant noodles, unit: pack }
-          - { name: Soba noodles, unit: pack }
+          - { name: Egg noodles, pl: Makaron jajeczny azjatycki, uk: Яєчна локшина, unit: pack }
+          - { name: Rice noodles, pl: Makaron ryżowy, uk: Рисова локшина, unit: pack }
+          - { name: Instant noodles, pl: Zupka instant, uk: Локшина швидкого приготування, unit: pack }
+          - { name: Soba noodles, pl: Makaron soba, uk: Локшина соба, unit: pack }
   - name: Canned & jarred
+    pl: Konserwy i przetwory
+    uk: Консерви та заготовки
     subcategories:
       - name: Canned vegetables
+        pl: Warzywa w puszce
+        uk: Консервовані овочі
         products:
-          - { name: Chopped tomatoes, unit: pcs }
-          - { name: Sweetcorn, unit: pcs }
-          - { name: Kidney beans, unit: pcs }
-          - { name: Chickpeas, unit: pcs }
+          - { name: Chopped tomatoes, pl: Pomidory krojone w puszce, uk: Різані томати в банці, unit: pcs }
+          - { name: Sweetcorn, pl: Kukurydza, uk: Кукурудза, unit: pcs }
+          - { name: Kidney beans, pl: Fasola czerwona, uk: Червона квасоля, unit: pcs }
+          - { name: Chickpeas, pl: Ciecierzyca, uk: Нут, unit: pcs }
       - name: Tomato products
+        pl: Przetwory pomidorowe
+        uk: Томатні продукти
         products:
-          - { name: Tomato passata, unit: pcs }
-          - { name: Tomato paste, unit: pcs }
-          - { name: Ketchup, unit: pcs }
-          - { name: Pasta sauce, unit: pcs }
+          - { name: Tomato passata, pl: Passata pomidorowa, uk: Томатна пасата, unit: pcs }
+          - { name: Tomato paste, pl: Koncentrat pomidorowy, uk: Томатна паста, unit: pcs }
+          - { name: Ketchup, pl: Ketchup, uk: Кетчуп, unit: pcs }
+          - { name: Pasta sauce, pl: Sos do makaronu, uk: Соус для пасти, unit: pcs }
       - name: Pickles & jars
+        pl: Kiszonki i słoiki
+        uk: Соління та маринади
         products:
-          - { name: Pickled cucumbers, unit: pcs }
-          - { name: Sauerkraut, unit: pcs }
-          - { name: Beetroot, unit: pcs }
-          - { name: Olives, unit: pcs }
+          - { name: Pickled cucumbers, pl: Ogórki kiszone, uk: Солоні огірки, unit: pcs }
+          - { name: Sauerkraut, pl: Kapusta kiszona, uk: Квашена капуста, unit: pcs }
+          - { name: Beetroot, pl: Buraczki, uk: Буряк, unit: pcs }
+          - { name: Olives, pl: Oliwki, uk: Оливки, unit: pcs }
       - name: Canned fruit
+        pl: Owoce w puszce
+        uk: Консервовані фрукти
         products:
-          - { name: Peaches in syrup, unit: pcs }
-          - { name: Pineapple slices, unit: pcs }
-          - { name: Fruit cocktail, unit: pcs }
-          - { name: Mandarin segments, unit: pcs }
+          - { name: Peaches in syrup, pl: Brzoskwinie w syropie, uk: Персики в сиропі, unit: pcs }
+          - { name: Pineapple slices, pl: Ananas w plastrach, uk: Ананас кільцями, unit: pcs }
+          - { name: Fruit cocktail, pl: Koktajl owocowy w puszce, uk: Фруктовий коктейль, unit: pcs }
+          - { name: Mandarin segments, pl: Mandarynki w puszce, uk: Мандаринові часточки, unit: pcs }
       - name: Ready sauces
+        pl: Gotowe sosy
+        uk: Готові соуси
         products:
-          - { name: Curry sauce, unit: pcs }
-          - { name: Bolognese sauce, unit: pcs }
-          - { name: Pesto, unit: pcs }
-          - { name: Sweet and sour sauce, unit: pcs }
+          - { name: Curry sauce, pl: Sos curry, uk: Соус карі, unit: pcs }
+          - { name: Bolognese sauce, pl: Sos boloński, uk: Соус болоньєзе, unit: pcs }
+          - { name: Pesto, pl: Pesto, uk: Песто, unit: pcs }
+          - { name: Sweet and sour sauce, pl: Sos słodko-kwaśny, uk: Кисло-солодкий соус, unit: pcs }
   - name: Spices, oils & baking
+    pl: Przyprawy, oleje i pieczenie
+    uk: Спеції, олія та все для випічки
     subcategories:
       - name: Spices
+        pl: Przyprawy
+        uk: Спеції
         products:
-          - { name: Salt, unit: pcs }
-          - { name: Black pepper, unit: pcs }
-          - { name: Paprika, unit: pcs }
-          - { name: Cinnamon, unit: pcs }
+          - { name: Salt, pl: Sól, uk: Сіль, unit: pcs }
+          - { name: Black pepper, pl: Pieprz czarny, uk: Чорний перець, unit: pcs }
+          - { name: Paprika, pl: Papryka mielona, uk: Мелена паприка, unit: pcs }
+          - { name: Cinnamon, pl: Cynamon, uk: Кориця, unit: pcs }
       - name: Oils & vinegar
+        pl: Oleje i ocet
+        uk: Олія та оцет
         products:
-          - { name: Rapeseed oil, unit: ml }
-          - { name: Olive oil, unit: ml }
-          - { name: Sunflower oil, unit: ml }
-          - { name: Balsamic vinegar, unit: ml }
+          - { name: Rapeseed oil, pl: Olej rzepakowy, uk: Ріпакова олія, unit: ml }
+          - { name: Olive oil, pl: Oliwa z oliwek, uk: Оливкова олія, unit: ml }
+          - { name: Sunflower oil, pl: Olej słonecznikowy, uk: Соняшникова олія, unit: ml }
+          - { name: Balsamic vinegar, pl: Ocet balsamiczny, uk: Бальзамічний оцет, unit: ml }
       - name: Sugar & sweeteners
+        pl: Cukier i słodziki
+        uk: Цукор і підсолоджувачі
         products:
-          - { name: Sugar, unit: kg }
-          - { name: Icing sugar, unit: kg }
-          - { name: Brown sugar, unit: kg }
-          - { name: Honey, unit: kg }
+          - { name: Sugar, pl: Cukier, uk: Цукор, unit: kg }
+          - { name: Icing sugar, pl: Cukier puder, uk: Цукрова пудра, unit: kg }
+          - { name: Brown sugar, pl: Cukier brązowy, uk: Коричневий цукор, unit: kg }
+          - { name: Honey, pl: Miód, uk: Мед, unit: kg }
       - name: Baking
+        pl: Do pieczenia
+        uk: Для випічки
         products:
-          - { name: Baking powder, unit: pack }
-          - { name: Vanilla sugar, unit: pack }
-          - { name: Yeast, unit: pack }
-          - { name: Cocoa powder, unit: pack }
+          - { name: Baking powder, pl: Proszek do pieczenia, uk: Розпушувач, unit: pack }
+          - { name: Vanilla sugar, pl: Cukier waniliowy, uk: Ванільний цукор, unit: pack }
+          - { name: Yeast, pl: Drożdże, uk: Дріжджі, unit: pack }
+          - { name: Cocoa powder, pl: Kakao, uk: Какао-порошок, unit: pack }
       - name: Stock & seasoning
+        pl: Buliony i przyprawy w płynie
+        uk: Бульйони та приправи
         products:
-          - { name: Chicken stock cubes, unit: pcs }
-          - { name: Vegetable stock, unit: pcs }
-          - { name: Maggi seasoning, unit: pcs }
-          - { name: Bay leaves, unit: pcs }
+          - { name: Chicken stock cubes, pl: Kostki rosołowe drobiowe, uk: Курячі бульйонні кубики, unit: pcs }
+          - { name: Vegetable stock, pl: Bulion warzywny, uk: Овочевий бульйон, unit: pcs }
+          - { name: Maggi seasoning, pl: Przyprawa Maggi, uk: Приправа Maggi, unit: pcs }
+          - { name: Bay leaves, pl: Liść laurowy, uk: Лавровий лист, unit: pcs }
   - name: Breakfast & spreads
+    pl: Śniadanie i smarowidła
+    uk: Сніданок і пасти
     subcategories:
       - name: Cereals
+        pl: Płatki śniadaniowe
+        uk: Пластівці та мюслі
         products:
-          - { name: Cornflakes, unit: pack }
-          - { name: Muesli, unit: pack }
-          - { name: Porridge oats, unit: pack }
-          - { name: Granola, unit: pack }
+          - { name: Cornflakes, pl: Płatki kukurydziane, uk: Кукурудзяні пластівці, unit: pack }
+          - { name: Muesli, pl: Musli, uk: Мюслі, unit: pack }
+          - { name: Porridge oats, pl: Płatki owsiane, uk: Вівсяні пластівці, unit: pack }
+          - { name: Granola, pl: Granola, uk: Гранола, unit: pack }
       - name: Jams & honey
+        pl: Dżemy i miód
+        uk: Джеми та мед
         products:
-          - { name: Strawberry jam, unit: pcs }
-          - { name: Plum jam, unit: pcs }
-          - { name: Raspberry jam, unit: pcs }
-          - { name: Marmalade, unit: pcs }
+          - { name: Strawberry jam, pl: Dżem truskawkowy, uk: Полуничний джем, unit: pcs }
+          - { name: Plum jam, pl: Powidła śliwkowe, uk: Сливове повидло, unit: pcs }
+          - { name: Raspberry jam, pl: Dżem malinowy, uk: Малиновий джем, unit: pcs }
+          - { name: Marmalade, pl: Dżem pomarańczowy, uk: Апельсиновий джем, unit: pcs }
       - name: Chocolate spreads
+        pl: Kremy czekoladowe
+        uk: Шоколадні пасти
         products:
-          - { name: Hazelnut spread, unit: pcs }
-          - { name: Peanut butter, unit: pcs }
-          - { name: Almond butter, unit: pcs }
-          - { name: Tahini, unit: pcs }
+          - { name: Hazelnut spread, pl: Krem orzechowy, uk: Горіхова паста, unit: pcs }
+          - { name: Peanut butter, pl: Masło orzechowe, uk: Арахісова паста, unit: pcs }
+          - { name: Almond butter, pl: Masło migdałowe, uk: Мигдалева паста, unit: pcs }
+          - { name: Tahini, pl: Tahini, uk: Тахіні, unit: pcs }
       - name: Crispbread & rusks
+        pl: Pieczywo chrupkie i suchary
+        uk: Хлібці та сухарі
         products:
-          - { name: Crispbread, unit: pack }
-          - { name: Rice cakes, unit: pack }
-          - { name: Rusks, unit: pack }
-          - { name: Wafers, unit: pack }
+          - { name: Crispbread, pl: Pieczywo chrupkie, uk: Хрусткі хлібці, unit: pack }
+          - { name: Rice cakes, pl: Wafle ryżowe, uk: Рисові хлібці, unit: pack }
+          - { name: Rusks, pl: Suchary, uk: Сухарі, unit: pack }
+          - { name: Wafers, pl: Wafle suche, uk: Вафельні коржі, unit: pack }
       - name: Pancakes & waffles
+        pl: Naleśniki i gofry
+        uk: Млинці та вафлі
         products:
-          - { name: Pancake mix, unit: pack }
-          - { name: Waffles, unit: pack }
-          - { name: Maple pancakes, unit: pack }
-          - { name: Crêpes, unit: pack }
+          - { name: Pancake mix, pl: Mieszanka na naleśniki, uk: Суміш для млинців, unit: pack }
+          - { name: Waffles, pl: Gofry, uk: Вафлі, unit: pack }
+          - { name: Maple pancakes, pl: Pancakes z syropem klonowym, uk: Панкейки з кленовим сиропом, unit: pack }
+          - { name: Crêpes, pl: Naleśniki, uk: Млинці, unit: pack }
   - name: Sweets & snacks
+    pl: Słodycze i przekąski
+    uk: Солодощі та снеки
     subcategories:
       - name: Chocolate
+        pl: Czekolada
+        uk: Шоколад
         products:
-          - { name: Milk chocolate, unit: pcs }
-          - { name: Dark chocolate 70%, unit: pcs }
-          - { name: White chocolate, unit: pcs }
-          - { name: Chocolate with nuts, unit: pcs }
+          - { name: Milk chocolate, pl: Czekolada mleczna, uk: Молочний шоколад, unit: pcs }
+          - { name: Dark chocolate 70%, pl: Czekolada gorzka 70%, uk: Чорний шоколад 70%, unit: pcs }
+          - { name: White chocolate, pl: Czekolada biała, uk: Білий шоколад, unit: pcs }
+          - { name: Chocolate with nuts, pl: Czekolada z orzechami, uk: Шоколад з горіхами, unit: pcs }
       - name: Biscuits & cookies
+        pl: Ciastka i herbatniki
+        uk: Печиво
         products:
-          - { name: Butter biscuits, unit: pack }
-          - { name: Oat cookies, unit: pack }
-          - { name: Chocolate cookies, unit: pack }
-          - { name: Gingerbread, unit: pack }
+          - { name: Butter biscuits, pl: Herbatniki maślane, uk: Вершкове печиво, unit: pack }
+          - { name: Oat cookies, pl: Ciastka owsiane, uk: Вівсяне печиво, unit: pack }
+          - { name: Chocolate cookies, pl: Ciastka czekoladowe, uk: Шоколадне печиво, unit: pack }
+          - { name: Gingerbread, pl: Pierniki, uk: Імбирні пряники, unit: pack }
       - name: Sweets
+        pl: Cukierki
+        uk: Цукерки
         products:
-          - { name: Gummy bears, unit: pack }
-          - { name: Hard candy, unit: pack }
-          - { name: Toffees, unit: pack }
-          - { name: Liquorice, unit: pack }
+          - { name: Gummy bears, pl: Żelki misie, uk: Желейні ведмедики, unit: pack }
+          - { name: Hard candy, pl: Landrynki, uk: Льодяники, unit: pack }
+          - { name: Toffees, pl: Toffi, uk: Іриски, unit: pack }
+          - { name: Liquorice, pl: Lukrecja, uk: Лакриця, unit: pack }
       - name: Crisps & snacks
+        pl: Chipsy i przekąski
+        uk: Чипси та снеки
         products:
-          - { name: Salted crisps, unit: pack }
-          - { name: Paprika crisps, unit: pack }
-          - { name: Tortilla chips, unit: pack }
-          - { name: Popcorn, unit: pack }
+          - { name: Salted crisps, pl: Chipsy solone, uk: Чипси із сіллю, unit: pack }
+          - { name: Paprika crisps, pl: Chipsy paprykowe, uk: Чипси з паприкою, unit: pack }
+          - { name: Tortilla chips, pl: Nachosy, uk: Начос, unit: pack }
+          - { name: Popcorn, pl: Popcorn, uk: Попкорн, unit: pack }
       - name: Nuts to snack
+        pl: Orzeszki
+        uk: Горішки
         products:
-          - { name: Salted peanuts, unit: pack }
-          - { name: Mixed nuts, unit: pack }
-          - { name: Roasted cashews, unit: pack }
-          - { name: Sunflower seeds, unit: pack }
+          - { name: Salted peanuts, pl: Orzeszki solone, uk: Солоний арахіс, unit: pack }
+          - { name: Mixed nuts, pl: Mieszanka orzechów, uk: Суміш горіхів, unit: pack }
+          - { name: Roasted cashews, pl: Prażone nerkowce, uk: Смажений кеш'ю, unit: pack }
+          - { name: Sunflower seeds, pl: Pestki słonecznika, uk: Соняшникове насіння, unit: pack }
   - name: Drinks
+    pl: Napoje
+    uk: Напої
     subcategories:
       - name: Water
+        pl: Woda
+        uk: Вода
         products:
-          - { name: Still water, unit: l }
-          - { name: Sparkling water, unit: l }
-          - { name: Flavoured water, unit: l }
-          - { name: Mineral water 1.5 l, unit: l }
+          - { name: Still water, pl: Woda niegazowana, uk: Негазована вода, unit: l }
+          - { name: Sparkling water, pl: Woda gazowana, uk: Газована вода, unit: l }
+          - { name: Flavoured water, pl: Woda smakowa, uk: Ароматизована вода, unit: l }
+          - { name: Mineral water 1.5 l, pl: "Woda mineralna 1,5 l", uk: "Мінеральна вода 1,5 л", unit: l }
       - name: Soft drinks
+        pl: Napoje gazowane
+        uk: Газовані напої
         products:
-          - { name: Cola, unit: l }
-          - { name: Lemonade, unit: l }
-          - { name: Orange soda, unit: l }
-          - { name: Iced tea, unit: l }
+          - { name: Cola, pl: Cola, uk: Кола, unit: l }
+          - { name: Lemonade, pl: Lemoniada, uk: Лимонад, unit: l }
+          - { name: Orange soda, pl: Oranżada, uk: Апельсинова газована вода, unit: l }
+          - { name: Iced tea, pl: Herbata mrożona, uk: Холодний чай, unit: l }
       - name: Juices
+        pl: Soki
+        uk: Соки
         products:
-          - { name: Orange juice, unit: l }
-          - { name: Apple juice, unit: l }
-          - { name: Multivitamin juice, unit: l }
-          - { name: Tomato juice, unit: l }
+          - { name: Orange juice, pl: Sok pomarańczowy, uk: Апельсиновий сік, unit: l }
+          - { name: Apple juice, pl: Sok jabłkowy, uk: Яблучний сік, unit: l }
+          - { name: Multivitamin juice, pl: Sok multiwitamina, uk: Мультивітамінний сік, unit: l }
+          - { name: Tomato juice, pl: Sok pomidorowy, uk: Томатний сік, unit: l }
       - name: Plant drinks
+        pl: Napoje roślinne
+        uk: Рослинні напої
         products:
-          - { name: Soy drink, unit: l }
-          - { name: Almond drink, unit: l }
-          - { name: Rice drink, unit: l }
-          - { name: Coconut drink, unit: l }
+          - { name: Soy drink, pl: Napój sojowy, uk: Соєвий напій, unit: l }
+          - { name: Almond drink, pl: Napój migdałowy, uk: Мигдалевий напій, unit: l }
+          - { name: Rice drink, pl: Napój ryżowy, uk: Рисовий напій, unit: l }
+          - { name: Coconut drink, pl: Napój kokosowy, uk: Кокосовий напій, unit: l }
       - name: Syrups & concentrates
+        pl: Syropy i koncentraty
+        uk: Сиропи та концентрати
         products:
-          - { name: Raspberry syrup, unit: ml }
-          - { name: Lemon concentrate, unit: ml }
-          - { name: Elderflower cordial, unit: ml }
+          - { name: Raspberry syrup, pl: Syrop malinowy, uk: Малиновий сироп, unit: ml }
+          - { name: Lemon concentrate, pl: Koncentrat cytrynowy, uk: Лимонний концентрат, unit: ml }
+          - { name: Elderflower cordial, pl: Syrop z czarnego bzu, uk: Сироп із бузини, unit: ml }
   - name: Coffee & tea
+    pl: Kawa i herbata
+    uk: Кава та чай
     subcategories:
       - name: Ground coffee
+        pl: Kawa mielona
+        uk: Мелена кава
         products:
-          - { name: Ground coffee, unit: g }
-          - { name: Strong ground coffee, unit: g }
-          - { name: Decaf ground coffee, unit: g }
+          - { name: Ground coffee, pl: Kawa mielona, uk: Мелена кава, unit: g }
+          - { name: Strong ground coffee, pl: Kawa mielona mocna, uk: Міцна мелена кава, unit: g }
+          - { name: Decaf ground coffee, pl: Kawa mielona bezkofeinowa, uk: Мелена кава без кофеїну, unit: g }
       - name: Coffee beans
+        pl: Kawa ziarnista
+        uk: Кава в зернах
         products:
-          - { name: Coffee beans, unit: kg }
-          - { name: Espresso beans, unit: kg }
-          - { name: Arabica beans, unit: kg }
+          - { name: Coffee beans, pl: Kawa ziarnista, uk: Кава в зернах, unit: kg }
+          - { name: Espresso beans, pl: Kawa ziarnista espresso, uk: Кава в зернах еспресо, unit: kg }
+          - { name: Arabica beans, pl: Kawa ziarnista arabica, uk: Кава в зернах арабіка, unit: kg }
       - name: Instant coffee
+        pl: Kawa rozpuszczalna
+        uk: Розчинна кава
         products:
-          - { name: Instant coffee, unit: pcs }
-          - { name: Cappuccino sachets, unit: pcs }
-          - { name: Latte sachets, unit: pcs }
-          - { name: 3in1 coffee, unit: pcs }
+          - { name: Instant coffee, pl: Kawa rozpuszczalna, uk: Розчинна кава, unit: pcs }
+          - { name: Cappuccino sachets, pl: Cappuccino w saszetkach, uk: Капучино в пакетиках, unit: pcs }
+          - { name: Latte sachets, pl: Latte w saszetkach, uk: Лате в пакетиках, unit: pcs }
+          - { name: 3in1 coffee, pl: Kawa 3w1, uk: Кава 3в1, unit: pcs }
       - name: Tea
+        pl: Herbata
+        uk: Чай
         products:
-          - { name: Black tea, unit: pack }
-          - { name: Green tea, unit: pack }
-          - { name: Fruit tea, unit: pack }
-          - { name: Peppermint tea, unit: pack }
+          - { name: Black tea, pl: Herbata czarna, uk: Чорний чай, unit: pack }
+          - { name: Green tea, pl: Herbata zielona, uk: Зелений чай, unit: pack }
+          - { name: Fruit tea, pl: Herbata owocowa, uk: Фруктовий чай, unit: pack }
+          - { name: Peppermint tea, pl: Herbata miętowa, uk: М'ятний чай, unit: pack }
       - name: Cocoa & hot drinks
+        pl: Kakao i gorące napoje
+        uk: Какао та гарячі напої
         products:
-          - { name: Drinking chocolate, unit: pcs }
-          - { name: Cocoa drink, unit: pcs }
-          - { name: Chai latte, unit: pcs }
+          - { name: Drinking chocolate, pl: Czekolada do picia, uk: Гарячий шоколад, unit: pcs }
+          - { name: Cocoa drink, pl: Kakao rozpuszczalne, uk: Розчинне какао, unit: pcs }
+          - { name: Chai latte, pl: Chai latte, uk: Чай-лате, unit: pcs }
   - name: Beer, wine & spirits
+    pl: Piwo, wino i alkohole
+    uk: Пиво, вино та міцні напої
     subcategories:
       - name: Beer
+        pl: Piwo
+        uk: Пиво
         products:
-          - { name: Lager, unit: pcs }
-          - { name: Wheat beer, unit: pcs }
-          - { name: IPA, unit: pcs }
-          - { name: Non-alcoholic beer, unit: pcs }
+          - { name: Lager, pl: Piwo jasne, uk: Світле пиво, unit: pcs }
+          - { name: Wheat beer, pl: Piwo pszeniczne, uk: Пшеничне пиво, unit: pcs }
+          - { name: IPA, pl: Piwo IPA, uk: Пиво IPA, unit: pcs }
+          - { name: Non-alcoholic beer, pl: Piwo bezalkoholowe, uk: Безалкогольне пиво, unit: pcs }
       - name: Red wine
+        pl: Wino czerwone
+        uk: Червоне вино
         products:
-          - { name: Merlot, unit: pcs }
-          - { name: Cabernet Sauvignon, unit: pcs }
-          - { name: Malbec, unit: pcs }
-          - { name: Tempranillo, unit: pcs }
+          - { name: Merlot, pl: Merlot, uk: Мерло, unit: pcs }
+          - { name: Cabernet Sauvignon, pl: Cabernet Sauvignon, uk: Каберне Совіньйон, unit: pcs }
+          - { name: Malbec, pl: Malbec, uk: Мальбек, unit: pcs }
+          - { name: Tempranillo, pl: Tempranillo, uk: Темпранільйо, unit: pcs }
       - name: White wine
+        pl: Wino białe
+        uk: Біле вино
         products:
-          - { name: Chardonnay, unit: pcs }
-          - { name: Riesling, unit: pcs }
-          - { name: Pinot Grigio, unit: pcs }
-          - { name: Sauvignon Blanc, unit: pcs }
+          - { name: Chardonnay, pl: Chardonnay, uk: Шардоне, unit: pcs }
+          - { name: Riesling, pl: Riesling, uk: Рислінг, unit: pcs }
+          - { name: Pinot Grigio, pl: Pinot Grigio, uk: Піно Гріджіо, unit: pcs }
+          - { name: Sauvignon Blanc, pl: Sauvignon Blanc, uk: Совіньйон Блан, unit: pcs }
       - name: Sparkling wine
+        pl: Wino musujące
+        uk: Ігристе вино
         products:
-          - { name: Prosecco, unit: pcs }
-          - { name: Cava, unit: pcs }
-          - { name: Sparkling rosé, unit: pcs }
-          - { name: Champagne, unit: pcs }
+          - { name: Prosecco, pl: Prosecco, uk: Просеко, unit: pcs }
+          - { name: Cava, pl: Cava, uk: Кава (ігристе вино), unit: pcs }
+          - { name: Sparkling rosé, pl: Różowe wino musujące, uk: Рожеве ігристе вино, unit: pcs }
+          - { name: Champagne, pl: Szampan, uk: Шампанське, unit: pcs }
       - name: Spirits
+        pl: Mocne alkohole
+        uk: Міцні напої
         products:
-          - { name: Vodka, unit: pcs }
-          - { name: Whisky, unit: pcs }
-          - { name: Gin, unit: pcs }
-          - { name: Rum, unit: pcs }
+          - { name: Vodka, pl: Wódka, uk: Горілка, unit: pcs }
+          - { name: Whisky, pl: Whisky, uk: Віскі, unit: pcs }
+          - { name: Gin, pl: Gin, uk: Джин, unit: pcs }
+          - { name: Rum, pl: Rum, uk: Ром, unit: pcs }
   - name: Baby & kids
+    pl: Dla dzieci
+    uk: Для дітей
     subcategories:
       - name: Baby food
+        pl: Jedzenie dla niemowląt
+        uk: Дитяче харчування
         products:
-          - { name: Fruit puree pouch, unit: pcs }
-          - { name: Vegetable puree jar, unit: pcs }
-          - { name: Baby cereal, unit: pcs }
-          - { name: Baby biscuits, unit: pcs }
+          - { name: Fruit puree pouch, pl: Mus owocowy w tubce, uk: Фруктове пюре в пакетику, unit: pcs }
+          - { name: Vegetable puree jar, pl: Przecier warzywny w słoiczku, uk: Овочеве пюре в баночці, unit: pcs }
+          - { name: Baby cereal, pl: Kaszka dla niemowląt, uk: Дитяча каша, unit: pcs }
+          - { name: Baby biscuits, pl: Biszkopty dla niemowląt, uk: Дитяче печиво, unit: pcs }
       - name: Nappies & wipes
+        pl: Pieluchy i chusteczki
+        uk: Підгузки та серветки
         products:
-          - { name: Nappies size 3, unit: pack }
-          - { name: Nappies size 4, unit: pack }
-          - { name: Baby wipes, unit: pack }
-          - { name: Training pants, unit: pack }
+          - { name: Nappies size 3, pl: Pieluchy rozmiar 3, uk: Підгузки розмір 3, unit: pack }
+          - { name: Nappies size 4, pl: Pieluchy rozmiar 4, uk: Підгузки розмір 4, unit: pack }
+          - { name: Baby wipes, pl: Chusteczki nawilżane, uk: Вологі серветки, unit: pack }
+          - { name: Training pants, pl: Pieluchomajtki, uk: Підгузки-трусики, unit: pack }
       - name: Baby care
+        pl: Pielęgnacja niemowląt
+        uk: Догляд за немовлям
         products:
-          - { name: Baby shampoo, unit: pcs }
-          - { name: Baby lotion, unit: pcs }
-          - { name: Nappy cream, unit: pcs }
-          - { name: Baby powder, unit: pcs }
+          - { name: Baby shampoo, pl: Szampon dla dzieci, uk: Дитячий шампунь, unit: pcs }
+          - { name: Baby lotion, pl: Balsam dla dzieci, uk: Дитячий лосьйон, unit: pcs }
+          - { name: Nappy cream, pl: Krem na odparzenia, uk: Крем під підгузок, unit: pcs }
+          - { name: Baby powder, pl: Zasypka dla niemowląt, uk: Дитяча присипка, unit: pcs }
       - name: Kids snacks
+        pl: Przekąski dla dzieci
+        uk: Дитячі снеки
         products:
-          - { name: Fruit snacks, unit: pack }
-          - { name: Kids yoghurt pouches, unit: pack }
-          - { name: Rice crackers for kids, unit: pack }
-          - { name: Mini cheese, unit: pack }
+          - { name: Fruit snacks, pl: Przekąski owocowe, uk: Фруктові снеки, unit: pack }
+          - { name: Kids yoghurt pouches, pl: Jogurt w tubce, uk: Дитячий йогурт у пакетику, unit: pack }
+          - { name: Rice crackers for kids, pl: Chrupki ryżowe dla dzieci, uk: Рисові хрустики для дітей, unit: pack }
+          - { name: Mini cheese, pl: Serki mini, uk: Міні-сирки, unit: pack }
       - name: Toys & stationery
+        pl: Zabawki i artykuły papiernicze
+        uk: Іграшки та канцелярія
         products:
-          - { name: Colouring book, unit: pcs }
-          - { name: Crayons, unit: pcs }
-          - { name: Stickers, unit: pcs }
-          - { name: Playdough, unit: pcs }
+          - { name: Colouring book, pl: Kolorowanka, uk: Розмальовка, unit: pcs }
+          - { name: Crayons, pl: Kredki, uk: Олівці кольорові, unit: pcs }
+          - { name: Stickers, pl: Naklejki, uk: Наліпки, unit: pcs }
+          - { name: Playdough, pl: Ciastolina, uk: Маса для ліплення, unit: pcs }
   - name: Health & beauty
+    pl: Zdrowie i uroda
+    uk: Здоров'я та краса
     subcategories:
       - name: Hair care
+        pl: Pielęgnacja włosów
+        uk: Догляд за волоссям
         products:
-          - { name: Shampoo, unit: pcs }
-          - { name: Conditioner, unit: pcs }
-          - { name: Hair mask, unit: pcs }
-          - { name: Hair spray, unit: pcs }
+          - { name: Shampoo, pl: Szampon, uk: Шампунь, unit: pcs }
+          - { name: Conditioner, pl: Odżywka do włosów, uk: Кондиціонер для волосся, unit: pcs }
+          - { name: Hair mask, pl: Maska do włosów, uk: Маска для волосся, unit: pcs }
+          - { name: Hair spray, pl: Lakier do włosów, uk: Лак для волосся, unit: pcs }
       - name: Body care
+        pl: Pielęgnacja ciała
+        uk: Догляд за тілом
         products:
-          - { name: Shower gel, unit: pcs }
-          - { name: Body lotion, unit: pcs }
-          - { name: Deodorant, unit: pcs }
-          - { name: Hand cream, unit: pcs }
+          - { name: Shower gel, pl: Żel pod prysznic, uk: Гель для душу, unit: pcs }
+          - { name: Body lotion, pl: Balsam do ciała, uk: Лосьйон для тіла, unit: pcs }
+          - { name: Deodorant, pl: Dezodorant, uk: Дезодорант, unit: pcs }
+          - { name: Hand cream, pl: Krem do rąk, uk: Крем для рук, unit: pcs }
       - name: Dental care
+        pl: Higiena jamy ustnej
+        uk: Догляд за зубами
         products:
-          - { name: Toothpaste, unit: pcs }
-          - { name: Toothbrush, unit: pcs }
-          - { name: Mouthwash, unit: pcs }
-          - { name: Dental floss, unit: pcs }
+          - { name: Toothpaste, pl: Pasta do zębów, uk: Зубна паста, unit: pcs }
+          - { name: Toothbrush, pl: Szczoteczka do zębów, uk: Зубна щітка, unit: pcs }
+          - { name: Mouthwash, pl: Płyn do płukania ust, uk: Ополіскувач для рота, unit: pcs }
+          - { name: Dental floss, pl: Nić dentystyczna, uk: Зубна нитка, unit: pcs }
       - name: Face care
+        pl: Pielęgnacja twarzy
+        uk: Догляд за обличчям
         products:
-          - { name: Face cream, unit: pcs }
-          - { name: Micellar water, unit: pcs }
-          - { name: Face wash, unit: pcs }
-          - { name: Lip balm, unit: pcs }
+          - { name: Face cream, pl: Krem do twarzy, uk: Крем для обличчя, unit: pcs }
+          - { name: Micellar water, pl: Płyn micelarny, uk: Міцелярна вода, unit: pcs }
+          - { name: Face wash, pl: Żel do mycia twarzy, uk: Гель для вмивання, unit: pcs }
+          - { name: Lip balm, pl: Balsam do ust, uk: Бальзам для губ, unit: pcs }
       - name: Pharmacy
+        pl: Apteczka
+        uk: Аптечка
         products:
-          - { name: Paracetamol, unit: pack }
-          - { name: Ibuprofen, unit: pack }
-          - { name: Plasters, unit: pack }
-          - { name: Vitamin C, unit: pack }
+          - { name: Paracetamol, pl: Paracetamol, uk: Парацетамол, unit: pack }
+          - { name: Ibuprofen, pl: Ibuprofen, uk: Ібупрофен, unit: pack }
+          - { name: Plasters, pl: Plastry, uk: Пластирі, unit: pack }
+          - { name: Vitamin C, pl: Witamina C, uk: Вітамін C, unit: pack }
       - name: Hygiene
+        pl: Higiena
+        uk: Гігієна
         products:
-          - { name: Toilet paper, unit: pack }
-          - { name: Tampons, unit: pack }
-          - { name: Sanitary pads, unit: pack }
-          - { name: Cotton pads, unit: pack }
+          - { name: Toilet paper, pl: Papier toaletowy, uk: Туалетний папір, unit: pack }
+          - { name: Tampons, pl: Tampony, uk: Тампони, unit: pack }
+          - { name: Sanitary pads, pl: Podpaski, uk: Гігієнічні прокладки, unit: pack }
+          - { name: Cotton pads, pl: Płatki kosmetyczne, uk: Ватні диски, unit: pack }
   - name: Cleaning & laundry
+    pl: Sprzątanie i pranie
+    uk: Прибирання та прання
     subcategories:
       - name: Laundry
+        pl: Pranie
+        uk: Прання
         products:
-          - { name: Washing powder, unit: pcs }
-          - { name: Washing capsules, unit: pcs }
-          - { name: Fabric softener, unit: pcs }
-          - { name: Stain remover, unit: pcs }
+          - { name: Washing powder, pl: Proszek do prania, uk: Пральний порошок, unit: pcs }
+          - { name: Washing capsules, pl: Kapsułki do prania, uk: Капсули для прання, unit: pcs }
+          - { name: Fabric softener, pl: Płyn do płukania tkanin, uk: Кондиціонер для білизни, unit: pcs }
+          - { name: Stain remover, pl: Odplamiacz, uk: Плямовивідник, unit: pcs }
       - name: Dishwashing
+        pl: Zmywanie
+        uk: Миття посуду
         products:
-          - { name: Dish soap, unit: pcs }
-          - { name: Dishwasher tablets, unit: pcs }
-          - { name: Dishwasher salt, unit: pcs }
-          - { name: Rinse aid, unit: pcs }
+          - { name: Dish soap, pl: Płyn do naczyń, uk: Засіб для миття посуду, unit: pcs }
+          - { name: Dishwasher tablets, pl: Tabletki do zmywarki, uk: Таблетки для посудомийної машини, unit: pcs }
+          - { name: Dishwasher salt, pl: Sól do zmywarki, uk: Сіль для посудомийної машини, unit: pcs }
+          - { name: Rinse aid, pl: Nabłyszczacz do zmywarki, uk: Ополіскувач для посудомийної машини, unit: pcs }
       - name: Surface cleaners
+        pl: Środki do czyszczenia
+        uk: Засоби для чищення
         products:
-          - { name: All-purpose cleaner, unit: pcs }
-          - { name: Glass cleaner, unit: pcs }
-          - { name: Bathroom cleaner, unit: pcs }
-          - { name: Limescale remover, unit: pcs }
+          - { name: All-purpose cleaner, pl: Płyn uniwersalny, uk: Універсальний засіб для чищення, unit: pcs }
+          - { name: Glass cleaner, pl: Płyn do szyb, uk: Засіб для скла, unit: pcs }
+          - { name: Bathroom cleaner, pl: Płyn do łazienki, uk: Засіб для ванної, unit: pcs }
+          - { name: Limescale remover, pl: Odkamieniacz, uk: Засіб від накипу, unit: pcs }
       - name: Bin bags & wipes
+        pl: Worki na śmieci i ściereczki
+        uk: Пакети для сміття та серветки
         products:
-          - { name: Bin bags 35 l, unit: pack }
-          - { name: Bin bags 60 l, unit: pack }
-          - { name: Kitchen roll, unit: pack }
-          - { name: Cleaning wipes, unit: pack }
+          - { name: Bin bags 35 l, pl: Worki na śmieci 35 l, uk: Пакети для сміття 35 л, unit: pack }
+          - { name: Bin bags 60 l, pl: Worki na śmieci 60 l, uk: Пакети для сміття 60 л, unit: pack }
+          - { name: Kitchen roll, pl: Ręcznik papierowy, uk: Паперові рушники, unit: pack }
+          - { name: Cleaning wipes, pl: Ściereczki do czyszczenia, uk: Серветки для прибирання, unit: pack }
       - name: Air fresheners
+        pl: Odświeżacze powietrza
+        uk: Освіжувачі повітря
         products:
-          - { name: Air freshener spray, unit: pcs }
-          - { name: Toilet blocks, unit: pcs }
-          - { name: Scented candle, unit: pcs }
-          - { name: Odour absorber, unit: pcs }
+          - { name: Air freshener spray, pl: Odświeżacz powietrza w sprayu, uk: Освіжувач повітря, unit: pcs }
+          - { name: Toilet blocks, pl: Kostki do WC, uk: Блоки для унітаза, unit: pcs }
+          - { name: Scented candle, pl: Świeca zapachowa, uk: Ароматична свічка, unit: pcs }
+          - { name: Odour absorber, pl: Pochłaniacz zapachów, uk: Поглинач запахів, unit: pcs }
   - name: Home & kitchen
+    pl: Dom i kuchnia
+    uk: Дім і кухня
     subcategories:
       - name: Kitchenware
+        pl: Przybory kuchenne
+        uk: Кухонне приладдя
         products:
-          - { name: Frying pan, unit: pcs }
-          - { name: Saucepan, unit: pcs }
-          - { name: Chopping board, unit: pcs }
-          - { name: Kitchen knife, unit: pcs }
+          - { name: Frying pan, pl: Patelnia, uk: Сковорода, unit: pcs }
+          - { name: Saucepan, pl: Rondel, uk: Каструля, unit: pcs }
+          - { name: Chopping board, pl: Deska do krojenia, uk: Обробна дошка, unit: pcs }
+          - { name: Kitchen knife, pl: Nóż kuchenny, uk: Кухонний ніж, unit: pcs }
       - name: Tableware
+        pl: Zastawa stołowa
+        uk: Столовий посуд
         products:
-          - { name: Plates, unit: pcs }
-          - { name: Mugs, unit: pcs }
-          - { name: Glasses, unit: pcs }
-          - { name: Cutlery set, unit: pcs }
+          - { name: Plates, pl: Talerze, uk: Тарілки, unit: pcs }
+          - { name: Mugs, pl: Kubki, uk: Чашки, unit: pcs }
+          - { name: Glasses, pl: Szklanki, uk: Склянки, unit: pcs }
+          - { name: Cutlery set, pl: Zestaw sztućców, uk: Набір столових приборів, unit: pcs }
       - name: Food storage
+        pl: Przechowywanie żywności
+        uk: Зберігання продуктів
         products:
-          - { name: Lunch box, unit: pcs }
-          - { name: Cling film, unit: pcs }
-          - { name: Aluminium foil, unit: pcs }
-          - { name: Baking paper, unit: pcs }
+          - { name: Lunch box, pl: Pudełko śniadaniowe, uk: Ланч-бокс, unit: pcs }
+          - { name: Cling film, pl: Folia spożywcza, uk: Харчова плівка, unit: pcs }
+          - { name: Aluminium foil, pl: Folia aluminiowa, uk: Фольга, unit: pcs }
+          - { name: Baking paper, pl: Papier do pieczenia, uk: Папір для випікання, unit: pcs }
       - name: Light & batteries
+        pl: Oświetlenie i baterie
+        uk: Лампочки та батарейки
         products:
-          - { name: AA batteries, unit: pack }
-          - { name: AAA batteries, unit: pack }
-          - { name: LED bulbs, unit: pack }
-          - { name: Candles, unit: pack }
+          - { name: AA batteries, pl: Baterie AA, uk: Батарейки AA, unit: pack }
+          - { name: AAA batteries, pl: Baterie AAA, uk: Батарейки AAA, unit: pack }
+          - { name: LED bulbs, pl: Żarówki LED, uk: Світлодіодні лампочки, unit: pack }
+          - { name: Candles, pl: Świeczki, uk: Свічки, unit: pack }
       - name: Textiles
+        pl: Tekstylia
+        uk: Текстиль
         products:
-          - { name: Tea towels, unit: pcs }
-          - { name: Bath towel, unit: pcs }
-          - { name: Bed sheets, unit: pcs }
-          - { name: Pillow, unit: pcs }
+          - { name: Tea towels, pl: Ścierki kuchenne, uk: Кухонні рушники, unit: pcs }
+          - { name: Bath towel, pl: Ręcznik kąpielowy, uk: Банний рушник, unit: pcs }
+          - { name: Bed sheets, pl: Pościel, uk: Постільна білизна, unit: pcs }
+          - { name: Pillow, pl: Poduszka, uk: Подушка, unit: pcs }
   - name: Pets & garden
+    pl: Zwierzęta i ogród
+    uk: Тварини та сад
     subcategories:
       - name: Dog food
+        pl: Karma dla psa
+        uk: Корм для собак
         products:
-          - { name: Dry dog food, unit: pcs }
-          - { name: Wet dog food, unit: pcs }
-          - { name: Dog treats, unit: pcs }
-          - { name: Dog chews, unit: pcs }
+          - { name: Dry dog food, pl: Sucha karma dla psa, uk: Сухий корм для собак, unit: pcs }
+          - { name: Wet dog food, pl: Mokra karma dla psa, uk: Вологий корм для собак, unit: pcs }
+          - { name: Dog treats, pl: Przysmaki dla psa, uk: Ласощі для собак, unit: pcs }
+          - { name: Dog chews, pl: Gryzaki dla psa, uk: Жувальні кістки для собак, unit: pcs }
       - name: Cat food
+        pl: Karma dla kota
+        uk: Корм для котів
         products:
-          - { name: Dry cat food, unit: pcs }
-          - { name: Wet cat food, unit: pcs }
-          - { name: Cat treats, unit: pcs }
-          - { name: Cat litter, unit: pcs }
+          - { name: Dry cat food, pl: Sucha karma dla kota, uk: Сухий корм для котів, unit: pcs }
+          - { name: Wet cat food, pl: Mokra karma dla kota, uk: Вологий корм для котів, unit: pcs }
+          - { name: Cat treats, pl: Przysmaki dla kota, uk: Ласощі для котів, unit: pcs }
+          - { name: Cat litter, pl: Żwirek dla kota, uk: Наповнювач для котячого туалету, unit: pcs }
       - name: Plants & flowers
+        pl: Rośliny i kwiaty
+        uk: Рослини та квіти
         products:
-          - { name: Cut flowers, unit: pcs }
-          - { name: Potted plant, unit: pcs }
-          - { name: Herb pot, unit: pcs }
-          - { name: Plant fertiliser, unit: pcs }
+          - { name: Cut flowers, pl: Kwiaty cięte, uk: Зрізані квіти, unit: pcs }
+          - { name: Potted plant, pl: Roślina doniczkowa, uk: Кімнатна рослина, unit: pcs }
+          - { name: Herb pot, pl: Zioła w doniczce, uk: Зелень у горщику, unit: pcs }
+          - { name: Plant fertiliser, pl: Nawóz do roślin, uk: Добриво для рослин, unit: pcs }
       - name: Garden
+        pl: Ogród
+        uk: Сад
         products:
-          - { name: Potting soil, unit: pcs }
-          - { name: Garden gloves, unit: pcs }
-          - { name: Plant pots, unit: pcs }
-          - { name: Seeds, unit: pcs }
+          - { name: Potting soil, pl: Ziemia do kwiatów, uk: Ґрунт для квітів, unit: pcs }
+          - { name: Garden gloves, pl: Rękawice ogrodowe, uk: Садові рукавиці, unit: pcs }
+          - { name: Plant pots, pl: Doniczki, uk: Горщики для рослин, unit: pcs }
+          - { name: Seeds, pl: Nasiona, uk: Насіння, unit: pcs }
       - name: Bird & small pets
+        pl: Ptaki i małe zwierzęta
+        uk: Птахи та дрібні тварини
         products:
-          - { name: Bird seed, unit: pcs }
-          - { name: Rabbit food, unit: pcs }
-          - { name: Hamster bedding, unit: pcs }
-          - { name: Fish food, unit: pcs }
+          - { name: Bird seed, pl: Karma dla ptaków, uk: Корм для птахів, unit: pcs }
+          - { name: Rabbit food, pl: Karma dla królika, uk: Корм для кроликів, unit: pcs }
+          - { name: Hamster bedding, pl: Ściółka dla chomika, uk: Підстилка для хом'яка, unit: pcs }
+          - { name: Fish food, pl: Pokarm dla rybek, uk: Корм для рибок, unit: pcs }

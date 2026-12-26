@@ -19,7 +19,6 @@ import {
   updateAccountSchema,
   updateLanguageSchema,
   updateWorkspaceSchema,
-  type Catalog,
   type Language,
 } from "@szop/shared";
 import { isAPIError } from "better-auth/api";
@@ -27,6 +26,7 @@ import { fromNodeHeaders } from "better-auth/node";
 import { and, eq, ne } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import type { Seed } from "../catalog/seed.ts";
 import { ownWorkspace } from "../access/workspace.ts";
 import type { Auth } from "../auth/auth.ts";
 import { isBreached } from "../auth/breach.ts";
@@ -48,7 +48,7 @@ import { deleteResetLinks } from "../password/reset-links.ts";
 export interface AccountRoutesOptions {
   db: Database;
   auth: Auth;
-  catalog: Catalog;
+  catalog: Seed;
   limiter: RateLimiter;
   secret: string;
   email: EmailSender;

@@ -1,5 +1,5 @@
 // Purpose: all the other calls to the API: health, catalog, categories, units,
-// products, the workspace's currency, lists, templates, saved orders, items
+// products, the starting catalog's language, the workspace's currency, lists, templates, saved orders, items
 // and the import.
 // Logic: gives up after 10 seconds and turns a failed answer into one kind of
 // error. Offline a write fails without being sent. When a write to lists,
@@ -37,6 +37,8 @@ import {
   listSchema,
   listsResponseSchema,
   listWithItemsSchema,
+  startingChangedSchema,
+  startingLanguageSchema,
   templateItemSchema,
   templateSchema,
   templatesResponseSchema,
@@ -60,11 +62,13 @@ import {
   type CreateUnit,
   type Health,
   type ImportSummary,
+  type Language,
   type List,
   type ListItem,
   type ListWithItems,
   type UpdateItem,
   type OrderCategories,
+  type StartingLanguage,
   type Template,
   type UpdateCategory,
   type UpdateCategoryOrder,
@@ -862,6 +866,31 @@ export async function getImportSummary(): Promise<ImportSummary | null> {
     throw new Error(t`The import came in a shape this page does not know`);
   }
   return body.data;
+}
+
+// Which language the starting names are in and how many would change in this
+// one; null (204) when none would.
+export async function getStartingLanguage(
+  language: Language,
+): Promise<StartingLanguage | null> {
+  const path = `/api/catalog/starting-language?language=${language}`;
+  const response = await read(path);
+  if (response.status === 204) return null;
+  return readAnswer("GET", path, response, startingLanguageSchema);
+}
+
+// Answers how many names changed.
+export async function changeStartingLanguage(
+  language: Language,
+): Promise<number> {
+  const path = "/api/catalog/starting-language";
+  const answer = await readAnswer(
+    "POST",
+    path,
+    await withSession((signal) => send("POST", path, { language }, signal)),
+    startingChangedSchema,
+  );
+  return answer.changed;
 }
 
 // Both writes answer a count. A 409 (nothing_to_import) is an ApiRequestError

@@ -122,6 +122,10 @@ msgstr "{0, plural, one {Delete # list?} other {Delete # lists?}}"
 msgid "{0, plural, one {Delete # template?} other {Delete # templates?}}"
 msgstr "{0, plural, one {Delete # template?} other {Delete # templates?}}"
 
+#: src/settings/starting-catalog.tsx
+msgid "{changed, plural, one {Changed # starting name} other {Changed # starting names}}"
+msgstr "{changed, plural, one {Changed # starting name} other {Changed # starting names}}"
+
 #: src/lists/use-lists.ts
 msgid "{count, plural, =1 {List unarchived} one {# list unarchived} other {# lists unarchived}}"
 msgstr "{count, plural, =1 {List unarchived} one {# list unarchived} other {# lists unarchived}}"
@@ -183,6 +187,10 @@ msgstr "{count, plural, one {# template} other {# templates}}"
 msgctxt "after Import, Discard and This browser has"
 msgid "{count, plural, one {# template} other {# templates}}"
 msgstr "{count, plural, one {# template} other {# templates}}"
+
+#: src/settings/starting-catalog.tsx
+msgid "{count, plural, one {Changes # starting name, also on lists and in templates.} other {Changes # starting names, also on lists and in templates.}}"
+msgstr "{count, plural, one {Changes # starting name, also on lists and in templates.} other {Changes # starting names, also on lists and in templates.}}"
 
 #: src/import/import-page.tsx
 msgid "{groupTicked} of {total} ticked"
@@ -546,6 +554,18 @@ msgstr "Category"
 #: src/settings/change-password.tsx
 msgid "Change password"
 msgstr "Change password"
+
+#: src/settings/starting-catalog.tsx
+msgid "Change to English"
+msgstr "Change to English"
+
+#: src/settings/starting-catalog.tsx
+msgid "Change to Polish"
+msgstr "Change to Polish"
+
+#: src/settings/starting-catalog.tsx
+msgid "Change to Ukrainian"
+msgstr "Change to Ukrainian"
 
 #: src/settings/prices-card.tsx
 msgid "Changes the currency shown, not the numbers: {from} becomes {to}."
@@ -1142,6 +1162,10 @@ msgstr "Name"
 msgid "Name saved."
 msgstr "Name saved."
 
+#: src/settings/starting-catalog.tsx
+msgid "Names you renamed or added stay as they are."
+msgstr "Names you renamed or added stay as they are."
+
 #: src/lists/lists-page.tsx
 #: src/lists/new-list-page.tsx
 #: src/templates/templates-page.tsx
@@ -1606,6 +1630,18 @@ msgstr "Sort by category"
 msgid "Sorting wasn't saved."
 msgstr "Sorting wasn't saved."
 
+#: src/settings/starting-catalog.tsx
+msgid "Starting catalog: English"
+msgstr "Starting catalog: English"
+
+#: src/settings/starting-catalog.tsx
+msgid "Starting catalog: Polish"
+msgstr "Starting catalog: Polish"
+
+#: src/settings/starting-catalog.tsx
+msgid "Starting catalog: Ukrainian"
+msgstr "Starting catalog: Ukrainian"
+
 #: src/units/unit-form.tsx
 msgid "Step"
 msgstr "Step"
@@ -1800,6 +1836,10 @@ msgstr "The server didn't answer in time."
 #: src/api/auth.ts
 msgid "The session came in a shape this page does not know"
 msgstr "The session came in a shape this page does not know"
+
+#: src/settings/starting-catalog.tsx
+msgid "The starting catalog wasn't changed."
+msgstr "The starting catalog wasn't changed."
 
 #: src/api/client.ts
 msgid "The template came in a shape this page does not know"

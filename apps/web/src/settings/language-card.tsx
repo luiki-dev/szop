@@ -2,7 +2,8 @@
 // Logic: a choice shows at once and is saved with the user. The title also
 // says "(Language)" outside English, and every language stands under its own
 // name, so that a user who cannot read the current one finds theirs. The
-// change draws the page anew, so the field takes the focus back.
+// change draws the page anew, so the field takes the focus back. Below it, the
+// starting catalog, when it is in another language.
 // Exports: `LanguageCard`, for the settings page.
 
 import { useEffect, useRef } from "react";
@@ -15,6 +16,7 @@ import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
 import { Section } from "@/components/ui/section.tsx";
 import { useOnline } from "../shell/use-online.ts";
 import { useSession } from "../shell/use-session.ts";
+import { StartingCatalog } from "./starting-catalog.tsx";
 
 const ownNames: Record<Language, string> = {
   // eslint-disable-next-line lingui/no-unlocalized-strings -- its own name, in every language
@@ -61,6 +63,7 @@ export function LanguageCard() {
           ))}
         </select>
       </FormField>
+      <StartingCatalog />
     </Section>
   );
 }

@@ -8,12 +8,14 @@
 // Exports: the schemas and their types, `productLimits`, `categoryLimits`,
 // `unitLimits`, `orderCategories` with `OrderedCategory`, and
 // `withSavedOrder`, `levelPositions`, `categoryOrderLimits` and the saved
-// orders' schemas. The API checks
+// orders' schemas, and the answers about the starting catalog's language
+// (`startingLanguageSchema`, `startingChangedSchema`). The API checks
 // requests and answers with them, and the web application reads them.
 
 import { z } from "zod";
 import { currencySchema } from "./currencies.ts";
 import { itemLimits } from "./items.ts";
+import { languageSchema } from "./languages.ts";
 import { i18n } from "./messages.ts";
 import { compareNames, nameSchema } from "./names.ts";
 
@@ -61,6 +63,18 @@ export const productLimits = {
   perWorkspace: 2000,
   price: itemLimits.price,
 } as const;
+
+// What a change of the starting catalog's language would do: the language most
+// of the names to change are in, and how many there are (LNG-4.2).
+export const startingLanguageSchema = z.object({
+  from: languageSchema,
+  count: z.int().min(1),
+});
+
+export type StartingLanguage = z.infer<typeof startingLanguageSchema>;
+
+// How many names a change of that language changed (LNG-4.6).
+export const startingChangedSchema = z.object({ changed: z.int().min(0) });
 
 const productFields = {
   name: nameSchema(() => i18n._({ id: "Enter a name." }), productLimits.name),

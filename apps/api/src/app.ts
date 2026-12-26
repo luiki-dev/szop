@@ -10,12 +10,13 @@
 // - `LogStream`: where the log goes, for the tests that read it
 
 import { randomUUID } from "node:crypto";
-import type { Catalog } from "@szop/shared";
 import Fastify, { LogController, type FastifyInstance } from "fastify";
 import {
   serializerCompiler,
   validatorCompiler,
 } from "fastify-type-provider-zod";
+import type { Seed } from "./catalog/seed.ts";
+import { startingLanguageRoutes } from "./catalog/starting-language.ts";
 import { cappedSender } from "./email/capped.ts";
 import { accountRoutes } from "./account/routes.ts";
 import { createEmailSender, type EmailSender } from "./email/sender.ts";
@@ -62,7 +63,7 @@ export interface AppDeps {
   config: Config;
   db: Database;
   // The seed catalog, read and checked at startup by loadSeed.
-  catalog: Catalog;
+  catalog: Seed;
   // Connecting or connected; the caller creates it and closes it, as the pool.
   redis: Redis;
   // Stdout when left out. Tests pass a stream they read back (ADR 0025,
@@ -212,6 +213,13 @@ export function buildApp({
     auth,
     catalog,
     limits: config.limits,
+  });
+
+  app.register(startingLanguageRoutes, {
+    prefix: "/api",
+    db,
+    auth,
+    catalog,
   });
 
   app.register(categoryRoutes, {

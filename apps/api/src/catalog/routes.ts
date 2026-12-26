@@ -1,9 +1,9 @@
 // Purpose: the routes of the catalog, under /api/catalog: read it, and create,
 // change and delete a product.
 // Logic: reading answers the user's own catalog with how often each product is
-// listed, or the default one (its units in name order) when there is no
-// workspace yet, and never creates a workspace. Writing makes the workspace first, looks everything up inside
-// it, checks the product quota in the same transaction and turns a taken name
+// listed, or the default one in the language of the request (its units in name
+// order) when there is no workspace yet, and never creates a workspace. Writing
+// makes the workspace first, looks everything up inside it, checks the product quota in the same transaction and turns a taken name
 // into a 409 [Conflict] outside the transaction it ended, unless the name is
 // taken by the same product, sent twice at once: that is a 200 [OK].
 // Exports: `catalogRoutes`, the plugin registered by app.ts, and its options
@@ -16,7 +16,6 @@ import {
   createProductSchema,
   defaultCurrency,
   updateProductSchema,
-  type Catalog,
 } from "@szop/shared";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
@@ -26,7 +25,7 @@ import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
 import { sendError } from "../errors.ts";
-import { i18n } from "../i18n/i18n.ts";
+import { i18n, requestLanguage } from "../i18n/i18n.ts";
 import type { Limits } from "../limits/limits.ts";
 import { checkProductQuota } from "../limits/quotas.ts";
 import {
@@ -40,11 +39,12 @@ import {
   storedNameOf,
   updateProduct,
 } from "./repository.ts";
+import { catalogIn, type Seed } from "./seed.ts";
 
 export interface CatalogRoutesOptions {
   db: Database;
   auth: Auth;
-  catalog: Catalog;
+  catalog: Seed;
   limits: Limits;
 }
 
@@ -62,11 +62,6 @@ export function catalogRoutes(
   // writes a 401 [Unauthorized].
   app.addHook("preHandler", sessionHook(auth, db));
   const typed = app.withTypeProvider<ZodTypeProvider>();
-  // A visitor's seed answers its units in the order `readCatalog` gives.
-  const seed = {
-    ...catalog,
-    units: catalog.units.toSorted((a, b) => compareNames(a.name, b.name)),
-  };
 
   // Read-only; it creates nothing and sets no cookie of its own, but a
   // refreshed session's Set-Cookie is passed on by `sessionHook`.
@@ -76,7 +71,14 @@ export function catalogRoutes(
     async (request) => {
       const context = await findOwnWorkspace(db, request.user);
       if (!context) {
-        return { ...seed, timesListed: {}, currency: defaultCurrency };
+        const seed = catalogIn(catalog, requestLanguage());
+        return {
+          ...seed,
+          // In the order `readCatalog` gives.
+          units: seed.units.toSorted((a, b) => compareNames(a.name, b.name)),
+          timesListed: {},
+          currency: defaultCurrency,
+        };
       }
       return {
         ...(await readCatalog(db, context)),

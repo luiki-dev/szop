@@ -246,14 +246,14 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 - **Files:** Create `apps/api/src/catalog/starting-language.ts`, `apps/web/src/settings/starting-catalog.tsx`. Modify `apps/api/src/catalog/{seed.ts,seed.yaml,routes.ts}`, `apps/api/src/access/workspace.ts`, `apps/api/src/import/{matching,repository}.ts`, `apps/api/src/{app,server}.ts`.
 - **Interfaces:** produces `Seed { catalog(language), names(id) }`, the two routes of 2.5 point 3.
 - **Steps:**
-  - [ ] The seed: names in three languages, unique in each; a missing one is named by its path; the IDs are the ones of today.
-  - [ ] LNG-4.1; a visitor's catalog in the request's language.
-  - [ ] LNG-4.2 to LNG-4.5 and 3.1 point 1; the import's summary after a change is still empty; a list with both "Milk" and "Mleko" keeps two items; another user's data untouched; a failure in the middle changes nothing; after the change the count is gone.
-  - [ ] ACC-4.12, with "a renamed default category gives none" still passing.
-  - [ ] Settings, LNG-4.2, LNG-4.6, LNG-4.7.
+  - [x] The seed: names in three languages, unique in each; a missing one is named by its path; the IDs are the ones of today.
+  - [x] LNG-4.1; a visitor's catalog in the request's language.
+  - [x] LNG-4.2 to LNG-4.5 and 3.1 point 1; the import's summary after a change is still empty; a list with both "Milk" and "Mleko" keeps two items; another user's data untouched; a failure in the middle changes nothing; after the change the count is gone.
+  - [x] ACC-4.12, with "a renamed default category gives none" still passing.
+  - [x] Settings, LNG-4.2, LNG-4.6, LNG-4.7.
 - **Read:** 2.5; the mockup of Settings.
 - **Decided before the start:** nothing beyond 2.5.
-- **Record:**
+- **Record:** the commit after task 5's, Opus 5.6, no fix round. For later tasks: the ten texts of this row are already Polish and Ukrainian, task 7 fills the rest; the tests keep `testCatalog` in English, and `testSeed` has the names in every language; end to end, `e2e/tests/language.spec.ts` changes the catalog of a guest with a list.
 
 ### Task 7: the Polish and Ukrainian texts, and the font
 

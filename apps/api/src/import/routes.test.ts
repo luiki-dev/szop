@@ -13,6 +13,8 @@
 //     - an added and a changed product count 2, and a removed one is not
 //       counted
 //     - a seed product removed and brought back with Undo counts 0
+//     - ACC-4.12: a starting product counts neither after a change of the
+//       starting catalog's language nor in an account of another language
 //   - ACC-4.10: ownCategoryCount and ownUnitCount, through the real routes:
 //     - a fresh copy counts 0 and 0
 //     - an added and a renamed category count 2, an added unit counts 1
@@ -39,7 +41,7 @@ import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
 import { sameOrigin, signIn } from "../test/auth.ts";
-import { testCatalog } from "../test/catalog.ts";
+import { testCatalog, testSeed } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { guestThenAccount } from "../test/guest-then-account.ts";
@@ -385,6 +387,51 @@ describe("the import routes", () => {
         ownUnitCount: 1,
       });
     });
+  });
+
+  it("ACC-4.12: a starting product counts neither after a change of language nor for an account that will start in another one", async () => {
+    await app.close();
+    app = buildApp({
+      config: testConfig(),
+      db: database.db,
+      catalog: testSeed,
+      email: fake.sender,
+      breachFetch: () => Promise.resolve(new Response("")),
+      redis: testRedis(),
+    });
+    // The account has no workspace yet.
+    const { cookie, guest } = await guestThenAccount(app, database.db, fake, {
+      itemCounts: [0],
+    });
+    await app.inject({
+      method: "POST",
+      url: "/api/catalog/starting-language",
+      headers: { ...sameOrigin, cookie: guest.cookie },
+      payload: { language: "uk" },
+    });
+    const counts = async () =>
+      importSummarySchema.parse(
+        (
+          await app.inject({
+            method: "GET",
+            url: "/api/import",
+            headers: { cookie, "accept-language": "pl" },
+          })
+        ).json(),
+      );
+    expect(await counts()).toMatchObject({
+      ownProductCount: 0,
+      ownCategoryCount: 0,
+      ownUnitCount: 0,
+    });
+
+    await app.inject({
+      method: "PATCH",
+      url: `/api/catalog/products/${testSeed.products[1]?.id ?? ""}`,
+      headers: { ...sameOrigin, cookie: guest.cookie },
+      payload: { price: 100 },
+    });
+    expect(await counts()).toMatchObject({ ownProductCount: 0 });
   });
 
   it("ACC-4.1: GET /api/import answers 204 for a guest without lists, a guest that never wrote, and a sign-in without a guest", async () => {

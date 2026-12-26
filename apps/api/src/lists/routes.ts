@@ -11,7 +11,6 @@
 
 import {
   archiveListsSchema,
-  type Catalog,
   createListSchema,
   deleteListsSchema,
   listIdsSchema,
@@ -24,6 +23,7 @@ import {
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import type { Seed } from "../catalog/seed.ts";
 import {
   findOwnWorkspace,
   ownWorkspace,
@@ -53,7 +53,7 @@ import {
 export interface ListsRoutesOptions {
   db: Database;
   auth: Auth;
-  catalog: Catalog;
+  catalog: Seed;
   limits: Limits;
 }
 

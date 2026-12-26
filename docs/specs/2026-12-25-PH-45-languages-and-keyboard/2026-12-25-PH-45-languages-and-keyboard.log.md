@@ -26,6 +26,13 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 20. **Outside English the currency's symbol stands after the amount** ("2,50 €", "2,50 $"), as Polish and Ukrainian write it; English keeps today's places. If wrong, the affixes stay as they were.
 21. **Amounts get a thousands separator in English too** ("€1,234.50"), since [LNG-3.1](../../requirements/LNG-language.md#lng-3) names it. A field never shows one, and a message that says the largest number to type writes it without one.
 22. **The names of currencies come from the browser in English too,** so "Polish złoty" became "Polish Zloty": one source for every language, and nothing to translate.
+23. **The names in `seed.yaml` are free, not word for word:** "Pork spread" is "Smalec ze skwarkami", since a list needs the word used in a shop. Ukrainian names use the plain apostrophe, the one a keyboard types into the search.
+24. **The file has one product per line and is out of Prettier's reach,** which would split each into four.
+25. **A name corrected later in the seed's Polish or Ukrainian column** leaves older workspaces with the old one, which then counts as renamed by the user. The same already holds for English.
+26. **A guest is offered the change too,** not only an account: a guest has lists and a catalog of its own.
+27. **When the question about the starting names fails, Settings shows nothing** instead of an error: the row is an offer, and it comes back with the next visit.
+28. **After the change the focus goes to the page's main part,** since the button that had it is gone.
+29. **On import, an own "Milk" beside the starting "Mleko" matches neither** in the same category: an edge that adds a copy at worst and loses nothing.
 
 ## 4.2 Deviations
 
@@ -34,6 +41,9 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 3. **The server has an English catalog too,** compiled and committed: in production Lingui does not read a message's plurals from its text, only from a compiled catalog.
 4. **The route is in `apps/api/src/account/routes.ts`,** beside the account's others, not in a file of its own.
 5. **Only the pages are drawn anew on a change of the language,** not the whole app as 2.1 says: a toast shown at that moment stays, and with it its "Undo".
+6. **`Seed` is the English catalog with a map of names,** and two functions read it (`catalogIn`, `startingNames`), instead of an object with two methods: the 38 test files that pass a plain catalog stay as they were.
+7. **`GET /api/catalog/starting-language` answers 204 [No content]** when there is nothing to change, as the import's summary does, instead of `null`.
+8. **`import/matching.ts` did not change:** the names are made comparable before they reach it, in `import/repository.ts`.
 
 ## 4.3 Findings
 
