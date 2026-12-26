@@ -142,7 +142,9 @@ for (const { language, locale, category } of [
       await newList(page, "Biedronka");
       await button(page, "List actions").click();
       await item(page, "Save as template").click();
-      await page.keyboard.press("Enter");
+      const name = page.getByRole("dialog").getByRole("textbox");
+      await expect(name).toBeFocused();
+      await name.press("Enter");
       const saved = page.getByText(
         say("Template «{name}» saved", { name: "Biedronka" }),
       );
