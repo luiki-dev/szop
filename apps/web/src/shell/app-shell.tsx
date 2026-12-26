@@ -1,8 +1,8 @@
 // Purpose: the frame around every page.
 // Logic: the header with a menu drawer on a phone and the sidebar on a desktop,
 // the page's title from its route, a place in the desktop header for the
-// page's own button (and a tinted title row for a page's mode), the redirect to
-// /import, no leaving the page while a change that holds the screen
+// page's own button (and a tinted title row for a page's mode), the user's
+// language, the redirect to /import, no leaving the page while a change that holds the screen
 // (holds-screen.ts) is being saved, the page's question before it is left, the
 // scroll position, the fade between screens (none under reduced motion) and the
 // information for guests (guest-info.tsx).
@@ -41,6 +41,7 @@ import { ListHeader } from "../lists/list-screen.tsx";
 import { holdsScreen } from "./holds-screen.ts";
 import { GuestInfo } from "./guest-info.tsx";
 import { useGuestInfo, type GuestInfoState } from "./use-guest-info.ts";
+import { useSessionLanguage } from "../i18n/use-language.ts";
 import { useImportRedirect } from "../import/use-import-redirect.ts";
 import type { RouteHandle } from "../routes.tsx";
 import { LeaveQuestionContext } from "./leave-question.tsx";
@@ -275,6 +276,7 @@ export function AppShell({
   menuLeftOpen,
 }: { onMounted?: () => void } & Pick<FirstLoadMenu, "menuLeftOpen">) {
   useRememberOrigin();
+  useSessionLanguage();
   useImportRedirect();
   const guest = useGuestInfo();
 

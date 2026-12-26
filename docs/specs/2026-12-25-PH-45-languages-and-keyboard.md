@@ -224,12 +224,12 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 - **Files:** Create a migration, `apps/api/src/account/language.ts`, `apps/web/src/settings/language-card.tsx`, `apps/web/src/i18n/use-language.ts`. Modify `apps/api/src/db/auth-schema.ts`, `apps/api/src/auth/auth.ts`, `apps/web/src/api/auth.ts`, `apps/web/src/settings/settings-page.tsx`, `apps/web/src/shell/app-shell.tsx`.
 - **Interfaces:** consumes tasks 1 and 3. Produces `users.language`, `PUT /api/language`, `useSaveLanguage()`.
 - **Steps:**
-  - [ ] API, LNG-1.6, LNG-1.7: a guest and an account are created with the request's language; the route stores it, refuses an unknown one with 400 [Bad Request] and answers 204 without a session; a sign-up body cannot set it; the answers for a new, an existing and a racing address stay alike.
-  - [ ] Web, LNG-1.1, LNG-1.6 to LNG-1.10 and 3.1 points 2 and 3.
-  - [ ] End to end: a language chosen in one browser context is there after a login in another.
+  - [x] API, LNG-1.6, LNG-1.7: a guest and an account are created with the request's language; the route stores it, refuses an unknown one with 400 [Bad Request] and answers 204 without a session; a sign-up body cannot set it; the answers for a new, an existing and a racing address stay alike.
+  - [x] Web, LNG-1.1, LNG-1.6 to LNG-1.10 and 3.1 points 2 and 3.
+  - [x] End to end: a language chosen in one browser context is there after a login in another.
 - **Read:** 2.3; the mockup of Settings.
 - **Decided before the start:** nothing beyond 2.3.
-- **Record:**
+- **Record:** the commit after task 3's, Opus 5.6, no fix round. The files differ from the plan (4.2 points 4 and 5 of the log). For later tasks: the shell is drawn anew when the language changes, so anything that must outlive it is kept per `QueryClient`, not in a component's state (4.3 point 16). For task 6: `languageMutation` is the key of the change on its way, and the language's change refreshes the query `["catalog"]`. For task 12: Settings' screenshots show the new card.
 
 ### Task 5: numbers, dates and search
 

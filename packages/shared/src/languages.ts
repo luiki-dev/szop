@@ -2,8 +2,9 @@
 // browser prefers.
 // Logic: the first preferred language that Szop has wins, whatever its region
 // ("pl-PL" is Polish); English when there is none.
-// Exports: `languages`, `languageSchema`, `Language` and `matchLanguage`, used
-// by both the API and the web application.
+// Exports: `languages`, `languageSchema`, `Language`, `updateLanguageSchema`
+// (the body of PUT /api/language) and `matchLanguage`, used by both the API and
+// the web application.
 
 import { z } from "zod";
 
@@ -14,6 +15,10 @@ export const languages = ["en", "pl", "uk"] as const;
 export const languageSchema = z.enum(languages);
 
 export type Language = z.infer<typeof languageSchema>;
+
+export const updateLanguageSchema = z.strictObject({
+  language: languageSchema,
+});
 
 export function matchLanguage(preferred: readonly string[]): Language {
   for (const tag of preferred) {

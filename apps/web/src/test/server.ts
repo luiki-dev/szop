@@ -40,4 +40,6 @@ export const server = setupServer(
   http.post("/api/auth/sign-in/anonymous", () => HttpResponse.json({})),
   // A list's screen asks for the catalog too.
   http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
+  // A chosen language is saved.
+  http.put("/api/language", () => new HttpResponse(null, { status: 204 })),
 );

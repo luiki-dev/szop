@@ -3,12 +3,14 @@
 // outside a request it is English. The English text is the `id` of a message
 // and the key of its translations.
 // Exports: `i18n` (`i18n._({ id, values })`, for every text a user sees),
-// `inLanguage` (runs a function in a language), `requestLanguage` (the one it
-// runs in) and `languageHook` (for app.ts).
+// `inLanguage` (runs a function in a language), `inLanguageOf` (in a user's,
+// for the emails), `requestLanguage` (the one it runs in) and `languageHook`
+// (for app.ts).
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import { setupI18n, type I18n } from "@lingui/core";
 import {
+  languageSchema,
   matchLanguage,
   setMessages,
   type Language,
@@ -33,6 +35,15 @@ export const inLanguage = <Result>(
   wanted: Language,
   run: () => Result,
 ): Result => language.run(wanted, run);
+
+// The user's own language, else the request's. Any object: Better Auth's types
+// leave out the fields added to its user.
+export function inLanguageOf<Result>(user: object, run: () => Result): Result {
+  const own = languageSchema.safeParse(
+    (user as { language?: unknown }).language,
+  );
+  return inLanguage(own.success ? own.data : requestLanguage(), run);
+}
 
 export const i18n = {
   _: (message: Message): string => instances[requestLanguage()]._(message),

@@ -990,6 +990,10 @@ msgstr "Increase quantity"
 msgid "Increase to {amount}"
 msgstr "Increase to {amount}"
 
+#: src/settings/language-card.tsx
+msgid "Interface language"
+msgstr "Interface language"
+
 #: src/import/discard-dialog.tsx
 msgid "It and its items are deleted for good."
 msgstr "It and its items are deleted for good."
@@ -1009,6 +1013,10 @@ msgstr "Keep this browser's lists"
 #: src/shell/account-box.tsx
 msgid "Keep your lists on every device."
 msgstr "Keep your lists on every device."
+
+#: src/settings/language-card.tsx
+msgid "Language"
+msgstr "Language"
 
 #: src/lists/browser/browser-page.tsx
 msgid "Leave"
@@ -1695,6 +1703,10 @@ msgstr "The item came in a shape this page does not know"
 #: src/api/client.ts
 msgid "The items came in a shape this page does not know"
 msgstr "The items came in a shape this page does not know"
+
+#: src/i18n/use-language.ts
+msgid "The language wasn't changed."
+msgstr "The language wasn't changed."
 
 #: src/registration/forgot-password-page.tsx
 #: src/registration/forgot-sent-page.tsx

@@ -8,10 +8,29 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
-import { RouterProvider } from "react-router/dom";
+import { RouterProvider, type RouterProviderProps } from "react-router/dom";
+import { useCurrentLanguage } from "../i18n/language.ts";
 import { createRoutes } from "../routes.tsx";
 import { OfflineBanner } from "../shell/offline-banner.tsx";
 import { Toasts } from "../shell/toasts.tsx";
+
+// As app.tsx draws it, the change of the language included.
+function Drawn({
+  client,
+  router,
+}: {
+  client: QueryClient;
+  router: RouterProviderProps["router"];
+}) {
+  const language = useCurrentLanguage();
+  return (
+    <QueryClientProvider client={client}>
+      <RouterProvider key={language} router={router} />
+      <Toasts />
+      <OfflineBanner />
+    </QueryClientProvider>
+  );
+}
 
 // The real route table; a phone unless a test says otherwise (setup.ts).
 export async function renderApp(
@@ -24,13 +43,7 @@ export async function renderApp(
     initialEntries: [...before, path],
     initialIndex: before.length,
   });
-  render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-      <Toasts />
-      <OfflineBanner />
-    </QueryClientProvider>,
-  );
+  render(<Drawn client={client} router={router} />);
   // The frame draws at once; the page, once the loaders are done (a test that
   // holds a request says `held`, and the frame is what it gets).
   if (!held) {

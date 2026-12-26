@@ -990,6 +990,10 @@ msgstr ""
 msgid "Increase to {amount}"
 msgstr ""
 
+#: src/settings/language-card.tsx
+msgid "Interface language"
+msgstr "Język interfejsu"
+
 #: src/import/discard-dialog.tsx
 msgid "It and its items are deleted for good."
 msgstr ""
@@ -1009,6 +1013,10 @@ msgstr ""
 #: src/shell/account-box.tsx
 msgid "Keep your lists on every device."
 msgstr ""
+
+#: src/settings/language-card.tsx
+msgid "Language"
+msgstr "Język"
 
 #: src/lists/browser/browser-page.tsx
 msgid "Leave"
@@ -1055,7 +1063,7 @@ msgstr ""
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Lists"
-msgstr ""
+msgstr "Listy"
 
 #: src/routes.tsx
 msgid "Lists in this browser"
@@ -1089,11 +1097,11 @@ msgstr ""
 #: src/routes.tsx
 #: src/shell/account-box.tsx
 msgid "Log in"
-msgstr ""
+msgstr "Zaloguj się"
 
 #: src/shell/account-box.tsx
 msgid "Log out"
-msgstr ""
+msgstr "Wyloguj się"
 
 #: src/registration/login-page.tsx
 msgid "Logging in isn't working right now. Try again in a few minutes."
@@ -1570,7 +1578,7 @@ msgstr ""
 #: src/routes.tsx
 #: src/shell/menu.tsx
 msgid "Settings"
-msgstr ""
+msgstr "Ustawienia"
 
 #: src/shell/menu.tsx
 msgid "Setup"
@@ -1695,6 +1703,10 @@ msgstr ""
 #: src/api/client.ts
 msgid "The items came in a shape this page does not know"
 msgstr ""
+
+#: src/i18n/use-language.ts
+msgid "The language wasn't changed."
+msgstr "Język nie został zmieniony."
 
 #: src/registration/forgot-password-page.tsx
 #: src/registration/forgot-sent-page.tsx

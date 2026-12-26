@@ -17,7 +17,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import type { FastifyBaseLogger } from "fastify";
 import type { Database } from "../db/database.ts";
-import { i18n } from "../i18n/i18n.ts";
+import { i18n, requestLanguage } from "../i18n/i18n.ts";
 import { isBreached } from "./breach.ts";
 
 const signUpPath = "/sign-up/email";
@@ -32,9 +32,15 @@ const signUpBodySchema = registrationSchema
     rememberMe: z.boolean().optional(),
   })
   .loose()
-  .refine((body) => !("registeredByGuest" in body || "convertedAt" in body), {
-    error: "Invalid request.",
-  });
+  .refine(
+    (body) =>
+      !["registeredByGuest", "convertedAt", "language"].some(
+        (field) => field in body,
+      ),
+    {
+      error: "Invalid request.",
+    },
+  );
 
 // The anonymous, not yet converted user of the request's session: the guest
 // whose browser registers (PH-18b spec, "Better Auth's configuration").
@@ -119,6 +125,7 @@ export const signUpAfter = createAuthMiddleware(
       createdAt: now,
       updatedAt: now,
       id: uuidv7(),
+      language: requestLanguage(),
     });
     // A Response, since Better Auth keeps the handler's 422 for anything else.
     return Promise.resolve(

@@ -21,12 +21,16 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 15. **"haul" stays in test names, comments and the roadmap's past phases;** "1 of 1 items" became "1 of 1 item", now that every count has its forms.
 16. **The server's messages that the app never shows stay English** and are listed by their text in `eslint.config.js`; every other plain text in an answer fails the lint. If wrong, a user sees an English sentence.
 17. **The server's language comes from the first language of `Accept-Language` that Szop has,** without reading the weights: browsers send them in order. If wrong, an unusual client gets its second choice.
+18. **The language stored with the user waits while a visitor's page is open** (login, registration, a reset), and comes with the first page of the app: the redraw would empty the form that was just sent.
+19. **The language field is off while the session loads,** as it is offline: a choice made before the user is known could be undone by the user's stored language.
 
 ## 4.2 Deviations
 
 1. **English is in the bundle, not a file loaded on demand** (the spec's 2.1): 4.1 point 12.
 2. **Task 1 brought the first end-to-end test of a language** (`e2e/tests/language.spec.ts`), planned for task 11: the built app draws Polish.
 3. **The server has an English catalog too,** compiled and committed: in production Lingui does not read a message's plurals from its text, only from a compiled catalog.
+4. **The route is in `apps/api/src/account/routes.ts`,** beside the account's others, not in a file of its own.
+5. **Only the pages are drawn anew on a change of the language,** not the whole app as 2.1 says: a toast shown at that moment stays, and with it its "Undo".
 
 ## 4.3 Findings
 
@@ -50,3 +54,5 @@ Found by the build's own tests:
 13. ✅ **Task 1: a top-level `await` in `main.tsx` broke the build's size check,** and a language's file that imports the entry's chunk would have waited for it forever. The start is a `.then`.
 14. ✅ **Task 2: an end-to-end test of the cart waited for "1 of 1 items",** which now reads "1 of 1 item". The test's text corrected.
 15. ✅ **Task 3: two messages of the import** ("has more than 500 items, the limit for a list") had been missed when the texts were moved; the new lint rule found them.
+16. ✅ **Task 4: a change of the language sent an account to `/import` again and opened the guest's panel** that the user had closed, since the redraw forgets what the shell's components remember. Both now keep it for as long as the page is open.
+17. ✅ **Task 4: the new card moved the control that the test of the guest's panel looks at** below the window, so the test had nothing to prove. The test's window is higher.

@@ -1,14 +1,15 @@
 // Purpose: the routes of the account's and the workspace's settings: PATCH
 // /api/account (the name), POST /api/account/password and
-// /api/account/delete, DELETE /api/guest, and PATCH /api/workspace (the
-// currency of the prices).
+// /api/account/delete, DELETE /api/guest, PATCH /api/workspace (the currency of
+// the prices) and PUT /api/language.
 // Logic: the account's routes answer 401 [Unauthorized] without a session and
 // 404 [Not Found] to a guest. The change of the password and the deletion ask
 // for the current one and count the wrong ones together with the login's. The
 // change ends the account's other sessions and its reset links, and sends an
 // email; the two deletions also clear the cookie. The first change of the
 // currency creates the workspace, as any first write does; without a session
-// it is a 401 and nothing is created.
+// it is a 401 and nothing is created. The language without a session is not
+// stored: the browser keeps its own copy.
 // Exports: `accountRoutes`, the plugin registered by app.ts, and its options
 // `AccountRoutesOptions`.
 
@@ -16,8 +17,10 @@ import {
   changePasswordSchema,
   deleteAccountSchema,
   updateAccountSchema,
+  updateLanguageSchema,
   updateWorkspaceSchema,
   type Catalog,
+  type Language,
 } from "@szop/shared";
 import { isAPIError } from "better-auth/api";
 import { fromNodeHeaders } from "better-auth/node";
@@ -34,7 +37,7 @@ import { sendInBackground } from "../email/background.ts";
 import type { EmailSender } from "../email/sender.ts";
 import { passwordChangedEmail } from "../email/templates.ts";
 import { sendError } from "../errors.ts";
-import { i18n } from "../i18n/i18n.ts";
+import { i18n, inLanguageOf } from "../i18n/i18n.ts";
 import { deleteUser } from "../import/repository.ts";
 import { guard } from "../import/routes.ts";
 import type { RateLimiter } from "../limits/limiter.ts";
@@ -67,11 +70,13 @@ export function accountRoutes(
     request: FastifyRequest,
     reply: FastifyReply,
     password: string,
-  ): Promise<(SessionUser & { email: string }) | null> {
+  ): Promise<
+    (SessionUser & { email: string; language: Language | null }) | null
+  > {
     const user = guard(request, reply);
     if (user === null) return null;
     const [account] = await db
-      .select({ email: users.email })
+      .select({ email: users.email, language: users.language })
       .from(users)
       .where(eq(users.id, user.id));
     // Deleted by another request a moment ago.
@@ -203,7 +208,9 @@ export function accountRoutes(
         email,
         {
           to: account.email,
-          ...passwordChangedEmail(`${auth.options.baseURL}/forgot-password`),
+          ...inLanguageOf(account, () =>
+            passwordChangedEmail(`${auth.options.baseURL}/forgot-password`),
+          ),
         },
         "password-changed",
         request.log,
@@ -255,6 +262,20 @@ export function accountRoutes(
           .set(request.body)
           .where(eq(workspaces.id, workspaceId));
       });
+      return reply.code(204).send();
+    },
+  );
+
+  typed.put(
+    "/language",
+    { schema: { body: updateLanguageSchema } },
+    async (request, reply) => {
+      if (request.user !== null) {
+        await db
+          .update(users)
+          .set(request.body)
+          .where(eq(users.id, request.user.id));
+      }
       return reply.code(204).send();
     },
   );

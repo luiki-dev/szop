@@ -62,6 +62,7 @@ export {
   languages,
   languageSchema,
   matchLanguage,
+  updateLanguageSchema,
   type Language,
 } from "./languages.ts";
 export { setMessages, type Message } from "./messages.ts";
