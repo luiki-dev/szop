@@ -316,10 +316,10 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 - **Steps:**
   - [x] The documents.
   - [x] An open point: nobody has checked the Ukrainian texts ([OP-186](https://github.com/luiki-dev/szop/issues/590)).
-  - [ ] `pnpm exec stryker run --mutate` on `keyboard/{keyboard.tsx,stops.ts}`, `i18n/language.ts` and `starting-language.ts`; survivors get a test or a reason.
+  - [x] `pnpm exec stryker run --mutate` on `keyboard/{keyboard.tsx,stops.ts}`, `i18n/language.ts` and `starting-language.ts`; survivors get a test or a reason.
 - **Read:** 2.7, 2.8.
 - **Decided before the start:** nothing.
-- **Record:**
+- **Record:** the commit after the review's fixes, Opus 5.6. The scores and what was done are in the log, 4.3 point 37. The whole web project passes (1982), and so does the walk by keyboard in the two desktop browsers.
 
 ## 4. Log
 

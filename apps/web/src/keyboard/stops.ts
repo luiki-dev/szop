@@ -34,6 +34,7 @@ export const currentToasts = (element: Element) =>
   element.closest<HTMLElement>("[data-toasts]");
 
 export const currentRow = (element: Element | null) =>
+  // Stryker disable next-line OptionalChaining: a page being looked at has it
   element?.closest<HTMLElement>("[data-row]") ?? null;
 
 // The control of a shortcut: the visible one or, on the page, the entry of the
@@ -84,40 +85,30 @@ export function stopsIn(popup: HTMLElement | null, every: boolean) {
 
 // A field where a letter is text, or chooses an option.
 export const typesInto = (element: Element) =>
-  element.matches(
-    "input:not([type=checkbox], [type=radio]), textarea, select, [contenteditable=true]",
-  );
+  element.matches("input:not([type=checkbox], [type=radio]), textarea, select");
 
 // Whether a field shows a list now: its own choices, or suggestions.
 export function listOpen(element: Element) {
-  if (!(element instanceof HTMLSelectElement))
-    return typesInto(element) && element.ariaExpanded === "true";
-  try {
-    return element.matches(":open");
-  } catch {
-    // A browser that does not know :open keeps an open list's keys to itself.
-    return false;
-  }
+  // A browser that does not know :open keeps an open list's keys to itself;
+  // :is() makes it an answer of no instead of an error.
+  return element instanceof HTMLSelectElement
+    ? element.matches(":is(:open)")
+    : typesInto(element) && element.ariaExpanded === "true";
 }
 
-// Whether the field uses the key itself.
-export function keepsKey(element: Element, key: string) {
-  if (!typesInto(element)) return false;
+// Whether a field (`typesInto`) uses the key itself.
+export function keepsKey(element: HTMLElement, key: string) {
   // Passing a list of choices must not choose; Space opens it.
   if (element instanceof HTMLSelectElement) return listOpen(element);
   if (/Home|End/.test(key)) return true;
-  if (!(
-    element instanceof HTMLInputElement ||
-    element instanceof HTMLTextAreaElement
-  ))
-    return true;
+  const field = element as HTMLInputElement | HTMLTextAreaElement;
   const back = /Left|Up/.test(key);
   const atEdge =
-    element.selectionStart === element.selectionEnd &&
-    element.selectionStart === (back ? 0 : element.value.length);
+    field.selectionStart === field.selectionEnd &&
+    field.selectionStart === (back ? 0 : field.value.length);
   // A longer text's ↑ and ↓ move by lines, and leave it at its ends.
   if (/Up|Down/.test(key))
     return element instanceof HTMLTextAreaElement ? !atEdge : listOpen(element);
   // A number has ↑ and ↓ for its steps, so ← and → leave it at its ends.
-  return !(element.inputMode === "decimal" && atEdge);
+  return !(field.inputMode === "decimal" && atEdge);
 }

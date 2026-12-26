@@ -4,22 +4,33 @@
 // - the screens
 //   - KEY-1.1: G and a letter open a screen, and the letters show meanwhile
 //   - KEY-1.1: someone logged in has no way to the login, nor a line about it
-//   - KEY-1.1: G gives up on another key, after 3 s, and in a text
+//   - KEY-1.1: something open that is no window or menu does not stop G
+//   - KEY-1.1: G gives up on another key and after 3 s, which a second G starts
+//     again; the letter of the open screen goes nowhere
 //   - KEY-1.1, KEY-1.7: G asks the question about unsaved text
 // - moving
 //   - KEY-1.2: arrows, J, K, Home and End move between the rows
+//   - KEY-1.2: they pass a hidden row, go on while held, and do not move after a
+//     key the control used itself
+//   - KEY-1.3: back on a page by a key the focus is on the row it was on, unless
+//     the page set it itself or the row is gone
 //   - KEY-1.9: after the last row come the other controls
 //   - KEY-1.5: → and ← open and close a category, with Shift all of them
-//   - KEY-1.9: in a window the arrows reach every control
-//   - KEY-1.9: passing a group of choices does not choose
+//   - KEY-1.9: in a window the arrows reach every control, those of a row too
+//   - KEY-1.2: without rows Home and End go to the ends of the controls
+//   - KEY-1.9: passing a group of choices, or its last one, does not choose
 //   - KEY-1.9: passing a list of choices chooses nothing; an open one keeps the
 //     arrows
-//   - KEY-1.9: a field keeps the arrows it needs and lets the others go
+//   - KEY-1.9: a field keeps the arrows it needs and lets the others go; a held
+//     one stops at the end of a number
 // - KEY-1.6: Esc goes one level back at a time
 // - KEY-1.7: Esc asks where a click would
 // - shortcuts
 //   - KEY-2.1: a shortcut clicks its control, and does nothing while it is off
-//   - KEY-2.2: letters run the row's actions, and M lists them
+//   - KEY-2.1: a key that did something is not the browser's too
+//   - KEY-1.9: Enter ticks a row that is a checkbox, and Space opens a link
+//   - KEY-2.2: letters run the row's actions from any of its controls, and M
+//     lists them, if there are any
 //   - KEY-1.8: after a check the focus is on the next row, else the previous
 //   - KEY-2.4: a letter chooses in an open menu
 //   - KEY-2.3, KEY-2.4: a letter reaches into the screen's closed menu
@@ -29,7 +40,8 @@
 // - KEY-4.1: F6, the arrows and Esc on a message at the bottom, also over an
 //   open window, where Z undoes too
 // - the help
-//   - KEY-3.1: ? opens a window with every shortcut, in sections
+//   - KEY-3.1: ? opens a window with every shortcut, in sections, unless
+//     another window is open
 //   - KEY-3.2: F shows the keys on the controls and the row, until the next key,
 //     click or scroll; Esc and F only take them away
 //   - KEY-3.2: the labels follow a page that changes under them
@@ -40,7 +52,8 @@
 // - one press, one action
 //   - a held key acts once, also when a window opens under it
 //   - a letter pressed while a window opens or closes is not the page's
-//   - Enter on a button behind a window just opened does nothing
+//   - Enter and Space on a button behind a window just opened do nothing
+//   - a held Space goes on scrolling the page and typing in a field
 //   - Space on a control of its own is that control's only
 
 import {
@@ -54,10 +67,12 @@ import {
 import { i18n } from "@lingui/core";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { StrictMode, useState, type ReactNode } from "react";
 import { createMemoryRouter, useBlocker } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -94,10 +109,13 @@ function draw(page: ReactNode, path = "/lists/1", session: unknown = null) {
     ],
     { initialEntries: [path] },
   );
+  // As the app does: its double effects show a listener that was left behind.
   render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>,
   );
   return { router, user: userEvent.setup() };
 }
@@ -109,6 +127,10 @@ const hold = (key: string, code: string) =>
     code,
     repeat: true,
   });
+
+// Whether the press is left to the browser: no listener called preventDefault.
+const left = (key: string, target: Element | null = document.activeElement) =>
+  fireEvent.keyDown(target ?? document.body, { key, code: key });
 
 const button = (name: string) => screen.getByRole("button", { name });
 
@@ -244,6 +266,12 @@ describe("the screens", () => {
     expect(screen.queryByText("Log in")).not.toBeInTheDocument();
   });
 
+  it("KEY-1.1: something open that is no window or menu, such as a section, does not stop G", async () => {
+    const { user } = draw(<div data-open>More</div>);
+    await user.keyboard("g");
+    expect(screen.getByRole("status")).toBeVisible();
+  });
+
   it("KEY-1.1: G gives up on another key", async () => {
     const add = vi.fn();
     const { router, user } = draw(
@@ -271,6 +299,30 @@ describe("the screens", () => {
       vi.advanceTimersByTime(1);
     });
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("KEY-1.1: a second G has 3 s of its own", () => {
+    vi.useFakeTimers();
+    draw(null);
+    const press = (key: string) =>
+      fireEvent.keyDown(document.body, { key, code: `Key${key}` });
+    press("g");
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    press("y");
+    press("g");
+    act(() => {
+      vi.advanceTimersByTime(2500);
+    });
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+
+  it("KEY-1.1: the letter of the screen already open goes nowhere", async () => {
+    const { router, user } = draw(null, "/");
+    await user.keyboard("gl");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(router.state.historyAction).toBe("POP");
   });
 
   it("KEY-1.1, KEY-1.7: G asks the question about unsaved text", async () => {
@@ -315,6 +367,95 @@ describe("moving", () => {
     expect(button("Eggs")).toHaveFocus();
   });
 
+  it("KEY-1.2: a held arrow goes on, and at the end leaves the page to scroll", () => {
+    draw(<Rows />);
+    expect(left("ArrowDown")).toBe(false);
+    expect(hold("ArrowDown", "ArrowDown")).toBe(false);
+    expect(button("Bread")).toHaveFocus();
+    hold("ArrowDown", "ArrowDown");
+    expect(button("Eggs")).toHaveFocus();
+    expect(hold("ArrowDown", "ArrowDown")).toBe(true);
+  });
+
+  it("KEY-1.2: the keys pass a row that is hidden and stop on one with nothing to press", async () => {
+    const { user } = draw(
+      <>
+        <button data-row-main hidden>
+          Hidden
+        </button>
+        <div data-row="1">
+          <p data-row-main tabIndex={-1}>
+            Milk
+          </p>
+        </div>
+        <button tabIndex={-1}>Not a stop</button>
+        <button>Print</button>
+      </>,
+    );
+    await user.keyboard("{Home}");
+    expect(screen.getByText("Milk")).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(button("Print")).toHaveFocus();
+  });
+
+  it("KEY-1.2: a key the control used itself does not move the focus", async () => {
+    const { user } = draw(
+      <>
+        <button
+          onKeyDown={(event) => {
+            event.preventDefault();
+          }}
+        >
+          Drag
+        </button>
+        <button>After</button>
+      </>,
+    );
+    button("Drag").focus();
+    await user.keyboard("{ArrowDown}");
+    expect(button("Drag")).toHaveFocus();
+  });
+
+  it("KEY-1.3: back on a page by a key the focus is on the row it was on, by a mouse it is not", async () => {
+    const { router, user } = draw(<Rows />);
+    const go = async (path: string) => {
+      act(() => {
+        (document.activeElement as HTMLElement).blur();
+      });
+      await act(() => router.navigate(path));
+    };
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    await go("/");
+    expect(document.body).toHaveFocus();
+    await go("/lists/1");
+    expect(button("Bread")).toHaveFocus();
+
+    await go("/");
+    fireEvent.pointerDown(document.body);
+    await go("/lists/1");
+    expect(document.body).toHaveFocus();
+  });
+
+  it("KEY-1.3: a focus the page has set itself stays, and a row that is gone is not looked for", async () => {
+    const { router, user } = draw(
+      <>
+        <button>Title</button>
+        <Rows />
+      </>,
+    );
+    await user.keyboard("{ArrowDown}");
+    button("Title").focus();
+    await act(() => router.navigate("/lists/1?again"));
+    expect(button("Title")).toHaveFocus();
+
+    await user.keyboard("{Home}");
+    button("Milk").closest("li")?.removeAttribute("data-row");
+    button("Milk").blur();
+    await act(() => router.navigate("/lists/1"));
+    expect(document.body).toHaveFocus();
+    expect(button("Title")).toBeInTheDocument();
+  });
+
   it("KEY-1.9: after the last row come the controls without a shortcut", async () => {
     const { user } = draw(
       <>
@@ -322,6 +463,7 @@ describe("moving", () => {
         <button>Print</button>
         <button disabled>Off</button>
         <button hidden>Hidden</button>
+        <button style={{ visibility: "hidden" }}>Unseen</button>
         <Rows />
         <a href="/about">About</a>
       </>,
@@ -400,6 +542,43 @@ describe("moving", () => {
     expect(button("Cancel")).toHaveFocus();
   });
 
+  it("KEY-1.9: in a window the keys stop on every control of a row, and Home and End go to its ends", async () => {
+    const { user } = draw(
+      <Window open>
+        <div data-row="1">
+          <button>Tick</button>
+          <button data-row-main>Milk</button>
+        </div>
+        <button>Cancel</button>
+      </Window>,
+    );
+    await waitFor(() => {
+      expect(button("Tick")).toHaveFocus();
+    });
+    for (const [key, name] of [
+      ["{ArrowDown}", "Milk"],
+      ["{ArrowDown}", "Cancel"],
+      ["{Home}", "Tick"],
+      ["{End}", "Cancel"],
+    ] as const) {
+      await user.keyboard(key);
+      expect(button(name), `after ${key}`).toHaveFocus();
+    }
+  });
+
+  it("KEY-1.2: on a page without rows Home and End go to the ends of its controls", async () => {
+    const { user } = draw(
+      <>
+        <button>First</button>
+        <button>Last</button>
+      </>,
+    );
+    await user.keyboard("{End}");
+    expect(button("Last")).toHaveFocus();
+    await user.keyboard("{Home}");
+    expect(button("First")).toHaveFocus();
+  });
+
   it("KEY-1.9: passing a group of choices does not choose; Space does", async () => {
     const { user } = draw(
       <>
@@ -425,6 +604,26 @@ describe("moving", () => {
     expect(dark).toBeChecked();
   });
 
+  it("KEY-1.9: passing the library's group of choices, or its last one, does not choose", async () => {
+    const { user } = draw(
+      <>
+        <RadioGroup defaultValue="light">
+          <Radio.Root value="light" />
+          <Radio.Root value="dark" />
+        </RadioGroup>
+        <input type="radio" aria-label="Last" />
+      </>,
+    );
+    const [light, dark, last] = screen.getAllByRole("radio");
+    light?.focus();
+    await user.keyboard("{ArrowDown}");
+    expect(dark).toHaveFocus();
+    expect(light).toBeChecked();
+    await user.keyboard("{ArrowDown}");
+    expect(last).toHaveFocus();
+    expect(left("ArrowDown")).toBe(false);
+  });
+
   it.each([
     [
       "a text",
@@ -437,6 +636,18 @@ describe("moving", () => {
       <input key="1" inputMode="decimal" defaultValue="12" />,
       "{ArrowRight}",
       "{ArrowLeft}",
+    ],
+    [
+      "a number, at its end with End",
+      <input key="1" inputMode="decimal" defaultValue="12" />,
+      "{ArrowRight}",
+      "{End}",
+    ],
+    [
+      "a text, also at its end",
+      <input key="1" defaultValue="ab" />,
+      "{ArrowDown}",
+      "{ArrowRight}",
     ],
     [
       "a longer text, at its end",
@@ -467,6 +678,34 @@ describe("moving", () => {
     },
   );
 
+  it("KEY-1.9: a held arrow stops at the end of a number, and Shift there opens nothing", async () => {
+    const expand = vi.fn();
+    const { user } = draw(
+      <>
+        <button data-shortcut="expand-all" onClick={expand}>
+          Expand all
+        </button>
+        <button>Before</button>
+        <input inputMode="decimal" defaultValue="12" />
+        <button>After</button>
+      </>,
+    );
+    const field = screen.getByRole<HTMLInputElement>("textbox");
+    field.focus();
+    field.setSelectionRange(2, 2);
+    hold("ArrowRight", "ArrowRight");
+    expect(field).toHaveFocus();
+    left("k");
+    expect(field).toHaveFocus();
+    // With all of it selected ← goes to its start.
+    field.setSelectionRange(0, 2);
+    left("ArrowLeft");
+    expect(field).toHaveFocus();
+    field.setSelectionRange(2, 2);
+    await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    expect(expand).not.toHaveBeenCalled();
+  });
+
   it("KEY-1.9: passing a list of choices chooses nothing", () => {
     draw(
       <>
@@ -485,6 +724,14 @@ describe("moving", () => {
     expect(choices).toHaveFocus();
     expect(fireEvent.keyDown(choices, { key: "ArrowUp" })).toBe(false);
     expect(button("Before")).toHaveFocus();
+    choices.focus();
+    left("ArrowLeft");
+    expect(button("Before")).toHaveFocus();
+  });
+
+  it("KEY-1.9: a key sent to the page itself, with no control, is nobody's", () => {
+    draw(<p>Nothing to press</p>);
+    expect(fireEvent.keyDown(document, { key: "ArrowDown" })).toBe(true);
   });
 
   it("KEY-1.9: an open list of choices keeps the arrows, and Alt opens it", () => {
@@ -503,7 +750,7 @@ describe("moving", () => {
     );
     vi.spyOn(choices, "matches").mockImplementation(
       (selector) =>
-        selector === ":open" ||
+        selector === ":is(:open)" ||
         Element.prototype.matches.call(choices, selector),
     );
     expect(fireEvent.keyDown(choices, { key: "ArrowUp" })).toBe(true);
@@ -570,9 +817,12 @@ describe("Esc", () => {
     await waitFor(() => {
       expect(button("Back to the form")).toHaveFocus();
     });
-    await user.keyboard("{Escape}");
+    await user.keyboard("{Escape>}");
+    hold("Escape", "Escape");
     expect(back).toHaveBeenCalledOnce();
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    await user.keyboard("{ArrowDown}");
+    expect(back).toHaveBeenCalledOnce();
   });
 
   it("KEY-1.6: the second Esc of a quick pair does not leave the page while the window fades out", () => {
@@ -634,6 +884,88 @@ describe("shortcuts", () => {
     expect(screen.getByLabelText("Search")).toHaveValue("");
   });
 
+  it("KEY-2.1: a key that did something is not the browser's too, and one with nothing to do is", async () => {
+    draw(
+      <>
+        <button data-shortcut="create">New</button>
+        <div data-row="1">
+          <button data-row-main aria-expanded="false">
+            Dairy
+          </button>
+        </div>
+        <div data-row="2">
+          <a data-row-main href="#groceries">
+            Groceries
+          </a>
+        </div>
+        <div data-row="3">
+          <input type="checkbox" data-row-main />
+        </div>
+        <Rows />
+        <input aria-label="Name" />
+      </>,
+    );
+    for (const key of ["g", "l", "n", "f"])
+      expect(left(key, document.body), key).toBe(false);
+    // Firefox searches the page with /, and the page has no search.
+    expect(left("/", document.body)).toBe(true);
+    button("Dairy").focus();
+    expect(left("ArrowRight")).toBe(false);
+    screen.getByRole("link").focus();
+    expect(left(" ")).toBe(false);
+    screen.getByRole("checkbox").focus();
+    expect(left("Enter")).toBe(false);
+    screen.getByLabelText("Name").focus();
+    expect(left("Escape")).toBe(false);
+    button("Milk").focus();
+    // A page wider than the screen scrolls.
+    expect(left("ArrowRight")).toBe(true);
+    expect(left("Enter")).toBe(true);
+    expect(left(" ")).toBe(false);
+    // Letting Space go would click the row the focus is on now.
+    expect(fireEvent.keyUp(button("Bread"), { key: " ", code: " " })).toBe(
+      false,
+    );
+    button("Tick Bread").focus();
+    expect(left(" ")).toBe(true);
+    expect(fireEvent.keyUp(button("Tick Bread"), { key: " ", code: " " })).toBe(
+      true,
+    );
+    button("Bread").focus();
+    expect(left("m")).toBe(false);
+    await screen.findByRole("menu");
+  });
+
+  it("KEY-1.9: Enter on a row that is a checkbox ticks it", async () => {
+    const { user } = draw(
+      <div data-row="1">
+        <input type="checkbox" data-row-main />
+      </div>,
+    );
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(screen.getByRole("checkbox")).toBeChecked();
+    await user.keyboard("{ArrowUp}");
+    expect(screen.getByRole("checkbox")).toBeChecked();
+  });
+
+  it("KEY-2.2: a letter runs the row's action from any of its controls", async () => {
+    const ran = vi.fn();
+    const { user } = draw(<Rows ran={ran} />);
+    button("Tick Milk").focus();
+    await user.keyboard("d");
+    expect(ran.mock.calls).toEqual([["delete Milk, from Milk"]]);
+  });
+
+  it("KEY-2.2: M on a row without actions opens nothing", () => {
+    draw(
+      <div data-row="1">
+        <button data-row-main>Milk</button>
+      </div>,
+    );
+    button("Milk").focus();
+    expect(left("m")).toBe(true);
+  });
+
   it("KEY-2.2: letters run the row's actions, and do nothing while one is off", async () => {
     const ran = vi.fn();
     const deletePage = vi.fn();
@@ -678,6 +1010,14 @@ describe("shortcuts", () => {
     });
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(button("Milk")).toHaveFocus();
+
+    await user.keyboard("m");
+    await screen.findByRole("menu");
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    });
+    expect(ran).toHaveBeenCalledOnce();
   });
 
   it("KEY-2.2: Esc closes the row's menu and leaves the focus on the row", async () => {
@@ -738,6 +1078,7 @@ describe("shortcuts", () => {
           <DropdownMenuItem shortcut="delete" disabled onClick={rename}>
             Delete
           </DropdownMenuItem>
+          <DropdownMenuItem>Download</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>,
     );
@@ -746,7 +1087,21 @@ describe("shortcuts", () => {
     await user.keyboard("r");
     expect(rename).toHaveBeenCalledOnce();
     await user.keyboard("{Shift>}m{/Shift}");
-    expect(await screen.findByRole("menu")).toBeVisible();
+    const entry = await screen.findByRole("menuitem", { name: "Rename" });
+    await waitFor(() => {
+      expect(entry).toHaveFocus();
+    });
+    // The menu moves by itself, also to an entry that is off.
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toHaveFocus();
+    await user.keyboard("{End}");
+    expect(screen.getByRole("menuitem", { name: "Download" })).toHaveFocus();
+    await user.keyboard("{Home}");
+    // Neither → nor the letter of an entry that is off goes to another entry,
+    // and F draws nothing, as the entries show their letters.
+    await user.keyboard("{ArrowRight}df");
+    expect(screen.getByRole("menuitem", { name: "Rename" })).toHaveFocus();
+    expect(screen.queryByTestId("shortcut-labels")).not.toBeInTheDocument();
     await user.keyboard("r");
     expect(rename).toHaveBeenCalledTimes(2);
     await waitFor(() => {
@@ -765,8 +1120,8 @@ describe("shortcuts", () => {
       </>,
     );
     await user.click(screen.getByLabelText("Name"));
-    await user.keyboard("gn /?");
-    expect(screen.getByLabelText("Name")).toHaveValue("gn /?");
+    await user.keyboard("gjn /?");
+    expect(screen.getByLabelText("Name")).toHaveValue("gjn /?");
     expect(add).not.toHaveBeenCalled();
     await user.keyboard("{Escape}n");
     expect(add).toHaveBeenCalledOnce();
@@ -835,6 +1190,9 @@ it("KEY-4.1: after F6 the arrows reach the message's action and Close, and Esc c
   show();
   await user.keyboard("{F6}{ArrowDown}");
   expect(button("Undo")).toHaveFocus();
+  // Held, it undoes once.
+  expect(left("Enter")).toBe(true);
+  expect(hold("Enter", "Enter")).toBe(false);
   await user.keyboard("{ArrowDown}");
   expect(button("Close")).toHaveFocus();
   await user.keyboard("{ArrowUp}{Enter}");
@@ -850,6 +1208,15 @@ it("KEY-4.1: after F6 the arrows reach the message's action and Close, and Esc c
     expect(screen.queryByText("Removed Bread")).not.toBeInTheDocument();
   });
   expect(button("Milk")).toHaveFocus();
+
+  act(() => {
+    toastManager.add({ description: "Saved" });
+  });
+  await user.keyboard("{F6}");
+  expect(left("Escape")).toBe(false);
+  await waitFor(() => {
+    expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+  });
   expect(back).not.toHaveBeenCalled();
 });
 
@@ -906,7 +1273,8 @@ describe("the help", () => {
 
   it("KEY-3.1: ? opens a window with every shortcut, in sections", async () => {
     const { user } = draw(<Rows />);
-    await user.keyboard("{ArrowDown}?");
+    await user.keyboard("{ArrowDown}");
+    expect(left("?")).toBe(false);
     const help = await screen.findByRole("dialog", {
       name: "Keyboard shortcuts",
     });
@@ -989,8 +1357,11 @@ describe("the help", () => {
     expect(add).toHaveBeenCalledOnce();
 
     await labelled(user);
-    await user.keyboard("f");
+    await user.keyboard("{f>}");
     expect(labels()).not.toBeInTheDocument();
+    hold("f", "KeyF");
+    expect(labels()).not.toBeInTheDocument();
+    await user.keyboard("{/f}");
 
     await labelled(user);
     await user.keyboard("{Escape}");
@@ -1026,6 +1397,19 @@ describe("the help", () => {
     });
   });
 
+  it("KEY-3.1: ? does nothing while another window is open", async () => {
+    draw(
+      <Window open>
+        <button>Cancel</button>
+      </Window>,
+    );
+    await waitFor(() => {
+      expect(button("Cancel")).toHaveFocus();
+    });
+    expect(left("?")).toBe(true);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("KEY-3.3, KEY-3.4: turned off, only the keys that are not letters work", async () => {
     storeShortcutsChoice("off");
     const add = vi.fn();
@@ -1049,6 +1433,7 @@ describe("the help", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/lists/1");
     expect(add).not.toHaveBeenCalled();
+    expect(left("n", document.body)).toBe(true);
 
     await user.keyboard("{Home}");
     expect(button("Milk")).toHaveFocus();
@@ -1139,31 +1524,39 @@ describe("one press, one action", () => {
     // Closing: Base UI marks it, and takes it away once it has faded out.
     inside.closest("[data-open]")?.setAttribute("data-closed", "");
     inside.closest("[data-open]")?.removeAttribute("data-open");
-    fireEvent.keyDown(inside, { key: "a", code: "KeyA" });
+    expect(left("a", inside)).toBe(true);
     expect(add).not.toHaveBeenCalled();
     await user.keyboard("{Escape}");
   });
 
-  it("Enter on a button behind a window just opened does nothing", () => {
-    const print = vi.fn();
-    draw(
-      <>
-        <button onKeyDown={print}>Print</button>
-        <Window>
-          <button>Cancel</button>
-        </Window>
-      </>,
-    );
-    button("Print").focus();
-    fireEvent.keyDown(button("Print"), { key: "n", code: "KeyN" });
-    print.mockClear();
-    expect(
-      fireEvent.keyDown(screen.getByText("Print"), {
-        key: "Enter",
-        code: "Enter",
-      }),
-    ).toBe(false);
-    expect(print).not.toHaveBeenCalled();
+  it.each(["Enter", " "])(
+    "%j on a button behind a window just opened does nothing",
+    (key) => {
+      const print = vi.fn();
+      draw(
+        <>
+          <button onKeyDown={print}>Print</button>
+          <Window>
+            <button>Cancel</button>
+          </Window>
+        </>,
+      );
+      button("Print").focus();
+      fireEvent.keyDown(button("Print"), { key: "n", code: "KeyN" });
+      print.mockClear();
+      expect(left(key, screen.getByText("Print"))).toBe(false);
+      expect(print).not.toHaveBeenCalled();
+    },
+  );
+
+  it("a held Space goes on scrolling the page and typing in a field", () => {
+    draw(<input aria-label="Name" />);
+    screen.getByRole("main").focus();
+    expect(left(" ")).toBe(true);
+    expect(hold(" ", " ")).toBe(true);
+    screen.getByLabelText("Name").focus();
+    expect(left(" ")).toBe(true);
+    expect(hold(" ", " ")).toBe(true);
   });
 
   it("Space on a control of its own is that control's only", async () => {

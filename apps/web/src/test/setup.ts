@@ -21,9 +21,17 @@ configure({ asyncUtilTimeout: 5000 });
 // jsdom does not implement scrolling and prints "Not implemented" for it.
 window.scrollTo = () => undefined;
 
-// Nor does it draw, so what it calls visible is all that is not `hidden`.
-Element.prototype.checkVisibility = function () {
-  return this.isConnected && !this.closest("[hidden]");
+// Nor does it draw, so what it calls visible is all that is not `hidden`, and
+// not `visibility: hidden` when asked about it.
+Element.prototype.checkVisibility = function (options) {
+  return (
+    this.isConnected &&
+    !this.closest("[hidden]") &&
+    !(
+      options?.visibilityProperty &&
+      getComputedStyle(this).visibility === "hidden"
+    )
+  );
 };
 
 // Every test starts on a phone in the light scheme; a test that needs

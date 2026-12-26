@@ -42,7 +42,7 @@ export function useCurrentLanguage(): Language {
 }
 
 // The language asked for last: a slower file of an earlier one must not win.
-let wanted: Language = "en";
+let wanted: Language | undefined;
 
 // Says whether the language took effect.
 async function activate(language: Language): Promise<boolean> {

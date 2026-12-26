@@ -313,6 +313,11 @@ const staysOn: Record<string, string[]> = {
     "button: Open menu",
     "checkbox: Keyboard shortcuts",
   ],
+  "Settings with starting names in another language": [
+    "button: About guest mode",
+    "button: Open menu",
+    "checkbox: Keyboard shortcuts",
+  ],
   "Settings as a guest, the Delete my data window": [
     "button: About guest mode",
     "button: Cancel",

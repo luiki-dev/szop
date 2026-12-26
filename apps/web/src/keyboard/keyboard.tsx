@@ -57,7 +57,7 @@ const moves: Partial<Record<string, "next" | "previous" | "first" | "last">> = {
 };
 
 // The keys that work with the shortcuts turned off (KEY-3.4).
-const plain = /^(Shift\+)?(Arrow\w+|Home|End|Enter|Space|Escape)$/;
+const plain = /Arrow|Home|End|Enter|Space|Escape/;
 
 // What the keyboard draws over the page.
 type Overlay =
@@ -68,6 +68,7 @@ type Overlay =
 const mainOf = (row: HTMLElement | null) =>
   row?.querySelector<HTMLElement>("[data-row-main]") ?? null;
 
+// Stryker disable next-line OptionalChaining: every page has its main
 const toPage = () => document.querySelector("main")?.focus();
 
 const focused = () =>
@@ -92,9 +93,12 @@ export function Keyboard() {
   const popup = useRef<HTMLElement | null>(null);
   // Where the focus was then, for the same reason, and whether it was in a
   // field with its suggestions open.
+  // Stryker disable next-line ObjectLiteral: every press sets it before anything reads it
+  // Stryker disable next-line BooleanLiteral: the same
   const from = useRef({ active: document.body, suggests: false });
   // The row the focus was last on, by page, and whether a key came last.
   const lastRow = useRef(new Map<string, string>());
+  // Stryker disable next-line BooleanLiteral: before the first press there is no row to go back to
   const byKey = useRef(false);
 
   // Coming back to a page, or a page that draws its rows anew (selecting), by
@@ -111,6 +115,7 @@ export function Keyboard() {
   }, [location]);
 
   useEffect(() => {
+    // Stryker disable next-line ConditionalExpression: a timer set for nothing changes nothing
     if (!waiting) return;
     const timer = setTimeout(() => {
       setWaiting(false);
@@ -128,9 +133,11 @@ export function Keyboard() {
   // Whether the key moved the focus.
   const move = (key: string, active: HTMLElement) => {
     const to = moves[key];
+    // Stryker disable next-line ConditionalExpression: only for the compiler
+    if (!to) return false;
     const scope = currentToasts(active) ?? popup.current;
     // A menu moves by itself.
-    if (!to || scope?.role === "menu") return false;
+    if (scope?.role === "menu") return false;
     const { rows, stops } = stopsIn(scope, scope !== null || !letters);
     const main = mainOf(currentRow(active));
     if (key === "ArrowRight" || key === "ArrowLeft") {
@@ -158,8 +165,10 @@ export function Keyboard() {
   const run = (id: ShortcutId, active: HTMLElement) => {
     const row = currentRow(active);
     const main = mainOf(row);
-    if (row && main && (popup.current?.contains(row) ?? true)) {
-      const actions = rowActions(row.dataset["row"] ?? "");
+    const onTop = popup.current?.contains(active) ?? true;
+    // Stryker disable next-line LogicalOperator: a row has a main control
+    if (row && main && onTop) {
+      const actions = rowActions(String(row.dataset["row"]));
       if (id === "row-menu" && actions.length > 0) {
         setOverlay({ kind: "menu", main, open: true });
         return true;
@@ -203,6 +212,8 @@ export function Keyboard() {
     const toasts = currentToasts(active);
     if (toasts) {
       // Its last control is Close.
+      // Stryker disable next-line OptionalChaining: every message has it
+      // Stryker disable next-line BooleanLiteral: Close is the last in both orders
       stopsIn(toasts, true).stops.at(-1)?.click();
       return true;
     }
@@ -236,7 +247,7 @@ export function Keyboard() {
       return true;
     }
     // A held ← or → that came to the end of a number stays there.
-    const sideways = event.repeat && /^Arrow(Left|Right)$/.test(key);
+    const sideways = event.repeat && /Left|Right/.test(key);
     if (typing && (event.key.length === 1 || sideways || keepsKey(active, key)))
       return false;
     if (move(key, active)) return true;
@@ -245,7 +256,9 @@ export function Keyboard() {
       return true;
     }
     const id = ids.find((one) => shortcuts[one].key === key);
-    return id !== undefined && !typing && run(id, active);
+    // Stryker disable next-line ConditionalExpression: no control has an unknown shortcut
+    if (id === undefined) return false;
+    return !typing && run(id, active);
   };
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -255,7 +268,7 @@ export function Keyboard() {
       event.ctrlKey ||
       event.altKey ||
       event.metaKey ||
-      /^(Shift|CapsLock)$/.test(event.key)
+      /Shift|CapsLock/.test(event.key)
     )
       return;
     const key = keyOf(event);
@@ -264,129 +277,128 @@ export function Keyboard() {
     else done(event);
   });
 
-  // On every press until it is there: offline it may come later.
-  const load = useEffectEvent(() => {
-    if (overlays) return;
-    void import("./overlays.ts").then(setOverlays, () => {
-      setOverlay(undefined);
-    });
-  });
-
   // Whether the press did nothing but take the labels away.
   const unlabel = useEffectEvent((event: KeyboardEvent) => {
     if (overlay?.kind !== "labels") return false;
     setOverlay(undefined);
-    return /^(Escape|F)$/.test(keyOf(event));
+    return ["Escape", "F"].includes(keyOf(event));
   });
 
   const keepRow = useEffectEvent((row: string) => {
     lastRow.current.set(location.pathname, row);
   });
 
-  useEffect(() => {
-    const stop = (event: KeyboardEvent) => {
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    // Before the page's own listeners.
-    const before = (event: KeyboardEvent) => {
-      load();
-      popup.current = topPopup();
-      const active = focused();
-      from.current = {
-        active,
-        suggests: listOpen(active),
-      };
-      byKey.current = true;
-      if (event.repeat && held.current?.code === event.code) {
-        stop(event);
-        return;
-      }
-      held.current = null;
-      if (unlabel(event)) {
-        held.current = { code: event.code, ours: true };
-        stop(event);
-        return;
-      }
-      // The window under a message would close with it.
-      if (event.key === "Escape" && popup.current && currentToasts(active)) {
-        onKey(event);
-        event.stopPropagation();
-        return;
-      }
-      const presses =
-        /^(Enter| )$/.test(event.key) &&
-        active.tabIndex >= 0 &&
-        !typesInto(active);
-      // The window is open, though the focus has not reached it yet.
-      if (presses && popup.current && active.closest("main")) {
-        stop(event);
-        return;
-      }
-      // A window with a step inside goes back to it before it closes.
-      const step =
-        event.key === "Escape" &&
-        popup.current &&
-        findControl("back", popup.current);
-      if (step) {
-        step.click();
-        held.current = { code: event.code, ours: true };
-        stop(event);
-        return;
-      }
-      if (presses || event.key === "Escape")
-        held.current = { code: event.code, ours: false };
-      // Passing a group of choices must not choose.
-      if (
-        /^Arrow(Up|Down)$/.test(event.key) &&
-        active.matches('[role="radio"], [type="radio"]')
-      ) {
-        onKey(event);
-        event.stopPropagation();
-      }
-      // A menu would look for an entry that starts with the letter.
-      if (popup.current?.role === "menu" && /^\S$/u.test(event.key)) {
-        onKey(event);
-        if (event.defaultPrevented) event.stopPropagation();
-      }
-    };
-    const after = (event: KeyboardEvent) => {
-      onKey(event);
-      // Passing a list of choices must not choose either.
-      const field = event.target;
-      if (
-        field instanceof HTMLSelectElement &&
-        !listOpen(field) &&
-        /^(Arrow\w+|Home|End)$/.test(event.key) &&
-        !(event.ctrlKey || event.altKey || event.metaKey)
-      )
+  useEffect(
+    () => {
+      const stop = (event: KeyboardEvent) => {
         event.preventDefault();
-    };
-    const up = (event: KeyboardEvent) => {
-      if (event.code !== held.current?.code) return;
-      if (held.current.ours) event.preventDefault();
-      held.current = null;
-    };
-    const pointer = () => {
-      byKey.current = false;
-    };
-    const focusIn = (event: FocusEvent) => {
-      const row = currentRow(event.target as Element);
-      if (row) keepRow(row.dataset["row"] ?? "");
-    };
-    window.addEventListener("pointerdown", pointer, true);
-    window.addEventListener("focusin", focusIn);
-    window.addEventListener("keydown", before, true);
-    window.addEventListener("keydown", after);
-    window.addEventListener("keyup", up, true);
-    return () => {
-      window.removeEventListener("pointerdown", pointer, true);
-      window.removeEventListener("focusin", focusIn);
-      window.removeEventListener("keydown", before, true);
-      window.removeEventListener("keydown", after);
-      window.removeEventListener("keyup", up, true);
-    };
-  }, []);
+        event.stopPropagation();
+      };
+      // Before the page's own listeners.
+      const before = (event: KeyboardEvent) => {
+        // On every press: offline it may come later.
+        void import("./overlays.ts").then(setOverlays, () => {
+          setOverlay(undefined);
+        });
+        popup.current = topPopup();
+        const active = focused();
+        from.current = {
+          active,
+          suggests: listOpen(active),
+        };
+        byKey.current = true;
+        if (event.repeat && held.current?.code === event.code) {
+          stop(event);
+          return;
+        }
+        held.current = null;
+        if (unlabel(event)) {
+          // Stryker disable next-line BooleanLiteral: only Space and Enter click when let go
+          held.current = { code: event.code, ours: true };
+          stop(event);
+          return;
+        }
+        // The window under a message would close with it.
+        if (event.key === "Escape" && currentToasts(active)) {
+          onKey(event);
+          event.stopPropagation();
+          return;
+        }
+        const presses =
+          ["Enter", " "].includes(event.key) &&
+          active.tabIndex >= 0 &&
+          !typesInto(active);
+        // The window is open, though the focus has not reached it yet.
+        if (presses && popup.current && active.closest("main")) {
+          stop(event);
+          return;
+        }
+        // A window with a step inside goes back to it before it closes.
+        const step =
+          event.key === "Escape" &&
+          popup.current &&
+          findControl("back", popup.current);
+        if (step) {
+          step.click();
+          // Stryker disable next-line BooleanLiteral: only Space and Enter click when let go
+          held.current = { code: event.code, ours: true };
+          stop(event);
+          return;
+        }
+        if (presses || event.key === "Escape")
+          held.current = { code: event.code, ours: false };
+        // Passing a group of choices must not choose; the library's own listener
+        // would.
+        if (/Up|Down/.test(event.key) && active.matches('[role="radio"]')) {
+          onKey(event);
+          event.stopPropagation();
+        }
+        // A menu would look for an entry that starts with the letter.
+        if (popup.current?.role === "menu") {
+          onKey(event);
+          if (event.defaultPrevented) event.stopPropagation();
+        }
+      };
+      const after = (event: KeyboardEvent) => {
+        onKey(event);
+        // The browser's own choices must not change either.
+        const field = from.current.active;
+        if (
+          field.matches('select, [type="radio"]') &&
+          !listOpen(field) &&
+          /Arrow|Home|End/.test(event.key) &&
+          !(event.ctrlKey || event.altKey || event.metaKey)
+        )
+          event.preventDefault();
+      };
+      const up = (event: KeyboardEvent) => {
+        if (event.code !== held.current?.code) return;
+        if (held.current.ours) event.preventDefault();
+        held.current = null;
+      };
+      const pointer = () => {
+        byKey.current = false;
+      };
+      const focusIn = (event: FocusEvent) => {
+        const row = currentRow(event.target as Element);
+        if (row) keepRow(String(row.dataset["row"]));
+      };
+      const mounted = new AbortController();
+      const { signal } = mounted;
+      const first = { signal, capture: true };
+      window.addEventListener("pointerdown", pointer, first);
+      // Stryker disable next-line ObjectLiteral: a second listener keeps the same row
+      window.addEventListener("focusin", focusIn, { signal });
+      window.addEventListener("keydown", before, first);
+      window.addEventListener("keydown", after, { signal });
+      window.addEventListener("keyup", up, first);
+      return () => {
+        mounted.abort();
+      };
+    },
+    // Stryker disable next-line ArrayDeclaration: a list that never changes runs it once too
+    [],
+  );
 
   return (
     <>
@@ -417,6 +429,8 @@ export function Keyboard() {
         <overlays.Help
           open={overlay.open}
           onClose={() => {
+            // Stryker disable next-line ObjectLiteral: only its fading out tells, which jsdom lacks
+            // Stryker disable next-line StringLiteral: the same
             setOverlay({ kind: "help", open: false });
           }}
         />

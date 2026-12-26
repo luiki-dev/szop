@@ -68,6 +68,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 62. **G I works only for someone who is not logged in** ([KEY-1.1](../../requirements/KEY-keyboard.md#key-1)): their screen has no way to the login either, so the letter is left out of the strip and of the window of ?.
 63. **When two languages have as many starting names, Settings names English** ([LNG-4.2](../../requirements/LNG-language.md#lng-4)), the first of the languages: no source decides it, and the number of names, which matters, is the same.
 64. **With a window open Z and F6 still reach the message at the bottom, and Esc there closes only the message** ([KEY-2.3](../../requirements/KEY-keyboard.md#key-2), [KEY-4.1](../../requirements/KEY-keyboard.md#key-4)): a message stands over a window, so it is the thing on top.
+65. **The one line of Stryker's settings the run needed, `--ignoreStatic`, is only on the command line:** a mutant in code that runs once, when the file loads, is not switched on by Stryker's Vitest runner and always "survives". These were checked by hand instead: each was put into the file and the tests run.
 
 ## 4.2 Deviations
 
@@ -127,3 +128,6 @@ Found by the build's own tests:
 34. ✅ **Review: with a window open the message at the bottom was out of reach:** Z did nothing and Esc on the message closed the window under it, though [KEY-4.1](../../requirements/KEY-keyboard.md#key-4) wants the message usable by the keyboard. See 4.1 point 64.
 35. ✅ **Review: two behaviors had no test:** the dragging of the catalog's order beside the app's own keys, and Settings when the starting names are in another language than the app. Both have one now.
 36. ✅ **Review: a text written straight into a schema of `packages/shared` passed the lint,** so an English message could reach a Polish form. A lint rule reports it now ([ESLint](../../development/tools/eslint.md)).
+37. ✅ **Task 12, the mutation run: the tests of the keyboard left much unchecked** (keyboard.tsx 74 %, stops.ts 79 %, language.ts 94 %, starting-language.ts 93 %): about 25 tests were added, what no test could tell apart was simplified, and what changes nothing has its reason beside it. The last run gave 99 % for the keyboard's two files; the 5 mutants it left and the 25 checked by hand are each caught by a test now, or the code that had them is gone.
+38. ✅ **Task 12: ↓ on the last choice of a group with nothing after it chose the first one:** the browser goes round. [KEY-1.9](../../requirements/KEY-keyboard.md#key-1) wants passing a control not to change it.
+39. ✅ **Task 12: the commit of the review's fixes left a test of the web app failing:** the new state of Settings had no line in the list of what stays on offline ([NET-1](../../requirements/NET-connectivity.md#net-1)). Only the tests of the changed files had been run before that commit.
