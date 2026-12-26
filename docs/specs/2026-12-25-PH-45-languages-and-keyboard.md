@@ -335,4 +335,76 @@ None.
 
 ### 4.6 Summary
 
-Written by `/finish-phase`.
+**Delivered.**
+
+1. **Three languages** ([LNG-1](../requirements/LNG-language.md#lng-1) to [LNG-4](../requirements/LNG-language.md#lng-4)): English, Polish and Ukrainian, in every text of the app, the server's messages, the emails and the names for screen readers. The first language comes from the browser, the chosen one stays with the user. A new user's catalog starts in their language, and Settings offers to change the starting names of an existing one.
+2. **The whole app without a mouse** ([KEY-1](../requirements/KEY-keyboard.md#key-1) to [KEY-4](../requirements/KEY-keyboard.md#key-4)): arrows on every screen, letters for the actions, ? with all shortcuts, F with the keys on the buttons, F6 to a message. This settles [OP-164](https://github.com/luiki-dev/szop/issues/501).
+3. **Two rules for every later UI change,** in the root `AGENTS.md`: three languages and the keyboard, each with a check that fails without it.
+4. **"The haul" is now "Cart",** in Polish "Koszyk".
+
+The decisions are in [ADR 0102](../decisions/0102-languages-and-keyboard-phase-details.md).
+
+**Decided alone** ([log 4.1](2026-12-25-PH-45-languages-and-keyboard/2026-12-25-PH-45-languages-and-keyboard.log.md), 65 points). The ones worth your look:
+
+1. **No column marks a starting name** (point 4): the seed's fixed IDs and its names in three languages tell it. A name you typed that equals the seed's own in another language counts as a starting one.
+2. **An item typed by hand under a starting product's name changes with the product** (point 9); an item imported from a guest's list keeps its name (point 10).
+3. **A language chosen on another device comes at the next start or login** (point 11), not into an open page, where a half-typed form could be lost.
+4. **One alphabetical order for all languages** (point 6), or a list would jump between the server's order and the app's.
+5. **Outside English the currency's symbol stands after the amount** ("2,50 €"), and English gets thousands separators ("€1,234.50") (points 20 and 21).
+6. **↑ and ↓ pass a choice without changing it; Space chooses** (points 36 and 60). Otherwise walking down Settings would switch the language and the currency.
+7. **D on a product removes it at once, with Undo** (point 46), as its form does. D on a list, a template, a category and a unit asks.
+8. **G I works only for someone who is not logged in** (point 62).
+9. **What ?, F and M open is loaded with the first key press** (point 53), to keep the first screen under 200 KB. Offline before the first press they are missing until the connection is back.
+10. **The window of ? differs from the mockup in small things** (point 57): a few keys added, one row renamed.
+
+**Deviations** (log 4.2): twelve, none changes what you approved. The largest: English is part of the first files instead of a file of its own, and a change of the language redraws the pages, not the whole app, so a message with Undo stays.
+
+**Significant changes:**
+
+1. `apps/web/src/i18n/`: the choice of the language (`language.ts`), numbers, prices and dates (`format.ts`), counted things (`counts.ts`).
+2. `apps/api/src/i18n/`: the language of a request, for messages and emails.
+3. `apps/api/src/catalog/seed.yaml` and `seed.ts`: 567 names in three languages.
+4. `apps/api/src/catalog/starting-language.ts`: changes the starting names in the catalog, lists and templates, in one transaction.
+5. `apps/api/src/account/routes.ts` (`PUT /api/language`) and the new column `users.language` with its migration.
+6. `apps/web/src/keyboard/keyboard.tsx` and `stops.ts`: the one listener for the keys, and where the arrows go.
+7. `apps/web/src/keyboard/shortcuts.ts` and `row-actions.tsx`: the list of shortcuts and the actions of a row. A new shortcut goes there.
+8. `apps/web/src/test/screens.ts`: every screen and window, for the sweeps of the keyboard and of the offline state. A new screen needs a row in it.
+9. `eslint.config.js` and `pnpm check:translations`: a text outside Lingui, or without a translation, fails.
+10. `apps/web/src/lists/screen-menu.tsx`: one ⋮ menu for a list and a template.
+
+**Findings** ([log 4.3](2026-12-25-PH-45-languages-and-keyboard/2026-12-25-PH-45-languages-and-keyboard.log.md), 39 points): ✅ 38 fixed, ⏳ none deferred, ✖️ 1 dropped (a user's own name that equals a starting one, point 11). The whole-branch review found nothing critical; its findings are 31 to 36.
+
+**Mutation run** on the four files that hold the logic: `keyboard.tsx` 74% → 99%, `stops.ts` 79% → 99%, `language.ts` 94%, `starting-language.ts` 93%. The survivors left in the two keyboard files were killed by tests written afterwards.
+
+**The Polish texts to read.** All of them are in [the app's catalog](../../apps/web/src/locales/pl.po) (519), [the server's](../../apps/api/src/i18n/locales/pl.po) (60, emails included) and [the starting catalog](../../apps/api/src/catalog/seed.yaml) (567 names, the `pl` column). The main ones, and those where another word was possible:
+
+| Where | English | Polish |
+|---|---|---|
+| Menu | Lists · Archive · Catalog · Units · Templates · Settings | Listy · Archiwum · Katalog · Jednostki · Szablony · Ustawienia |
+| List | item · Check items off to drop them here | pozycja · Odhacz pozycje, a trafią tutaj |
+| List | Cart · Put in the cart · Put back · Put all back | Koszyk · Włóż do koszyka · Odłóż na listę · Odłóż wszystko |
+| List | €8.07 to go · Everything's in the cart | Zostało: 8,07 € · Wszystko jest w koszyku |
+| List | Archive (the action) · Unarchive | Archiwizuj · Przywróć |
+| List | Categories order · Sort by category | Kolejność kategorii · Sortuj według kategorii |
+| Catalog | Expand all · Collapse all · Top level | Rozwiń wszystkie · Zwiń wszystkie · Najwyższy poziom |
+| Settings | Color scheme · Handedness | Kolory · Ręka |
+| Settings | Starting catalog: English · Change to Polish | Katalog startowy: angielski · Zmień na polski |
+| Settings | Names you renamed or added stay as they are. | Nazwy zmienione i dodane przez ciebie zostaną bez zmian. |
+| Keyboard | Keyboard shortcuts · Moving around · A row · This screen | Skróty klawiszowe · Poruszanie się · Wiersz · Ten ekran |
+| Keyboard | Show the shortcuts on the buttons | Pokaż skróty na przyciskach |
+| Offline | No connection. Changes are off until it is back. | Brak połączenia. Zmiany będą możliwe, gdy wróci. |
+| Guest | You're using Szop as a guest | Korzystasz z Szopa jako gość |
+| Emails | Confirm your email for Szop | Potwierdź swój adres e-mail w Szopie |
+| Emails | Reset your Szop password | Ustaw nowe hasło do Szopa |
+| Emails | Your Szop password was changed · It wasn't me | Hasło do Szopa zostało zmienione · To nie ja |
+
+Nobody has checked the Ukrainian ones ([OP-186](https://github.com/luiki-dev/szop/issues/590)).
+
+**Checks on the last code commit** (`713a9fbe`, 2026-12-26; later commits change documents only): `pnpm check` ✅ passed (3638 unit and integration tests); `pnpm test:e2e` ✅ passed (439 passed, 44 skipped, none failed or flaky), without the screenshot tests, whose pictures only CI can compare.
+
+**Waiting for the owner:**
+
+1. ⬜ **The new screenshot baselines.** **Problem:** the font and some texts changed, so the `e2e` job of the PR fails on the screenshot tests until the pictures are taken anew, and the agent may not start that workflow. **To do:** run *Actions → e2e-baselines → Run workflow* on the branch `feat/ph-45-languages-and-keyboard`; the agent then looks at the changed pictures and commits them.
+2. ⬜ The hand checks of 1.6, with `/demo-check`: the Polish walk, a shopping round without the mouse and the emails on a desktop, and Polish on an Android phone.
+3. ⬜ The Polish texts above.
+4. ⬜ The merge.
