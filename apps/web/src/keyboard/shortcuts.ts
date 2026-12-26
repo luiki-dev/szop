@@ -64,8 +64,9 @@ export const shortcuts = {
 
   check: { key: "Space", section: "row", label: msg`To the cart, or back` },
   select: { key: "X", section: "row", label: msg`Select` },
-  delete: { key: "D", section: "row", label: msg`Delete` },
   "row-menu": { key: "M", section: "row", label: msg`The row's menu` },
+  delete: { key: "D", section: "row", label: msg`Delete` },
+  undo: { key: "Z", section: "row", label: msg`Undo` },
 
   create: {
     key: "N",
@@ -82,12 +83,18 @@ export const shortcuts = {
     label: msg`Edit categories`,
   },
   search: { key: "/", section: "screen", label: msg`Search` },
-  undo: { key: "Z", section: "screen", label: msg`Undo` },
   "screen-menu": {
     key: "Shift+M",
     section: "screen",
     label: msg`The screen's menu`,
   },
+
+  labels: {
+    key: "F",
+    section: "help",
+    label: msg`Show the shortcuts on the buttons`,
+  },
+  help: { key: "?", section: "help", label: msg`Show this window` },
 } satisfies Record<
   string,
   {

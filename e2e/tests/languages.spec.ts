@@ -165,6 +165,13 @@ for (const { language, locale, category } of [
         page.getByRole("heading", { level: 1, name: say("Settings") }),
       ).toBeVisible();
       await check(page, "Settings");
+      await page.keyboard.press("?");
+      await expect(
+        page.getByRole("dialog", { name: say("Keyboard shortcuts") }),
+      ).toBeVisible();
+      await check(page, "the keyboard shortcuts");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
       if (isMobile) {
         await button(page, "Open menu").click();
         await expect(page.getByRole("dialog")).toBeVisible();

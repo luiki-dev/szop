@@ -34,11 +34,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { cn } from "@/lib/utils.ts";
-import {
-  RowActionItems,
-  useRowActions,
-  type RowAction,
-} from "../keyboard/row-actions.tsx";
+import { useRowActions, type RowAction } from "../keyboard/row-actions.tsx";
+import { RowActionItems } from "../keyboard/row-menu.tsx";
 import { useOnline } from "../shell/use-online.ts";
 import { type CatalogNode } from "./tree.ts";
 import { useReorderCategories } from "./use-categories.ts";

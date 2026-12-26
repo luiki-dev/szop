@@ -8,6 +8,7 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils.ts";
+import { useShortcutsChoice } from "../../keyboard/enabled.ts";
 import { shortcuts, type ShortcutId } from "../../keyboard/shortcuts.ts";
 import { Kbd } from "./kbd.tsx";
 
@@ -67,7 +68,8 @@ function DropdownMenuItem({
 }: MenuPrimitive.Item.Props & { shortcut?: ShortcutId }) {
   const key = shortcut && shortcuts[shortcut].key;
   // Space chooses the entry the focus is on, whichever it is.
-  const letter = key?.length === 1 ? key : undefined;
+  const on = useShortcutsChoice() === "on";
+  const letter = on && key?.length === 1 ? key : undefined;
   return (
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"

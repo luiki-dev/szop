@@ -124,7 +124,7 @@ What I decided beyond your answers:
 1. **The registry** (`apps/web/src/keyboard/shortcuts.ts`): `id → { key, section, label }`. A control says `data-shortcut="<id>"`. The listener, the window of ? and the labels of F all read the registry, and a test finds two shortcuts that share a key in one place.
 2. **One listener** on the window, mounted in the shell. A press with Ctrl, Alt or Meta, a press already handled, and a composing one are left alone. The letter is `event.key` when it is a Latin one, else that of `event.code`.
 3. **The scope** is the topmost open menu or window, else the page. A shortcut finds the visible control with its ID in the scope, or else an entry of the scope's own closed ⋮, and calls `click()`, or `focus()` for a field; one that is disabled does nothing. So a shortcut cannot differ from its button. Only G's second letter clicks nothing: it navigates to the screen's path, as its link does, with the same question about unsaved text.
-4. **Rows:** a row is `data-row="<id>"`, and its main control `data-row-main`. The arrows, J, K, Home and End move the focus between them. After the last row come the scope's other enabled controls that have no shortcut, and before the first row nothing. With no focus, the down arrow takes the first row. In a window, and with the letters off, the stops are all the controls. Outside rows ← and → go to the previous and next stop. A text field keeps ← and →; a select, a number field with steps and an open list of suggestions keep ↑ and ↓ too.
+4. **Rows:** a row is `data-row="<id>"`, and its main control `data-row-main`. The arrows, J, K, Home and End move the focus between them. After the last row come the scope's other enabled controls that have no shortcut, and before the first row nothing. With no focus, the down arrow takes the first row. In a window, and with the letters off, the stops are all the controls. Outside rows ← and → go to the previous and next stop. A text field keeps ← and →; a number field with steps and an open list, of choices or of suggestions, keep ↑ and ↓ too. A closed list of choices keeps no arrow: Space opens it.
 5. **A row's actions** (`useRowActions`): a page gives `rowId → actions` (id, label, icon, what it does, whether it is off). The row's letters run them and M opens a menu of them at the row. The ⋮ of a category's row is drawn from the same list. The actions per row:
 
    | Row | Enter | Space | X | R | D | Others in the menu |
@@ -293,10 +293,10 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 
 - **Files:** Create `apps/web/src/keyboard/{help.tsx,labels.tsx,enabled.ts}`. Modify `apps/web/src/settings/device-card.tsx`.
 - **Steps:**
-  - [ ] KEY-3.1 to KEY-3.5; the window of ? lists every shortcut of the registry.
+  - [x] KEY-3.1 to KEY-3.5; the window of ? lists every shortcut of the registry.
 - **Read:** 2.6 points 6, 10 and 11; both mockups.
 - **Decided before the start:** nothing beyond 2.6.
-- **Record:**
+- **Record:** the commit after task 9's, Opus 5.6, no fix round. For task 11: `shortcut-labels` is the labels' test ID, and an open window has `data-open`, a fading one `data-closed`. For task 12: the roles `hint` and `hint-foreground`, `FormWindow`'s `wide` and `<Kbd>` go into `visual-design.md`.
 
 ### Task 11: end to end
 

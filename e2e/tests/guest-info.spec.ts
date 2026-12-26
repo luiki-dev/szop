@@ -37,7 +37,7 @@ test("ACC-7.3: a control under the guest's panel scrolls clear of it when focuse
   isMobile,
 }) => {
   test.skip(isMobile, "the panel floats over the page on a desktop only");
-  await page.setViewportSize({ width: 1280, height: 880 });
+  await page.setViewportSize({ width: 1280, height: 960 });
   await page.goto("/settings");
   const panel = guestPanel(page);
   const control = page

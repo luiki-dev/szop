@@ -25,6 +25,7 @@ export function FormWindow({
   initialFocus,
   finalFocus,
   picking,
+  wide = false,
   children,
 }: {
   open: boolean;
@@ -37,6 +38,8 @@ export function FormWindow({
   // is part of `children`, as it knows the catalog (components/ui/ holds no
   // feature code).
   picking: boolean;
+  // As wide as the column, for a window that shows much.
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   const desktop = useMediaQuery(desktopQuery);
@@ -77,7 +80,9 @@ export function FormWindow({
             className={cn(
               // Centered on the column beside the 16rem sidebar (#406).
               // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-              "fixed top-window left-(--column-center) z-overlay max-h-sheet-tall w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-(--duration-fade)",
+              "fixed top-window left-(--column-center) z-overlay max-h-sheet-tall w-full -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-surface bg-card p-4 text-card-foreground shadow-lg outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-(--duration-fade)",
+              // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+              wide ? "max-w-(--column-width)" : "max-w-md",
               // The picker keeps one height while its results change (#406).
               // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
               hideEdit && "h-sheet-tall",

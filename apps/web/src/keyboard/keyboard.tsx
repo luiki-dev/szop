@@ -1,12 +1,14 @@
 // Purpose: the whole app by the keyboard (KEY).
 // Logic: one listener on the window. It works in the window or menu on top,
-// else on the page. Arrows, J, K, Home and End move the focus (stops.ts); a
-// shortcut runs the action of the row the focus is on (row-actions.tsx), or
-// else clicks the control that carries it (data-shortcut), so it does what a
-// click does. G waits 3 s for the letter of a screen and shows the letters. M
-// opens the row's menu. A field keeps its letters. A press runs once however
-// long the key is held. Coming back to a page by the keyboard puts the focus on
-// the row it was on.
+// else on the page or, after F6, in the message at the bottom. Arrows, J, K,
+// Home and End move the focus (stops.ts); a shortcut runs the action of the row
+// the focus is on (row-actions.tsx), or else clicks the control that carries it
+// (data-shortcut), so it does what a click does. G waits 3 s for the letter of
+// a screen and shows the letters. M opens the row's menu, ? the list of the
+// shortcuts, and F draws the keys on the controls until the next key; the three
+// load with the first press. A field keeps its letters. A press runs once however long the key is held. Coming
+// back to a page by the keyboard puts the focus on the row it was on. With the
+// shortcuts turned off in Settings only the keys that are not letters work.
 // Exports: `Keyboard`, for the app's shell.
 
 import {
@@ -19,12 +21,16 @@ import {
 import { i18n } from "@lingui/core";
 import { useLocation, useNavigate } from "react-router";
 import { Kbd } from "@/components/ui/kbd.tsx";
-import { RowMenu, rowActions, runAction } from "./row-actions.tsx";
+import { useShortcutsChoice } from "./enabled.ts";
+import { rowActions, runAction } from "./row-actions.tsx";
 import { keyOf, shortcuts, type ShortcutId } from "./shortcuts.ts";
 import {
   currentRow,
+  currentToasts,
   findControl,
   keepsKey,
+  listOpen,
+  popupCloses,
   stopsIn,
   topPopup,
   typesInto,
@@ -44,6 +50,15 @@ const moves: Partial<Record<string, "next" | "previous" | "first" | "last">> = {
   End: "last",
 };
 
+// The keys that work with the shortcuts turned off (KEY-3.4).
+const plain = /^(Shift\+)?(Arrow\w+|Home|End|Enter|Space|Escape)$/;
+
+// What the keyboard draws over the page.
+type Overlay =
+  | { kind: "menu"; main: HTMLElement; open: boolean }
+  | { kind: "help"; open: boolean }
+  | { kind: "labels" };
+
 const mainOf = (row: HTMLElement | null) =>
   row?.querySelector<HTMLElement>("[data-row-main]") ?? null;
 
@@ -58,7 +73,9 @@ export function Keyboard() {
   const navigate = useNavigate();
   // G was pressed: the next letter names a screen.
   const [waiting, setWaiting] = useState(false);
-  const [menu, setMenu] = useState<{ main: HTMLElement; open: boolean }>();
+  const [overlay, setOverlay] = useState<Overlay>();
+  const [overlays, setOverlays] = useState<typeof import("./overlays.ts")>();
+  const letters = useShortcutsChoice() === "on";
   // The key that is down and has done its work, and whether the browser's own
   // click for it must not come (Space clicks when it is let go).
   const held = useRef<{ code: string; ours: boolean } | null>(null);
@@ -103,10 +120,10 @@ export function Keyboard() {
   // Whether the key moved the focus.
   const move = (key: string, active: HTMLElement) => {
     const to = moves[key];
-    const scope = popup.current;
+    const scope = popup.current ?? currentToasts(active);
     // A menu moves by itself.
     if (!to || scope?.role === "menu") return false;
-    const { rows, stops } = stopsIn(scope, scope !== null);
+    const { rows, stops } = stopsIn(scope, scope !== null || !letters);
     const main = mainOf(currentRow(active));
     if (key === "ArrowRight" || key === "ArrowLeft") {
       // A category opens and closes; another row of a page has no sideways.
@@ -136,7 +153,7 @@ export function Keyboard() {
     if (row && main && (popup.current?.contains(row) ?? true)) {
       const actions = rowActions(row.dataset["row"] ?? "");
       if (id === "row-menu" && actions.length > 0) {
-        setMenu({ main, open: true });
+        setOverlay({ kind: "menu", main, open: true });
         return true;
       }
       // Space on another control of the row is that control's own.
@@ -154,6 +171,16 @@ export function Keyboard() {
       active.click();
       return true;
     }
+    if (id === "labels") {
+      setOverlay({ kind: "labels" });
+      return true;
+    }
+    if (id === "help") {
+      // A window's own keys are few, and it would be left behind this one.
+      if (popup.current) return false;
+      setOverlay({ kind: "help", open: true });
+      return true;
+    }
     const control = findControl(id, popup.current);
     if (!control) return false;
     if (typesInto(control)) control.focus();
@@ -162,8 +189,15 @@ export function Keyboard() {
   };
 
   const escape = (active: HTMLElement) => {
-    // A window and a menu close themselves.
-    if (popup.current || from.current.suggests) return false;
+    // A window and a menu close themselves; the second Esc of a quick pair is
+    // still theirs.
+    if (popup.current || popupCloses() || from.current.suggests) return false;
+    const toasts = currentToasts(active);
+    if (toasts) {
+      // Its last control is Close.
+      stopsIn(toasts, true).stops.at(-1)?.click();
+      return true;
+    }
     if (!typesInto(active)) return run("back", active);
     const main = mainOf(currentRow(active));
     if (main) main.focus();
@@ -176,6 +210,7 @@ export function Keyboard() {
     const { active } = from.current;
     // The window has just closed: its last key is not the page's.
     if (active.closest("[data-closed]")) return false;
+    if (!letters && !plain.test(key)) return false;
     const typing = typesInto(active);
     if (waiting && !popup.current && !typing) {
       setWaiting(false);
@@ -218,6 +253,21 @@ export function Keyboard() {
     else done(event);
   });
 
+  // On every press until it is there: offline it may come later.
+  const load = useEffectEvent(() => {
+    if (overlays) return;
+    void import("./overlays.ts").then(setOverlays, () => {
+      setOverlay(undefined);
+    });
+  });
+
+  // Whether the press did nothing but take the labels away.
+  const unlabel = useEffectEvent((event: KeyboardEvent) => {
+    if (overlay?.kind !== "labels") return false;
+    setOverlay(undefined);
+    return /^(Escape|F)$/.test(keyOf(event));
+  });
+
   const keepRow = useEffectEvent((row: string) => {
     lastRow.current.set(location.pathname, row);
   });
@@ -229,11 +279,12 @@ export function Keyboard() {
     };
     // Before the page's own listeners.
     const before = (event: KeyboardEvent) => {
+      load();
       popup.current = topPopup();
       const active = focused();
       from.current = {
         active,
-        suggests: typesInto(active) && active.ariaExpanded === "true",
+        suggests: listOpen(active),
       };
       byKey.current = true;
       if (event.repeat && held.current?.code === event.code) {
@@ -241,12 +292,28 @@ export function Keyboard() {
         return;
       }
       held.current = null;
+      if (unlabel(event)) {
+        held.current = { code: event.code, ours: true };
+        stop(event);
+        return;
+      }
       const presses =
         /^(Enter| )$/.test(event.key) &&
         active.tabIndex >= 0 &&
         !typesInto(active);
       // The window is open, though the focus has not reached it yet.
       if (presses && popup.current && active.closest("main")) {
+        stop(event);
+        return;
+      }
+      // A window with a step inside goes back to it before it closes.
+      const step =
+        event.key === "Escape" &&
+        popup.current &&
+        findControl("back", popup.current);
+      if (step) {
+        step.click();
+        held.current = { code: event.code, ours: true };
         stop(event);
         return;
       }
@@ -268,6 +335,15 @@ export function Keyboard() {
     };
     const after = (event: KeyboardEvent) => {
       onKey(event);
+      // Passing a list of choices must not choose either.
+      const field = event.target;
+      if (
+        field instanceof HTMLSelectElement &&
+        !listOpen(field) &&
+        /^(Arrow\w+|Home|End)$/.test(event.key) &&
+        !(event.ctrlKey || event.altKey || event.metaKey)
+      )
+        event.preventDefault();
     };
     const up = (event: KeyboardEvent) => {
       if (event.code !== held.current?.code) return;
@@ -300,7 +376,7 @@ export function Keyboard() {
       {waiting && (
         <div
           role="status"
-          className="fixed bottom-6 left-(--column-center) z-overlay flex w-max max-w-(--column-width) -translate-x-1/2 flex-wrap gap-x-3.5 gap-y-1.5 rounded-control bg-haul px-4 py-2.5 text-sm text-haul-foreground shadow-md"
+          className="fixed bottom-6 left-(--column-center) z-overlay flex w-max max-w-(--column-width) -translate-x-1/2 flex-wrap gap-x-3.5 gap-y-1.5 rounded-control border border-haul-foreground bg-haul px-4 py-2.5 text-sm text-haul-foreground shadow-md"
         >
           {screens.map(({ key, label }) => (
             <span key={key}>
@@ -309,14 +385,29 @@ export function Keyboard() {
           ))}
         </div>
       )}
-      {menu && (
-        <RowMenu
-          {...menu}
+      {overlays && overlay?.kind === "menu" && (
+        <overlays.RowMenu
+          {...overlay}
           onClose={() => {
-            setMenu({ ...menu, open: false });
+            setOverlay({ ...overlay, open: false });
           }}
           onClosed={() => {
-            setMenu(undefined);
+            setOverlay(undefined);
+          }}
+        />
+      )}
+      {overlays && overlay?.kind === "help" && (
+        <overlays.Help
+          open={overlay.open}
+          onClose={() => {
+            setOverlay({ kind: "help", open: false });
+          }}
+        />
+      )}
+      {overlays && overlay?.kind === "labels" && (
+        <overlays.Labels
+          onClose={() => {
+            setOverlay(undefined);
           }}
         />
       )}

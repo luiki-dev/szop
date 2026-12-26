@@ -197,6 +197,9 @@
   --haul-muted: var(--color-fur);
   --haul-chip: var(--color-gray-700);
   --haul-accent: var(--color-sage-300);
+  /* The keys F draws on the controls, the same in both schemes but a shade. */
+  --hint: var(--color-amber-100);
+  --hint-foreground: var(--color-amber-950);
   /* Hover states, each a step from its rest color; checked against the text
      and focus ring they carry by e2e/tests/design.spec.ts (NFR-2.9). */
   --primary-hover: var(--color-sage-800);
@@ -255,6 +258,7 @@
   --haul-muted: var(--color-gray-400);
   --haul-chip: var(--color-gray-800);
   --haul-accent: var(--color-sage-300);
+  --hint: var(--color-amber-200);
   --primary-hover: color-mix(
     in oklab,
     var(--color-sage-300) 50%,
@@ -294,6 +298,8 @@
   --color-haul-muted: var(--haul-muted);
   --color-haul-chip: var(--haul-chip);
   --color-haul-accent: var(--haul-accent);
+  --color-hint: var(--hint);
+  --color-hint-foreground: var(--hint-foreground);
   --color-primary-hover: var(--primary-hover);
   --color-hover: var(--hover);
   --color-destructive-hover: var(--destructive-hover);

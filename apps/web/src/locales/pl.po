@@ -364,6 +364,10 @@ msgstr "Kategorii nie można przenieść do niej samej ani do jej podkategorii."
 msgid "A list holds at most {limit} items. Untick some products here."
 msgstr "Lista mieści najwyżej {limit} pozycji. Odznacz tu kilka produktów."
 
+#: src/keyboard/help.tsx
+msgid "A row"
+msgstr "Wiersz"
+
 #: src/units/unit-form.tsx
 msgid "A unit named {name} already exists."
 msgstr "Jednostka „{name}” już istnieje."
@@ -971,6 +975,14 @@ msgstr "Wszystko jest w koszyku"
 msgid "Expand all"
 msgstr "Rozwiń wszystkie"
 
+#: src/keyboard/help.tsx
+msgid "Expand, collapse a category"
+msgstr "Rozwiń, zwiń kategorię"
+
+#: src/keyboard/help.tsx
+msgid "First, last row"
+msgstr "Pierwszy, ostatni wiersz"
+
 #: src/routes.tsx
 msgid "Forgot password"
 msgstr "Nie pamiętam hasła"
@@ -995,6 +1007,10 @@ msgstr "Ręka"
 #: src/registration/register-page.tsx
 msgid "Have an account?"
 msgstr "Masz konto?"
+
+#: src/keyboard/help.tsx
+msgid "Help"
+msgstr "Pomoc"
 
 #: src/components/ui/field.tsx
 msgid "Hide"
@@ -1064,6 +1080,11 @@ msgstr "Zachowaj listy z tej przeglądarki"
 msgid "Keep your lists on every device."
 msgstr "Miej swoje listy na każdym urządzeniu."
 
+#: src/keyboard/help.tsx
+#: src/settings/device-card.tsx
+msgid "Keyboard shortcuts"
+msgstr "Skróty klawiszowe"
+
 #: src/settings/language-card.tsx
 msgid "Language"
 msgstr "Język"
@@ -1071,6 +1092,10 @@ msgstr "Język"
 #: src/lists/browser/browser-page.tsx
 msgid "Leave"
 msgstr "Wyjdź"
+
+#: src/keyboard/help.tsx
+msgid "Leave a quantity"
+msgstr "Wyjdź z ilości"
 
 #: src/lists/browser/browser-page.tsx
 msgid "Leave without adding?"
@@ -1177,6 +1202,10 @@ msgstr "Przenieś w dół"
 #: src/catalog/category-row.tsx
 msgid "Move up"
 msgstr "Przenieś w górę"
+
+#: src/keyboard/help.tsx
+msgid "Moving around"
+msgstr "Poruszanie się"
 
 #: src/catalog/sortable-level.tsx
 msgid "Moving cancelled, {name} is back at position {place}"
@@ -1375,6 +1404,10 @@ msgstr "Otwórz"
 msgid "Open menu"
 msgstr "Otwórz menu"
 
+#: src/keyboard/help.tsx
+msgid "Open or edit"
+msgstr "Otwórz lub edytuj"
+
 #: src/lists/list-page.tsx
 #: src/lists/lists-page.tsx
 #: src/templates/template-page.tsx
@@ -1416,6 +1449,10 @@ msgstr "Podniesiono „{name}”, miejsce {place} z {count} na najwyższym pozio
 #: src/catalog/sortable-level.tsx
 msgid "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel. With a screen reader, turn off scan or browse mode first."
 msgstr "Naciśnij Spację, aby podnieść kategorię, potem przenoś ją strzałkami; Spacja upuszcza, Escape anuluje. W czytniku ekranu wyłącz najpierw tryb przeglądania."
+
+#: src/keyboard/help.tsx
+msgid "Previous, next row"
+msgstr "Poprzedni, następny wiersz"
 
 #: src/catalog/product-fields.tsx
 msgid "Price per unit"
@@ -1577,6 +1614,10 @@ msgstr "Zapisane kolejności"
 msgid "Schema version"
 msgstr "Wersja schematu"
 
+#: src/keyboard/help.tsx
+msgid "Screens"
+msgstr "Ekrany"
+
 #: src/keyboard/shortcuts.ts
 msgid "Search"
 msgstr "Szukaj"
@@ -1679,10 +1720,22 @@ msgstr "Pokaż: {field}"
 msgid "Show the cart"
 msgstr "Pokaż koszyk"
 
+#: src/keyboard/shortcuts.ts
+msgid "Show the shortcuts on the buttons"
+msgstr "Pokaż skróty na przyciskach"
+
+#: src/keyboard/shortcuts.ts
+msgid "Show this window"
+msgstr "Pokaż to okno"
+
 #: src/registration/register-page.tsx
 #: src/settings/account-card.tsx
 msgid "Shown to people you share lists with."
 msgstr "Widzą je osoby, którym udostępniasz listy."
+
+#: src/settings/device-card.tsx
+msgid "Single keys control Szop. Press <0>?</0> to see them all."
+msgstr "Pojedyncze klawisze sterują Szopem. Naciśnij <0>?</0>, aby zobaczyć wszystkie."
 
 #: src/lists/list-page.tsx
 #: src/templates/template-page.tsx
@@ -1692,6 +1745,11 @@ msgstr "Sortuj według kategorii"
 #: src/lists/use-items.ts
 msgid "Sorting wasn't saved."
 msgstr "Nie zapisano sortowania."
+
+#: src/keyboard/keys.tsx
+msgctxt "the key"
+msgid "Space"
+msgstr "Spacja"
 
 #: src/settings/starting-catalog.tsx
 msgid "Starting catalog: English"
@@ -1889,6 +1947,10 @@ msgstr "Nie dodano produktów. Spróbuj ponownie."
 msgid "The row's menu"
 msgstr "Menu wiersza"
 
+#: src/keyboard/help.tsx
+msgid "The same without the arrows"
+msgstr "To samo bez strzałek"
+
 #: src/catalog/use-category-orders.ts
 msgid "The saved order wasn't saved."
 msgstr "Zmiana zapisanej kolejności się nie udała."
@@ -2002,6 +2064,10 @@ msgstr "Ta strona nie istnieje."
 msgid "This password appears in known data leaks. Choose another."
 msgstr "To hasło występuje w znanych wyciekach danych. Wybierz inne."
 
+#: src/keyboard/help.tsx
+msgid "This screen"
+msgstr "Ten ekran"
+
 #: src/templates/template-page.tsx
 msgid "This template doesn't exist or was deleted."
 msgstr "Ten szablon nie istnieje lub został usunięty."
@@ -2013,6 +2079,10 @@ msgstr "Ta jednostka została usunięta. Wybierz inną albo zapisz bez jednostki
 #: src/import/import-page.tsx
 msgid "Tick what you want to keep, or discard it."
 msgstr "Zaznacz, co chcesz zachować, albo odrzuć wszystko."
+
+#: src/keyboard/help.tsx
+msgid "To a message at the bottom"
+msgstr "Do komunikatu na dole"
 
 #: src/keyboard/shortcuts.ts
 msgid "To the cart, or back"

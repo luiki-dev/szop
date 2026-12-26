@@ -75,6 +75,7 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ["ring", "card", 3],
   ["haul-accent", "haul", 3],
   ["haul-accent", "haul-chip", 3],
+  ["hint-foreground", "hint", 4.5],
 ];
 
 // The hover states (NFR-2.9). The ring is not paired with primary-hover or

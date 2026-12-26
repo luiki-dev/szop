@@ -364,6 +364,10 @@ msgstr "Категорію не можна перемістити в неї са
 msgid "A list holds at most {limit} items. Untick some products here."
 msgstr "Список уміщує щонайбільше {limit} позицій. Зніміть тут кілька позначок."
 
+#: src/keyboard/help.tsx
+msgid "A row"
+msgstr "Рядок"
+
 #: src/units/unit-form.tsx
 msgid "A unit named {name} already exists."
 msgstr "Одиниця «{name}» уже існує."
@@ -971,6 +975,14 @@ msgstr "Усе в кошику"
 msgid "Expand all"
 msgstr "Розгорнути всі"
 
+#: src/keyboard/help.tsx
+msgid "Expand, collapse a category"
+msgstr "Розгорнути, згорнути категорію"
+
+#: src/keyboard/help.tsx
+msgid "First, last row"
+msgstr "Перший, останній рядок"
+
 #: src/routes.tsx
 msgid "Forgot password"
 msgstr "Забули пароль"
@@ -995,6 +1007,10 @@ msgstr "Рука"
 #: src/registration/register-page.tsx
 msgid "Have an account?"
 msgstr "Маєте акаунт?"
+
+#: src/keyboard/help.tsx
+msgid "Help"
+msgstr "Довідка"
 
 #: src/components/ui/field.tsx
 msgid "Hide"
@@ -1064,6 +1080,11 @@ msgstr "Зберегти списки з цього браузера"
 msgid "Keep your lists on every device."
 msgstr "Майте свої списки на кожному пристрої."
 
+#: src/keyboard/help.tsx
+#: src/settings/device-card.tsx
+msgid "Keyboard shortcuts"
+msgstr "Клавіатурні скорочення"
+
 #: src/settings/language-card.tsx
 msgid "Language"
 msgstr "Мова"
@@ -1071,6 +1092,10 @@ msgstr "Мова"
 #: src/lists/browser/browser-page.tsx
 msgid "Leave"
 msgstr "Вийти"
+
+#: src/keyboard/help.tsx
+msgid "Leave a quantity"
+msgstr "Вийти з кількості"
 
 #: src/lists/browser/browser-page.tsx
 msgid "Leave without adding?"
@@ -1177,6 +1202,10 @@ msgstr "Перемістити вниз"
 #: src/catalog/category-row.tsx
 msgid "Move up"
 msgstr "Перемістити вгору"
+
+#: src/keyboard/help.tsx
+msgid "Moving around"
+msgstr "Переміщення"
 
 #: src/catalog/sortable-level.tsx
 msgid "Moving cancelled, {name} is back at position {place}"
@@ -1375,6 +1404,10 @@ msgstr "Відкрити"
 msgid "Open menu"
 msgstr "Відкрити меню"
 
+#: src/keyboard/help.tsx
+msgid "Open or edit"
+msgstr "Відкрити або редагувати"
+
 #: src/lists/list-page.tsx
 #: src/lists/lists-page.tsx
 #: src/templates/template-page.tsx
@@ -1416,6 +1449,10 @@ msgstr "Піднято «{name}», місце {place} з {count} на найви
 #: src/catalog/sortable-level.tsx
 msgid "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel. With a screen reader, turn off scan or browse mode first."
 msgstr "Натисніть Пробіл, щоб підняти категорію, потім переміщуйте її стрілками; Пробіл відпускає, Escape скасовує. У програмі зчитування з екрана спершу вимкніть режим огляду."
+
+#: src/keyboard/help.tsx
+msgid "Previous, next row"
+msgstr "Попередній, наступний рядок"
 
 #: src/catalog/product-fields.tsx
 msgid "Price per unit"
@@ -1577,6 +1614,10 @@ msgstr "Збережені порядки"
 msgid "Schema version"
 msgstr "Версія схеми"
 
+#: src/keyboard/help.tsx
+msgid "Screens"
+msgstr "Екрани"
+
 #: src/keyboard/shortcuts.ts
 msgid "Search"
 msgstr "Шукати"
@@ -1679,10 +1720,22 @@ msgstr "Показати: {field}"
 msgid "Show the cart"
 msgstr "Показати кошик"
 
+#: src/keyboard/shortcuts.ts
+msgid "Show the shortcuts on the buttons"
+msgstr "Показати скорочення на кнопках"
+
+#: src/keyboard/shortcuts.ts
+msgid "Show this window"
+msgstr "Показати це вікно"
+
 #: src/registration/register-page.tsx
 #: src/settings/account-card.tsx
 msgid "Shown to people you share lists with."
 msgstr "Його бачать люди, з якими ви ділитеся списками."
+
+#: src/settings/device-card.tsx
+msgid "Single keys control Szop. Press <0>?</0> to see them all."
+msgstr "Окремі клавіші керують Szop. Натисніть <0>?</0>, щоб побачити всі."
 
 #: src/lists/list-page.tsx
 #: src/templates/template-page.tsx
@@ -1692,6 +1745,11 @@ msgstr "Сортувати за категоріями"
 #: src/lists/use-items.ts
 msgid "Sorting wasn't saved."
 msgstr "Сортування не збережено."
+
+#: src/keyboard/keys.tsx
+msgctxt "the key"
+msgid "Space"
+msgstr "Пробіл"
 
 #: src/settings/starting-catalog.tsx
 msgid "Starting catalog: English"
@@ -1889,6 +1947,10 @@ msgstr "Продукти не додано. Спробуйте ще раз."
 msgid "The row's menu"
 msgstr "Меню рядка"
 
+#: src/keyboard/help.tsx
+msgid "The same without the arrows"
+msgstr "Те саме без стрілок"
+
 #: src/catalog/use-category-orders.ts
 msgid "The saved order wasn't saved."
 msgstr "Не вдалося змінити збережений порядок."
@@ -2002,6 +2064,10 @@ msgstr "Цієї сторінки немає."
 msgid "This password appears in known data leaks. Choose another."
 msgstr "Цей пароль є у відомих витоках даних. Виберіть інший."
 
+#: src/keyboard/help.tsx
+msgid "This screen"
+msgstr "Цей екран"
+
 #: src/templates/template-page.tsx
 msgid "This template doesn't exist or was deleted."
 msgstr "Цього шаблону немає або його видалено."
@@ -2013,6 +2079,10 @@ msgstr "Цю одиницю видалено. Виберіть іншу або �
 #: src/import/import-page.tsx
 msgid "Tick what you want to keep, or discard it."
 msgstr "Виберіть, що хочете зберегти, або відхиліть усе."
+
+#: src/keyboard/help.tsx
+msgid "To a message at the bottom"
+msgstr "До повідомлення внизу"
 
 #: src/keyboard/shortcuts.ts
 msgid "To the cart, or back"

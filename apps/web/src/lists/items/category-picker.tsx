@@ -234,6 +234,7 @@ export function CategoryPicker({
             variant="ghost"
             size="icon"
             aria-label={t`Back`}
+            data-shortcut="back"
             onClick={onBack}
           >
             <ArrowLeft aria-hidden="true" />

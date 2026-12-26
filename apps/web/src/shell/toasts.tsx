@@ -111,6 +111,7 @@ export function Toasts() {
     >
       <Toast.Viewport
         aria-label={t`Notifications`}
+        data-toasts
         className="fixed toast-viewport left-(--column-center) z-toast -translate-x-1/2"
       >
         <ToastList />

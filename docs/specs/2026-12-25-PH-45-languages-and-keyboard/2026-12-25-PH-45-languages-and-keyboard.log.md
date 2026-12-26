@@ -40,7 +40,7 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 34. **In Ukrainian the button "Edit categories" says "Категорії",** beside its pencil: the full text pushed the page's title off a phone's header.
 35. **The walk over the screens skips Firefox** and runs on a phone 390 px wide and on a desktop: the texts and the fonts are the same in both browsers.
 36. **↑ and ↓ pass a group of choices without choosing** (the theme, the hand, a dialog's options): each choice is a stop, ← and → work as the browser has them, Space chooses. Otherwise passing through Settings would change them.
-37. **← and → leave a list of choices** (a currency, a unit) and, at its ends, a number, since ↑ and ↓ are the field's own there; a longer text lets ↑ and ↓ go at its start and end. Without it the focus would be trapped ([KEY-1.9](../../requirements/KEY-keyboard.md#key-1)).
+37. **← and → leave a number at its ends,** since ↑ and ↓ are its steps (for a list of choices see point 60); a longer text lets ↑ and ↓ go at its start and end. Without it the focus would be trapped ([KEY-1.9](../../requirements/KEY-keyboard.md#key-1)).
 38. **On a Ukrainian layout / and ? work by the key's place,** where the layout types a dot and a comma, as the letters do.
 39. **G is the page's only:** in an open window or menu it does nothing, since the window would have to close, with its question, first.
 40. **No two shortcuts share a key anywhere,** though 2.6 asks for it only within one place: it is simpler to learn, and the test is one line.
@@ -56,6 +56,15 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 50. **With no row in focus D and R on a list's page act on the list,** through the entries of its ⋮. One component now draws the ⋮ of a list and of a template.
 51. **Move up and Move down leave the focus on the moved row** when chosen from the row's menu, and on ⋮ when chosen from ⋮.
 52. **The sweep leaves out `/design`** (2.7 point 3): only the people who build the app see it. It runs as on a desktop, the two menu screens as on a phone.
+53. **The window of ?, the row's menu and the labels of F are loaded with the first key press,** not with the page: the first screen's JavaScript was over its 200 KB (4.3 point 25). Offline before the first press they are missing until the connection is back.
+54. **? opens its window only on a page** (2.6 point 10), not from another window: that one's keys are few, and it would be left behind.
+55. **The next key after F removes the labels and does its own work; Esc and F only remove them.** A control that is off gets no label, an open menu shows its own letters, and the row in focus shows its actions' keys before the controls at its end. The labels follow a page that changes under them.
+56. **Two color roles, `hint` and `hint-foreground`,** draw the labels: no existing pair stands out on every surface they lie on.
+57. **The window of ? differs from the mockup in small things:** "This list" is "Show this window", since it is a window; Home and End, F6 and "Leave a quantity" are added, or nobody would find them; it is as wide as the content column (720 px); its content takes the focus, so the arrows scroll it on a short screen.
+58. **With the shortcuts off their letters are gone from the menus too,** and Shift with ← or → still opens and closes all categories: it is not a letter ([KEY-3.4](../../requirements/KEY-keyboard.md#key-3)).
+59. **Esc in a window with a step inside goes back to the first step** ([KEY-1.6](../../requirements/KEY-keyboard.md#key-1)): in the category picker of an item's form it closed the whole form before. A second Esc while a window fades out is still that window's.
+60. **The arrows pass a closed list of choices without choosing,** as point 36 says for a group of choices, and Space or Alt + ↓ opens it. At first ↑ and ↓ changed the choice, as the browser does, and walking down Settings switched the language and the currency (4.3 point 26).
+61. **After F6 the arrows move inside the message and Esc closes only it** ([KEY-4.1](../../requirements/KEY-keyboard.md#key-4)).
 
 ## 4.2 Deviations
 
@@ -69,6 +78,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 8. **`import/matching.ts` did not change:** the names are made comparable before they reach it, in `import/repository.ts`.
 9. **Task 8 changed more files than it lists:** `components/ui/{kbd,dropdown-menu,alert-dialog,sheet}.tsx` (the letters, and the arrows the library kept), `test/setup.ts` and `eslint.config.js`.
 10. **Task 9 changed more files than it lists:** `keyboard/{keyboard,row-actions}.tsx` and `keyboard/stops.ts` (what the real pages showed was missing), `components/ui/{form-window,checkbox,text-action}.tsx`, `not-found/not-found.tsx`, `eslint.config.js`, `offline.test.tsx`, whose screens moved to the new `test/screens.ts` for both sweeps, and the new `lists/screen-menu.tsx` and `lists/items/item-actions.tsx`.
+11. **Task 10 changed more files than it lists:** the new `keyboard/{keys,row-menu}.tsx`, `keyboard/overlays.ts` (4.1 point 53) and `shell/stored-choice.ts` (the choices kept on a device, which the hand and the switch share), and `components/ui/{dropdown-menu,form-window}.tsx`, `design/roles.ts` and `index.css`.
+12. **Task 11 changed the code of task 10** where real browsers showed a fault: 4.3 points 26 to 29.
 
 ## 4.3 Findings
 
@@ -101,3 +112,9 @@ Found by the build's own tests:
 22. ✅ **Task 9: four texts were left in English** ("3 left", "2 of 5 selected", "order: …" on a template, the label of a saved order's menu), though [LNG-2.1](../../requirements/LNG-language.md#lng-2) wants every text in the chosen language. The lint rule took a single word in lower case for a key. They are translated, and a second rule reports such a word where it is drawn.
 23. ✅ **Task 9: after a window opened from a screen's ⋮ closed, the focus was lost on the page,** so the next arrow started from the first row. It returns to ⋮.
 24. ✅ **Task 9: the row in focus would have been white on pale green in the cart's drawer,** which is dark in both themes; [KEY-1.3](../../requirements/KEY-keyboard.md#key-1) asks for a shade, and the text must stay readable. The drawer's rows take the shade of its chips.
+25. ✅ **Tasks 8 and 9: the first screen loaded 214.7 KB of JavaScript,** over the 200 KB of [NFR-3](../../requirements/NFR-non-functional-requirements.md#nfr-3): the budget was not measured in either task. What a key opens is loaded with the first key press; it is 194 KB now.
+26. ✅ **Task 9: walking down Settings with ↓ switched the language and saved it,** and so the currency: the browser changes a closed list's choice on ↓. [KEY-1.9](../../requirements/KEY-keyboard.md#key-1) wants the arrows to reach every control, and passing one must not change a setting. See 4.1 point 60.
+27. ✅ **Task 8: a quick double Esc closed a window and also left the page,** though [KEY-1.6](../../requirements/KEY-keyboard.md#key-1) says one level at a time.
+28. ✅ **Task 8: on a message Esc left the page and the arrows did not work,** though [KEY-4.1](../../requirements/KEY-keyboard.md#key-4) wants the message usable by the keyboard.
+29. ✅ **Task 10: F pressed right after Space put the labels on the wrong row** and left two out: they were measured once, before the list moved. They are measured again when the page changes.
+30. ✅ **Task 10: on a short screen the window of ? could not be scrolled by the keyboard,** which axe reports.

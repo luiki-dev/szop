@@ -11,6 +11,8 @@
 //   - KEY-1.5: → and ← open and close a category, with Shift all of them
 //   - KEY-1.9: in a window the arrows reach every control
 //   - KEY-1.9: passing a group of choices does not choose
+//   - KEY-1.9: passing a list of choices chooses nothing; an open one keeps the
+//     arrows
 //   - KEY-1.9: a field keeps the arrows it needs and lets the others go
 // - KEY-1.6: Esc goes one level back at a time
 // - KEY-1.7: Esc asks where a click would
@@ -23,6 +25,16 @@
 //   - KEY-2.5: a field keeps its letters, and Esc leaves it
 //   - KEY-2.6: a letter works on a Ukrainian layout
 //   - KEY-2.7: a press with Ctrl, Alt or Meta is the browser's
+// - KEY-4.1: F6, the arrows and Esc on a message at the bottom
+// - the help
+//   - KEY-3.1: ? opens a window with every shortcut, in sections
+//   - KEY-3.2: F shows the keys on the controls and the row, until the next key,
+//     click or scroll; Esc and F only take them away
+//   - KEY-3.2: the labels follow a page that changes under them
+//   - KEY-3.2: F in a window without shortcuts takes no key of its own
+//   - KEY-3.3, KEY-3.4: turned off, only the keys that are not letters work,
+//     and the arrows reach the controls with a shortcut too
+//   - KEY-3.3: turned off, a menu's entry names no letter
 // - one press, one action
 //   - a held key acts once, also when a window opens under it
 //   - a letter pressed while a window opens or closes is not the page's
@@ -35,7 +47,9 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
+import { i18n } from "@lingui/core";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
 import { createMemoryRouter, useBlocker } from "react-router";
@@ -52,8 +66,11 @@ import {
   AlertDialogContent,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog.tsx";
+import { toastManager, Toasts } from "../shell/toasts.tsx";
 import { Keyboard } from "./keyboard.tsx";
+import { storeShortcutsChoice } from "./enabled.ts";
 import { useRowActions } from "./row-actions.tsx";
+import { shortcuts } from "./shortcuts.ts";
 
 function draw(page: ReactNode, path = "/lists/1") {
   const router = createMemoryRouter(
@@ -397,14 +414,6 @@ describe("moving", () => {
       "{ArrowLeft}",
     ],
     [
-      "a list of choices",
-      <select key="1">
-        <option>One</option>
-      </select>,
-      "{ArrowRight}",
-      "{ArrowDown}",
-    ],
-    [
       "a longer text, at its end",
       <textarea key="1" defaultValue="ab" />,
       "{ArrowDown}",
@@ -432,6 +441,49 @@ describe("moving", () => {
       expect(button("After")).toHaveFocus();
     },
   );
+
+  it("KEY-1.9: passing a list of choices chooses nothing", () => {
+    draw(
+      <>
+        <button>Before</button>
+        <select>
+          <option>One</option>
+          <option>Two</option>
+        </select>
+      </>,
+    );
+    const choices = screen.getByRole("combobox");
+    choices.focus();
+    // The browser changes the choice unless the press is prevented, also where
+    // there is nothing further on.
+    expect(fireEvent.keyDown(choices, { key: "ArrowDown" })).toBe(false);
+    expect(choices).toHaveFocus();
+    expect(fireEvent.keyDown(choices, { key: "ArrowUp" })).toBe(false);
+    expect(button("Before")).toHaveFocus();
+  });
+
+  it("KEY-1.9: an open list of choices keeps the arrows, and Alt opens it", () => {
+    draw(
+      <>
+        <button>Before</button>
+        <select>
+          <option>One</option>
+        </select>
+      </>,
+    );
+    const choices = screen.getByRole("combobox");
+    choices.focus();
+    expect(fireEvent.keyDown(choices, { key: "ArrowDown", altKey: true })).toBe(
+      true,
+    );
+    vi.spyOn(choices, "matches").mockImplementation(
+      (selector) =>
+        selector === ":open" ||
+        Element.prototype.matches.call(choices, selector),
+    );
+    expect(fireEvent.keyDown(choices, { key: "ArrowUp" })).toBe(true);
+    expect(choices).toHaveFocus();
+  });
 
   it("KEY-1.9: an open list of suggestions keeps ↑ and ↓", async () => {
     const { user } = draw(
@@ -479,6 +531,37 @@ describe("Esc", () => {
     expect(back).not.toHaveBeenCalled();
     await user.keyboard("{Escape}");
     expect(back).toHaveBeenCalledOnce();
+  });
+
+  it("KEY-1.6: a step inside a window goes back before the window closes", async () => {
+    const back = vi.fn();
+    const { user } = draw(
+      <Window open>
+        <button data-shortcut="back" onClick={back}>
+          Back to the form
+        </button>
+      </Window>,
+    );
+    await waitFor(() => {
+      expect(button("Back to the form")).toHaveFocus();
+    });
+    await user.keyboard("{Escape}");
+    expect(back).toHaveBeenCalledOnce();
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("KEY-1.6: the second Esc of a quick pair does not leave the page while the window fades out", () => {
+    const back = vi.fn();
+    draw(
+      <>
+        <button data-shortcut="back" onClick={back}>
+          Back
+        </button>
+        <div role="dialog" data-closed="" />
+      </>,
+    );
+    fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+    expect(back).not.toHaveBeenCalled();
   });
 
   it("KEY-1.7: a click back that asks, asks for Esc too", async () => {
@@ -699,6 +782,233 @@ describe("shortcuts", () => {
       expect(document.body).toHaveFocus();
     },
   );
+});
+
+it("KEY-4.1: after F6 the arrows reach the message's action and Close, and Esc closes only the message", async () => {
+  const back = vi.fn();
+  const undo = vi.fn();
+  const { user } = draw(
+    <>
+      <button data-shortcut="back" onClick={back}>
+        Back
+      </button>
+      <div data-row="1">
+        <button data-row-main>Milk</button>
+      </div>
+      <Toasts />
+    </>,
+  );
+  const show = () => {
+    act(() => {
+      toastManager.add({
+        description: "Removed Bread",
+        actionProps: { children: "Undo", onClick: undo },
+      });
+      button("Milk").focus();
+    });
+  };
+  show();
+  await user.keyboard("{F6}{ArrowDown}");
+  expect(button("Undo")).toHaveFocus();
+  await user.keyboard("{ArrowDown}");
+  expect(button("Close")).toHaveFocus();
+  await user.keyboard("{ArrowUp}{Enter}");
+  expect(undo).toHaveBeenCalledOnce();
+  await user.keyboard("{Escape}");
+  await waitFor(() => {
+    expect(screen.queryByText("Removed Bread")).not.toBeInTheDocument();
+  });
+
+  show();
+  await user.keyboard("{F6}{Escape}");
+  await waitFor(() => {
+    expect(screen.queryByText("Removed Bread")).not.toBeInTheDocument();
+  });
+  expect(button("Milk")).toHaveFocus();
+  expect(back).not.toHaveBeenCalled();
+});
+
+describe("the help", () => {
+  afterEach(() => {
+    storeShortcutsChoice("on");
+  });
+
+  const labels = () => screen.queryByTestId("shortcut-labels");
+  const labelled = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.keyboard("f");
+    return screen.findByTestId("shortcut-labels");
+  };
+
+  it("KEY-3.1: ? opens a window with every shortcut, in sections", async () => {
+    const { user } = draw(<Rows />);
+    await user.keyboard("{ArrowDown}?");
+    const help = await screen.findByRole("dialog", {
+      name: "Keyboard shortcuts",
+    });
+    expect(
+      within(help)
+        .getAllByRole("heading", { level: 3 })
+        .map((one) => one.textContent),
+    ).toEqual(["Screens", "Moving around", "A row", "This screen", "Help"]);
+    const listed = within(help)
+      .getAllByRole("term")
+      .map((one) => one.textContent);
+    for (const { label } of Object.values(shortcuts))
+      expect(listed).toContain(i18n._(label));
+    expect(help).toHaveTextContent("ListsGL");
+    expect(help).toHaveTextContent("Expand allShift→");
+    expect(help).toHaveTextContent("To the cart, or backSpace");
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(help).not.toBeInTheDocument();
+    });
+    expect(button("Milk")).toHaveFocus();
+  });
+
+  it("KEY-3.2: F shows the keys on the visible controls and on the row", async () => {
+    const { user } = draw(
+      <>
+        <a href="/" data-shortcut="go-lists">
+          Lists
+        </a>
+        <button data-shortcut="create">New</button>
+        <button data-shortcut="browse" disabled>
+          Catalog
+        </button>
+        <div hidden>
+          <button data-shortcut="rename">Rename</button>
+        </div>
+        <Rows />
+      </>,
+    );
+    expect(await labelled(user)).toHaveTextContent(/^GLN$/);
+    await user.keyboard("{ArrowDown}");
+    expect(await labelled(user)).toHaveTextContent(/^GLNSpaceDM$/);
+  });
+
+  it("KEY-3.2: the labels follow a page that changes under them", async () => {
+    const { user } = draw(
+      <>
+        <button data-shortcut="create">New</button>
+        <button data-shortcut="back" aria-disabled="true">
+          Back
+        </button>
+      </>,
+    );
+    await user.keyboard("f");
+    const labels = await screen.findByTestId("shortcut-labels");
+    expect(labels).toHaveTextContent(/^N$/);
+    button("Back").removeAttribute("aria-disabled");
+    await waitFor(() => {
+      expect(labels).toHaveTextContent(/^NEsc$/);
+    });
+  });
+
+  it("KEY-3.2: the next key takes them away and works, Esc and F only take them away", async () => {
+    const add = vi.fn();
+    const back = vi.fn();
+    const { user } = draw(
+      <>
+        <button data-shortcut="create" onClick={add}>
+          New
+        </button>
+        <button data-shortcut="back" onClick={back}>
+          Back
+        </button>
+      </>,
+    );
+    await labelled(user);
+    await user.keyboard("n");
+    expect(labels()).not.toBeInTheDocument();
+    expect(add).toHaveBeenCalledOnce();
+
+    await labelled(user);
+    await user.keyboard("f");
+    expect(labels()).not.toBeInTheDocument();
+
+    await labelled(user);
+    await user.keyboard("{Escape}");
+    expect(labels()).not.toBeInTheDocument();
+    expect(back).not.toHaveBeenCalled();
+    await user.keyboard("{Escape}");
+    expect(back).toHaveBeenCalledOnce();
+  });
+
+  it.each(["pointerDown", "scroll"] as const)(
+    "KEY-3.2: %s takes them away",
+    async (event) => {
+      const { user } = draw(<button data-shortcut="create">New</button>);
+      await labelled(user);
+      fireEvent[event](button("New"));
+      expect(labels()).not.toBeInTheDocument();
+    },
+  );
+
+  it("KEY-3.2: F in a window without shortcuts takes no key of its own", async () => {
+    const { user } = draw(
+      <Window>
+        <button>Save</button>
+      </Window>,
+    );
+    // The first press loads what F draws.
+    await labelled(user);
+    await user.keyboard("n");
+    const dialog = await screen.findByRole("alertdialog");
+    await user.keyboard("f{Escape}");
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument();
+    });
+  });
+
+  it("KEY-3.3, KEY-3.4: turned off, only the keys that are not letters work", async () => {
+    storeShortcutsChoice("off");
+    const add = vi.fn();
+    const back = vi.fn();
+    const ran = vi.fn();
+    const { router, user } = draw(
+      <>
+        <button data-shortcut="create" onClick={add}>
+          New
+        </button>
+        <button data-shortcut="back" onClick={back}>
+          Back
+        </button>
+        <Rows ran={ran} />
+        <button data-shortcut="undo">Undo</button>
+      </>,
+    );
+    await user.keyboard("njm?fga");
+    expect(button("Milk")).not.toHaveFocus();
+    expect(labels()).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/lists/1");
+    expect(add).not.toHaveBeenCalled();
+
+    await user.keyboard("{Home}");
+    expect(button("Milk")).toHaveFocus();
+    await user.keyboard("{Enter} ");
+    expect(ran.mock.calls).toEqual([["open Milk"], ["check Milk"]]);
+    expect(button("Bread")).toHaveFocus();
+    await user.keyboard("{End}{ArrowDown}{ArrowDown}");
+    expect(button("Undo")).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(back).toHaveBeenCalledOnce();
+  });
+
+  it("KEY-3.3: turned off, a menu's entry names no letter", async () => {
+    storeShortcutsChoice("off");
+    render(
+      <DropdownMenu open>
+        <DropdownMenuContent>
+          <DropdownMenuItem shortcut="rename">Rename</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const entry = await screen.findByRole("menuitem", { name: "Rename" });
+    expect(entry).toHaveTextContent(/^Rename$/);
+    expect(entry).not.toHaveAttribute("aria-keyshortcuts");
+  });
 });
 
 describe("one press, one action", () => {

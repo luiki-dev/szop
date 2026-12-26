@@ -3,11 +3,13 @@
 // Logic: finds the open window or menu on top, the rows (data-row, with their
 // main control data-row-main) and the other controls, and which keys a field
 // keeps for itself.
-// Exports: `topPopup`, `currentRow`, `findControl`, `stopsIn`, `typesInto`
-// and `keepsKey`, for the keyboard's listener.
+// Exports: `topPopup`, `popupCloses`, `currentToasts`, `currentRow`,
+// `findControl`, `shortcutControls`, `stopsIn`, `typesInto`, `listOpen` and
+// `keepsKey`, for the keyboard's listener and the labels of F.
 
+// A toast can take the focus itself, but there is nothing to do on it.
 const controls =
-  'a[href], button, input, select, textarea, [role="radio"], [tabindex="0"]';
+  'a[href], button, input, select, textarea, [role="radio"], [tabindex="0"]:not([role$="dialog"])';
 
 const shown = (element: HTMLElement) =>
   element.checkVisibility({ visibilityProperty: true });
@@ -18,11 +20,18 @@ const all = (scope: ParentNode, selector: string) => [
 
 // Base UI marks an open popup with data-open; one that is closing has lost it.
 // Toasts are dialogs too, but never have it.
+const popups = ":is([role=dialog], [role=alertdialog], [role=menu])";
+
 export const topPopup = () =>
-  all(
-    document,
-    ":is([role=dialog], [role=alertdialog], [role=menu])[data-open]",
-  ).at(-1) ?? null;
+  all(document, `${popups}[data-open]`).at(-1) ?? null;
+
+// A window or menu that is fading out.
+export const popupCloses = () =>
+  all(document, `${popups}[data-closed]`).some(shown);
+
+// The toasts, when the focus is on one: F6 brings it there.
+export const currentToasts = (element: Element) =>
+  element.closest<HTMLElement>("[data-toasts]");
 
 export const currentRow = (element: Element | null) =>
   element?.closest<HTMLElement>("[data-row]") ?? null;
@@ -36,6 +45,16 @@ export function findControl(id: string, popup: HTMLElement | null) {
     (popup ? undefined : found.find((one) => one.closest("[data-screen-menu]")))
   );
 }
+
+// The visible controls that have a shortcut, which does something now. An open
+// menu's entries show their letters themselves.
+export const shortcutControls = (popup: HTMLElement | null) =>
+  popup?.role === "menu"
+    ? []
+    : all(popup ?? document, "[data-shortcut]").filter(
+        (one) =>
+          shown(one) && !one.matches(':disabled, [aria-disabled="true"]'),
+      );
 
 const usable = (element: HTMLElement) =>
   shown(element) &&
@@ -69,11 +88,23 @@ export const typesInto = (element: Element) =>
     "input:not([type=checkbox], [type=radio]), textarea, select, [contenteditable=true]",
   );
 
+// Whether a field shows a list now: its own choices, or suggestions.
+export function listOpen(element: Element) {
+  if (!(element instanceof HTMLSelectElement))
+    return typesInto(element) && element.ariaExpanded === "true";
+  try {
+    return element.matches(":open");
+  } catch {
+    // A browser that does not know :open keeps an open list's keys to itself.
+    return false;
+  }
+}
+
 // Whether the field uses the key itself.
 export function keepsKey(element: Element, key: string) {
   if (!typesInto(element)) return false;
-  // ← and → leave a list of choices, which ↑ and ↓ change.
-  if (element instanceof HTMLSelectElement) return !/Left|Right/.test(key);
+  // Passing a list of choices must not choose; Space opens it.
+  if (element instanceof HTMLSelectElement) return listOpen(element);
   if (/Home|End/.test(key)) return true;
   if (!(
     element instanceof HTMLInputElement ||
@@ -86,9 +117,7 @@ export function keepsKey(element: Element, key: string) {
     element.selectionStart === (back ? 0 : element.value.length);
   // A longer text's ↑ and ↓ move by lines, and leave it at its ends.
   if (/Up|Down/.test(key))
-    return element instanceof HTMLTextAreaElement
-      ? !atEdge
-      : element.ariaExpanded === "true";
+    return element instanceof HTMLTextAreaElement ? !atEdge : listOpen(element);
   // A number has ↑ and ↓ for its steps, so ← and → leave it at its ends.
   return !(element.inputMode === "decimal" && atEdge);
 }

@@ -308,17 +308,26 @@ const staysOn: Record<string, string[]> = {
     "button: lstep 1 · 3 products",
     "button: pcsstep 1 · 3 products",
   ],
-  "Settings as a guest": ["button: About guest mode", "button: Open menu"],
+  "Settings as a guest": [
+    "button: About guest mode",
+    "button: Open menu",
+    "checkbox: Keyboard shortcuts",
+  ],
   "Settings as a guest, the Delete my data window": [
     "button: About guest mode",
     "button: Cancel",
     "button: Open menu",
+    "checkbox: Keyboard shortcuts",
   ],
-  "Settings as an account": ["button: Open menu"],
+  "Settings as an account": [
+    "button: Open menu",
+    "checkbox: Keyboard shortcuts",
+  ],
   "Settings, the Change password window": [
     "button: Cancel",
     "button: Close",
     "button: Open menu",
+    "checkbox: Keyboard shortcuts",
     "button: Show current password",
     "button: Show new password",
     "button: Show repeat new password",
@@ -326,6 +335,7 @@ const staysOn: Record<string, string[]> = {
   "Settings, the Delete account window": [
     "button: Cancel",
     "button: Open menu",
+    "checkbox: Keyboard shortcuts",
     "button: Show your password",
   ],
   Import: [

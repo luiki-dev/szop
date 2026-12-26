@@ -1,24 +1,14 @@
 // Purpose: what can be done with a row, said once by its page.
 // Logic: a page gives the actions of a row by the row's ID while it is drawn;
-// the keyboard's letters run them, and the row's menu (M at the row, or a
-// row's own ⋮) lists them. In the menu an action runs once the menu has
-// closed, so a window it opens gives the focus back to the row.
+// the keyboard's letters run them, and the row's menu (row-menu.tsx) lists
+// them.
 // Exports:
 // - `RowAction`: one action.
 // - `useRowActions`: the page's side.
 // - `rowActions`: the keyboard's side.
 // - `runAction`: runs one, and moves the focus when the row goes.
-// - `RowActionItems`: the entries, for a menu.
-// - `RowMenu`: the menu M opens.
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu.tsx";
-import { shortcuts, type ShortcutId } from "./shortcuts.ts";
+import { useLayoutEffect, type ReactNode } from "react";
 import { stopsIn, topPopup } from "./stops.ts";
 
 export interface RowAction {
@@ -67,75 +57,4 @@ export function runAction(action: RowAction, main: HTMLElement) {
   const next = rows[at + 1] ?? rows[at - 1];
   action.run(main);
   if (action.leaves) (next ?? document.querySelector("main"))?.focus();
-}
-
-const isShortcut = (id: string): id is ShortcutId => id in shortcuts;
-
-export function RowActionItems({
-  actions,
-  onChoose,
-}: {
-  actions: readonly RowAction[];
-  onChoose: (action: RowAction) => void;
-}) {
-  return actions.map((action) => (
-    <div key={action.id} role="presentation">
-      {action.apart && <DropdownMenuSeparator />}
-      <DropdownMenuItem
-        {...(isShortcut(action.id) && { shortcut: action.id })}
-        disabled={action.off ?? false}
-        {...(action.destructive && {
-          className: "text-destructive data-highlighted:text-destructive",
-        })}
-        onClick={() => {
-          onChoose(action);
-        }}
-      >
-        {action.icon}
-        {action.label}
-      </DropdownMenuItem>
-    </div>
-  ));
-}
-
-export function RowMenu({
-  main,
-  open,
-  onClose,
-  onClosed,
-}: {
-  // The row's main control: the menu stands at it, and the focus returns to it.
-  main: HTMLElement;
-  open: boolean;
-  onClose: () => void;
-  onClosed: () => void;
-}) {
-  const chosen = useRef<RowAction | null>(null);
-  const rowId = main.closest<HTMLElement>("[data-row]")?.dataset["row"] ?? "";
-  return (
-    <DropdownMenu
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-      onOpenChangeComplete={(next) => {
-        if (next) return;
-        onClosed();
-        if (chosen.current) runAction(chosen.current, main);
-      }}
-    >
-      <DropdownMenuContent
-        anchor={main}
-        align="start"
-        finalFocus={() => (chosen.current?.leaves ? false : main)}
-      >
-        <RowActionItems
-          actions={rowActions(rowId)}
-          onChoose={(action) => {
-            chosen.current = action;
-          }}
-        />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
 }
