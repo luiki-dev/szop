@@ -41,6 +41,7 @@ This page is the guide to the design system, not a description of the screens: *
   - [The login page](#the-login-page)
   - [The pages of a forgotten password](#the-pages-of-a-forgotten-password)
   - [The account box](#the-account-box)
+  - [The keyboard](#the-keyboard)
   - [The settings page](#the-settings-page)
   - [The information for guests](#the-information-for-guests)
   - [The import page](#the-import-page)
@@ -105,6 +106,7 @@ The accent is **sage**; neutrals come from Tailwind's **`gray`**, and the light 
 | `destructive` / `destructive-foreground` | Deleting, and the text on it | `red-600` / `white` | `red-400` / `gray-950` |
 | `warning` / `warning-foreground` | The offline banner ([NET-1](../requirements/NET-connectivity.md#net-1)) and its text | `amber-100` / `amber-900` | `amber-950` / `amber-200` |
 | `status-warning` | The amber dot of the menu's Server line when it says "problem" ([APP-1](../requirements/APP-app-wide-behavior.md#app-1).11) | `amber-700` | `amber-500` |
+| `hint` / `hint-foreground` | The keys that F draws on the controls ([The keyboard](#the-keyboard)), and their letters | `amber-100` / `amber-950` | `amber-200` / `amber-950` |
 
 **The hover and pressed colors are tokens** (`primary-hover`, `hover`, `destructive-hover`), so no component mixes or fades a color of its own. The main button's hover darkens in light and lightens in dark: 6.4:1 and 8.4:1 against `primary-foreground`, where the earlier `primary/90` over the fur page was 4.46:1 in light ([#459](https://github.com/luiki-dev/szop/issues/459)). Every text pair and ring of these states is checked by the E2E contrast test ([NFR-2](../requirements/NFR-non-functional-requirements.md#nfr-2).9).
 
@@ -117,6 +119,7 @@ The accent is **sage**; neutrals come from Tailwind's **`gray`**, and the light 
 ### Typography
 
 - **[Gabarito](https://fontsource.org/fonts/gabarito)**, self-hosted from `@fontsource-variable/gabarito`, under the SIL Open Font License (OFL): one variable font for every weight, 36 KB for Latin, with Latin Extended downloaded only when a character needs it, such as a Polish product name. Bundled by Vite and served from our origin; `font-display: swap`, with the system font as the fallback.
+- **[Onest](https://fontsource.org/fonts/onest) for Cyrillic letters,** which Gabarito does not have, under the OFL too ([LNG-2.6](../requirements/LNG-language.md#lng-2)). `index.css` declares its one Cyrillic file with a `unicode-range`, so a browser downloads it only for a page with such letters.
 - **Tailwind's default type scale.** Item names and inputs are 16 px (`text-base`); the small size is 14 px (`text-sm`), and 13 px is not used; nothing is smaller than 12 px (`text-xs`). Weights 400, 600, 700 and 800; 800 is for the screen title and the cart's amount.
 - **Tabular figures** (`tabular-nums`) for quantities, prices and totals, so they line up in columns.
 
@@ -306,9 +309,10 @@ The standard lives in code as house elements in `apps/web/src/components/ui/` an
 | `RouteError` | The error element of the routes inside the shell (`shell/route-error.tsx`), for a page whose code could not be loaded: a centered "This page could not be loaded", a line that asks for the connection to be checked and a full-width Reload button. Offline the line says that the page can be loaded when the connection is back, and Reload is off. |
 | `CardPicture` | The 208 × 144 picture box: [Pictures](#pictures). |
 | `Sheet` | The one bottom sheet, for the item editor, the category picker, the cart drawer and the menu drawer: [Overlays and layers](#overlays-and-layers). The scrolling part of a bottom sheet (not of the side menu) is 4 px wider than the content at each side, so a field's focus ring is not cut. |
-| `FormWindow` | The window of a form: the sheet on a phone, the centered dialog from `lg`. Used by Edit item, Add product and Edit product; no field takes the focus on opening, except Name in Add product (`initialFocus`). `picking` says the category picker is open: in the desktop dialog the picker then takes the form's place. |
+| `FormWindow` | The window of a form: the sheet on a phone, the centered dialog from `lg`. Used by Edit item, Add product and Edit product; no field takes the focus on opening, except Name in Add product (`initialFocus`). `wide` makes it as wide as the content column, for a window that shows much (the ? window). `picking` says the category picker is open: in the desktop dialog the picker then takes the form's place. |
 | `AlertDialog` | The confirmation dialog, in the standard's look. |
 | `DragHandle`, `DragGrip`, `LiftedRow`, `dragSlot` | Reordering rows by dragging (`drag.tsx`, the category mode's levels): the 32 × 48 px grip button a drag starts from, which selects no text, opens no iOS callout on a long press and fades when disabled; the grip drawn alone; the row that floats under the pointer (the card surface, `shadow-lg`, `rounded-control`); and the dashed `outline-input` slot the dragged row leaves in its place. |
+| `Kbd` | One key, framed, 12 px: [The keyboard](#the-keyboard). |
 | `CountPill` | The accent pill with a row's count, on the catalog's category rows. |
 | Toasts | `shell/toasts.tsx`: [Error messages and toasts](#error-messages-and-toasts). |
 | The navigation bar, `Skeleton` | The loading rule's two signs: [Loading and transitions](#loading-and-transitions). |
@@ -546,16 +550,31 @@ The menu's `AccountBox` (`shell/account-box.tsx`) sits at the bottom of the menu
 
 `/verify` has a third state for a verification call that fails with no answer, the time limit, a 5xx or a 2xx the page cannot read ([`ph-18c-verify-failed.html`](visual-design/ph-18c-verify-failed.html), [ADR 0081](../decisions/0081-login-and-logout-phase-details.md), decision 10): the same hourglass as "Confirming your address…", the heading "Your address isn't confirmed yet." and "We couldn't reach Szop. Check your connection and try again." in one `role="alert"` region with focus on the heading, the main button "Try again" (the call again with the token kept in memory, back to "Confirming…" meanwhile) and "Your link still works: you can also open it from the email again." (14 px). A refused token stays "Link not valid": a 4xx, and a spent link, which answers 200 `{ verified: false }` and which a retry could never confirm.
 
+### The keyboard
+
+Every screen works without the mouse and without Tab ([KEY](../requirements/KEY-keyboard.md), agreed on [the keyboard mockup](../specs/2026-12-25-PH-45-languages-and-keyboard/mockups/keyboard.html)). A new screen, window or control follows these rules, and [the keyboard sweep](../development/testing.md#writing-a-component-test) fails when one does not:
+
+- **A list's rows** say `data-row` and their main control `data-row-main`. ↑, ↓, J, K, Home and End move between them. The row in focus has the ring on its main control and **a shade over the whole row**: `accent`, and `haul-chip` in the cart's dark drawer. `index.css` draws it; a page adds nothing.
+- **Other controls** come after the last row as stops of ↑ and ↓. In a window every control is a stop, in the order it is read. ← and → go to the neighbouring stop, except where they mean something: in a text, a group of choices, an open menu.
+- **Passing a control never changes it.** The arrows walk past a group of choices and a closed select; Space chooses or opens.
+- **A shortcut is a control's `data-shortcut`,** with its key in `keyboard/shortcuts.ts`. Pressing it clicks the control, so it asks the same question and is off when the control is. One key has one meaning in the whole app. No shortcut uses Ctrl, Alt or the Windows or Command key: those are the browser's.
+- **What can be done with a row** is given once, to `useRowActions`: it makes the letters and the menu that M opens.
+- **Esc goes back one level:** the way back of a screen, a mode or a step in a window carries `data-shortcut="back"`.
+- **A key is drawn with `Kbd`:** a small framed letter, in the ? window, in the menus and on the labels of F. Menus and Settings show them only under **the `mouse:` variant** (a mouse or a touchpad is there, so probably a keyboard too), so a phone never sees them.
+- **The labels of F** are `Kbd` in the `hint` colors, over the controls, until the next key, click or scroll.
+- **After G** a strip at the bottom names the screens and their letters, in the cart's colors with a border.
+
 ### The settings page
 
-`/settings` ([PH-30](../roadmap.md#ph-30-settings-and-account-deletion), "Settings" in [the approved mockup](../specs/2026-12-23-PH-29-accounts-settings-cleanup/mockups/accounts-settings-cleanup.html)) is a column of `Section` cards, 12 px apart. An account sees Account, Prices, This device and Delete account; a guest sees Prices, This device and Your data as a guest. While the session loads, only the two everyone has are there.
+`/settings` ([PH-30](../roadmap.md#ph-30-settings-and-account-deletion), "Settings" in [the approved mockup](../specs/2026-12-23-PH-29-accounts-settings-cleanup/mockups/accounts-settings-cleanup.html)) is a column of `Section` cards, 12 px apart. An account sees Account, Language, Prices, This device and Delete account; a guest sees Language, Prices, This device and Your data as a guest. While the session loads, only the two everyone has are there.
 
 - **Account:** the name with its own Save beside the field, the email as text (it can't be changed here), and the password as dots with "Change password", which opens a `FormWindow`.
 - **Prices:** the currency, a native select ([ACC-5](../requirements/ACC-accounts-and-guest-mode.md#acc-5)). Its hint says that the numbers stay as they are.
-- **This device:** the color scheme and Handedness ([APR-1](../requirements/APR-appearance.md#apr-1), [APR-2](../requirements/APR-appearance.md#apr-2)), kept in this browser.
+- **Language:** a native select of the languages under their own names, stored with the user; outside English the title also says "(Language)" ([LNG-1](../requirements/LNG-language.md#lng-1)). While some starting names of the catalog are in another language, a line under it says how many would change, with a button. It is never called a translation: the names are the user's own data ([LNG-4](../requirements/LNG-language.md#lng-4)).
+- **This device:** the color scheme, Handedness ([APR-1](../requirements/APR-appearance.md#apr-1), [APR-2](../requirements/APR-appearance.md#apr-2)) and, with a mouse or a touchpad, the switch "Keyboard shortcuts" ([KEY-3](../requirements/KEY-keyboard.md#key-3)), kept in this browser.
 - **Delete account** and **Your data as a guest:** what goes, then a destructive `TextAction` that opens [the confirmation](#the-confirmation-dialog).
 
-A choice (the currency, the color scheme, Handedness) is saved when it is made; what is typed is saved by its own button.
+A choice (the language, the currency, the color scheme, Handedness, the shortcuts) is saved when it is made; what is typed is saved by its own button.
 
 ### The information for guests
 
@@ -580,13 +599,13 @@ An empty list shows the grayscale raccoon (200 px, 55% opacity) peeking in, only
 
 ### Writing
 
-Plain, friendly, short English in **sentence case**: "New list", not "Create New List".
+Plain, friendly, short English in **sentence case**: "New list", not "Create New List". Every text is written in Polish and Ukrainian too, by [the rules for a translation](../development/tools/lingui.md#everyday-use); both are often longer than English, so a screen is looked at in Polish as well.
 
 ## 7. How a phase designs its screens
 
 1. **The phase brainstorm designs its screens as mockups**, HTML pages shown to the owner as the tool can, by Claude as private artifacts ([`docs/specs/AGENTS.md`](../specs/AGENTS.md#the-file)), using the tokens on this page. **Every UI or UX element being decided gets one**, not only a new screen: a change to an existing screen, a control, a state, an interaction, wherever it is decided (a brainstorm, while building, a review's triage, a bug fix). The owner sees it before the spec describes it, or before the code changes when it comes up later; the agent asks the owner before making each mockup, and a refusal skips it: the element is agreed in text with the owner's explicit consent, and the spec notes it ([ADR 0069](../decisions/0069-ask-before-a-mockup.md)); otherwise a design agreed in text only is not approved. A mockup is static, one picture per state, with the dynamic changes described (what appears, disappears or moves, and what triggers it); a change between states is shown as a before-and-after pair at the same scale, so whatever moves is visible ([ADR 0068](../decisions/0068-mockups-before-ui.md)).
 2. **The approved mockups are committed** as their HTML files in `docs/specs/<spec-name>/mockups/`, and the spec links each file and its artifact ([ADR 0087](../decisions/0087-autonomous-phases.md), decision 12). Mockups of phases before it are screenshots next to their spec in `docs/superpowers/specs/`.
-3. **The spec lists each screen's states:** empty, loading ([the loading rule](#loading-and-transitions)), error, offline (which controls are off, by [the rule](#feedback); a new screen or window gets its row in the sweep, [testing](../development/testing.md#writing-a-component-test)), long content (a 40-character product name) and dark mode.
+3. **The spec lists each screen's states:** empty, loading ([the loading rule](#loading-and-transitions)), error, offline (which controls are off, by [the rule](#feedback); a new screen or window gets its row in the sweeps, [testing](../development/testing.md#writing-a-component-test)), long content (a 40-character product name), Polish texts and dark mode. It also says what the arrows, Enter and the shortcuts do there, by [the rules of the keyboard](#the-keyboard).
 4. **The PR shows screenshots of what was built**: phone in light and dark, desktop in light ([definition of done](../development/definition-of-done.md), item 11).
 5. **This page is updated** when the phase adds a token, a role, a pattern or a component convention.
 6. **Extending the standard** ([ADR 0086](../decisions/0086-visual-design-standard-phase-details.md), decision 2): when a new screen needs an element the house elements lack, the element is added **first**, to `apps/web/src/components/ui/` (or its token to `index.css`), to the table and rules of [section 6](#6-the-standard-house-elements-and-interaction-patterns) and with its screenshot, and gets a step in the screenshot comparison (`e2e/tests/screenshots.spec.ts`, whose baselines the `e2e-baselines` workflow takes: [testing guide](../development/testing.md#writing-a-screenshot-test)); only then does the screen use it. A page never writes the value itself: the lint rule fails it. A change made on purpose to the look updates the baselines in the same PR, and the reviewer sees the new pictures.

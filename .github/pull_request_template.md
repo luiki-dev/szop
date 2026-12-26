@@ -28,6 +28,8 @@ Closes:
 - [ ] Open points
 - [ ] Conventional Commits
 - [ ] Screenshots
+- [ ] Translations
+- [ ] Keyboard
 
 ## Token usage
 

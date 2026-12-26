@@ -40,6 +40,7 @@ A learning-oriented tour of the technologies behind Szop: what each piece is, wh
 - [25. Sending email](#25-sending-email)
 - [26. Checking passwords against leaks](#26-checking-passwords-against-leaks)
 - [27. Redis: when yes, when no](#27-redis-when-yes-when-no)
+- [28. More than one language](#28-more-than-one-language)
 
 ## 1. The big picture
 
@@ -63,6 +64,7 @@ The frontend never touches the database. The backend never draws screens. The sh
 | **[Tailwind CSS](https://tailwindcss.com/)** | [Docs](https://tailwindcss.com/docs) | your machine, at build time | Turning the utility classes used in the code into one stylesheet | Components — it only produces CSS |
 | **[shadcn/ui](https://ui.shadcn.com/)** | [Docs](https://ui.shadcn.com/docs) | your machine, when a component is added | Copying styled component source (buttons, dialogs, menus) into `apps/web/src/components/ui/` | Anything at runtime — after copying, the code is ours |
 | **[Base UI](https://base-ui.com/)** | [Docs](https://base-ui.com/react/overview/quick-start) | browser | Components' behavior and accessibility: focus, keyboard use, dialogs, menus, toasts | Looks — Tailwind classes in shadcn's components do that |
+| **[Lingui](https://lingui.dev/)** | [Docs](https://lingui.dev/introduction) | your machine, browser and server | Collecting the texts of the code into a catalog per language; showing the current language's text with its plural forms ([tool page](../development/tools/lingui.md)) | Numbers, dates and currency names: the browser's `Intl` writes those. Translating: that is done by hand |
 | **[dnd-kit](https://dndkit.com/)** | [Repository](https://github.com/clauderic/dnd-kit) | browser | Dragging rows into a new order by mouse, a long press or the keyboard, and what a screen reader hears meanwhile ([tool page](../development/tools/dnd-kit.md)) | Drawing the rows and saving the order: the page does both |
 | **[React Hook Form](https://react-hook-form.com/)** | [Docs](https://react-hook-form.com/docs) | browser | Form field state, submission, showing validation errors | The validation rules themselves — Zod provides them |
 | **[Better Auth client](https://www.better-auth.com/)** | [Docs](https://www.better-auth.com/docs/concepts/client) | browser | Calling the login, registration and session endpoints | Storing passwords or sessions — the server does |
@@ -569,3 +571,17 @@ In short: **no** to Redis for one process, for data that must not be lost, or as
 | After: one counter in Redis | 10 | 15 | 10 | 0 |
 
 `pnpm check:scale` keeps the "after" result as a permanent check.
+
+## 28. More than one language
+
+An app in one language has its texts wherever they are drawn. For a second one, three things are needed, and each is a separate job:
+
+- **Texts that can be swapped.** Every text the user sees goes through a function that looks up its translation. Szop uses [Lingui](../development/tools/lingui.md): the English sentence stays in the code and is itself the key, a command collects all sentences into a catalog per language, and the build turns each into a short call. The other school gives every text a made-up key (`lists.delete.title`) and keeps even the first language in a file: the code then no longer says what the screen says.
+- **Grammar.** "1 item, 2 items" is English; Polish has three forms ("1 produkt, 2 produkty, 5 produktów"), and which number takes which form is a rule of the language. The browser knows these rules (`Intl.PluralRules`), and the message holds one text per form. Cases are harder: a program cannot decline a name the user typed. So Szop writes whole sentences in which the name stands unchanged, „Lista „Biedronka” usunięta" instead of "Usunięto listę …" with a form that would have to change.
+- **Formats.** "1,234.50", "1 234,50" and the order of a date come from the browser's `Intl`, which knows them for every language. Typing is the other direction: a field takes both a dot and a comma.
+
+**Whose language it is.** The browser says which languages its user prefers (`navigator.languages`, and `Accept-Language` in every request), which is a good first guess. After that the choice belongs to the user, so it is stored with them on the server, and a copy on the device lets the first screen appear in the right language before the server has answered.
+
+**The server speaks too.** Its messages and emails need the language of the person who asked. Passing it through every function would touch the whole code, so Szop keeps it in Node's **`AsyncLocalStorage`**: a value set at the start of a request that everything the request calls can read, however deep, and that another request running at the same time does not see.
+
+**Data is not text.** The starting catalog is translated too, but its names become the user's own rows as soon as they are copied, and the user may rename them. Changing the language of the interface leaves them alone; Settings offers to change the names the user never touched ([LNG-4](../requirements/LNG-language.md#lng-4)).

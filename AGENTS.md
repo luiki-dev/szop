@@ -29,6 +29,16 @@ How to work on it:
 - **Explain choices.** When proposing a technology or approach, say why and what the trade-offs are, since learning is still a goal.
 - **Say why a problem is a problem.** Every reported finding, open point or bug says what is expected and where (`visual-design.md`, the spec, an ADR, a requirement, or a reasonable user's expectation), what the code does instead, and why the difference matters; when no rule is broken and it is a matter of taste, say so. A bare observation ("two green buttons on the screen") is not a finding.
 
+## Every UI change: three languages and the keyboard
+
+Both rules hold for every change that touches what a user sees or uses, a bug fix included. They are part of the work, never a later phase or an open point.
+
+- **No text only in English.** English stands in the code through Lingui ([how](docs/development/tools/lingui.md#everyday-use)), and the agent writes the Polish and the Ukrainian translation in the same commit, by [the rules for a translation](docs/development/tools/lingui.md#everyday-use). That covers messages of the server, emails, names for screen readers and new products of the starting catalog. `/design` and the landing page stay English.
+- **The spec's summary lists the new Polish texts,** so the owner can read them; nobody checks the Ukrainian ones yet ([OP-186](https://github.com/luiki-dev/szop/issues/590)).
+- **Nothing that needs a mouse or Tab.** Every control is reached with the arrows and used with Enter, Space, Esc or a shortcut, by [the rules of the keyboard](docs/architecture/visual-design.md#the-keyboard). A new action that people use often gets a shortcut, or the spec says why not; a new screen or window gets its row in `apps/web/src/test/screens.ts`.
+- **The brainstorm of a UI phase asks about both:** the Polish wording of the main texts, and what the keys do on the new screen.
+- **What fails without them:** `pnpm lint` (a text outside Lingui), `pnpm check:translations` (a missing translation) and the keyboard sweep in `pnpm test` (a control only Tab reaches). Never silence one to get past it.
+
 ## Git workflow
 
 Follow [ADR 0009](docs/decisions/0009-git-workflow.md) and the guide in `docs/development/git-workflow.md`. In short:
@@ -96,7 +106,7 @@ The reasons and details are in `docs/development/working-with-claude.md` ([ADR 0
 | `docs/development/github-settings.md` | a GitHub setting changes |
 | `docs/development/scripts.md` | a `package.json` script is added, changed or removed |
 | `docs/development/setup.md` | a tool or a setup step changes |
-| `docs/development/tools/`: one page per tool | the tool's configuration changes (no explaining part) |
+| `docs/development/tools/`: one page per tool; `lingui.md` before writing a text a user sees | the tool's configuration changes (no explaining part) |
 | `docs/development/working-with-claude.md` | a habit, a threshold or `scripts/token-usage.py` changes |
 | `docs/development/token-usage-evaluations.md` and `docs/audits/token-usage/evaluations.csv` | a token usage evaluation is run |
 | `docs/development/git-workflow.md`, `project-tracking.md`, `definition-of-done.md` (the PR template mirrors it), `phase-walkthrough.md` | the process they describe changes |

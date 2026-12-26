@@ -71,7 +71,7 @@ Kept in each task's commit. Sections 4.1 to 4.3 are in [the log file](#the-file)
 3. **Findings:** every finding of a task review, the whole-branch review or a mutation run, with what was done (✅ fixed with the commit, ⏳ filed as an issue, ✖️ dropped with the reason).
 4. **Questions waiting for the owner.**
 5. **The state at a limit stop:** the last task done, the next step, the resume time; and who builds now, when another agent [took over](#taking-over).
-6. **The summary,** written by `/finish-phase`.
+6. **The summary,** written by `/finish-phase`. It lists the new Polish texts for the owner to read.
 
 ## Before the approval
 
@@ -148,5 +148,6 @@ One agent builds at a time: two on one branch overwrite each other. Nothing enfo
 - **Commits:** Conventional Commits with a scope from `commitlint.config.js`, a header of at most 100 characters, ending with `Co-Authored-By: <the model that wrote the commit> <its maker's no-reply address>` (Claude's footer: [`claude-code.md`](../../.claude/rules/claude-code.md#commits)).
 - **Queries:** Drizzle's query builder, not raw SQL, for Szop's tables; the exceptions are in [Drizzle](../development/tools/drizzle.md#queries-the-builder-not-raw-sql) ([ADR 0083](../decisions/0083-guest-data-on-login-phase-details.md), "Settled while building", decision 4).
 - **File summaries:** every new `*.ts` or `*.tsx` file, tests included, starts with a summary comment, and a change that makes an existing one untrue corrects it in the same commit; the format is in [`file-summaries.md`](../../.claude/rules/file-summaries.md).
+- **Texts and the keyboard:** a text a user sees is written with Lingui and translated into Polish and Ukrainian in the same commit, and every control works without the mouse and without Tab: the section "Every UI change" of the root [`AGENTS.md`](../../AGENTS.md#every-ui-change-three-languages-and-the-keyboard).
 - **Docs style:** the "Writing style" section of the root [`AGENTS.md`](../../AGENTS.md) and [`docs-style.md`](../../.claude/rules/docs-style.md); no jokes in docs, commits or PRs.
 - **Findings:** every finding says what is expected and where, what the code does instead and why it matters. A task's finding it does not fix goes into part 4 in that task's commit; `/finish-phase` handles the rest.

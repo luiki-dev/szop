@@ -52,11 +52,12 @@ Acronyms and terms used across Szop's documentation. Common ones (API, UI, HTTP,
 | **HCP** | HashiCorp Cloud Platform | HashiCorp's hosted services; HCP Terraform stores Terraform state and runs Terraform remotely. Szop keeps state in its own S3 bucket instead. |
 | **HSTS** | HTTP Strict Transport Security | An HTTP header telling the browser to use only HTTPS for a domain from then on, so the first plain-HTTP request cannot be intercepted. |
 | **HTTPS** | HTTP Secure | HTTP encrypted with TLS. |
-| **i18n** | Internationalization (18 letters between the i and the n) | Making an app's texts translatable and showing them in the user's language. Planned for Szop in [PH-45](roadmap.md#ph-45-internationalization), with English and Polish ([LNG-1](requirements/LNG-language.md#lng-1)). |
+| **i18n** | Internationalization (18 letters between the i and the n) | Making an app's texts translatable and showing them, and its numbers and dates, the way the user's language writes them. Szop speaks English, Polish and Ukrainian ([LNG](requirements/LNG-language.md)) with [Lingui](development/tools/lingui.md). |
 | **IANA** | Internet Assigned Numbers Authority | The body that keeps the internet's shared registries, among them the time zone database, with names such as `Europe/Warsaw`. |
 | **IaC** | Infrastructure as Code | Describing servers, networks and databases in files kept in git, and letting a tool create them, instead of clicking in a console. Szop uses Terraform. |
 | **IAM** | Identity and Access Management | AWS's system of users, roles and permissions deciding who may do what. |
 | **ICANN** | Internet Corporation for Assigned Names and Numbers | The body that runs the domain name system's registries and accredits registrars. |
+| **ICU message format** | International Components for Unicode | A notation for a sentence with values and plural forms in it, such as `{count, plural, one {# item} other {# items}}`. Lingui's messages use it. |
 | **IDOR** | Insecure Direct Object Reference | A hole where a request names a record by its ID and the server does not check that the caller may use it, for example an item pointing at another user's category. Closed in Szop by resolving every ID within the workspace (see ADR 0012). |
 | **IGW** | Internet Gateway | The door between an AWS VPC and the internet. A subnet is public when its route table sends `0.0.0.0/0` (all addresses) through the gateway. Szop's demo has one (see ADR 0034). |
 | **INP** | Interaction to Next Paint | A Core Web Vital: how long the page takes to visibly respond to a tap, click or key press. "Good" is at most 200 ms ([NFR-3](requirements/NFR-non-functional-requirements.md#nfr-3)). |
@@ -87,6 +88,7 @@ Acronyms and terms used across Szop's documentation. Common ones (API, UI, HTTP,
 | **PaaS** | Platform as a Service | A hosting service where you hand over the app and the platform runs it (Render, Railway, Fly.io, Heroku). Considered, not used (see ADR 0008). |
 | **PAT** | Personal Access Token | A GitHub token that acts as the person who created it, with the permissions they chose. Considered for release-please, not used: Szop uses a GitHub App (see ADR 0010). |
 | **PID** | Process Identifier | The number the operating system gives a running process. Inside a container, the first process is PID 1 and receives the stop signal (`SIGTERM`); Szop's API is PID 1 and handles it itself (see ADR 0028). |
+| **PO** | Portable Object | The file format of the gettext tools for translations: pairs of the original text (`msgid`) and its translation (`msgstr`). Szop's catalogs of texts are `.po` files ([Lingui](development/tools/lingui.md)). |
 | **PR** | Pull Request | A request to merge a branch into another (usually `main`), where the change can be reviewed and checked by CI before it lands. |
 | **PWA** | Progressive Web App | A web app that can be installed on a phone's home screen and caches its files with a service worker, so it starts without a network. A future option for Szop. |
 | **RDS** | Relational Database Service | AWS's managed database servers. Szop's demo uses RDS for PostgreSQL. |

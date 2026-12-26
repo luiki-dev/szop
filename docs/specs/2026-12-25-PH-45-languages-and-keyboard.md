@@ -314,8 +314,8 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 
 - **Files:** the documents of 2.8.
 - **Steps:**
-  - [ ] The documents.
-  - [ ] An open point: nobody has checked the Ukrainian texts.
+  - [x] The documents.
+  - [x] An open point: nobody has checked the Ukrainian texts ([OP-186](https://github.com/luiki-dev/szop/issues/590)).
   - [ ] `pnpm exec stryker run --mutate` on `keyboard/{keyboard.tsx,stops.ts}`, `i18n/language.ts` and `starting-language.ts`; survivors get a test or a reason.
 - **Read:** 2.7, 2.8.
 - **Decided before the start:** nothing.
