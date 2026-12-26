@@ -78,7 +78,7 @@ Log in and log out. Reset a forgotten password via email. Change the password wh
 
 ## ACC-4
 
-🎯 [MVP] · 🚧 In progress (11 of 12) · ✅ Criteria finalized ([PH-28](../roadmap.md#ph-28-templates))
+🎯 [MVP] · ✅ Done (12 of 12) · ✅ Criteria finalized ([PH-28](../roadmap.md#ph-28-templates))
 
 When logging into an *existing* account from a browser whose guest workspace holds data, the app offers to import the guest's lists and templates or to discard them. Imported items are matched to the account's categories and units by name. Unmatched items become uncategorized and have no unit.
 
@@ -95,7 +95,7 @@ When logging into an *existing* account from a browser whose guest workspace hol
 | ACC-4.9 | The question can be left without an answer ("Decide later"), which goes to Lists and changes nothing; it is asked again as ACC-4.8 says. | ✅ [PH-50](../roadmap.md#ph-50-visual-design-review-and-standardization) · [OP-158](https://github.com/luiki-dev/szop/issues/492) |
 | ACC-4.10 | The import question says that the guest's own categories, units and saved orders will be lost, when there are any. | ✅ [PH-27](../roadmap.md#ph-27-categories) · categories and units; saved orders since [PH-28](../roadmap.md#ph-28-templates) |
 | ACC-4.11 | Importing also copies the guest's own products (added or changed by the guest) whose name the account's catalog lacks, regardless of letter case; on a clash the account's product stays. | ✅ [PH-28](../roadmap.md#ph-28-templates) · [OP-172](https://github.com/luiki-dev/szop/issues/525) |
-| ACC-4.12 | A starting category or unit that neither side has renamed matches its counterpart also when the two catalogs are in different languages. | 🚧 In progress |
+| ACC-4.12 | A starting category or unit that neither side has renamed matches its counterpart also when the two catalogs are in different languages. | ✅ Done |
 
 ## ACC-5
 

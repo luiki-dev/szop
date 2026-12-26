@@ -26,7 +26,7 @@ The README gives a high-level description of Szop. Before any technical or visua
 | 13 | Category ordering | One order per user; multiple store layouts | **One order per user.** Store layouts are a future extension. |
 | 14 | Item labeling and sorting | — | An item has one category at any tree level. Parent-labeled items come before subcategory items. Uncategorized items come last. Category sorting can be turned off per list (then items appear in the order added). Manual reordering is a future extension. |
 | 15 | Adding items | Smart input; catalog browser; both | **Both**: a smart input with suggestions and ad-hoc entry as the main path, plus a multi-select catalog browser. |
-| 16 | Language | English + Polish; English only; Polish only | **English only**. Internationalization is a future extension. |
+| 16 | Language | English + Polish; English only; Polish only | **English only**. Internationalization is a future extension. <br>🔁 **Superseded by [ADR 0102](0102-languages-and-keyboard-phase-details.md), decision 1:** English, Polish and Ukrainian. |
 | 17 | Offline | None; offline check-off; full offline | **None for now**, with a clear offline state. Both offline variants are future extensions. |
 | 18 | Maintaining default catalog | Seed data in repo; admin panel | **Seed data in repo**. Admin role and panel are a future extension. |
 | 19 | Release slicing | Tag requirements MVP/Later; no slicing | **MVP** = single-user experience with guest mode, accounts and templates. **Later** = sharing and live updates. |

@@ -20,7 +20,7 @@ Create, edit and delete catalog products (name, category, unit, price). What an 
 
 ## PRD-2
 
-🎯 [MVP] · 🚧 In progress (12 of 13) · ✅ Criteria finalized ([PH-15a](../roadmap.md#ph-15a-seed-catalog-read-only))
+🎯 [MVP] · ✅ Done (13 of 13) · ✅ Criteria finalized ([PH-15a](../roadmap.md#ph-15a-seed-catalog-read-only))
 
 Browse the catalog by category, and search it by product or category name.
 
@@ -38,7 +38,7 @@ Browse the catalog by category, and search it by product or category name.
 | PRD-2.10 | Search ignores case and accents, so "creme" finds "Crème fraîche". | ✅ [PH-15a](../roadmap.md#ph-15a-seed-catalog-read-only) |
 | PRD-2.11 | Clearing the search, with ✕ or Esc, restores what was expanded before it. | ✅ [PH-15a](../roadmap.md#ph-15a-seed-catalog-read-only) |
 | PRD-2.12 | When nothing matches, a card says "No products match" with the query. | ✅ [PH-15a](../roadmap.md#ph-15a-seed-catalog-read-only) |
-| PRD-2.13 | Search takes "ł" and "l" for the same letter, so "maslo" finds "Masło". | 🚧 In progress |
+| PRD-2.13 | Search takes "ł" and "l" for the same letter, so "maslo" finds "Masło". | ✅ Done |
 
 ## PRD-3
 

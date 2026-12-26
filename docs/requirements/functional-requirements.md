@@ -105,7 +105,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 | [ACC-1](ACC-accounts-and-guest-mode.md#acc-1) | 🎯 MVP | 🚧 In progress | 8 of 9 | ❔ Not finalized |
 | [ACC-2](ACC-accounts-and-guest-mode.md#acc-2) | 🎯 MVP | ✅ Done | 12 of 12 | ✅ Finalized |
 | [ACC-3](ACC-accounts-and-guest-mode.md#acc-3) | 🎯 MVP | ✅ Done | 14 of 14 | ✅ Finalized |
-| [ACC-4](ACC-accounts-and-guest-mode.md#acc-4) | 🎯 MVP | 🚧 In progress | 11 of 12 | ✅ Finalized |
+| [ACC-4](ACC-accounts-and-guest-mode.md#acc-4) | 🎯 MVP | ✅ Done | 12 of 12 | ✅ Finalized |
 | [ACC-5](ACC-accounts-and-guest-mode.md#acc-5) | 🎯 MVP | ✅ Done | 5 of 5 | ✅ Finalized |
 | [ACC-6](ACC-accounts-and-guest-mode.md#acc-6) | 🎯 MVP | 🚧 In progress | 2 of 3 | ❔ Not finalized |
 | [ACC-7](ACC-accounts-and-guest-mode.md#acc-7) | 🎯 MVP | ✅ Done | 2 of 2 | ✅ Finalized |
@@ -159,7 +159,7 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
 | [PRD-1](PRD-catalog.md#prd-1) | 🎯 MVP | ✅ Done | 7 of 7 | ✅ Finalized |
-| [PRD-2](PRD-catalog.md#prd-2) | 🎯 MVP | 🚧 In progress | 12 of 13 | ✅ Finalized |
+| [PRD-2](PRD-catalog.md#prd-2) | 🎯 MVP | ✅ Done | 13 of 13 | ✅ Finalized |
 | [PRD-3](PRD-catalog.md#prd-3) | 🎯 MVP | ✅ Done | 1 of 1 | ✅ Finalized |
 
 ### Units (UNT)
@@ -219,19 +219,19 @@ A phase's brainstorm reviews with the owner the criteria it delivers of every re
 
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
-| [LNG-1](LNG-language.md#lng-1) | 🔜 Later | 🚧 In progress | 0 of 9 | ✅ Finalized |
-| [LNG-2](LNG-language.md#lng-2) | 🔜 Later | 🚧 In progress | 0 of 6 | ✅ Finalized |
-| [LNG-3](LNG-language.md#lng-3) | 🔜 Later | 🚧 In progress | 0 of 4 | ✅ Finalized |
-| [LNG-4](LNG-language.md#lng-4) | 🔜 Later | 🚧 In progress | 0 of 7 | ✅ Finalized |
+| [LNG-1](LNG-language.md#lng-1) | 🔜 Later | ✅ Done | 9 of 9 | ✅ Finalized |
+| [LNG-2](LNG-language.md#lng-2) | 🔜 Later | ✅ Done | 6 of 6 | ✅ Finalized |
+| [LNG-3](LNG-language.md#lng-3) | 🔜 Later | ✅ Done | 4 of 4 | ✅ Finalized |
+| [LNG-4](LNG-language.md#lng-4) | 🔜 Later | ✅ Done | 7 of 7 | ✅ Finalized |
 
 ### Keyboard (KEY)
 
 | Requirement | Release | Status | Criteria done | Criteria list |
 |---|---|---|---|---|
-| [KEY-1](KEY-keyboard.md#key-1) | 🔜 Later | 🚧 In progress | 0 of 9 | ✅ Finalized |
-| [KEY-2](KEY-keyboard.md#key-2) | 🔜 Later | 🚧 In progress | 0 of 7 | ✅ Finalized |
-| [KEY-3](KEY-keyboard.md#key-3) | 🔜 Later | 🚧 In progress | 0 of 5 | ✅ Finalized |
-| [KEY-4](KEY-keyboard.md#key-4) | 🔜 Later | 🚧 In progress | 0 of 1 | ✅ Finalized |
+| [KEY-1](KEY-keyboard.md#key-1) | 🔜 Later | ✅ Done | 9 of 9 | ✅ Finalized |
+| [KEY-2](KEY-keyboard.md#key-2) | 🔜 Later | ✅ Done | 7 of 7 | ✅ Finalized |
+| [KEY-3](KEY-keyboard.md#key-3) | 🔜 Later | ✅ Done | 5 of 5 | ✅ Finalized |
+| [KEY-4](KEY-keyboard.md#key-4) | 🔜 Later | ✅ Done | 1 of 1 | ✅ Finalized |
 
 ### App-wide behavior (APP)
 
