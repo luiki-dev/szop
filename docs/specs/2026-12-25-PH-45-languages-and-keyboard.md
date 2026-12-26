@@ -302,13 +302,13 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 
 - **Files:** Create `e2e/tests/keyboard.spec.ts`. Modify `apps/web/src/shell/toasts.test.tsx`.
 - **Steps:**
-  - [ ] KEY-4.1: F6, then the action and Close.
-  - [ ] KEY-1.9: a whole shopping round, the catalog, a registration form and Settings without Tab or mouse.
-  - [ ] KEY-2.6 with a Ukrainian layout's events; axe with the window of ? and the labels of F.
-  - [ ] The whole suite but the screenshots passes on the three projects.
+  - [x] KEY-4.1: F6, then the action and Close.
+  - [x] KEY-1.9: a whole shopping round, the catalog, a registration form and Settings without Tab or mouse.
+  - [x] KEY-2.6 with a Ukrainian layout's events; axe with the window of ? and the labels of F.
+  - [x] The whole suite but the screenshots passes on the three projects.
 - **Read:** 2.6.
 - **Decided before the start:** nothing beyond 2.6.
-- **Record:**
+- **Record:** the commit after task 10's, Opus 5.6, no fix round. The whole suite but the screenshots: 420 passed, 36 skipped (a test that is not for that browser or size). The walk by keyboard runs on the two desktop browsers. For task 12: the screenshots are refreshed in CI.
 
 ### Task 12: the rules, the docs and the mutation run
 
