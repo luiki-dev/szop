@@ -65,6 +65,8 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 59. **Esc in a window with a step inside goes back to the first step** ([KEY-1.6](../../requirements/KEY-keyboard.md#key-1)): in the category picker of an item's form it closed the whole form before. A second Esc while a window fades out is still that window's.
 60. **The arrows pass a closed list of choices without choosing,** as point 36 says for a group of choices, and Space or Alt + ↓ opens it. At first ↑ and ↓ changed the choice, as the browser does, and walking down Settings switched the language and the currency (4.3 point 26).
 61. **After F6 the arrows move inside the message and Esc closes only it** ([KEY-4.1](../../requirements/KEY-keyboard.md#key-4)).
+62. **G I works only for someone who is not logged in** ([KEY-1.1](../../requirements/KEY-keyboard.md#key-1)): their screen has no way to the login either, so the letter is left out of the strip and of the window of ?.
+63. **When two languages have as many starting names, Settings names English** ([LNG-4.2](../../requirements/LNG-language.md#lng-4)), the first of the languages: no source decides it, and the number of names, which matters, is the same.
 
 ## 4.2 Deviations
 
@@ -118,3 +120,5 @@ Found by the build's own tests:
 28. ✅ **Task 8: on a message Esc left the page and the arrows did not work,** though [KEY-4.1](../../requirements/KEY-keyboard.md#key-4) wants the message usable by the keyboard.
 29. ✅ **Task 10: F pressed right after Space put the labels on the wrong row** and left two out: they were measured once, before the list moved. They are measured again when the page changes.
 30. ✅ **Task 10: on a short screen the window of ? could not be scrolled by the keyboard,** which axe reports.
+31. ✅ **Review: G and ? offered "I · Log in" to someone logged in,** and G I only led back to the lists: a shortcut should lead where its label says. See 4.1 point 62.
+32. ✅ **Review: `architecture.md` did not have the two routes of the starting names' language,** though the document lists every route of the catalog.

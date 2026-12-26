@@ -6,8 +6,9 @@
 import { i18n } from "@lingui/core";
 import { msg, t } from "@lingui/core/macro";
 import { FormWindow } from "@/components/ui/form-window.tsx";
+import { useSession } from "../shell/use-session.ts";
 import { Keys } from "./keys.tsx";
-import { shortcuts } from "./shortcuts.ts";
+import { shortcutsFor } from "./shortcuts.ts";
 
 const moving = [
   { keys: ["ArrowUp", "ArrowDown"], label: msg`Previous, next row` },
@@ -38,6 +39,7 @@ export function Help({
   open: boolean;
   onClose: () => void;
 }) {
+  const { user } = useSession();
   return (
     <FormWindow
       open={open}
@@ -60,7 +62,7 @@ export function Help({
             <dl>
               {[
                 ...first,
-                ...Object.values(shortcuts)
+                ...shortcutsFor(user !== null)
                   .filter((one) => one.section === id)
                   .map(({ key, label }) => ({ keys: [key], label })),
               ].map(({ keys, label }) => (

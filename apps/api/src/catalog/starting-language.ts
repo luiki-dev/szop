@@ -53,6 +53,7 @@ function changesOf<Row extends { id: string; name: string }>(
   seed: Seed,
   language: Language,
   rows: Row[],
+  // Stryker disable next-line ArrowFunction: undefined and null make the same key
   placeOf: (row: Row) => string | null = () => null,
 ): Change[] {
   const key = (row: Row, name: string) =>
@@ -100,8 +101,8 @@ async function readChanges(
   };
 }
 
-// The language most of the names are in; a name that two languages share counts
-// for both.
+// The language most of the names are in, the first of the languages on a tie; a
+// name that two languages share counts for both.
 function mostly(changes: Change[]): Language {
   const inLanguage = (language: Language) =>
     changes.filter(({ from, names }) => names[language] === from).length;
@@ -167,6 +168,7 @@ export function startingLanguageRoutes(
     {
       schema: {
         querystring: updateLanguageSchema,
+        // Stryker disable next-line ObjectLiteral: the schema only documents and strips, and the handler returns exactly its fields
         response: { 200: startingLanguageSchema, 204: z.void() },
       },
     },
@@ -186,6 +188,7 @@ export function startingLanguageRoutes(
     {
       schema: {
         body: updateLanguageSchema,
+        // Stryker disable next-line ObjectLiteral: the schema only documents and strips, and the handler returns exactly its fields
         response: { 200: startingChangedSchema },
       },
     },

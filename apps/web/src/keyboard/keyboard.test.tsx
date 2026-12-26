@@ -3,6 +3,7 @@
 // Cases:
 // - the screens
 //   - KEY-1.1: G and a letter open a screen, and the letters show meanwhile
+//   - KEY-1.1: someone logged in has no way to the login, nor a line about it
 //   - KEY-1.1: G gives up on another key, after 3 s, and in a text
 //   - KEY-1.1, KEY-1.7: G asks the question about unsaved text
 // - moving
@@ -51,6 +52,7 @@ import {
 } from "@testing-library/react";
 import { i18n } from "@lingui/core";
 import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { createMemoryRouter, useBlocker } from "react-router";
 import { RouterProvider } from "react-router/dom";
@@ -72,7 +74,11 @@ import { storeShortcutsChoice } from "./enabled.ts";
 import { useRowActions } from "./row-actions.tsx";
 import { shortcuts } from "./shortcuts.ts";
 
-function draw(page: ReactNode, path = "/lists/1") {
+function draw(page: ReactNode, path = "/lists/1", session: unknown = null) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } },
+  });
+  queryClient.setQueryData(["session"], session);
   const router = createMemoryRouter(
     [
       {
@@ -87,7 +93,11 @@ function draw(page: ReactNode, path = "/lists/1") {
     ],
     { initialEntries: [path] },
   );
-  render(<RouterProvider router={router} />);
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
   return { router, user: userEvent.setup() };
 }
 
@@ -217,6 +227,20 @@ describe("the screens", () => {
     await user.keyboard(letter);
     expect(router.state.location.pathname).toBe(path);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("KEY-1.1: someone logged in has no way to the login, nor a line about it", async () => {
+    const { router, user } = draw(null, "/lists/1", {
+      user: { isAnonymous: false },
+    });
+    await user.keyboard("g");
+    expect(screen.getByRole("status")).toHaveTextContent("S Settings");
+    expect(screen.queryByText("Log in")).not.toBeInTheDocument();
+    await user.keyboard("i");
+    expect(router.state.location.pathname).toBe("/lists/1");
+    await user.keyboard("?");
+    expect(await screen.findByText("Settings")).toBeInTheDocument();
+    expect(screen.queryByText("Log in")).not.toBeInTheDocument();
   });
 
   it("KEY-1.1: G gives up on another key", async () => {

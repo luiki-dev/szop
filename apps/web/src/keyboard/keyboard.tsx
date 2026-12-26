@@ -6,9 +6,10 @@
 // (data-shortcut), so it does what a click does. G waits 3 s for the letter of
 // a screen and shows the letters. M opens the row's menu, ? the list of the
 // shortcuts, and F draws the keys on the controls until the next key; the three
-// load with the first press. A field keeps its letters. A press runs once however long the key is held. Coming
-// back to a page by the keyboard puts the focus on the row it was on. With the
-// shortcuts turned off in Settings only the keys that are not letters work.
+// load with the first press. A field keeps its letters. A press runs once
+// however long the key is held. Coming back to a page by the keyboard puts the
+// focus on the row it was on. With the shortcuts turned off in Settings only
+// the keys that are not letters work.
 // Exports: `Keyboard`, for the app's shell.
 
 import {
@@ -21,9 +22,15 @@ import {
 import { i18n } from "@lingui/core";
 import { useLocation, useNavigate } from "react-router";
 import { Kbd } from "@/components/ui/kbd.tsx";
+import { useSession } from "../shell/use-session.ts";
 import { useShortcutsChoice } from "./enabled.ts";
 import { rowActions, runAction } from "./row-actions.tsx";
-import { keyOf, shortcuts, type ShortcutId } from "./shortcuts.ts";
+import {
+  keyOf,
+  shortcuts,
+  shortcutsFor,
+  type ShortcutId,
+} from "./shortcuts.ts";
 import {
   currentRow,
   currentToasts,
@@ -37,7 +44,6 @@ import {
 } from "./stops.ts";
 
 const ids = Object.keys(shortcuts) as ShortcutId[];
-const screens = Object.values(shortcuts).filter((one) => "to" in one);
 
 const moves: Partial<Record<string, "next" | "previous" | "first" | "last">> = {
   ArrowDown: "next",
@@ -76,6 +82,8 @@ export function Keyboard() {
   const [overlay, setOverlay] = useState<Overlay>();
   const [overlays, setOverlays] = useState<typeof import("./overlays.ts")>();
   const letters = useShortcutsChoice() === "on";
+  const { user } = useSession();
+  const screens = shortcutsFor(user !== null).filter((one) => "to" in one);
   // The key that is down and has done its work, and whether the browser's own
   // click for it must not come (Space clicks when it is let go).
   const held = useRef<{ code: string; ours: boolean } | null>(null);

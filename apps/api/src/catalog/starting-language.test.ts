@@ -8,7 +8,8 @@
 // - LNG-4.2: tells which language the starting names are in and how many would
 //   change; nothing when they are in the asked one, without a workspace and
 //   without a session
-// - LNG-4.2: names the language most of the starting names are in
+// - LNG-4.2: names the language most of the starting names are in, English when
+//   as many are in it as in another
 // - LNG-4.3: changes every starting name and leaves the renamed and the added
 //   ones; then there is nothing left to change
 // - LNG-4.3: changes a starting name also back to English
@@ -169,10 +170,12 @@ describe("the starting catalog's language", () => {
     ]);
   });
 
-  it("LNG-4.2: names the language most of the starting names are in", async () => {
+  it("LNG-4.2: names the language most of the starting names are in, English when as many are in it as in another", async () => {
     await change("pl");
     await patch(`products/${saltId}`, { name: "Salt" });
     expect((await ask("uk")).json()).toEqual({ from: "pl", count: 5 });
+    await patch(`categories/${milkId}`, { name: "Milk" });
+    expect((await ask("uk")).json()).toEqual({ from: "en", count: 5 });
   });
 
   it("LNG-4.3: changes every starting name and leaves the renamed and the added ones; then there is nothing left to change", async () => {
@@ -372,7 +375,11 @@ describe("the starting catalog's language", () => {
         headers: { ...sameOrigin, ...(cookie && { cookie }) },
         payload: { language },
       });
-    expect((await post(undefined, "pl")).statusCode).toBe(401);
+    const signedOut = await post(undefined, "pl");
+    expect(signedOut.statusCode).toBe(401);
+    expect(signedOut.json()).toEqual({
+      error: { code: "unauthorized", message: "Sign-in required" },
+    });
     expect((await post(await signIn(app), "pl")).json()).toEqual({
       changed: 0,
     });

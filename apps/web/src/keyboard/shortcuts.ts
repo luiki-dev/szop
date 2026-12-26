@@ -3,10 +3,10 @@
 // label; one that opens a screen has the screen's path too. Turns a key press
 // into the name the list uses: a letter is the Latin one the press typed, else
 // the one in the same place of a Latin keyboard, so the shortcuts work on a
-// Ukrainian layout too.
+// Ukrainian layout too. Someone logged in has no shortcut to the login.
 // Exports: `shortcuts` and `ShortcutId`, for the controls (data-shortcut), the
-// rows' actions, the listener, the ? window and the labels; `keyOf`, for the
-// listener.
+// rows' actions, the listener, the ? window and the labels; `shortcutsFor`, for
+// the listener and the ? window; `keyOf`, for the listener.
 
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -106,6 +106,11 @@ export const shortcuts = {
 >;
 
 export type ShortcutId = keyof typeof shortcuts;
+
+export const shortcutsFor = (loggedIn: boolean) =>
+  Object.values(shortcuts).filter(
+    (one) => !(loggedIn && one === shortcuts["go-login"]),
+  );
 
 // The key's name in the list above: "N", "Shift+M", "/", "Space", "ArrowDown".
 export function keyOf(event: KeyboardEvent): string {
