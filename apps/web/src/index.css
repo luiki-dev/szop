@@ -8,6 +8,19 @@
    public/color-scheme.js and src/shell/color-scheme.ts (APR-1; ADR 0049). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Onest for Cyrillic letters, which Gabarito has none of (visual-design.md,
+   Typography). Only this one file of the package: English and Polish have no
+   character of its range, so they never download it. */
+@font-face {
+  font-family: "Onest Cyrillic";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/onest/files/onest-cyrillic-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range: U+0400-045F, U+0490-0491;
+}
+
 /* The palette: Tailwind's built-in colors plus Szop's own fur and sage, and
    the shapes and font, which do not change with the color scheme. */
 @theme {
@@ -21,7 +34,7 @@
   --color-sage-950: #10261a;
 
   --font-sans:
-    "Gabarito Variable", ui-sans-serif, system-ui, sans-serif,
+    "Gabarito Variable", "Onest Cyrillic", ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
   /* Buttons and inputs; category cards and other surfaces. */

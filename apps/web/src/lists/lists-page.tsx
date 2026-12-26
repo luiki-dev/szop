@@ -501,7 +501,7 @@ export function ListsView({ archived }: { archived: boolean }) {
                   },
                 }
               : {
-                  label: t`Archive`,
+                  label: t({ context: "the action", message: "Archive" }),
                   icon: Archive,
                   disabled: !online || chosen.length === 0,
                   onClick: () => {

@@ -13,6 +13,7 @@
     "@dnd-kit/sortable": "10.0.0",
     "@dnd-kit/utilities": "3.2.2",
     "@fontsource-variable/gabarito": "^5.3.1",
+    "@fontsource-variable/onest": "^5.3.2",
     "@hookform/resolvers": "^7.0.18",
     "@lingui/core": "^6.13.0",
     "@lingui/react": "^6.13.0",

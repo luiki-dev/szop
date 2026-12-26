@@ -433,10 +433,14 @@ msgstr "Already confirmed your address?"
 msgid "Apply"
 msgstr "Apply"
 
-#: src/lists/list-page.tsx
-#: src/lists/lists-page.tsx
 #: src/routes.tsx
 #: src/shell/menu.tsx
+msgid "Archive"
+msgstr "Archive"
+
+#: src/lists/list-page.tsx
+#: src/lists/lists-page.tsx
+msgctxt "the action"
 msgid "Archive"
 msgstr "Archive"
 
@@ -1311,6 +1315,10 @@ msgstr "Nothing uses it yet."
 #: src/import/discard-dialog.tsx
 msgid "Nothing was discarded."
 msgstr "Nothing was discarded."
+
+#: src/shell/toasts.tsx
+msgid "Notifications"
+msgstr "Notifications"
 
 #: src/lists/items/haul.tsx
 msgid "of {total}"

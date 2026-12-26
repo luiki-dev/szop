@@ -3,7 +3,7 @@
 // toasts, the offline banner, and Base UI told to add no style elements, which
 // the content security policy forbids. A change of language draws every
 // page anew.
-// Exports: `App`, which main.tsx mounts.
+// Exports: `App` and `createRouter`, which main.tsx mounts and calls.
 
 // Stryker disable all: wiring: builds the providers and the router, no logic a test should check
 import { CSPProvider } from "@base-ui/react/csp-provider";
@@ -16,9 +16,13 @@ import { OfflineBanner } from "./shell/offline-banner.tsx";
 import { Toasts } from "./shell/toasts.tsx";
 
 const queryClient = new QueryClient();
-const router = createBrowserRouter(createRoutes(queryClient));
 
-export function App() {
+// Called once the language is known: a router asks the server for the first
+// page's data at once, and the answer is in the language of the request.
+export const createRouter = () =>
+  createBrowserRouter(createRoutes(queryClient));
+
+export function App({ router }: { router: ReturnType<typeof createRouter> }) {
   const language = useCurrentLanguage();
   // The CSP allows no <style> elements, so Base UI renders none; the CSS it
   // would inject is in index.css (ADR 0013, decision 9).

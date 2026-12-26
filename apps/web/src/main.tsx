@@ -15,7 +15,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { followAccountMarker } from "./api/account-marker.ts";
 import { followConnection } from "./api/connection.ts";
-import { App } from "./app.tsx";
+import { App, createRouter } from "./app.tsx";
 import { startLanguage } from "./i18n/language.ts";
 import { followSystemColorScheme } from "./shell/color-scheme.ts";
 
@@ -31,13 +31,14 @@ followSystemColorScheme();
 followAccountMarker();
 followConnection();
 
-// The first render waits for the texts of the language, which come in a file of
+// The router and the first render wait for the texts of the language, which come in a file of
 // their own; English is in the bundle. Not a top-level await: that file may
 // import this chunk, and the two would wait for each other.
 void startLanguage().then(() => {
+  const router = createRouter();
   createRoot(root).render(
     <StrictMode>
-      <App />
+      <App router={router} />
     </StrictMode>,
   );
 });

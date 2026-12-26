@@ -457,7 +457,7 @@ export function ListPage() {
                     }}
                   >
                     <Archive aria-hidden="true" />
-                    {t`Archive`}
+                    {t({ context: "the action", message: "Archive" })}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={!online}

@@ -108,7 +108,10 @@ export function Toasts() {
       limit={1}
       timeout={toastTimeout}
     >
-      <Toast.Viewport className="fixed toast-viewport left-(--column-center) z-toast -translate-x-1/2">
+      <Toast.Viewport
+        aria-label={t`Notifications`}
+        className="fixed toast-viewport left-(--column-center) z-toast -translate-x-1/2"
+      >
         <ToastList />
       </Toast.Viewport>
     </Toast.Provider>

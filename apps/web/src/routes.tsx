@@ -405,7 +405,9 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
             },
             {
               path: "*",
-              element: <NotFound message={t`This page doesn't exist.`} />,
+              Component: () => (
+                <NotFound message={t`This page doesn't exist.`} />
+              ),
               handle: { title: msg`Not found` } satisfies RouteHandle,
             },
           ],

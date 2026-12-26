@@ -292,7 +292,7 @@ describe("the Language card", () => {
 
 const logIn = async () => {
   await userEvent.type(
-    await screen.findByRole("textbox", { name: "Email" }),
+    await screen.findByRole("textbox", { name: /^E-?mail$/ }),
     "ania@example.com",
   );
   await userEvent.type(

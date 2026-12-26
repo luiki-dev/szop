@@ -33,6 +33,12 @@ Sections 4.1 to 4.3 of [the spec](../2026-12-25-PH-45-languages-and-keyboard.md)
 27. **When the question about the starting names fails, Settings shows nothing** instead of an error: the row is an offer, and it comes back with the next visit.
 28. **After the change the focus goes to the page's main part,** since the button that had it is gone.
 29. **On import, an own "Milk" beside the starting "Mleko" matches neither** in the same category: an edge that adds a copy at worst and loses nothing.
+30. **"Archive" is two texts,** the place ("Archiwum") and the action ("Archiwizuj"), told apart by a context in the code: one Polish word cannot be both.
+31. **The check for missing translations reads the catalogs itself** instead of `lingui compile --strict`, which would write compiled files into the web app that nothing uses.
+32. **Onest is 5.3.2, not 6.0.0,** which was one day old: pnpm accepts so new a version only with an exception from the project's waiting time for new packages.
+33. **The app declares Onest's Cyrillic file itself** in `index.css`: the package has no CSS for one subset, and its whole CSS would name Latin files too.
+34. **In Ukrainian the button "Edit categories" says "Категорії",** beside its pencil: the full text pushed the page's title off a phone's header.
+35. **The walk over the screens skips Firefox** and runs on a phone 390 px wide and on a desktop: the texts and the fonts are the same in both browsers.
 
 ## 4.2 Deviations
 
@@ -69,3 +75,6 @@ Found by the build's own tests:
 15. ✅ **Task 3: two messages of the import** ("has more than 500 items, the limit for a list") had been missed when the texts were moved; the new lint rule found them.
 16. ✅ **Task 4: a change of the language sent an account to `/import` again and opened the guest's panel** that the user had closed, since the redraw forgets what the shell's components remember. Both now keep it for as long as the page is open.
 17. ✅ **Task 4: the new card moved the control that the test of the guest's panel looks at** below the window, so the test had nothing to prove. The test's window is higher.
+18. ✅ **Task 7: the first page's data was asked for in English in every browser,** since the router starts its requests when it is made, before the language's texts are in. A new user's first look at the catalog was English while the rest was Polish ([LNG-4.1](../../requirements/LNG-language.md#lng-4)). The router is now made after the language is known; the walk over the screens found it and checks it.
+19. ✅ **Task 7: "This page doesn't exist." stayed English in every language,** as it was read once, when the routes were made.
+20. ✅ **Task 7: the region of the toasts was called "Notifications" by the library** in every language; it takes its name from the catalog now.

@@ -259,13 +259,13 @@ All tasks are native, on Opus 5.6 (1.7 point 1).
 
 - **Files:** Modify the catalogs of both apps, `apps/web/src/{main.tsx,index.css}`, `apps/web/package.json`. Create `e2e/tests/languages.spec.ts`.
 - **Steps:**
-  - [ ] Every text in Polish and Ukrainian; `check:translations` fails on a missing one.
-  - [ ] LNG-2.4, LNG-2.5 in both languages.
-  - [ ] LNG-2.6: Onest for the Cyrillic range only; end to end, English and Polish download no Onest, Ukrainian does.
-  - [ ] End to end, LNG-2.1: a walk over the screens in Polish and Ukrainian finds no English text of the catalog, no text cut or overflowing at 390 px, and axe passes.
+  - [x] Every text in Polish and Ukrainian; `check:translations` fails on a missing one.
+  - [x] LNG-2.4, LNG-2.5 in both languages.
+  - [x] LNG-2.6: Onest for the Cyrillic range only; end to end, English and Polish download no Onest, Ukrainian does.
+  - [x] End to end, LNG-2.1: a walk over the screens in Polish and Ukrainian finds no English text of the catalog, no text cut or overflowing at 390 px, and axe passes.
 - **Read:** 1.3 points 2 and 12; the glossary for the words already settled.
 - **Decided before the start:** forms of address: "Ty" in lower case and gender-neutral in Polish; "ви" in Ukrainian.
-- **Record:**
+- **Record:** the commit after task 6's, Opus 5.6, no fix round. For later tasks: `e2e/support/language.ts` gives the translation of an English text and checks a page; a new text needs its Polish and Ukrainian before `pnpm check:translations` passes; a text or a request must not be made at module level or before the router; a new screen joins the walk in `e2e/tests/languages.spec.ts`.
 
 ### Task 8: the keyboard's mechanism
 
