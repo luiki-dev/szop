@@ -1,0 +1,2 @@
+ALTER TABLE "workspaces" ADD COLUMN "currency" text DEFAULT 'EUR' NOT NULL;--> statement-breakpoint
+ALTER TABLE "workspaces" ADD CONSTRAINT "workspaces_currency_check" CHECK ("workspaces"."currency" ~ '^[A-Z]{3}$');
