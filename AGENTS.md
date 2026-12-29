@@ -18,6 +18,7 @@ Instructions for every coding agent that works on Szop, a web application for tr
 - **Never trigger or re-run a workflow** unless the owner asks.
 - **Don't work around the deny rules in `.claude/settings.json`, the command guard in `.claude/hooks/` or the git hooks in `.husky/`.** If one blocks something the owner asked for, say so and let the owner run it.
 - **Work in the branch's own worktree,** made with `pnpm worktree:add <type>/<name>` and removed after the merge with `pnpm worktree:remove ../szop-<name>`. The main checkout is the owner's. When `szop-priv` lies beside it, both commands also cover `szop-priv-<name>`, on the same branch name: edit the documents there, never in the main `szop-priv` folder.
+- **A thread of T3 Code already has its worktrees,** when it was started with "New worktree": T3 makes `szop` and `szop-priv` side by side in a folder of its own with `scripts/t3-worktree.sh`, and removes them when the thread is settled. Run neither command for them.
 - **The worktrees share one set of containers:** never run `docker compose down`, `pnpm db:down` or `pnpm image:down`, and stop only a process you started yourself.
 
 ## Code
