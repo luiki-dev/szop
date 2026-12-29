@@ -1,0 +1,7 @@
+# zizmor's settings.
+rules:
+  # GitHub's self-repository syntax ($/) is safer than ./ for local actions,
+  # but actionlint 1.7.12 rejects it (rhysd/actionlint#732). Switch and
+  # re-enable this audit together.
+  self-repository:
+    disable: true

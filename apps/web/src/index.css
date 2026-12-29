@@ -1,0 +1,497 @@
+/* Szop's one stylesheet: Tailwind CSS v4, configured here rather than in a
+   tailwind.config.js (ADR 0013, decision 8). The tokens are those of
+   the visual design document, section 3, in two tiers (ADR 0013,
+   decision 10; ADR 0022, decision 9). */
+@import "tailwindcss";
+
+/* dark: follows the class "dark" on <html>, set from the user's choice by
+   public/color-scheme.js and src/shell/color-scheme.ts (APR-1; ADR 0049). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* mouse: the main pointer is a mouse or a touchpad, so there is probably a
+   keyboard too: the shortcuts' letters show (KEY-3.5). Not any-hover and
+   any-pointer: a phone without a mouse can match those. */
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
+
+/* Onest for Cyrillic letters, which Gabarito has none of (visual-design.md,
+   Typography). Only this one file of the package: English and Polish have no
+   character of its range, so they never download it. */
+@font-face {
+  font-family: "Onest Cyrillic";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/onest/files/onest-cyrillic-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range: U+0400-045F, U+0490-0491;
+}
+
+/* The palette: Tailwind's built-in colors plus Szop's own fur and sage, and
+   the shapes and font, which do not change with the color scheme. */
+@theme {
+  --color-fur: #cbd0d6;
+  --color-sage-100: #e3eee7;
+  --color-sage-300: #86c29c;
+  --color-sage-500: #5f9273;
+  --color-sage-700: #3f7357;
+  /* Sage text on the page itself: sage-700 on fur is only 3.6:1 (ADR 0048). */
+  --color-sage-800: #2f5a43;
+  --color-sage-950: #10261a;
+
+  --font-sans:
+    "Gabarito Variable", "Onest Cyrillic", ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+  /* Buttons and inputs; category cards and other surfaces. */
+  --radius-control: 12px;
+  --radius-surface: 18px;
+  /* Small parts inside a control (the checkbox, segmented controls); sheets
+     and the haul. */
+  --radius-inner: 8px;
+  --radius-sheet: 24px;
+
+  /* The content column's widest width. */
+  --container-column: 720px;
+  /* A haul chip's widest name, before it truncates. */
+  --container-chip: 12ch;
+
+  --shadow-bar: 0 -4px 12px rgb(0 0 0 / 0.08);
+  /* The fade of every dialog, sheet, menu and screen change (OP-176); none
+     under reduced motion, where the classes using it are `motion-safe:`. */
+  --duration-fade: 200ms;
+  --animate-chip-in: chip-in 180ms ease-out;
+  --animate-bar-slide: bar-slide 1.2s ease-in-out infinite;
+  /* `transition-shade`: a row's shade alone, not its colors on a theme change. */
+  --transition-property-shade: background-color;
+
+  /* Where the selection row can say "1 of 3 selected" instead of "1/3". */
+  --breakpoint-xs: 360px;
+}
+
+/* The layers, in order: a toast never shares one with a dialog. Tailwind has
+   no theme namespace for z-index, so each class is its own utility. */
+@utility z-page {
+  z-index: 0;
+}
+/* The add bar and the haul, above the page and its backdrop; behind, the
+   decorative raccoon. */
+@utility z-raised {
+  z-index: 10;
+}
+@utility z-behind {
+  z-index: -10;
+}
+@utility z-overlay {
+  z-index: 50;
+}
+@utility z-toast {
+  z-index: 60;
+}
+
+/* A page with its own header fills the screen under the offline banner. */
+@utility min-h-page {
+  min-height: calc(100dvh - var(--banner-height));
+}
+/* The middle of the screen under the offline banner, for a centered window. */
+@utility top-window {
+  top: calc(50% + var(--banner-height) / 2);
+}
+
+/* Sheet heights: a tall sheet (the category picker, the editor beside it),
+   which never reaches the offline banner, and a middle one (the haul). */
+@utility h-sheet-tall {
+  height: min(90dvh, 100dvh - var(--banner-height));
+}
+@utility max-h-sheet-tall {
+  max-height: min(90dvh, 100dvh - var(--banner-height));
+}
+@utility h-sheet-mid {
+  height: 75dvh;
+}
+/* The options of a long radio group scroll inside their dialog. */
+@utility max-h-options {
+  max-height: 40dvh;
+}
+/* The menu's width: 280 px, or 85% of a narrow screen. */
+@utility w-menu {
+  width: 280px;
+  max-width: 85vw;
+}
+/* The guest's icon and panel in a desktop's corner, above a list's add bar and
+   haul (--toast-offset, 0 elsewhere). */
+@utility guest-corner {
+  bottom: calc(var(--toast-offset, 0px) + 1rem);
+}
+@utility guest-corner-panel {
+  bottom: calc(var(--toast-offset, 0px) + 4.5rem);
+}
+/* In a low window the panel stops 1rem under the top and scrolls inside. */
+@utility guest-panel-fit {
+  max-height: calc(
+    100dvh - var(--toast-offset, 0px) - 5.5rem - var(--banner-height)
+  );
+  overflow-y: auto;
+  & > * {
+    flex-shrink: 0;
+  }
+}
+
+/* The toasts' row: above the add bar, as wide as 75% of the column (60% on a
+   desktop). */
+@utility toast-viewport {
+  bottom: calc(var(--toast-offset, 5.25rem) + 0.75rem);
+  width: calc(var(--column-width) * 0.75);
+  @media (min-width: 1024px) {
+    width: calc(var(--column-width) * 0.6);
+  }
+}
+/* The raccoon peeking in from the left edge, past the sidebar on a desktop. */
+@utility decor-raccoon {
+  left: -65px;
+  @media (min-width: 1024px) {
+    left: calc(16rem - 65px);
+  }
+}
+/* A slim scrollbar, for a list inside a card. */
+@utility scrollbar-slim {
+  scrollbar-width: thin;
+}
+/* A search field with its own clear button: hides WebKit's. */
+@utility no-search-cancel {
+  &::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+/* No iOS callout on a long press (a press selects a list's row instead). */
+@utility no-callout {
+  -webkit-touch-callout: none;
+}
+
+/* The semantic roles, which components use instead of palette colors: light
+   first, then dark, under the "dark" class: the user's choice, or the system
+   setting while the choice is System (APR-1; ADR 0049). A new role is added
+   to visual-design.md's table too. */
+:root {
+  color-scheme: light;
+
+  --background: var(--color-fur);
+  --foreground: var(--color-gray-800);
+  --card: var(--color-white);
+  --card-foreground: var(--color-gray-800);
+  --muted: var(--color-gray-50);
+  --muted-foreground: var(--color-gray-600);
+  --border: var(--color-gray-200);
+  --input: var(--color-gray-500);
+  --primary: var(--color-sage-700);
+  --primary-foreground: var(--color-white);
+  --accent: var(--color-sage-100);
+  --accent-foreground: var(--color-sage-700);
+  --ring: var(--color-sage-700);
+  --link: var(--color-sage-800);
+  /* The arrow of a list shared with me. */
+  --shared-with-me: #ea580c;
+  --destructive: var(--color-red-600);
+  --destructive-foreground: var(--color-white);
+  --warning: var(--color-amber-100);
+  --warning-foreground: var(--color-amber-900);
+  --status-warning: var(--color-amber-700);
+  --haul: var(--color-gray-800);
+  --haul-foreground: var(--color-white);
+  --haul-muted: var(--color-fur);
+  --haul-chip: var(--color-gray-700);
+  --haul-accent: var(--color-sage-300);
+  /* The keys F draws on the controls, the same in both schemes but a shade. */
+  --hint: var(--color-amber-100);
+  --hint-foreground: var(--color-amber-950);
+  /* Hover states, each a step from its rest color; checked against the text
+     and focus ring they carry by e2e/tests/design.spec.ts (NFR-2.9). */
+  --primary-hover: var(--color-sage-800);
+  --hover: var(--color-sage-100);
+  --destructive-hover: var(--color-red-700);
+  --destructive-text: var(--color-red-700);
+  --destructive-surface: var(--color-red-50);
+  --backdrop: rgb(0 0 0 / 40%);
+  /* The shell's content column: centered in the window on a phone, past the
+     16rem sidebar from lg. Layers over the column (toasts, dialogs, the
+     haul) center on these. */
+  --column-center: 50%;
+  --column-width: min(100%, 720px);
+  /* The offline banner's height, set while it is shown (offline-banner.tsx):
+     what stands at the top of the screen starts under it. */
+  --banner-height: 0px;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --column-center: calc(50% + 8rem);
+    --column-width: min(100% - 16rem, 720px);
+  }
+}
+
+:root.dark {
+  color-scheme: dark;
+  --background: var(--color-gray-900);
+  --foreground: var(--color-gray-200);
+  --card: var(--color-gray-800);
+  --card-foreground: var(--color-gray-200);
+  /* Halfway between the card (gray-800) and the border (gray-700): a band
+     that shows against the card without getting close to the haul. */
+  --muted: color-mix(
+    in oklab,
+    var(--color-gray-800) 50%,
+    var(--color-gray-700)
+  );
+  --muted-foreground: var(--color-gray-400);
+  --border: var(--color-gray-700);
+  --input: var(--color-gray-400);
+  --primary: var(--color-sage-300);
+  --primary-foreground: var(--color-sage-950);
+  --accent: var(--color-sage-950);
+  --accent-foreground: var(--color-sage-300);
+  --ring: var(--color-sage-300);
+  --link: var(--color-sage-300);
+  --shared-with-me: #fb923c;
+  --destructive: var(--color-red-400);
+  --destructive-foreground: var(--color-gray-950);
+  --warning: var(--color-amber-950);
+  --warning-foreground: var(--color-amber-200);
+  --status-warning: var(--color-amber-500);
+  /* The haul stays the darkest surface (ADR 0022, decision 8). */
+  --haul: var(--color-gray-950);
+  --haul-foreground: var(--color-white);
+  --haul-muted: var(--color-gray-400);
+  --haul-chip: var(--color-gray-800);
+  --haul-accent: var(--color-sage-300);
+  --hint: var(--color-amber-200);
+  --primary-hover: color-mix(
+    in oklab,
+    var(--color-sage-300) 50%,
+    var(--color-sage-500)
+  );
+  --hover: var(--color-sage-950);
+  --destructive-hover: var(--color-red-300);
+  --destructive-text: var(--color-red-300);
+  --destructive-surface: var(--color-red-950);
+}
+
+/* The roles as Tailwind colors: bg-primary, text-muted-foreground and so on.
+   inline, so a utility reads the role's variable, which changes with the
+   color scheme. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-link: var(--link);
+  --color-shared-with-me: var(--shared-with-me);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-status-warning: var(--status-warning);
+  --color-haul: var(--haul);
+  --color-haul-foreground: var(--haul-foreground);
+  --color-haul-muted: var(--haul-muted);
+  --color-haul-chip: var(--haul-chip);
+  --color-haul-accent: var(--haul-accent);
+  --color-hint: var(--hint);
+  --color-hint-foreground: var(--hint-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-hover: var(--hover);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-text: var(--destructive-text);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-backdrop: var(--backdrop);
+  /* The space above a desktop page's title. */
+  --spacing-page-top: calc(1.5rem + var(--banner-height));
+}
+
+/* A screen change runs in a view transition (React's `<ViewTransition>` in the
+   app shell): a cross-fade of the fade token's length, none under
+   reduced motion (OP-176). The whole screen fades as one picture, the root's:
+   React names each block of the page, and the browser would slide and resize
+   it from its old place to the new one. React also hides the root's picture
+   when it finds that only named blocks changed, with animations, which
+   `!important` overrides. */
+:root {
+  view-transition-name: root !important;
+}
+body * {
+  view-transition-name: none !important;
+}
+::view-transition {
+  width: 100% !important;
+  height: 100% !important;
+}
+::view-transition-group(root) {
+  opacity: 1 !important;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--duration-fade);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+
+@layer base {
+  /* The scrollbar's space is kept on every page, so a long page does not
+     shift the centered content sideways. */
+  html {
+    scrollbar-gutter: stable;
+    /* A list's sticky bottom block (add bar and haul) sets --toast-offset to
+       its height, and a pinned bar (BottomBar, the browser's sticky bar) sets
+       --bar-offset; scrolling a focused row into view stops above them
+       (APP-1.8). */
+    scroll-padding-bottom: max(
+      var(--toast-offset, 0px),
+      var(--bar-offset, 0px)
+    );
+    scroll-padding-top: var(--banner-height);
+  }
+  /* The guest's panel floats over a desktop page (data-guest-panel). While it
+     is open the page has its height and corner (26rem, less in a window the
+     panel does not fit) as room to scroll
+     clear of it, and a focused control stops above it (WCAG 2.4.11). The room
+     comes before a sticky block, which stays at the bottom. */
+  html:has([data-guest-panel]) {
+    /* Never the whole window: a tall haul would push the focused row off
+       its top. */
+    scroll-padding-bottom: min(
+      calc(var(--toast-offset, 0px) + 26rem),
+      100dvh - 5rem - var(--banner-height)
+    );
+  }
+  html:has([data-guest-panel]) main::after {
+    content: "";
+    display: block;
+    flex: none;
+    height: min(26rem, 100dvh - var(--toast-offset, 0px) - 1rem);
+  }
+  main > :is([data-bottom-block], [data-pinned-bar]) {
+    order: 1;
+  }
+  /* A field inside a sticky block, or anything in the guest's corner, would be
+     "under" that padding, and the browser would scroll the whole page away to
+     reveal it (#412). */
+  html:has(
+    [data-bottom-block] :focus,
+    [data-pinned-bar] :focus,
+    [data-guest-panel] :focus,
+    [data-guest-icon]:focus
+  ) {
+    scroll-padding-bottom: 0px;
+  }
+  /* The desktop's sticky mode row (Editing categories) is 80 px: 24 above
+     the 48 px row and 8 below. A focused row scrolls into view below it,
+     with 8 px to spare (WCAG 2.4.11, focus not obscured). */
+  html:has([data-mode-bar]) {
+    scroll-padding-top: calc(5.5rem + var(--banner-height));
+  }
+  /* A dialog's scroll lock removes the scrollbar, but its gutter stays, and
+     a fixed backdrop cannot paint there: only the page's own background
+     shows. So the background takes the backdrops' tint while one is open
+     (40% black, like every backdrop) (#424). Not while it
+     fades out: under a short page the tint stood as a dark band, and Firefox
+     kept it after the backdrop was gone (#476). */
+  html:has(
+    :is([data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"]):not(
+      [data-ending-style]
+    )
+  ) {
+    background-color: color-mix(in srgb, var(--background), black 40%);
+  }
+  /* At least the window's height: below a short page the window shows
+     html's background, which a backdrop would dim a second time (#476). */
+  body {
+    @apply min-h-dvh bg-background font-sans text-foreground antialiased;
+  }
+}
+
+/* What Base UI would inject as a <style> element, which the CSP blocks:
+   scroll areas and selects hide the native scrollbar with this class
+   (CSPProvider's disableStyleElements, in app.tsx). */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+}
+.base-ui-disable-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* The navigation bar's segment crosses the column (NFR-3.4, g1-loading); used
+   under motion-safe: only, so with reduced motion it stays at the left. */
+@keyframes bar-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* A chip arrives in the haul (ORD-1.1); used under motion-safe: only. */
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.9);
+  }
+}
+
+/* The row the keyboard is on has the ring and a shade, over all of the row and
+   not only its main control (KEY-1.3). The ring is a border laid over the row,
+   so that no scrolling part or rounded card cuts it; an outline moved inside
+   leaves a pixel free at the edge in Firefox, at a zoom such as 110%. Outside
+   the layers, so it wins over the row's own background. */
+[data-row]:has([data-row-main]:focus-visible) {
+  position: relative;
+  background-color: var(--accent);
+  border-radius: var(--row-start, 0) var(--row-start, 0) var(--row-end, 0)
+    var(--row-end, 0);
+}
+[data-row]:has([data-row-main]:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--ring);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* A card with rows gives its corners to the row that stands at its very start
+   or end: whatever has something before or after it in the card has none. Only
+   rows and their items count at the end, since dnd-kit puts its hidden texts
+   after a level of categories. */
+[data-rows] {
+  --row-start: var(--radius-surface);
+  --row-end: var(--radius-surface);
+}
+[data-rows] :not(:first-child) {
+  --row-start: 0;
+}
+[data-rows] :is(li, [data-row]):not(:last-child) {
+  --row-end: 0;
+}
+
+/* The cart's drawer is dark, so its rows take its own colors; they stand on no
+   card, so they are rounded by themselves. */
+.bg-haul [data-row]:has([data-row-main]:focus-visible) {
+  background-color: var(--haul-chip);
+  border-radius: var(--radius-control);
+}
+.bg-haul [data-row]:has([data-row-main]:focus-visible)::after {
+  border-color: var(--haul-accent);
+}

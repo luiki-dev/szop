@@ -1,0 +1,32 @@
+#!/bin/sh
+# Refuses the agent's pushes that force, delete or push tags, also from a script
+# or a tool that the command guard does not see. Other users' pushes pass.
+# stdin: one line per ref, <local ref> <local sha> <remote ref> <remote sha>.
+
+[ "$(git config user.name)" = "luiki-dev-claude" ] || exit 0
+
+refuse() {
+  echo "pre-push: refused, $1. Ask the owner to run it if it is really needed." >&2
+  exit 1
+}
+
+# True for the sha of zeros, which stands for "no commit".
+is_zero() {
+  case $1 in
+    *[!0]*) return 1 ;;
+  esac
+}
+
+while read -r _ local_sha remote_ref remote_sha; do
+  case $remote_ref in
+    refs/tags/*) refuse "$remote_ref is a tag" ;;
+  esac
+  if is_zero "$local_sha"; then
+    refuse "it deletes $remote_ref"
+  fi
+  # A commit that is unknown here fails the check too.
+  if ! is_zero "$remote_sha" &&
+    ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    refuse "it is not a fast-forward of $remote_ref"
+  fi
+done

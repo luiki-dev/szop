@@ -1,0 +1,594 @@
+# Every quality check, on every PR to main and every push to main
+# (ADR 0010, decisions 5-8; details in ADR 0018). The required check is ci-ok.
+#
+# Two jobs scan with Trivy, scan-config (the Dockerfile) and scan-image (the
+# image docker built), and block on serious findings (PH-35 spec, decisions 1
+# to 3 and 11). A last job, comment, puts what both scans found into one PR
+# comment and the run's summary. It is not part of ci-ok: the gate is the jobs
+# themselves, not their report. Nor is coverage, which joins what the two test
+# jobs measured into one table.
+#
+# Only comment holds a write token (pull-requests: write); the scans hand it
+# what they found as artifacts. What they find can hold names a PR author
+# chose, so it only ever travels as files, never through ${{ }}.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions: {}
+
+# Every run: step uses bash with -e and -o pipefail; without this, GitHub's default is bash -e only.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  # A newer push to a PR cancels the older run. A running run on main is never
+  # cancelled; a waiting one can be replaced by a newer push.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+      e2e: ${{ steps.detect.outputs.e2e }}
+      workflows: ${{ steps.detect.outputs.workflows }}
+    steps:
+      # On a PR, the checkout is GitHub's test merge of the branch into main:
+      # HEAD^1 is main, so the diff is exactly what the PR changes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - id: detect
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "Push to main: every check runs."
+            code=true
+            e2e=true
+            workflows=true
+          else
+            # --no-renames lists both names of a renamed file.
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            printf 'Changed files:\n%s\n' "$files"
+            # Code is anything that is not Markdown, so new file types are checked by default.
+            # Here-strings, not pipes: with pipefail (set by defaults above), an early
+            # grep -q exit could fail the pipe.
+            if grep -qv '\.md$' <<<"$files"; then code=true; else code=false; fi
+            # The journeys run unless every file is one that cannot reach the
+            # built app or the suite (ADR 0092, decision 1).
+            if grep -qvE '(\.md$|^(scripts|\.claude|\.agents|\.codex)/|\.test\.tsx?$)' <<<"$files"; then e2e=true; else e2e=false; fi
+            if grep -qE '^\.github/(workflows/|actions/|dependabot\.ya?ml$|zizmor\.ya?ml$)' <<<"$files"; then workflows=true; else workflows=false; fi
+          fi
+          {
+            echo "code=$code"
+            echo "e2e=$e2e"
+            echo "workflows=$workflows"
+          } >> "$GITHUB_OUTPUT"
+          echo "code=$code, e2e=$e2e, workflows=$workflows"
+
+  lint:
+    name: lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+      # Both checks report in one run; a cancelled run still stops (OP-070).
+      - if: success() || failure()
+        run: pnpm format:check
+      # A text changed in the code without its translations fails here.
+      - if: success() || failure()
+        run: pnpm check:translations
+      # A schema change without its migration fails here (OP-076).
+      - if: success() || failure()
+        run: |
+          pnpm --filter @szop/api db:generate
+          if [ -n "$(git status --porcelain apps/api/drizzle)" ]; then
+            git status --porcelain apps/api/drizzle
+            echo "::error::The schema and the migrations differ: run pnpm db:generate and commit the migration."
+            exit 1
+          fi
+
+  typecheck:
+    name: typecheck
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm typecheck
+
+  test:
+    name: test (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      # One run shows every failure, not only the first shard's.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # The same PostgreSQL and Mailpit as locally, from compose.yaml, so there
+      # is one version pin (ADR 0020, decision 6; ADR 0078, decision 3). The
+      # tests read the server from apps/api/.env, as a developer's do.
+      - run: cp apps/api/.env.example apps/api/.env
+      - run: docker compose up -d --wait
+      # Vitest adds its own test report to the job summary when it runs in
+      # GitHub Actions, through its github-actions reporter. The blob reporter
+      # writes what this shard measured, for the coverage job.
+      - run: pnpm test:coverage --shard="$SHARD" --reporter=default --reporter=github-actions --reporter=blob --coverage.reporter=json-summary
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vitest-blob-${{ matrix.shard }}
+          path: .vitest/blob
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+
+  # Joins the shards' measurements into one table. Not in ci-ok's needs.
+  coverage:
+    name: coverage
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: vitest-blob-*
+          merge-multiple: true
+          path: .vitest/blob
+      # Runs no test: it reads the reports.
+      - run: pnpm exec vitest run --merge-reports=.vitest/blob --coverage --reporter=default
+      # Coverage is shown, never gated (ADR 0007, decision 19).
+      - name: Coverage summary
+        run: |
+          {
+            echo "## Coverage"
+            echo
+            jq -r --arg root "$PWD/" '
+              "| File | Statements | Branches | Functions | Lines |",
+              "|---|---:|---:|---:|---:|",
+              (to_entries[] | "| \(.key | ltrimstr($root)) | \(.value.statements.pct)% | \(.value.branches.pct)% | \(.value.functions.pct)% | \(.value.lines.pct)% |")
+            ' coverage/coverage-summary.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: build
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # The production build of the web app. It fails when the first screen
+      # needs more than 200 KB of JavaScript (NFR-3, ADR 0023, decision 4);
+      # the log shows the size.
+      - run: pnpm build
+
+  # Four runners on a PR and eight on a push to main, each with its part of the
+  # journeys and its own database (ADR 0092, decision 3).
+  e2e:
+    name: e2e (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      # One run shows every failure, not only the first shard's.
+      fail-fast: false
+      matrix:
+        # Twice the runners on a push to main, where Firefox adds its tests.
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1,2,3,4]' || '[1,2,3,4,5,6,7,8]') }}
+    env:
+      # Firefox runs on pushes to main only (ADR 0092, decision 2).
+      FIREFOX: ${{ github.event_name != 'pull_request' && 'true' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # The same PostgreSQL and Mailpit as the test job, from compose.yaml
+      # (ADR 0020, decision 6). start-server.ts reads the server from apps/api/.env and
+      # creates szop_e2e itself.
+      - run: cp apps/api/.env.example apps/api/.env
+      - run: docker compose up -d --wait
+      # Every run, not cached: the download takes about 11 seconds. The
+      # runner image already has the browsers' system libraries, so apt never
+      # runs: a slow Ubuntu mirror once ran this step into the job's timeout.
+      # Its own timeout, so a stuck download fails in minutes and can be rerun
+      # (ADR 0053, refining ADR 0026, decision 5).
+      - name: Install Playwright's browsers
+        timeout-minutes: 5
+        run: pnpm --filter @szop/e2e exec playwright install chromium ${FIREFOX:+firefox}
+      # Builds the app, then runs this shard's part of the journeys.
+      - run: pnpm test:e2e --project=desktop-chromium --project=pixel ${FIREFOX:+--project=desktop-firefox} --shard="$SHARD"
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+      # The HTML report, with the trace and screenshot of every failed test,
+      # kept for 14 days (ADR 0010, decision 9).
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ matrix.shard }}
+          path: e2e/playwright-report/
+          retention-days: 14
+
+  docker:
+    name: docker
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # The commit the image is built from, which /api/health reports (PH-12d
+      # spec, decision 3). Read from the checkout, so a pull request's merge
+      # commit is what the image names.
+      - name: Resolve the commit
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      # Builds without pushing (ADR 0010, decisions 7 and 10) and loads the
+      # image into the runner's Docker as szop:local. The layers of every
+      # stage are cached in GitHub's cache (ADR 0010, decision 9), written by
+      # pushes to main only: a pull request reads main's layers and writes
+      # none, so pull requests no longer fill the repository's 10 GB of cache
+      # and evict them (ADR 0053). The app's dependencies are installed only
+      # inside the build, never on the runner (ADR 0012, decision 18).
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: szop:local
+          build-args: GIT_COMMIT=${{ steps.commit.outputs.sha }}
+          cache-from: type=gha
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max' || '' }}
+      # Starts the image next to PostgreSQL from compose.yaml and checks it
+      # (ADR 0028); on failure it prints the app's logs. It checks that
+      # /api/health reports the commit the image was built with.
+      - run: scripts/check-image.sh --no-build
+        env:
+          GIT_COMMIT: ${{ steps.commit.outputs.sha }}
+      # Starts two instances of the same image behind nginx on a fresh
+      # database: both must migrate, one waiting for the other's lock, and
+      # both must answer through nginx (ADR 0036, decision 14; PH-37 spec,
+      # decision 10). On failure it prints both apps' and nginx's logs.
+      - run: scripts/check-scale.sh --no-build
+        env:
+          GIT_COMMIT: ${{ steps.commit.outputs.sha }}
+
+      # The image as a file for scan-image, which scans it in a job of its own
+      # so Trivy never runs next to this job's build cache token (PH-35 spec,
+      # decision 11). Pull requests only: nothing scans a push to main.
+      - if: github.event_name == 'pull_request'
+        run: docker save szop:local -o "$RUNNER_TEMP/szop.tar"
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}/szop.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  # A job of its own, not a step of docker: Trivy then holds nothing but
+  # contents: read, and never the build cache token (PH-35 spec, decision 11).
+  # Pull requests only:
+  # the artifact step gives the job the Actions runtime token, harmless on a
+  # PR but able to write main's cache on a push to main. Every commit on main
+  # came through a PR that was scanned.
+  scan-config:
+    name: scan-config
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      # Updated by hand: Dependabot cannot see versions inside run steps.
+      TRIVY_VERSION: 0.75.0
+      TRIVY_SHA256: c6e65abddb348e25f10549df887045629cf28cc72453cd1c63acb717316b3f3f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Trivy
+        run: |
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${archive}"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/bin" trivy
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      # Fails on a blocking finding or a scan that did not run. The JSON is
+      # written first, so the artifact holds the findings of a failed scan too.
+      - run: scripts/scan.sh config --json "$RUNNER_TEMP/scan-config.json"
+
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scan-config
+          path: ${{ runner.temp }}/scan-config.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  # Scans the image docker built, from the archive it saved: no Docker daemon,
+  # and Trivy holds nothing but contents: read, as in scan-config. The
+  # vulnerability database is downloaded on every run (a few seconds), not
+  # cached: a cache would give the job the cache token for a saving that does
+  # not matter (PH-35 spec, Installing Trivy).
+  scan-image:
+    name: scan-image
+    needs: [changes, docker]
+    if: github.event_name == 'pull_request' && needs.docker.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      # Updated by hand: Dependabot cannot see versions inside run steps. The
+      # same as scan-config's.
+      TRIVY_VERSION: 0.75.0
+      TRIVY_SHA256: c6e65abddb348e25f10549df887045629cf28cc72453cd1c63acb717316b3f3f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Trivy
+        run: |
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${archive}"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/bin" trivy
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}
+
+      # Fails on a blocking finding or a scan that did not run. The JSON is
+      # written first, so the artifact holds the findings of a failed scan too.
+      - run: scripts/scan.sh image --input "$RUNNER_TEMP/szop.tar" --json "$RUNNER_TEMP/scan-image.json"
+
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scan-image
+          path: ${{ runner.temp }}/scan-image.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  commits:
+    name: commits
+    # Every PR, whatever it changes, so no need to wait for changes.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # Every commit on the branch that is not on main: HEAD^1 is main,
+      # HEAD^2 the branch. Merge commits are skipped by commitlint's defaults.
+      # On main there is nothing to check: every commit came through a PR.
+      - id: commitlint
+        run: pnpm exec commitlint --from HEAD^1 --to HEAD^2 --verbose
+
+  workflows:
+    name: workflows
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      # Updated by hand: Dependabot cannot see versions inside run steps.
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint
+        run: |
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+
+      # Findings fail the job and show as annotations; nothing is uploaded.
+      # Runs after a failed actionlint too, so both report in one run; a
+      # cancelled run still stops (OP-070). The version matches the one
+      # installed locally, so CI and the local hook run the same zizmor.
+      - if: success() || failure()
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.30.1
+          advanced-security: false
+          annotations: true
+
+  # Puts both scans into one PR comment and the run's summary (PH-35 spec,
+  # decisions 6 and 14). It holds the only write token (pull-requests: write)
+  # and it is not in ci-ok's needs: a failed comment hides the findings from the conversation,
+  # not from the summary, and lets nothing through. The checkout fetches the
+  # writer script and nothing else, from the PR's merge commit; that gives a
+  # PR author nothing new, since a same-repository author can change this job
+  # in ci.yml anyway, and a fork's token is read-only and its post is skipped
+  # (ADR 0041, Settled while building). Skipped when neither scan ran
+  # (a Markdown-only PR, a push to main).
+  comment:
+    name: comment
+    needs: [changes, docker, scan-config, scan-image]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.scan-config.result != 'skipped' || needs.scan-image.result != 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read # to check the writer script out
+      pull-requests: write # to post or update the comment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: /scripts/write-ci-comment.sh
+          sparse-checkout-cone-mode: false
+
+      # Each artifact only when its job ran, and a missing one is tolerated:
+      # a job that ran but left nothing (a failed checkout, a crashed scan) is
+      # shown in the comment as failed, never as "no findings".
+      - if: needs.scan-config.result != 'skipped'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scan-config
+          path: ${{ runner.temp }}/results
+      - if: needs.scan-image.result != 'skipped'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scan-image
+          path: ${{ runner.temp }}/results
+
+      # What the jobs found can hold names a PR author or Trivy's database
+      # chose: the writer filters them, and the text only ever travels as a
+      # file. The env values below are the jobs' results, fixed words, and
+      # a boolean: whether the PR changed code. The summary always gets the full text; GitHub refuses
+      # a comment over 65,536 characters, which would leave the old comment
+      # and its verdict in place, so past 60,000 the post gets the short text
+      # (ADR 0041, Settled while building).
+      - name: Write the comment
+        env:
+          CHECKED_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SCAN_CONFIG_RESULT: ${{ needs.scan-config.result }}
+          SCAN_IMAGE_RESULT: ${{ needs.scan-image.result }}
+          DOCKER_RESULT: ${{ needs.docker.result }}
+          CODE_CHANGED: ${{ needs.changes.outputs.code }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          scripts/write-ci-comment.sh "$RUNNER_TEMP/results" > "$RUNNER_TEMP/comment.md"
+          cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(LC_ALL=C.UTF-8 wc -m < "$RUNNER_TEMP/comment.md")" -gt 60000 ]; then
+            scripts/write-ci-comment.sh --short "$RUNNER_TEMP/results" > "$RUNNER_TEMP/comment.md"
+          fi
+
+      # Not for a fork's PR, whose token is read-only; the summary has the
+      # text. The comment is found by its hidden marker, among the ones this
+      # workflow's bot wrote, and updated, so a push never adds a second one.
+      # comment.md is passed as a file (-F body=@), never through ${{ }}.
+      - name: Post or update the comment
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          ids=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- ci-scans -->"))) | .id')
+          id=${ids%%$'\n'*}
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md"
+          else
+            gh api --method POST "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md"
+          fi
+
+  ci-ok:
+    name: ci-ok
+    # Without comment and coverage, which only report: coverage is shown, never
+    # gated (ADR 0007, decision 19), and a test that fails fails its test job.
+    needs:
+      [
+        changes,
+        lint,
+        typecheck,
+        test,
+        build,
+        e2e,
+        docker,
+        scan-config,
+        scan-image,
+        commits,
+        workflows,
+      ]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # Passes when changes succeeded and every other job succeeded or was
+      # skipped. A failed changes job leaves the rest skipped (audit m10).
+      - id: check
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e '.changes.result == "success" and all(.[]; .result == "success" or .result == "skipped")' <<<"$NEEDS" > /dev/null

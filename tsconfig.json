@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "checkJs": true,
+    "types": ["node"]
+  },
+  "include": [
+    "*.js",
+    "*.mjs",
+    "*.ts",
+    ".claude/hooks/**/*.ts",
+    "scripts/**/*.ts"
+  ]
+}

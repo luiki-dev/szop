@@ -1,0 +1,13 @@
+# Codex's settings for this project.
+# Codex reads them only in a project it was told to trust.
+
+# Above the default of 32 KiB, past which Codex leaves the rest of the
+# instructions out without a word.
+project_doc_max_bytes = 65536
+
+# The read-only profile, never the administrator's (ADR 0074).
+[shell_environment_policy]
+set = { AWS_PROFILE = "claude-readonly" }
+
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"

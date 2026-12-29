@@ -1,0 +1,15 @@
+{
+  "command-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.claude/hooks/guard-git-push.ts\" || printf '{\"decision\":\"deny\",\"reason\":\"The command guard failed.\"}'"
+          }
+        ]
+      }
+    ]
+  }
+}

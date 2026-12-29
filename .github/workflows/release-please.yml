@@ -1,0 +1,57 @@
+# Cuts releases: ADR 0009, decision 11 and ADR 0010, decision 17. On every
+# push to main, release-please opens or updates the release PR; when the owner
+# merges that PR, it tags the version and publishes the GitHub Release.
+# Release notes come from GitHub, one line per merged PR (ADR 0042).
+#
+# release-please acts as the szop-release GitHub App, not with the workflow's
+# GITHUB_TOKEN: a PR opened with that token triggers no workflow, so the
+# release PR would never get its required checks. The App's private key lives
+# in the release environment, which only main may use.
+#
+# The GitHub environment release, limited to the branch main, must exist
+# before this file is used: a job naming an environment that does not exist
+# creates it with no branch rule.
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# Every run: step uses bash with -e and -o pipefail; without this, GitHub's default is bash -e only.
+defaults:
+  run:
+    shell: bash
+
+# One run at a time, in push order; a running release is never cancelled
+# halfway.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  # The App's token does all the writing, so the job's own token gets nothing.
+  release-please:
+    name: release-please
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions: {}
+    steps:
+      # A token for this repository only, limited to the App's two
+      # permissions, that expires within an hour.
+      - name: Get the App's token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # Reads release-please-config.json and .release-please-manifest.json.
+      - name: Run release-please
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          token: ${{ steps.app-token.outputs.token }}

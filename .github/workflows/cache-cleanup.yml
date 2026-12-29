@@ -1,0 +1,39 @@
+# Deletes, every night, the caches no run has used for three days (PH-57a).
+# GitHub keeps 10 GB of caches per repository and, past that, evicts the least
+# recently used ones, main's image layers among them. A failed scheduled run
+# is emailed by GitHub to whoever last changed the schedule; the next night
+# takes what is left.
+name: cache-cleanup
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# Every run: step uses bash with -e and -o pipefail; without this, GitHub's default is bash -e only.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  cleanup:
+    name: cleanup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The token could also start a workflow, so the job runs no code from the
+    # repository, no action, and reads only the caches' ids and dates.
+    permissions:
+      actions: write # to delete caches
+    steps:
+      - name: Delete the caches unused for three days
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh cache list --limit 2000 --json id,lastAccessedAt \
+            --jq '.[] | select((.lastAccessedAt | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) < (now - 3*86400)) | .id' \
+            > "$RUNNER_TEMP/unused"
+          while read -r id; do gh cache delete "$id" < /dev/null; done < "$RUNNER_TEMP/unused"
+          echo "Deleted $(wc -l < "$RUNNER_TEMP/unused") caches."
