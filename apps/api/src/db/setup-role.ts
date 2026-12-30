@@ -127,8 +127,8 @@ export async function setupAppRole(
   const client = await db.$client.connect();
   try {
     await client.query("BEGIN");
-    // A hanging db-setup would hold demo-up for 10 minutes and block
-    // demo-down (OP-101), so it fails instead. Set for this transaction only
+    // A hanging db-setup would hold aws-demo-up for 10 minutes and block
+    // aws-demo-down (OP-101), so it fails instead. Set for this transaction only
     // (the third argument), which leaves the pooled connection as it was.
     await client.query(
       "SELECT set_config('statement_timeout', $1, true), set_config('lock_timeout', $2, true)",

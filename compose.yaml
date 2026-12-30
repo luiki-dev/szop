@@ -183,7 +183,7 @@ services:
       retries: 15
   # A production-like copy, started only with --profile prodlike: TLS-only
   # PostgreSQL stands in for RDS, nginx with TLS for the load balancer, and
-  # db-setup runs before the app as demo-up runs it (ADR 0064, decision 7).
+  # db-setup runs before the app as aws-demo-up runs it (ADR 0064, decision 7).
   # pnpm check:prodlike makes the throwaway certificates in .prodlike/certs
   # and checks it. Its own network, volume and ports, so the developer's
   # database and the other profiles are untouched.
@@ -222,7 +222,7 @@ services:
       timeout: 2s
       retries: 15
   # TLS-only Redis with a password, as ElastiCache on the demo, so the first
-  # connection with TLS and a password is not the one at demo-up (PH-39 spec,
+  # connection with TLS and a password is not the one at aws-demo-up (PH-39 spec,
   # 2.7). The plain port is off; clients need no certificate of their own.
   # Nothing is kept. No published port.
   redis-tls:
@@ -269,7 +269,7 @@ services:
       interval: 2s
       timeout: 2s
       retries: 15
-  # Creates the app's role as the master user, as demo-up's db-setup task
+  # Creates the app's role as the master user, as aws-demo-up's db-setup task
   # does, then exits; the app waits for it.
   db-setup-prodlike:
     profiles: [prodlike]

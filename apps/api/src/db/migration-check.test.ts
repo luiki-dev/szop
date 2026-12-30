@@ -126,7 +126,7 @@ describe("compareMigrations", () => {
 
 describe("describeMismatch", () => {
   const remedy =
-    "Reset the database: `pnpm db:reset` locally; on the demo, `demo-down` then `demo-up`.";
+    "Reset the database: `pnpm db:reset` locally; on the demo, `aws-demo-down` then `aws-demo-up`.";
 
   it("names every mismatched migration and its case, then the remedy", () => {
     const mismatch: MigrationMismatch = {
