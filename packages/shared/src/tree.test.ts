@@ -22,7 +22,7 @@
 //   - any sequence of accepted creates, moves and deletes keeps a tree with no
 //     loop, depth at most 5 and names unique per parent
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { sameNameKey } from "./names.ts";
 import {
@@ -145,8 +145,8 @@ const op: fc.Arbitrary<Op> = fc.oneof(
 );
 
 describe("the rules as a property", () => {
-  it("any sequence of accepted creates, moves and deletes keeps a tree with no loop, depth at most 5 and names unique per parent", () => {
-    fc.assert(
+  it("any sequence of accepted creates, moves and deletes keeps a tree with no loop, depth at most 5 and names unique per parent", async () => {
+    await fc.assert(
       fc.property(fc.array(op, { maxLength: 80 }), (ops) => {
         let tree: Node[] = [];
         let next = 0;

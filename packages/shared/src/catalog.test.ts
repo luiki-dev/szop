@@ -53,7 +53,7 @@
 //   - CAT-4.2: categoryOrderPositionsSchema takes positions from 0 up, as the
 //     positions PUT does
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   catalogSchema,
@@ -341,8 +341,8 @@ const descendants = (xs: readonly CatalogCategory[], id: string): string[] =>
   childrenOf(xs, id).flatMap((c) => [c.id, ...descendants(xs, c.id)]);
 
 describe("ORD-2.1, ORD-3.1: orderCategories properties", () => {
-  it("returns a permutation of its input", () => {
-    fc.assert(
+  it("returns a permutation of its input", async () => {
+    await fc.assert(
       fc.property(forest, (xs) => {
         const out = orderCategories(xs).map((c) => c.id);
         expect([...out].sort()).toEqual(xs.map((c) => c.id).sort());
@@ -350,8 +350,8 @@ describe("ORD-2.1, ORD-3.1: orderCategories properties", () => {
     );
   });
 
-  it("puts every category after its parent", () => {
-    fc.assert(
+  it("puts every category after its parent", async () => {
+    await fc.assert(
       fc.property(forest, (xs) => {
         const out = orderCategories(xs).map((c) => c.id);
         for (const c of xs) {
@@ -363,8 +363,8 @@ describe("ORD-2.1, ORD-3.1: orderCategories properties", () => {
     );
   });
 
-  it("keeps a subtree contiguous, right after its root", () => {
-    fc.assert(
+  it("keeps a subtree contiguous, right after its root", async () => {
+    await fc.assert(
       fc.property(forest, (xs) => {
         const out = orderCategories(xs).map((c) => c.id);
         for (const c of xs) {
@@ -378,8 +378,8 @@ describe("ORD-2.1, ORD-3.1: orderCategories properties", () => {
     );
   });
 
-  it("lists siblings by position, then by name", () => {
-    fc.assert(
+  it("lists siblings by position, then by name", async () => {
+    await fc.assert(
       fc.property(forest, (xs) => {
         const out = orderCategories(xs).map((c) => c.id);
         const byId = new Map(xs.map((c) => [c.id, c]));
@@ -396,8 +396,8 @@ describe("ORD-2.1, ORD-3.1: orderCategories properties", () => {
     );
   });
 
-  it("sets depth to the number of ancestors", () => {
-    fc.assert(
+  it("sets depth to the number of ancestors", async () => {
+    await fc.assert(
       fc.property(forest, (xs) => {
         const byId = new Map(xs.map((c) => [c.id, c]));
         const depth = (c: CatalogCategory): number =>
@@ -409,8 +409,8 @@ describe("ORD-2.1, ORD-3.1: orderCategories properties", () => {
     );
   });
 
-  it("gives the same output for two shuffles of the same forest", () => {
-    fc.assert(
+  it("gives the same output for two shuffles of the same forest", async () => {
+    await fc.assert(
       fc.property(
         forest.chain((xs) =>
           fc.tuple(
@@ -470,8 +470,8 @@ describe("CAT-4.2: withSavedOrder and levelPositions", () => {
     ]);
   });
 
-  it("property: a permutation where each child follows its parent", () => {
-    fc.assert(
+  it("property: a permutation where each child follows its parent", async () => {
+    await fc.assert(
       fc.property(
         forest,
         fc.dictionary(
