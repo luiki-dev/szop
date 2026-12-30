@@ -26,6 +26,9 @@ updates:
       # fixed in a later build (microsoft/playwright#43967). Drop with 1.66.
       - dependency-name: "@playwright/test"
         versions: ["1.65.x"]
+      # typescript-eslint supports TypeScript only below 6.1; drop once it supports 7.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     # The workflows, and the composite action, which is not scanned by default.
