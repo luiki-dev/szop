@@ -10,10 +10,16 @@
 //   - keeps the database's name within 40 characters
 //   - refuses a name whose database another checkout or a suite uses
 //   - says how to go on when a step fails half-way
+//   - makes the worktree of szop-priv too, when szop-priv is there
+//   - makes neither when szop-priv's folder exists or its hooks would not run
 // - remove:
 //   - refuses the main checkout, uncommitted changes and an unmerged branch
+//   - refuses a worktree that T3 Code made
 //   - removes a merged, clean worktree, its branch, databases and roles
 //   - leaves a database that another checkout uses alone
+//   - removes neither when the one of szop-priv is not clean or not merged
+//   - removes both
+//   - removes a worktree that has none in szop-priv
 
 import { spawnSync } from "node:child_process";
 import {
@@ -69,9 +75,25 @@ function commit(cwd: string, file: string): void {
   git(cwd, "commit", "-m", file);
 }
 
+// A main checkout, with origin/main pushed.
+function repository(name: string): string {
+  const dir = join(root, name);
+  git(root, "init", "--bare", "-b", "main", `${name}.git`);
+  git(root, "clone", `${name}.git`, name);
+  git(dir, "checkout", "-B", "main");
+  return dir;
+}
+
+function withPrivate(): string {
+  const dir = repository("szop-priv");
+  commit(dir, "first");
+  git(dir, "push", "-u", "origin", "main");
+  git(dir, "config", "core.hooksPath", ".husky");
+  return dir;
+}
+
 beforeEach(() => {
   root = realpathSync(mkdtempSync(join(tmpdir(), "worktree-")));
-  main = join(root, "szop");
   log = join(root, "calls.log");
   mkdirSync(join(root, "bin"));
   writeFileSync(
@@ -91,9 +113,7 @@ esac
   chmodSync(join(root, "bin/docker"), 0o755);
   chmodSync(join(root, "bin/pnpm"), 0o755);
 
-  git(root, "init", "--bare", "-b", "main", "origin.git");
-  git(root, "clone", "origin.git", "szop");
-  git(main, "checkout", "-B", "main");
+  main = repository("szop");
   mkdirSync(join(main, "apps/api"), { recursive: true });
   writeFileSync(
     join(main, "apps/api/.env.example"),
@@ -174,6 +194,39 @@ describe("add", () => {
     expect(again.status, again.stderr).toBe(0);
     expect(again.stderr).not.toContain("git worktree remove");
   });
+
+  it("makes the worktree of szop-priv too, when szop-priv is there", () => {
+    const priv = withPrivate();
+    git(priv, "checkout", "-b", "feat/one");
+    commit(priv, "spec");
+    git(priv, "push", "origin", "feat/one");
+    git(priv, "checkout", "main");
+    git(priv, "branch", "-D", "feat/one");
+
+    const { status, stderr } = run(["add", "feat/one"]);
+    expect(status, stderr).toBe(0);
+    for (const dir of ["szop-one", "szop-priv-one"]) {
+      expect(git(join(root, dir), "branch", "--show-current")).toBe("feat/one");
+    }
+    expect(existsSync(join(root, "szop-priv-one/spec"))).toBe(true);
+    expect(git(main, "worktree", "list")).not.toContain("szop-priv-one");
+  });
+
+  it("makes neither when szop-priv's folder exists or its hooks would not run", () => {
+    const priv = withPrivate();
+    const refused = (reason: string): void => {
+      const { status, stderr, calls } = run(["add", "feat/one"]);
+      expect(status, reason).toBe(1);
+      expect(stderr).toContain(reason);
+      expect(calls).toBe("");
+      expect(existsSync(join(root, "szop-one"))).toBe(false);
+    };
+    git(priv, "config", "core.hooksPath", ".husky/_");
+    refused("hooks would not run");
+    git(priv, "config", "core.hooksPath", ".husky");
+    mkdirSync(join(root, "szop-priv-one"));
+    refused("szop-priv-one already exists");
+  });
 });
 
 describe("remove", () => {
@@ -199,6 +252,16 @@ describe("remove", () => {
 
     commit(dir, "new");
     refused(dir, "not in origin/main");
+  });
+
+  it("refuses a worktree that T3 Code made", () => {
+    const dir = join(root, "worktrees/one-0123456789abcdef/szop");
+    git(main, "worktree", "add", "-b", "feat/one", dir);
+    const { status, stderr, calls } = run(["remove", dir]);
+    expect(status).toBe(1);
+    expect(stderr).toContain("made by T3 Code");
+    expect(calls).toBe("");
+    expect(existsSync(dir)).toBe(true);
   });
 
   it("removes a merged, clean worktree, its branch, databases and roles", () => {
@@ -230,5 +293,47 @@ describe("remove", () => {
     expect(status, stderr).toBe(0);
     expect(existsSync(dir)).toBe(false);
     expect(calls).not.toContain("DROP");
+  });
+
+  it("removes neither when the one of szop-priv is not clean or not merged", () => {
+    withPrivate();
+    const dir = add("feat/one");
+    const privateDir = join(root, "szop-priv-one");
+    const refused = (reason: string): void => {
+      const { status, stderr, calls } = run(["remove", dir]);
+      expect(status, reason).toBe(1);
+      expect(stderr).toContain(reason);
+      expect(calls).toBe("");
+      expect(existsSync(dir)).toBe(true);
+      expect(existsSync(privateDir)).toBe(true);
+    };
+    writeFileSync(join(privateDir, "new"), "x");
+    refused(`${privateDir} has uncommitted changes`);
+    commit(privateDir, "new");
+    refused(`${privateDir} is not in origin/main`);
+  });
+
+  it("removes both", () => {
+    const priv = withPrivate();
+    const dir = add("feat/one");
+    const privateDir = join(root, "szop-priv-one");
+    commit(privateDir, "new");
+    git(privateDir, "push", "origin", "feat/one:main");
+    git(priv, "update-ref", "refs/remotes/origin/main", "main");
+
+    const { status, stderr } = run(["remove", dir]);
+    expect(status, stderr).toBe(0);
+    expect(existsSync(dir)).toBe(false);
+    expect(existsSync(privateDir)).toBe(false);
+    expect(git(main, "branch", "--list", "feat/one")).toBe("");
+    expect(git(priv, "branch", "--list", "feat/one")).toBe("");
+  });
+
+  it("removes a worktree that has none in szop-priv", () => {
+    const dir = add("feat/one");
+    withPrivate();
+    const { status, stderr } = run(["remove", dir]);
+    expect(status, stderr).toBe(0);
+    expect(existsSync(dir)).toBe(false);
   });
 });

@@ -10,7 +10,7 @@
 // - `runAction`: runs one, and moves the focus when the row goes.
 
 import { useLayoutEffect, type ReactNode } from "react";
-import { currentRow, stopsIn, topPopup } from "./stops.ts";
+import { currentRow, stopsIn } from "./stops.ts";
 
 export interface RowAction {
   // A shortcut's ID, or any other name.
@@ -58,7 +58,9 @@ export function rowActions(rowId: string): RowAction[] {
 // (KEY-1.8). `opener` is the row's main control or its ⋮.
 export function runAction(action: RowAction, opener: HTMLElement) {
   if (action.off) return;
-  const { rows } = stopsIn(topPopup(), false);
+  // The window the row is in, not the one on top: the row's own menu may still
+  // be drawn as open.
+  const { rows } = stopsIn(opener.closest<HTMLElement>("[role=dialog]"), false);
   const at = rows.findIndex((one) => currentRow(one) === currentRow(opener));
   const next = rows[at + 1] ?? rows[at - 1];
   action.run(opener);
