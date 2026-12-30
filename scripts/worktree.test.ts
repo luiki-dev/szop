@@ -14,6 +14,7 @@
 //   - makes neither when szop-priv's folder exists or its hooks would not run
 // - remove:
 //   - refuses the main checkout, uncommitted changes and an unmerged branch
+//   - refuses a worktree that T3 Code made
 //   - removes a merged, clean worktree, its branch, databases and roles
 //   - leaves a database that another checkout uses alone
 //   - removes neither when the one of szop-priv is not clean or not merged
@@ -251,6 +252,16 @@ describe("remove", () => {
 
     commit(dir, "new");
     refused(dir, "not in origin/main");
+  });
+
+  it("refuses a worktree that T3 Code made", () => {
+    const dir = join(root, "worktrees/one-0123456789abcdef/szop");
+    git(main, "worktree", "add", "-b", "feat/one", dir);
+    const { status, stderr, calls } = run(["remove", dir]);
+    expect(status).toBe(1);
+    expect(stderr).toContain("made by T3 Code");
+    expect(calls).toBe("");
+    expect(existsSync(dir)).toBe(true);
   });
 
   it("removes a merged, clean worktree, its branch, databases and roles", () => {

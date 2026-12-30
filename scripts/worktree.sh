@@ -114,6 +114,8 @@ remove() {
   local dir branch private_dir="" private_branch merged database others names="" roles="" name
   dir=$(realpath -e -- "$1") || usage
   [[ "$dir" != "$main" ]] || fail "$dir is the main checkout"
+  # Its half in szop-priv lies elsewhere and would stay.
+  [[ $(basename "$dir") != szop ]] || fail "$dir was made by T3 Code, which removes it once its thread is settled"
   printf '%s\n' "${checkouts[@]}" | grep -Fxq -- "$dir" || fail "$dir is not a worktree of this repository"
   check_merged "$main" "$dir"
   branch=$merged
