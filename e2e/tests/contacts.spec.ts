@@ -15,6 +15,7 @@ import { listWith } from "../support/list.ts";
 import { openMenu } from "../support/menu.ts";
 import { password, registerVerified } from "../support/registration.ts";
 import { expect, test } from "../support/test.ts";
+import { written } from "../support/written.ts";
 
 type Page = import("@playwright/test").Page;
 
@@ -59,8 +60,10 @@ test("CON-1.1, CON-1.3, CON-1.4: a contact is saved, changed, deleted and brough
     page.getByText("Contact “Marta K.” deleted.", { exact: true }),
   ).toBeVisible();
   await expect(row(page, "Marta K.")).toHaveCount(0);
+  const restored = written(page, "POST", /\/api\/contacts$/);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(row(page, "Marta K.")).toBeVisible();
+  await restored;
   await page.reload();
   await expect(row(page, "Marta K.")).toBeVisible();
 });
