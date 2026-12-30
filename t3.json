@@ -1,0 +1,6 @@
+{
+  "worktreeLayout": {
+    "create": "scripts/t3-worktree.sh create",
+    "remove": "scripts/t3-worktree.sh remove"
+  }
+}
