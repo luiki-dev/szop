@@ -28,7 +28,10 @@ const stepsOf = (file: string, job: string) => {
 const firstLine = (step: string) =>
   /^(?: {8})?run: (?:\|\n)?(.*)/m.exec(step)?.[1]?.trim();
 
-describe.each([["aws-demo-up.yml", "deploy"]])("%s, job %s", (file, job) => {
+describe.each([
+  ["aws-demo-up.yml", "deploy"],
+  ["aws-demo-down.yml", "destroy"],
+])("%s, job %s", (file, job) => {
   const steps = stepsOf(file, job);
 
   it("sends the output of every script but the log's copying to the file", () => {
