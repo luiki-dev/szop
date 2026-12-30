@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { checkDemo } from "./check-demo.js";
 
-const URL = "https://szop.dzwoniec.com/api/health";
+const URL = "https://szop-demo.dzwoniec.com/api/health";
 
 describe("checkDemo", () => {
   it("is up when the request is answered, whatever the answer", async () => {

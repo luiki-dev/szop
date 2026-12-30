@@ -1,6 +1,6 @@
 import { checkDemo } from "./check-demo.js";
 
-const HEALTH_URL = "https://szop.dzwoniec.com/api/health";
+const HEALTH_URL = "https://szop-demo.dzwoniec.com/api/health";
 const TIMEOUT_MS = 5000;
 const INTERVAL_MS = 30_000;
 
