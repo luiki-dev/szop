@@ -78,10 +78,13 @@ test("NET-1.1, NET-1.4: a server that never answers undoes the tick after 10 s a
   page,
 }) => {
   await page.clock.install();
+  const added = written(page, "POST", itemsPath);
   await listWith(page, 1);
+  await added;
   const item = page.getByRole("checkbox", { name: "Item 1" });
-  // From here the page's time moves only when the test moves it.
-  await page.clock.pauseAt(Date.now() + 60_000);
+  // From here the page's time moves only when the test moves it. The jump is
+  // short: one past 10 s would time out the requests still on their way.
+  await page.clock.pauseAt(Date.now() + 2_000);
   await page.route("**/api/**", () => undefined);
 
   await item.click();
