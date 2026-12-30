@@ -3,7 +3,7 @@
 
 # One pin for every stage. Dependabot bumps the digest; Node's major changes
 # on purpose, with .nvmrc and engines (audit m13).
-FROM node:24-trixie-slim@sha256:af02d57b57719b9657a45199a79264a9437940cd55b3c7b3fc99615654f124a0 AS base
+FROM node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS base
 WORKDIR /app
 # pnpm through Corepack, at the version of packageManager in package.json.
 # Only the shims: pnpm itself is downloaded in the manifests stage.
