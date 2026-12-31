@@ -2,7 +2,7 @@
  * Tells whether Szop's demo answers.
  *
  * The request is `no-cors`: the page is on dzwoniec.com and the demo on
- * szop.dzwoniec.com, and the application sends no CORS headers (ADR 0044,
+ * szop-demo.dzwoniec.com, and the application sends no CORS headers (ADR 0044,
  * decision 5). A `no-cors` request that gets an answer the browser lets the
  * page receive resolves with an opaque response, and one that gets none (no
  * DNS record while the demo is down, no connection, the timeout) rejects. The

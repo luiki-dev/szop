@@ -78,7 +78,7 @@ export function describeMismatch(mismatch: MigrationMismatch): string {
     ...mismatch.edited.map(
       ({ name }) => `  edited: ${name}, changed since it was applied`,
     ),
-    "Reset the database: `pnpm db:reset` locally; on the demo, `demo-down` then `demo-up`.",
+    "Reset the database: `pnpm db:reset` locally; on the demo, `aws-demo-down` then `aws-demo-up`.",
   ].join("\n");
 }
 

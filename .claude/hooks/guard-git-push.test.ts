@@ -123,7 +123,7 @@ const blocked: [command: string, reason: string][] = [
   ["gh pr merge 1", "gh pr merge"],
   ["gh pr -R luiki-dev/szop merge 1", "gh pr merge"],
   ["gh --repo luiki-dev/szop pr review 1 --approve", "gh pr review"],
-  ["gh workflow --repo=o/r run demo-up.yml", "gh workflow run"],
+  ["gh workflow --repo=o/r run aws-demo-up.yml", "gh workflow run"],
   ["gh run --hostname github.com rerun 1", "gh run rerun"],
   ["/usr/bin/gh pr merge 1", "gh pr merge"],
   ["env gh pr merge 1", "gh pr merge"],

@@ -1,0 +1,314 @@
+# Destroys the AWS demo, by hand and every night at 01:17 UTC (ADR 0010,
+# decision 13). It is the safety net against a demo left running: ADR 0011,
+# decision 7 (a real destroy every night, with the recorded commit's code),
+# ADR 0012, decision 16 (the deploy role is assumed only through an
+# environment), and ADR 0032, decisions 6 and 7 (it always runs a real destroy;
+# every Terraform command waits up to 15 minutes for the lock).
+#
+# This log is public. Every script sends its output to a file, which the last
+# step copies to the private bucket; only what a script writes to >&3 is shown
+# here (scripts/aws-demo-logs.test.ts checks it).
+#
+# The GitHub environment aws-demo-teardown (no reviewer, main only) must exist
+# before this file reaches main: a job naming an environment that does not
+# exist creates it unprotected. A failed scheduled run is emailed by GitHub to
+# whoever last enabled the workflow or changed its schedule: the owner.
+name: aws-demo-down
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 1 * * *"
+
+permissions: {}
+
+# Every run: step uses bash with -e and -o pipefail; without this, GitHub's default is bash -e only.
+defaults:
+  run:
+    shell: bash
+
+# One destroy at a time, and a running one is never cancelled halfway.
+concurrency:
+  group: aws-demo-down
+  cancel-in-progress: false
+
+jobs:
+  destroy:
+    name: destroy
+    runs-on: ubuntu-24.04
+    # Deleting RDS takes about ten minutes (ADR 0032, decision 7).
+    timeout-minutes: 60
+    # Trusted by szop-ci-deploy, from main only.
+    environment: aws-demo-teardown
+    permissions:
+      id-token: write # to ask GitHub for the OIDC token AWS trusts
+    # In each script the ERR trap turns an unexpected failure into one plain
+    # public line.
+    steps:
+      # First, so that the log can be kept whatever fails later.
+      - name: Configure AWS credentials
+        id: aws
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: gh-${{ github.run_id }}
+          aws-region: eu-central-1
+          mask-aws-account-id: true
+
+      # The account ID is read from the credentials, never stored in GitHub, and
+      # masked, so it shows as *** in every later log line.
+      - name: Set the account ID for Terraform
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::The AWS account could not be read; see the full log" >&3' ERR
+          id=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::$id" >&3
+          echo "TF_VAR_account_id=$id" >> "$GITHUB_ENV"
+
+      # infra_commit is the output aws-demo-up records. On every night with no
+      # demo up, the state has none and jq gives empty. Read from the state
+      # itself, before any Terraform code is here.
+      - name: Read the recorded commit
+        id: state
+        env:
+          STATE_BUCKET: ${{ secrets.STATE_BUCKET }}
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::The state of the demo could not be read; see the full log" >&3' ERR
+          commit=$(aws s3 cp "s3://$STATE_BUCKET/demo/terraform.tfstate" - | jq -r '.outputs.infra_commit.value // empty')
+          if [ -n "$commit" ] && ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Recorded: $commit"
+            echo "::error::The recorded commit is not a full commit hash; destroy the demo by hand" >&3
+            exit 1
+          fi
+          echo "Recorded commit: ${commit:-none, so the code of main is used}" >&3
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      # The only step that has the key, which opens the whole private
+      # repository. Only the demo's Terraform code and its Terraform version
+      # stay on the machine; the key and the clone go when the step ends. Not
+      # actions/checkout, which prints branch names and the commit's subject.
+      # The host key is GitHub's published one.
+      #
+      # Destroy with the code that created the demo, not main's: a resource
+      # added since is unknown to main's code and would be left running. If
+      # that commit is refused, the job fails here, loudly, and never falls
+      # back to main's code (ADR 0032, decision 6). With nothing recorded, a
+      # real destroy still runs, with main's code.
+      - name: Fetch the infrastructure
+        id: infra
+        env:
+          INFRA_DEPLOY_KEY: ${{ secrets.INFRA_DEPLOY_KEY }}
+          RECORDED: ${{ steps.state.outputs.commit }}
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::The infrastructure could not be fetched; see the full log" >&3' ERR
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          (umask 077 && printf '%s\n' "$INFRA_DEPLOY_KEY" > "$tmp/key")
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$tmp/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $tmp/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$tmp/known_hosts"
+          git clone --quiet --no-checkout git@github.com:luiki-dev/szop-priv.git "$tmp/repo"
+          cd "$tmp/repo"
+          commit=${RECORDED:-$(git rev-parse origin/main)}
+          # Its Terraform code and providers run with the deploy role, which
+          # can delete anything tagged group = demo, so only a commit a branch
+          # there holds is trusted, and only with main's provider lock (PH-42,
+          # SEC-14). No way around it by an input: merge the branch or destroy
+          # by hand (runbook).
+          held=$(git for-each-ref --contains "$commit" refs/remotes/origin/ || true)
+          if [ -z "$held" ]; then
+            echo "::error::No branch holds the recorded commit $commit; not destroying with its code. Destroy the demo by hand." >&3
+            exit 1
+          fi
+          # A commit main holds (a demo deployed before main's lock moved) needs
+          # no comparison: its providers went through review already. The
+          # second path is where main has the lock until infra/aws is merged.
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            lock=$(git rev-parse "$commit:infra/aws/demo/.terraform.lock.hcl")
+            main_lock=$(git rev-parse --verify --quiet origin/main:infra/aws/demo/.terraform.lock.hcl \
+              || git rev-parse origin/main:infra/demo/.terraform.lock.hcl)
+            if [ "$lock" != "$main_lock" ]; then
+              echo "::error::The recorded commit $commit locks other providers than main does; not destroying with its code. Merge its branch, or destroy the demo by hand." >&3
+              exit 1
+            fi
+          fi
+          # Until infra/aws is merged there, main has the code at infra/demo.
+          dir=infra/aws/demo
+          git cat-file -e "$commit:$dir" || dir=infra/demo
+          git archive --prefix=infra/aws/demo/ "$commit:$dir" | tar -x -C "$GITHUB_WORKSPACE"
+          git show "$commit:.terraform-version" > "$GITHUB_WORKSPACE/.terraform-version"
+          echo "Infrastructure: commit $commit" >&3
+          {
+            echo "commit=$commit"
+            echo "terraform=$(cat "$GITHUB_WORKSPACE/.terraform-version")"
+          } >> "$GITHUB_OUTPUT"
+
+      # That commit's own Terraform version, and its own providers.
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ steps.infra.outputs.terraform }}
+          terraform_wrapper: false
+
+      - name: Terraform init
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::terraform init failed; see the full log" >&3' ERR
+          terraform -chdir=infra/aws/demo init -input=false -lockfile=readonly -lock-timeout=15m -no-color
+
+      - name: Terraform destroy
+        id: destroy
+        env:
+          # Skips reading the Redis token, so a missing parameter cannot block
+          # the teardown.
+          TF_VAR_plan_only: "true"
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::terraform destroy failed; see the full log" >&3' ERR
+          echo "Destroying; a running demo takes about 10 minutes." >&3
+          terraform -chdir=infra/aws/demo destroy -auto-approve -input=false -lock-timeout=15m -no-color | tee "$RUNNER_TEMP/destroy.log"
+          counts=$(grep -oE '^Destroy complete! Resources: [0-9]+ destroyed' "$RUNNER_TEMP/destroy.log" || echo "Destroy complete!")
+          echo "$counts" >&3
+          echo "counts=$counts" >> "$GITHUB_OUTPUT"
+
+      # Terraform only destroys what its state knows. Anything still tagged
+      # group = demo (a resource created outside the state) would go on costing
+      # money, so the run fails (PH-42, SEC-18): the public log gives
+      # their number, the full one their names. The tagging API
+      # can list a deleted resource for hours, so it retries for 10 minutes and
+      # asks a listed resource's own service whether it is gone (ADR 0074,
+      # decision 10). Inactive task definition revisions stay listed for good:
+      # they cost nothing and cannot start a task. A denied call, an API error
+      # or a type outside the ones asked about counts as left (runbook,
+      # "Checking that nothing is left").
+      - name: Look for leftovers
+        id: leftovers
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::The check for leftovers failed; see the full log" >&3' ERR
+          deadline=$((SECONDS + 600))
+          while true; do
+            listed=$(aws resourcegroupstaggingapi get-resources --tag-filters Key=group,Values=demo \
+              --query "ResourceTagMappingList[?!contains(ResourceARN, ':task-definition/')].ResourceARN" --output text)
+            found=""
+            for arn in $listed; do
+              cluster=${arn#*/}
+              cluster=${cluster%%/*}
+              state="type not checked"
+              case "$arn" in
+                arn:aws:ecs:*:cluster/*)
+                  state=$(aws ecs describe-clusters --clusters "$arn" \
+                    --query 'clusters[0].status || failures[0].reason' --output text 2>&1) || true
+                  [[ "$state" == INACTIVE || "$state" == MISSING ]] && continue
+                  ;;
+                arn:aws:ecs:*:service/*)
+                  state=$(aws ecs describe-services --cluster "$cluster" --services "$arn" \
+                    --query 'services[0].status || failures[0].reason' --output text 2>&1) || true
+                  [[ "$state" == INACTIVE || "$state" == MISSING || "$state" == *ClusterNotFoundException* ]] && continue
+                  ;;
+                arn:aws:ecs:*:task/*)
+                  state=$(aws ecs describe-tasks --cluster "$cluster" --tasks "$arn" \
+                    --query 'tasks[0].lastStatus || failures[0].reason' --output text 2>&1) || true
+                  [[ "$state" == STOPPED || "$state" == MISSING || "$state" == *ClusterNotFoundException* ]] && continue
+                  ;;
+                arn:aws:elasticache:*)
+                  kind=${arn%:*}
+                  case "${kind##*:}" in
+                    replicationgroup) describe=(describe-replication-groups --replication-group-id) ;;
+                    cluster) describe=(describe-cache-clusters --cache-cluster-id) ;;
+                    subnetgroup) describe=(describe-cache-subnet-groups --cache-subnet-group-name) ;;
+                    *) describe=() ;;
+                  esac
+                  if (( ${#describe[@]} )); then
+                    state=$(aws elasticache "${describe[@]}" "${arn##*:}" --query 'length(*[])' --output text 2>&1) || true
+                    [[ "$state" == *NotFound* ]] && continue
+                  fi
+                  ;;
+                arn:aws:ec2:*)
+                  case "${arn##*:}" in
+                    security-group-rule/*) describe=(describe-security-group-rules --security-group-rule-ids) ;;
+                    security-group/*) describe=(describe-security-groups --group-ids) ;;
+                    subnet/*) describe=(describe-subnets --subnet-ids) ;;
+                    vpc/*) describe=(describe-vpcs --vpc-ids) ;;
+                    internet-gateway/*) describe=(describe-internet-gateways --internet-gateway-ids) ;;
+                    route-table/*) describe=(describe-route-tables --route-table-ids) ;;
+                    network-interface/*) describe=(describe-network-interfaces --network-interface-ids) ;;
+                    *) describe=() ;;
+                  esac
+                  if (( ${#describe[@]} )); then
+                    state=$(aws ec2 "${describe[@]}" "${arn##*/}" --query 'length(*[])' --output text 2>&1) || true
+                    [[ "$state" == *.NotFound* ]] && continue
+                  fi
+                  ;;
+              esac
+              echo "$arn: $state"
+              found="$found $arn"
+            done
+            found=${found# }
+            if [ -z "$found" ]; then
+              echo "Nothing of the demo is left." >&3
+              exit 0
+            fi
+            if (( SECONDS >= deadline )); then
+              break
+            fi
+            echo "Still listed after $SECONDS seconds: $found"
+            echo "Waiting for the last resources to go: $SECONDS seconds" >&3
+            sleep 30
+          done
+          count=$(wc -w <<< "$found")
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "::error::$count resource(s) of the demo are left after the destroy; remove them by hand (their names are in the full log)" >&3
+          exit 1
+
+      - name: Summary
+        if: always()
+        env:
+          TRIGGER: ${{ github.event_name }}
+          STATE: ${{ steps.state.outcome }}
+          RECORDED: ${{ steps.state.outputs.commit }}
+          INFRA_COMMIT: ${{ steps.infra.outputs.commit }}
+          DESTROY: ${{ steps.destroy.outcome }}
+          COUNTS: ${{ steps.destroy.outputs.counts }}
+          LEFTOVERS: ${{ steps.leftovers.outcome }}
+          LEFT: ${{ steps.leftovers.outputs.count }}
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          {
+            echo "## aws-demo-down"
+            echo
+            echo "- Trigger: \`$TRIGGER\`"
+            if [ "$STATE" != success ]; then
+              echo "- Code used: none, the demo's state could not be read"
+            elif [ -z "$INFRA_COMMIT" ]; then
+              echo "- Code used: none, the infrastructure's commit (${RECORDED:-main}) was refused or could not be fetched"
+            elif [ -n "$RECORDED" ]; then
+              echo "- Code used: commit \`$INFRA_COMMIT\`, the one recorded in the demo's state"
+            else
+              echo "- Code used: commit \`$INFRA_COMMIT\`, the newest of main, because none is recorded"
+            fi
+            if [ "$DESTROY" = success ]; then
+              echo "- Result: $COUNTS"
+            else
+              echo "- Result: destroy did not finish (step outcome: $DESTROY); see the full log"
+            fi
+            if [ "$LEFTOVERS" = failure ]; then
+              echo "- Left after the destroy: ${LEFT:-an unknown number of} resource(s); their names are in the full log"
+            elif [ "$LEFTOVERS" = success ]; then
+              echo "- Left after the destroy: nothing"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Kept for 30 days by the bucket's own rule. The deploy role can write
+      # here and not read.
+      - name: Keep the full log
+        if: ${{ always() && steps.aws.outcome == 'success' }}
+        env:
+          STATE_BUCKET: ${{ secrets.STATE_BUCKET }}
+        run: |
+          log="demo-logs/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-down.log"
+          if ! aws s3 cp "$RUNNER_TEMP/aws-demo.log" "s3://$STATE_BUCKET/$log" > /dev/null 2>&1; then
+            echo "::error::The full log could not be saved to the private bucket"
+            exit 1
+          fi
+          echo "The full log is $log in the private bucket."
