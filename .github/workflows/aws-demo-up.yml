@@ -1,0 +1,539 @@
+# Deploys the AWS demo on demand: the push button of ADR 0010, decisions 11 and
+# 13. It builds the image of the branch the button is pressed on (or of the ref
+# typed in), fetches the Terraform code from the private repository, pushes the
+# image to the registry szop if it is not there yet, applies infra/aws/demo and
+# records both commits in the state, so aws-demo-down destroys with the same
+# code (ADR 0011, decision 7). Then it runs db-setup once, starts the app's two
+# tasks and waits until /api/health answers ok with the image's commit. The
+# deploy role is assumed only through the aws-demo environment, and the job
+# that holds it runs no project code (ADR 0012, decisions 16 and 18).
+#
+# This log is public. Every script of deploy sends its output to a file, which
+# the last step copies to the private bucket; only what a script writes to >&3
+# is shown here (scripts/aws-demo-logs.test.ts checks it).
+#
+# The GitHub environment aws-demo, with the owner as its required reviewer and
+# limited to the branch main, must exist before this file is used: a job naming
+# an environment that does not exist creates it unprotected, and the deploy
+# would then run with no approval.
+name: aws-demo-up
+
+# Shows what will be deployed in the Actions list and in the approval request,
+# so the owner approves commits they can see.
+run-name: aws-demo-up ${{ inputs.ref || github.ref_name }}, infra ${{ inputs.infra-commit || 'main' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or full 40-digit commit hash of the app; empty: the branch chosen in Use workflow from"
+        required: false
+        type: string
+      infra-commit:
+        description: "Full 40-digit commit hash of the infrastructure; empty: the newest commit of its main"
+        required: false
+        type: string
+
+permissions: {}
+
+# Every run: step uses bash with -e and -o pipefail; without this, GitHub's default is bash -e only.
+defaults:
+  run:
+    shell: bash
+
+# One deploy at a time, and a running one is never cancelled halfway.
+concurrency:
+  group: aws-demo-up
+  cancel-in-progress: false
+
+jobs:
+  # Runs first and needs no approval, so the nightly destroy is switched back
+  # on even if the deploy is rejected or fails halfway (GitHub disables a
+  # scheduled workflow after 60 days without repository activity). The deploy
+  # needs this job, so it never creates a demo while the safety net may be off.
+  # It holds a write token and no AWS credentials. A workflow that is on
+  # already is left alone: whoever enables it gets the mails about its failures.
+  enable-teardown:
+    name: enable-teardown
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # to enable aws-demo-down
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          state=$(gh api "repos/$GH_REPO/actions/workflows/aws-demo-down.yml" --jq .state)
+          if [ "$state" = active ]; then
+            echo "aws-demo-down is on."
+            exit 0
+          fi
+          gh workflow enable aws-demo-down.yml
+          echo "::warning::aws-demo-down was off ($state) and is on again. The owner should disable and enable it once by hand, or the mails about its failures go to nobody."
+
+  # Builds the image in a job of its own, with no AWS credentials and no
+  # environment: the Dockerfile's pnpm install and build run project code,
+  # which must never run beside the deploy role's token (ADR 0012, decision
+  # 18). The approval guards that token, so this job needs none and runs while
+  # the owner approves deploy. The image reaches deploy as a workflow artifact.
+  build:
+    name: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read # to check the repository out
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      # Before anyone is asked to approve. Whether the commit exists is known
+      # only in deploy, which has the key to the private repository.
+      - name: Check the form of the infrastructure's commit
+        env:
+          INFRA_COMMIT: ${{ inputs.infra-commit }}
+        run: |
+          if [ -n "$INFRA_COMMIT" ] && ! [[ "$INFRA_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::infra-commit must be empty or a full 40-digit commit hash in lowercase"
+            exit 1
+          fi
+
+      # The ref input reaches checkout through with:, never a shell script. An
+      # empty one checks out the commit the button was pressed on.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          # Every branch, so the next step can tell whether one holds the commit.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Whatever the ref was (branch, tag, hash), the image is tagged with the
+      # full hash of what is checked out.
+      - name: Resolve the commit
+        id: commit
+        run: |
+          sha=$(git rev-parse HEAD)
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::The checked out commit is not a full commit hash: $sha"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      # Only a commit that a branch of this repository holds, one that went
+      # through a PR here. A pull ref of a fork, or a hash that only a fork
+      # holds, is refused before anything is built or deployed.
+      - name: Check a branch holds the commit
+        env:
+          COMMIT: ${{ steps.commit.outputs.sha }}
+        run: |
+          # Only origin/*: checkout also fetches a pull ref as refs/remotes/pull/N/head.
+          branches=$(git for-each-ref --contains "$COMMIT" --format='%(refname:short)' refs/remotes/origin/ | grep -v '^origin/HEAD$' || true)
+          if [ -z "$branches" ]; then
+            echo "::error::No branch of this repository holds $COMMIT; push it to a branch here and press aws-demo-up again"
+            exit 1
+          fi
+          echo "Held by: $branches"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Loaded into the runner's Docker, never pushed from here. No build
+      # cache: an image that is deployed restores nothing a cache could have
+      # been poisoned with, as for the release job. A single-platform image with
+      # no attestation manifests, so ECR's lifecycle rules count one image per
+      # tag.
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          provenance: false
+          sbom: false
+          tags: szop:${{ steps.commit.outputs.sha }}
+          # The image reports the commit it was built from in /api/health,
+          # which the deploy job's check reads.
+          build-args: GIT_COMMIT=${{ steps.commit.outputs.sha }}
+
+      - name: Save the image
+        env:
+          COMMIT: ${{ steps.commit.outputs.sha }}
+        run: docker save "szop:$COMMIT" | gzip > "$RUNNER_TEMP/image.tar.gz"
+
+      # Already compressed, so the artifact is not compressed again.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  deploy:
+    name: deploy
+    needs: [enable-teardown, build]
+    runs-on: ubuntu-24.04
+    # The three waits have deadlines of 10 minutes (db-setup), 15 (the start)
+    # and 10 (/api/health), 35 together, and the apply (the database takes
+    # about 5) and the state lock's wait (up to 15 minutes) come on top.
+    # 45 minutes covers the deadlines and a normal apply; a long wait for the
+    # lock can still reach it. A fresh demo takes about 10 minutes, a redeploy
+    # about 4.
+    timeout-minutes: 45
+    # Waits for the owner's approval; trusted by szop-ci-deploy for this
+    # environment, from main only.
+    environment:
+      name: aws-demo
+      url: https://szop-demo.dzwoniec.com
+    permissions:
+      id-token: write # to ask GitHub for the OIDC token AWS trusts
+    # No project code runs in this job: Terraform, the AWS CLI, Docker's load,
+    # tag and push, git, jq, curl and the shell only (ADR 0012, decision 18).
+    # In each script the ERR trap turns an unexpected failure into one plain
+    # public line.
+    steps:
+      # First, so that the log can be kept whatever fails later.
+      - name: Configure AWS credentials
+        id: aws
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: gh-${{ github.run_id }}
+          aws-region: eu-central-1
+          mask-aws-account-id: true
+
+      # The account ID is read from the credentials, never stored in GitHub, and
+      # masked, so it shows as *** in every later log line.
+      - name: Set the account ID for Terraform
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::The AWS account could not be read; see the full log" >&3' ERR
+          id=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::$id" >&3
+          echo "TF_VAR_account_id=$id" >> "$GITHUB_ENV"
+
+      # The only step that has the key, which opens the whole private
+      # repository. Only the demo's Terraform code and its Terraform version
+      # stay on the machine; the key and the clone go when the step ends. Not
+      # actions/checkout, which prints branch names and the commit's subject.
+      # The host key is GitHub's published one.
+      - name: Fetch the infrastructure
+        id: infra
+        env:
+          INFRA_DEPLOY_KEY: ${{ secrets.INFRA_DEPLOY_KEY }}
+          INFRA_COMMIT: ${{ inputs.infra-commit }}
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::The infrastructure could not be fetched; see the full log" >&3' ERR
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          (umask 077 && printf '%s\n' "$INFRA_DEPLOY_KEY" > "$tmp/key")
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$tmp/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $tmp/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$tmp/known_hosts"
+          git clone --quiet --no-checkout git@github.com:luiki-dev/szop-priv.git "$tmp/repo"
+          commit=${INFRA_COMMIT:-$(git -C "$tmp/repo" rev-parse origin/main)}
+          if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::infra-commit is not a full commit hash (40 characters)" >&3
+            exit 1
+          fi
+          # Only a commit that a branch there holds, one that was pushed for a PR.
+          held=$(git -C "$tmp/repo" for-each-ref --contains "$commit" refs/remotes/origin/ || true)
+          if [ -z "$held" ]; then
+            echo "::error::No branch holds the infrastructure's commit $commit; nothing is deployed" >&3
+            exit 1
+          fi
+          git -C "$tmp/repo" archive "$commit" infra/aws/demo .terraform-version | tar -x -C "$GITHUB_WORKSPACE"
+          echo "Infrastructure: commit $commit" >&3
+          {
+            echo "commit=$commit"
+            echo "terraform=$(cat "$GITHUB_WORKSPACE/.terraform-version")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Download the image
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}/image
+
+      - name: Load the image
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::The image could not be loaded; see the full log" >&3' ERR
+          gunzip -c "$RUNNER_TEMP/image/image.tar.gz" | docker load
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ steps.infra.outputs.terraform }}
+          terraform_wrapper: false
+
+      - name: Terraform init
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::terraform init failed; see the full log" >&3' ERR
+          terraform -chdir=infra/aws/demo init -input=false -lockfile=readonly -lock-timeout=15m -no-color
+
+      # Before the apply: on a redeploy Terraform swaps the task definition at
+      # once, and the new task must find its image. The registry's tags are
+      # immutable, so an image already there for this commit is kept, not
+      # pushed again.
+      - name: Push the image
+        id: push
+        env:
+          COMMIT: ${{ needs.build.outputs.sha }}
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::The image could not be pushed; see the full log" >&3' ERR
+          uri=$(aws ecr describe-repositories --repository-names szop --query 'repositories[0].repositoryUri' --output text)
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${uri%%/*}"
+          if found=$(aws ecr describe-images --repository-name szop --image-ids "imageTag=$COMMIT" 2>&1); then
+            echo "The image of $COMMIT is already in the registry; not pushing it again." >&3
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$found" != *ImageNotFoundException* ]]; then
+            echo "$found"
+            echo "::error::Cannot tell whether the image is in the registry; see the full log" >&3
+            exit 1
+          fi
+          docker tag "szop:$COMMIT" "$uri:$COMMIT"
+          docker push "$uri:$COMMIT"
+          echo "Pushed the image of $COMMIT." >&3
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      # infra_commit ends up in the state, where aws-demo-down reads it.
+      - name: Terraform apply
+        id: apply
+        env:
+          COMMIT: ${{ needs.build.outputs.sha }}
+          INFRA_COMMIT: ${{ steps.infra.outputs.commit }}
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::terraform apply failed; see the full log" >&3' ERR
+          echo "Applying; a fresh demo takes about 5 minutes." >&3
+          terraform -chdir=infra/aws/demo apply -auto-approve -input=false -lock-timeout=15m -no-color \
+            -var "deployed_commit=$COMMIT" -var "infra_commit=$INFRA_COMMIT" | tee "$RUNNER_TEMP/apply.log"
+          counts=$(grep -oE '^Apply complete! Resources: [0-9]+ [a-z]+(, [0-9]+ [a-z]+)*' "$RUNNER_TEMP/apply.log" || echo "Apply complete!")
+          echo "$counts" >&3
+          echo "counts=$counts" >> "$GITHUB_OUTPUT"
+
+      # Creates or updates szop_app, the role the app connects as, before the
+      # app starts. It waits to a deadline of 10 minutes, measured in seconds;
+      # db-setup takes well under one. A task that is still running then is
+      # stopped, so it cannot go on holding a lock on the database.
+      - name: Run db-setup
+        id: db-setup
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::db-setup could not be run; see the full log" >&3' ERR
+          cluster=$(terraform -chdir=infra/aws/demo output -raw cluster)
+          task_definition=$(terraform -chdir=infra/aws/demo output -raw db_setup_task_definition)
+          subnets=$(terraform -chdir=infra/aws/demo output -raw task_subnets)
+          security_group=$(terraform -chdir=infra/aws/demo output -raw task_security_group)
+          started=$(aws ecs run-task --cluster "$cluster" --task-definition "$task_definition" \
+            --launch-type FARGATE --propagate-tags TASK_DEFINITION \
+            --network-configuration "awsvpcConfiguration={subnets=[$subnets],securityGroups=[$security_group],assignPublicIp=ENABLED}" \
+            --output json)
+          task=$(jq -r '.tasks[0].taskArn // empty' <<< "$started")
+          if [ -z "$task" ]; then
+            echo "run-task started no task: $(jq -c '.failures' <<< "$started")"
+            echo "::error::db-setup did not start; see the full log" >&3
+            exit 1
+          fi
+          echo "Started db-setup." >&3
+          stream="db-setup/db-setup/${task##*/}"
+          echo "Started task ${task##*/}; its log is the stream $stream in /szop/app."
+          deadline=$((SECONDS + 600))
+          status=""
+          while (( SECONDS < deadline )); do
+            status=$(aws ecs describe-tasks --cluster "$cluster" --tasks "$task" --query 'tasks[0].lastStatus' --output text)
+            if [ "$status" = STOPPED ]; then
+              break
+            fi
+            echo "db-setup is $status after $SECONDS seconds"
+            echo "Waiting for db-setup: $SECONDS seconds" >&3
+            sleep 10
+          done
+          if [ "$status" != STOPPED ]; then
+            aws ecs stop-task --cluster "$cluster" --task "$task" --reason "aws-demo-up: db-setup did not stop within 10 minutes" \
+              --query 'task.lastStatus' --output text \
+              || echo "::warning::The db-setup task could not be stopped; see the full log" >&3
+            echo "::error::db-setup did not finish within 10 minutes; see the full log" >&3
+            exit 1
+          fi
+          stopped=$(aws ecs describe-tasks --cluster "$cluster" --tasks "$task" --output json)
+          code=$(jq -r '.tasks[0].containers[0].exitCode // "none"' <<< "$stopped")
+          reason=$(jq -r '.tasks[0].stoppedReason // "none given"' <<< "$stopped")
+          echo "db-setup exited with code $code (stopped reason: $reason)."
+          if [ "$code" != 0 ]; then
+            echo "::error::db-setup failed; see the full log" >&3
+            exit 1
+          fi
+          echo "db-setup finished." >&3
+
+      # The demo runs two tasks, one in each availability zone (ADR 0036,
+      # decision 1). Terraform creates the service at zero tasks and ignores
+      # its count from then on, so this step sets it.
+      # At zero (a fresh demo) the start is forced to be a deployment, so the
+      # circuit breaker watches the first start too; on a redeploy the count
+      # is already two and Terraform's new task definition has started the
+      # deployment. A service at another count is set to two without forcing:
+      # Terraform's deployment, if it started one, goes on with two tasks.
+      # When the last deployment failed and this run changes no task
+      # definition, Terraform starts none, so a new one is forced here: the
+      # retry after a transient failure (the database unreachable during the
+      # migrations, a Fargate or ECR hiccup), by pressing aws-demo-up again on
+      # the same commit or by Re-run failed jobs. Without it the run would read
+      # the old failure and stop at once. It sets two tasks as well.
+      # The run waits for the deployment it expects: the one it started, or
+      # the primary one before the wait. Another primary deployment, as a read
+      # just after update-service can still show, counts as still in progress.
+      # Then, every 10 seconds, to a deadline of 15 minutes: the primary
+      # deployment's rollout state. COMPLETED with one deployment left and as
+      # many tasks running as wanted, at least one, is success; FAILED means
+      # the circuit breaker stopped the deployment (ADR 0036, decision 3), so
+      # the run fails at once instead of waiting out the deadline. A redeploy
+      # can take several minutes: the new tasks' health checks, then the old
+      # ones' 30 seconds of draining.
+      - name: Start the app
+        id: start
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::The app could not be started; see the full log" >&3' ERR
+          cluster=$(terraform -chdir=infra/aws/demo output -raw cluster)
+          service=$(terraform -chdir=infra/aws/demo output -raw service)
+          # The backticks are JMESPath's literal quotes, not a command substitution.
+          # shellcheck disable=SC2016
+          state=$(aws ecs describe-services --cluster "$cluster" --services "$service" \
+            --query 'services[0].[desiredCount, deployments[?status==`PRIMARY`] | [0].rolloutState, deployments[?status==`PRIMARY`] | [0].id]' --output text)
+          read -r count rollout expected <<< "$state"
+          if [ "$count" = 0 ]; then
+            # shellcheck disable=SC2016
+            expected=$(aws ecs update-service --cluster "$cluster" --service "$service" --desired-count 2 --force-new-deployment \
+              --query 'service.deployments[?status==`PRIMARY`] | [0].id' --output text)
+            echo "Started the app with two tasks." >&3
+          elif [ "$rollout" = FAILED ]; then
+            echo "The last deployment ($expected) failed."
+            # shellcheck disable=SC2016
+            expected=$(aws ecs update-service --cluster "$cluster" --service "$service" --desired-count 2 --force-new-deployment \
+              --query 'service.deployments[?status==`PRIMARY`] | [0].id' --output text)
+            echo "The last deployment failed; started a new one with two tasks." >&3
+          elif [ "$count" != 2 ]; then
+            # shellcheck disable=SC2016
+            expected=$(aws ecs update-service --cluster "$cluster" --service "$service" --desired-count 2 \
+              --query 'service.deployments[?status==`PRIMARY`] | [0].id' --output text)
+            echo "Set the app to two tasks." >&3
+          else
+            echo "The app already has two tasks; waiting for the new version." >&3
+          fi
+          echo "Waiting for the deployment $expected."
+          deadline=$((SECONDS + 900))
+          while (( SECONDS < deadline )); do
+            # shellcheck disable=SC2016
+            state=$(aws ecs describe-services --cluster "$cluster" --services "$service" \
+              --query 'services[0].[length(deployments), deployments[?status==`PRIMARY`] | [0].id, deployments[?status==`PRIMARY`] | [0].rolloutState, runningCount, desiredCount]' --output text)
+            read -r deployments primary rollout running desired <<< "$state"
+            if [ "$primary" != "$expected" ]; then
+              echo "After $SECONDS seconds: the primary deployment is $primary, not $expected yet"
+              sleep 10
+              continue
+            fi
+            if [ "$rollout" = FAILED ]; then
+              # shellcheck disable=SC2016
+              aws ecs describe-services --cluster "$cluster" --services "$service" \
+                --query 'services[0].deployments[?status==`PRIMARY`] | [0].rolloutStateReason' --output text
+              echo "The service's latest events:"
+              aws ecs describe-services --cluster "$cluster" --services "$service" --query 'services[0].events[:5].message' --output text
+              echo "::error::The app did not start: the circuit breaker stopped the deployment, and a previous version keeps serving; see the full log" >&3
+              exit 1
+            fi
+            if [ "$deployments" = 1 ] && [ "$rollout" = COMPLETED ] && [ "$desired" != 0 ] && [ "$running" = "$desired" ]; then
+              echo "The app runs after $SECONDS seconds." >&3
+              exit 0
+            fi
+            echo "After $SECONDS seconds: $deployments deployment(s), the primary one $rollout, $running of $desired task(s) running"
+            echo "Waiting for the app to start: $SECONDS seconds" >&3
+            sleep 10
+          done
+          echo "The service's latest events:"
+          aws ecs describe-services --cluster "$cluster" --services "$service" --query 'services[0].events[:5].message' --output text
+          echo "::error::The app was not stable within 15 minutes; see the full log" >&3
+          exit 1
+
+      # A new DNS name or a fresh load balancer can take a few minutes to
+      # answer: every 10 seconds, to a deadline of 10 minutes, until the app
+      # reports itself and its database up with the commit just deployed. An
+      # ok from another commit is the old task, still answering.
+      - name: Wait for the app
+        id: wait
+        env:
+          COMMIT: ${{ needs.build.outputs.sha }}
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          trap 'echo "::error::The wait for the app failed; see the full log" >&3' ERR
+          deadline=$((SECONDS + 600))
+          old_answers=false
+          while (( SECONDS < deadline )); do
+            body=$(curl -fsS --max-time 10 https://szop-demo.dzwoniec.com/api/health || true)
+            echo "After $SECONDS seconds: $body"
+            old_answers=false
+            if [[ "$body" == *'"status":"ok"'* ]]; then
+              if [[ "$body" == *"\"commit\":\"$COMMIT\""* ]]; then
+                echo "/api/health answers ok with $COMMIT after $SECONDS seconds." >&3
+                exit 0
+              fi
+              old_answers=true
+            fi
+            echo "Waiting for /api/health: $SECONDS seconds" >&3
+            sleep 10
+          done
+          if [ "$old_answers" = true ]; then
+            echo "::error::/api/health still answers with another commit than $COMMIT after 10 minutes: the old version is still serving" >&3
+            exit 1
+          fi
+          echo "::error::/api/health did not answer ok within 10 minutes" >&3
+          exit 1
+
+      - name: Summary
+        if: always()
+        env:
+          COMMIT: ${{ needs.build.outputs.sha }}
+          INFRA_COMMIT: ${{ steps.infra.outputs.commit }}
+          PUSHED: ${{ steps.push.outputs.pushed }}
+          PUSH: ${{ steps.push.outcome }}
+          APPLY: ${{ steps.apply.outcome }}
+          COUNTS: ${{ steps.apply.outputs.counts }}
+          DB_SETUP: ${{ steps.db-setup.outcome }}
+          START: ${{ steps.start.outcome }}
+          WAIT: ${{ steps.wait.outcome }}
+        run: |
+          exec 3>&1 >> "$RUNNER_TEMP/aws-demo.log" 2>&1
+          case "$PUSHED" in
+            true) image_note="pushed by this run" ;;
+            false) image_note="already in the registry" ;;
+            *) image_note="not pushed" ;;
+          esac
+          {
+            echo "## aws-demo-up"
+            echo
+            echo "- URL: https://szop-demo.dzwoniec.com"
+            echo "- App: commit \`$COMMIT\`, image $image_note"
+            echo "- Infrastructure: commit \`${INFRA_COMMIT:-not fetched}\`"
+            echo "- Push: $PUSH"
+            echo "- Apply: $APPLY${COUNTS:+ ($COUNTS)}"
+            echo "- db-setup: $DB_SETUP"
+            echo "- Start the app: $START"
+            echo "- /api/health answers ok: $WAIT"
+            echo
+            echo "\`aws-demo-down\` destroys the demo at the next 01:17 UTC unless pressed sooner."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Kept for 30 days by the bucket's own rule. The deploy role can write
+      # here and not read.
+      - name: Keep the full log
+        if: ${{ always() && steps.aws.outcome == 'success' }}
+        env:
+          STATE_BUCKET: ${{ secrets.STATE_BUCKET }}
+        run: |
+          log="demo-logs/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-up.log"
+          if ! aws s3 cp "$RUNNER_TEMP/aws-demo.log" "s3://$STATE_BUCKET/$log" > /dev/null 2>&1; then
+            echo "::error::The full log could not be saved to the private bucket"
+            exit 1
+          fi
+          echo "The full log is $log in the private bucket."

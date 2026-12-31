@@ -62,7 +62,7 @@ COPY packages/shared/package.json ./packages/shared/
 COPY packages/shared/src ./packages/shared/src
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 # The commit the image is built from, which /api/health reports: passed by
-# whoever builds it (Compose, CI, demo-up), "unknown" when nobody does (PH-12d
+# whoever builds it (Compose, CI, aws-demo-up), "unknown" when nobody does (PH-12d
 # spec, decision 3). Last among the instructions that change, so a new commit
 # rebuilds nothing above it.
 ARG GIT_COMMIT=unknown

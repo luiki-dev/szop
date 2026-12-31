@@ -183,7 +183,7 @@ services:
       retries: 15
   # A production-like copy, started only with --profile prodlike: TLS-only
   # PostgreSQL stands in for RDS, nginx with TLS for the load balancer, and
-  # db-setup runs before the app as demo-up runs it (ADR 0064, decision 7).
+  # db-setup runs before the app as aws-demo-up runs it (ADR 0064, decision 7).
   # pnpm check:prodlike makes the throwaway certificates in .prodlike/certs
   # and checks it. Its own network, volume and ports, so the developer's
   # database and the other profiles are untouched.
@@ -198,7 +198,8 @@ services:
     # mount cannot give, so the entrypoint copies the certificate and key, and
     # writes a pg_hba.conf that accepts TCP connections over TLS only. The
     # Unix socket stays open for `docker compose exec … psql` and the image's
-    # first-run initialisation.
+    # first-run initialisation. TLS 1.3 with a post-quantum key exchange only:
+    # the app and db-setup, both on Node, offer it.
     entrypoint:
       - sh
       - -c
@@ -211,7 +212,9 @@ services:
         exec docker-entrypoint.sh postgres -c ssl=on \
           -c ssl_cert_file=/etc/postgresql-tls/postgres.pem \
           -c ssl_key_file=/etc/postgresql-tls/postgres.key \
-          -c hba_file=/etc/postgresql-tls/pg_hba.conf
+          -c hba_file=/etc/postgresql-tls/pg_hba.conf \
+          -c ssl_min_protocol_version=TLSv1.3 \
+          -c ssl_groups=X25519MLKEM768
     volumes:
       - postgres-prodlike-data:/var/lib/postgresql
       - ./.prodlike/certs:/certs:ro
@@ -222,7 +225,7 @@ services:
       timeout: 2s
       retries: 15
   # TLS-only Redis with a password, as ElastiCache on the demo, so the first
-  # connection with TLS and a password is not the one at demo-up (PH-39 spec,
+  # connection with TLS and a password is not the one at aws-demo-up (PH-39 spec,
   # 2.7). The plain port is off; clients need no certificate of their own.
   # Nothing is kept. No published port.
   redis-tls:
@@ -269,7 +272,7 @@ services:
       interval: 2s
       timeout: 2s
       retries: 15
-  # Creates the app's role as the master user, as demo-up's db-setup task
+  # Creates the app's role as the master user, as aws-demo-up's db-setup task
   # does, then exits; the app waits for it.
   db-setup-prodlike:
     profiles: [prodlike]
