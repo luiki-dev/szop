@@ -19,6 +19,7 @@
 //       the error shows
 //     - the session comes at 400 ms on /join: "Opening the invitation…" takes
 //       the skeleton's place at 800 ms, with no gap
+//     - a later move whose data or file comes at 350 ms opens at once
 //   - NFR-3.4: a direct load of a list draws the frame and the list header at
 //     once, the skeleton past 300 ms, then the list
 //   - NFR-3.4: a move keeps the old page until the next one's data is in
@@ -354,6 +355,46 @@ describe("route loaders", () => {
       await until(() => skeleton() === 0);
       expect(screen.getByText("Opening the invitation…")).toBeInTheDocument();
     });
+
+    it.each([
+      ["data", `/lists/${first.id}`, () => field() !== null],
+      ["file", "/units", () => screen.queryByText("The units") !== null],
+    ])(
+      "a later move whose %s comes at 350 ms opens at once",
+      async (_, path, open) => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        let release = () => {};
+        const gate = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        vi.doMock("./units/units-page.tsx", async () => {
+          await gate;
+          return { UnitsPage: () => <p>The units</p> };
+        });
+        server.use(
+          http.get("/api/lists", () =>
+            HttpResponse.json({ lists: threeLists }),
+          ),
+          http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
+          http.get(`/api/lists/${first.id}`, async () => {
+            await gate;
+            return found();
+          }),
+        );
+        const router = start();
+        await drawn(
+          () => screen.queryByRole("link", { name: first.name }) !== null,
+        );
+        await act(async () => {
+          void router.navigate(path);
+          await vi.advanceTimersByTimeAsync(350);
+        });
+        expect(open()).toBe(false);
+        release();
+        await until(open);
+        expect(open()).toBe(true);
+      },
+    );
   });
 
   it("NFR-3.4: a direct load of a list draws the frame and the list header at once, the skeleton past 300 ms, then the list", async () => {

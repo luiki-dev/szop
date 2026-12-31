@@ -13,6 +13,8 @@
 //   - NFR-3.4: one drawn in the place of another shows at once, and hides as
 //     soon as the data is in
 //   - NFR-3.4: one drawn after another is gone waits for its own delay
+//   - NFR-3.4: one drawn in the place of another that did not show yet waits
+//     for its own delay
 //   - NFR-3.4: one with its data in shows nothing in the place of another
 // - SectionSkeleton:
 //   - a busy block in a Section's look and at the column's width
@@ -127,6 +129,16 @@ describe("Skeleton, in the place of another", () => {
     const { rerender } = render(<div key="fallback">{view(true)}</div>);
     at(300);
     rerender(<p>no skeleton</p>);
+    rerender(<div key="page">{view(true)}</div>);
+    at(299);
+    expect(shown()).toBe(false);
+    at(1);
+    expect(shown()).toBe(true);
+  });
+
+  it("NFR-3.4: one drawn in the place of another that did not show yet waits for its own delay", () => {
+    const { rerender } = render(<div key="fallback">{view(true)}</div>);
+    at(100);
     rerender(<div key="page">{view(true)}</div>);
     at(299);
     expect(shown()).toBe(false);
