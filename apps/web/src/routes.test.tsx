@@ -17,6 +17,8 @@
 //     - the page's file comes at 350 ms: the skeleton stays until 800 ms
 //     - the page's file fails at 350 ms: the skeleton stays until 800 ms, then
 //       the error shows
+//     - the session comes at 400 ms on /join: "Opening the invitation…" takes
+//       the skeleton's place at 800 ms, with no gap
 //   - NFR-3.4: a direct load of a list draws the frame and the list header at
 //     once, the skeleton past 300 ms, then the list
 //   - NFR-3.4: a move keeps the old page until the next one's data is in
@@ -55,6 +57,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRoutes } from "./routes.tsx";
 import { bananas, listWith } from "./test/items.ts";
 import { threeLists } from "./test/lists.ts";
+import { clearJoin, saveJoin } from "./sharing/join-token.ts";
 import { desktopQuery } from "./shell/use-media-query.ts";
 import { stubMatchMedia } from "./test/match-media.ts";
 import { smallCatalog } from "./test/catalog.ts";
@@ -119,6 +122,9 @@ describe("route loaders", () => {
   describe("NFR-3.4: the first load's skeleton on the real path (fake timers)", () => {
     afterEach(() => {
       vi.useRealTimers();
+      vi.doUnmock("./units/units-page.tsx");
+      vi.doUnmock("./contacts/contacts-page.tsx");
+      clearJoin();
     });
 
     // The list's request answers when `release` is called, at a fake time. A
@@ -317,6 +323,36 @@ describe("route loaders", () => {
       await until(() => skeleton() === 0);
       expect(screen.getByRole("alert")).toBeInTheDocument();
       logged.mockRestore();
+    });
+
+    it('the session comes at 400 ms on /join: "Opening the invitation…" takes the skeleton\'s place at 800 ms, with no gap', async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.use(
+        http.get("/api/auth/get-session", async () => {
+          await gate;
+          return HttpResponse.json(null);
+        }),
+        http.get("/api/join", () => delay("infinite")),
+      );
+      saveJoin("token");
+      start("/join");
+      const advance = (ms: number) =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+      await settle();
+      await advance(400);
+      release();
+      await settle();
+      await advance(399);
+      expect(skeleton()).toBe(1);
+      await advance(1);
+      await until(() => skeleton() === 0);
+      expect(screen.getByText("Opening the invitation…")).toBeInTheDocument();
     });
   });
 

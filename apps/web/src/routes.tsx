@@ -99,8 +99,9 @@ const holdRouter = async (start: number, failed = false) => {
   }
 };
 // A page whose request got no answer, or a 5xx, asks again by itself: opened
-// before the delay, its own skeleton could flash. A 4xx it can say at once, and
-// the guest's panel (`workspace`) has no skeleton.
+// before the delay, its own skeleton could flash. A 4xx is an answer, which the
+// page's own request most likely gets as fast, so nothing waits for it. The
+// guest's panel (`workspace`) has no skeleton.
 const someFailed = (queryClient: QueryClient) =>
   queryClient
     .getQueryCache()
