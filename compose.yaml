@@ -198,7 +198,8 @@ services:
     # mount cannot give, so the entrypoint copies the certificate and key, and
     # writes a pg_hba.conf that accepts TCP connections over TLS only. The
     # Unix socket stays open for `docker compose exec … psql` and the image's
-    # first-run initialisation.
+    # first-run initialisation. TLS 1.3 with a post-quantum key exchange only:
+    # the app and db-setup, both on Node, offer it.
     entrypoint:
       - sh
       - -c
@@ -211,7 +212,9 @@ services:
         exec docker-entrypoint.sh postgres -c ssl=on \
           -c ssl_cert_file=/etc/postgresql-tls/postgres.pem \
           -c ssl_key_file=/etc/postgresql-tls/postgres.key \
-          -c hba_file=/etc/postgresql-tls/pg_hba.conf
+          -c hba_file=/etc/postgresql-tls/pg_hba.conf \
+          -c ssl_min_protocol_version=TLSv1.3 \
+          -c ssl_groups=X25519MLKEM768
     volumes:
       - postgres-prodlike-data:/var/lib/postgresql
       - ./.prodlike/certs:/certs:ro
