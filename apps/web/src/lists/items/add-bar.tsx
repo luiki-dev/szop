@@ -30,7 +30,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent,
 } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -45,28 +44,26 @@ import {
   type CatalogResponse,
   type CreateItem,
   type ListItem,
-  type ListWithItems,
-  type UpdateItem,
 } from "@szop/shared";
 import { formatQuantity } from "../../i18n/format.ts";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { ListTree } from "lucide-react";
 import { Link } from "react-router";
-import { useIsMutating, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating } from "@tanstack/react-query";
 import { Button, buttonVariants } from "@/components/ui/button.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
-import { FormField, noPasswordManager } from "@/components/ui/form-field.tsx";
-import { TextAction } from "@/components/ui/text-action.tsx";
-import { ProductForm } from "../../catalog/product-form.tsx";
+import { noPasswordManager } from "@/components/ui/form-field.tsx";
 import { findProduct } from "../../catalog/use-products.ts";
 import { useAskQuantity } from "../../shell/ask-quantity.ts";
 import { holdsScreen } from "../../shell/holds-screen.ts";
 import { useOnline } from "../../shell/use-online.ts";
-import { useAddItem, useIncreaseItem, useUpdateItem } from "../use-items.ts";
+import { useAddItem, useIncreaseItem } from "../use-items.ts";
 import { BarPanel } from "./bar-panel.tsx";
+import { endsComposition } from "./ends-composition.ts";
 import { findDuplicate } from "./find-duplicate.ts";
-import { itemFormSchema } from "./item-form.ts";
 import { ontoList, type ListCatalog } from "./onto-list.ts";
+import { QuantityStep, type PickedItem } from "./quantity-step.tsx";
+import { SaveOffer, OfferForm } from "./save-offer.tsx";
 import { suggest } from "./suggest.ts";
 import { Suggestions } from "./suggestions.tsx";
 
@@ -99,8 +96,6 @@ interface Offer {
   shown: boolean;
 }
 
-type PickedItem = Pick<ListItem, "id" | "name" | "unitId">;
-
 // What the bar asks for. `shown`: the picked item has been on the list, so
 // its absence means it was removed, not that it is still on its way.
 type AddBarStep =
@@ -108,14 +103,6 @@ type AddBarStep =
 
 // Stryker disable next-line ObjectLiteral,StringLiteral: only "quantity" is ever compared, so any other value is this step
 const nameStep: AddBarStep = { kind: "name" };
-
-// The Enter that ends a composition (an accent, a word in another script) is
-// not an answer.
-function endsComposition(event: KeyboardEvent): boolean {
-  if (event.key !== "Enter") return false;
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- Safari gives no other sign
-  return event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229;
-}
 
 // A tap on the page blurs the field before its click: on a mouse at
 // pointerdown, on a touch screen at the compatibility mousedown after
@@ -178,111 +165,6 @@ function useUnfoldAfterTap(onFocusChange: (focused: boolean) => void) {
     timer = setTimeout(done, GIVE_UP_MS);
     cancel.current = stop;
   };
-}
-
-// The second step after a pick: the item is already on the list, and its
-// quantity is a later change of it, sent after the add (one mutation scope per list).
-function QuantityStep({
-  listId,
-  item,
-  unitName,
-  onFocusChange,
-  onDone,
-}: {
-  listId: string;
-  item: PickedItem;
-  unitName: string | undefined;
-  onFocusChange: (focused: boolean) => void;
-  onDone: () => void;
-}) {
-  const id = useId();
-  const online = useOnline();
-  const [text, setText] = useState("");
-  const [error, setError] = useState<string>();
-  const update = useUpdateItem(listId, item.id);
-  // Leaving saves at once, but the step stays until the tap ends: an answer
-  // given again in between is not sent again.
-  const sent = useRef<number>(undefined);
-  const save = (quantity: number | null) => {
-    if (quantity === null || quantity === sent.current) return;
-    sent.current = quantity;
-    update.mutate({ quantity });
-  };
-  const described = [unitName && `${id}-unit`, error && `${id}-error`]
-    .filter(Boolean)
-    .join(" ");
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const quantity = itemFormSchema.shape.quantity.safeParse(text);
-        if (!quantity.success) {
-          // Stryker disable next-line OptionalChaining: a failed parse always has an issue
-          setError(quantity.error.issues[0]?.message);
-          return;
-        }
-        save(quantity.data);
-        onDone();
-      }}
-      onFocus={() => {
-        onFocusChange(true);
-      }}
-      onBlur={(event) => {
-        // From the field to Done and back is not leaving.
-        if (event.currentTarget.contains(event.relatedTarget)) return;
-        const quantity = itemFormSchema.shape.quantity.safeParse(text);
-        // The gate no `disabled` can stop.
-        if (online && quantity.success) save(quantity.data);
-        onFocusChange(false);
-      }}
-    >
-      <FormField
-        label={t`Quantity of ${{ name: item.name }} (optional)`}
-        htmlFor={id}
-        error={error}
-      >
-        <div className="flex gap-2">
-          <div className="flex h-12 min-w-0 flex-1 items-center rounded-control border-2 border-input bg-card focus-within:ring-3 focus-within:ring-ring has-aria-invalid:border-destructive">
-            <input
-              id={id}
-              value={text}
-              onChange={(event) => {
-                setText(event.target.value);
-                setError(undefined);
-              }}
-              onKeyDown={(event) => {
-                if (endsComposition(event)) event.preventDefault();
-              }}
-              autoFocus
-              inputMode="decimal"
-              autoComplete="off"
-              aria-invalid={!!error}
-              aria-describedby={described || undefined}
-              className="h-full min-w-0 flex-1 bg-transparent px-3 outline-none"
-            />
-            {unitName && (
-              <span
-                id={`${id}-unit`}
-                className="max-w-1/2 truncate pr-3 text-muted-foreground"
-              >
-                {unitName}
-              </span>
-            )}
-          </div>
-          <Button
-            type="submit"
-            disabled={!online}
-            className="h-12 px-5"
-            onMouseDown={(event) => {
-              event.preventDefault();
-            }}
-          >
-            {t`Done`}
-          </Button>
-        </div>
-      </FormField>
-    </form>
-  );
 }
 
 // How long the question stays up after the press on "Increase": the second press
@@ -372,93 +254,6 @@ function DuplicateQuestion({
         )}
       </p>
     </BarPanel>
-  );
-}
-
-// The offer to save the name just added (ITM-3.1). Like the question, the
-// focus stays in the field, which the text is tied to with `textId`, and
-// role="alert" announces it.
-function SaveOffer({
-  name,
-  textId,
-  onSave,
-  onClose,
-}: {
-  name: string;
-  textId: string;
-  onSave: (keyboard: boolean) => void;
-  onClose: () => void;
-}) {
-  const online = useOnline();
-  return (
-    <BarPanel onClose={onClose}>
-      <p id={textId} role="alert" className="inline">
-        <Trans>
-          <b>{name}</b> isn&apos;t in your catalog.
-        </Trans>
-      </p>{" "}
-      <TextAction
-        disabled={!online}
-        onClick={(event) => {
-          onSave(event.detail === 0);
-        }}
-      >
-        {t`Save to catalog`}
-      </TextAction>
-    </BarPanel>
-  );
-}
-
-// The product form over the page, for the offer. A saved product's category,
-// unit and price, those filled in and as the list takes them, go to the item as
-// one change, if it is still on the list or in the haul; what is empty leaves
-// the item's own value alone. The item's name stays as typed.
-function OfferForm({
-  listId,
-  list,
-  itemId,
-  name,
-  field,
-  keyboard,
-  onSaved,
-  onClose,
-}: {
-  listId: string;
-  list: ListCatalog;
-  itemId: string;
-  name: string;
-  field: HTMLElement | null;
-  keyboard: boolean;
-  onSaved: () => void;
-  onClose: () => void;
-}) {
-  const update = useUpdateItem(listId, itemId);
-  const queryClient = useQueryClient();
-  return (
-    <ProductForm
-      initialName={name}
-      opener={field}
-      ringOnClose={keyboard}
-      onSaved={(product) => {
-        onSaved();
-        // From the cache at this moment: the bar may be gone by now.
-        const items = queryClient.getQueryData<Partial<ListWithItems>>([
-          "lists",
-          listId,
-        ])?.items;
-        const own = queryClient.getQueryData<CatalogResponse>(["catalog"]);
-        if (!own || !items?.some((item) => item.id === itemId)) return;
-        const { categoryId, unitId, price } = ontoList(product, own, list);
-        const changes: UpdateItem = {
-          ...(categoryId !== null && { categoryId }),
-          ...(unitId !== null && { unitId }),
-          ...(price !== null && { price }),
-        };
-        if (Object.keys(changes).length > 0) update.mutate(changes);
-      }}
-      // It is mounted open, so the only change is its closing.
-      onOpenChange={onClose}
-    />
   );
 }
 
