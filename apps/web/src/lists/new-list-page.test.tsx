@@ -6,6 +6,7 @@
 //   - LST-1.1, LST-1.5: Enter creates the list and replaces the address
 //   - LST-1.10: after Create the add field has the focus
 //   - LST-1.10: Back right after Create leads to the lists and stays there
+//   - LST-1.10: after Create, Back and forward, the add field is not focused
 //   - LST-1.5: Esc goes back to the lists page and sends nothing
 //   - LST-1.5: Enter with an empty name or a space sends nothing
 //   - LST-1.5: the back link with an empty name goes to the lists page
@@ -229,6 +230,29 @@ describe("NewListPage", () => {
 
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("LST-1.10: after Create, Back and forward, the add field is not focused", async () => {
+    const user = userEvent.setup();
+    const { router, field } = await setup();
+    const add = () =>
+      screen.findByRole("combobox", { name: "Add an item to Weekly shop" });
+
+    await user.type(field(), "Weekly shop{Enter}");
+    const first = await add();
+    await waitFor(() => {
+      expect(first).toHaveFocus();
+    });
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).toBe("/");
+    await waitFor(() => {
+      expect(first).not.toBeInTheDocument();
+    });
+    await act(() => router.navigate(1));
+
+    const again = await add();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(again).not.toHaveFocus();
   });
 
   it("LST-1.5: Esc goes back to the lists page and sends nothing", async () => {

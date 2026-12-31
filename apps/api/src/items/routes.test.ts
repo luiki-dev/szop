@@ -40,6 +40,8 @@
 //   - ACC-2.11: a converted guest's session is 401 guest_converted on the
 //     batch, also with an invalid body
 //   - a batch with an ID in capitals answers 201 with that item
+//   - NET-1.6: an add with an ID in capitals stores it in lowercase, and the
+//     same ID in lowercase adds no second item
 //   - NFR-4.10: an ID held only by another workspace is free in a batch
 //   - LIM-1.8: two batches with the same IDs in opposite orders at once both
 //     answer 201 and store each row once
@@ -645,6 +647,22 @@ describe("the items routes", () => {
     expect(response.json()).toMatchObject({
       items: [{ id: id.toLowerCase(), name: "Milk" }],
     });
+  });
+
+  it("NET-1.6: an add with an ID in capitals stores it in lowercase, and the same ID in lowercase adds no second item", async () => {
+    const listId = await makeList(one);
+    const id = randomUUID();
+
+    const first = await create(one, listId, {
+      id: id.toUpperCase(),
+      name: "Milk",
+    });
+    const again = await create(one, listId, { id, name: "Milk" });
+
+    expect(first.statusCode).toBe(201);
+    expect(first.json()).toMatchObject({ id, name: "Milk" });
+    expect(again.statusCode).toBe(200);
+    expect(await count()).toBe(1);
   });
 
   it("NFR-4.10: an ID held only by another workspace is free in a batch", async () => {

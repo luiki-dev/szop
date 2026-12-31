@@ -4,7 +4,8 @@
 // - leaveAccount (OP-162):
 //   - from a page that shows the catalog itself (/settings, /catalog) and from
 //     Lists, no answer of the account stays
-//   - a load still running does not fill the cache again
+//   - a load still running (the lists, the session, the workspace, the
+//     catalog) does not fill the cache again
 //   - SHR-2.3: an invitation saved for later is cleared
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -112,11 +113,12 @@ describe("leaveAccount", () => {
     },
   );
 
-  // The three that are set, not removed: only the cancel stops a late answer.
+  // The first three are set, not removed: only the cancel stops a late answer.
   it.each([
     ["lists", []],
     ["session", null],
     ["workspace", { lists: 0, hasWorkspace: false, empty: true }],
+    ["catalog", undefined],
   ])("a load of %s still running does not fill it again", async (key, left) => {
     const client = new QueryClient();
     let answer: (value: string) => void = () => undefined;

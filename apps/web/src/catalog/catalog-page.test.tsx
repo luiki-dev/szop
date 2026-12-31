@@ -42,8 +42,8 @@
 //   - PRD-1.1: Add "birthday" gives the focus back to its button after Cancel
 //     and to the saved product's row after Save
 //   - ITM-6.1 (#415): the focus goes back with the ring only when the form was
-//     opened from the keyboard, from a row or from Add product, after Cancel
-//     and after Save
+//     opened from the keyboard, from a row, from Add product or from
+//     Add "birthday", after Cancel and after Save
 //   - PRD-1.3: Undo pressed while the delete is on its way sends the create
 //     after the delete is answered
 //   - PRD-1.1: a product saved while a search hides it clears the search
@@ -891,7 +891,7 @@ describe("CatalogPage", () => {
     expect(search).toHaveValue("milk");
   });
 
-  it("ITM-6.1 (#415): the focus goes back with the ring only when the form was opened from the keyboard, from a row or from Add product, after Cancel and after Save", async () => {
+  it('ITM-6.1 (#415): the focus goes back with the ring only when the form was opened from the keyboard, from a row, from Add product or from Add "birthday", after Cancel and after Save', async () => {
     serveWritable();
     await renderApp();
     openMilk();
@@ -963,6 +963,29 @@ describe("CatalogPage", () => {
       );
       await waitFor(() => {
         expect(ringOf(add)).toBe(true);
+      });
+
+      const search = screen.getByRole("searchbox", {
+        name: "Search the catalog",
+      });
+      await userEvent.clear(search);
+      await userEvent.type(search, "birthday");
+      const named = () =>
+        screen.getByRole("button", { name: 'Add "birthday"' });
+      await userEvent.click(named());
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => {
+        expect(ringOf(named())).toBe(false);
+      });
+      named().focus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => {
+        expect(ringOf(named())).toBe(true);
       });
     } finally {
       vi.restoreAllMocks();
