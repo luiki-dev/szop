@@ -4,7 +4,7 @@
 // error; the error's ID is the control's ID with
 // "-error", for the control's `aria-describedby`.
 // Exports: `FormField`, `FieldRow` (fields side by side, their labels lined
-// up), `fieldControl` (the class of a plain control) and `fieldBox` (the same
+// up; under each other where there is no room), `fieldControl` (the class of a plain control) and `fieldBox` (the same
 // look around a bare input), for the forms and the design page;
 // `noPasswordManager`, for the fields that take the name of a thing.
 
@@ -39,13 +39,13 @@ export function OptionalMark() {
   );
 }
 
-// Fields side by side: each field takes three grid rows (label, control,
+// Fields side by side, or under each other where there is no room: each field takes three grid rows (label, control,
 // error) so a label that wraps pushes the other labels' controls down with it.
 // min-w-0 on the controls: a grid item never gets narrower than its content,
 // and a stepper's input would push it out of its column.
 export function FieldRow({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid auto-cols-fr grid-flow-col gap-x-3 [&>div]:row-span-3 [&>div]:grid [&>div]:grid-rows-subgrid [&>div>*]:min-w-0 [&>div>label]:self-end">
+    <div className="grid field-row gap-3 [&>div]:row-span-3 [&>div]:grid [&>div]:grid-rows-subgrid [&>div]:gap-y-0 [&>div>*]:min-w-0 [&>div>label]:self-end">
       {children}
     </div>
   );

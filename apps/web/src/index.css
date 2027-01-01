@@ -112,6 +112,13 @@
 @utility max-h-options {
   max-height: 40dvh;
 }
+/* Fields side by side, under each other once one would be narrower than
+   8.5rem: a stepper's two buttons and its input need that much (large text, a
+   narrow phone). */
+@utility field-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+}
+
 /* A row that does something (APP-8): filled under a real mouse and while it
    is pressed or touched; never when it is disabled or offline. */
 @utility pressable {

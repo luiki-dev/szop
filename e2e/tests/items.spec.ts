@@ -28,6 +28,8 @@
 // - ITM-2.6: by touch, with the keyboard open, a tap on the dimmed list only
 //   closes the keyboard
 // - ORD-1.6: dragging the haul's drawer down closes it (#404)
+// - ITM-6.1: at 360 px with 200% text the quantity's two buttons stay inside
+//   the field and the input is at least 40 px wide
 // - ITM-6.1: on a desktop, Tab after Enter opens Edit item stays in the dialog
 //   (#405)
 // - ITM-6.1: closing Edit item gives the focus back to the item, with a ring
@@ -37,8 +39,8 @@
 // - ITM-6.1: after Remove the focus goes to the page after a tap and to the add
 //   bar after the keyboard, never to the body (#415)
 // - ITM-6.1: Quantity is as tall as the other fields (#413)
-// - ITM-6.1: at 360 px and 280 px, Quantity and Unit start at the same height
-//   and Quantity ends before Unit
+// - ITM-6.1: at 360 px, Quantity and Unit start at the same height and
+//   Quantity ends before Unit; at 280 px Unit stands under Quantity
 // - ITM-6.1, LST-1.3: on a desktop, the dialogs are centered on the list's
 //   column, not the screen (#406)
 // - APP-3.1: the toast is centered on the haul, at 75 % of its width on a phone
@@ -325,6 +327,34 @@ test("ITM-6.1, APP-3.1: a guest edits an item in the sheet, picks its category, 
     );
     await page.keyboard.press("Escape");
   }
+});
+
+test("ITM-6.1: with large text the quantity stepper stays whole", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await guestList(page);
+  await addItem(
+    page.getByRole("combobox", { name: "Add an item to Weekend groceries" }),
+    "bread",
+  );
+  await page.getByRole("button", { name: /^bread/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Edit item" });
+  // Only now: at this size the pinned bar covers the short list's row.
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const input = sheet.getByRole("textbox", { name: "Quantity" });
+  // The box around the input and the two buttons.
+  const field = await input.locator("xpath=..").boundingBox();
+  for (const name of ["Decrease quantity", "Increase quantity"]) {
+    const button = await sheet.getByRole("button", { name }).boundingBox();
+    expect(button?.x).toBeGreaterThanOrEqual(field?.x ?? Infinity);
+    expect((button?.x ?? Infinity) + (button?.width ?? 0)).toBeLessThanOrEqual(
+      (field?.x ?? 0) + (field?.width ?? 0),
+    );
+  }
+  expect((await input.boundingBox())?.width).toBeGreaterThanOrEqual(40);
 });
 
 test("ITM-7.1, ORD-1.4, ORD-1.6, ORD-1.7, ORD-1.11: a guest checks items into the haul and puts them back from a chip and from the drawer", async ({
@@ -869,7 +899,7 @@ test("ITM-6.1: Quantity is as tall as the other fields (#413)", async ({
   }
 });
 
-test("ITM-6.1: at 360 px and 280 px, Quantity and Unit start at the same height and Quantity ends before Unit", async ({
+test("ITM-6.1: Quantity and Unit stand side by side at 360 px, and under each other at 280 px", async ({
   page,
 }) => {
   await listWith(page, 1);
@@ -880,16 +910,20 @@ test("ITM-6.1: at 360 px and 280 px, Quantity and Unit start at the same height 
     .getByRole("textbox", { name: "Quantity (optional)" })
     .locator("..");
   const unit = dialog.getByRole("combobox", { name: "Unit (optional)" });
-  // 280 px is narrow enough for the Quantity label to wrap, which is what
-  // moves its box down in a plain flex row.
-  for (const width of [360, 280]) {
+  const boxes = async (width: number) => {
     await page.setViewportSize({ width, height: 700 });
-    const q = (await quantity.boundingBox()) ?? { x: 0, y: 0, width: 0 };
-    const u = (await unit.boundingBox()) ?? { x: 0, y: -1 };
-    expect(q.y, `${String(width)} px`).toBe(u.y);
-    // A stepper wider than its column hides + under Unit.
-    expect(q.x + q.width, `${String(width)} px`).toBeLessThanOrEqual(u.x);
-  }
+    return {
+      q: (await quantity.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 },
+      u: (await unit.boundingBox()) ?? { x: 0, y: -1 },
+    };
+  };
+  const wide = await boxes(360);
+  expect(wide.q.y).toBe(wide.u.y);
+  // A stepper wider than its column hides + under Unit.
+  expect(wide.q.x + wide.q.width).toBeLessThanOrEqual(wide.u.x);
+  // Too narrow for two fields. (320 px is on the edge: a scrollbar decides.)
+  const narrow = await boxes(280);
+  expect(narrow.u.y).toBeGreaterThan(narrow.q.y + narrow.q.height);
 });
 
 test("ITM-6.1, LST-1.3: on a desktop, the dialogs are centered on the list's column, not the screen (#406)", async ({
