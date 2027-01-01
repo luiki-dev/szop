@@ -1,7 +1,8 @@
 // Purpose: the one table of routes, used by the application and by the tests.
 // Logic: each page's path, title, skeleton and loader. A loader fills the query
-// cache before the page opens and never throws; on the first load it also holds
-// the page until the skeleton has been up for its minimum time. Offline it asks
+// cache before the page opens and never throws. On the first load the loaders
+// and the pages' files also hold the page until the skeleton has been up for
+// its minimum time, after a failed request too. Offline a loader asks
 // for nothing, and the page opens at once with its skeleton. The shell's own
 // loader runs on the first load only, for the guest's panel. A list's screen
 // and the registration pages, the catalog, the units and the add-from-catalog
@@ -27,6 +28,7 @@ import {
 import { hasAccount, isVisitorPath } from "./api/account-marker.ts";
 import { getSession, getWorkspace } from "./api/auth.ts";
 import {
+  ApiRequestError,
   getCatalog,
   getImportSummary,
   getList,
@@ -84,8 +86,34 @@ const fill = (
     .catch(() => undefined);
 // On the app's first load the fallback's skeleton is on screen from the
 // delay; it is gone the moment the router is ready, so the loader holds the
-// router until the skeleton's minimum is over (NFR-3.4, item 9). `ended` says
-// the first load is over (the shell mounted), so later moves do not wait.
+// router until the skeleton's minimum is over (NFR-3.4, item 9).
+const holdRouter = async (start: number, failed = false) => {
+  const took = Date.now() - start;
+  if (
+    (failed || took >= SKELETON_DELAY) &&
+    took < SKELETON_DELAY + SKELETON_MINIMUM
+  ) {
+    await new Promise((resolve) =>
+      setTimeout(resolve, SKELETON_DELAY + SKELETON_MINIMUM - took),
+    );
+  }
+};
+// A page whose request got no answer, or a 5xx, asks again by itself: opened
+// before the delay, its own skeleton could flash. A 4xx is an answer, which the
+// page's own request most likely gets as fast, so nothing waits for it. The
+// guest's panel (`workspace`) has no skeleton.
+const someFailed = (queryClient: QueryClient) =>
+  queryClient
+    .getQueryCache()
+    .getAll()
+    .some(
+      ({ queryKey, state: { error } }) =>
+        error !== null &&
+        queryKey[0] !== "workspace" &&
+        !(error instanceof ApiRequestError && error.status < 500),
+    );
+// `ended` says the first load is over (the shell mounted), so later moves do
+// not wait.
 const makePrefetch = (queryClient: QueryClient, ended: () => boolean) => {
   return (
       ...queries: ((
@@ -102,19 +130,29 @@ const makePrefetch = (queryClient: QueryClient, ended: () => boolean) => {
           .filter((q) => q !== null)
           .map((q) => (Array.isArray(q) ? fill(queryClient, q) : q)),
       );
-      const took = Date.now() - start;
-      if (
-        first &&
-        took >= SKELETON_DELAY &&
-        took < SKELETON_DELAY + SKELETON_MINIMUM
-      ) {
-        await new Promise((resolve) =>
-          setTimeout(resolve, SKELETON_DELAY + SKELETON_MINIMUM - took),
-        );
-      }
+      if (first) await holdRouter(start, someFailed(queryClient));
       return null;
     };
 };
+// A page's file holds the first load as its data does, also when it fails.
+const holdFiles = (ended: () => boolean, pages: RouteObject[]) =>
+  pages.map((page): RouteObject => {
+    const { lazy } = page;
+    // Stryker disable next-line ConditionalExpression: a page without a file has no `lazy` to call; the other form of `lazy`, an object, is not used
+    if (typeof lazy !== "function") return page;
+    return {
+      ...page,
+      lazy: async () => {
+        const first = !ended();
+        const start = Date.now();
+        try {
+          return await lazy();
+        } finally {
+          if (first) await holdRouter(start);
+        }
+      },
+    };
+  });
 
 const session = (): Query => [["session"], getSession];
 const catalog = (): Query => [["catalog"], getCatalog];
@@ -164,7 +202,8 @@ const registration = () => import("./registration/pages.ts");
 export function createRoutes(queryClient: QueryClient): RouteObject[] {
   let firstLoadEnded = false;
   let menuLeftOpen = false;
-  const prefetch = makePrefetch(queryClient, () => firstLoadEnded);
+  const ended = () => firstLoadEnded;
+  const prefetch = makePrefetch(queryClient, ended);
   // A change of the address's state or search (selecting, a sort) moves
   // nowhere: the cache has what the page needs, so nothing runs again.
   const samePage: RouteObject["shouldRevalidate"] = ({ currentUrl, nextUrl }) =>
@@ -193,7 +232,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
         {
           // A page whose chunk fails to load shows the error inside the shell.
           errorElement: <RouteError />,
-          children: [
+          children: holdFiles(ended, [
             {
               index: true,
               element: <ListsPage />,
@@ -490,7 +529,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
               ),
               handle: { title: msg`Not found` } satisfies RouteHandle,
             },
-          ],
+          ]),
         },
       ],
     },

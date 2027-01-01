@@ -72,6 +72,7 @@
 // - the item hooks, quota and rate refusals:
 //   - LIM-3.1: a 409 on an add removes only its row and hands the name and text
 //     to onRefused
+//   - LIM-3.1: after the quota's refusal of an add, a waiting remove is not sent
 //   - LIM-3.1: one item below the limit, an add shows its row before the
 //     answer; at the limit it does not
 //   - LIM-3.1: when onRefused says it was not shown, the toast speaks
@@ -1681,6 +1682,46 @@ describe("the item hooks, quota and rate refusals", () => {
     expect(items()).toEqual([milk]);
     expect(shown).not.toHaveBeenCalled();
     shown.mockRestore();
+  });
+
+  it("LIM-3.1: after the quota's refusal of an add, a waiting remove is not sent", async () => {
+    const refusal = gate();
+    const sent: string[] = [];
+    server.use(
+      withSession,
+      http.post(`${listPath}/items`, async () => {
+        sent.push("POST");
+        await refusal.opened;
+        return answer(409, "quota_exceeded", quota);
+      }),
+      http.delete(itemPath(bananas.id), () => {
+        sent.push("DELETE");
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.get(listPath, () => delay("infinite")),
+    );
+    const { client, wrapper } = setup(listWith(milk));
+    const { result } = renderHook(
+      () => ({
+        add: useAddItem(listId, bananas.id, () => true),
+        remove: useRemoveItem(listId, bananas.id),
+      }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.add.mutate({ name: "Bananas" });
+      result.current.remove.mutate();
+    });
+    await waitFor(() => {
+      expect(sent).toEqual(["POST"]);
+    });
+    refusal.open();
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+    });
+    expect(sent).toEqual(["POST"]);
   });
 
   it.each([

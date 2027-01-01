@@ -9,6 +9,13 @@
 //   - NFR-3.4: data after 1 s hides it at once
 //   - NFR-3.4: a new load while it is shown keeps it, counted from its first
 //     start
+// - Skeleton, in the place of another:
+//   - NFR-3.4: one drawn in the place of another shows at once, and hides as
+//     soon as the data is in
+//   - NFR-3.4: one drawn after another is gone waits for its own delay
+//   - NFR-3.4: one drawn in the place of another that did not show yet waits
+//     for its own delay
+//   - NFR-3.4: one with its data in shows nothing in the place of another
 // - SectionSkeleton:
 //   - a busy block in a Section's look and at the column's width
 
@@ -92,6 +99,55 @@ describe("Skeleton", () => {
     rerender(view(false));
     at(0);
     // 650 ms since it was first shown: past the 500 ms minimum.
+    expect(shown()).toBe(false);
+  });
+});
+
+// The router's page takes the place of the first load's fallback this way.
+const inPlaceOfAnother = (loading: boolean) => {
+  const { rerender } = render(<div key="fallback">{view(true)}</div>);
+  at(300);
+  expect(shown()).toBe(true);
+  rerender(<div key="page">{view(loading)}</div>);
+  return (next: boolean) => {
+    rerender(<div key="page">{view(next)}</div>);
+  };
+};
+
+describe("Skeleton, in the place of another", () => {
+  it("NFR-3.4: one drawn in the place of another shows at once, and hides as soon as the data is in", () => {
+    const load = inPlaceOfAnother(true);
+    expect(shown()).toBe(true);
+    at(1000);
+    expect(shown()).toBe(true);
+    load(false);
+    at(0);
+    expect(shown()).toBe(false);
+  });
+
+  it("NFR-3.4: one drawn after another is gone waits for its own delay", () => {
+    const { rerender } = render(<div key="fallback">{view(true)}</div>);
+    at(300);
+    rerender(<p>no skeleton</p>);
+    rerender(<div key="page">{view(true)}</div>);
+    at(299);
+    expect(shown()).toBe(false);
+    at(1);
+    expect(shown()).toBe(true);
+  });
+
+  it("NFR-3.4: one drawn in the place of another that did not show yet waits for its own delay", () => {
+    const { rerender } = render(<div key="fallback">{view(true)}</div>);
+    at(100);
+    rerender(<div key="page">{view(true)}</div>);
+    at(299);
+    expect(shown()).toBe(false);
+    at(1);
+    expect(shown()).toBe(true);
+  });
+
+  it("NFR-3.4: one with its data in shows nothing in the place of another", () => {
+    inPlaceOfAnother(false);
     expect(shown()).toBe(false);
   });
 });

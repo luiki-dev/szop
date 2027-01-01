@@ -24,29 +24,19 @@
 // order opens the dialog that picks it (CAT-4.3). Prices show in the list's own
 // currency, which the menu's Currency changes (LST-8.2).
 // Offline, the menu's items that send are disabled.
-// Exports: `ListPage`, which the routes load as a separate chunk, and
-// `useToastOffset`, which the template editor shares.
+// What the template editor has too is in item-screen.tsx.
+// Exports: `ListPage`, which the routes load as a separate chunk.
 
 import {
   Archive,
   ArchiveRestore,
-  Coins,
   Copy,
   FilePlus,
-  ListOrdered,
   LogOut,
-  Pencil,
   StickyNote,
-  Trash2,
   UserPlus,
 } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import type { ListItem, ListWithItems } from "@szop/shared";
 import { useQueryClient } from "@tanstack/react-query";
@@ -82,6 +72,16 @@ import { LoadError } from "@/components/ui/load-error.tsx";
 import { ArchivedItemCards, ItemCards } from "./items/item-cards.tsx";
 import { ItemCardsSkeleton } from "./items/item-cards-skeleton.tsx";
 import { UndoRemove } from "./items/undo-remove.tsx";
+import {
+  BarBackdrop,
+  BottomBlock,
+  DeleteItem,
+  OrderAndCurrencyItems,
+  RenameItem,
+  SortItem,
+  useRemoved,
+  useScreenTitle,
+} from "./item-screen.tsx";
 import { ListHeader } from "./list-screen.tsx";
 import { EmptyList, TitleField } from "./list-parts.tsx";
 import { ScreenMenu } from "./screen-menu.tsx";
@@ -104,27 +104,6 @@ import {
 
 // /lists/:id: the list's screen. The shell leaves its header and the tab's
 // title to this page.
-// The bottom block's (add bar and haul) height goes to the toast region, so
-// toasts sit just above it (#414).
-
-export function useToastOffset() {
-  return useCallback(
-    (block: HTMLElement | null) => {
-      if (!block || typeof ResizeObserver === "undefined") return;
-      const root = document.documentElement.style;
-      const observer = new ResizeObserver(() => {
-        root.setProperty("--toast-offset", `${String(block.offsetHeight)}px`);
-      });
-      observer.observe(block);
-      return () => {
-        observer.disconnect();
-        root.removeProperty("--toast-offset");
-      };
-    },
-    // Stryker disable next-line ArrayDeclaration: the callback uses nothing from the render, so a constant item gives the same stable callback
-    [],
-  );
-}
 
 export function ListPage() {
   // Stryker disable next-line StringLiteral: the route always supplies :id; the default only satisfies the type
@@ -171,7 +150,6 @@ export function ListPage() {
   const deleted = useRef(false);
   const [left, setLeft] = useState(false);
   const [ordering, setOrdering] = useState(false);
-  const bottomBlock = useToastOffset();
   const [barFocused, setBarFocused] = useState(false);
   const keyboardOpen = useKeyboardOpen();
   useRowFocus();
@@ -180,15 +158,7 @@ export function ListPage() {
     keyboard: boolean;
     opener: HTMLElement;
   } | null>(null);
-  // The latest removed item holds the Undo toast; the count renews it when the same item goes twice.
-  const [removed, setRemoved] = useState<{ item: ListItem; n: number } | null>(
-    null,
-  );
-
-  const onRemoved = (item: ListItem) => {
-    // Stryker disable next-line ArithmeticOperator: the count only has to differ from the last, and counting down does
-    setRemoved((last) => ({ item, n: (last?.n ?? 0) + 1 }));
-  };
+  const { removed, onRemoved, clearRemoved } = useRemoved();
 
   // A list that is deleted, left or taken away leaves the cache once this
   // screen no longer observes it: removed earlier, it would be refetched (a
@@ -224,12 +194,9 @@ export function ListPage() {
   const name = query.data?.name;
   const archivedAt = query.data?.archivedAt ?? null;
   // The removal's Undo goes with the right to change the list, for good.
-  if (removed && (shopper || archivedAt !== null)) setRemoved(null);
+  if (removed && (shopper || archivedAt !== null)) clearRemoved();
 
-  // A layout effect, as in the shell: the title comes with the page.
-  useLayoutEffect(() => {
-    document.title = name ? `${name} · Szop` : "Szop";
-  }, [name]);
+  useScreenTitle(name);
 
   // Layout effects, not passive ones: a leave's cleanup then runs in the same
   // commit, before a later visit reads the mark. Only ever sets the flag:
@@ -417,16 +384,11 @@ export function ListPage() {
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       {!shopper && (
-                        <DropdownMenuCheckboxItem
-                          disabled={!online}
+                        <SortItem
                           // Stryker disable next-line BooleanLiteral: the screen is drawn only once the list is in, so the default is never read
                           checked={query.data?.sortByCategory ?? true}
-                          onCheckedChange={(checked) => {
-                            sort.mutate(checked);
-                          }}
-                        >
-                          {t`Sort by category`}
-                        </DropdownMenuCheckboxItem>
+                          onChange={sort.mutate}
+                        />
                       )}
                       <DropdownMenuCheckboxItem
                         checked={askQuantity}
@@ -438,36 +400,16 @@ export function ListPage() {
                       </DropdownMenuCheckboxItem>
                       {owner && (
                         <>
-                          <DropdownMenuItem
-                            disabled={!online}
-                            shortcut="order"
-                            onClick={after(() => {
+                          <OrderAndCurrencyItems
+                            order={query.data?.categoryOrder?.name}
+                            currency={currency}
+                            onOrder={after(() => {
                               setOrdering(true);
                             })}
-                          >
-                            <ListOrdered aria-hidden="true" />
-                            <span className="flex flex-col">
-                              {t`Categories order`}
-                              <small className="font-normal text-muted-foreground">
-                                {query.data?.categoryOrder?.name ??
-                                  t`Current order`}
-                              </small>
-                            </span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            disabled={!online}
-                            onClick={after(() => {
+                            onCurrency={after(() => {
                               setPickingCurrency(true);
                             })}
-                          >
-                            <Coins aria-hidden="true" />
-                            <span className="flex flex-col">
-                              {t`Currency`}
-                              <small className="font-normal text-muted-foreground">
-                                {currency}
-                              </small>
-                            </span>
-                          </DropdownMenuItem>
+                          />
                           <DropdownMenuSeparator />
                         </>
                       )}
@@ -495,19 +437,7 @@ export function ListPage() {
                       </DropdownMenuItem>
                       {archivedAt === null ? (
                         <>
-                          <DropdownMenuItem
-                            disabled={!online}
-                            shortcut="rename"
-                            onClick={after(() => {
-                              // Stryker disable next-line OptionalChaining: the ref is set while the field is mounted
-                              input.current?.focus();
-                              // Stryker disable next-line OptionalChaining: the ref is set while the field is mounted
-                              input.current?.select();
-                            })}
-                          >
-                            <Pencil aria-hidden="true" />
-                            {t`Rename`}
-                          </DropdownMenuItem>
+                          <RenameItem after={after} input={input} />
                           <DropdownMenuItem
                             disabled={!online}
                             shortcut="archive"
@@ -533,17 +463,11 @@ export function ListPage() {
                           {t`Unarchive`}
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuItem
-                        disabled={!online}
-                        className="text-destructive data-highlighted:text-destructive"
-                        shortcut="delete"
-                        onClick={after(() => {
+                      <DeleteItem
+                        onDelete={after(() => {
                           setDeleting(true);
                         })}
-                      >
-                        <Trash2 aria-hidden="true" />
-                        {t`Delete`}
-                      </DropdownMenuItem>
+                      />
                     </>
                   )}
                   {!owner && (
@@ -640,24 +564,9 @@ export function ListPage() {
           />
         </>
       )}
-      {/* While the phone's keyboard is open for the add bar, the screen above
-          the bar is dimmed: a tap there only blurs the field, which closes the
-          keyboard, and a drag still scrolls the list (ITM-2.6). The add bar
-          unfolds the haul after the click, so the click lands here too. */}
-      <div
-        aria-hidden="true"
-        className={`fixed inset-0 z-page bg-backdrop motion-safe:transition-opacity motion-safe:duration-150 ${
-          // Stryker disable next-line StringLiteral: the shown state has no class, so any other string only adds a name that jsdom applies no CSS to; the hidden one is tested
-          barFocused && keyboardOpen ? "" : "pointer-events-none opacity-0"
-        }`}
-      />
-      {/* The add bar and the haul under it stay at the bottom of the column. */}
+      <BarBackdrop shown={barFocused && keyboardOpen} />
       {archivedAt === null && !(shopper && query.data?.items.length === 0) && (
-        <div
-          ref={bottomBlock}
-          data-bottom-block
-          className="sticky bottom-0 z-raised -mx-4 mt-auto -mb-6 md:-mx-6"
-        >
+        <BottomBlock>
           {!shopper && (
             <AddBar
               key={id}
@@ -682,7 +591,7 @@ export function ListPage() {
               onRemoved={shopper ? undefined : onRemoved}
             />
           )}
-        </div>
+        </BottomBlock>
       )}
       {editing && catalog && (
         <ItemWindow

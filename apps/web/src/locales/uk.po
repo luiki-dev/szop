@@ -423,7 +423,7 @@ msgstr "<0>{name}</0> уже в кошику{held}."
 msgid "<0>{name}</0> is already on the list{held}."
 msgstr "<0>{name}</0> уже в списку{held}."
 
-#: src/lists/items/add-bar.tsx
+#: src/lists/items/save-offer.tsx
 msgid "<0>{name}</0> isn't in your catalog."
 msgstr "Цього немає в каталозі: <0>{name}</0>."
 
@@ -680,9 +680,8 @@ msgstr "Категорії можуть мати щонайбільше 5 рів
 
 #: src/keyboard/shortcuts.ts
 #: src/lists/categories-order-dialog.tsx
-#: src/lists/list-page.tsx
+#: src/lists/item-screen.tsx
 #: src/lists/lists-page.tsx
-#: src/templates/template-page.tsx
 msgid "Categories order"
 msgstr "Порядок категорій"
 
@@ -927,15 +926,13 @@ msgid "Creating an account isn't working right now. Try again in a few minutes."
 msgstr "Створення акаунта зараз не працює. Спробуйте ще раз за кілька хвилин."
 
 #: src/lists/currency-dialog.tsx
-#: src/lists/list-page.tsx
+#: src/lists/item-screen.tsx
 #: src/settings/prices-card.tsx
-#: src/templates/template-page.tsx
 msgid "Currency"
 msgstr "Валюта"
 
 #: src/lists/categories-order-dialog.tsx
-#: src/lists/list-page.tsx
-#: src/templates/template-page.tsx
+#: src/lists/item-screen.tsx
 msgid "Current order"
 msgstr "Поточний порядок"
 
@@ -964,10 +961,9 @@ msgstr "Зменшити кількість"
 #: src/catalog/saved-orders.tsx
 #: src/keyboard/shortcuts.ts
 #: src/lists/delete-lists-dialog.tsx
-#: src/lists/list-page.tsx
+#: src/lists/item-screen.tsx
 #: src/lists/lists-page.tsx
 #: src/templates/delete-templates-dialog.tsx
-#: src/templates/template-page.tsx
 #: src/templates/templates-page.tsx
 #: src/units/delete-unit.tsx
 msgid "Delete"
@@ -1072,7 +1068,7 @@ msgid "Discard them"
 msgstr "Відхилити їх"
 
 #: src/catalog/catalog-page.tsx
-#: src/lists/items/add-bar.tsx
+#: src/lists/items/quantity-step.tsx
 msgid "Done"
 msgstr "Готово"
 
@@ -1843,7 +1839,7 @@ msgstr "Покласти в кошик"
 msgid "Quantity"
 msgstr "Кількість"
 
-#: src/lists/items/add-bar.tsx
+#: src/lists/items/quantity-step.tsx
 msgid "Quantity of {name} (optional)"
 msgstr "Кількість: {name} (необов’язково)"
 
@@ -1891,9 +1887,8 @@ msgstr "Видалено: {name}"
 
 #: src/catalog/saved-orders.tsx
 #: src/keyboard/shortcuts.ts
-#: src/lists/list-page.tsx
+#: src/lists/item-screen.tsx
 #: src/lists/lists-page.tsx
-#: src/templates/template-page.tsx
 #: src/templates/templates-page.tsx
 msgid "Rename"
 msgstr "Перейменувати"
@@ -1972,7 +1967,7 @@ msgstr "Замінити наявний"
 msgid "Save the addresses of the people you shop with, and when sharing a list you will pick them with one tap."
 msgstr "Збережіть адреси людей, з якими ви робите покупки, і під час надання доступу до списку виберете їх одним дотиком."
 
-#: src/lists/items/add-bar.tsx
+#: src/lists/items/save-offer.tsx
 msgid "Save to catalog"
 msgstr "Зберегти в каталозі"
 
@@ -2173,8 +2168,7 @@ msgstr "Його бачать люди, з якими ви ділитеся сп
 msgid "Single keys control Szop. Press <0>?</0> to see them all."
 msgstr "Окремі клавіші керують Szop. Натисніть <0>?</0>, щоб побачити всі."
 
-#: src/lists/list-page.tsx
-#: src/templates/template-page.tsx
+#: src/lists/item-screen.tsx
 msgid "Sort by category"
 msgstr "Сортувати за категоріями"
 

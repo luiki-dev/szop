@@ -35,6 +35,7 @@
 //   - PRD-1.5: refuses a name that differs in case with 409 [Conflict]
 //     `name_taken`, naming the stored one
 //   - answers 404 [Not found] for a foreign or missing category or unit
+//   - a taken name with a foreign category is refused and stores nothing
 //   - keeps IDs apart per workspace: an ID of another user's product is free
 //     here and shows nothing of theirs
 //   - answers 401 [Unauthorized] without a session
@@ -562,6 +563,17 @@ describe("the products API", () => {
         expect(response.statusCode).toBe(404);
         expect(await rows(a, body.id)).toBe(0);
       }
+    });
+
+    it("a taken name with a foreign category is refused and stores nothing", async () => {
+      await create(a, fresh("Milk"));
+      const body = fresh("MILK", { categoryId: await foreignCategory() });
+
+      const response = await create(a, body);
+
+      expect(response.statusCode).toBe(409);
+      expect(errorOf(response).code).toBe("name_taken");
+      expect(await rows(a, body.id)).toBe(0);
     });
 
     it("keeps IDs apart per workspace: an ID of another user's product is free here and shows nothing of theirs", async () => {

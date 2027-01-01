@@ -1,6 +1,7 @@
 // Purpose: the page at /templates/:id, the editor of one template.
 // Logic: the list's screen without what a template lacks: no checkboxes, no
-// haul, no catalog button. It reuses the list's hooks and parts through the
+// haul, no catalog button. It reuses the list's hooks and parts
+// (lists/item-screen.tsx has the ones both screens share) through the
 // owner key "template/<id>" (api/client.ts sends those calls to
 // /api/templates). Under the name a line gives the saved order's name, if any.
 // The ⋮ menu has Sort by category, Categories order (CAT-4.3, which also
@@ -8,8 +9,7 @@
 // Rename and Delete, which asks first.
 // Exports: `TemplatePage`, which the routes load as a separate chunk.
 
-import { Coins, ListOrdered, Pencil, Trash2 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t } from "@lingui/core/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router";
@@ -21,10 +21,6 @@ import {
   type ListItem,
   defaultCurrency,
 } from "@szop/shared";
-import {
-  DropdownMenuCheckboxItem,
-  DropdownMenuItem,
-} from "@/components/ui/dropdown-menu.tsx";
 import { LoadError } from "@/components/ui/load-error.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ApiRequestError, templateOwner } from "../api/client.ts";
@@ -35,21 +31,28 @@ import { ItemCardsSkeleton } from "../lists/items/item-cards-skeleton.tsx";
 import { ItemCards } from "../lists/items/item-cards.tsx";
 import { UndoRemove } from "../lists/items/undo-remove.tsx";
 import { useKeyboardOpen } from "../lists/items/use-keyboard-open.ts";
+import {
+  BarBackdrop,
+  BottomBlock,
+  DeleteItem,
+  OrderAndCurrencyItems,
+  RenameItem,
+  SortItem,
+  useRemoved,
+  useScreenTitle,
+} from "../lists/item-screen.tsx";
 import { ListHeader } from "../lists/list-screen.tsx";
 import { EmptyList, TitleField } from "../lists/list-parts.tsx";
 import { ScreenMenu } from "../lists/screen-menu.tsx";
-import { useToastOffset } from "../lists/list-page.tsx";
 import { CurrencyDialog } from "../lists/currency-dialog.tsx";
 import { useSetCurrency, useSortByCategory } from "../lists/use-items.ts";
 import { useList, useRenameList } from "../lists/use-lists.ts";
 import { NotFound } from "../not-found/not-found.tsx";
 import { CategoriesOrderDialog } from "../lists/categories-order-dialog.tsx";
 import { DeleteTemplatesDialog } from "./delete-templates-dialog.tsx";
-import { useOnline } from "../shell/use-online.ts";
 
 export function TemplatePage() {
   const back = { to: "/templates", label: t`Back to templates` };
-  const online = useOnline();
   // Stryker disable next-line StringLiteral: the route always supplies :id; the default only satisfies the type
   const { id = "" } = useParams();
   const valid = templateSchema.shape.id.safeParse(id).success;
@@ -69,25 +72,15 @@ export function TemplatePage() {
   const [deleting, setDeleting] = useState(false);
   const [barFocused, setBarFocused] = useState(false);
   const keyboardOpen = useKeyboardOpen();
-  const bottomBlock = useToastOffset();
   const [editing, setEditing] = useState<{
     item: ListItem;
     keyboard: boolean;
     opener: HTMLElement;
   } | null>(null);
-  // The latest removed item holds the Undo toast; the count renews it when the same item goes twice.
-  const [removed, setRemoved] = useState<{ item: ListItem; n: number } | null>(
-    null,
-  );
-  const onRemoved = (item: ListItem) => {
-    setRemoved((last) => ({ item, n: (last?.n ?? 0) + 1 }));
-  };
+  const { removed, onRemoved } = useRemoved();
   const name = query.data?.name;
 
-  // A layout effect, as in the shell: the title comes with the page.
-  useLayoutEffect(() => {
-    document.title = name ? `${name} · Szop` : "Szop";
-  }, [name]);
+  useScreenTitle(name);
   // A deleted template leaves the cache once this screen no longer observes it:
   // removed earlier, it would be refetched (a 404) before the navigation lands.
   useEffect(
@@ -187,66 +180,26 @@ export function TemplatePage() {
           <ScreenMenu>
             {(after) => (
               <>
-                <DropdownMenuCheckboxItem
-                  disabled={!online}
+                <SortItem
                   checked={query.data?.sortByCategory ?? true}
-                  onCheckedChange={(checked) => {
-                    sort.mutate(checked);
-                  }}
-                >
-                  {t`Sort by category`}
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuItem
-                  disabled={!online}
-                  shortcut="order"
-                  onClick={after(() => {
+                  onChange={sort.mutate}
+                />
+                <OrderAndCurrencyItems
+                  order={order}
+                  currency={currency}
+                  onOrder={after(() => {
                     setOrdering(true);
                   })}
-                >
-                  <ListOrdered aria-hidden="true" />
-                  <span className="flex flex-col">
-                    {t`Categories order`}
-                    <small className="font-normal text-muted-foreground">
-                      {order ?? t`Current order`}
-                    </small>
-                  </span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={!online}
-                  onClick={after(() => {
+                  onCurrency={after(() => {
                     setPickingCurrency(true);
                   })}
-                >
-                  <Coins aria-hidden="true" />
-                  <span className="flex flex-col">
-                    {t`Currency`}
-                    <small className="font-normal text-muted-foreground">
-                      {currency}
-                    </small>
-                  </span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={!online}
-                  shortcut="rename"
-                  onClick={after(() => {
-                    input.current?.focus();
-                    input.current?.select();
-                  })}
-                >
-                  <Pencil aria-hidden="true" />
-                  {t`Rename`}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={!online}
-                  className="text-destructive data-highlighted:text-destructive"
-                  shortcut="delete"
-                  onClick={after(() => {
+                />
+                <RenameItem after={after} input={input} />
+                <DeleteItem
+                  onDelete={after(() => {
                     setDeleting(true);
                   })}
-                >
-                  <Trash2 aria-hidden="true" />
-                  {t`Delete`}
-                </DropdownMenuItem>
+                />
               </>
             )}
           </ScreenMenu>
@@ -271,17 +224,8 @@ export function TemplatePage() {
           }}
         />
       )}
-      <div
-        aria-hidden="true"
-        className={`fixed inset-0 z-page bg-backdrop motion-safe:transition-opacity motion-safe:duration-150 ${
-          barFocused && keyboardOpen ? "" : "pointer-events-none opacity-0"
-        }`}
-      />
-      <div
-        ref={bottomBlock}
-        data-bottom-block
-        className="sticky bottom-0 z-raised -mx-4 mt-auto -mb-6 md:-mx-6"
-      >
+      <BarBackdrop shown={barFocused && keyboardOpen} />
+      <BottomBlock>
         <AddBar
           key={id}
           listId={owner}
@@ -291,7 +235,7 @@ export function TemplatePage() {
           items={query.data?.items}
           onFocusChange={setBarFocused}
         />
-      </div>
+      </BottomBlock>
       {editing && catalog.data && (
         <ItemWindow
           key={editing.item.id}

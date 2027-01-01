@@ -8,6 +8,18 @@
 //     - data at exactly 300 ms: the skeleton stays until 800 ms
 //     - data at 800 or 1000 ms: the list is drawn at once, nothing waits
 //     - data at 350 ms: the skeleton shows from 300 ms and stays until 800 ms
+//     - the request fails at 400 ms (a 500 [Internal Server Error], or no
+//       answer): the skeleton stays, with no gap, until the page's own request
+//       is answered
+//     - the request fails at 100 ms: the skeleton shows from 300 ms and the page
+//       opens at 800 ms
+//     - a 404 [Not Found] at 100 ms: the page opens at once
+//     - the page's file comes at 350 ms: the skeleton stays until 800 ms
+//     - the page's file fails at 350 ms: the skeleton stays until 800 ms, then
+//       the error shows
+//     - the session comes at 400 ms on /join: "Opening the invitation…" takes
+//       the skeleton's place at 800 ms, with no gap
+//     - a later move whose data or file comes at 350 ms opens at once
 //   - NFR-3.4: a direct load of a list draws the frame and the list header at
 //     once, the skeleton past 300 ms, then the list
 //   - NFR-3.4: a move keeps the old page until the next one's data is in
@@ -46,6 +58,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRoutes } from "./routes.tsx";
 import { bananas, listWith } from "./test/items.ts";
 import { threeLists } from "./test/lists.ts";
+import { clearJoin, saveJoin } from "./sharing/join-token.ts";
 import { desktopQuery } from "./shell/use-media-query.ts";
 import { stubMatchMedia } from "./test/match-media.ts";
 import { smallCatalog } from "./test/catalog.ts";
@@ -110,10 +123,18 @@ describe("route loaders", () => {
   describe("NFR-3.4: the first load's skeleton on the real path (fake timers)", () => {
     afterEach(() => {
       vi.useRealTimers();
+      vi.doUnmock("./units/units-page.tsx");
+      vi.doUnmock("./contacts/contacts-page.tsx");
+      clearJoin();
     });
 
-    // The list's request answers when `release` is called, at a fake time.
-    async function load(answerAt: number) {
+    // The list's request answers when `release` is called, at a fake time. A
+    // later one, the page's own after a failure, gets `later`.
+    async function load(
+      answerAt: number,
+      answer = () => HttpResponse.json(detail(first.id, first.name)),
+      later: () => Response | Promise<Response> = answer,
+    ) {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
       let release = () => {};
       let sent = false;
@@ -124,9 +145,10 @@ describe("route loaders", () => {
         http.get("/api/lists", () => HttpResponse.json({ lists: threeLists })),
         http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
         http.get(`/api/lists/${first.id}`, async () => {
+          if (sent) return later();
           await gate;
           sent = true;
-          return HttpResponse.json(detail(first.id, first.name));
+          return answer();
         }),
       );
       start(`/lists/${first.id}`);
@@ -184,6 +206,195 @@ describe("route loaders", () => {
       expect(skeleton()).toBe(0);
       expect(field()).toBeInTheDocument();
     });
+
+    // As `until`, for what an open page draws: TanStack Query tells it of an
+    // answer in a timer of 0 ms, which runs here without moving the clock.
+    const drawn = (done: () => boolean) =>
+      until(() => {
+        vi.advanceTimersByTime(0);
+        return done();
+      });
+    const found = () => HttpResponse.json(detail(first.id, first.name));
+    const broken = () =>
+      HttpResponse.json(
+        { error: { code: "internal_error", message: "Boom" } },
+        { status: 500 },
+      );
+
+    it.each([
+      ["a 500", broken],
+      ["no answer", () => HttpResponse.error()],
+    ])(
+      "the request fails at 400 ms with %s: the skeleton stays, with no gap, until the page's own request is answered",
+      async (_, answer) => {
+        let release = () => {};
+        const gate = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        const advance = await load(400, answer, async () => {
+          await gate;
+          return found();
+        });
+        expect(skeleton()).toBe(3);
+        await advance(399);
+        expect(skeleton()).toBe(3);
+        await advance(1);
+        await settle();
+        // The page has taken over: its own request is on its way.
+        expect(skeleton()).toBe(3);
+        release();
+        await drawn(() => field() !== null);
+        expect(skeleton()).toBe(0);
+        expect(field()).toBeInTheDocument();
+      },
+    );
+
+    it("the request fails at 100 ms: the skeleton shows from 300 ms and the page opens at 800 ms", async () => {
+      const advance = await load(100, broken, found);
+      await advance(199);
+      expect(skeleton()).toBe(0);
+      await advance(1);
+      expect(skeleton()).toBe(3);
+      await advance(499);
+      await settle();
+      expect(skeleton()).toBe(3);
+      expect(field()).not.toBeInTheDocument();
+      await advance(1);
+      await drawn(() => field() !== null);
+      expect(field()).toBeInTheDocument();
+    });
+
+    it("a 404 at 100 ms: the page opens at once", async () => {
+      await load(100, () =>
+        HttpResponse.json(
+          { error: { code: "not_found", message: "Not found" } },
+          { status: 404 },
+        ),
+      );
+      const noAccess = () =>
+        screen.queryByText("You no longer have access to this list");
+      await drawn(() => noAccess() !== null);
+      expect(noAccess()).toBeInTheDocument();
+    });
+
+    // The page's file arrives, or fails to, at 350 ms.
+    async function loadFile(path: string, file: () => object) {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const get = async () => {
+        await gate;
+        return file();
+      };
+      vi.doMock("./units/units-page.tsx", get);
+      vi.doMock("./contacts/contacts-page.tsx", get);
+      server.use(
+        http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
+      );
+      start(path);
+      const advance = (ms: number) =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+      await settle();
+      await advance(350);
+      release();
+      await settle();
+      expect(skeleton()).not.toBe(0);
+      await advance(449);
+      await settle();
+      expect(skeleton()).not.toBe(0);
+      await advance(1);
+    }
+
+    it("the page's file comes at 350 ms: the skeleton stays until 800 ms", async () => {
+      await loadFile("/units", () => ({ UnitsPage: () => <p>The units</p> }));
+      await until(() => screen.queryByText("The units") !== null);
+      expect(screen.getByText("The units")).toBeInTheDocument();
+      expect(skeleton()).toBe(0);
+    });
+
+    it("the page's file fails at 350 ms: the skeleton stays until 800 ms, then the error shows", async () => {
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      await loadFile("/contacts", () => {
+        throw new Error("No file");
+      });
+      await until(() => skeleton() === 0);
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      logged.mockRestore();
+    });
+
+    it('the session comes at 400 ms on /join: "Opening the invitation…" takes the skeleton\'s place at 800 ms, with no gap', async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.use(
+        http.get("/api/auth/get-session", async () => {
+          await gate;
+          return HttpResponse.json(null);
+        }),
+        http.get("/api/join", () => delay("infinite")),
+      );
+      saveJoin("token");
+      start("/join");
+      const advance = (ms: number) =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+      await settle();
+      await advance(400);
+      release();
+      await settle();
+      await advance(399);
+      expect(skeleton()).toBe(1);
+      await advance(1);
+      await until(() => skeleton() === 0);
+      expect(screen.getByText("Opening the invitation…")).toBeInTheDocument();
+    });
+
+    it.each([
+      ["data", `/lists/${first.id}`, () => field() !== null],
+      ["file", "/units", () => screen.queryByText("The units") !== null],
+    ])(
+      "a later move whose %s comes at 350 ms opens at once",
+      async (_, path, open) => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        let release = () => {};
+        const gate = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        vi.doMock("./units/units-page.tsx", async () => {
+          await gate;
+          return { UnitsPage: () => <p>The units</p> };
+        });
+        server.use(
+          http.get("/api/lists", () =>
+            HttpResponse.json({ lists: threeLists }),
+          ),
+          http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
+          http.get(`/api/lists/${first.id}`, async () => {
+            await gate;
+            return found();
+          }),
+        );
+        const router = start();
+        await drawn(
+          () => screen.queryByRole("link", { name: first.name }) !== null,
+        );
+        await act(async () => {
+          void router.navigate(path);
+          await vi.advanceTimersByTimeAsync(350);
+        });
+        expect(open()).toBe(false);
+        release();
+        await until(open);
+        expect(open()).toBe(true);
+      },
+    );
   });
 
   it("NFR-3.4: a direct load of a list draws the frame and the list header at once, the skeleton past 300 ms, then the list", async () => {

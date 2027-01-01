@@ -1,13 +1,15 @@
 // Purpose: the placeholders of a page that loads, made so that they never
 // flash.
 // Logic: a skeleton shows only after a delay, and once shown it stays for a
-// minimum time.
+// minimum time. One drawn in the place of a skeleton that is on the screen
+// shows at once.
 // Exports:
 // - `Skeleton`: wraps a page's placeholder in that timing, for the pages and
 //   the shell.
 // - `CardSkeleton`: the placeholder of a page that is one card.
 // - `SectionSkeleton`: the placeholder of a page of sections (/settings).
-// - `useDelayedShow`: the timing alone, also for the verify page.
+// - `useDelayedShow`: the timing alone, also for the waits of the
+//   verify and join pages.
 // - `SKELETON_DELAY` and `SKELETON_MINIMUM`: the two times, also for the
 //   loaders in routes.tsx.
 
@@ -20,13 +22,20 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 export const SKELETON_DELAY = 300;
 export const SKELETON_MINIMUM = 500;
 
+// How many skeletons are on the screen. The page that opens after a failed
+// first load asks again by itself: its placeholder takes the place of the
+// fallback's in the same draw, and a delay of its own would leave a gap.
+let onScreen = 0;
+
 export function useDelayedShow(
   loading: boolean,
   delay = SKELETON_DELAY,
   minimum = SKELETON_MINIMUM,
 ) {
-  const [shown, setShown] = useState(false);
-  const since = useRef<number>(undefined);
+  // Shown from the start, in the place of one that has had its minimum.
+  const [atOnce] = useState(() => loading && onScreen > 0);
+  const [shown, setShown] = useState(atOnce);
+  const since = useRef<number>(atOnce ? 0 : undefined);
 
   useEffect(() => {
     if (loading) {
@@ -66,7 +75,15 @@ export function Skeleton({
   loading: boolean;
   children: ReactNode;
 }) {
-  return useDelayedShow(loading) ? children : null;
+  const shown = useDelayedShow(loading);
+  useEffect(() => {
+    if (!shown) return;
+    onScreen += 1;
+    return () => {
+      onScreen -= 1;
+    };
+  }, [shown]);
+  return shown ? children : null;
 }
 
 // The placeholder of a page that is one card (the auth pages, /import).

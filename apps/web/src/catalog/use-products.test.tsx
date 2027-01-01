@@ -28,6 +28,8 @@
 //     write fails
 //   - a save cancels a catalog fetch in flight, so it cannot land over the
 //     write
+//   - a product saved while the first load runs: the catalog still arrives,
+//     with the product
 // - findProduct:
 //   - finds a product by its name, whatever the case
 
@@ -617,6 +619,40 @@ describe("the product hooks, writes in flight together", () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
 
     expect(products()).toContainEqual(fresh);
+  });
+
+  it("a product saved while the first load runs: the catalog still arrives, with the product", async () => {
+    let saved = false;
+    let loads = 0;
+    server.use(
+      http.post("/api/catalog/products", () => {
+        saved = true;
+        return HttpResponse.json(fresh, { status: 201 });
+      }),
+      http.get("/api/catalog", async () => {
+        loads += 1;
+        if (!saved) await delay("infinite");
+        return HttpResponse.json({
+          ...smallCatalog,
+          products: [...smallCatalog.products, fresh],
+        });
+      }),
+    );
+    const { client, wrapper, products } = setup();
+    client.removeQueries({ queryKey: key });
+    const { result } = renderHook(
+      () => ({ catalog: useCatalog(), save: useSaveProduct() }),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(loads).toBe(1);
+    });
+
+    await act(() => result.current.save.mutateAsync({ create: fresh }));
+
+    await waitFor(() => {
+      expect(products()).toEqual([...smallCatalog.products, fresh]);
+    });
   });
 });
 
