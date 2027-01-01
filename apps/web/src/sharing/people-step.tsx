@@ -345,7 +345,7 @@ export function OwnerPeople({
         type="button"
         data-row-main
         aria-haspopup="menu"
-        className="flex min-h-16 w-full cursor-pointer items-center gap-2 pl-2 text-left outline-none"
+        className="flex min-h-16 w-full cursor-pointer items-center gap-2 pressable pl-2 text-left outline-none"
         onClick={(event) => {
           setMenu({ main: event.currentTarget, open: true });
         }}

@@ -21,7 +21,7 @@ import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
 import { iconNames } from "./icon-names.ts";
 
 const choice =
-  "cursor-pointer rounded-control border-2 outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring aria-checked:border-primary aria-checked:bg-hover";
+  "cursor-pointer rounded-control border-2 outline-none pressable focus-visible:ring-3 focus-visible:ring-ring aria-checked:border-primary aria-checked:bg-hover";
 
 // The nearest choice, by its middle, in the next row above or below.
 function upOrDown(event: KeyboardEvent<HTMLElement>) {

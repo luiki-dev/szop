@@ -212,7 +212,7 @@ export function ImportPage() {
                 disabled={busy}
                 className={cn(
                   // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-                  "px-3 has-checked:bg-hover has-focus-visible:ring-inset",
+                  "pressable px-3 has-checked:bg-hover has-focus-visible:ring-inset",
                   busy && "opacity-60",
                 )}
                 label={<span className="block truncate">{row.name}</span>}

@@ -104,7 +104,7 @@ function Chip({
       disabled={!online}
       onClick={putBack}
       // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-      className={`${chipClass} outline-none focus-visible:ring-3 focus-visible:ring-haul-accent disabled:opacity-50 ${animate ? "motion-safe:animate-chip-in" : ""}`}
+      className={`${chipClass} pressable-dark outline-none focus-visible:ring-3 focus-visible:ring-haul-accent disabled:opacity-50 ${animate ? "motion-safe:animate-chip-in" : ""}`}
     >
       <ChipContent item={item} icon={icon} currency={currency} />
     </button>
@@ -166,7 +166,7 @@ function DrawerRow({
           onEdit(item, event.detail === 0, event.currentTarget);
         }}
         // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left outline-none"
+        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-control pressable-dark py-2 text-left outline-none"
       >
         <CategoryIcon icon={icon} muted />
         <span className="min-w-0 flex-1 font-semibold break-words">
@@ -505,7 +505,7 @@ export function Haul({
                     setOpen(true);
                   }}
                   // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-                  className={`${chipClass} border border-haul-muted outline-none focus-visible:ring-3 focus-visible:ring-haul-accent`}
+                  className={`${chipClass} border border-haul-muted pressable-dark outline-none focus-visible:ring-3 focus-visible:ring-haul-accent`}
                 >
                   {t`+${{ count: k - shown }} more`}
                 </button>

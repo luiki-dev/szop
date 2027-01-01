@@ -194,7 +194,7 @@ export function SelectionActions({
 // controls stand above it (`relative`). No text selection or callout menu on a
 // long press.
 export const rowLinkClassName =
-  "flex-1 select-none no-callout after:absolute after:inset-0";
+  "pressable flex-1 select-none no-callout after:absolute after:inset-0";
 
 // The arrow at a row's end, or the spinner while its page opens.
 export function RowEnd({ busy }: { busy: boolean }) {

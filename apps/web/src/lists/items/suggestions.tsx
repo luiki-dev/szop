@@ -63,7 +63,7 @@ export function Suggestions({
               onPick(product);
             }}
             // The border follows the box's corners, which would cut it.
-            className="flex min-h-12 cursor-pointer items-center gap-3 border-t border-border px-4 py-1 first:rounded-t-surface first:border-t-0 last:rounded-b-surface hover:bg-hover data-disabled:cursor-default data-disabled:opacity-50 data-highlighted:bg-hover data-highlighted:inset-ring-2 data-highlighted:inset-ring-primary"
+            className="flex min-h-12 cursor-pointer items-center gap-3 border-t border-border pressable px-4 py-1 first:rounded-t-surface first:border-t-0 last:rounded-b-surface data-disabled:cursor-default data-disabled:opacity-50 data-highlighted:bg-hover data-highlighted:inset-ring-2 data-highlighted:inset-ring-primary"
           >
             <CategoryIcon {...iconAt(icons, product.categoryId)} />
             <span className="min-w-0 flex-1">

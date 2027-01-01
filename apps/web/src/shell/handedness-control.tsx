@@ -60,7 +60,7 @@ export function HandednessControl() {
           <Radio.Root
             key={value}
             value={value}
-            className="flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-inner text-xs font-semibold outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring data-checked:bg-accent data-checked:text-accent-foreground"
+            className="flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-inner pressable text-xs font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring data-checked:bg-accent data-checked:text-accent-foreground"
           >
             <RowPicture side={value} />
             {i18n._(label)}

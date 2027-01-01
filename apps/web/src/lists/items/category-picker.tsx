@@ -66,7 +66,7 @@ function Radio({
       aria-checked={checked}
       disabled={disabled}
       onClick={onPick}
-      className="flex min-h-13 min-w-0 flex-1 items-center gap-2 pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-50"
+      className="flex min-h-13 min-w-0 flex-1 items-center gap-2 pressable pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-50"
     >
       {icon}
       <span

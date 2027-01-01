@@ -234,7 +234,7 @@ export function CategoryRow({
           aria-label={label}
           data-row-main
           onClick={onToggle}
-          className={main}
+          className={cn("pressable", main)}
         >
           {chevron}
           {text}
@@ -246,7 +246,7 @@ export function CategoryRow({
           aria-label={label}
           tabIndex={-1}
           data-row-main
-          className={main}
+          className={cn("cursor-default", main)}
         >
           {chevron}
           {text}

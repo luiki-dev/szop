@@ -148,7 +148,7 @@ export function UnitsPage() {
                 <button
                   type="button"
                   data-row-main
-                  className="flex min-h-14 w-full min-w-0 items-center justify-between gap-2 px-4 py-2 text-left outline-none"
+                  className="flex min-h-14 w-full min-w-0 items-center justify-between gap-2 pressable px-4 py-2 text-left outline-none"
                   onClick={(event) => {
                     setForm({ unit, opener: event.currentTarget });
                   }}

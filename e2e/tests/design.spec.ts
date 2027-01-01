@@ -90,6 +90,11 @@ const hoverPairs: typeof pairs = [
   ["link", "hover", 4.5],
   ["destructive-foreground", "destructive-hover", 4.5],
   ["ring", "hover", 3],
+  // A row's fill holds muted text and links too; the cart's has its own.
+  ["muted-foreground", "hover", 4.5],
+  ["haul-foreground", "haul-chip-hover", 4.5],
+  ["haul-muted-hover", "haul-chip-hover", 4.5],
+  ["haul-accent", "haul-chip-hover", 3],
 ];
 
 for (const [name, list] of [

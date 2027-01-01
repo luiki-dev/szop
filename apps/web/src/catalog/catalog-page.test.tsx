@@ -18,7 +18,7 @@
 //     schema
 //   - PRD-2.9: wraps a long product name
 //   - shows no unit text for a product without a unit
-//   - opens a category with nothing in it without an error
+//   - APP-8.2: the arrows stop on a category with nothing in it
 //   - PRD-1.6: shows the "No category" group last, with the price of a product
 //   - PRD-1.6: counts the "No category" group's products, not as a category,
 //     and Expand all opens it
@@ -252,16 +252,15 @@ describe("CatalogPage", () => {
     serveCatalog();
     await renderApp();
 
-    for (const name of [
-      "Dairy & eggs, 7 products",
-      "Bakery, 3 products",
-      "Empty shelf, 0 products",
-    ]) {
+    for (const name of ["Dairy & eggs, 7 products", "Bakery, 3 products"]) {
       expect(await screen.findByRole("button", { name })).toHaveAttribute(
         "aria-expanded",
         "false",
       );
     }
+    expect(
+      screen.getByRole("group", { name: "Empty shelf, 0 products" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("3 categories · 10 products")).toBeInTheDocument();
     expect(screen.queryByText("Bread")).not.toBeInTheDocument();
   });
@@ -325,7 +324,7 @@ describe("CatalogPage", () => {
     const disclosures = screen
       .getAllByRole("button", { name: /, \d+ products?$/ })
       .map((button) => button.getAttribute("aria-expanded"));
-    expect(disclosures).toHaveLength(6);
+    expect(disclosures).toHaveLength(5);
     expect(new Set(disclosures)).toEqual(new Set(["true"]));
     expect(screen.getByText("Oat milk")).toBeInTheDocument();
 
@@ -427,20 +426,15 @@ describe("CatalogPage", () => {
     );
   });
 
-  it("opens a category with nothing in it without an error", async () => {
+  it("APP-8.2: the arrows stop on a category with nothing in it", async () => {
     serveCatalog();
     await renderApp();
-    const empty = await screen.findByRole("button", { name: /^Empty shelf/ });
+    const empty = await screen.findByRole("group", { name: /^Empty shelf/ });
+    screen.getByRole("button", { name: /^Bakery/ }).focus();
 
-    fireEvent.click(empty);
+    await userEvent.keyboard("{ArrowDown}");
 
-    await waitFor(() => {
-      expect(empty).toHaveAttribute("aria-expanded", "true");
-    });
-    expect(
-      screen.queryByRole("button", { name: "Try again" }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText("3 categories · 10 products")).toBeInTheDocument();
+    expect(empty).toHaveFocus();
   });
 
   it("PRD-1.6: shows the No category group last, with the price of a product", async () => {

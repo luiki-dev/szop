@@ -237,7 +237,10 @@ describe("Catalog search", () => {
 
     expect(row("Milk drink")).toBeInTheDocument();
     expect(screen.queryByText("Eggs")).not.toBeInTheDocument();
-    expect(category("Milk powder")).toBeInTheDocument();
+    // Nothing in it, so no button (APP-8.2).
+    expect(
+      screen.getByRole("group", { name: "Milk powder, 0 products" }),
+    ).toBeInTheDocument();
   });
 
   it("clears the search with Esc, and leaves Esc alone when the field is empty", async () => {

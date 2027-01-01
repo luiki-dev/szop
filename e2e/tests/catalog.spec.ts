@@ -2,6 +2,7 @@
 //
 // Cases:
 // - PRD-2.1, PRD-2.4, PRD-2.6: browse and search the seed catalog
+// - APP-8.1: a row's fill changes under the mouse
 
 import { expectAccessible } from "../support/accessibility.ts";
 import { openMenu } from "../support/menu.ts";
@@ -47,4 +48,23 @@ test("PRD-2.1, PRD-2.4, PRD-2.6: browse and search the seed catalog", async ({
   await search.clear();
   await expect(page.getByText("Oat milk")).toHaveCount(0);
   await expect(dairy).toHaveAttribute("aria-expanded", "true");
+});
+
+// jsdom applies no CSS, so only a browser tells that the row is filled.
+test("APP-8.1: a row's fill changes under the mouse", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone has no mouse");
+  await page.goto("/catalog");
+  const dairy = page.getByRole("button", { name: /^Dairy & eggs/ });
+  const fill = () =>
+    dairy.evaluate((row) => getComputedStyle(row).backgroundColor);
+  await expect(dairy).toBeVisible();
+  const atRest = await fill();
+
+  await dairy.hover();
+
+  await expect(dairy).toHaveCSS("cursor", "pointer");
+  expect(await fill()).not.toBe(atRest);
 });

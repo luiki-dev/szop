@@ -2,7 +2,8 @@
 // elements, so that the styles can be checked by eye.
 // Logic: none but the ticks of its checkboxes and its open window; it lists the
 // colors, the type sizes, the buttons, the form elements, the icons, the
-// shapes, the section card and the elements of dragging a row.
+// shapes, the section card, the rows that can be clicked and the elements of
+// dragging a row.
 // Exports: `DesignPage`, for the routes.
 
 // Stryker disable all: the colour-role page: class names and labels; design-page.test.tsx checks every entry shows
@@ -254,6 +255,24 @@ export function DesignPage() {
           </p>
         </CardSection>
       </div>
+
+      <Section title="Rows">
+        <button
+          type="button"
+          className="flex min-h-14 w-full items-center rounded-surface pressable bg-card px-4 text-left font-semibold text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
+        >
+          A row that does something
+        </button>
+        <div className="mt-2 rounded-surface bg-haul p-3 text-haul-foreground">
+          <button
+            type="button"
+            className="flex min-h-12 items-center gap-2 rounded-full pressable-dark bg-haul-chip px-3 text-sm font-bold outline-none focus-visible:ring-3 focus-visible:ring-haul-accent"
+          >
+            A chip in the cart
+            <span className="text-xs text-haul-muted">€1.20</span>
+          </button>
+        </div>
+      </Section>
 
       <Section title="Dragging">
         <div className="flex flex-col gap-2">

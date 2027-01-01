@@ -35,7 +35,7 @@ export function RadioGroup({
         <label
           key={option.value}
           className={cn(
-            "flex min-h-12 cursor-pointer items-center gap-3 text-sm has-focus-visible:ring-3 has-focus-visible:ring-ring has-disabled:cursor-default has-disabled:opacity-50",
+            "flex min-h-12 cursor-pointer items-center gap-3 pressable text-sm has-focus-visible:ring-3 has-focus-visible:ring-ring has-disabled:cursor-default has-disabled:opacity-50",
           )}
         >
           <input

@@ -5,6 +5,8 @@
 //   - indents each level by 20 px and styles the top level as cards
 //   - keeps a level deeper than the classes reach at the last one
 //   - links a button to its list only when it is open and has rows
+//   - APP-8.2: a category with nothing in it is no button, has no chevron and
+//     no highlight, and stays a stop of the arrows; in the category mode too
 //   - shows no unit element for a product without a unit
 //   - shows the selected count only on a closed category
 //   - CAT-5.3: a category has its icon between the chevron and the name, the
@@ -63,7 +65,9 @@ describe("CatalogTree", () => {
     const bakery = { ...nodes[1], depth: 5 } as CatalogNode;
     renderTree(all, [deep, bakery]);
 
-    expect(category("Empty shelf")).toHaveClass("pl-29");
+    expect(screen.getByRole("group", { name: /^Empty shelf/ })).toHaveClass(
+      "pl-29",
+    );
     expect(screen.getByText("Bread").closest("li")).toHaveClass("pl-29");
   });
 
@@ -75,9 +79,38 @@ describe("CatalogTree", () => {
       "category-c1",
     );
     expect(category("Bakery")).not.toHaveAttribute("aria-controls");
-    expect(category("Empty shelf")).not.toHaveAttribute("aria-controls");
     expect(document.getElementById("category-c6")).toBeNull();
   });
+
+  it.each([false, true])(
+    "APP-8.2: a category with nothing in it is no button, has no chevron and no highlight, and stays a stop of the arrows (category mode: %s)",
+    (categoryMode) => {
+      // The category mode's rows ask whether there is a connection.
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <CatalogTree
+            nodes={nodes}
+            open={all}
+            onToggle={() => {}}
+            unitNames={unitNames}
+            currency="EUR"
+            categoryMode={categoryMode}
+          />
+        </QueryClientProvider>,
+      );
+
+      const empty = screen.getByRole("group", { name: /^Empty shelf/ });
+      expect(
+        screen.queryByRole("button", { name: /^Empty shelf,/ }),
+      ).toBeNull();
+      expect(empty).toHaveAttribute("data-row-main");
+      expect(empty).toHaveAttribute("tabindex", "-1");
+      expect(empty).not.toHaveClass("pressable");
+      expect(empty).toHaveClass("cursor-default");
+      expect(empty.querySelector(".lucide-chevron-right")).toBeNull();
+      expect(empty.querySelector(".lucide-chevron-down")).toBeNull();
+    },
+  );
 
   it("shows no unit element for a product without a unit", () => {
     renderTree(new Set(["c5"]));
