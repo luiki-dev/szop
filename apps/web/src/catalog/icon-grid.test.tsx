@@ -6,8 +6,9 @@
 // - IconGrid:
 //   - CAT-5.2: ↑ and ↓ go to the nearest choice in the row above or below
 //   - CAT-5.2: ← and → go one by one, and ↑ on the first row goes back by one
+//   - CAT-5.2: an arrow with Ctrl, Alt or Command is left to the browser
 
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { desktopQuery } from "../shell/use-media-query.ts";
@@ -71,5 +72,18 @@ describe("IconGrid", () => {
     at(0).focus();
     await userEvent.keyboard("{ArrowUp}");
     expect(screen.getByRole("button", { name: "Back" })).toHaveFocus();
+  });
+
+  it("CAT-5.2: an arrow with Ctrl, Alt or Command is left to the browser", async () => {
+    const radios = await openGrid();
+    const at = radios[2] as HTMLElement;
+    at.focus();
+
+    for (const key of ["ctrlKey", "altKey", "metaKey"]) {
+      expect(fireEvent.keyDown(at, { key: "ArrowDown", [key]: true })).toBe(
+        true,
+      );
+      expect(at).toHaveFocus();
+    }
   });
 });

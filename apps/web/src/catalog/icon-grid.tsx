@@ -25,6 +25,8 @@ const choice =
 
 // The nearest choice, by its middle, in the next row above or below.
 function upOrDown(event: KeyboardEvent<HTMLElement>) {
+  // The browser's own shortcuts.
+  if (event.ctrlKey || event.altKey || event.metaKey) return;
   const down = event.key === "ArrowDown";
   if (!down && event.key !== "ArrowUp") return;
   const from = (event.target as Element).getBoundingClientRect();
