@@ -249,7 +249,7 @@ async function openSharing(of: "nobody" | "mine" | "another's" | "guest") {
   if (of !== "guest") serveAccount();
   serveList();
   serveContacts();
-  const expiresAt = "2027-01-03T12:00:00.000Z";
+  const expiresAt = "2099-01-03T12:00:00.000Z";
   const person = (id: string, name: string, role: string) => ({
     id,
     name,

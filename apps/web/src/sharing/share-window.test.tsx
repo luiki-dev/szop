@@ -47,7 +47,7 @@ const me = "01890000-0000-7000-8000-000000000001";
 const marta = "01890000-0000-7000-8000-000000000002";
 const guest = "01890000-0000-7000-8000-000000000003";
 const kuba = "01890000-0000-7000-8000-000000000004";
-const later = "2027-01-03T12:00:00.000Z";
+const later = "2099-01-03T12:00:00.000Z";
 
 const person = (
   id: string,
@@ -276,7 +276,7 @@ describe("inviting", () => {
     });
     await press("button", "Copy link");
     expect(
-      await screen.findByText("Copied. The link works until 3 Jan 2027."),
+      await screen.findByText("Copied. The link works until 3 Jan 2099."),
     ).toBeInTheDocument();
     expect(state.calls).toContain(`PUT /api/lists/${listId}/links/editor`);
   });
@@ -423,7 +423,7 @@ describe("a link's Copy", () => {
     fireEvent.click(copy);
     expect(write).toHaveBeenCalled();
     expect(
-      await screen.findByText("Copied. The link works until 3 Jan 2027."),
+      await screen.findByText("Copied. The link works until 3 Jan 2099."),
     ).toBeInTheDocument();
     expect(state.calls).toContain(`PUT /api/lists/${listId}/links/shopper`);
   });
@@ -457,10 +457,10 @@ describe("the owner's people", () => {
     );
     expect(
       screen.getByRole("button", { name: /^kuba@example.com/ }),
-    ).toHaveTextContent("Can shop · invitation until 3 Jan 2027");
+    ).toHaveTextContent("Can shop · invitation until 3 Jan 2099");
     expect(
       screen.getByRole("button", { name: /^Link: can shop/ }),
-    ).toHaveTextContent("Valid until 3 Jan 2027");
+    ).toHaveTextContent("Valid until 3 Jan 2099");
     expect(screen.queryByRole("button", { name: /^Ada/ })).toBeNull();
 
     await userEvent.click(await rowOf(/^Marta/));
