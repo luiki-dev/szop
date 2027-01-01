@@ -2,9 +2,10 @@
 // change and delete a product.
 // Logic: reading answers the user's own catalog with how often each product is
 // listed, or the default one in the language of the request (its units in name
-// order) when there is no workspace yet, and never creates a workspace. Writing
-// makes the workspace first, looks everything up inside it, checks the product quota in the same transaction and turns a taken name
-// into a 409 [Conflict] outside the transaction it ended, unless the name is
+// order) when there is no workspace yet, and never creates a workspace; each
+// category comes with its starting icon. Writing makes the workspace first,
+// looks everything up inside it, checks the product quota in the same
+// transaction and turns a taken name into a 409 [Conflict] outside the transaction it ended, unless the name is
 // taken by the same product, sent twice at once: that is a 200 [OK].
 // Exports: `catalogRoutes`, the plugin registered by app.ts, and its options
 // `CatalogRoutesOptions`.
@@ -39,7 +40,7 @@ import {
   storedNameOf,
   updateProduct,
 } from "./repository.ts";
-import { catalogIn, type Seed } from "./seed.ts";
+import { catalogIn, withStartingIcons, type Seed } from "./seed.ts";
 
 export interface CatalogRoutesOptions {
   db: Database;
@@ -74,14 +75,17 @@ export function catalogRoutes(
         const seed = catalogIn(catalog, requestLanguage());
         return {
           ...seed,
+          categories: withStartingIcons(catalog, seed.categories),
           // In the order `readCatalog` gives.
           units: seed.units.toSorted((a, b) => compareNames(a.name, b.name)),
           timesListed: {},
           currency: defaultCurrency,
         };
       }
+      const own = await readCatalog(db, context);
       return {
-        ...(await readCatalog(db, context)),
+        ...own,
+        categories: withStartingIcons(catalog, own.categories),
         timesListed: await readTimesListed(db, context),
         currency: await readCurrency(db, context),
       };

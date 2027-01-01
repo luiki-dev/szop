@@ -17,6 +17,8 @@
 //     - refuses an empty or long name and a negative position
 //     - refuses a step or a price outside its range
 //     - ACC-5.2: refuses a currency that is not three capital letters
+//     - CAT-5.2: refuses an icon that is not a name
+//     - refuses a user's chosen currency that is not three capital letters
 //   - list_items:
 //     - ITM-7: list_items_pkey covers (workspace_id, id)
 //     - deletes a list's items with the list
@@ -346,6 +348,27 @@ describe("the schema", () => {
         );
       expect(await set("pln")).toBe("23514");
       expect(await set("PLN")).toBeUndefined();
+    });
+
+    describe("icons and the chosen currency", () => {
+      it("CAT-5.2: refuses an icon that is not a name", async () => {
+        await twoWorkspaces();
+        await database.db.execute(sql`
+          INSERT INTO categories (workspace_id, id, position, name)
+          VALUES (${ws(1)}, ${ws(9)}, 0, 'A')`);
+        const set = (icon: string) =>
+          code(sql`UPDATE categories SET icon = ${icon} WHERE id = ${ws(9)}`);
+        expect(await set("Bad Icon")).toBe("23514");
+        expect(await set("cheese-wedge")).toBeUndefined();
+      });
+
+      it("refuses a user's chosen currency that is not three capital letters", async () => {
+        await twoWorkspaces();
+        const set = (currency: string) =>
+          code(sql`UPDATE users SET currency = ${currency}`);
+        expect(await set("pln")).toBe("23514");
+        expect(await set("PLN")).toBeUndefined();
+      });
     });
   });
 

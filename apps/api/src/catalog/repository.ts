@@ -98,6 +98,7 @@ export async function readListCatalog(
         parentId: categories.parentId,
         position: categories.position,
         name: categories.name,
+        icon: categories.icon,
       })
       .from(categories)
       .where(eq(categories.workspaceId, workspaceId)),

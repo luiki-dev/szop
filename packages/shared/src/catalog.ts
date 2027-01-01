@@ -13,6 +13,7 @@
 // requests and answers with them, and the web application reads them.
 
 import { z } from "zod";
+import { categoryIconSchema } from "./category-icons.ts";
 import { currencySchema } from "./currencies.ts";
 import { itemLimits } from "./items.ts";
 import { languageSchema } from "./languages.ts";
@@ -21,13 +22,17 @@ import { compareNames, nameSchema } from "./names.ts";
 
 // The body of GET /api/catalog (PH-15a spec): the seed catalog, flattened.
 // A category's parentId is null at the top level; position is its index
-// among its siblings. A product's categoryId and unitId are null when it has
-// no category or no unit. Names are 1 to 100 characters.
+// among its siblings. A category's icon is the one the user chose, and
+// startingIcon the one it came with; either may be missing. A product's
+// categoryId and unitId are null when it has no category or no unit. Names are
+// 1 to 100 characters.
 export const catalogCategorySchema = z.object({
   id: z.string(),
   parentId: z.string().nullable(),
   position: z.number().int().min(0),
   name: z.string().min(1).max(100),
+  icon: categoryIconSchema.nullish(),
+  startingIcon: categoryIconSchema.nullish(),
 });
 
 export const catalogProductSchema = z.object({
@@ -123,12 +128,15 @@ export const createCategorySchema = z.object({
   id: z.uuid().toLowerCase(),
   name: categoryName,
   parentId: z.uuid().toLowerCase().nullable(),
+  icon: categoryIconSchema.nullish(),
 });
 
 export const updateCategorySchema = z
   .object({
     name: categoryName.optional(),
     parentId: z.uuid().toLowerCase().nullable().optional(),
+    // null: back to the default icon.
+    icon: categoryIconSchema.nullable().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
     error: "Send at least one field",

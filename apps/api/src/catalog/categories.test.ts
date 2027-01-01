@@ -5,6 +5,7 @@
 // Cases:
 // - POST /api/catalog/categories:
 //   - CAT-1.1: answers 201 at the top level, at the end of it
+//   - CAT-5.2: stores the icon sent with a new category
 //   - CAT-1.1: answers 201 under a category, at the end of its level
 //   - CAT-1.1: answers 200 for the same ID and keeps one row
 //   - CAT-1.1: reads an upper-case ID, so a repeat answers 200 and a parent is
@@ -22,6 +23,10 @@
 //     name_taken
 // - PATCH /api/catalog/categories/:id:
 //   - CAT-1.2: renames a category and sets its updated time
+//   - CAT-5.2: changes the icon, back to the default with null, and moves the
+//     updated time
+//   - CAT-5.2: a PATCH with the same icon writes nothing
+//   - CAT-5.2: refuses an icon outside the set with 400
 //   - CAT-1.7: a name taken by a write that commits meanwhile is 409
 //     name_taken
 //   - refuses an empty name with 400
@@ -68,7 +73,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
 import { categories } from "../db/schema.ts";
 import { lockWorkspace } from "./categories.ts";
-import { testCatalog } from "../test/catalog.ts";
+import { testCatalog, testSeed } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { testRedis } from "../test/redis.ts";
@@ -90,7 +95,7 @@ describe("the category routes", () => {
     app = buildApp({
       config: testConfig(),
       db: database.db,
-      catalog: testCatalog,
+      catalog: testSeed,
       redis: testRedis(),
     });
     [a, b] = await twoWorkspaces(app, database.db, testCatalog);
@@ -164,6 +169,22 @@ describe("the category routes", () => {
   }
 
   describe("POST", () => {
+    it("CAT-5.2: stores the icon sent with a new category", async () => {
+      const response = await a.inject({
+        method: "POST",
+        url: "/api/catalog/categories",
+        payload: {
+          id: randomUUID(),
+          name: "Drinks",
+          parentId: null,
+          icon: "beer-mug",
+        },
+      });
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toMatchObject({ icon: "beer-mug" });
+    });
+
     it("CAT-1.1: answers 201 at the top level, at the end of it", async () => {
       const response = await create(a, "Drinks", null);
 
@@ -352,6 +373,53 @@ describe("the category routes", () => {
   });
 
   describe("PATCH", () => {
+    const categoryRow = async (id: string) =>
+      (
+        await database.db
+          .select()
+          .from(categories)
+          .where(
+            and(
+              eq(categories.workspaceId, a.context.workspaceId),
+              eq(categories.id, id),
+            ),
+          )
+      )[0];
+
+    it("CAT-5.2: changes the icon, back to the default with null, and moves the updated time", async () => {
+      const changed = await rename(a, dairy, { icon: "carrot" });
+
+      expect(changed.statusCode).toBe(200);
+      expect(changed.json()).toMatchObject({
+        name: "Dairy & eggs",
+        icon: "carrot",
+        startingIcon: "cheese-wedge",
+      });
+      const row = await categoryRow(dairy);
+      expect(row?.updatedAt.getTime()).toBeGreaterThan(
+        row?.createdAt.getTime() ?? 0,
+      );
+
+      const back = await rename(a, dairy, { icon: null });
+
+      expect(back.json()).toMatchObject({ icon: null });
+      expect((await categoryRow(dairy))?.icon).toBeNull();
+    });
+
+    it("CAT-5.2: a PATCH with the same icon writes nothing", async () => {
+      await rename(a, dairy, { icon: "carrot" });
+      const before = (await categoryRow(dairy))?.updatedAt.getTime();
+
+      expect((await rename(a, dairy, { icon: "carrot" })).statusCode).toBe(200);
+      expect((await categoryRow(dairy))?.updatedAt.getTime()).toBe(before);
+    });
+
+    it("CAT-5.2: refuses an icon outside the set with 400", async () => {
+      expect((await rename(a, dairy, { icon: "unicorn" })).statusCode).toBe(
+        400,
+      );
+    });
+
     it("CAT-1.2: renames a category and sets its updated time", async () => {
       const response = await rename(a, milk, { name: "Cream" });
 

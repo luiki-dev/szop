@@ -3,18 +3,21 @@
 // Logic: checks the file (names, limits, units, steps, nesting), reports an
 // error with the path to the bad entry, and gives every entry an ID computed
 // from its English name, so that the IDs stay the same on every start and in
-// every language.
+// every language. Every top-level category has an icon; icons are kept by ID
+// and never copied into a workspace.
 // Exports: `Seed` (the catalog in English with its names in every language),
 // `loadSeed` (reads the real file; used by server.ts), `catalogIn` (the catalog
-// in one language), `startingNames` (whether a row still has a name of the
-// seed), and the parts of `loadSeed`, for the tests.
+// in one language), `withStartingIcons` (the icons answered with categories),
+// `startingNames` (whether a row still has a name of the seed), and the parts of `loadSeed`, for the tests.
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
+  categoryIconSchema,
   itemLimits,
   languages,
   type Catalog,
+  type CategoryIcon,
   type Language,
 } from "@szop/shared";
 import { parseDocument } from "yaml";
@@ -55,10 +58,11 @@ export const seedLimits = {
 
 export type Names = Record<Language, string>;
 
-// The catalog in English, and each entry's names by its ID. Without `names` it
-// has English only, as most tests need it.
+// The catalog in English, each entry's names and each category's icon by its
+// ID. Without `names` it has English only, as most tests need it.
 export interface Seed extends Catalog {
   names?: ReadonlyMap<string, Names>;
+  icons?: ReadonlyMap<string, CategoryIcon>;
 }
 
 const name = z.string().trim().min(1).max(seedLimits.nameLength);
@@ -87,6 +91,7 @@ const categorySchema = z.strictObject({
   name,
   pl: name,
   uk: name,
+  icon: categoryIconSchema.optional(),
   products: z.array(productSchema).optional(),
   get subcategories() {
     return z.array(categorySchema).optional();
@@ -157,11 +162,13 @@ export function parseSeed(text: string): Seed {
   const seed = parsed.data;
 
   const allNames = new Map<string, Names>();
+  const icons = new Map<string, CategoryIcon>();
   const catalog: Seed = {
     categories: [],
     products: [],
     units: [],
     names: allNames,
+    icons,
   };
   const fail = (path: string[], rule: string): never => {
     throw new Error(`${path.join(SEPARATOR)}: ${rule}`);
@@ -215,6 +222,10 @@ export function parseSeed(text: string): Seed {
         fail(path, `more than ${String(seedLimits.categories)} categories`);
       }
       catalog.categories.push({ id, parentId, position, name: category.name });
+      if (category.icon) icons.set(id, category.icon);
+      else if (parentId === null) {
+        fail(path, "a top-level category needs an icon");
+      }
 
       for (const product of category.products ?? []) {
         const productPath = [...path, product.name];
@@ -273,6 +284,17 @@ export function catalogIn(
     categories: named(catalog.categories),
     products: named(catalog.products),
   };
+}
+
+// Each category with the icon it came with, whatever its name or place now.
+export function withStartingIcons<Row extends { id: string }>(
+  seed: Seed,
+  categories: readonly Row[],
+) {
+  return categories.map((row) => ({
+    ...row,
+    startingIcon: seed.icons?.get(row.id),
+  }));
 }
 
 // The names of a row that came with the catalog and still has one of them, in

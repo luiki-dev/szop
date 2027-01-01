@@ -16,6 +16,8 @@
 //   - serves an empty catalog to a workspace whose rows are gone
 //   - ACC-1.9: a workspace keeps the catalog it was created with after the seed
 //     changes
+//   - CAT-5.1: answers the starting icon of a category, and no icon, with and
+//     without a workspace
 // - timesListed:
 //   - PRD-3.1: counts the items of that name on all lists, checked or not,
 //     whatever the case
@@ -69,7 +71,7 @@ import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
 import { sameOrigin, signIn } from "../test/auth.ts";
-import { testCatalog } from "../test/catalog.ts";
+import { testSeed, testCatalog } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { refuseNames, useTestDatabase } from "../test/database.ts";
 import { twoWorkspaces, type Guest } from "../test/workspaces.ts";
@@ -109,6 +111,24 @@ describe("GET /api/catalog", () => {
       timesListed: {},
       currency: "EUR",
     });
+  });
+
+  it("CAT-5.1: answers the starting icon of a category, and no icon, with and without a workspace", async () => {
+    start(testSeed);
+    const [guest] = await twoWorkspaces(app, database.db, testSeed);
+
+    for (const headers of [{}, { cookie: guest.cookie }]) {
+      const response = await app.inject({
+        method: "GET",
+        url: "/api/catalog",
+        headers,
+      });
+      const dairy = catalogResponseSchema
+        .parse(response.json())
+        .categories.find((c) => c.name === "Dairy & eggs");
+      expect(dairy?.startingIcon).toBe("cheese-wedge");
+      expect(dairy?.icon ?? null).toBeNull();
+    }
   });
 
   it("ACC-5.4: answers a new guest, with and without a workspace, in EUR", async () => {
@@ -305,7 +325,10 @@ describe("GET /api/catalog", () => {
 
       const byId = (c: Catalog) => ({
         units: [...c.units].sort((x, y) => x.id.localeCompare(y.id)),
-        categories: [...c.categories].sort((x, y) => x.id.localeCompare(y.id)),
+        // A stored row says it has no icon; the seed's has no key.
+        categories: c.categories
+          .map((row) => ({ icon: null, ...row }))
+          .sort((x, y) => x.id.localeCompare(y.id)),
         products: [...c.products].sort((x, y) => x.id.localeCompare(y.id)),
       });
       expect(byId((await get(one)).json<Catalog>())).toEqual(byId(testCatalog));

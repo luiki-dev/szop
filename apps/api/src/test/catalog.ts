@@ -50,6 +50,10 @@ const id = (n: number) => `00000000-0000-5000-8000-00000000000${String(n)}`;
 
 export const testSeed: Seed = {
   ...testCatalog,
+  icons: new Map([
+    [id(1), "cheese-wedge"],
+    [id(2), "glass-of-milk"],
+  ]),
   names: new Map([
     [
       id(1),

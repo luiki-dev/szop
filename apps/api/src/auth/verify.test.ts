@@ -11,6 +11,7 @@
 //     transaction, so a failure leaves the account unverified
 //   - ACC-2.7: ticked, the guest's workspace with its lists, catalog and
 //     categories is the account's
+//   - CAT-5.7: a registration keeps the guest's category icon
 //   - ACC-5.2: the guest's currency goes along with the workspace
 //   - ACC-2.7: with no workspace at sign-up and a list added before
 //     verification, the list is the account's
@@ -233,6 +234,34 @@ describe("verify-email", () => {
     const seen = await lists(cookieOf(response));
     expect(seen.json<{ lists: { id: string }[] }>().lists[0]?.id).toBe(listId);
     expect(await count("workspaces", account)).toBe(1);
+  });
+
+  it("CAT-5.7: a registration keeps the guest's category icon", async () => {
+    start();
+    const { cookie } = await guestWithList();
+    const [category] = testCatalog.categories;
+    const chosen = await app.inject({
+      method: "PATCH",
+      url: `/api/catalog/categories/${category?.id ?? ""}`,
+      headers: { ...sameOrigin, cookie },
+      payload: { icon: "carrot" },
+    });
+    expect(chosen.statusCode).toBe(200);
+    const body = { ...register(), keepGuestData: true };
+    const { token } = await registerAndGetLink(app, fake, body, { cookie });
+
+    const response = await verify(token);
+
+    const catalog = await app.inject({
+      method: "GET",
+      url: "/api/catalog",
+      headers: { cookie: cookieOf(response) },
+    });
+    expect(
+      catalog
+        .json<{ categories: { id: string; icon: string | null }[] }>()
+        .categories.find((c) => c.id === category?.id)?.icon,
+    ).toBe("carrot");
   });
 
   it("ACC-5.2: the guest's currency goes along with the workspace", async () => {

@@ -9,6 +9,9 @@
 # The E2E test relies on "Dairy & eggs", its subcategory "Milk",
 # "Buttermilk" and "Oat milk": rename them together with
 # e2e/tests/catalog.spec.ts.
+# A category's `icon` is a name of `packages/shared/src/category-icons.ts`:
+# required at the top level, and below it only where one fits better than the
+# parent's.
 # A unit's step is how much - and + change a quantity, in that unit.
 units:
   - { name: pcs, pl: szt., uk: шт., step: 1 }
@@ -22,10 +25,12 @@ categories:
   - name: Fruit & vegetables
     pl: Owoce i warzywa
     uk: Фрукти та овочі
+    icon: red-apple
     subcategories:
       - name: Fresh fruit
         pl: Świeże owoce
         uk: Свіжі фрукти
+        icon: cherries
         products:
           - { name: Apples, pl: Jabłka, uk: Яблука, unit: kg }
           - { name: Bananas, pl: Banany, uk: Банани, unit: kg }
@@ -34,6 +39,7 @@ categories:
       - name: Fresh vegetables
         pl: Świeże warzywa
         uk: Свіжі овочі
+        icon: carrot
         products:
           - { name: Tomatoes, pl: Pomidory, uk: Помідори, unit: kg }
           - { name: Cucumbers, pl: Ogórki, uk: Огірки, unit: kg }
@@ -42,6 +48,7 @@ categories:
       - name: Salad & herbs
         pl: Sałaty i zioła
         uk: Салати та зелень
+        icon: leafy-green
         products:
           - { name: Lettuce, pl: Sałata, uk: Салат листовий, unit: pcs }
           - { name: Rocket, pl: Rukola, uk: Рукола, unit: pcs }
@@ -50,6 +57,7 @@ categories:
       - name: Mushrooms
         pl: Grzyby
         uk: Гриби
+        icon: brown-mushroom
         products:
           - { name: Button mushrooms, pl: Pieczarki, uk: Печериці, unit: g }
           - { name: Chestnut mushrooms, pl: Pieczarki brązowe, uk: Печериці коричневі, unit: g }
@@ -58,6 +66,7 @@ categories:
       - name: Exotic fruit
         pl: Owoce egzotyczne
         uk: Екзотичні фрукти
+        icon: pineapple
         products:
           - { name: Avocado, pl: Awokado, uk: Авокадо, unit: pcs }
           - { name: Mango, pl: Mango, uk: Манго, unit: pcs }
@@ -74,6 +83,7 @@ categories:
   - name: Bakery
     pl: Pieczywo
     uk: Хліб і випічка
+    icon: bread
     subcategories:
       - name: Bread
         pl: Chleb
@@ -94,6 +104,7 @@ categories:
       - name: Sweet pastries
         pl: Słodkie wypieki
         uk: Солодка випічка
+        icon: croissant
         products:
           - { name: Croissants, pl: Croissanty, uk: Круасани, unit: pcs }
           - { name: Cinnamon rolls, pl: Cynamonki, uk: Булочки з корицею, unit: pcs }
@@ -118,10 +129,12 @@ categories:
   - name: Dairy & eggs
     pl: Nabiał i jajka
     uk: Молочні продукти та яйця
+    icon: cheese-wedge
     subcategories:
       - name: Milk
         pl: Mleko
         uk: Молоко
+        icon: glass-of-milk
         products:
           - { name: Milk, pl: Mleko, uk: Молоко, unit: l }
           - { name: Lactose-free milk, pl: Mleko bez laktozy, uk: Молоко безлактозне, unit: l }
@@ -155,6 +168,7 @@ categories:
       - name: Butter & cream
         pl: Masło i śmietana
         uk: Масло та сметана
+        icon: butter
         products:
           - { name: Butter, pl: Masło, uk: Вершкове масло, unit: g }
           - { name: Crème fraîche, pl: Crème fraîche, uk: Крем-фреш, unit: g }
@@ -163,6 +177,7 @@ categories:
       - name: Eggs
         pl: Jajka
         uk: Яйця
+        icon: egg
         products:
           - { name: Eggs, pl: Jajka, uk: Яйця, unit: pcs }
           - { name: Free-range eggs, pl: Jajka z wolnego wybiegu, uk: Яйця вільного вигулу, unit: pcs }
@@ -171,10 +186,12 @@ categories:
   - name: Meat & poultry
     pl: Mięso i drób
     uk: М'ясо та птиця
+    icon: cut-of-meat
     subcategories:
       - name: Chicken
         pl: Kurczak
         uk: Курятина
+        icon: poultry-leg
         products:
           - { name: Chicken breast, pl: Pierś z kurczaka, uk: Куряче філе, unit: kg }
           - { name: Chicken thighs, pl: Udka z kurczaka, uk: Курячі стегна, unit: kg }
@@ -199,6 +216,7 @@ categories:
       - name: Turkey & duck
         pl: Indyk i kaczka
         uk: Індичка та качка
+        icon: poultry-leg
         products:
           - { name: Turkey breast, pl: Pierś z indyka, uk: Філе індички, unit: kg }
           - { name: Duck breast, pl: Pierś z kaczki, uk: Качина грудка, unit: kg }
@@ -215,6 +233,7 @@ categories:
   - name: Cold cuts & sausages
     pl: Wędliny i kiełbasy
     uk: Ковбасні вироби
+    icon: bacon
     subcategories:
       - name: Ham
         pl: Szynka
@@ -259,6 +278,7 @@ categories:
   - name: Fish & seafood
     pl: Ryby i owoce morza
     uk: Риба та морепродукти
+    icon: fish
     subcategories:
       - name: Fresh fish
         pl: Świeże ryby
@@ -279,6 +299,7 @@ categories:
       - name: Seafood
         pl: Owoce morza
         uk: Морепродукти
+        icon: shrimp
         products:
           - { name: Prawns, pl: Krewetki, uk: Креветки, unit: g }
           - { name: Mussels, pl: Małże, uk: Мідії, unit: g }
@@ -287,6 +308,7 @@ categories:
       - name: Canned fish
         pl: Konserwy rybne
         uk: Рибні консерви
+        icon: canned-food
         products:
           - { name: Tuna in water, pl: Tuńczyk w sosie własnym, uk: Тунець у власному соку, unit: pcs }
           - { name: Tuna in oil, pl: Tuńczyk w oleju, uk: Тунець в олії, unit: pcs }
@@ -303,10 +325,12 @@ categories:
   - name: Ready meals & deli
     pl: Dania gotowe i garmażerka
     uk: Готові страви та кулінарія
+    icon: bento-box
     subcategories:
       - name: Salads
         pl: Sałatki
         uk: Готові салати
+        icon: leafy-green
         products:
           - { name: Pasta salad, pl: Sałatka makaronowa, uk: Салат із макаронами, unit: pcs }
           - { name: Coleslaw, pl: Surówka coleslaw, uk: Салат коулслоу, unit: pcs }
@@ -347,10 +371,12 @@ categories:
   - name: Frozen food
     pl: Mrożonki
     uk: Заморожені продукти
+    icon: snowflake
     subcategories:
       - name: Frozen vegetables
         pl: Mrożone warzywa
         uk: Заморожені овочі
+        icon: broccoli
         products:
           - { name: Frozen peas, pl: Mrożony groszek, uk: Заморожений горошок, unit: pack }
           - { name: Frozen spinach, pl: Mrożony szpinak, uk: Заморожений шпинат, unit: pack }
@@ -359,6 +385,7 @@ categories:
       - name: Frozen fruit
         pl: Mrożone owoce
         uk: Заморожені фрукти
+        icon: strawberry
         products:
           - { name: Frozen strawberries, pl: Mrożone truskawki, uk: Заморожена полуниця, unit: pack }
           - { name: Frozen raspberries, pl: Mrożone maliny, uk: Заморожена малина, unit: pack }
@@ -367,6 +394,7 @@ categories:
       - name: Frozen pizza & snacks
         pl: Mrożona pizza i przekąski
         uk: Заморожена піца та закуски
+        icon: pizza
         products:
           - { name: Frozen pizza margherita, pl: Mrożona pizza margherita, uk: Заморожена піца Маргарита, unit: pcs }
           - { name: Frozen pizza salami, pl: Mrożona pizza salami, uk: Заморожена піца із салямі, unit: pcs }
@@ -375,6 +403,7 @@ categories:
       - name: Chips & potatoes
         pl: Frytki i ziemniaki
         uk: Картопля фрі та картопля
+        icon: potato
         products:
           - { name: French fries, pl: Frytki, uk: Картопля фрі, unit: pack }
           - { name: Potato wedges, pl: Ćwiartki ziemniaczane, uk: Картопля по-селянськи, unit: pack }
@@ -383,6 +412,7 @@ categories:
       - name: Ice cream
         pl: Lody
         uk: Морозиво
+        icon: ice-cream
         products:
           - { name: Vanilla ice cream, pl: Lody waniliowe, uk: Ванільне морозиво, unit: pcs }
           - { name: Chocolate ice cream, pl: Lody czekoladowe, uk: Шоколадне морозиво, unit: pcs }
@@ -391,6 +421,7 @@ categories:
       - name: Frozen bread
         pl: Mrożone pieczywo
         uk: Заморожена випічка
+        icon: bread
         products:
           - { name: Frozen croissants, pl: Mrożone croissanty, uk: Заморожені круасани, unit: pack }
           - { name: Frozen buns, pl: Mrożone bułki, uk: Заморожені булочки, unit: pack }
@@ -398,10 +429,12 @@ categories:
   - name: Pasta, rice & grains
     pl: Makarony, ryż i kasze
     uk: Макарони, рис і крупи
+    icon: sheaf-of-rice
     subcategories:
       - name: Pasta
         pl: Makaron
         uk: Макарони
+        icon: spaghetti
         products:
           - { name: Spaghetti, pl: Spaghetti, uk: Спагеті, unit: pack }
           - { name: Penne, pl: Penne, uk: Пене, unit: pack }
@@ -410,6 +443,7 @@ categories:
       - name: Rice
         pl: Ryż
         uk: Рис
+        icon: cooked-rice
         products:
           - { name: Basmati rice, pl: Ryż basmati, uk: Рис басматі, unit: pack }
           - { name: Jasmine rice, pl: Ryż jaśminowy, uk: Рис жасмин, unit: pack }
@@ -434,6 +468,7 @@ categories:
       - name: Noodles
         pl: Makarony azjatyckie
         uk: Азійська локшина
+        icon: spaghetti
         products:
           - { name: Egg noodles, pl: Makaron jajeczny azjatycki, uk: Яєчна локшина, unit: pack }
           - { name: Rice noodles, pl: Makaron ryżowy, uk: Рисова локшина, unit: pack }
@@ -442,6 +477,7 @@ categories:
   - name: Canned & jarred
     pl: Konserwy i przetwory
     uk: Консерви та заготовки
+    icon: canned-food
     subcategories:
       - name: Canned vegetables
         pl: Warzywa w puszce
@@ -454,6 +490,7 @@ categories:
       - name: Tomato products
         pl: Przetwory pomidorowe
         uk: Томатні продукти
+        icon: tomato
         products:
           - { name: Tomato passata, pl: Passata pomidorowa, uk: Томатна пасата, unit: pcs }
           - { name: Tomato paste, pl: Koncentrat pomidorowy, uk: Томатна паста, unit: pcs }
@@ -462,6 +499,7 @@ categories:
       - name: Pickles & jars
         pl: Kiszonki i słoiki
         uk: Соління та маринади
+        icon: cucumber
         products:
           - { name: Pickled cucumbers, pl: Ogórki kiszone, uk: Солоні огірки, unit: pcs }
           - { name: Sauerkraut, pl: Kapusta kiszona, uk: Квашена капуста, unit: pcs }
@@ -486,6 +524,7 @@ categories:
   - name: Spices, oils & baking
     pl: Przyprawy, oleje i pieczenie
     uk: Спеції, олія та все для випічки
+    icon: salt
     subcategories:
       - name: Spices
         pl: Przyprawy
@@ -530,6 +569,7 @@ categories:
   - name: Breakfast & spreads
     pl: Śniadanie i smarowidła
     uk: Сніданок і пасти
+    icon: pancakes
     subcategories:
       - name: Cereals
         pl: Płatki śniadaniowe
@@ -542,6 +582,7 @@ categories:
       - name: Jams & honey
         pl: Dżemy i miód
         uk: Джеми та мед
+        icon: honey-pot
         products:
           - { name: Strawberry jam, pl: Dżem truskawkowy, uk: Полуничний джем, unit: pcs }
           - { name: Plum jam, pl: Powidła śliwkowe, uk: Сливове повидло, unit: pcs }
@@ -550,6 +591,7 @@ categories:
       - name: Chocolate spreads
         pl: Kremy czekoladowe
         uk: Шоколадні пасти
+        icon: chocolate-bar
         products:
           - { name: Hazelnut spread, pl: Krem orzechowy, uk: Горіхова паста, unit: pcs }
           - { name: Peanut butter, pl: Masło orzechowe, uk: Арахісова паста, unit: pcs }
@@ -558,6 +600,7 @@ categories:
       - name: Crispbread & rusks
         pl: Pieczywo chrupkie i suchary
         uk: Хлібці та сухарі
+        icon: bread
         products:
           - { name: Crispbread, pl: Pieczywo chrupkie, uk: Хрусткі хлібці, unit: pack }
           - { name: Rice cakes, pl: Wafle ryżowe, uk: Рисові хлібці, unit: pack }
@@ -574,6 +617,7 @@ categories:
   - name: Sweets & snacks
     pl: Słodycze i przekąski
     uk: Солодощі та снеки
+    icon: chocolate-bar
     subcategories:
       - name: Chocolate
         pl: Czekolada
@@ -586,6 +630,7 @@ categories:
       - name: Biscuits & cookies
         pl: Ciastka i herbatniki
         uk: Печиво
+        icon: cookie
         products:
           - { name: Butter biscuits, pl: Herbatniki maślane, uk: Вершкове печиво, unit: pack }
           - { name: Oat cookies, pl: Ciastka owsiane, uk: Вівсяне печиво, unit: pack }
@@ -594,6 +639,7 @@ categories:
       - name: Sweets
         pl: Cukierki
         uk: Цукерки
+        icon: candy
         products:
           - { name: Gummy bears, pl: Żelki misie, uk: Желейні ведмедики, unit: pack }
           - { name: Hard candy, pl: Landrynki, uk: Льодяники, unit: pack }
@@ -618,6 +664,7 @@ categories:
   - name: Drinks
     pl: Napoje
     uk: Напої
+    icon: cup-with-straw
     subcategories:
       - name: Water
         pl: Woda
@@ -638,6 +685,7 @@ categories:
       - name: Juices
         pl: Soki
         uk: Соки
+        icon: beverage-box
         products:
           - { name: Orange juice, pl: Sok pomarańczowy, uk: Апельсиновий сік, unit: l }
           - { name: Apple juice, pl: Sok jabłkowy, uk: Яблучний сік, unit: l }
@@ -661,6 +709,7 @@ categories:
   - name: Coffee & tea
     pl: Kawa i herbata
     uk: Кава та чай
+    icon: hot-beverage
     subcategories:
       - name: Ground coffee
         pl: Kawa mielona
@@ -687,6 +736,7 @@ categories:
       - name: Tea
         pl: Herbata
         uk: Чай
+        icon: teapot
         products:
           - { name: Black tea, pl: Herbata czarna, uk: Чорний чай, unit: pack }
           - { name: Green tea, pl: Herbata zielona, uk: Зелений чай, unit: pack }
@@ -702,10 +752,12 @@ categories:
   - name: Beer, wine & spirits
     pl: Piwo, wino i alkohole
     uk: Пиво, вино та міцні напої
+    icon: wine-glass
     subcategories:
       - name: Beer
         pl: Piwo
         uk: Пиво
+        icon: beer-mug
         products:
           - { name: Lager, pl: Piwo jasne, uk: Світле пиво, unit: pcs }
           - { name: Wheat beer, pl: Piwo pszeniczne, uk: Пшеничне пиво, unit: pcs }
@@ -746,6 +798,7 @@ categories:
   - name: Baby & kids
     pl: Dla dzieci
     uk: Для дітей
+    icon: baby-bottle
     subcategories:
       - name: Baby food
         pl: Jedzenie dla niemowląt
@@ -782,6 +835,7 @@ categories:
       - name: Toys & stationery
         pl: Zabawki i artykuły papiernicze
         uk: Іграшки та канцелярія
+        icon: teddy-bear
         products:
           - { name: Colouring book, pl: Kolorowanka, uk: Розмальовка, unit: pcs }
           - { name: Crayons, pl: Kredki, uk: Олівці кольорові, unit: pcs }
@@ -790,6 +844,7 @@ categories:
   - name: Health & beauty
     pl: Zdrowie i uroda
     uk: Здоров'я та краса
+    icon: lotion-bottle
     subcategories:
       - name: Hair care
         pl: Pielęgnacja włosów
@@ -802,6 +857,7 @@ categories:
       - name: Body care
         pl: Pielęgnacja ciała
         uk: Догляд за тілом
+        icon: soap
         products:
           - { name: Shower gel, pl: Żel pod prysznic, uk: Гель для душу, unit: pcs }
           - { name: Body lotion, pl: Balsam do ciała, uk: Лосьйон для тіла, unit: pcs }
@@ -810,6 +866,7 @@ categories:
       - name: Dental care
         pl: Higiena jamy ustnej
         uk: Догляд за зубами
+        icon: toothbrush
         products:
           - { name: Toothpaste, pl: Pasta do zębów, uk: Зубна паста, unit: pcs }
           - { name: Toothbrush, pl: Szczoteczka do zębów, uk: Зубна щітка, unit: pcs }
@@ -826,6 +883,7 @@ categories:
       - name: Pharmacy
         pl: Apteczka
         uk: Аптечка
+        icon: pill
         products:
           - { name: Paracetamol, pl: Paracetamol, uk: Парацетамол, unit: pack }
           - { name: Ibuprofen, pl: Ibuprofen, uk: Ібупрофен, unit: pack }
@@ -834,6 +892,7 @@ categories:
       - name: Hygiene
         pl: Higiena
         uk: Гігієна
+        icon: roll-of-paper
         products:
           - { name: Toilet paper, pl: Papier toaletowy, uk: Туалетний папір, unit: pack }
           - { name: Tampons, pl: Tampony, uk: Тампони, unit: pack }
@@ -842,6 +901,7 @@ categories:
   - name: Cleaning & laundry
     pl: Sprzątanie i pranie
     uk: Прибирання та прання
+    icon: broom
     subcategories:
       - name: Laundry
         pl: Pranie
@@ -854,6 +914,7 @@ categories:
       - name: Dishwashing
         pl: Zmywanie
         uk: Миття посуду
+        icon: sponge
         products:
           - { name: Dish soap, pl: Płyn do naczyń, uk: Засіб для миття посуду, unit: pcs }
           - { name: Dishwasher tablets, pl: Tabletki do zmywarki, uk: Таблетки для посудомийної машини, unit: pcs }
@@ -862,6 +923,7 @@ categories:
       - name: Surface cleaners
         pl: Środki do czyszczenia
         uk: Засоби для чищення
+        icon: sponge
         products:
           - { name: All-purpose cleaner, pl: Płyn uniwersalny, uk: Універсальний засіб для чищення, unit: pcs }
           - { name: Glass cleaner, pl: Płyn do szyb, uk: Засіб для скла, unit: pcs }
@@ -870,6 +932,7 @@ categories:
       - name: Bin bags & wipes
         pl: Worki na śmieci i ściereczki
         uk: Пакети для сміття та серветки
+        icon: roll-of-paper
         products:
           - { name: Bin bags 35 l, pl: Worki na śmieci 35 l, uk: Пакети для сміття 35 л, unit: pack }
           - { name: Bin bags 60 l, pl: Worki na śmieci 60 l, uk: Пакети для сміття 60 л, unit: pack }
@@ -886,6 +949,7 @@ categories:
   - name: Home & kitchen
     pl: Dom i kuchnia
     uk: Дім і кухня
+    icon: house
     subcategories:
       - name: Kitchenware
         pl: Przybory kuchenne
@@ -906,6 +970,7 @@ categories:
       - name: Food storage
         pl: Przechowywanie żywności
         uk: Зберігання продуктів
+        icon: basket
         products:
           - { name: Lunch box, pl: Pudełko śniadaniowe, uk: Ланч-бокс, unit: pcs }
           - { name: Cling film, pl: Folia spożywcza, uk: Харчова плівка, unit: pcs }
@@ -914,6 +979,7 @@ categories:
       - name: Light & batteries
         pl: Oświetlenie i baterie
         uk: Лампочки та батарейки
+        icon: light-bulb
         products:
           - { name: AA batteries, pl: Baterie AA, uk: Батарейки AA, unit: pack }
           - { name: AAA batteries, pl: Baterie AAA, uk: Батарейки AAA, unit: pack }
@@ -930,6 +996,7 @@ categories:
   - name: Pets & garden
     pl: Zwierzęta i ogród
     uk: Тварини та сад
+    icon: dog
     subcategories:
       - name: Dog food
         pl: Karma dla psa
@@ -942,6 +1009,7 @@ categories:
       - name: Cat food
         pl: Karma dla kota
         uk: Корм для котів
+        icon: cat
         products:
           - { name: Dry cat food, pl: Sucha karma dla kota, uk: Сухий корм для котів, unit: pcs }
           - { name: Wet cat food, pl: Mokra karma dla kota, uk: Вологий корм для котів, unit: pcs }
@@ -950,6 +1018,7 @@ categories:
       - name: Plants & flowers
         pl: Rośliny i kwiaty
         uk: Рослини та квіти
+        icon: bouquet
         products:
           - { name: Cut flowers, pl: Kwiaty cięte, uk: Зрізані квіти, unit: pcs }
           - { name: Potted plant, pl: Roślina doniczkowa, uk: Кімнатна рослина, unit: pcs }
@@ -958,6 +1027,7 @@ categories:
       - name: Garden
         pl: Ogród
         uk: Сад
+        icon: potted-plant
         products:
           - { name: Potting soil, pl: Ziemia do kwiatów, uk: Ґрунт для квітів, unit: pcs }
           - { name: Garden gloves, pl: Rękawice ogrodowe, uk: Садові рукавиці, unit: pcs }

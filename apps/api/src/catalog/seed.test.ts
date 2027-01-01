@@ -20,6 +20,10 @@
 //   - refuses a duplicate YAML key
 //   - reports the line of a YAML syntax error
 //   - refuses more categories, products and units than the limits
+// - parseSeed icons:
+//   - CAT-5.1: refuses a top-level category with no icon and an icon outside
+//     the set; takes a subcategory with and without one, keyed by ID and kept
+//     off the rows
 // - parseSeed messages and ids:
 //   - names the entry and the rule for: a file that is not a map, a blank name,
 //     a null entry, a bad name in a subcategory, unknown keys and a missing key
@@ -37,6 +41,7 @@
 //   - compares names in lower case, so names that differ only in upper case are
 //     different
 // - the real seed file:
+//   - CAT-5.1: gives every top-level category its starting icon
 //   - passes every rule in each language
 //   - LNG-4.1: has every name in the three languages, under the same ID
 //   - stays within the quotas and logs how much of them it uses
@@ -57,14 +62,16 @@ import {
 } from "./seed.ts";
 
 // Gives every entry of a small file its English name in the other languages
-// too, so that a test writes them only when it is about them.
+// too, so that a test writes them only when it is about them. A top-level
+// category written as a block gets an icon the same way.
 const translated = (text: string) =>
   text
     .replace(
       /\{ name: ("[^"]*"|[^,}]+?)(?=,| \})/g,
       "{ name: $1, pl: $1, uk: $1",
     )
-    .replace(/^( *)- name: (.*)$/gm, "$1- name: $2\n$1  pl: $2\n$1  uk: $2");
+    .replace(/^( *)- name: (.*)$/gm, "$1- name: $2\n$1  pl: $2\n$1  uk: $2")
+    .replace(/^ {2}- name: .*$/gm, "$&\n    icon: label");
 const parseSeed = (text: string) => parseSeedFile(translated(text));
 
 const valid = `
@@ -198,7 +205,7 @@ describe("parseSeed", () => {
     const nest = (n: number, level = 1): string =>
       level > n
         ? "[]"
-        : `[{ name: L${String(level)}, subcategories: ${nest(n, level + 1)} }]`;
+        : `[{ name: L${String(level)}, icon: label, subcategories: ${nest(n, level + 1)} }]`;
     expect(() => parseSeed(`units: []\ncategories: ${nest(5)}`)).not.toThrow();
     expect(() => parseSeed(`units: []\ncategories: ${nest(6)}`)).toThrow(
       /L1 › L2 › L3 › L4 › L5 › L6: .*deeper than 5 levels/,
@@ -251,12 +258,12 @@ describe("parseSeed", () => {
       Array.from({ length: n }, (_, i) => f(i)).join(", ");
     expect(() =>
       parseSeed(
-        `units: []\ncategories: [${many(seedLimits.categories + 1, (i) => `{ name: C${String(i)} }`)}]`,
+        `units: []\ncategories: [${many(seedLimits.categories + 1, (i) => `{ name: C${String(i)}, icon: label }`)}]`,
       ),
     ).toThrow(/more than 300 categories/);
     expect(() =>
       parseSeed(
-        `units: []\ncategories: [{ name: A, products: [${many(seedLimits.products + 1, (i) => `{ name: P${String(i)} }`)}] }]`,
+        `units: []\ncategories: [{ name: A, icon: label, products: [${many(seedLimits.products + 1, (i) => `{ name: P${String(i)} }`)}] }]`,
       ),
     ).toThrow(/more than 2000 products/);
     expect(() =>
@@ -264,6 +271,44 @@ describe("parseSeed", () => {
         `units: [${many(seedLimits.units + 1, (i) => `{ name: u${String(i)}, step: 1 }`)}]\ncategories: []`,
       ),
     ).toThrow(/more than 50 units/);
+  });
+});
+
+describe("parseSeed icons", () => {
+  const category = (more: string) =>
+    `units: []\ncategories: [{ name: A, pl: A, uk: A${more} }]\n`;
+
+  it("CAT-5.1: refuses a top-level category with no icon", () => {
+    expect(() => parseSeedFile(category(""))).toThrow(
+      "categories › A: a top-level category needs an icon",
+    );
+  });
+
+  it("CAT-5.1: refuses an icon outside the set", () => {
+    expect(() => parseSeedFile(category(", icon: unicorn"))).toThrow(
+      "categories › A › icon: Invalid option",
+    );
+  });
+
+  it("CAT-5.1: takes a subcategory with and without one, keyed by ID and kept off the rows", () => {
+    const seed = parseSeedFile(
+      category(
+        ", icon: bread, subcategories: [{ name: B, pl: B, uk: B, icon: egg }, { name: C, pl: C, uk: C }]",
+      ),
+    );
+
+    const idOf = (name: string) =>
+      must(seed.categories.find((c) => c.name === name)).id;
+    expect(seed.icons).toEqual(
+      new Map([
+        [idOf("A"), "bread"],
+        [idOf("B"), "egg"],
+      ]),
+    );
+    for (const row of catalogIn(seed, "en").categories) {
+      expect(row).not.toHaveProperty("icon");
+    }
+    expect(catalogIn(seed, "en")).not.toHaveProperty("icons");
   });
 });
 
@@ -324,7 +369,9 @@ describe("parseSeed messages and ids", () => {
       ),
     ).toBe('units: the name "a" is used twice');
     expect(
-      messageFor("units: []\ncategories: [{ name: A }, { name: a }]\n"),
+      messageFor(
+        "units: []\ncategories: [{ name: A, icon: label }, { name: a, icon: label }]\n",
+      ),
     ).toBe('categories › a: the name "a" is used twice');
     expect(
       messageFor(
@@ -363,12 +410,12 @@ describe("parseSeed messages and ids", () => {
     ).toThrow('units: the name "KG" is used twice');
     expect(() =>
       parseSeedFile(
-        "units: []\ncategories: [{ name: A, pl: A, uk: Я }, { name: B, pl: B, uk: я }]\n",
+        "units: []\ncategories: [{ name: A, pl: A, uk: Я, icon: label }, { name: B, pl: B, uk: я, icon: label }]\n",
       ),
     ).toThrow('categories › B: the name "я" is used twice');
     expect(() =>
       parseSeedFile(
-        "units: []\ncategories: [{ name: A, pl: A, uk: A, products: [{ name: Ham, pl: Szynka, uk: Х }, { name: Gammon, pl: szynka, uk: У }] }]\n",
+        "units: []\ncategories: [{ name: A, pl: A, uk: A, icon: label, products: [{ name: Ham, pl: Szynka, uk: Х }, { name: Gammon, pl: szynka, uk: У }] }]\n",
       ),
     ).toThrow('categories › A › Gammon: the name "szynka" is used twice');
   });
@@ -376,7 +423,7 @@ describe("parseSeed messages and ids", () => {
   it("LNG-4.1: takes one name twice when it is in two languages", () => {
     expect(() =>
       parseSeedFile(
-        "units: []\ncategories: [{ name: A, pl: B, uk: C }, { name: B, pl: A, uk: D }]\n",
+        "units: []\ncategories: [{ name: A, pl: B, uk: C, icon: label }, { name: B, pl: A, uk: D, icon: label }]\n",
       ),
     ).not.toThrow();
   });
@@ -449,6 +496,36 @@ describe("parseSeed messages and ids", () => {
 
 describe("the real seed file", () => {
   const catalog = loadSeed();
+
+  it("CAT-5.1: gives every top-level category its starting icon", () => {
+    expect(
+      catalog.categories
+        .filter((c) => c.parentId === null)
+        .map((c) => catalog.icons?.get(c.id)),
+    ).toEqual([
+      "red-apple",
+      "bread",
+      "cheese-wedge",
+      "cut-of-meat",
+      "bacon",
+      "fish",
+      "bento-box",
+      "snowflake",
+      "sheaf-of-rice",
+      "canned-food",
+      "salt",
+      "pancakes",
+      "chocolate-bar",
+      "cup-with-straw",
+      "hot-beverage",
+      "wine-glass",
+      "baby-bottle",
+      "lotion-bottle",
+      "broom",
+      "house",
+      "dog",
+    ]);
+  });
 
   it.each(languages)("passes every rule in %s", (language) => {
     const named = catalogIn(catalog, language);

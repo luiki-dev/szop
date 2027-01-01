@@ -32,7 +32,7 @@ import {
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import type { Seed } from "../catalog/seed.ts";
+import { withStartingIcons, type Seed } from "../catalog/seed.ts";
 import {
   findOwnWorkspace,
   ownWorkspace,
@@ -177,6 +177,8 @@ export function listsRoutes(
         "read",
         "allow",
       );
+      const owners =
+        context.role === "owner" ? null : await readListCatalog(db, context);
       return {
         ...list,
         items: await listItemsOf(db, context),
@@ -186,8 +188,10 @@ export function listsRoutes(
           list.categoryOrderId,
         ),
         people: await peopleOf(db, context),
-        catalog:
-          context.role === "owner" ? null : await readListCatalog(db, context),
+        catalog: owners && {
+          ...owners,
+          categories: withStartingIcons(catalog, owners.categories),
+        },
       };
     },
   );

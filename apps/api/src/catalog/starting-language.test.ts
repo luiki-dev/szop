@@ -13,6 +13,8 @@
 // - LNG-4.3: changes every starting name and leaves the renamed and the added
 //   ones; then there is nothing left to change
 // - LNG-4.3: changes a starting name also back to English
+// - CAT-5.7: a change of language still renames a category with its own icon,
+//   and keeps it
 // - LNG-4.3: two starting names that trade places both change, and so do their
 //   items, once each
 // - LNG-4.4: items on lists, archived lists and templates follow their product,
@@ -203,6 +205,16 @@ describe("the starting catalog's language", () => {
     );
     expect((await ask("pl")).statusCode).toBe(204);
     expect((await change("pl")).json()).toEqual({ changed: 0 });
+  });
+
+  it("CAT-5.7: a change of language still renames a category with its own icon, and keeps it", async () => {
+    const id = testSeed.categories[0]?.id ?? "";
+    await patch(`categories/${id}`, { icon: "carrot" });
+
+    await change("pl");
+
+    const category = (await catalogOf()).find((row) => row.id === id);
+    expect(category).toMatchObject({ name: "Nabiał i jajka", icon: "carrot" });
   });
 
   it("LNG-4.3: changes a starting name also back to English", async () => {
