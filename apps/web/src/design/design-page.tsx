@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button.tsx";
+import { CategoryIcon } from "@/components/ui/category-icon.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import {
   CountPill,
@@ -220,6 +221,18 @@ export function DesignPage() {
               {name}
             </li>
           ))}
+        </ul>
+        <ul className="mt-4 flex flex-wrap items-end gap-4">
+          {([20, 24, 32] as const).map((size) => (
+            <li key={size} className="flex flex-col items-center gap-1 text-xs">
+              <CategoryIcon icon="red-apple" size={size} />
+              Category {size}
+            </li>
+          ))}
+          <li className="flex flex-col items-center gap-1 text-xs">
+            <CategoryIcon icon="red-apple" muted />
+            Muted
+          </li>
         </ul>
       </Section>
 

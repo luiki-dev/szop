@@ -1,6 +1,7 @@
 // Purpose: the Add category and Edit category form, in the form window.
-// Logic: Name (focused) and Parent (Top level by default, or the category
-// "Add subcategory" came from). The rules of the category tree are checked
+// Logic: Name (focused), Parent (Top level by default, or the category
+// "Add subcategory" came from) and Icon, which shows the chosen picture or the
+// default one of the chosen parent, and opens the grid in the window. The rules of the category tree are checked
 // before sending, under Name or Parent (a name taken goes under Parent when
 // the move alone causes it), as soon as a parent is picked and again on Save;
 // the server's refusals of the same rules show in the same places, and a
@@ -19,6 +20,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import {
   createCategorySchema,
+  categoryIconSchema,
   createRefusal,
   moveRefusal,
   sameNameKey,
@@ -26,10 +28,12 @@ import {
   uuidv7,
   type CatalogCategory,
   type CatalogResponse,
+  type CategoryIcon as IconName,
   type UpdateCategory,
 } from "@szop/shared";
 import { ActionRow } from "@/components/ui/action-row.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { CategoryIcon } from "@/components/ui/category-icon.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { FormWindow } from "@/components/ui/form-window.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
@@ -38,12 +42,19 @@ import { ApiRequestError } from "../api/client.ts";
 import { CategoryPicker } from "../lists/items/category-picker.tsx";
 import { desktopQuery, useMediaQuery } from "../shell/use-media-query.ts";
 import { useOnline } from "../shell/use-online.ts";
-import { CategoryField, NameField } from "./product-fields.tsx";
+import { defaultIconOf } from "./category-icon.ts";
+import { IconGrid } from "./icon-grid.tsx";
+import { CategoryField, NameField, PickerField } from "./product-fields.tsx";
 import { refusal } from "./product-form.tsx";
 import { useSaveCategory } from "./use-categories.ts";
 import { useCatalog } from "./use-catalog.ts";
 
-type FormValues = { name: string; parentId: string | null };
+type FormValues = {
+  name: string;
+  parentId: string | null;
+  // The icon the user chose; null is the default.
+  icon: IconName | null;
+};
 
 const messages = {
   inside_itself: msg`A category can't go inside itself or its subcategories.`,
@@ -101,7 +112,7 @@ export function CategoryForm({
   const { categories } = catalog;
   const save = useSaveCategory();
   const online = useOnline();
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<"parent" | "icon" | null>(null);
   const [refused, setRefused] = useState<string>();
   // A second try after a lost answer sends the same ID, so it makes one category.
   const id = useRef(uuidv7());
@@ -113,6 +124,7 @@ export function CategoryForm({
         .object({
           name: createCategorySchema.shape.name,
           parentId: z.string().nullable(),
+          icon: categoryIconSchema.nullable(),
         })
         .superRefine((values, ctx) => {
           const why = category
@@ -141,7 +153,11 @@ export function CategoryForm({
   );
   const form = useForm<FormValues, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { name: category?.name ?? "", parentId: start },
+    defaultValues: {
+      name: category?.name ?? "",
+      parentId: start,
+      icon: category?.icon ?? null,
+    },
     mode: "onBlur",
   });
   const { register, handleSubmit, setValue, setError, trigger, control } = form;
@@ -149,20 +165,38 @@ export function CategoryForm({
   const name = register("name");
   const chosen = useWatch({ control, name: "parentId" });
   const parent = categories.find((c) => c.id === chosen);
+  const icon = useWatch({ control, name: "icon" });
+  const startingIcon = category?.startingIcon;
+  const defaultIcon = defaultIconOf(
+    { parentId: chosen, startingIcon },
+    categories,
+  );
+  const defaultHint =
+    category && startingIcon
+      ? t`The starting icon of “${{ name: category.name }}”`
+      : parent
+        ? t`Same as “${{ parent: parent.name }}”`
+        : t`Neutral`;
 
-  const send = async (values: { name: string; parentId: string | null }) => {
+  const send = async (values: FormValues) => {
     setRefused(undefined);
     try {
       let answer = category;
       if (!category) {
+        const { icon: chosenIcon, ...rest } = values;
         answer = await save.mutateAsync({
-          create: { id: id.current, ...values },
+          create: {
+            id: id.current,
+            ...rest,
+            ...(chosenIcon && { icon: chosenIcon }),
+          },
         });
       } else {
         const changes: UpdateCategory = {};
         if (values.name !== category.name) changes.name = values.name;
         if (values.parentId !== category.parentId)
           changes.parentId = values.parentId;
+        if (values.icon !== (category.icon ?? null)) changes.icon = values.icon;
         if (Object.keys(changes).length > 0)
           answer = await save.mutateAsync({ id: category.id, changes });
         else {
@@ -213,7 +247,9 @@ export function CategoryForm({
       title={category ? t`Edit category` : t`Add category`}
       initialFocus={() => document.getElementById("category-name")}
       finalFocus={finalFocus}
-      picking={picking}
+      picking={picking !== null}
+      // Twelve icons in a row need the width of the column.
+      wide={picking === "icon"}
     >
       <form
         noValidate
@@ -221,7 +257,7 @@ export function CategoryForm({
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
           "mt-3 flex flex-col gap-3",
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-          desktop && picking && "hidden",
+          desktop && picking !== null && "hidden",
         )}
         onSubmit={(event) => {
           void handleSubmit(send)(event);
@@ -244,12 +280,25 @@ export function CategoryForm({
           empty={t`Top level`}
           optional={false}
           category={parent}
-          picking={picking}
+          picking={picking === "parent"}
           error={errors.parentId?.message}
           onOpen={() => {
-            setPicking(true);
+            setPicking("parent");
           }}
         />
+        <PickerField
+          id="category-icon"
+          label={t`Icon`}
+          picking={picking === "icon"}
+          onOpen={() => {
+            setPicking("icon");
+          }}
+        >
+          <span className="flex items-center gap-2">
+            <CategoryIcon icon={icon ?? defaultIcon} />
+            {icon ? t`Chosen` : t`Default`}
+          </span>
+        </PickerField>
         <div className="mt-3 flex flex-col gap-3">
           {refused && <FormError>{refused}</FormError>}
           <ActionRow
@@ -289,7 +338,21 @@ export function CategoryForm({
           />
         </div>
       </form>
-      {picking && (
+      {picking === "icon" && (
+        <IconGrid
+          value={icon}
+          defaultIcon={defaultIcon}
+          defaultHint={defaultHint}
+          onPick={(picked) => {
+            setValue("icon", picked);
+            setPicking(null);
+          }}
+          onBack={() => {
+            setPicking(null);
+          }}
+        />
+      )}
+      {picking === "parent" && (
         <CategoryPicker
           catalog={catalog}
           value={chosen}
@@ -297,14 +360,14 @@ export function CategoryForm({
           disabledIds={category && subtreeOf(category.id, categories)}
           onPick={(picked) => {
             setValue("parentId", picked);
-            setPicking(false);
+            setPicking(null);
             // The name is checked with the parent once it has something.
             void trigger(
               form.getValues("name") ? ["parentId", "name"] : "parentId",
             );
           }}
           onBack={() => {
-            setPicking(false);
+            setPicking(null);
           }}
         />
       )}

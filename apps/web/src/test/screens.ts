@@ -884,6 +884,17 @@ export const screens: {
     },
   },
   {
+    name: "a category's icons",
+    route: "catalog",
+    open: async () => {
+      await openCategoryMode();
+      await press("button", "Bakery actions");
+      await press("menuitem", "Edit");
+      await press("button", /^Icon/);
+      await screen.findByRole("radiogroup", { name: "Icon" });
+    },
+  },
+  {
     name: "Saved orders",
     route: "catalog",
     open: openSavedOrders,

@@ -417,8 +417,12 @@ export function Keyboard() {
         if (presses || event.key === "Escape")
           held.current = { code: event.code, ours: false };
         // Passing a group of choices must not choose; the library's own listener
-        // would.
-        if (/Up|Down/.test(event.key) && active.matches('[role="radio"]')) {
+        // would. A grid that moves between its rows does ↑ and ↓ itself.
+        if (
+          /Up|Down/.test(event.key) &&
+          active.matches('[role="radio"]') &&
+          !active.closest("[data-own-rows]")
+        ) {
           onKey(event);
           event.stopPropagation();
         }

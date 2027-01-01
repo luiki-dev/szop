@@ -8,6 +8,9 @@
 //   subcategories, moves one with Move up, the keyboard, Move down and Parent,
 //   meets the refusals too deep and name taken, deletes one and reads the
 //   counts; axe finds nothing on the form and the dialog
+// - CAT-5.2, CAT-5.8: a guest picks an icon for a category with the keyboard,
+//   ↑ and ↓ going between the grid's rows, sees it after a reload and puts
+//   "Default" back; axe finds nothing on the grid
 // - the desktop's header: Edit categories stands beside Add product, and the
 //   Editing categories row stays in view while the page scrolls
 
@@ -255,4 +258,85 @@ test("the desktop's header: Edit categories stands beside Add product, and the E
     page.getByRole("heading", { level: 1, name: "Editing categories" }),
   ).toBeInViewport();
   await expect(page.getByRole("button", { name: "Done" })).toBeInViewport();
+});
+
+test("CAT-5.2, CAT-5.8: a guest picks an icon for a category with the keyboard, ↑ and ↓ going between the grid's rows, sees it after a reload and puts Default back", async ({
+  page,
+  isMobile,
+}) => {
+  await guestList(page);
+  await page.goto("/");
+  const menu = await openMenu(page, isMobile);
+  await menu.getByRole("link", { name: "Catalog" }).click();
+  await page.getByRole("button", { name: "Edit categories" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit category" });
+  const open = async () => {
+    await page.getByRole("button", { name: "Bakery actions" }).click();
+    await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+  };
+  const field = edit.getByRole("button", { name: /^Icon/ });
+  const picture = field.locator("img");
+  const grid = page.getByRole("radiogroup", { name: "Icon" });
+  const save = async () => {
+    await edit.getByRole("button", { name: "Save" }).click();
+    await expect(edit).toBeHidden();
+  };
+
+  await open();
+  await expect(field).toHaveAccessibleName("Icon Default");
+  await expect(picture).toHaveAttribute("src", /bread.*\.svg/);
+  await field.click();
+  // The starting icon is the default, so "Default" is the chosen one.
+  await expect(grid.getByRole("radio", { name: "Default" })).toBeFocused();
+  await expectAccessible(page);
+
+  // Down into the first row of the set, down one row, up one row.
+  await page.keyboard.press("ArrowDown");
+  const box = () =>
+    page.evaluate(() => {
+      const rect = document.activeElement?.getBoundingClientRect();
+      return { x: rect?.x ?? 0, y: rect?.y ?? 0, width: rect?.width ?? 0 };
+    });
+  const first = await box();
+  await page.keyboard.press("ArrowDown");
+  const below = await box();
+  expect(below.x).toBeCloseTo(first.x, 0);
+  expect(below.y).toBeGreaterThan(first.y);
+  await page.keyboard.press("ArrowUp");
+  expect(await box()).toEqual(first);
+  // 6 in a row on a phone, 12 on a desktop.
+  const row = await grid
+    .getByRole("radio")
+    .evaluateAll(
+      (all) =>
+        all
+          .slice(1, 25)
+          .filter(
+            (one) =>
+              one.getBoundingClientRect().y ===
+              all[1]?.getBoundingClientRect().y,
+          ).length,
+    );
+  expect(row).toBe(isMobile ? 6 : 12);
+  expect(first.width).toBeGreaterThanOrEqual(48);
+
+  await grid.getByRole("radio", { name: "Fish" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAccessibleName("Icon Chosen");
+  await save();
+  await page.reload();
+  await page.getByRole("button", { name: "Edit categories" }).click();
+  await open();
+  await expect(picture).toHaveAttribute("src", /fish.*\.svg/);
+
+  await field.click();
+  await expect(grid.getByRole("radio", { name: "Fish" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(field).toBeFocused();
+  await field.click();
+  await grid.getByRole("radio", { name: "Default" }).click();
+  await save();
+  await open();
+  await expect(picture).toHaveAttribute("src", /bread.*\.svg/);
 });

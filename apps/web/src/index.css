@@ -152,6 +152,24 @@
     left: calc(16rem - 65px);
   }
 }
+
+/* The icon grid: 6 targets of at least 3rem in a row, 12 from lg, and fewer
+   when the text is enlarged. */
+@utility grid-icons {
+  display: grid;
+  gap: 0.125rem;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(3rem, (100% - 5 * 0.125rem) / 6), 1fr)
+  );
+  @media (width >= 64rem) {
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(max(3rem, (100% - 11 * 0.125rem) / 12), 1fr)
+    );
+  }
+}
+
 /* A slim scrollbar, for a list inside a card. */
 @utility scrollbar-slim {
   scrollbar-width: thin;

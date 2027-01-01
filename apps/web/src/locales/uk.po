@@ -587,6 +587,15 @@ msgstr "Питати про кількість"
 msgid "Ask the person who sent you the link to make room, then open it again."
 msgstr "Попросіть того, хто надіслав вам посилання, звільнити місце й відкрийте його ще раз."
 
+#: src/catalog/icon-names.ts
+msgid "Avocado"
+msgstr "Авокадо"
+
+#: src/catalog/icon-names.ts
+msgid "Baby bottle"
+msgstr "Дитяча пляшечка"
+
+#: src/catalog/icon-grid.tsx
 #: src/lists/browser/browser-page.tsx
 #: src/lists/items/category-picker.tsx
 msgid "Back"
@@ -612,6 +621,54 @@ msgstr "Назад до моїх списків"
 #: src/templates/template-page.tsx
 msgid "Back to templates"
 msgstr "Назад до шаблонів"
+
+#: src/catalog/icon-names.ts
+msgid "Bacon"
+msgstr "Бекон"
+
+#: src/catalog/icon-names.ts
+msgid "Banana"
+msgstr "Банан"
+
+#: src/catalog/icon-names.ts
+msgid "Basket"
+msgstr "Кошик"
+
+#: src/catalog/icon-names.ts
+msgid "Beans"
+msgstr "Квасоля"
+
+#: src/catalog/icon-names.ts
+msgid "Beer"
+msgstr "Пиво"
+
+#: src/catalog/icon-names.ts
+msgid "Bell pepper"
+msgstr "Солодкий перець"
+
+#: src/catalog/icon-names.ts
+msgid "Blue circle"
+msgstr "Синій круг"
+
+#: src/catalog/icon-names.ts
+msgid "Bouquet"
+msgstr "Букет"
+
+#: src/catalog/icon-names.ts
+msgid "Bread"
+msgstr "Хліб"
+
+#: src/catalog/icon-names.ts
+msgid "Broccoli"
+msgstr "Броколі"
+
+#: src/catalog/icon-names.ts
+msgid "Broom"
+msgstr "Мітла"
+
+#: src/catalog/icon-names.ts
+msgid "Butter"
+msgstr "Вершкове масло"
 
 #: src/sharing/use-sharing.ts
 msgid "Can edit"
@@ -656,6 +713,22 @@ msgstr "немає з’єднання"
 msgid "Cancel"
 msgstr "Скасувати"
 
+#: src/catalog/icon-names.ts
+msgid "Candle"
+msgstr "Свічка"
+
+#: src/catalog/icon-names.ts
+msgid "Candy"
+msgstr "Цукерка"
+
+#: src/catalog/icon-names.ts
+msgid "Canned food"
+msgstr "Консерви"
+
+#: src/catalog/icon-names.ts
+msgid "Carrot"
+msgstr "Морква"
+
 #: src/lists/items/haul.tsx
 msgid "Cart"
 msgstr "Кошик"
@@ -663,6 +736,10 @@ msgstr "Кошик"
 #: src/lists/items/haul.tsx
 msgid "Cart · {lead}"
 msgstr "Кошик · {lead}"
+
+#: src/catalog/icon-names.ts
+msgid "Cat"
+msgstr "Кіт"
 
 #: src/keyboard/shortcuts.ts
 #: src/routes.tsx
@@ -758,6 +835,26 @@ msgstr "перевірка…"
 msgid "Checks items off and writes notes."
 msgstr "Відмічає позиції та пише нотатки."
 
+#: src/catalog/icon-names.ts
+msgid "Cheese"
+msgstr "Сир"
+
+#: src/catalog/icon-names.ts
+msgid "Cherries"
+msgstr "Вишні"
+
+#: src/catalog/icon-names.ts
+msgid "Chocolate"
+msgstr "Шоколад"
+
+#: src/catalog/icon-grid.tsx
+msgid "Choose an icon"
+msgstr "Виберіть значок"
+
+#: src/catalog/category-form.tsx
+msgid "Chosen"
+msgstr "Вибраний"
+
 #: src/catalog/catalog-view.tsx
 msgid "Clear search"
 msgstr "Очистити пошук"
@@ -779,6 +876,10 @@ msgstr "Закрити меню"
 #: src/keyboard/shortcuts.ts
 msgid "Close or go back"
 msgstr "Закрити або повернутися"
+
+#: src/catalog/icon-names.ts
+msgid "Coconut"
+msgstr "Кокос"
 
 #: src/catalog/catalog-view.tsx
 #: src/keyboard/shortcuts.ts
@@ -823,6 +924,10 @@ msgstr "Контакт «{name}» видалено."
 msgid "Contacts"
 msgstr "Контакти"
 
+#: src/catalog/icon-names.ts
+msgid "Cookie"
+msgstr "Печиво"
+
 #: src/sharing/copy-link.tsx
 msgid "Copied. The link works until {date}."
 msgstr "Скопійовано. Посилання діє до {date}."
@@ -843,6 +948,10 @@ msgstr "Копія «{name}»: {0, plural, one {# позиція} few {# поз�
 #: src/sharing/copy-link.tsx
 msgid "Copy the link by hand"
 msgstr "Скопіюйте посилання вручну"
+
+#: src/catalog/icon-names.ts
+msgid "Corn"
+msgstr "Кукурудза"
 
 #: src/settings/change-password.tsx
 msgid "Couldn't change the password. Check your connection and try again."
@@ -925,6 +1034,18 @@ msgstr "Створіть перший список"
 msgid "Creating an account isn't working right now. Try again in a few minutes."
 msgstr "Створення акаунта зараз не працює. Спробуйте ще раз за кілька хвилин."
 
+#: src/catalog/icon-names.ts
+msgid "Croissant"
+msgstr "Круасан"
+
+#: src/catalog/icon-names.ts
+msgid "Cucumber"
+msgstr "Огірок"
+
+#: src/catalog/icon-names.ts
+msgid "Cup with a straw"
+msgstr "Стакан із соломинкою"
+
 #: src/lists/currency-dialog.tsx
 #: src/lists/item-screen.tsx
 #: src/settings/prices-card.tsx
@@ -955,6 +1076,11 @@ msgstr "Вирішити пізніше"
 #: src/lists/items/edit-item.tsx
 msgid "Decrease quantity"
 msgstr "Зменшити кількість"
+
+#: src/catalog/category-form.tsx
+#: src/catalog/icon-grid.tsx
+msgid "Default"
+msgstr "Типовий"
 
 #: src/catalog/category-row.tsx
 #: src/catalog/delete-category.tsx
@@ -1067,6 +1193,10 @@ msgstr "Відхилити {things}?"
 msgid "Discard them"
 msgstr "Відхилити їх"
 
+#: src/catalog/icon-names.ts
+msgid "Dog"
+msgstr "Собака"
+
 #: src/catalog/catalog-page.tsx
 #: src/lists/items/quantity-step.tsx
 msgid "Done"
@@ -1076,6 +1206,14 @@ msgstr "Готово"
 msgid "down"
 msgstr "не працює"
 
+#: src/catalog/icon-names.ts
+msgid "Drink carton"
+msgstr "Пакет напою"
+
+#: src/catalog/icon-grid.tsx
+msgid "Drinks"
+msgstr "Напої"
+
 #: src/lists/list-page.tsx
 msgid "Duplicate"
 msgstr "Дублювати"
@@ -1083,6 +1221,10 @@ msgstr "Дублювати"
 #: src/sharing/contact-suggestions.tsx
 msgid "e.g. name@example.com"
 msgstr "напр. name@example.com"
+
+#: src/catalog/icon-names.ts
+msgid "Ear of grain"
+msgstr "Колос"
 
 #: src/catalog/category-row.tsx
 msgid "Edit"
@@ -1116,6 +1258,10 @@ msgstr "Редагувати одиницю"
 #: src/catalog/catalog-page.tsx
 msgid "Editing categories"
 msgstr "Редагування категорій"
+
+#: src/catalog/icon-names.ts
+msgid "Egg"
+msgstr "Яйце"
 
 #: src/contacts/contact-window.tsx
 #: src/registration/forgot-password-page.tsx
@@ -1183,6 +1329,14 @@ msgstr "Розгорнути, згорнути категорію"
 msgid "First, last row"
 msgstr "Перший, останній рядок"
 
+#: src/catalog/icon-names.ts
+msgid "Fish"
+msgstr "Риба"
+
+#: src/catalog/icon-grid.tsx
+msgid "Food"
+msgstr "Їжа"
+
 #: src/settings/prices-card.tsx
 msgid "For the catalog and new lists."
 msgstr "Для каталогу та нових списків."
@@ -1212,9 +1366,33 @@ msgstr "З облікового запису цієї людини."
 msgid "from: {name}"
 msgstr "із шаблону: {name}"
 
+#: src/catalog/icon-grid.tsx
+msgid "Fruit, vegetables"
+msgstr "Фрукти, овочі"
+
+#: src/catalog/icon-names.ts
+msgid "Garlic"
+msgstr "Часник"
+
+#: src/catalog/icon-names.ts
+msgid "Gift"
+msgstr "Подарунок"
+
+#: src/catalog/icon-names.ts
+msgid "Glass of milk"
+msgstr "Склянка молока"
+
 #: src/sharing/join-page.tsx
 msgid "Go to Szop"
 msgstr "Перейти до Szop"
+
+#: src/catalog/icon-names.ts
+msgid "Grapes"
+msgstr "Виноград"
+
+#: src/catalog/icon-names.ts
+msgid "Green apple"
+msgstr "Зелене яблуко"
 
 #: src/sharing/use-sharing.ts
 msgid "Guest {number}"
@@ -1239,6 +1417,31 @@ msgstr "Сховати"
 #: src/components/ui/field.tsx
 msgid "Hide {field}"
 msgstr "Сховати: {field}"
+
+#: src/catalog/icon-grid.tsx
+msgid "Home and health"
+msgstr "Дім і здоровʼя"
+
+#: src/catalog/icon-names.ts
+msgid "Honey"
+msgstr "Мед"
+
+#: src/catalog/icon-names.ts
+msgid "Hot drink"
+msgstr "Гарячий напій"
+
+#: src/catalog/icon-names.ts
+msgid "House"
+msgstr "Будинок"
+
+#: src/catalog/icon-names.ts
+msgid "Ice cream"
+msgstr "Морозиво"
+
+#: src/catalog/category-form.tsx
+#: src/catalog/icon-grid.tsx
+msgid "Icon"
+msgstr "Значок"
 
 #: src/registration/forgot-sent-page.tsx
 msgid "If <0>{email}</0> has an account, we sent it a link to set a new password."
@@ -1329,9 +1532,17 @@ msgstr "Майте свої списки на кожному пристрої."
 msgid "Keyboard shortcuts"
 msgstr "Клавіатурні скорочення"
 
+#: src/catalog/icon-names.ts
+msgid "Label"
+msgstr "Ярлик"
+
 #: src/settings/language-card.tsx
 msgid "Language"
 msgstr "Мова"
+
+#: src/catalog/icon-names.ts
+msgid "Leafy greens"
+msgstr "Зелень"
 
 #: src/lists/browser/browser-page.tsx
 msgid "Leave"
@@ -1360,9 +1571,17 @@ msgctxt "the hand"
 msgid "Left"
 msgstr "Ліва"
 
+#: src/catalog/icon-names.ts
+msgid "Lemon"
+msgstr "Лимон"
+
 #: src/shell/color-scheme-control.tsx
 msgid "Light"
 msgstr "Світлі"
+
+#: src/catalog/icon-names.ts
+msgid "Light bulb"
+msgstr "Лампочка"
 
 #: src/registration/reset-password-page.tsx
 #: src/registration/verify-page.tsx
@@ -1467,9 +1686,21 @@ msgstr "Вийти"
 msgid "Logging in isn't working right now. Try again in a few minutes."
 msgstr "Вхід зараз не працює. Спробуйте ще раз за кілька хвилин."
 
+#: src/catalog/icon-names.ts
+msgid "Lotion bottle"
+msgstr "Флакон лосьйону"
+
+#: src/catalog/icon-names.ts
+msgid "Lunch box"
+msgstr "Ланчбокс"
+
 #: src/templates/templates-page.tsx
 msgid "Make one here, or with Save as template on a list."
 msgstr "Створіть його тут або в списку через «Зберегти як шаблон»."
+
+#: src/catalog/icon-names.ts
+msgid "Meat"
+msgstr "Мʼясо"
 
 #: src/shell/app-shell.tsx
 #: src/shell/menu-drawer.tsx
@@ -1496,6 +1727,10 @@ msgstr "Переміщення"
 msgid "Moving cancelled, {name} is back at position {place}"
 msgstr "Переміщення скасовано, «{name}» повертається на місце {place}"
 
+#: src/catalog/icon-names.ts
+msgid "Mushroom"
+msgstr "Гриб"
+
 #: src/lists/no-access.tsx
 msgid "My lists"
 msgstr "Мої списки"
@@ -1520,6 +1755,11 @@ msgstr "Ім’я збережено."
 #: src/settings/starting-catalog.tsx
 msgid "Names you renamed or added stay as they are."
 msgstr "Назви, які ви змінили або додали, залишаться без змін."
+
+#: src/catalog/category-form.tsx
+#: src/catalog/icon-grid.tsx
+msgid "Neutral"
+msgstr "Нейтральний"
 
 #: src/contacts/contact-window.tsx
 #: src/contacts/contacts-page.tsx
@@ -1711,6 +1951,10 @@ msgstr "У списку"
 msgid "On the list now"
 msgstr "Зараз у списку"
 
+#: src/catalog/icon-names.ts
+msgid "Onion"
+msgstr "Цибуля"
+
 #: src/lists/list-filter.tsx
 msgid "Only mine"
 msgstr "Лише мої"
@@ -1749,6 +1993,10 @@ msgstr "Або надішліть посилання самі, наприкла�
 msgid "or without an account"
 msgstr "або без акаунта"
 
+#: src/catalog/icon-names.ts
+msgid "Orange circle"
+msgstr "Помаранчевий круг"
+
 #: src/lists/list-page.tsx
 #: src/lists/lists-page.tsx
 #: src/templates/template-page.tsx
@@ -1763,6 +2011,18 @@ msgstr "Порядок…"
 #: src/import/import-page.tsx
 msgid "Own {things} you added or changed in this browser will be lost."
 msgstr "Власні {things}, додані чи змінені в цьому браузері, буде втрачено."
+
+#: src/catalog/icon-names.ts
+msgid "Package"
+msgstr "Пакунок"
+
+#: src/catalog/icon-names.ts
+msgid "Pancakes"
+msgstr "Млинці"
+
+#: src/catalog/icon-names.ts
+msgid "Paper roll"
+msgstr "Рулон паперу"
 
 #: src/catalog/category-form.tsx
 #: src/lists/items/category-picker.tsx
@@ -1779,6 +2039,10 @@ msgstr "Пароль"
 msgid "Password changed. Your other devices are logged out."
 msgstr "Пароль змінено. На інших пристроях відбувся вихід."
 
+#: src/catalog/icon-names.ts
+msgid "Pear"
+msgstr "Груша"
+
 #: src/sharing/invite-step.tsx
 msgid "Permission"
 msgstr "Дозволи"
@@ -1791,9 +2055,37 @@ msgstr "Піднято «{name}», місце {place} з {count} у катего
 msgid "Picked up {name}, position {place} of {count} in the top level. Use the arrow keys to move, Space to drop, Escape to cancel."
 msgstr "Піднято «{name}», місце {place} з {count} на найвищому рівні. Стрілки переміщують, Пробіл відпускає, Escape скасовує."
 
+#: src/catalog/icon-names.ts
+msgid "Pill"
+msgstr "Таблетка"
+
+#: src/catalog/icon-names.ts
+msgid "Pineapple"
+msgstr "Ананас"
+
+#: src/catalog/icon-names.ts
+msgid "Pizza"
+msgstr "Піца"
+
+#: src/catalog/icon-names.ts
+msgid "Potato"
+msgstr "Картопля"
+
+#: src/catalog/icon-names.ts
+msgid "Potted plant"
+msgstr "Кімнатна рослина"
+
+#: src/catalog/icon-names.ts
+msgid "Poultry leg"
+msgstr "Куряча ніжка"
+
 #: src/catalog/sortable-level.tsx
 msgid "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel. With a screen reader, turn off scan or browse mode first."
 msgstr "Натисніть Пробіл, щоб підняти категорію, потім переміщуйте її стрілками; Пробіл відпускає, Escape скасовує. У програмі зчитування з екрана спершу вимкніть режим огляду."
+
+#: src/catalog/icon-names.ts
+msgid "Pretzel"
+msgstr "Крендель"
 
 #: src/keyboard/help.tsx
 msgid "Previous, next row"
@@ -1814,6 +2106,14 @@ msgstr "Продукти відхилено"
 #: src/import/import-page.tsx
 msgid "Products imported"
 msgstr "Продукти імпортовано"
+
+#: src/catalog/icon-names.ts
+msgid "Purple circle"
+msgstr "Фіолетовий круг"
+
+#: src/catalog/icon-names.ts
+msgid "Pushpin"
+msgstr "Кнопка-шпилька"
 
 #: src/lists/items/haul.tsx
 msgid "Put {name} back"
@@ -1846,6 +2146,14 @@ msgstr "Кількість: {name} (необов’язково)"
 #: src/shell/api-status.tsx
 msgid "reachable"
 msgstr "з’єднано"
+
+#: src/catalog/icon-names.ts
+msgid "Red apple"
+msgstr "Червоне яблуко"
+
+#: src/catalog/icon-names.ts
+msgid "Red heart"
+msgstr "Червоне серце"
 
 #: src/shell/api-status.tsx
 msgid "Redis"
@@ -1902,10 +2210,22 @@ msgstr "Повторіть новий пароль"
 msgid "Repeat password"
 msgstr "Повторіть пароль"
 
+#: src/catalog/icon-names.ts
+msgid "Rice"
+msgstr "Рис"
+
 #: src/shell/handedness-control.tsx
 msgctxt "the hand"
 msgid "Right"
 msgstr "Права"
+
+#: src/catalog/icon-names.ts
+msgid "Salt"
+msgstr "Сіль"
+
+#: src/catalog/category-form.tsx
+msgid "Same as “{parent}”"
+msgstr "Як у «{parent}»"
 
 #: src/lists/items/edit-item.tsx
 msgid "Same as in the catalog"
@@ -2122,6 +2442,14 @@ msgstr "Ділиться цим списком"
 msgid "Sharing needs an account"
 msgstr "Щоб ділитися, потрібен обліковий запис"
 
+#: src/catalog/icon-names.ts
+msgid "Shopping bags"
+msgstr "Сумки з покупками"
+
+#: src/catalog/icon-names.ts
+msgid "Shopping cart"
+msgstr "Візок для покупок"
+
 #: src/components/ui/field.tsx
 msgid "Show"
 msgstr "Показати"
@@ -2164,9 +2492,21 @@ msgstr "Показати: {name}"
 msgid "Shown to people you share lists with."
 msgstr "Його бачать люди, з якими ви ділитеся списками."
 
+#: src/catalog/icon-names.ts
+msgid "Shrimp"
+msgstr "Креветка"
+
 #: src/settings/device-card.tsx
 msgid "Single keys control Szop. Press <0>?</0> to see them all."
 msgstr "Окремі клавіші керують Szop. Натисніть <0>?</0>, щоб побачити всі."
+
+#: src/catalog/icon-names.ts
+msgid "Snowflake"
+msgstr "Сніжинка"
+
+#: src/catalog/icon-names.ts
+msgid "Soap"
+msgstr "Мило"
 
 #: src/lists/item-screen.tsx
 msgid "Sort by category"
@@ -2180,6 +2520,22 @@ msgstr "Сортування не збережено."
 msgctxt "the key"
 msgid "Space"
 msgstr "Пробіл"
+
+#: src/catalog/icon-names.ts
+msgid "Spaghetti"
+msgstr "Спагеті"
+
+#: src/catalog/icon-names.ts
+msgid "Sparkles"
+msgstr "Блискітки"
+
+#: src/catalog/icon-names.ts
+msgid "Sponge"
+msgstr "Губка"
+
+#: src/catalog/icon-names.ts
+msgid "Star"
+msgstr "Зірка"
 
 #: src/settings/starting-catalog.tsx
 msgid "Starting catalog: English"
@@ -2207,6 +2563,10 @@ msgstr "крок {step} · {0, plural, one {# продукт} few {# проду�
 msgid "Stop selecting"
 msgstr "Завершити вибір"
 
+#: src/catalog/icon-names.ts
+msgid "Strawberry"
+msgstr "Полуниця"
+
 #: src/lists/items/suggestions.tsx
 #: src/sharing/contact-suggestions.tsx
 msgid "Suggestions"
@@ -2219,6 +2579,18 @@ msgstr "Як у системі"
 #: src/shell/menu.tsx
 msgid "Szop, Lists"
 msgstr "Szop, Списки"
+
+#: src/catalog/icon-names.ts
+msgid "Tangerine"
+msgstr "Мандарин"
+
+#: src/catalog/icon-names.ts
+msgid "Teapot"
+msgstr "Заварник"
+
+#: src/catalog/icon-names.ts
+msgid "Teddy bear"
+msgstr "Плюшевий ведмедик"
 
 #: src/routes.tsx
 #: src/templates/template-page.tsx
@@ -2487,6 +2859,10 @@ msgstr "Ця сторінка не розпізнає вигляду, у яко�
 msgid "The starting catalog wasn't changed."
 msgstr "Початковий каталог не змінено."
 
+#: src/catalog/category-form.tsx
+msgid "The starting icon of “{name}”"
+msgstr "Початковий значок категорії «{name}»"
+
 #: src/api/client.ts
 msgid "The template came in a shape this page does not know"
 msgstr "Ця сторінка не розпізнає вигляду, у якому надійшов шаблон"
@@ -2623,6 +2999,18 @@ msgstr "До архіву або назад"
 msgid "To the cart, or back"
 msgstr "До кошика або назад"
 
+#: src/catalog/icon-names.ts
+msgid "Tomato"
+msgstr "Помідор"
+
+#: src/catalog/icon-names.ts
+msgid "Tools"
+msgstr "Інструменти"
+
+#: src/catalog/icon-names.ts
+msgid "Toothbrush"
+msgstr "Зубна щітка"
+
 #: src/catalog/category-form.tsx
 #: src/lists/items/category-picker.tsx
 msgid "Top level"
@@ -2744,6 +3132,10 @@ msgstr "Вітаємо! Ваші списки вже у вашому акаун�
 #: src/sharing/share-window.tsx
 msgid "Who has access"
 msgstr "Хто має доступ"
+
+#: src/catalog/icon-names.ts
+msgid "Wine"
+msgstr "Вино"
 
 #: src/registration/sent-page.tsx
 msgid "Wrong address? Start again"
