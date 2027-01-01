@@ -50,8 +50,9 @@
 //   - ITM-2.2 and ITM-2.3: each way to pick (a tap, the arrow up with Enter, a
 //     product's full name) adds the product with its category, unit and price,
 //     and no quantity; Enter after the pick leaves the field empty
-//   - ITM-2.3: Enter without a highlight adds the text alone, with no quantity
-//     step
+//   - ITM-2.5: Enter without a highlight adds the text alone, and asks for its
+//     quantity with no unit
+//   - ITM-2.5: with Ask for quantity off, an item of one's own asks nothing
 //   - ITM-2.3: Enter that ends a composition, told by either sign, adds
 //     nothing, highlighted or not; another key in a composition is left alone
 // - AddBar, the quantity step:
@@ -62,6 +63,8 @@
 //   - ITM-2.5: an empty quantity sends nothing
 //   - ITM-2.5: what is not a number shows the edit form's message and stays,
 //     until it is corrected
+//   - ITM-2.9: a blur by switching to another app saves nothing and keeps the
+//     step and its text; a blur within the page saves once
 //   - ITM-2.5: leaving the step with a number, an empty field or what is not a
 //     number: only the number is saved, and the focus is not taken back
 //   - ORD-1.8: a tap elsewhere keeps the step in its place until the click
@@ -82,6 +85,8 @@
 // - AddBar, a pick refused by the quota (LIM-3.1):
 //   - during the quantity step, returns to the name with its text and the
 //     message, and drops the quantity
+//   - an own item refused by the server takes its step and its offer, and the
+//     name is back
 //   - after the step, sends no quantity for the item that was never made
 //   - during another item's step, leaves that step
 // - AddBar, the duplicate question (ITM-4):
@@ -131,6 +136,8 @@
 // - AddBar, Save to catalog (ITM-3):
 //   - ITM-3.1: a name the catalog lacks is offered, named as added, with the
 //     focus kept, as a sentence and its action; Add separately offers it too
+//   - ITM-3.1: with Ask for quantity on, the offer shows after the step, done
+//     or left, not during it
 //   - ITM-3.1: a product, Increase and an unknown catalog offer nothing
 //   - ITM-3.1: ✕, Esc and the next letter close the offer; ✕ brings the focus
 //     to the field when the button did not take it
@@ -257,10 +264,13 @@ function setup() {
   };
 }
 
-// Off by default (ITM-2.8); most of these tests are about the step.
+// Off by default (ITM-2.8); the blocks about the quantity step turn it on.
 beforeEach(() => {
-  storeAskQuantity(true);
+  storeAskQuantity(false);
 });
+const asking = () => {
+  storeAskQuantity(true);
+};
 
 describe("AddBar", () => {
   it("ITM-2.4: two fast adds are each sent with the ID of their own row", async () => {
@@ -388,6 +398,7 @@ describe("AddBar", () => {
   });
 
   it("a submit never loads the page again", async () => {
+    asking();
     const { field } = setup();
     expect(fireEvent.submit(field())).toBe(false);
     cleanup();
@@ -1047,6 +1058,8 @@ const milkFields = {
 };
 
 describe("AddBar, a pick", () => {
+  beforeEach(asking);
+
   it.each([
     [
       "a tap on the row",
@@ -1098,7 +1111,7 @@ describe("AddBar, a pick", () => {
     },
   );
 
-  it("ITM-2.3: Enter without a highlight adds the text alone, with no quantity step", async () => {
+  it("ITM-2.5: Enter without a highlight adds the text alone, and asks for its quantity with no unit", async () => {
     const { field, posts } = smartSetup();
 
     await userEvent.type(field(), "mil");
@@ -1109,8 +1122,26 @@ describe("AddBar, a pick", () => {
       expect(posts).toHaveLength(1);
     });
     expect(posts[0]).toEqual({ id: posts[0]?.id, name: "mil" });
+    const own = screen.getByRole("textbox", {
+      name: "Quantity of mil (optional)",
+    });
+    expect(own).toHaveFocus();
+    expect(own).not.toHaveAttribute("aria-describedby");
+    await userEvent.keyboard("{Enter}");
     expect(field()).toHaveFocus();
     expect(field()).toHaveValue("");
+  });
+
+  it("ITM-2.5: with Ask for quantity off, an item of one's own asks nothing", async () => {
+    storeAskQuantity(false);
+    const { field, posts } = smartSetup();
+
+    await userEvent.type(field(), "mil{Enter}");
+
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    expect(field()).toHaveFocus();
     noQuantity();
   });
 
@@ -1138,6 +1169,8 @@ describe("AddBar, a pick", () => {
 });
 
 describe("AddBar, the quantity step", () => {
+  beforeEach(asking);
+
   async function picked(...items: ListItem[]) {
     const view = smartSetup(priced, ...items);
     await userEvent.type(view.field(), "milk{Enter}");
@@ -1236,6 +1269,31 @@ describe("AddBar, the quantity step", () => {
       expect(patches.map((patch) => patch.body)).toEqual(bodies);
     },
   );
+
+  it("ITM-2.9: a blur by switching to another app saves nothing and keeps the step and its text; a blur within the page saves once", async () => {
+    const { patches, onFocusChange } = await picked();
+    await userEvent.keyboard("2");
+    const away = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+
+    act(() => {
+      quantity().blur();
+    });
+
+    await settle();
+    expect(patches).toEqual([]);
+    expect(quantity()).toHaveValue("2");
+    expect(onFocusChange).not.toHaveBeenCalledWith(false);
+    away.mockRestore();
+    act(() => {
+      quantity().focus();
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Elsewhere" }));
+
+    await waitFor(noQuantity);
+    await settle();
+    expect(patches.map((patch) => patch.body)).toEqual([{ quantity: 2000 }]);
+  });
 
   it("ORD-1.8: a tap elsewhere keeps the step in its place until the click", async () => {
     await picked();
@@ -1392,6 +1450,8 @@ describe("AddBar, the quantity step", () => {
 });
 
 describe("AddBar, a pick refused by the quota (LIM-3.1)", () => {
+  beforeEach(asking);
+
   async function heldPick(typed: string) {
     const toast = vi.spyOn(toasts.toastManager, "add");
     const view = smartSetup();
@@ -1418,6 +1478,26 @@ describe("AddBar, a pick refused by the quota (LIM-3.1)", () => {
     expect(rows()).toEqual([]);
   });
 
+  it("LIM-3.1: an own item refused by the server takes its quantity step and its offer, and the name is back", async () => {
+    const view = smartSetup();
+    const adds = holdAdds(refusal);
+    await userEvent.type(view.field(), "candles{Enter}2");
+    expect(
+      screen.getByRole("textbox", { name: "Quantity of candles (optional)" }),
+    ).toHaveFocus();
+    await adds.arrived(1);
+    adds.release(1);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You've reached the limit of 500 items",
+    );
+    noQuantity();
+    expect(view.field()).toHaveValue("candles");
+    expect(view.field()).toHaveFocus();
+    expect(screen.queryByText(/isn't in your catalog/)).toBeNull();
+    expect(view.patches).toEqual([]);
+  });
+
   it("after the step, sends no quantity for the item that was never made", async () => {
     const { field, rows, client } = await heldPick("2{Enter}");
 
@@ -1429,7 +1509,7 @@ describe("AddBar, a pick refused by the quota (LIM-3.1)", () => {
   it("during another item's step, leaves that step", async () => {
     const { field, rows } = smartSetup();
     const adds = holdAdds((body, n) => (n === 1 ? refusal() : created(body)));
-    await userEvent.type(field(), "bread rolls{Enter}milk{Enter}");
+    await userEvent.type(field(), "bread rolls{Enter}{Enter}milk{Enter}");
     await adds.arrived(1);
     adds.release(1);
     // The second add goes after the first's refusal, in the list's one queue.
@@ -1835,7 +1915,7 @@ describe("AddBar, the duplicate question (ITM-4)", () => {
   });
 
   it.each([
-    ["typed text", "candles", true, false],
+    ["typed text", "candles", true, true],
     ["a pick", "milk", true, true],
     ["a pick with Ask for quantity off", "milk", false, false],
   ])(
@@ -2096,6 +2176,28 @@ describe("AddBar, Save to catalog (ITM-3)", () => {
     expect(field()).toHaveValue("");
     expect(onFocusChange).not.toHaveBeenCalledWith(false);
   });
+
+  it.each([
+    ["Done", () => userEvent.keyboard("{Enter}")],
+    [
+      "leaving the step",
+      () => userEvent.click(screen.getByRole("button", { name: "Elsewhere" })),
+    ],
+  ])(
+    "ITM-3.1: with Ask for quantity on, the offer shows after %s, not during the step",
+    async (_how, finish) => {
+      asking();
+      const view = served();
+      await userEvent.type(view.field(), "candles{Enter}2");
+      expect(offer()).toBeUndefined();
+
+      await finish();
+
+      await waitFor(() => {
+        expect(offer()).toBe("candles isn't in your catalog.");
+      });
+    },
+  );
 
   it("ITM-3.1: the offer reads as a sentence and its action", async () => {
     await offered();
@@ -2757,6 +2859,7 @@ describe("AddBar, on somebody else's list", () => {
   const sent = { name: "Milk", categoryId: their("2"), unitId: their("3") };
 
   it("SHR-5.2: a pick of my product lands in the owner's category and unit", async () => {
+    asking();
     const { posts, field } = shared();
 
     await userEvent.type(field(), "Milk{Enter}");

@@ -1,6 +1,7 @@
-// Purpose: the add bar's second step after a pick: how much of it.
+// Purpose: the add bar's second step after an add: how much of it.
 // Logic: saves the number once, on Done or on leaving the step; an empty field
 // saves nothing, and what is not a number shows the edit form's message.
+// Switching to another app or window is not leaving.
 // Offline nothing is saved and the text stays.
 // Exports: `QuantityStep` and `PickedItem`, the item it asks about, for the add
 // bar.
@@ -17,7 +18,7 @@ import { itemFormSchema } from "./item-form.ts";
 
 export type PickedItem = Pick<ListItem, "id" | "name" | "unitId">;
 
-// The second step after a pick: the item is already on the list, and its
+// The second step after an add: the item is already on the list, and its
 // quantity is a later change of it, sent after the add (one mutation scope per list).
 export function QuantityStep({
   listId,
@@ -65,6 +66,9 @@ export function QuantityStep({
         onFocusChange(true);
       }}
       onBlur={(event) => {
+        // Another app or window took the focus (ITM-2.9): the field gets it
+        // back with its text.
+        if (!document.hasFocus()) return;
         // From the field to Done and back is not leaving.
         if (event.currentTarget.contains(event.relatedTarget)) return;
         const quantity = itemFormSchema.shape.quantity.safeParse(text);

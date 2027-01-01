@@ -32,9 +32,9 @@ export async function touchTap(page: Page, target: Locator) {
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-// Adds an item from the keyboard. A name from the catalog opens the quantity
-// step, which the second Enter leaves empty; for any other name the second
-// Enter meets an empty field and does nothing.
+// Adds an item from the keyboard. With "Ask for quantity" on, the add opens
+// the quantity step, which the second Enter leaves empty; with it off, the
+// second Enter meets an empty field and does nothing.
 export async function addItem(add: Locator, name: string) {
   await add.fill(name);
   await add.press("Enter");
@@ -51,8 +51,7 @@ export async function listWith(page: Page, count: number) {
     name: "Add an item to Weekend groceries",
   });
   for (let i = 1; i <= count; i++) {
-    await add.fill(`Item ${String(i)}`);
-    await add.press("Enter");
+    await addItem(add, `Item ${String(i)}`);
   }
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(count);
   return add;
