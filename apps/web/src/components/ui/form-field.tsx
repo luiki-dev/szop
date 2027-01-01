@@ -4,8 +4,9 @@
 // error; the error's ID is the control's ID with
 // "-error", for the control's `aria-describedby`.
 // Exports: `FormField`, `FieldRow` (fields side by side, their labels lined
-// up; under each other where there is no room), `fieldControl` (the class of a plain control) and `fieldBox` (the same
-// look around a bare input), for the forms and the design page;
+// up; under each other where there is no room), `fieldControl` (the class of a
+// plain control) and `fieldBox` (the same look around a bare input), for the
+// forms and the design page;
 // `noPasswordManager`, for the fields that take the name of a thing.
 
 import { t } from "@lingui/core/macro";
@@ -39,8 +40,8 @@ export function OptionalMark() {
   );
 }
 
-// Fields side by side, or under each other where there is no room: each field takes three grid rows (label, control,
-// error) so a label that wraps pushes the other labels' controls down with it.
+// Fields side by side, or under each other where there is no room: each field
+// takes three grid rows (label, control, error) so a label that wraps pushes the other labels' controls down with it.
 // min-w-0 on the controls: a grid item never gets narrower than its content,
 // and a stepper's input would push it out of its column.
 export function FieldRow({ children }: { children: React.ReactNode }) {

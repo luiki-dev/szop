@@ -3,13 +3,14 @@
 // with the reason when the server refuses it because of a limit. It suggests
 // catalog products for the typed text; a picked one, or one named in full, is
 // added with its category, unit and price. With "Ask for quantity" on, the
-// field then asks for the quantity of any item it added. On somebody else's list, what comes from my catalog takes the
-// owner's category and unit of the same name, and a price goes along only in the
-// same currency. When the thing is already on the list or in the haul, it first asks
-// whether to increase that item or add another; it stays up for a moment
-// after an increase, so a second press does nothing. After a name the catalog
-// lacks is added, it offers to save it to the catalog (after the quantity), and a saved product's
-// category, unit and price go to the item. A button beside the field opens the
+// field then asks for the quantity of any item it added. On somebody else's
+// list, what comes from my catalog takes the owner's category and unit of the
+// same name, and a price goes along only in the same currency. When the thing
+// is already on the list or in the haul, it first asks whether to increase that
+// item or add another; it stays up for a moment after an increase, so a second
+// press does nothing. After a name the catalog lacks is added, it offers to
+// save it to the catalog (after the quantity), and a saved product's category,
+// unit and price go to the item. A button beside the field opens the
 // catalog browser; text typed in the field is dropped then, since nothing is
 // saved before Add; while a change holds the screen the button looks and acts
 // disabled. It also tells the page when the name's field, the
