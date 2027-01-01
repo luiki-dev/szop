@@ -7,7 +7,7 @@
 // the list goes to Lists as deleting does.
 // What it offers follows my level and whether the list is archived: a control
 // somebody may not use is not drawn (SHR-4.1 to SHR-4.5). A list shared with me
-// shows the owner's categories and units.
+// shows the owner's categories, with their icons, and units.
 // A list that answers 404 shows the "no access" page over everything (SHR-3.2),
 // and Lists is asked again.
 // It renames and deletes the list, switches the sorting
@@ -57,6 +57,7 @@ import {
 import { storeAskQuantity, useAskQuantity } from "../shell/ask-quantity.ts";
 import { forgetCreated, isCreated } from "./created-list.ts";
 import { useCatalog } from "../catalog/use-catalog.ts";
+import { iconsOf } from "../catalog/category-icon.ts";
 import { ApiRequestError } from "../api/client.ts";
 import { NoAccess } from "./no-access.tsx";
 import { ShareMark, isShared } from "./share-mark.tsx";
@@ -272,6 +273,7 @@ export function ListPage() {
     catalog?.categories ?? [],
     query.data?.categoryOrder?.positions ?? null,
   );
+  const icons = iconsOf(categories);
   const cards =
     query.data && catalog
       ? itemCards(
@@ -534,6 +536,7 @@ export function ListPage() {
             items={query.data.items}
             categories={categories}
             units={catalog.units}
+            icons={icons}
             sortByCategory={query.data.sortByCategory}
           />
         )
@@ -557,6 +560,7 @@ export function ListPage() {
             cards={cards}
             units={catalog.units}
             currency={currency}
+            icons={icons}
             onRemoved={shopper ? undefined : onRemoved}
             onEdit={(item, keyboard, opener) => {
               setEditing({ item, keyboard, opener });

@@ -2,7 +2,8 @@
 // price per unit and category.
 // Logic: none of them knows a form type: each takes the result of `register`,
 // the error's message and what it shows. The Category field gives the focus
-// back to itself when the picker closes; as the category form's Parent it is
+// back to itself when the picker closes and shows the category's icon before
+// its name; as the category form's Parent it is
 // required, says "Top level" for none and can show an error. The price field
 // shows the currency's symbol beside the number, on the side it is written.
 // Exports: `NameField`, `UnitField` (with `labelOption`, its value for an
@@ -30,7 +31,9 @@ import {
   fieldControl,
   noPasswordManager,
 } from "@/components/ui/form-field.tsx";
+import { CategoryIcon } from "@/components/ui/category-icon.tsx";
 import { cn } from "@/lib/utils.ts";
+import { iconAt, iconsOf } from "./category-icon.ts";
 
 export function NameField({
   id,
@@ -208,6 +211,7 @@ export function PickerField({
 // same field: a required one that says "Top level" for none.
 export function CategoryField({
   category,
+  categories,
   label = t`Category`,
   empty = t`No category`,
   optional = true,
@@ -215,6 +219,8 @@ export function CategoryField({
 }: {
   id: string;
   category: CatalogCategory | undefined;
+  // All of them: an icon may be the parent's.
+  categories: readonly CatalogCategory[];
   picking: boolean;
   onOpen: () => void;
   label?: string;
@@ -224,12 +230,19 @@ export function CategoryField({
 }) {
   return (
     <PickerField {...field} label={label} optional={optional}>
-      <span
-        // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-        className={cn(optional && !category && "italic")}
-      >
-        {category?.name ?? empty}
-      </span>
+      {category ? (
+        <span className="flex items-center gap-2">
+          <CategoryIcon {...iconAt(iconsOf(categories), category.id)} />
+          {category.name}
+        </span>
+      ) : (
+        <span
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+          className={cn(optional && "italic")}
+        >
+          {empty}
+        </span>
+      )}
     </PickerField>
   );
 }

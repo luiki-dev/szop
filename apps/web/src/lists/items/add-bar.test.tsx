@@ -33,6 +33,7 @@
 //   - two adds in flight, the first refused: only its row goes and its name
 //     comes back
 // - AddBar, the suggestions:
+//   - CAT-5.3: a suggestion starts with its category's icon
 //   - ITM-2.1 and ITM-2.7: one letter shows five products above the field, the
 //     best one last, with the path and the price
 //   - ITM-2.7: the arrow up highlights the nearest one and leaves the text; a
@@ -197,6 +198,7 @@ import {
 import { smallCatalog } from "../../test/catalog.ts";
 import { bananas, listId, listWith, milk } from "../../test/items.ts";
 import { server } from "../../test/server.ts";
+import { icons } from "../../test/icons.ts";
 import * as toasts from "../../shell/toasts.tsx";
 import { storeAskQuantity } from "../../shell/ask-quantity.ts";
 import { stubMatchMedia } from "../../test/match-media.ts";
@@ -869,6 +871,23 @@ function smartSetup(
 const options = () => screen.queryAllByRole("option");
 
 describe("AddBar, the suggestions", () => {
+  it("CAT-5.3: a suggestion starts with its category's icon", async () => {
+    const { field } = smartSetup({
+      ...priced,
+      categories: priced.categories.map((category) =>
+        category.name === "Milk"
+          ? { ...category, startingIcon: "glass-of-milk" as const }
+          : category,
+      ),
+    });
+
+    await userEvent.type(field(), "milk");
+
+    const option = await screen.findByRole("option", { name: /^Milk/ });
+    expect(icons(option)).toEqual(["glass-of-milk"]);
+    expect(option.firstElementChild?.tagName).toBe("IMG");
+  });
+
   it("ITM-1.3: a suggestion's price is in the workspace's currency", async () => {
     const { field } = smartSetup({ ...priced, currency: "PLN" });
 

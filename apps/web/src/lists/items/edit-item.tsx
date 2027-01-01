@@ -489,6 +489,7 @@ export function EditForm({
         <CategoryField
           id="edit-category"
           category={category}
+          categories={catalog.categories}
           picking={picking}
           error={
             categoryDeleted

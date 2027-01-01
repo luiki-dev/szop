@@ -1,8 +1,9 @@
 // Purpose: which icon a category shows.
 // Logic: the first of the icon the user chose, the starting one, the parent's
 // result and the neutral one.
-// Exports: `iconsOf`, the icon of every category by its ID, and
-// `defaultIconOf`, what one shows without its own, for the category form.
+// Exports: `iconsOf`, the icon of every category by its ID, `iconAt`, what an
+// item of a category shows, and `defaultIconOf`, what a category shows without
+// its own, for the category form.
 
 import {
   neutralIcon,
@@ -31,6 +32,16 @@ export function iconsOf(
 ): ReadonlyMap<string, CategoryIcon> {
   const byId = byIds(categories);
   return new Map(categories.map((one) => [one.id, resolve(one, byId)]));
+}
+
+// An item's picture: its category's, or the neutral one in greyscale without
+// one.
+export function iconAt(
+  icons: ReadonlyMap<string, CategoryIcon>,
+  categoryId: string | null,
+): { icon: CategoryIcon; muted: boolean } {
+  const icon = icons.get(categoryId ?? "");
+  return { icon: icon ?? neutralIcon, muted: !icon };
 }
 
 // `category` may be one not saved yet, with the parent chosen for it.

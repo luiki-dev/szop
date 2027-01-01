@@ -227,6 +227,7 @@ export function ProductForm({
         <CategoryField
           id="product-category"
           category={category}
+          categories={catalog.categories}
           picking={picking}
           onOpen={() => {
             setPicking(true);

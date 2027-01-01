@@ -1,7 +1,8 @@
 // Purpose: a category's row in the category mode.
 // Logic: a handle, a button that opens or closes the category (when it has
 // subcategories; one with none has no chevron and nothing to open) holding
-// the name (wrapping) and the count pill, and, when the page gives it actions,
+// the category's icon, the name (wrapping) and the count pill, and, when the
+// page gives it actions,
 // the row's actions, for the ⋮ menu and the keyboard: Edit and Add subcategory
 // open the category form, Delete opens the delete dialog, Move up and Move
 // down send the level's new order (greyed at the ends). Each runs once the
@@ -60,6 +61,7 @@ export function CategoryRow({
   actions,
   flash = false,
   handle: dragHandle,
+  icon,
 }: {
   node: CatalogNode;
   isOpen: boolean;
@@ -74,6 +76,8 @@ export function CategoryRow({
   flash?: boolean;
   // The level's drag handle.
   handle?: ReactNode;
+  // The category's picture.
+  icon?: ReactNode;
 }) {
   const { category, depth } = node;
   const hasChildren = node.children.length > 0;
@@ -167,6 +171,7 @@ export function CategoryRow({
   );
   const text = (
     <>
+      {icon}
       <span className="min-w-0 flex-1 py-2 font-semibold wrap-break-word">
         {category.name}
       </span>

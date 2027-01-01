@@ -4,6 +4,7 @@
 // Cases:
 // - TPL-2.1: shows the items with no checkboxes, no haul and no catalog link,
 //   and "order: …" under the name; the back arrow goes to Templates
+// - ORD-2.6: a category's heading is a band with its icon
 // - TPL-2.1: an item added in the add bar is sent to the template's items
 // - TPL-2.1: Increase on an item already there sends its new quantity to the
 //   template's item (a template has no increase route)
@@ -24,6 +25,8 @@ import type { TemplateWithItems } from "@szop/shared";
 import { formatPrice } from "../i18n/format.ts";
 import { renderApp } from "../test/render-app.tsx";
 import { server } from "../test/server.ts";
+import { smallCatalog } from "../test/catalog.ts";
+import { icons } from "../test/icons.ts";
 
 const id = "0198c000-0000-7000-8000-000000000001";
 const orderId = "0198c000-0000-7000-8000-0000000000a1";
@@ -102,6 +105,28 @@ describe("the template editor", () => {
     expect(screen.getByRole("textbox", { name: "Template name" })).toHaveValue(
       "Weekly",
     );
+  });
+
+  it("ORD-2.6: a category's heading on a template is a band with its icon", async () => {
+    const bakeryId = "0198a000-0000-7000-8000-0000000000c5";
+    server.use(
+      http.get("/api/catalog", () =>
+        HttpResponse.json({
+          ...smallCatalog,
+          categories: [
+            { id: bakeryId, parentId: null, position: 0, name: "Bakery" },
+          ],
+        }),
+      ),
+    );
+    serve({ ...template, items: [{ ...bread, categoryId: bakeryId }] });
+    await renderApp(`/templates/${id}`);
+
+    const header = (
+      await screen.findByRole("heading", { name: "Bakery" })
+    ).closest("header");
+    expect(header).toHaveClass("bg-band");
+    expect(icons(header)).toEqual(["label"]);
   });
 
   it("TPL-2.1: no order line when the template follows the current order", async () => {

@@ -25,6 +25,7 @@ import { LoadError } from "@/components/ui/load-error.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ApiRequestError, templateOwner } from "../api/client.ts";
 import { useCatalog } from "../catalog/use-catalog.ts";
+import { iconsOf } from "../catalog/category-icon.ts";
 import { AddBar } from "../lists/items/add-bar.tsx";
 import { ItemWindow } from "../lists/items/item-window.tsx";
 import { ItemCardsSkeleton } from "../lists/items/item-cards-skeleton.tsx";
@@ -217,6 +218,7 @@ export function TemplatePage() {
           cards={cards}
           units={catalog.data.units}
           currency={currency}
+          icons={iconsOf(catalog.data.categories)}
           template
           onRemoved={onRemoved}
           onEdit={(item, keyboard, opener) => {

@@ -115,6 +115,11 @@
 //     focus on a later visit
 //   - ITM-2.8: the menu's Ask for quantity is not ticked at first, and a tap
 //     ticks it, also after reopening the menu
+// - the category icons:
+//   - ORD-2.6: a category's heading on a list, and on an archived list, is a
+//     band
+//   - CAT-5.6: a list shared with me shows its owner's icons, not those of my
+//     category with the same name
 // - the list's currency:
 //   - ITM-1.3, ACC-5.2: the row, the item's window and the haul's bar show the
 //     list's currency while the settings have another
@@ -146,7 +151,9 @@ import { coarseQuery } from "../shell/use-media-query.ts";
 import { createRoutes } from "../routes.tsx";
 import { ListPage } from "./list-page.tsx";
 import { server } from "../test/server.ts";
+import { smallCatalog } from "../test/catalog.ts";
 import { storeHandedness } from "../shell/handedness.ts";
+import { icons } from "../test/icons.ts";
 import { askQuantityKey, storeAskQuantity } from "../shell/ask-quantity.ts";
 import { forgetCreated, isCreated, markCreated } from "./created-list.ts";
 import { Toasts } from "../shell/toasts.tsx";
@@ -1866,6 +1873,60 @@ describe("the add field's focus after Create (LST-1.10)", () => {
     expect(
       await screen.findByRole("menuitemcheckbox", { name: "Ask for quantity" }),
     ).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+describe("the category icons", () => {
+  const bakeryId = "0198a000-0000-7000-8000-0000000000c5";
+  const bakery = { id: bakeryId, parentId: null, position: 0, name: "Bakery" };
+  const shared = {
+    ...list,
+    role: "editor",
+    catalog: {
+      units: [],
+      categories: [{ ...bakery, startingIcon: "bread" }],
+    },
+  };
+  const items = [{ ...bananas, categoryId: bakeryId }];
+  const header = async (name: string) =>
+    (await screen.findByRole("heading", { name })).closest("header");
+
+  const serveMine = (category: object) => {
+    server.use(
+      http.get("/api/catalog", () =>
+        HttpResponse.json({ ...smallCatalog, categories: [category] }),
+      ),
+    );
+  };
+
+  it("ORD-2.6: a category's heading on a list is a band", async () => {
+    serveMine(bakery);
+    setup(items);
+
+    expect(await header("Bakery")).toHaveClass("bg-band");
+    expect(icons(await header("Bakery"))).toEqual(["label"]);
+  });
+
+  it("CAT-5.6: a list shared with me shows its owner's icons, not those of my category with the same name", async () => {
+    serveMine({ ...bakery, id: "mine", icon: "croissant" });
+    setup(items, () => HttpResponse.json({ ...shared, items }));
+
+    expect(icons(await header("Bakery"))).toEqual(["bread"]);
+  });
+
+  it("ORD-2.6: an archived list has the band too", async () => {
+    serveMine(bakery);
+    setup(items, () =>
+      HttpResponse.json({
+        ...list,
+        items,
+        archivedAt: "2026-11-01T12:00:00.000Z",
+      }),
+    );
+
+    const heading = await screen.findByRole("heading", { name: "Bakery" });
+    expect(heading).toHaveClass("bg-band");
+    expect(icons(heading)).toEqual(["label"]);
   });
 });
 

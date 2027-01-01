@@ -5,7 +5,8 @@
 // removed meanwhile), says the amounts, opens the
 // drawer on a tap or a drag, opens an item's edit
 // over the drawer on a tap on its row, and folds to one line while an item is
-// being typed. Offline, nothing can be put back.
+// being typed. Chips and rows have the category's icon in greyscale. Offline,
+// nothing can be put back.
 // On a list with others, a row of the drawer says who took the item (SHR-4.6).
 // A shopper (no `onRemoved`) removes nothing and opens the item's note only.
 // Exports: `Haul`, for the list page.
@@ -25,7 +26,10 @@ import {
   type ListWithItems,
   type Person,
   unitText,
+  type CategoryIcon as IconName,
 } from "@szop/shared";
+import { CategoryIcon } from "@/components/ui/category-icon.tsx";
+import { iconAt, iconsOf } from "../../catalog/category-icon.ts";
 import { formatPrice, formatQuantity } from "../../i18n/format.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Sheet, SheetContent } from "@/components/ui/sheet.tsx";
@@ -54,14 +58,17 @@ function usePutBack(listId: string, item: ListItem) {
 
 function ChipContent({
   item,
+  icon,
   currency,
 }: {
+  icon: IconName;
   item: ListItem;
   currency: CurrencyCode;
 }) {
   const total = lineTotal(item);
   return (
     <>
+      <CategoryIcon icon={icon} size={20} muted />
       <span className="max-w-chip truncate font-bold">{item.name}</span>
       {total !== null && (
         <span className="text-xs text-haul-muted">
@@ -77,9 +84,11 @@ function ChipContent({
 function Chip({
   listId,
   item,
+  icon,
   seen,
   currency,
 }: {
+  icon: IconName;
   listId: string;
   item: ListItem;
   currency: CurrencyCode;
@@ -97,7 +106,7 @@ function Chip({
       // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
       className={`${chipClass} outline-none focus-visible:ring-3 focus-visible:ring-haul-accent disabled:opacity-50 ${animate ? "motion-safe:animate-chip-in" : ""}`}
     >
-      <ChipContent item={item} currency={currency} />
+      <ChipContent item={item} icon={icon} currency={currency} />
     </button>
   );
 }
@@ -105,6 +114,7 @@ function Chip({
 function DrawerRow({
   listId,
   item,
+  icon,
   unitName,
   takenBy,
   currency,
@@ -113,6 +123,7 @@ function DrawerRow({
 }: {
   listId: string;
   item: ListItem;
+  icon: IconName;
   unitName: string | null;
   // Who put it in the cart, when the list is shared.
   takenBy: string | undefined;
@@ -157,6 +168,7 @@ function DrawerRow({
         // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
         className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left outline-none"
       >
+        <CategoryIcon icon={icon} muted />
         <span className="min-w-0 flex-1 font-semibold break-words">
           {item.name}
           {takenBy && (
@@ -392,6 +404,8 @@ export function Haul({
   if (n === 0 && !open) return null;
 
   const unitNames = new Map(catalog.units.map((unit) => [unit.id, unit.name]));
+  const icons = iconsOf(catalog.categories);
+  const iconOf = (item: ListItem) => iconAt(icons, item.categoryId).icon;
   const shown = fit === null ? k : fit;
   // Nobody to tell apart on a list only its owner is on; a person who left is
   // not in `people`.
@@ -475,6 +489,7 @@ export function Haul({
                   key={item.id}
                   listId={listId}
                   item={item}
+                  icon={iconOf(item)}
                   seen={seen}
                   currency={currency}
                 />
@@ -503,7 +518,11 @@ export function Haul({
               >
                 {haul.map((item) => (
                   <span key={item.id} className={chipClass}>
-                    <ChipContent item={item} currency={currency} />
+                    <ChipContent
+                      item={item}
+                      icon={iconOf(item)}
+                      currency={currency}
+                    />
                   </span>
                 ))}
                 <span className={chipClass}>{t`+${{ count: k }} more`}</span>
@@ -540,6 +559,7 @@ export function Haul({
               key={item.id}
               listId={listId}
               item={item}
+              icon={iconOf(item)}
               onRemoved={onRemoved}
               onEdit={(item, keyboard, opener) => {
                 setEditing({ item, keyboard, opener });

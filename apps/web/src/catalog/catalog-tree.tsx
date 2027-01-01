@@ -1,5 +1,6 @@
 // Purpose: draws the catalog's categories and products as nested lists.
-// Logic: the indent of each level, the buttons that open and close a category,
+// Logic: the indent of each level, the buttons that open and close a category
+// and show its icon,
 // a product's price and unit (a button when it opens the product, or the
 // caller's own row), the highlight of what the search matched and, when the
 // caller counts selected products, a pill of them on each category; in the
@@ -14,9 +15,16 @@
 import { products, selectedText } from "../i18n/counts.ts";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
-import type { CatalogProduct, CurrencyCode } from "@szop/shared";
+import type {
+  CatalogCategory,
+  CatalogProduct,
+  CategoryIcon as IconName,
+  CurrencyCode,
+} from "@szop/shared";
+import { CategoryIcon } from "@/components/ui/category-icon.tsx";
 import { CountPill } from "@/components/ui/drag.tsx";
 import { cn } from "@/lib/utils.ts";
+import { iconAt, iconsOf } from "./category-icon.ts";
 import { CategoryRow, type CategoryActions } from "./category-row.tsx";
 import { findMatch } from "./search.ts";
 import { SortableItem, SortableLevel } from "./sortable-level.tsx";
@@ -65,6 +73,11 @@ interface TreeProps {
   flashCategoryId?: string | undefined;
 }
 
+// A tree node has its ancestors above it, so the nodes hold all that an icon
+// is inherited from.
+const categoriesIn = (nodes: readonly CatalogNode[]): CatalogCategory[] =>
+  nodes.flatMap((node) => [node.category, ...categoriesIn(node.children)]);
+
 export function Highlighted({ text, query }: { text: string; query?: string }) {
   const match = query === undefined ? null : findMatch(text, query);
   if (!match) return text;
@@ -94,7 +107,9 @@ function CategoryItem({
   categoryActions,
   flashCategoryId,
   siblings,
+  icons,
 }: Omit<TreeProps, "nodes"> & {
+  icons: ReadonlyMap<string, IconName>;
   node: CatalogNode;
   siblings: readonly CatalogNode[];
 }) {
@@ -105,6 +120,12 @@ function CategoryItem({
   const panelId = `category-${category.id}`;
   const count = products(node.productCount);
   const selected = selectedIn?.(node) ?? 0;
+  // The "No category" group is not a category.
+  const icon = (
+    <CategoryIcon
+      {...iconAt(icons, category.id === "none" ? null : category.id)}
+    />
+  );
 
   const card = cn(depth === 0 && "overflow-hidden rounded-surface bg-card");
   const row = (handle?: ReactNode) =>
@@ -121,6 +142,7 @@ function CategoryItem({
         actions={categoryActions}
         flash={flashCategoryId === category.id}
         handle={handle}
+        icon={icon}
       />
     ) : (
       <div
@@ -154,6 +176,7 @@ function CategoryItem({
               className="size-5 shrink-0 text-link"
             />
           )}
+          {icon}
           <span
             className={cn(
               "min-w-0 flex-1 py-2 font-semibold wrap-break-word",
@@ -191,6 +214,7 @@ function CategoryItem({
       categoryActions={categoryActions}
       flashCategoryId={flashCategoryId}
       siblings={siblings}
+      icons={icons}
     />
   );
   const children = node.children.map((child) => item(child, node.children));
@@ -322,6 +346,9 @@ export function CatalogTree({
   categoryActions,
   flashCategoryId,
 }: TreeProps) {
+  const icons = iconsOf(
+    categoriesIn(nodes).filter((category) => category.id !== "none"),
+  );
   const list = (level: readonly CatalogNode[]) => (
     <ul className="flex flex-col gap-3">
       {level.map((node) => (
@@ -341,6 +368,7 @@ export function CatalogTree({
           categoryActions={categoryActions}
           flashCategoryId={flashCategoryId}
           siblings={level}
+          icons={icons}
         />
       ))}
     </ul>

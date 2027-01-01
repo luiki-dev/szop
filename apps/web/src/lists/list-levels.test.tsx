@@ -836,12 +836,12 @@ it.each(["taken away", "left"])(
 describe("the header of a shared list", () => {
   it("gives the logo's room to the mark, so the name keeps its own", async () => {
     await open(theList("shopper"));
-    expect(document.querySelector("header img")).toBeNull();
+    expect(document.querySelector("main > header img")).toBeNull();
   });
 
   it("keeps the logo on a list nobody else is on", async () => {
     await open(theList("owner", { members: [] }));
-    expect(document.querySelector("header img")).not.toBeNull();
+    expect(document.querySelector("main > header img")).not.toBeNull();
   });
 });
 

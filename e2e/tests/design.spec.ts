@@ -69,6 +69,8 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ["haul-foreground", "haul-chip", 4.5],
   ["haul-muted", "haul", 4.5],
   ["haul-muted", "haul-chip", 4.5],
+  ["foreground", "band", 4.5],
+  ["band-muted", "band", 4.5],
   ["input", "card", 3],
   ["input", "background", 3],
   ["ring", "background", 3],

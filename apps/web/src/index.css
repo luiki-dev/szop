@@ -198,6 +198,10 @@
   --card-foreground: var(--color-gray-800);
   --muted: var(--color-gray-50);
   --muted-foreground: var(--color-gray-600);
+  /* A category's heading, and the count on it: the usual muted text would be
+     about 4:1 on the dark band. */
+  --band: var(--color-gray-200);
+  --band-muted: var(--color-gray-600);
   --border: var(--color-gray-200);
   --input: var(--color-gray-500);
   --primary: var(--color-sage-700);
@@ -260,6 +264,8 @@
     var(--color-gray-700)
   );
   --muted-foreground: var(--color-gray-400);
+  --band: var(--color-gray-700);
+  --band-muted: var(--color-gray-300);
   --border: var(--color-gray-700);
   --input: var(--color-gray-400);
   --primary: var(--color-sage-300);
@@ -298,6 +304,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-band: var(--band);
+  --color-band-muted: var(--band-muted);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-muted: var(--muted);

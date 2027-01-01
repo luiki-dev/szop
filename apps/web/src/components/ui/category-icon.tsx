@@ -3,7 +3,8 @@
 // the category's name stands beside it. A name with no file draws the neutral
 // one. The size is in rem, so it grows with the text and holds its place while
 // the file loads. `muted` is greyscale.
-// Exports: `CategoryIcon`, for the category form, its icon grid and /design.
+// Exports: `CategoryIcon`, for the screens that show a category, the category
+// form, its icon grid and /design.
 
 import { neutralIcon, type CategoryIcon as IconName } from "@szop/shared";
 import { cn } from "@/lib/utils.ts";

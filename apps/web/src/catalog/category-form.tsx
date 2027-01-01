@@ -280,6 +280,7 @@ export function CategoryForm({
           empty={t`Top level`}
           optional={false}
           category={parent}
+          categories={categories}
           picking={picking === "parent"}
           error={errors.parentId?.message}
           onOpen={() => {
