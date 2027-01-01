@@ -25,6 +25,8 @@
 //   - CAT-2.1: a drop draws the new order at once, before the cache brings it
 //   - CAT-2.1: a drop lands the floating row
 //   - CAT-2.1: the floating row keeps its row's chevron, ⋮ and height
+//   - CAT-5.3: the floating row keeps the icon, also one inherited from above
+//     its level
 //   - CAT-2.2: a touch picks a row up only after a long press
 
 import {
@@ -46,6 +48,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogResponse } from "@szop/shared";
 import { Keyboard } from "../keyboard/keyboard.tsx";
 import * as toasts from "../shell/toasts.tsx";
+import { icons } from "../test/icons.ts";
 import { server } from "../test/server.ts";
 import { CatalogTree } from "./catalog-tree.tsx";
 import { buildCatalogTree } from "./tree.ts";
@@ -104,7 +107,8 @@ let orders: unknown[] = [];
 // The catalog the server answers with.
 let served: CatalogResponse = catalog;
 
-function setup() {
+function setup(start: CatalogResponse = catalog) {
+  served = start;
   server.use(
     http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
     http.get("/api/catalog", () => HttpResponse.json(served)),
@@ -124,7 +128,7 @@ function setup() {
     }),
   );
   const client = new QueryClient();
-  client.setQueryData(["catalog"], catalog);
+  client.setQueryData(["catalog"], start);
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
@@ -484,6 +488,22 @@ describe("SortableLevel", () => {
     expect(floating?.querySelector(".lucide-chevron-down")).not.toBeNull();
     // As tall as a top-level row (jsdom has no layout: the class says it).
     expect(floating).toHaveClass("min-h-14");
+    await user.keyboard("{Escape}");
+  });
+
+  it("CAT-5.3: the floating row keeps the icon, also one inherited from above its level", async () => {
+    const { user } = setup({
+      ...catalog,
+      categories: catalog.categories.map((category) =>
+        category.id === "d" ? { ...category, icon: "cheese-wedge" } : category,
+      ),
+    });
+    handle("Yogurt").focus();
+    await user.keyboard(" ");
+    await screen.findByText(/^Picked up Yogurt/);
+
+    const floating = screen.getAllByText("Yogurt").at(-1)?.parentElement;
+    expect(icons(floating)).toEqual(["cheese-wedge"]);
     await user.keyboard("{Escape}");
   });
 
