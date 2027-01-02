@@ -73,7 +73,10 @@ import { BottomBar, ListHeader, useBarOffset } from "../list-screen.tsx";
 import { NoAccess } from "../no-access.tsx";
 import { useAddItems } from "../use-items.ts";
 import { useList } from "../use-lists.ts";
-import { TemplateMissing } from "../../templates/template-missing.tsx";
+import {
+  backToTemplates,
+  TemplateMissing,
+} from "../../templates/template-missing.tsx";
 import { useTicks } from "./use-ticks.ts";
 
 // The question that stops a leave, and the one that stops Deselect all, begin
@@ -443,11 +446,12 @@ export function BrowserPage() {
     );
   }
   if (shopper && !saving) return <Navigate replace to={`/lists/${id}`} />;
+  const back = template ? backToTemplates() : undefined;
   if (query.isLoadingError || (catalog.isError && !catalog.data)) {
     return (
       <>
         <h1 className="sr-only">{template ? t`Template` : t`Add to list`}</h1>
-        <ListHeader field={null} />
+        <ListHeader field={null} back={back} />
         <div className="mt-4">
           <LoadError
             title={
@@ -471,7 +475,7 @@ export function BrowserPage() {
     return (
       <>
         <h1 className="sr-only">{template ? t`Template` : t`Add to list`}</h1>
-        <ListHeader field={null} />
+        <ListHeader field={null} back={back} />
         <div className="mt-4">
           <Skeleton loading>
             <CatalogSkeleton />
@@ -480,5 +484,8 @@ export function BrowserPage() {
       </>
     );
   }
-  return <Browser list={query.data} catalog={catalog.data} />;
+  // Keyed, so ticks never go along from one add page straight to another.
+  return (
+    <Browser key={query.data.id} list={query.data} catalog={catalog.data} />
+  );
 }

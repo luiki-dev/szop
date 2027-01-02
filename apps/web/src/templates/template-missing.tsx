@@ -1,7 +1,7 @@
 // Purpose: what a template's pages show for a template that is not there.
 // Logic: none: the header's way back to Templates and the missing card.
 // Exports: `TemplateMissing`, for the template editor and the catalog browser;
-// `backToTemplates`, the header's back link of the editor's other states.
+// `backToTemplates`, the header's back link of both pages' other states.
 
 import { t } from "@lingui/core/macro";
 import { ListHeader } from "../lists/list-screen.tsx";
