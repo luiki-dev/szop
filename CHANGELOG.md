@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.0 (2027-01-02)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+* fix(deps): raise the minimatch override to 11.0.25 by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/11
+* build(deps): bump @base-ui/react from 1.9.0 to 1.10.0 by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/13
+* feat: bring the AWS demo back at its own address by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/16
+* fix(web): show the first load's placeholder once, without a flicker by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/19
+* fix(deps): raise the glob override to 15.0.14 by @luiki-dev-claude in https://github.com/luiki-dev/szop/pull/20
+
+## New Contributors
+* @dependabot[bot] made their first contribution in https://github.com/luiki-dev/szop/pull/6
+
+**Full Changelog**: https://github.com/luiki-dev/szop/compare/v0.5.0...v0.6.0
+
 ## 0.5.0 (2026-12-29)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
