@@ -1,5 +1,7 @@
 // Purpose: draws the catalog's categories and products as nested lists.
-// Logic: the indent of each level, the buttons that open and close a category,
+// Logic: the indent of each level, the buttons that open and close a category
+// and show its icon (none for a category with nothing in it, which is only
+// a stop of the arrows),
 // a product's price and unit (a button when it opens the product, or the
 // caller's own row), the highlight of what the search matched and, when the
 // caller counts selected products, a pill of them on each category; in the
@@ -14,9 +16,16 @@
 import { products, selectedText } from "../i18n/counts.ts";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
-import type { CatalogProduct, CurrencyCode } from "@szop/shared";
+import type {
+  CatalogCategory,
+  CatalogProduct,
+  CategoryIcon as IconName,
+  CurrencyCode,
+} from "@szop/shared";
+import { CategoryIcon } from "@/components/ui/category-icon.tsx";
 import { CountPill } from "@/components/ui/drag.tsx";
 import { cn } from "@/lib/utils.ts";
+import { iconAt, iconsOf } from "./category-icon.ts";
 import { CategoryRow, type CategoryActions } from "./category-row.tsx";
 import { findMatch } from "./search.ts";
 import { SortableItem, SortableLevel } from "./sortable-level.tsx";
@@ -65,6 +74,11 @@ interface TreeProps {
   flashCategoryId?: string | undefined;
 }
 
+// A tree node has its ancestors above it, so the nodes hold all that an icon
+// is inherited from.
+const categoriesIn = (nodes: readonly CatalogNode[]): CatalogCategory[] =>
+  nodes.flatMap((node) => [node.category, ...categoriesIn(node.children)]);
+
 export function Highlighted({ text, query }: { text: string; query?: string }) {
   const match = query === undefined ? null : findMatch(text, query);
   if (!match) return text;
@@ -94,7 +108,9 @@ function CategoryItem({
   categoryActions,
   flashCategoryId,
   siblings,
+  icons,
 }: Omit<TreeProps, "nodes"> & {
+  icons: ReadonlyMap<string, IconName>;
   node: CatalogNode;
   siblings: readonly CatalogNode[];
 }) {
@@ -105,8 +121,51 @@ function CategoryItem({
   const panelId = `category-${category.id}`;
   const count = products(node.productCount);
   const selected = selectedIn?.(node) ?? 0;
+  // The "No category" group is not a category.
+  const icon = (
+    <CategoryIcon
+      {...iconAt(icons, category.id === "none" ? null : category.id)}
+    />
+  );
 
   const card = cn(depth === 0 && "overflow-hidden rounded-surface bg-card");
+  const main = cn(
+    // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
+    "flex w-full items-center gap-2 pr-4 text-left outline-none",
+    depth === 0 ? "min-h-14" : "min-h-13",
+    indentOf(depth),
+  );
+  const chevron = !hasRows ? (
+    <span aria-hidden="true" className="size-5 shrink-0" />
+  ) : isOpen ? (
+    <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-link" />
+  ) : (
+    <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-link" />
+  );
+  const text = (
+    <>
+      {chevron}
+      {icon}
+      <span
+        className={cn(
+          "min-w-0 flex-1 py-2 font-semibold wrap-break-word",
+          category.id === "none" && "italic",
+        )}
+      >
+        <Highlighted text={category.name} query={highlight} />
+      </span>
+      {!isOpen && selected > 0 && (
+        <span
+          aria-hidden="true"
+          className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground tabular-nums"
+        >
+          {selectedText(selected)}
+        </span>
+      )}
+      <CountPill>{node.productCount}</CountPill>
+    </>
+  );
+  const label = `${category.name}, ${count}${!isOpen && selected > 0 ? `, ${selectedText(selected)}` : ""}`;
   const row = (handle?: ReactNode) =>
     categoryMode ? (
       <CategoryRow
@@ -121,57 +180,39 @@ function CategoryItem({
         actions={categoryActions}
         flash={flashCategoryId === category.id}
         handle={handle}
+        icon={icon}
       />
     ) : (
       <div
         data-row={category.id}
         className={cn(depth > 0 && "border-t border-border bg-muted")}
       >
-        <button
-          type="button"
-          data-row-main
-          aria-expanded={isOpen}
-          aria-controls={isOpen && hasRows ? panelId : undefined}
-          aria-label={`${category.name}, ${count}${!isOpen && selected > 0 ? `, ${selectedText(selected)}` : ""}`}
-          onClick={() => {
-            onToggle(category.id);
-          }}
-          className={cn(
-            // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
-            "flex w-full items-center gap-2 pr-4 text-left outline-none",
-            depth === 0 ? "min-h-14" : "min-h-13",
-            indentOf(depth),
-          )}
-        >
-          {isOpen ? (
-            <ChevronDown
-              aria-hidden="true"
-              className="size-5 shrink-0 text-link"
-            />
-          ) : (
-            <ChevronRight
-              aria-hidden="true"
-              className="size-5 shrink-0 text-link"
-            />
-          )}
-          <span
-            className={cn(
-              "min-w-0 flex-1 py-2 font-semibold wrap-break-word",
-              category.id === "none" && "italic",
-            )}
+        {hasRows ? (
+          <button
+            type="button"
+            data-row-main
+            aria-expanded={isOpen}
+            aria-controls={isOpen ? panelId : undefined}
+            aria-label={label}
+            onClick={() => {
+              onToggle(category.id);
+            }}
+            className={cn("pressable", main)}
           >
-            <Highlighted text={category.name} query={highlight} />
-          </span>
-          {!isOpen && selected > 0 && (
-            <span
-              aria-hidden="true"
-              className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-sm font-semibold text-primary-foreground tabular-nums"
-            >
-              {selectedText(selected)}
-            </span>
-          )}
-          <CountPill>{node.productCount}</CountPill>
-        </button>
+            {text}
+          </button>
+        ) : (
+          // Nothing to open (APP-8.2), but the arrows still stop here.
+          <div
+            role="group"
+            aria-label={label}
+            tabIndex={-1}
+            data-row-main
+            className={cn("cursor-default", main)}
+          >
+            {text}
+          </div>
+        )}
       </div>
     );
   const item = (child: CatalogNode, siblings: readonly CatalogNode[]) => (
@@ -191,6 +232,7 @@ function CategoryItem({
       categoryActions={categoryActions}
       flashCategoryId={flashCategoryId}
       siblings={siblings}
+      icons={icons}
     />
   );
   const children = node.children.map((child) => item(child, node.children));
@@ -208,6 +250,7 @@ function CategoryItem({
                 nodes={node.children}
                 indent={indentOf(depth + 1)}
                 open={open}
+                icons={icons}
               >
                 {(shown) => (
                   <ul id={panelId}>
@@ -238,6 +281,7 @@ function CategoryItem({
             const row = cn(
               // Stryker disable next-line StringLiteral: Tailwind class name: jsdom applies no CSS, so no test can tell the change apart
               "flex min-h-12 w-full items-center gap-3 py-2 pr-4 text-left outline-none",
+              onOpenProduct && "pressable",
               indentOf(depth + 1),
             );
             const content = (
@@ -322,6 +366,9 @@ export function CatalogTree({
   categoryActions,
   flashCategoryId,
 }: TreeProps) {
+  const icons = iconsOf(
+    categoriesIn(nodes).filter((category) => category.id !== "none"),
+  );
   const list = (level: readonly CatalogNode[]) => (
     <ul className="flex flex-col gap-3">
       {level.map((node) => (
@@ -341,6 +388,7 @@ export function CatalogTree({
           categoryActions={categoryActions}
           flashCategoryId={flashCategoryId}
           siblings={level}
+          icons={icons}
         />
       ))}
     </ul>
@@ -352,6 +400,7 @@ export function CatalogTree({
       nodes={nodes}
       indent={indentOf(0)}
       open={open}
+      icons={icons}
     >
       {list}
     </SortableLevel>

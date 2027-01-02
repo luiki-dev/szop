@@ -2,25 +2,25 @@
 // Logic: checks the name, gives each item its own ID, and puts the name back
 // with the reason when the server refuses it because of a limit. It suggests
 // catalog products for the typed text; a picked one, or one named in full, is
-// added with its category, unit and price, and then the field asks for its
-// quantity. On somebody else's list, what comes from my catalog takes the
-// owner's category and unit of the same name, and a price goes along only in the
-// same currency. When the thing is already on the list or in the haul, it first asks
-// whether to increase that item or add another; it stays up for a moment
-// after an increase, so a second press does nothing. After a name the catalog
-// lacks is added, it offers to save it to the catalog, and a saved product's
-// category, unit and price go to the item. A button beside the field opens the
+// added with its category, unit and price. With "Ask for quantity" on, the
+// field then asks for the quantity of any item it added. On somebody else's
+// list, what comes from my catalog takes the owner's category and unit of the
+// same name, and a price goes along only in the same currency. When the thing
+// is already on the list or in the haul, it first asks whether to increase that
+// item or add another; it stays up for a moment after an increase, so a second
+// press does nothing. After a name the catalog lacks is added, it offers to
+// save it to the catalog (after the quantity), and a saved product's category,
+// unit and price go to the item. A button beside the field opens the
 // catalog browser; text typed in the field is dropped then, since nothing is
 // saved before Add; while a change holds the screen the button looks and acts
 // disabled. It also tells the page when the name's field, the
 // question, the offer or the quantity's field has the focus, and waits for the
 // end of a tap before it says the focus is gone. Offline, nothing is added or
 // saved: the typed text and the quantity stay, and so does the quantity's step.
-// The catalog button is left out for a template (the browser adds to lists).
 // Exports: `AddBar`, for the list page and the template editor.
 
 import { Trans } from "@lingui/react/macro";
-import { isTemplateOwner } from "../../api/client.ts";
+import { pagePath } from "../../api/client.ts";
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { plural, t } from "@lingui/core/macro";
 import {
@@ -400,7 +400,8 @@ export function AddBar({
       ? { kind: "question", item: duplicate }
       : catalog && focused && !closed && products.length > 0
         ? { kind: "suggestions", products, catalog }
-        : offer
+        : // It waits for the quantity.
+          offer && step.kind === "name"
           ? { kind: "offer", offer }
           : { kind: "none" };
   const suggested = panel.kind === "suggestions" ? panel.products : [];
@@ -445,15 +446,15 @@ export function AddBar({
   // The units of the list's items: its owner's, or mine on my own list.
   // Stryker disable next-line ArrayDeclaration: a unit without an ID is nobody's
   const units = list.catalog?.units ?? catalog?.units ?? [];
+  // What the bar asks for after an add.
+  const after = (name: string, unitId: string | null): AddBarStep =>
+    askQuantity
+      ? { kind: "quantity", item: { id: nextId, name, unitId }, shown: false }
+      : nameStep;
   const addProduct = (product: CatalogProduct, own: CatalogResponse) => {
     const { name } = product;
     const { categoryId, unitId, price } = ontoList(product, own, list);
-    addItem(
-      { name, categoryId, unitId, price },
-      askQuantity
-        ? { kind: "quantity", item: { id: nextId, name, unitId }, shown: false }
-        : nameStep,
-    );
+    addItem({ name, categoryId, unitId, price }, after(name, unitId));
   };
   const addNew = (name: string, product: CatalogProduct | undefined) => {
     // A product is one of my catalog's, so the catalog is there with it.
@@ -461,7 +462,7 @@ export function AddBar({
     else
       addItem(
         { name },
-        nameStep,
+        after(name, null),
         catalog && { itemId: nextId, name, shown: false },
       );
   };
@@ -638,39 +639,36 @@ export function AddBar({
               />
             )}
             <div className="flex gap-2">
-              {/* The catalog browser adds to lists, not to templates. */}
-              {!isTemplateOwner(listId) && (
-                <Link
-                  ref={catalogLink}
-                  // The link is part of the bar: passing it is not leaving.
-                  onFocus={() => {
-                    reportFocus(true);
-                  }}
-                  onBlur={(event) => {
-                    if (
-                      event.relatedTarget !== field.current &&
-                      !aboveField.current?.contains(event.relatedTarget) &&
-                      !formOpen.current
-                    )
-                      reportFocus(false);
-                  }}
-                  to={`/lists/${listId}/add`}
-                  data-shortcut="browse"
-                  state={{ fromList: true }}
-                  aria-disabled={busy || undefined}
-                  onClick={(event) => {
-                    if (busy) event.preventDefault();
-                  }}
-                  aria-label={t`Add from the catalog`}
-                  title={t`Add from the catalog`}
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "icon",
-                  })}
-                >
-                  <ListTree aria-hidden="true" />
-                </Link>
-              )}
+              <Link
+                ref={catalogLink}
+                // The link is part of the bar: passing it is not leaving.
+                onFocus={() => {
+                  reportFocus(true);
+                }}
+                onBlur={(event) => {
+                  if (
+                    event.relatedTarget !== field.current &&
+                    !aboveField.current?.contains(event.relatedTarget) &&
+                    !formOpen.current
+                  )
+                    reportFocus(false);
+                }}
+                to={`${pagePath(listId)}/add`}
+                data-shortcut="browse"
+                state={{ fromList: true }}
+                aria-disabled={busy || undefined}
+                onClick={(event) => {
+                  if (busy) event.preventDefault();
+                }}
+                aria-label={t`Add from the catalog`}
+                title={t`Add from the catalog`}
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "icon",
+                })}
+              >
+                <ListTree aria-hidden="true" />
+              </Link>
               <Autocomplete.Input
                 ref={field}
                 name="item"

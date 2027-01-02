@@ -196,7 +196,7 @@ export function ContactWindow({
                 <li key={list.id}>
                   <Link
                     to={`/lists/${list.id}`}
-                    className="flex min-h-14 items-center justify-between gap-2 py-2 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+                    className="flex min-h-14 items-center justify-between gap-2 pressable py-2 outline-none focus-visible:ring-3 focus-visible:ring-ring"
                   >
                     <span className="min-w-0 break-words">
                       <span className="block font-semibold">{list.name}</span>

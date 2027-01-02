@@ -2,8 +2,9 @@
 //
 // Cases:
 // - TPL-1.5, TPL-2.1, TPL-3.4: a guest saves a list as a template, opens it
-//   from the toast, edits it, starts a list from its row and sees "from: …",
-//   then makes a new template and deletes one
+//   from the toast, edits it, adds to it from the catalog browser, starts a
+//   list from its row and sees "from: …", then makes a new template and deletes
+//   one
 // - NFR-2.1: Save as template, Templates, the editor, New list from a template
 //   and New template pass axe
 
@@ -56,15 +57,29 @@ test("TPL-1.5, TPL-2.1, TPL-3.4: a guest saves a list as a template, edits it an
   await expect(page.getByRole("button", { name: "Item 3" })).toBeVisible();
   await expectAccessible(page);
 
+  // TPL-2.3: the catalog browser from the template, back with the new product.
+  await page.getByRole("link", { name: "Add from the catalog" }).click();
+  await expect(page).toHaveURL(/\/templates\/[0-9a-f-]{36}\/add$/);
+  await expect(
+    page.getByRole("heading", { name: "Add to Weekly" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /^Bakery/ }).click();
+  await page.getByRole("button", { name: /^Bread/ }).click();
+  await page.getByRole("checkbox", { name: /^Rye bread/ }).click();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Add 1 item" }).click();
+  await expect(page).toHaveURL(/\/templates\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("button", { name: /^Rye bread/ })).toBeVisible();
+
   // The Templates page: a row with its count and a "New list" link.
   await page.getByRole("link", { name: "Back to templates" }).click();
   await expect(page.getByRole("link", { name: /^Weekly/ })).toContainText(
-    "3 items",
+    "4 items",
   );
   await expectAccessible(page);
   await page.getByRole("link", { name: "New list from Weekly" }).click();
   await expect(page).toHaveURL(/\/lists\/new\?template=/);
-  await expect(page.getByText("3 items, unchecked")).toBeVisible();
+  await expect(page.getByText("4 items, unchecked")).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("textbox", { name: "Name" }).fill("This week");
   await page.getByRole("button", { name: "Create list" }).click();

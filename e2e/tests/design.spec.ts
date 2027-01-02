@@ -69,6 +69,8 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ["haul-foreground", "haul-chip", 4.5],
   ["haul-muted", "haul", 4.5],
   ["haul-muted", "haul-chip", 4.5],
+  ["foreground", "band", 4.5],
+  ["band-muted", "band", 4.5],
   ["input", "card", 3],
   ["input", "background", 3],
   ["ring", "background", 3],
@@ -88,6 +90,11 @@ const hoverPairs: typeof pairs = [
   ["link", "hover", 4.5],
   ["destructive-foreground", "destructive-hover", 4.5],
   ["ring", "hover", 3],
+  // A row's fill holds muted text and links too; the cart's has its own.
+  ["muted-foreground", "hover", 4.5],
+  ["haul-foreground", "haul-chip-hover", 4.5],
+  ["haul-muted-hover", "haul-chip-hover", 4.5],
+  ["haul-accent", "haul-chip-hover", 3],
 ];
 
 for (const [name, list] of [

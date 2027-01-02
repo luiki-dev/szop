@@ -17,7 +17,8 @@
 // helpers: for sending (`send`, `deadline`, `failure`, `errorCode`,
 // `guestSignIn`, used by auth.ts) and for telling the user about an error
 // (`ApiRequestError`, `notSaved`, `withAdvice`, `refusalText`, used by the
-// hooks and screens).
+// hooks and screens); for a list's or template's owner key (`templateOwner`,
+// `isTemplateOwner`) and its screen's address (`pagePath`).
 
 import { t } from "@lingui/core/macro";
 import { onlineManager } from "@tanstack/react-query";
@@ -370,6 +371,9 @@ const ownerPath = (owner: string) =>
   isTemplateOwner(owner)
     ? `/api/templates/${encodeURIComponent(owner.slice(templateOwnerPrefix.length))}`
     : `/api/lists/${encodeURIComponent(owner)}`;
+// The app's address of the list's or the template's screen.
+export const pagePath = (owner: string) =>
+  ownerPath(owner).slice("/api".length);
 // The ID is the owner key, so the list hooks cache it where they look.
 const asList = (template: Template): List => ({
   ...template,
@@ -525,6 +529,18 @@ export function renameList(id: string, name: string): Promise<List> {
   return updateList(id, { name });
 }
 
+const itemsAnswerSchema = z.object({ items: z.array(listItemSchema) });
+
+// A template's item is answered without the check, which a list's screen has.
+const itemSchema = (path: string) =>
+  path.startsWith("/api/templates/")
+    ? templateItemSchema.transform((one) => ({
+        ...one,
+        checkedAt: null,
+        checkedBy: null,
+      }))
+    : listItemSchema;
+
 async function readItem(
   method: string,
   path: string,
@@ -532,14 +548,7 @@ async function readItem(
 ): Promise<ListItem> {
   if (!response.ok) throw await failure(method, path, response);
   const body: unknown = await response.json().catch(unreadable);
-  const item = path.startsWith("/api/templates/")
-    ? templateItemSchema.transform((one) => ({
-        ...one,
-        checkedAt: null,
-        checkedBy: null,
-      }))
-    : listItemSchema;
-  const parsed = item.safeParse(body);
+  const parsed = itemSchema(path).safeParse(body);
   if (!parsed.success) {
     throw new Error(t`The item came in a shape this page does not know`);
   }
@@ -560,8 +569,6 @@ export async function createItem(
   );
 }
 
-const itemsAnswerSchema = z.object({ items: z.array(listItemSchema) });
-
 // Adds a batch in one request; the answer holds the items in request order.
 export async function createItems(
   listId: string,
@@ -572,9 +579,9 @@ export async function createItems(
     send("POST", path, body, signal),
   );
   if (!response.ok) throw await failure("POST", path, response);
-  const answer = itemsAnswerSchema.safeParse(
-    await response.json().catch(unreadable),
-  );
+  const answer = z
+    .object({ items: z.array(itemSchema(path)) })
+    .safeParse(await response.json().catch(unreadable));
   if (!answer.success) {
     throw new Error(t`The items came in a shape this page does not know`);
   }

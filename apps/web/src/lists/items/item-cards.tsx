@@ -1,6 +1,8 @@
 // Purpose: the cards with the items still to buy: one per category, or a single
 // one when the sorting is off.
-// Logic: each card's name and count, and the unit's text for each item.
+// Logic: each card's name and count, and the unit's text for each item. A
+// category's heading is a band with its icon; the rows of an unsorted list
+// have the icon themselves.
 // An archived list's cards show every item, checked or not, as text.
 // A template's cards (`template`) have no checkbox and no count: its items are
 // never checked.
@@ -19,11 +21,16 @@ import {
   type ItemCard,
   type ListItem,
   type CurrencyCode,
+  type CategoryIcon as IconName,
 } from "@szop/shared";
+import { CategoryIcon } from "@/components/ui/category-icon.tsx";
+import { iconAt } from "../../catalog/category-icon.ts";
 import { formatQuantity } from "../../i18n/format.ts";
 import { ItemActions } from "./item-actions.tsx";
 import { ItemCheckbox } from "./item-checkbox.tsx";
 import { ItemLinks, ItemRow } from "./item-row.tsx";
+
+const band = "flex min-h-11 gap-2 rounded-t-surface bg-band px-4 py-2";
 
 // One card per category with unchecked items (ORD-2), or the one card of a
 // list that is not sorted (ORD-5.5). The card's header names the category and
@@ -33,6 +40,7 @@ export function ItemCards({
   cards,
   units,
   currency,
+  icons,
   template = false,
   onEdit,
   onRemoved,
@@ -41,6 +49,7 @@ export function ItemCards({
   cards: ItemCard[];
   units: readonly CatalogUnit[];
   currency: CurrencyCode;
+  icons: ReadonlyMap<string, IconName>;
   template?: boolean;
   onEdit: (item: ListItem, keyboard: boolean, opener: HTMLElement) => void;
   // None for a shopper, who removes nothing.
@@ -55,16 +64,40 @@ export function ItemCards({
           data-rows
           className="rounded-surface bg-card text-card-foreground"
         >
-          <header className="flex items-baseline justify-between gap-2 px-4 pt-3 pb-1 text-sm">
-            {card.kind === "category" && (
-              <h2 className="font-bold">{card.category.name}</h2>
+          <header
+            className={
+              card.kind === "all"
+                ? "flex items-baseline justify-between gap-2 px-4 pt-3 pb-1 text-sm"
+                : `${band} items-center justify-between`
+            }
+          >
+            {card.kind === "all" ? (
+              <span />
+            ) : (
+              <h2
+                className={`flex min-w-0 items-center gap-2 text-base font-bold ${card.kind === "uncategorized" ? "italic" : ""}`}
+              >
+                <CategoryIcon
+                  {...iconAt(
+                    icons,
+                    card.kind === "category" ? card.category.id : null,
+                  )}
+                />
+                <span className="min-w-0 wrap-break-word">
+                  {card.kind === "category"
+                    ? card.category.name
+                    : t`No category`}
+                </span>
+              </h2>
             )}
-            {card.kind === "uncategorized" && (
-              <h2 className="font-bold italic">{t`No category`}</h2>
-            )}
-            {card.kind === "all" && <span />}
             {!template && (
-              <span className="text-muted-foreground">
+              <span
+                className={
+                  card.kind === "all"
+                    ? "text-muted-foreground"
+                    : "shrink-0 text-sm text-band-muted"
+                }
+              >
                 {plural(card.items.length, { one: "# left", other: "# left" })}
               </span>
             )}
@@ -82,6 +115,11 @@ export function ItemCards({
                   item={item}
                   unitName={unitText(item, unitNames) || null}
                   currency={currency}
+                  icon={
+                    card.kind === "all" && (
+                      <CategoryIcon {...iconAt(icons, item.categoryId)} />
+                    )
+                  }
                   onEdit={(keyboard, opener) => {
                     onEdit(item, keyboard, opener);
                   }}
@@ -107,11 +145,13 @@ export function ArchivedItemCards({
   items,
   categories,
   units,
+  icons,
   sortByCategory,
 }: {
   items: ListItem[];
   categories: CatalogCategory[];
   units: readonly CatalogUnit[];
+  icons: ReadonlyMap<string, IconName>;
   sortByCategory: boolean;
 }) {
   const unitNames = new Map(units.map((unit) => [unit.id, unit.name]));
@@ -128,14 +168,22 @@ export function ArchivedItemCards({
       {cards.map((card) => (
         <section
           key={card.kind === "category" ? card.category.id : card.kind}
-          className="rounded-surface bg-card px-1 text-card-foreground"
+          className="rounded-surface bg-card text-card-foreground"
         >
           {card.kind !== "all" && (
-            <h2 className="px-3 pt-3 pb-1 text-sm font-bold">
-              {card.kind === "category" ? card.category.name : t`No category`}
+            <h2 className={`${band} items-center text-base font-bold`}>
+              <CategoryIcon
+                {...iconAt(
+                  icons,
+                  card.kind === "category" ? card.category.id : null,
+                )}
+              />
+              <span className="min-w-0 wrap-break-word">
+                {card.kind === "category" ? card.category.name : t`No category`}
+              </span>
             </h2>
           )}
-          <ul>
+          <ul className="px-1">
             {card.items.map((item) => {
               const quantity =
                 item.quantity === null
@@ -159,6 +207,9 @@ export function ArchivedItemCards({
                       </>
                     )}
                   </span>
+                  {card.kind === "all" && (
+                    <CategoryIcon {...iconAt(icons, item.categoryId)} />
+                  )}
                   <span className="min-w-0 flex-1 py-2">
                     <span className="block font-semibold break-words">
                       {item.name}

@@ -1,5 +1,6 @@
 // Purpose: one item's row in a card.
-// Logic: writes the quantity and the line's total, puts the checkbox on the
+// Logic: writes the quantity and the line's total, starts the row's button
+// with the caller's icon, puts the checkbox on the
 // chosen side, and tells whether the item was opened from the keyboard. A note
 // with a web address gives the row ↗, which opens it in a new tab; with more
 // addresses, ↗ is a menu of them (LST-7.2). ↗ is marked `data-open-link`, for
@@ -97,6 +98,7 @@ export function ItemRow({
   currency,
   onEdit,
   checkbox,
+  icon,
 }: {
   item: ListItem;
   unitName: string | null;
@@ -104,6 +106,8 @@ export function ItemRow({
   // keyboard: opened by Enter or Space, whose click has no pointer (detail 0).
   onEdit: (keyboard: boolean, opener: HTMLElement) => void;
   checkbox?: ReactNode;
+  // The category's picture, where no heading shows it.
+  icon?: ReactNode;
 }) {
   const left = useHandedness() === "left";
   const total = lineTotal(item);
@@ -124,8 +128,9 @@ export function ItemRow({
         onClick={(event) => {
           onEdit(event.detail === 0, event.currentTarget);
         }}
-        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-control px-3 py-2 text-left outline-none"
+        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-control pressable px-3 py-2 text-left outline-none"
       >
+        {icon}
         <span className="min-w-0 flex-1">
           <span className="block font-semibold break-words">{item.name}</span>
           {item.note && (

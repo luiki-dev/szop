@@ -17,6 +17,7 @@
 //       starting catalog's language nor in an account of another language
 //   - ACC-4.10: ownCategoryCount and ownUnitCount, through the real routes:
 //     - a fresh copy counts 0 and 0
+//     - CAT-5.7: a changed icon alone counts the category as own
 //     - an added and a renamed category count 2, an added unit counts 1
 //   - ACC-4.1: the summary lists the guest's templates and counts its saved
 //     orders
@@ -355,6 +356,21 @@ describe("the import routes", () => {
       const summary = await guestWho(async () => {});
       expect(await summary()).toMatchObject({
         ownCategoryCount: 0,
+        ownUnitCount: 0,
+      });
+    });
+
+    it("CAT-5.7: a changed icon alone counts the category as own", async () => {
+      const summary = await guestWho(async (write) => {
+        const changed = await write(
+          "PATCH",
+          `/api/catalog/categories/${milk}`,
+          { icon: "carrot" },
+        );
+        expect(changed.statusCode).toBe(200);
+      });
+      expect(await summary()).toMatchObject({
+        ownCategoryCount: 1,
         ownUnitCount: 0,
       });
     });

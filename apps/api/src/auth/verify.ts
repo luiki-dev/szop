@@ -1,7 +1,8 @@
 // Purpose: the hooks around the verification of an email address, where a guest
 // becomes an account.
 // Logic: in one transaction marks the account verified, moves the guest's
-// workspace to it when the user asked for that, moves the lists shared with
+// workspace to it when the user asked for that, with the currency chosen at
+// registration, moves the lists shared with
 // the guest, and marks the guest as converted. Afterwards shapes the answer to
 // `{ verified }`.
 // Exports: `beforeVerification` and `verifyAfter`, used by auth.ts.
@@ -42,7 +43,11 @@ export const beforeVerification =
         .where(eq(users.id, user.id))
         .for("no key update", { of: g });
       const [row] = await tx
-        .select({ guest: users.registeredByGuest, keep: users.keepGuestData })
+        .select({
+          guest: users.registeredByGuest,
+          keep: users.keepGuestData,
+          currency: users.currency,
+        })
         .from(users)
         .where(eq(users.id, user.id))
         .for("update");
@@ -56,13 +61,14 @@ export const beforeVerification =
         .update(users)
         .set({ emailVerified: true })
         .where(eq(users.id, user.id));
-      const { guest, keep } = row;
+      const { guest, keep, currency } = row;
       // Stryker disable next-line ConditionalExpression: with no guest the updates below compare with null and match no row
       if (guest) {
         if (keep) {
           await tx
             .update(workspaces)
-            .set({ userId: user.id })
+            // Its lists and templates keep their own currency.
+            .set({ userId: user.id, ...(currency && { currency }) })
             .where(eq(workspaces.userId, guest));
         }
         // Also when the guest's own lists stay behind. After the workspace,

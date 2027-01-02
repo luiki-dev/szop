@@ -5,7 +5,7 @@
 // once; Esc or a drop outside sends nothing. The screen reader hears where
 // the row is picked up, moved, dropped or put back. The handles are off
 // offline and while an order of their level is saving. While dragged, the row
-// floats under the pointer, drawn as its row (chevron, ⋮ and height), and
+// floats under the pointer, drawn as its row (chevron, icon, ⋮ and height), and
 // its place shows as a dashed slot. The handle's description asks a screen
 // reader user to leave scan mode, which takes Space and the arrows.
 // Exports: `SortableLevel`, around a level's list, which hands it the level's
@@ -37,6 +37,8 @@ import { msg, t } from "@lingui/core/macro";
 import { useIsMutating } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, MoreVertical } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import type { CategoryIcon as IconName } from "@szop/shared";
+import { CategoryIcon } from "@/components/ui/category-icon.tsx";
 import {
   CountPill,
   DragGrip,
@@ -47,6 +49,7 @@ import {
 import { cn } from "@/lib/utils.ts";
 import { useOnline } from "../shell/use-online.ts";
 import type { CatalogNode } from "./tree.ts";
+import { iconAt } from "./category-icon.ts";
 import { orderKey, useReorderCategories } from "./use-categories.ts";
 
 const instructions = msg`Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel. With a screen reader, turn off scan or browse mode first.`;
@@ -57,6 +60,7 @@ export function SortableLevel({
   nodes,
   indent,
   open,
+  icons,
   children,
 }: {
   parentId: string | null;
@@ -67,6 +71,8 @@ export function SortableLevel({
   indent: string | undefined;
   // The open categories, so the floating row's chevron matches its row's.
   open: ReadonlySet<string>;
+  // The whole tree's icons: a level's own rows would miss an inherited one.
+  icons: ReadonlyMap<string, IconName>;
   // The level's list, given its rows in the order to draw.
   children: (nodes: readonly CatalogNode[]) => ReactNode;
 }) {
@@ -201,6 +207,7 @@ export function SortableLevel({
                 className="size-5 shrink-0 text-link"
               />
             )}
+            <CategoryIcon {...iconAt(icons, active.category.id)} />
             <span className="min-w-0 flex-1 py-2 font-semibold wrap-break-word">
               {active.category.name}
             </span>

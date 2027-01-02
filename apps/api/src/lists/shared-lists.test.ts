@@ -12,7 +12,8 @@
 // - SHR-1.2: a guest without a workspace gets the shared ones, and still has
 //   no workspace
 // - SHR-5.1: a collaborator gets the owner's categories, their order and the
-//   units, and no product; the owner gets no catalog
+//   units, and no product; the owner gets no catalog; CAT-5.6: a category
+//   comes with the owner's icon and its starting one
 // - a collaborator doesn't get the name of the template a list was made from
 // - SHR-5.2: an editor's item takes the owner's category and unit; one of the
 //   editor's own is 404 [Not found], and nothing is stored
@@ -51,7 +52,7 @@ import {
   units,
   workspaces,
 } from "../db/schema.ts";
-import { testCatalog } from "../test/catalog.ts";
+import { testCatalog, testSeed } from "../test/catalog.ts";
 import { testConfig } from "../test/config.ts";
 import { useTestDatabase } from "../test/database.ts";
 import { testRedis } from "../test/redis.ts";
@@ -74,7 +75,7 @@ describe("a shared list", () => {
     app = buildApp({
       config: testConfig(),
       db: database.db,
-      catalog: testCatalog,
+      catalog: testSeed,
       redis: testRedis(),
     });
     [owner, editor] = await twoWorkspaces(app, database.db, testCatalog);
@@ -288,7 +289,7 @@ describe("a shared list", () => {
     });
   });
 
-  it("SHR-5.1: gives a collaborator the owner's categories, their order and the units", async () => {
+  it("SHR-5.1, CAT-5.6: gives a collaborator the owner's categories, their order and the units", async () => {
     const { workspaceId } = owner.context;
     // testCatalog's two, the second inside the first.
     const [parentId, childId] = [
@@ -308,7 +309,7 @@ describe("a shared list", () => {
     // Only the owner's catalog has these.
     await database.db
       .update(categories)
-      .set({ name: "Cheese", position: 4 })
+      .set({ name: "Cheese", position: 4, icon: "carrot" })
       .where(
         and(
           eq(categories.workspaceId, workspaceId),
@@ -329,8 +330,22 @@ describe("a shared list", () => {
       expect(
         catalog?.categories.toSorted((a, b) => a.id.localeCompare(b.id)),
       ).toEqual([
-        { id: parentId, parentId: null, position: 4, name: "Cheese" },
-        { id: childId, parentId, position: 0, name: "Milk" },
+        {
+          id: parentId,
+          parentId: null,
+          position: 4,
+          name: "Cheese",
+          icon: "carrot",
+          startingIcon: "cheese-wedge",
+        },
+        {
+          id: childId,
+          parentId,
+          position: 0,
+          name: "Milk",
+          icon: null,
+          startingIcon: "glass-of-milk",
+        },
       ]);
       expect(catalog?.units.map((unit) => unit.name)).toEqual(["box", "l"]);
       expect(categoryOrder).toEqual({

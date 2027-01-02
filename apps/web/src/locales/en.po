@@ -199,6 +199,10 @@ msgstr "{count, plural, one {# of your lists has another currency. The amounts w
 msgid "{count, plural, one {# product is selected. They won't be added to the list.} other {# products are selected. They won't be added to the list.}}"
 msgstr "{count, plural, one {# product is selected. They won't be added to the list.} other {# products are selected. They won't be added to the list.}}"
 
+#: src/lists/browser/browser-page.tsx
+msgid "{count, plural, one {# product is selected. They won't be added to the template.} other {# products are selected. They won't be added to the template.}}"
+msgstr "{count, plural, one {# product is selected. They won't be added to the template.} other {# products are selected. They won't be added to the template.}}"
+
 #: src/i18n/counts.ts
 msgid "{count, plural, one {# product} other {# products}}"
 msgstr "{count, plural, one {# product} other {# products}}"
@@ -457,6 +461,10 @@ msgstr "A list holds at most {limit} items. Untick some products here."
 msgid "A row"
 msgstr "A row"
 
+#: src/lists/browser/browser-page.tsx
+msgid "A template holds at most {limit} items. Untick some products here."
+msgstr "A template holds at most {limit} items. Untick some products here."
+
 #: src/units/unit-form.tsx
 msgid "A unit named {name} already exists."
 msgstr "A unit named {name} already exists."
@@ -587,6 +595,15 @@ msgstr "Ask for quantity"
 msgid "Ask the person who sent you the link to make room, then open it again."
 msgstr "Ask the person who sent you the link to make room, then open it again."
 
+#: src/catalog/icon-names.ts
+msgid "Avocado"
+msgstr "Avocado"
+
+#: src/catalog/icon-names.ts
+msgid "Baby bottle"
+msgstr "Baby bottle"
+
+#: src/catalog/icon-grid.tsx
 #: src/lists/browser/browser-page.tsx
 #: src/lists/items/category-picker.tsx
 msgid "Back"
@@ -609,9 +626,57 @@ msgstr "Back to log in"
 msgid "Back to my lists"
 msgstr "Back to my lists"
 
-#: src/templates/template-page.tsx
+#: src/templates/template-missing.tsx
 msgid "Back to templates"
 msgstr "Back to templates"
+
+#: src/catalog/icon-names.ts
+msgid "Bacon"
+msgstr "Bacon"
+
+#: src/catalog/icon-names.ts
+msgid "Banana"
+msgstr "Banana"
+
+#: src/catalog/icon-names.ts
+msgid "Basket"
+msgstr "Basket"
+
+#: src/catalog/icon-names.ts
+msgid "Beans"
+msgstr "Beans"
+
+#: src/catalog/icon-names.ts
+msgid "Beer"
+msgstr "Beer"
+
+#: src/catalog/icon-names.ts
+msgid "Bell pepper"
+msgstr "Bell pepper"
+
+#: src/catalog/icon-names.ts
+msgid "Blue circle"
+msgstr "Blue circle"
+
+#: src/catalog/icon-names.ts
+msgid "Bouquet"
+msgstr "Bouquet"
+
+#: src/catalog/icon-names.ts
+msgid "Bread"
+msgstr "Bread"
+
+#: src/catalog/icon-names.ts
+msgid "Broccoli"
+msgstr "Broccoli"
+
+#: src/catalog/icon-names.ts
+msgid "Broom"
+msgstr "Broom"
+
+#: src/catalog/icon-names.ts
+msgid "Butter"
+msgstr "Butter"
 
 #: src/sharing/use-sharing.ts
 msgid "Can edit"
@@ -656,6 +721,22 @@ msgstr "can't be reached"
 msgid "Cancel"
 msgstr "Cancel"
 
+#: src/catalog/icon-names.ts
+msgid "Candle"
+msgstr "Candle"
+
+#: src/catalog/icon-names.ts
+msgid "Candy"
+msgstr "Candy"
+
+#: src/catalog/icon-names.ts
+msgid "Canned food"
+msgstr "Canned food"
+
+#: src/catalog/icon-names.ts
+msgid "Carrot"
+msgstr "Carrot"
+
 #: src/lists/items/haul.tsx
 msgid "Cart"
 msgstr "Cart"
@@ -663,6 +744,10 @@ msgstr "Cart"
 #: src/lists/items/haul.tsx
 msgid "Cart · {lead}"
 msgstr "Cart · {lead}"
+
+#: src/catalog/icon-names.ts
+msgid "Cat"
+msgstr "Cat"
 
 #: src/keyboard/shortcuts.ts
 #: src/routes.tsx
@@ -758,6 +843,26 @@ msgstr "checking…"
 msgid "Checks items off and writes notes."
 msgstr "Checks items off and writes notes."
 
+#: src/catalog/icon-names.ts
+msgid "Cheese"
+msgstr "Cheese"
+
+#: src/catalog/icon-names.ts
+msgid "Cherries"
+msgstr "Cherries"
+
+#: src/catalog/icon-names.ts
+msgid "Chocolate"
+msgstr "Chocolate"
+
+#: src/catalog/icon-grid.tsx
+msgid "Choose an icon"
+msgstr "Choose an icon"
+
+#: src/catalog/category-form.tsx
+msgid "Chosen"
+msgstr "Chosen"
+
 #: src/catalog/catalog-view.tsx
 msgid "Clear search"
 msgstr "Clear search"
@@ -779,6 +884,10 @@ msgstr "Close menu"
 #: src/keyboard/shortcuts.ts
 msgid "Close or go back"
 msgstr "Close or go back"
+
+#: src/catalog/icon-names.ts
+msgid "Coconut"
+msgstr "Coconut"
 
 #: src/catalog/catalog-view.tsx
 #: src/keyboard/shortcuts.ts
@@ -823,6 +932,10 @@ msgstr "Contact “{name}” deleted."
 msgid "Contacts"
 msgstr "Contacts"
 
+#: src/catalog/icon-names.ts
+msgid "Cookie"
+msgstr "Cookie"
+
 #: src/sharing/copy-link.tsx
 msgid "Copied. The link works until {date}."
 msgstr "Copied. The link works until {date}."
@@ -843,6 +956,10 @@ msgstr "Copy of «{name}»: {0, plural, one {# item} other {# items}}, all unche
 #: src/sharing/copy-link.tsx
 msgid "Copy the link by hand"
 msgstr "Copy the link by hand"
+
+#: src/catalog/icon-names.ts
+msgid "Corn"
+msgstr "Corn"
 
 #: src/settings/change-password.tsx
 msgid "Couldn't change the password. Check your connection and try again."
@@ -925,8 +1042,21 @@ msgstr "Create your first list"
 msgid "Creating an account isn't working right now. Try again in a few minutes."
 msgstr "Creating an account isn't working right now. Try again in a few minutes."
 
+#: src/catalog/icon-names.ts
+msgid "Croissant"
+msgstr "Croissant"
+
+#: src/catalog/icon-names.ts
+msgid "Cucumber"
+msgstr "Cucumber"
+
+#: src/catalog/icon-names.ts
+msgid "Cup with a straw"
+msgstr "Cup with a straw"
+
 #: src/lists/currency-dialog.tsx
 #: src/lists/item-screen.tsx
+#: src/registration/register-page.tsx
 #: src/settings/prices-card.tsx
 msgid "Currency"
 msgstr "Currency"
@@ -955,6 +1085,11 @@ msgstr "Decide later"
 #: src/lists/items/edit-item.tsx
 msgid "Decrease quantity"
 msgstr "Decrease quantity"
+
+#: src/catalog/category-form.tsx
+#: src/catalog/icon-grid.tsx
+msgid "Default"
+msgstr "Default"
 
 #: src/catalog/category-row.tsx
 #: src/catalog/delete-category.tsx
@@ -1067,6 +1202,10 @@ msgstr "Discard {things}?"
 msgid "Discard them"
 msgstr "Discard them"
 
+#: src/catalog/icon-names.ts
+msgid "Dog"
+msgstr "Dog"
+
 #: src/catalog/catalog-page.tsx
 #: src/lists/items/quantity-step.tsx
 msgid "Done"
@@ -1076,6 +1215,14 @@ msgstr "Done"
 msgid "down"
 msgstr "down"
 
+#: src/catalog/icon-names.ts
+msgid "Drink carton"
+msgstr "Drink carton"
+
+#: src/catalog/icon-grid.tsx
+msgid "Drinks"
+msgstr "Drinks"
+
 #: src/lists/list-page.tsx
 msgid "Duplicate"
 msgstr "Duplicate"
@@ -1083,6 +1230,10 @@ msgstr "Duplicate"
 #: src/sharing/contact-suggestions.tsx
 msgid "e.g. name@example.com"
 msgstr "e.g. name@example.com"
+
+#: src/catalog/icon-names.ts
+msgid "Ear of grain"
+msgstr "Ear of grain"
 
 #: src/catalog/category-row.tsx
 msgid "Edit"
@@ -1116,6 +1267,10 @@ msgstr "Edit unit"
 #: src/catalog/catalog-page.tsx
 msgid "Editing categories"
 msgstr "Editing categories"
+
+#: src/catalog/icon-names.ts
+msgid "Egg"
+msgstr "Egg"
 
 #: src/contacts/contact-window.tsx
 #: src/registration/forgot-password-page.tsx
@@ -1183,6 +1338,18 @@ msgstr "Expand, collapse a category"
 msgid "First, last row"
 msgstr "First, last row"
 
+#: src/catalog/icon-names.ts
+msgid "Fish"
+msgstr "Fish"
+
+#: src/catalog/icon-grid.tsx
+msgid "Food"
+msgstr "Food"
+
+#: src/registration/register-page.tsx
+msgid "For prices in the catalog and on new lists."
+msgstr "For prices in the catalog and on new lists."
+
 #: src/settings/prices-card.tsx
 msgid "For the catalog and new lists."
 msgstr "For the catalog and new lists."
@@ -1212,9 +1379,33 @@ msgstr "From this person's account."
 msgid "from: {name}"
 msgstr "from: {name}"
 
+#: src/catalog/icon-grid.tsx
+msgid "Fruit, vegetables"
+msgstr "Fruit, vegetables"
+
+#: src/catalog/icon-names.ts
+msgid "Garlic"
+msgstr "Garlic"
+
+#: src/catalog/icon-names.ts
+msgid "Gift"
+msgstr "Gift"
+
+#: src/catalog/icon-names.ts
+msgid "Glass of milk"
+msgstr "Glass of milk"
+
 #: src/sharing/join-page.tsx
 msgid "Go to Szop"
 msgstr "Go to Szop"
+
+#: src/catalog/icon-names.ts
+msgid "Grapes"
+msgstr "Grapes"
+
+#: src/catalog/icon-names.ts
+msgid "Green apple"
+msgstr "Green apple"
 
 #: src/sharing/use-sharing.ts
 msgid "Guest {number}"
@@ -1239,6 +1430,31 @@ msgstr "Hide"
 #: src/components/ui/field.tsx
 msgid "Hide {field}"
 msgstr "Hide {field}"
+
+#: src/catalog/icon-grid.tsx
+msgid "Home and health"
+msgstr "Home and health"
+
+#: src/catalog/icon-names.ts
+msgid "Honey"
+msgstr "Honey"
+
+#: src/catalog/icon-names.ts
+msgid "Hot drink"
+msgstr "Hot drink"
+
+#: src/catalog/icon-names.ts
+msgid "House"
+msgstr "House"
+
+#: src/catalog/icon-names.ts
+msgid "Ice cream"
+msgstr "Ice cream"
+
+#: src/catalog/category-form.tsx
+#: src/catalog/icon-grid.tsx
+msgid "Icon"
+msgstr "Icon"
 
 #: src/registration/forgot-sent-page.tsx
 msgid "If <0>{email}</0> has an account, we sent it a link to set a new password."
@@ -1267,6 +1483,10 @@ msgstr "Import {things}"
 #: src/lists/browser/use-ticks.ts
 msgid "In the cart"
 msgstr "In the cart"
+
+#: src/lists/browser/use-ticks.ts
+msgid "In the template"
+msgstr "In the template"
 
 #: src/lists/items/edit-item.tsx
 msgid "Increase quantity"
@@ -1329,9 +1549,18 @@ msgstr "Keep your lists on every device."
 msgid "Keyboard shortcuts"
 msgstr "Keyboard shortcuts"
 
+#: src/catalog/icon-names.ts
+msgid "Label"
+msgstr "Label"
+
+#: src/registration/register-page.tsx
 #: src/settings/language-card.tsx
 msgid "Language"
 msgstr "Language"
+
+#: src/catalog/icon-names.ts
+msgid "Leafy greens"
+msgstr "Leafy greens"
 
 #: src/lists/browser/browser-page.tsx
 msgid "Leave"
@@ -1360,9 +1589,17 @@ msgctxt "the hand"
 msgid "Left"
 msgstr "Left"
 
+#: src/catalog/icon-names.ts
+msgid "Lemon"
+msgstr "Lemon"
+
 #: src/shell/color-scheme-control.tsx
 msgid "Light"
 msgstr "Light"
+
+#: src/catalog/icon-names.ts
+msgid "Light bulb"
+msgstr "Light bulb"
 
 #: src/registration/reset-password-page.tsx
 #: src/registration/verify-page.tsx
@@ -1467,9 +1704,21 @@ msgstr "Log out"
 msgid "Logging in isn't working right now. Try again in a few minutes."
 msgstr "Logging in isn't working right now. Try again in a few minutes."
 
+#: src/catalog/icon-names.ts
+msgid "Lotion bottle"
+msgstr "Lotion bottle"
+
+#: src/catalog/icon-names.ts
+msgid "Lunch box"
+msgstr "Lunch box"
+
 #: src/templates/templates-page.tsx
 msgid "Make one here, or with Save as template on a list."
 msgstr "Make one here, or with Save as template on a list."
+
+#: src/catalog/icon-names.ts
+msgid "Meat"
+msgstr "Meat"
 
 #: src/shell/app-shell.tsx
 #: src/shell/menu-drawer.tsx
@@ -1496,6 +1745,10 @@ msgstr "Moving around"
 msgid "Moving cancelled, {name} is back at position {place}"
 msgstr "Moving cancelled, {name} is back at position {place}"
 
+#: src/catalog/icon-names.ts
+msgid "Mushroom"
+msgstr "Mushroom"
+
 #: src/lists/no-access.tsx
 msgid "My lists"
 msgstr "My lists"
@@ -1520,6 +1773,11 @@ msgstr "Name saved."
 #: src/settings/starting-catalog.tsx
 msgid "Names you renamed or added stay as they are."
 msgstr "Names you renamed or added stay as they are."
+
+#: src/catalog/category-form.tsx
+#: src/catalog/icon-grid.tsx
+msgid "Neutral"
+msgstr "Neutral"
 
 #: src/contacts/contact-window.tsx
 #: src/contacts/contacts-page.tsx
@@ -1711,6 +1969,10 @@ msgstr "On the list"
 msgid "On the list now"
 msgstr "On the list now"
 
+#: src/catalog/icon-names.ts
+msgid "Onion"
+msgstr "Onion"
+
 #: src/lists/list-filter.tsx
 msgid "Only mine"
 msgstr "Only mine"
@@ -1749,6 +2011,10 @@ msgstr "Or send the link yourself, for example in a text message."
 msgid "or without an account"
 msgstr "or without an account"
 
+#: src/catalog/icon-names.ts
+msgid "Orange circle"
+msgstr "Orange circle"
+
 #: src/lists/list-page.tsx
 #: src/lists/lists-page.tsx
 #: src/templates/template-page.tsx
@@ -1763,6 +2029,18 @@ msgstr "Order…"
 #: src/import/import-page.tsx
 msgid "Own {things} you added or changed in this browser will be lost."
 msgstr "Own {things} you added or changed in this browser will be lost."
+
+#: src/catalog/icon-names.ts
+msgid "Package"
+msgstr "Package"
+
+#: src/catalog/icon-names.ts
+msgid "Pancakes"
+msgstr "Pancakes"
+
+#: src/catalog/icon-names.ts
+msgid "Paper roll"
+msgstr "Paper roll"
 
 #: src/catalog/category-form.tsx
 #: src/lists/items/category-picker.tsx
@@ -1779,6 +2057,10 @@ msgstr "Password"
 msgid "Password changed. Your other devices are logged out."
 msgstr "Password changed. Your other devices are logged out."
 
+#: src/catalog/icon-names.ts
+msgid "Pear"
+msgstr "Pear"
+
 #: src/sharing/invite-step.tsx
 msgid "Permission"
 msgstr "Permission"
@@ -1791,9 +2073,37 @@ msgstr "Picked up {name}, position {place} of {count} in {parent}. Use the arrow
 msgid "Picked up {name}, position {place} of {count} in the top level. Use the arrow keys to move, Space to drop, Escape to cancel."
 msgstr "Picked up {name}, position {place} of {count} in the top level. Use the arrow keys to move, Space to drop, Escape to cancel."
 
+#: src/catalog/icon-names.ts
+msgid "Pill"
+msgstr "Pill"
+
+#: src/catalog/icon-names.ts
+msgid "Pineapple"
+msgstr "Pineapple"
+
+#: src/catalog/icon-names.ts
+msgid "Pizza"
+msgstr "Pizza"
+
+#: src/catalog/icon-names.ts
+msgid "Potato"
+msgstr "Potato"
+
+#: src/catalog/icon-names.ts
+msgid "Potted plant"
+msgstr "Potted plant"
+
+#: src/catalog/icon-names.ts
+msgid "Poultry leg"
+msgstr "Poultry leg"
+
 #: src/catalog/sortable-level.tsx
 msgid "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel. With a screen reader, turn off scan or browse mode first."
 msgstr "Press Space to pick up the category, then use the arrow keys to move it, Space to drop, Escape to cancel. With a screen reader, turn off scan or browse mode first."
+
+#: src/catalog/icon-names.ts
+msgid "Pretzel"
+msgstr "Pretzel"
 
 #: src/keyboard/help.tsx
 msgid "Previous, next row"
@@ -1814,6 +2124,14 @@ msgstr "Products discarded"
 #: src/import/import-page.tsx
 msgid "Products imported"
 msgstr "Products imported"
+
+#: src/catalog/icon-names.ts
+msgid "Purple circle"
+msgstr "Purple circle"
+
+#: src/catalog/icon-names.ts
+msgid "Pushpin"
+msgstr "Pushpin"
 
 #: src/lists/items/haul.tsx
 msgid "Put {name} back"
@@ -1846,6 +2164,14 @@ msgstr "Quantity of {name} (optional)"
 #: src/shell/api-status.tsx
 msgid "reachable"
 msgstr "reachable"
+
+#: src/catalog/icon-names.ts
+msgid "Red apple"
+msgstr "Red apple"
+
+#: src/catalog/icon-names.ts
+msgid "Red heart"
+msgstr "Red heart"
 
 #: src/shell/api-status.tsx
 msgid "Redis"
@@ -1902,10 +2228,22 @@ msgstr "Repeat new password"
 msgid "Repeat password"
 msgstr "Repeat password"
 
+#: src/catalog/icon-names.ts
+msgid "Rice"
+msgstr "Rice"
+
 #: src/shell/handedness-control.tsx
 msgctxt "the hand"
 msgid "Right"
 msgstr "Right"
+
+#: src/catalog/icon-names.ts
+msgid "Salt"
+msgstr "Salt"
+
+#: src/catalog/category-form.tsx
+msgid "Same as “{parent}”"
+msgstr "Same as “{parent}”"
 
 #: src/lists/items/edit-item.tsx
 msgid "Same as in the catalog"
@@ -2122,6 +2460,14 @@ msgstr "Shares this list"
 msgid "Sharing needs an account"
 msgstr "Sharing needs an account"
 
+#: src/catalog/icon-names.ts
+msgid "Shopping bags"
+msgstr "Shopping bags"
+
+#: src/catalog/icon-names.ts
+msgid "Shopping cart"
+msgstr "Shopping cart"
+
 #: src/components/ui/field.tsx
 msgid "Show"
 msgstr "Show"
@@ -2164,9 +2510,21 @@ msgstr "Show: {name}"
 msgid "Shown to people you share lists with."
 msgstr "Shown to people you share lists with."
 
+#: src/catalog/icon-names.ts
+msgid "Shrimp"
+msgstr "Shrimp"
+
 #: src/settings/device-card.tsx
 msgid "Single keys control Szop. Press <0>?</0> to see them all."
 msgstr "Single keys control Szop. Press <0>?</0> to see them all."
+
+#: src/catalog/icon-names.ts
+msgid "Snowflake"
+msgstr "Snowflake"
+
+#: src/catalog/icon-names.ts
+msgid "Soap"
+msgstr "Soap"
 
 #: src/lists/item-screen.tsx
 msgid "Sort by category"
@@ -2180,6 +2538,22 @@ msgstr "Sorting wasn't saved."
 msgctxt "the key"
 msgid "Space"
 msgstr "Space"
+
+#: src/catalog/icon-names.ts
+msgid "Spaghetti"
+msgstr "Spaghetti"
+
+#: src/catalog/icon-names.ts
+msgid "Sparkles"
+msgstr "Sparkles"
+
+#: src/catalog/icon-names.ts
+msgid "Sponge"
+msgstr "Sponge"
+
+#: src/catalog/icon-names.ts
+msgid "Star"
+msgstr "Star"
 
 #: src/settings/starting-catalog.tsx
 msgid "Starting catalog: English"
@@ -2207,6 +2581,10 @@ msgstr "step {step} · {0, plural, one {# product} other {# products}}"
 msgid "Stop selecting"
 msgstr "Stop selecting"
 
+#: src/catalog/icon-names.ts
+msgid "Strawberry"
+msgstr "Strawberry"
+
 #: src/lists/items/suggestions.tsx
 #: src/sharing/contact-suggestions.tsx
 msgid "Suggestions"
@@ -2220,7 +2598,21 @@ msgstr "System"
 msgid "Szop, Lists"
 msgstr "Szop, Lists"
 
+#: src/catalog/icon-names.ts
+msgid "Tangerine"
+msgstr "Tangerine"
+
+#: src/catalog/icon-names.ts
+msgid "Teapot"
+msgstr "Teapot"
+
+#: src/catalog/icon-names.ts
+msgid "Teddy bear"
+msgstr "Teddy bear"
+
+#: src/lists/browser/browser-page.tsx
 #: src/routes.tsx
+#: src/templates/template-missing.tsx
 #: src/templates/template-page.tsx
 msgid "Template"
 msgstr "Template"
@@ -2487,10 +2879,15 @@ msgstr "The session came in a shape this page does not know"
 msgid "The starting catalog wasn't changed."
 msgstr "The starting catalog wasn't changed."
 
+#: src/catalog/category-form.tsx
+msgid "The starting icon of “{name}”"
+msgstr "The starting icon of “{name}”"
+
 #: src/api/client.ts
 msgid "The template came in a shape this page does not know"
 msgstr "The template came in a shape this page does not know"
 
+#: src/lists/browser/browser-page.tsx
 #: src/templates/template-page.tsx
 msgid "The template could not be loaded."
 msgstr "The template could not be loaded."
@@ -2595,7 +2992,7 @@ msgstr "This password appears in known data leaks. Choose another."
 msgid "This screen"
 msgstr "This screen"
 
-#: src/templates/template-page.tsx
+#: src/templates/template-missing.tsx
 msgid "This template doesn't exist or was deleted."
 msgstr "This template doesn't exist or was deleted."
 
@@ -2622,6 +3019,18 @@ msgstr "To the archive, or back"
 #: src/keyboard/shortcuts.ts
 msgid "To the cart, or back"
 msgstr "To the cart, or back"
+
+#: src/catalog/icon-names.ts
+msgid "Tomato"
+msgstr "Tomato"
+
+#: src/catalog/icon-names.ts
+msgid "Tools"
+msgstr "Tools"
+
+#: src/catalog/icon-names.ts
+msgid "Toothbrush"
+msgstr "Toothbrush"
 
 #: src/catalog/category-form.tsx
 #: src/lists/items/category-picker.tsx
@@ -2744,6 +3153,10 @@ msgstr "Welcome! Your lists are in your account now."
 #: src/sharing/share-window.tsx
 msgid "Who has access"
 msgstr "Who has access"
+
+#: src/catalog/icon-names.ts
+msgid "Wine"
+msgstr "Wine"
 
 #: src/registration/sent-page.tsx
 msgid "Wrong address? Start again"

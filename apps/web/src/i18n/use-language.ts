@@ -1,10 +1,12 @@
 // Purpose: the React hooks that tie the app's language to the user.
 // Logic: a choice shows at once, and one that is not saved gives the screen
-// back its old language, unless a later choice is already on it. A user who
-// was not here a moment ago (the start, a login) brings their own language;
-// a later answer about the same user changes nothing. It waits while a page
-// for people without a session is open, which the change would empty. The
-// catalog of a visitor comes in the app's language, so it is asked for anew.
+// back its old language, unless a later choice is already on it. A user who was
+// not here a moment ago (the start, a login) brings their own language; a later
+// answer about the same user changes nothing. Taking the user's language waits
+// while a page for people without a session is open, which the change would
+// empty. A saved choice is also written into the session already loaded, which
+// the app may read again. The catalog of a visitor comes in the app's language,
+// so it is asked for anew.
 // Exports: `useSaveLanguage` and its `languageMutation` key, for the Language
 // card; `useSessionLanguage`, for the app shell.
 
@@ -18,7 +20,7 @@ import {
 import { useLocation } from "react-router";
 import type { Language } from "@szop/shared";
 import { isVisitorPath } from "../api/account-marker.ts";
-import { updateLanguage } from "../api/auth.ts";
+import { type getSession, updateLanguage } from "../api/auth.ts";
 import { passOn } from "../lib/pass-on.ts";
 import { showFailed } from "../shell/toasts.tsx";
 import { useSessionUser } from "../shell/use-session.ts";
@@ -40,6 +42,18 @@ export function useSaveLanguage() {
     networkMode: "always",
     mutationKey: languageMutation,
     scope: { id: scope },
+    onSuccess: async (_, language) => {
+      const key = ["session"];
+      type Session = Awaited<ReturnType<typeof getSession>>;
+      if (!queryClient.getQueryData<Session>(key)?.user) return;
+      // One on its way may still carry the old language.
+      await queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData<Session>(
+        key,
+        (session) =>
+          session && { ...session, user: { ...session.user, language } },
+      );
+    },
     onMutate: async (language) => {
       const previous = currentLanguage();
       await change(queryClient, language);

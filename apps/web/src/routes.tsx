@@ -204,6 +204,14 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
   let menuLeftOpen = false;
   const ended = () => firstLoadEnded;
   const prefetch = makePrefetch(queryClient, ended);
+  // An address that is not a template ID never reaches the API.
+  const template = ({ params }: LoaderFunctionArgs) => {
+    // Stryker disable next-line StringLiteral: the route always has an id; the fallback only satisfies the type
+    const id = params.id ?? "";
+    return templateSchema.shape.id.safeParse(id).success
+      ? list(templateOwner(id))
+      : null;
+  };
   // A change of the address's state or search (selecting, a sort) moves
   // nowhere: the cache has what the page needs, so nothing runs again.
   const samePage: RouteObject["shouldRevalidate"] = ({ currentUrl, nextUrl }) =>
@@ -277,17 +285,25 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                   .TemplatePage,
               }),
               shouldRevalidate: samePage,
-              loader: prefetch(({ params }) => {
-                // Stryker disable next-line StringLiteral: the route always has an id; the fallback only satisfies the type
-                const id = params.id ?? "";
-                return templateSchema.shape.id.safeParse(id).success
-                  ? list(templateOwner(id))
-                  : null;
-              }, catalog),
+              loader: prefetch(template, catalog),
               handle: {
                 header: "list",
                 name: msg`Template`,
                 skeleton: <ItemCardsSkeleton />,
+              } satisfies RouteHandle,
+            },
+            {
+              path: "templates/:id/add",
+              lazy: async () => ({
+                Component: (await import("./lists/browser/browser-page.tsx"))
+                  .BrowserPage,
+              }),
+              shouldRevalidate: samePage,
+              loader: prefetch(template, catalog),
+              handle: {
+                header: "list",
+                name: msg`Add from the catalog`,
+                skeleton: <CatalogSkeleton />,
               } satisfies RouteHandle,
             },
             {

@@ -1,7 +1,8 @@
 // Purpose: the access layer: the one place that decides which workspace and
 // which list a user may touch.
 // Logic: finds the user's workspace, or creates it on the first write with its
-// own copy of the catalog, in the language of the request; that creation
+// own copy of the catalog, in the language of the request and in the currency
+// chosen at registration, else the language's; that creation
 // answers 401 [Unauthorized] without a user. The check of a list looks for the
 // user's own list first, then for one shared with them. It answers 404 [Not
 // found] when there is neither, or no user; 403 [Forbidden] when the user's
@@ -14,6 +15,8 @@
 //   demand instead of a bare ID
 // - `ListContext`: the user with one list they are on, their own or shared,
 //   which the functions of one list and of its items demand
+// - `chosenCurrency`: the currency the user chose at registration, for a
+//   workspace not made yet
 // - `findOwnWorkspace`, `ownWorkspace`: look the workspace up, or also create
 //   it; used by the catalog, lists and import code
 // - `requireListAccess`: the check before every read or write of one list
@@ -24,11 +27,16 @@
 //   contacts
 // - `httpError`: an error with its status, for a refusal by the sharing routes
 
-import type { ListRole, Template } from "@szop/shared";
-import { and, eq, inArray, notExists } from "drizzle-orm";
+import {
+  currencyFor,
+  type CurrencyCode,
+  type ListRole,
+  type Template,
+} from "@szop/shared";
+import { and, eq, inArray, notExists, sql } from "drizzle-orm";
 import { insertCatalog } from "../catalog/repository.ts";
 import { catalogIn, type Seed } from "../catalog/seed.ts";
-import { listMembers, lists, workspaces } from "../db/schema.ts";
+import { listMembers, lists, users, workspaces } from "../db/schema.ts";
 import type { Database } from "../db/database.ts";
 import { ClientError } from "../errors.ts";
 import { i18n, requestLanguage } from "../i18n/i18n.ts";
@@ -88,6 +96,14 @@ export function requireAccount(user: SessionUser | null): SessionUser {
   return user;
 }
 
+// What registration chose for this user; no row value before that.
+export function chosenCurrency(db: Executor, userId: string) {
+  return db
+    .select({ currency: users.currency })
+    .from(users)
+    .where(eq(users.id, userId));
+}
+
 // The user's workspace, created on first use with a copy of the catalog.
 // Concurrent first calls end in one row: the unique user_id makes the loser's
 // insert do nothing, and only the winner copies. Run it inside a transaction
@@ -100,9 +116,15 @@ export async function ownWorkspace(
   if (user === null) throw httpError(401, "Sign-in required");
   // Stryker disable next-line ObjectLiteral: the target only names the constraint; any conflict here is the userId one, so `{}` does the same
   const onUserConflict = { target: workspaces.userId };
+  // What registration chose, read inside the insert so that a write to an
+  // existing workspace costs no extra query.
+  const chosen = chosenCurrency(db, user.id);
   const [created] = await db
     .insert(workspaces)
-    .values({ userId: user.id })
+    .values({
+      userId: user.id,
+      currency: sql<CurrencyCode>`coalesce(${chosen}, ${currencyFor(requestLanguage())})`,
+    })
     .onConflictDoNothing(onUserConflict)
     .returning({ id: workspaces.id });
   if (created) {

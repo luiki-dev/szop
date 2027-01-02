@@ -11,8 +11,10 @@ export function ItemCardsSkeleton() {
         <div
           key={card}
           data-testid="skeleton-card"
-          className="h-28 rounded-surface bg-card motion-safe:animate-pulse"
-        />
+          className="h-28 overflow-hidden rounded-surface bg-card motion-safe:animate-pulse"
+        >
+          <div className="h-11 bg-band" />
+        </div>
       ))}
     </div>
   );

@@ -99,7 +99,11 @@ describe("readCatalog", () => {
 
     expect(read.units).toEqual(catalog.units);
     expect(read.categories).toHaveLength(catalog.categories.length);
-    expect(read.categories).toEqual(expect.arrayContaining(catalog.categories));
+    expect(read.categories).toEqual(
+      expect.arrayContaining(
+        catalog.categories.map((row) => ({ ...row, icon: null })),
+      ),
+    );
     expect(read.products).toHaveLength(catalog.products.length);
     expect(read.products).toEqual(expect.arrayContaining(catalog.products));
   });

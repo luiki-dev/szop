@@ -142,7 +142,7 @@ export function EmailSuggestions({
                   setClosed(true);
                 }}
                 // The border follows the box's corners, which would cut it.
-                className="flex min-h-12 cursor-pointer items-center border-t border-border px-4 py-1 first:rounded-t-surface first:border-t-0 last:rounded-b-surface hover:bg-hover data-highlighted:bg-hover data-highlighted:inset-ring-2 data-highlighted:inset-ring-primary"
+                className="flex min-h-12 cursor-pointer items-center border-t border-border pressable px-4 py-1 first:rounded-t-surface first:border-t-0 last:rounded-b-surface data-highlighted:bg-hover data-highlighted:inset-ring-2 data-highlighted:inset-ring-primary"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{name}</span>

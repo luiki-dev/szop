@@ -2,6 +2,8 @@
 //
 // Cases:
 // - PRD-2.1, PRD-2.4, PRD-2.6: browse and search the seed catalog
+// - APP-8.1: a row's fill changes under the mouse
+// - APP-8.1: a disabled row and an offline one stay without the fill
 
 import { expectAccessible } from "../support/accessibility.ts";
 import { openMenu } from "../support/menu.ts";
@@ -47,4 +49,68 @@ test("PRD-2.1, PRD-2.4, PRD-2.6: browse and search the seed catalog", async ({
   await search.clear();
   await expect(page.getByText("Oat milk")).toHaveCount(0);
   await expect(dairy).toHaveAttribute("aria-expanded", "true");
+});
+
+// jsdom applies no CSS, so only a browser tells that the row is filled.
+test("APP-8.1: a row's fill changes under the mouse", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone has no mouse");
+  await page.goto("/catalog");
+  const dairy = page.getByRole("button", { name: /^Dairy & eggs/ });
+  const fill = () =>
+    dairy.evaluate((row) => getComputedStyle(row).backgroundColor);
+  await expect(dairy).toBeVisible();
+  const atRest = await fill();
+
+  await dairy.hover();
+
+  await expect(dairy).toHaveCSS("cursor", "pointer");
+  expect(await fill()).not.toBe(atRest);
+});
+
+test("APP-8.1: a disabled row and an offline one stay without the fill", async ({
+  context,
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone has no mouse");
+  const fill = (row: import("@playwright/test").Locator) =>
+    row.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const staysUnfilled = async (row: import("@playwright/test").Locator) => {
+    await page.mouse.move(0, 0);
+    const atRest = await fill(row);
+    await row.hover({ force: true });
+    // Longer than any transition of the fill.
+    await page.waitForTimeout(300);
+    expect(await fill(row)).toBe(atRest);
+  };
+
+  // A category cannot become its own parent, so its row there is disabled.
+  await page.goto("/catalog");
+  await page.getByRole("button", { name: "Edit categories" }).click();
+  await page.getByRole("button", { name: "Dairy & eggs actions" }).click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+  await page.getByRole("button", { name: /^Parent/ }).click();
+  const own = page
+    .getByRole("radiogroup", { name: "Parent" })
+    .getByRole("radio", { name: /Dairy & eggs/ });
+  await expect(own).toBeDisabled();
+  await staysUnfilled(own);
+
+  // An item in the cart, whose chip is disabled offline.
+  await page.goto("/lists/new");
+  await page.getByRole("textbox", { name: "Name" }).fill("Party");
+  await page.keyboard.press("Enter");
+  const add = page.getByRole("combobox", { name: "Add an item to Party" });
+  await add.fill("Balloons");
+  await add.press("Enter");
+  await page.getByRole("checkbox", { name: "Balloons" }).click();
+  const chip = page.getByRole("button", { name: /Balloons/ }).first();
+  await expect(chip).toBeEnabled();
+  await context.setOffline(true);
+  await expect(chip).toBeDisabled();
+  await staysUnfilled(chip);
+  await context.setOffline(false);
 });

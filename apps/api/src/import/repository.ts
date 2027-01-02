@@ -7,7 +7,8 @@
 // neither side has renamed is the same one in any language.
 // Exports: seven functions, all used by import/routes.ts: `findImportGuest`,
 // `readSummary`, `readGuestLists`, `readGuestTemplates`, `insertCopies`,
-// `countGuestLists`, `deleteUser` (used by account/routes.ts too).
+// `countGuestLists`, `deleteUser` (used by account/routes.ts too), and
+// `changedByGuest` (used by sample/fill.ts too).
 
 import {
   uuidv7,
@@ -87,8 +88,9 @@ export async function findImportGuest(
 }
 
 // A copied seed row has its workspace's time, and an untouched one equal
-// created_at and updated_at; anything else was added or changed.
-const changedByGuest = (table: {
+// created_at and updated_at; anything else was added or changed. Also what the
+// sample command takes for a changed catalog.
+export const changedByGuest = (table: {
   createdAt: AnyColumn;
   updatedAt: AnyColumn;
 }) =>

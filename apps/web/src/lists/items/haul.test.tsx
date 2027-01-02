@@ -50,6 +50,8 @@
 //       have a price
 //     - with no price on the list no money shows, the no-price line included
 //     - the folded line carries the amount
+//   - CAT-5.5: chips and drawer rows have the icon in greyscale, the neutral
+//     one with no category
 //   - LST-5.1, LST-5.2: "Put all back":
 //     - sends one request, closes the drawer and says "3 items put back"
 //     - Undo sends only those items' former times, so an item checked
@@ -82,6 +84,7 @@ import { http, HttpResponse } from "msw";
 import {
   itemCards,
   orderCategories,
+  type CatalogResponse,
   type CurrencyCode,
   type ListItem,
   type ListWithItems,
@@ -90,6 +93,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { smallCatalog } from "../../test/catalog.ts";
 import { bananas, listId, listWith, milk } from "../../test/items.ts";
 import { server } from "../../test/server.ts";
+import { icons } from "../../test/icons.ts";
 import { storeHandedness } from "../../shell/handedness.ts";
 import * as toasts from "../../shell/toasts.tsx";
 import { Haul } from "./haul.tsx";
@@ -114,7 +118,9 @@ function Screen({
   focused = false,
   currency = "EUR",
   onRemoved,
+  catalog = smallCatalog,
 }: {
+  catalog?: CatalogResponse;
   currency?: CurrencyCode;
   focused?: boolean;
   onRemoved: (item: ListItem) => void;
@@ -136,14 +142,15 @@ function Screen({
         )}
         units={smallCatalog.units}
         currency={currency}
+        icons={new Map()}
         onEdit={() => undefined}
         onRemoved={() => undefined}
       />
       <Haul
         listId={listId}
         items={data.items}
-        catalog={smallCatalog}
-        own={smallCatalog}
+        catalog={catalog}
+        own={catalog}
         currency={currency}
         folded={focused}
         onRemoved={onRemoved}
@@ -160,6 +167,7 @@ function mount(
   items: ListItem[],
   focused = false,
   currency: CurrencyCode = "EUR",
+  catalog?: CatalogResponse,
 ) {
   const patches: unknown[] = [];
   const onRemoved = vi.fn();
@@ -198,7 +206,12 @@ function mount(
   client.setQueryData(["lists", listId], listWith(...items));
   render(
     <QueryClientProvider client={client}>
-      <Screen focused={focused} currency={currency} onRemoved={onRemoved} />
+      <Screen
+        focused={focused}
+        currency={currency}
+        onRemoved={onRemoved}
+        {...(catalog && { catalog })}
+      />
     </QueryClientProvider>,
   );
   return { patches, client, onRemoved, deletes };
@@ -211,6 +224,36 @@ afterEach(() => {
 });
 
 describe("Haul", () => {
+  it("CAT-5.5: chips and drawer rows have the icon in greyscale, the neutral one with no category", async () => {
+    mount(
+      [
+        { ...milk, categoryId: "c5", checkedAt: at(2) },
+        { ...bananas, checkedAt: at(1) },
+      ],
+      false,
+      "EUR",
+      {
+        ...smallCatalog,
+        categories: smallCatalog.categories.map((one) =>
+          one.id === "c5" ? { ...one, startingIcon: "bread" as const } : one,
+        ),
+      },
+    );
+    const chip = screen.getByRole("button", { name: "Put Milk back" });
+    expect(icons(chip)).toEqual(["bread grey"]);
+    expect(
+      icons(screen.getByRole("button", { name: "Put Bananas back" })),
+    ).toEqual(["label grey"]);
+
+    await userEvent.click(screen.getByRole("button", { name: /^Cart/ }));
+
+    const drawer = await screen.findByRole("dialog", { name: "Cart" });
+    expect(within(drawer).getAllByRole("listitem").map(icons)).toEqual([
+      ["bread grey"],
+      ["label grey"],
+    ]);
+  });
+
   it("ITM-7.1, ORD-1.1: checking moves the item to the haul, its chip first", async () => {
     const patches = setup([bananas, milk, { ...bread, checkedAt: at(1) }]);
     await userEvent.click(screen.getByRole("checkbox", { name: "Milk" }));
@@ -261,7 +304,7 @@ describe("Haul", () => {
       name: "Put Extremely long caviar name back",
     });
     expect(priced).toHaveTextContent("€3.00");
-    expect(priced.firstElementChild).toHaveClass("max-w-chip", "truncate");
+    expect(priced.children[1]).toHaveClass("max-w-chip", "truncate");
     expect(
       screen.getByRole("button", { name: "Put Milk back" }),
     ).toHaveTextContent(/^Milk$/);

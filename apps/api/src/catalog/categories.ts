@@ -5,11 +5,13 @@
 // workspace's categories and checks them with the rules of the shared tree,
 // so two writes of one workspace run one after the other and no two moves
 // make a loop. A repeated ID answers the stored category. A new category or a
-// moved one goes to the end of its level. A taken name, a sixth level, a move
-// inside itself and a full quota are 409 [Conflict]. An order must list the
-// parent's children exactly, and the positions of a saved order every
-// category, else 409 order_stale. A delete takes the subtree
-// with it; the usage count is a read and takes no lock.
+// moved one goes to the end of its level. A category's icon is stored only when
+// the user chose one (null: back to the default), a change of the icon alone is
+// a change, and an answer adds the icon the category came with. A taken name, a
+// sixth level, a move inside itself and a full quota are 409 [Conflict]. An
+// order must list the parent's children exactly, and the positions of a saved
+// order every category, else 409 order_stale. A delete takes the subtree with
+// it; the usage count is a read and takes no lock.
 // Exports: `categoryRoutes`, the plugin registered by app.ts, and
 // `lockWorkspace`, the lock every category write takes first.
 
@@ -29,7 +31,7 @@ import { and, count, eq, inArray, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import type { Seed } from "./seed.ts";
+import { withStartingIcon, type Seed } from "./seed.ts";
 import { ownWorkspace, type Executor } from "../access/workspace.ts";
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
@@ -58,6 +60,7 @@ const columns = {
   parentId: categories.parentId,
   position: categories.position,
   name: categories.name,
+  icon: categories.icon,
 };
 
 // A category write takes this first: writes of one workspace queue, and a
@@ -145,7 +148,7 @@ export function categoryRoutes(
       },
     },
     async (request, reply) => {
-      const { id, name, parentId } = request.body;
+      const { id, name, parentId, icon } = request.body;
       let result:
         { category: CatalogCategory; created: boolean } | Refused | null;
       try {
@@ -175,6 +178,7 @@ export function categoryRoutes(
               parentId,
               position,
               name,
+              icon,
               createdAt: sql`clock_timestamp()`,
             })
             .returning(columns);
@@ -190,7 +194,9 @@ export function categoryRoutes(
       }
       if (result === null) return notFound(reply);
       if ("refusal" in result) return refused(reply, result);
-      return reply.code(result.created ? 201 : 200).send(result.category);
+      return reply
+        .code(result.created ? 201 : 200)
+        .send(withStartingIcon(catalog, result.category));
     },
   );
 
@@ -208,7 +214,7 @@ export function categoryRoutes(
       const id = z.uuid().toLowerCase().safeParse(request.params.id);
       // Stryker disable next-line ConditionalExpression: a malformed ID matches no category either, so the lookup answers 404 too
       if (!id.success) return notFound(reply);
-      const { name, parentId } = request.body;
+      const { name, parentId, icon } = request.body;
       let result: CatalogCategory | Refused | null;
       // The name the 23505 net names when a move comes without one.
       let currentName: string | undefined;
@@ -223,7 +229,8 @@ export function categoryRoutes(
           const parent = parentId === undefined ? current.parentId : parentId;
           if (parent !== null && !all.some((c) => c.id === parent)) return null;
           const moved = parent !== current.parentId;
-          if (name === undefined && !moved) return current;
+          const repainted = icon !== undefined && icon !== current.icon;
+          if (name === undefined && !moved && !repainted) return current;
           const newName = name ?? current.name;
           const refusal = moveRefusal(current.id, parent, newName, all);
           if (refusal) {
@@ -236,6 +243,7 @@ export function categoryRoutes(
             .update(categories)
             .set({
               name: newName,
+              ...(repainted && { icon }),
               ...(moved && {
                 parentId: parent,
                 position: endOf(all, parent),
@@ -255,7 +263,7 @@ export function categoryRoutes(
       }
       if (result === null) return notFound(reply);
       if ("refusal" in result) return refused(reply, result);
-      return result;
+      return withStartingIcon(catalog, result);
     },
   );
 

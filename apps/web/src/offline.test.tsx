@@ -23,7 +23,7 @@
 //   with Edit item, a list with a note and
 //   its windows, the add bar with suggestions, the duplicate question, the
 //   offer and the quantity, the catalog browser, Templates and their Delete
-//   window, a template with its menu, the Catalog and its windows, Units,
+//   window, a template with its menu and its catalog browser, the Catalog and its windows, Units,
 //   Categories, Saved orders, Settings and its windows, Import, the
 //   registration pages, the menu and the guest's panel)
 // - NET-1.2: offline, Cancel moves the focus to the page when what opened the
@@ -232,7 +232,17 @@ const staysOn: Record<string, string[]> = {
     "button: Collapse all",
     "button: Dairy & eggs, 7 products",
     "button: Deselect all",
-    "button: Empty shelf, 0 products",
+    "button: Expand all",
+    "checkbox: Bread",
+    "checkbox: Croissant pcs",
+    "checkbox: Wholegrain seeded rye bread with caraway pcs",
+  ],
+  "the catalog browser from a template, with a tick": [
+    "button: Back",
+    "button: Bakery, 3 products",
+    "button: Collapse all",
+    "button: Dairy & eggs, 7 products",
+    "button: Deselect all",
     "button: Expand all",
     "checkbox: Bread",
     "checkbox: Croissant pcs",
@@ -264,6 +274,7 @@ const staysOn: Record<string, string[]> = {
   "a template with its menu": [
     "button: Bananas",
     "button: List actions",
+    "link: Add from the catalog",
     "link: Back to templates",
   ],
   "the template's Currency window": [
@@ -271,6 +282,7 @@ const staysOn: Record<string, string[]> = {
     "button: Cancel",
     "button: Close",
     "button: List actions",
+    "link: Add from the catalog",
     "link: Back to templates",
   ],
   "the sharing window, inviting": [
@@ -463,7 +475,6 @@ const staysOn: Record<string, string[]> = {
     "button: Collapse all",
     "button: Croissant, pcs",
     "button: Dairy & eggs, 7 products",
-    "button: Empty shelf, 0 products",
     "button: Expand all",
     "button: Open menu",
     "button: Wholegrain seeded rye bread with caraway, pcs",
@@ -483,7 +494,6 @@ const staysOn: Record<string, string[]> = {
     "button: Collapse all",
     "button: Croissant, pcs",
     "button: Dairy & eggs, 7 products",
-    "button: Empty shelf, 0 products",
     "button: Expand all",
     "button: Open menu",
     "button: Wholegrain seeded rye bread with caraway, pcs",
@@ -502,7 +512,6 @@ const staysOn: Record<string, string[]> = {
     "button: Collapse all",
     "button: Croissant, pcs",
     "button: Dairy & eggs, 7 products",
-    "button: Empty shelf, 0 products",
     "button: Expand all",
     "button: Open menu",
     "button: Wholegrain seeded rye bread with caraway, pcs",
@@ -531,6 +540,23 @@ const staysOn: Record<string, string[]> = {
     "button: Done",
     "button: Empty shelf actions",
     "button: Expand all",
+    "button: Icon Default",
+    "button: Parent Top level",
+    "button: Saved orders",
+  ],
+  // Picking an icon changes nothing until Save, which is off.
+  "a category's icons": [
+    "button: Bakery actions",
+    "button: Cancel",
+    "button: Close",
+    "button: Close",
+    "button: Collapse all",
+    "button: Dairy & eggs actions",
+    "button: Dairy & eggs, 7 products",
+    "button: Done",
+    "button: Empty shelf actions",
+    "button: Expand all",
+    "button: Icon Default",
     "button: Parent Top level",
     "button: Saved orders",
   ],

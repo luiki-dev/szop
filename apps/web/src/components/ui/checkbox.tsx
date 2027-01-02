@@ -67,7 +67,9 @@ export function Checkbox({
     <label
       className={cn(
         "flex min-h-12 cursor-pointer items-center gap-3 text-sm has-disabled:cursor-default has-disabled:opacity-50 has-aria-disabled:opacity-50",
-        // A page's row draws the ring itself (index.css).
+        // A page's row is highlighted as a whole (APP-8).
+        rowMain && "pressable",
+        // It draws its ring itself (index.css).
         !rowMain && "has-focus-visible:ring-3 has-focus-visible:ring-ring",
         className,
       )}

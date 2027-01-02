@@ -5,11 +5,18 @@
 //   - indents each level by 20 px and styles the top level as cards
 //   - keeps a level deeper than the classes reach at the last one
 //   - links a button to its list only when it is open and has rows
+//   - APP-8.2: a category with nothing in it is no button, has no chevron and
+//     no highlight, and stays a stop of the arrows; in the category mode too
 //   - shows no unit element for a product without a unit
 //   - shows the selected count only on a closed category
+//   - CAT-5.3: a category has its icon between the chevron and the name, the
+//     inherited one too; products have none; "No category" is greyscale
+//   - CAT-5.3: the category mode has the icons too
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { icons } from "../test/icons.ts";
 import { smallCatalog } from "../test/catalog.ts";
 import { CatalogTree } from "./catalog-tree.tsx";
 import { buildCatalogTree, type CatalogNode } from "./tree.ts";
@@ -58,7 +65,9 @@ describe("CatalogTree", () => {
     const bakery = { ...nodes[1], depth: 5 } as CatalogNode;
     renderTree(all, [deep, bakery]);
 
-    expect(category("Empty shelf")).toHaveClass("pl-29");
+    expect(screen.getByRole("group", { name: /^Empty shelf/ })).toHaveClass(
+      "pl-29",
+    );
     expect(screen.getByText("Bread").closest("li")).toHaveClass("pl-29");
   });
 
@@ -70,9 +79,38 @@ describe("CatalogTree", () => {
       "category-c1",
     );
     expect(category("Bakery")).not.toHaveAttribute("aria-controls");
-    expect(category("Empty shelf")).not.toHaveAttribute("aria-controls");
     expect(document.getElementById("category-c6")).toBeNull();
   });
+
+  it.each([false, true])(
+    "APP-8.2: a category with nothing in it is no button, has no chevron and no highlight, and stays a stop of the arrows (category mode: %s)",
+    (categoryMode) => {
+      // The category mode's rows ask whether there is a connection.
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <CatalogTree
+            nodes={nodes}
+            open={all}
+            onToggle={() => {}}
+            unitNames={unitNames}
+            currency="EUR"
+            categoryMode={categoryMode}
+          />
+        </QueryClientProvider>,
+      );
+
+      const empty = screen.getByRole("group", { name: /^Empty shelf/ });
+      expect(
+        screen.queryByRole("button", { name: /^Empty shelf,/ }),
+      ).toBeNull();
+      expect(empty).toHaveAttribute("data-row-main");
+      expect(empty).toHaveAttribute("tabindex", "-1");
+      expect(empty).not.toHaveClass("pressable");
+      expect(empty).toHaveClass("cursor-default");
+      expect(empty.querySelector(".lucide-chevron-right")).toBeNull();
+      expect(empty.querySelector(".lucide-chevron-down")).toBeNull();
+    },
+  );
 
   it("shows no unit element for a product without a unit", () => {
     renderTree(new Set(["c5"]));
@@ -119,5 +157,52 @@ describe("CatalogTree", () => {
         name: /^Dairy & eggs, 7 products, 2 selected$/,
       }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("CatalogTree, the icons", () => {
+  const withIcons = buildCatalogTree({
+    ...smallCatalog,
+    categories: smallCatalog.categories.map((one) =>
+      one.id === "c1" ? { ...one, startingIcon: "egg" as const } : one,
+    ),
+    products: [
+      ...smallCatalog.products,
+      { id: "p0", name: "Odd", categoryId: null, unitId: null, price: null },
+    ],
+  });
+
+  it('CAT-5.3: a category has its icon between the chevron and the name, the inherited one too; products have none; "No category" is greyscale', () => {
+    renderTree(new Set([...all, "none"]), withIcons);
+
+    const milk = category("Milk");
+    expect(icons(category("Dairy & eggs"))).toEqual(["egg"]);
+    expect(icons(milk)).toEqual(["egg"]);
+    expect(milk.children[0]?.tagName).toBe("svg");
+    expect(milk.children[1]?.tagName).toBe("IMG");
+    expect(milk.children[2]).toHaveTextContent("Milk");
+    expect(icons(category("Bakery"))).toEqual(["label"]);
+    expect(icons(category("No category"))).toEqual(["label grey"]);
+    expect(icons(screen.getByText("Eggs").closest("li"))).toEqual([]);
+  });
+
+  it("CAT-5.3: the category mode has the icons too", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CatalogTree
+          nodes={withIcons.filter((node) => node.category.id !== "none")}
+          open={all}
+          onToggle={() => {}}
+          unitNames={unitNames}
+          currency="EUR"
+          categoryMode
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(icons(category("Milk"))).toEqual(["egg"]);
+    expect(icons(screen.getByRole("group", { name: /^Empty shelf/ }))).toEqual([
+      "label",
+    ]);
   });
 });

@@ -112,6 +112,48 @@
 @utility max-h-options {
   max-height: 40dvh;
 }
+/* Fields side by side, under each other once one would be narrower than
+   8.5rem: a stepper's two buttons and its input need that much (large text, a
+   narrow phone). */
+@utility field-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+}
+
+/* A row that does something (APP-8): filled under a real mouse and while it
+   is pressed or touched; never when it is disabled or offline. */
+@utility pressable {
+  &:not(
+    :disabled,
+    [aria-disabled="true"],
+    [data-disabled],
+    :has(input:disabled, input[aria-disabled="true"])
+  ) {
+    @variant mouse {
+      &:hover {
+        background-color: var(--hover);
+      }
+    }
+    &:active {
+      background-color: var(--hover);
+    }
+  }
+}
+/* The same on the dark cart, where the muted text turns lighter with it. */
+@utility pressable-dark {
+  &:not(:disabled) {
+    @variant mouse {
+      &:hover {
+        --haul-muted: var(--haul-muted-hover);
+        background-color: var(--haul-chip-hover);
+      }
+    }
+    &:active {
+      --haul-muted: var(--haul-muted-hover);
+      background-color: var(--haul-chip-hover);
+    }
+  }
+}
+
 /* The menu's width: 280 px, or 85% of a narrow screen. */
 @utility w-menu {
   width: 280px;
@@ -152,6 +194,24 @@
     left: calc(16rem - 65px);
   }
 }
+
+/* The icon grid: 6 targets of at least 3rem in a row, 12 from lg, and fewer
+   when the text is enlarged. */
+@utility grid-icons {
+  display: grid;
+  gap: 0.125rem;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(3rem, (100% - 5 * 0.125rem) / 6), 1fr)
+  );
+  @media (width >= 64rem) {
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(max(3rem, (100% - 11 * 0.125rem) / 12), 1fr)
+    );
+  }
+}
+
 /* A slim scrollbar, for a list inside a card. */
 @utility scrollbar-slim {
   scrollbar-width: thin;
@@ -180,6 +240,10 @@
   --card-foreground: var(--color-gray-800);
   --muted: var(--color-gray-50);
   --muted-foreground: var(--color-gray-600);
+  /* A category's heading, and the count on it: the usual muted text would be
+     about 4:1 on the dark band. */
+  --band: var(--color-gray-200);
+  --band-muted: var(--color-gray-600);
   --border: var(--color-gray-200);
   --input: var(--color-gray-500);
   --primary: var(--color-sage-700);
@@ -199,6 +263,9 @@
   --haul-foreground: var(--color-white);
   --haul-muted: var(--color-fur);
   --haul-chip: var(--color-gray-700);
+  /* A chip or a cart row under the pointer, and the muted text on it. */
+  --haul-chip-hover: var(--color-gray-600);
+  --haul-muted-hover: var(--color-fur);
   --haul-accent: var(--color-sage-300);
   /* The keys F draws on the controls, the same in both schemes but a shade. */
   --hint: var(--color-amber-100);
@@ -242,6 +309,8 @@
     var(--color-gray-700)
   );
   --muted-foreground: var(--color-gray-400);
+  --band: var(--color-gray-700);
+  --band-muted: var(--color-gray-300);
   --border: var(--color-gray-700);
   --input: var(--color-gray-400);
   --primary: var(--color-sage-300);
@@ -261,6 +330,7 @@
   --haul-foreground: var(--color-white);
   --haul-muted: var(--color-gray-400);
   --haul-chip: var(--color-gray-800);
+  --haul-chip-hover: var(--color-gray-700);
   --haul-accent: var(--color-sage-300);
   --hint: var(--color-amber-200);
   --primary-hover: color-mix(
@@ -280,6 +350,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-band: var(--band);
+  --color-band-muted: var(--band-muted);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-muted: var(--muted);
@@ -414,6 +486,14 @@ body * {
     )
   ) {
     background-color: color-mix(in srgb, var(--background), black 40%);
+  }
+  /* The hand over whatever can be clicked; a utility may say otherwise. */
+  :is(button, select, input[type="radio"], input[type="checkbox"]):enabled:not(
+      [aria-disabled="true"]
+    ),
+  a[href]:not([aria-disabled="true"]),
+  label:has(input:is([type="radio"], [type="checkbox"]):enabled) {
+    cursor: pointer;
   }
   /* At least the window's height: below a short page the window shows
      html's background, which a backdrop would dim a second time (#476). */

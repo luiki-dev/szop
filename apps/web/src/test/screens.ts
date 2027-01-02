@@ -776,6 +776,24 @@ export const screens: {
     },
   },
   {
+    name: "the catalog browser from a template, with a tick",
+    route: "templates/:id/add",
+    open: async () => {
+      server.use(
+        http.get(`/api/templates/${templateId}`, () =>
+          HttpResponse.json({
+            ...aTemplate,
+            items: listWith(bananas).items,
+            categoryOrder: null,
+          }),
+        ),
+      );
+      await renderApp(`/templates/${templateId}/add`);
+      await press("button", /^Bakery/);
+      await press("checkbox", /^Croissant/);
+    },
+  },
+  {
     name: "Templates",
     route: "templates",
     open: openTemplates,
@@ -881,6 +899,17 @@ export const screens: {
       await press("button", "Bakery actions");
       await press("menuitem", "Edit");
       await screen.findByRole("dialog");
+    },
+  },
+  {
+    name: "a category's icons",
+    route: "catalog",
+    open: async () => {
+      await openCategoryMode();
+      await press("button", "Bakery actions");
+      await press("menuitem", "Edit");
+      await press("button", /^Icon/);
+      await screen.findByRole("radiogroup", { name: "Icon" });
     },
   },
   {

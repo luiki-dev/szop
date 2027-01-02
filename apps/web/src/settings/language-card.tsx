@@ -11,20 +11,13 @@ import { t } from "@lingui/core/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Language } from "@szop/shared";
 import { currentLanguage } from "../i18n/language.ts";
+import { ownNames } from "../i18n/own-names.ts";
 import { languageMutation, useSaveLanguage } from "../i18n/use-language.ts";
 import { FormField, fieldControl } from "@/components/ui/form-field.tsx";
 import { Section } from "@/components/ui/section.tsx";
 import { useOnline } from "../shell/use-online.ts";
 import { useSession } from "../shell/use-session.ts";
 import { StartingCatalog } from "./starting-catalog.tsx";
-
-const ownNames: Record<Language, string> = {
-  // eslint-disable-next-line lingui/no-unlocalized-strings -- its own name, in every language
-  en: "English",
-  // eslint-disable-next-line lingui/no-unlocalized-strings -- as above
-  pl: "Polski",
-  uk: "Українська",
-};
 
 export function LanguageCard() {
   const online = useOnline();

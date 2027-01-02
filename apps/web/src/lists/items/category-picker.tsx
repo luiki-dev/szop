@@ -1,14 +1,21 @@
 // Purpose: picks an item's category from the catalog's tree.
 // Logic: the search, which categories are open (those above the current one, or
-// above a match), and the choice. It is a sheet on a phone and fills the edit
-// dialog on a desktop. As a parent's picker (`topLevel`) it offers Top level
-// first and greys the categories it is told to as "This category".
+// above a match), each category's icon, and the choice. It is a sheet on a
+// phone and fills the edit dialog on a desktop. As a parent's picker
+// (`topLevel`) it offers Top level first and greys the categories it is told
+// to as "This category".
 // Exports: `CategoryPicker`, for edit-item.tsx.
 
 import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { t } from "@lingui/core/macro";
-import type { Catalog, CatalogCategory } from "@szop/shared";
+import type {
+  Catalog,
+  CatalogCategory,
+  CategoryIcon as Icon,
+} from "@szop/shared";
+import { CategoryIcon } from "@/components/ui/category-icon.tsx";
+import { iconAt, iconsOf } from "../../catalog/category-icon.ts";
 import { Highlighted } from "../../catalog/catalog-tree.tsx";
 import { searchTree, type SearchNode } from "../../catalog/search.ts";
 import { buildCatalogTree, type CatalogNode } from "../../catalog/tree.ts";
@@ -42,11 +49,14 @@ function Radio({
   checked,
   onPick,
   disabled = false,
+  icon,
   children,
 }: {
   checked: boolean;
   onPick: () => void;
   disabled?: boolean;
+  // None for "No category" and "Top level".
+  icon?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -56,8 +66,9 @@ function Radio({
       aria-checked={checked}
       disabled={disabled}
       onClick={onPick}
-      className="flex min-h-13 min-w-0 flex-1 items-center gap-2 pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-50"
+      className="flex min-h-13 min-w-0 flex-1 items-center gap-2 pressable pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-50"
     >
+      {icon}
       <span
         className={cn(
           // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
@@ -93,7 +104,9 @@ function RowItem({
   onPick,
   query,
   disabledIds,
+  icons,
 }: {
+  icons: ReadonlyMap<string, Icon>;
   row: Row;
   depth: number;
   value: string | null;
@@ -136,6 +149,7 @@ function RowItem({
           <span className="w-11 shrink-0" />
         )}
         <Radio
+          icon={<CategoryIcon {...iconAt(icons, category.id)} />}
           checked={value === category.id}
           disabled={disabledIds?.has(category.id) ?? false}
           onPick={() => {
@@ -158,6 +172,7 @@ function RowItem({
               onPick={onPick}
               query={query}
               disabledIds={disabledIds}
+              icons={icons}
             />
           ))}
         </ul>
@@ -194,6 +209,7 @@ export function CategoryPicker({
     () => buildCatalogTree({ ...catalog, products: [] }),
     [catalog],
   );
+  const icons = iconsOf(catalog.categories);
   const [text, setText] = useState("");
   const query = text;
   const result = useMemo(() => searchTree(tree, query), [tree, query]);
@@ -283,6 +299,7 @@ export function CategoryPicker({
               onPick={onPick}
               query={query}
               disabledIds={disabledIds}
+              icons={icons}
             />
           ))}
         </ul>

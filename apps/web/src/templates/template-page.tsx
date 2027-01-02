@@ -1,6 +1,6 @@
 // Purpose: the page at /templates/:id, the editor of one template.
 // Logic: the list's screen without what a template lacks: no checkboxes, no
-// haul, no catalog button. It reuses the list's hooks and parts
+// haul. It reuses the list's hooks and parts
 // (lists/item-screen.tsx has the ones both screens share) through the
 // owner key "template/<id>" (api/client.ts sends those calls to
 // /api/templates). Under the name a line gives the saved order's name, if any.
@@ -25,6 +25,7 @@ import { LoadError } from "@/components/ui/load-error.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { ApiRequestError, templateOwner } from "../api/client.ts";
 import { useCatalog } from "../catalog/use-catalog.ts";
+import { iconsOf } from "../catalog/category-icon.ts";
 import { AddBar } from "../lists/items/add-bar.tsx";
 import { ItemWindow } from "../lists/items/item-window.tsx";
 import { ItemCardsSkeleton } from "../lists/items/item-cards-skeleton.tsx";
@@ -47,12 +48,12 @@ import { ScreenMenu } from "../lists/screen-menu.tsx";
 import { CurrencyDialog } from "../lists/currency-dialog.tsx";
 import { useSetCurrency, useSortByCategory } from "../lists/use-items.ts";
 import { useList, useRenameList } from "../lists/use-lists.ts";
-import { NotFound } from "../not-found/not-found.tsx";
 import { CategoriesOrderDialog } from "../lists/categories-order-dialog.tsx";
 import { DeleteTemplatesDialog } from "./delete-templates-dialog.tsx";
+import { backToTemplates, TemplateMissing } from "./template-missing.tsx";
 
 export function TemplatePage() {
-  const back = { to: "/templates", label: t`Back to templates` };
+  const back = backToTemplates();
   // Stryker disable next-line StringLiteral: the route always supplies :id; the default only satisfies the type
   const { id = "" } = useParams();
   const valid = templateSchema.shape.id.safeParse(id).success;
@@ -95,15 +96,7 @@ export function TemplatePage() {
     !valid ||
     (query.error instanceof ApiRequestError && query.error.status === 404)
   ) {
-    return (
-      <>
-        <h1 className="sr-only">{t`Template`}</h1>
-        <ListHeader field={null} back={back} />
-        <div className="mt-4">
-          <NotFound message={t`This template doesn't exist or was deleted.`} />
-        </div>
-      </>
-    );
+    return <TemplateMissing />;
   }
   if (query.isLoadingError || (catalog.isError && !catalog.data)) {
     return (
@@ -217,6 +210,7 @@ export function TemplatePage() {
           cards={cards}
           units={catalog.data.units}
           currency={currency}
+          icons={iconsOf(catalog.data.categories)}
           template
           onRemoved={onRemoved}
           onEdit={(item, keyboard, opener) => {

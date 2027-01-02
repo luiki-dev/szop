@@ -38,14 +38,14 @@ export function shownError(
 export function usePasswordFields<Name extends string>(
   chosen: NoInfer<Name>,
   rules: Record<Name, (value: string) => string | undefined>,
-  initial: Partial<Record<Name, string>> = {},
+  initial: Partial<Record<NoInfer<Name> | "repeat", string>> = {},
 ) {
   type Key = Name | "repeat";
   const names = [...(Object.keys(rules) as Name[]), "repeat"] as Key[];
   const [values, setValues] = useState(
     () =>
       Object.fromEntries(
-        names.map((name) => [name, initial[name as Name] ?? ""]),
+        names.map((name) => [name, initial[name] ?? ""]),
       ) as Record<Key, string>,
   );
   const [errors, setErrors] = useState<Partial<Record<Key, string>>>({});

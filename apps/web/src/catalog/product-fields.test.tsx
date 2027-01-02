@@ -1,4 +1,4 @@
-// What is tested: the price field of the item and product forms
+// What is tested: the price and category fields of the item and product forms
 // (product-fields.tsx).
 //
 // Cases:
@@ -6,11 +6,15 @@
 //   - ITM-1.3: the currency's symbol stands before or after the number, outside
 //     the input, and the label alone names the field
 //   - a tap anywhere in the field's box, the symbol included, focuses the input
+// - CategoryField:
+//   - CAT-5.3: the category's icon stands before its name, and none without one
 
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { PriceField } from "./product-fields.tsx";
+import { icons } from "../test/icons.ts";
+import { smallCatalog } from "../test/catalog.ts";
+import { CategoryField, PriceField } from "./product-fields.tsx";
 
 const registration = {
   name: "price",
@@ -70,5 +74,33 @@ describe("PriceField", () => {
     // The box's own padding and the gap beside the symbol.
     await userEvent.click(symbol.parentElement as HTMLElement);
     expect(input).toHaveFocus();
+  });
+});
+
+describe("CategoryField", () => {
+  it("CAT-5.3: the category's icon stands before its name, and none without one", () => {
+    const categories = smallCatalog.categories.map((one) =>
+      one.id === "c1" ? { ...one, startingIcon: "egg" as const } : one,
+    );
+    const field = (id: string | null) => (
+      <CategoryField
+        id="category"
+        categories={categories}
+        category={categories.find((one) => one.id === id)}
+        picking={false}
+        onOpen={() => {}}
+      />
+    );
+    const { rerender } = render(field("c2"));
+
+    expect(icons(screen.getByRole("button", { name: /Milk$/ }))).toEqual([
+      "egg",
+    ]);
+
+    rerender(field(null));
+
+    expect(icons(screen.getByRole("button", { name: /No category$/ }))).toEqual(
+      [],
+    );
   });
 });

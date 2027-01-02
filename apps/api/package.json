@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "tsx watch --env-file=.env src/server.ts | pino-pretty",
     "start": "APP_ORIGIN=${APP_ORIGIN:-http://localhost:3000} node --env-file=.env src/server.ts",
+    "sample-data": "node --env-file=.env src/sample-data.ts",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit"
   },

@@ -10,6 +10,7 @@
 // `newPasswordSchema` and `passwordLimits`.
 
 import { z } from "zod";
+import { currencySchema } from "./currencies.ts";
 import { i18n } from "./messages.ts";
 import { nameSchema } from "./names.ts";
 
@@ -56,6 +57,7 @@ export const registrationSchema = z.object({
   email: emailSchema(),
   password: newPasswordSchema,
   keepGuestData: z.boolean().optional(),
+  currency: currencySchema.optional(),
 });
 
 export type Registration = z.infer<typeof registrationSchema>;

@@ -126,6 +126,12 @@ for (const size of [
     await add.press("Enter");
     await expect(rows).toHaveCount(2);
     const offer = page.getByRole("alert").filter({ hasText: "catalog" });
+    const own = page.getByRole("textbox", {
+      name: "Quantity of Birthday candles (optional)",
+    });
+    await expect(own).toBeFocused();
+    await expect(offer).toHaveCount(0);
+    await own.press("Enter");
     await expect(offer).toHaveText("Birthday candles isn't in your catalog.");
     await expect(add).toBeFocused();
     await expectAccessible(page);

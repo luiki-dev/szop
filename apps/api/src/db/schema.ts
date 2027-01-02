@@ -10,7 +10,7 @@
 
 // The Drizzle schema: every table the API stores, which `pnpm db:generate`
 // turns into migrations in ../../drizzle/. Conventions: ADR 0057, decision 14.
-import type { CurrencyCode } from "@szop/shared";
+import type { CategoryIcon, CurrencyCode } from "@szop/shared";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -344,6 +344,8 @@ export const categories = pgTable(
     parentId: uuid("parent_id"),
     position: integer("position").notNull(),
     name: text("name").notNull(),
+    // Only an icon the user chose. The list of names is Zod's.
+    icon: text("icon").$type<CategoryIcon>(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -378,6 +380,7 @@ export const categories = pgTable(
       sql`char_length(${table.name}) BETWEEN 1 AND 100`,
     ),
     check("categories_position_check", sql`${table.position} >= 0`),
+    check("categories_icon_check", sql`${table.icon} ~ '^[a-z][a-z-]*$'`),
   ],
 );
 

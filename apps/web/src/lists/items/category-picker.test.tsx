@@ -38,6 +38,7 @@ import type { Catalog } from "@szop/shared";
 import { smallCatalog } from "../../test/catalog.ts";
 import { stubMatchMedia } from "../../test/match-media.ts";
 import { desktopQuery } from "../../shell/use-media-query.ts";
+import { icons } from "../../test/icons.ts";
 import { CategoryPicker } from "./category-picker.tsx";
 
 afterEach(() => {
@@ -66,6 +67,19 @@ function setup(
 const radio = (name: string) => screen.getByRole("radio", { name });
 
 describe("CategoryPicker", () => {
+  it('CAT-5.3: a category has its icon before the name, "No category" none', () => {
+    setup(null, {
+      ...smallCatalog,
+      categories: smallCatalog.categories.map((one) =>
+        one.id === "c5" ? { ...one, startingIcon: "bread" as const } : one,
+      ),
+    });
+
+    expect(icons(radio("Bakery"))).toEqual(["bread"]);
+    expect(radio("Bakery").firstElementChild?.tagName).toBe("IMG");
+    expect(icons(radio("No category"))).toEqual([]);
+  });
+
   it("ITM-6.1: on a phone it is a sheet with a Close button, on a desktop it fills the dialog with a Back button", () => {
     setup(null, smallCatalog, false);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -159,10 +173,10 @@ describe("CategoryPicker", () => {
   it("ITM-6.1: the chosen row is bold with a dot, the others are plain", () => {
     setup("c5");
     const bakery = radio("Bakery");
-    expect(bakery.firstElementChild).toHaveClass("font-bold");
+    expect(bakery.children[1]).toHaveClass("font-bold");
     expect(bakery.lastElementChild?.children).toHaveLength(1);
     const other = radio("Empty shelf");
-    expect(other.firstElementChild).not.toHaveClass("font-bold");
+    expect(other.children[1]).not.toHaveClass("font-bold");
     expect(other.lastElementChild?.children).toHaveLength(0);
     expect(radio("No category").lastElementChild?.children).toHaveLength(0);
   });

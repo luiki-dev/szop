@@ -55,8 +55,15 @@ export {
   type OrderedCategory,
 } from "./catalog.ts";
 export {
+  categoryIconGroups,
+  categoryIconSchema,
+  neutralIcon,
+  type CategoryIcon,
+} from "./category-icons.ts";
+export {
   currencies,
   currencySchema,
+  currencyFor,
   defaultCurrency,
   updateWorkspaceSchema,
   type CurrencyCode,

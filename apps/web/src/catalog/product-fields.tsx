@@ -2,14 +2,16 @@
 // price per unit and category.
 // Logic: none of them knows a form type: each takes the result of `register`,
 // the error's message and what it shows. The Category field gives the focus
-// back to itself when the picker closes; as the category form's Parent it is
+// back to itself when the picker closes and shows the category's icon before
+// its name; as the category form's Parent it is
 // required, says "Top level" for none and can show an error. The price field
 // shows the currency's symbol beside the number, on the side it is written.
 // Exports: `NameField`, `UnitField` (with `labelOption`, its value for an
 // item's kept label), `PriceField` and `CategoryField`, for the Edit item form
-// and the product form; the category form uses `NameField` and
-// `CategoryField`. Name is required; the others are optional and say so in
-// their labels.
+// and the product form; the category form uses `NameField`, `CategoryField`
+// and `PickerField`, the button that opens a picker, which `CategoryField` is
+// built on. Name is required; the others are optional and say so in their
+// labels.
 
 import { ChevronRight, CircleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -29,7 +31,9 @@ import {
   fieldControl,
   noPasswordManager,
 } from "@/components/ui/form-field.tsx";
+import { CategoryIcon } from "@/components/ui/category-icon.tsx";
 import { cn } from "@/lib/utils.ts";
+import { iconAt, iconsOf } from "./category-icon.ts";
 
 export function NameField({
   id,
@@ -140,30 +144,27 @@ export function PriceField({
   );
 }
 
-// The button that opens the picker; `picking` says the picker is open. The
-// category form's Parent is the same field: a required one that says "Top
-// level" for none.
-export function CategoryField({
+// A field that is a button opening a picker, named by its label and what it
+// shows; `picking` says its picker is open.
+export function PickerField({
   id,
-  category,
+  label,
+  optional,
   picking,
   onOpen,
-  label = t`Category`,
-  empty = t`No category`,
-  optional = true,
   error,
+  children,
 }: {
   id: string;
-  category: CatalogCategory | undefined;
+  label: string;
+  optional?: boolean;
   picking: boolean;
   onOpen: () => void;
-  label?: string;
-  empty?: string;
-  optional?: boolean;
   error?: string | undefined;
+  children: React.ReactNode;
 }) {
   const button = useRef<HTMLButtonElement>(null);
-  // Back from the picker: the focus returns to the Category field.
+  // Back from the picker: the focus returns to the field.
   const wasPicking = useRef(false);
   useEffect(() => {
     // Stryker disable next-line OptionalChaining: the field is mounted whenever this runs
@@ -189,13 +190,7 @@ export function CategoryField({
           "flex items-center justify-between text-left",
         )}
       >
-        <span
-          id={`${id}-value`}
-          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
-          className={cn(optional && !category && "italic")}
-        >
-          {category?.name ?? empty}
-        </span>
+        <span id={`${id}-value`}>{children}</span>
         <ChevronRight aria-hidden="true" className="size-5" />
       </button>
       {error && (
@@ -209,5 +204,45 @@ export function CategoryField({
         </p>
       )}
     </div>
+  );
+}
+
+// The button that opens the category picker. The category form's Parent is the
+// same field: a required one that says "Top level" for none.
+export function CategoryField({
+  category,
+  categories,
+  label = t`Category`,
+  empty = t`No category`,
+  optional = true,
+  ...field
+}: {
+  id: string;
+  category: CatalogCategory | undefined;
+  // All of them: an icon may be the parent's.
+  categories: readonly CatalogCategory[];
+  picking: boolean;
+  onOpen: () => void;
+  label?: string;
+  empty?: string;
+  optional?: boolean;
+  error?: string | undefined;
+}) {
+  return (
+    <PickerField {...field} label={label} optional={optional}>
+      {category ? (
+        <span className="flex items-center gap-2">
+          <CategoryIcon {...iconAt(iconsOf(categories), category.id)} />
+          {category.name}
+        </span>
+      ) : (
+        <span
+          // Stryker disable next-line StringLiteral: Tailwind class names, jsdom applies no CSS
+          className={cn(optional && "italic")}
+        >
+          {empty}
+        </span>
+      )}
+    </PickerField>
   );
 }

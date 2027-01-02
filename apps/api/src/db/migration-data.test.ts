@@ -10,6 +10,8 @@
 //   - a list made before 0009 reads as active, without order or template name
 //   - LST-8.1: lists and templates made before 0012 get their workspace's
 //     currency, and the old version can still add one
+//   - categories and users made before 0013 get no icon and no currency, and
+//     the old version can still add both
 
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -255,6 +257,49 @@ describe("a migration applied to existing data", () => {
           INSERT INTO ${sql.identifier(table)} (workspace_id, id, name)
           VALUES (${zloty}, ${id(30)}, 'Old')`);
       }
+    } finally {
+      await db.$client.end();
+    }
+  });
+
+  it("CAT-5.2: categories and users made before 0013 get no icon and no currency, and the old version can still add both", async () => {
+    const db = await migratedDatabase(
+      testDatabaseName(`m${String(process.env.VITEST_POOL_ID)}`),
+      "0012_young_cobalt_man",
+    );
+    const id = (n: number) =>
+      `01900000-0000-7000-8000-${String(n).padStart(12, "0")}`;
+    const addCategory = (n: number, name: string) =>
+      db.execute(sql`
+        INSERT INTO categories (workspace_id, id, position, name)
+        VALUES (${id(2)}, ${id(n)}, 0, ${name})`);
+    const addUser = (n: number) =>
+      db.execute(sql`
+        INSERT INTO users (id, name, email)
+        VALUES (${id(n)}, 'Guest', ${`g${String(n)}@example.com`})`);
+    try {
+      await addUser(1);
+      await db.execute(
+        sql`INSERT INTO workspaces (id, user_id) VALUES (${id(2)}, ${id(1)})`,
+      );
+      await addCategory(3, "Bakery");
+
+      await runMigrations(db);
+
+      // The old version, running beside the new one, names neither column.
+      await addUser(4);
+      await addCategory(5, "Dairy");
+      const icons = await db.execute(
+        sql`SELECT name, icon FROM categories ORDER BY id`,
+      );
+      expect(icons.rows).toEqual([
+        { name: "Bakery", icon: null },
+        { name: "Dairy", icon: null },
+      ]);
+      const currencies = await db.execute(
+        sql`SELECT currency FROM users ORDER BY id`,
+      );
+      expect(currencies.rows).toEqual([{ currency: null }, { currency: null }]);
     } finally {
       await db.$client.end();
     }

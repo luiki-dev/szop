@@ -30,6 +30,16 @@
 //   - CAT-3.1: Delete category is off offline
 //   - OP-177: while an error blocks Save it is aria-disabled, and a click
 //     moves the focus to the field with the error
+//   - CAT-5.2: a picked icon returns to the form and only Save sends it
+//   - CAT-5.2: a new category is created with the icon picked for it
+//   - CAT-5.2: Default sends icon null
+//   - CAT-5.2: the hint of Default names the parent, the starting icon or the
+//     neutral one
+//   - CAT-5.2: a new parent changes the default icon that is shown
+//   - CAT-5.2: Back and Esc leave the icon as it was, and the focus returns
+//     to Icon
+//   - CAT-5.2: the grid opens on the chosen icon, and Enter and Space pick
+//   - CAT-5.8: each choice of the grid has a name
 
 import {
   onlineManager,
@@ -46,8 +56,14 @@ import {
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { CatalogCategory, CatalogResponse } from "@szop/shared";
+import {
+  categoryIconGroups,
+  type CatalogCategory,
+  type CatalogResponse,
+} from "@szop/shared";
+import { desktopQuery } from "../shell/use-media-query.ts";
 import { smallCatalog } from "../test/catalog.ts";
+import { stubMatchMedia } from "../test/match-media.ts";
 import { server } from "../test/server.ts";
 import { CategoryForm } from "./category-form.tsx";
 
@@ -448,5 +464,172 @@ describe("CategoryForm", () => {
 
     await userEvent.click(blocked);
     expect(screen.getByLabelText(/^Name/)).toHaveFocus();
+  });
+
+  // Milk and the categories above it, with icons.
+  const pictured: CatalogResponse = {
+    ...smallCatalog,
+    categories: smallCatalog.categories.map((c) =>
+      c.id === "c1"
+        ? { ...c, startingIcon: "cheese-wedge" as const }
+        : c.id === "c5"
+          ? { ...c, icon: "bread" as const }
+          : c,
+    ),
+  };
+  const one = (id: string) =>
+    pictured.categories.find((c) => c.id === id) as CatalogCategory;
+  const iconField = () => screen.getByRole("button", { name: /^Icon/ });
+  const drawn = () => iconField().querySelector("img")?.getAttribute("src");
+  const grid = () => screen.getByRole("radiogroup", { name: "Icon" });
+  const choice = (name: string) => within(grid()).getByRole("radio", { name });
+
+  it("CAT-5.2: a picked icon returns to the form and only Save sends it", async () => {
+    const sent = servePatch();
+    const { onSaved } = setup({ category: one("c4") }, pictured);
+    expect(iconField()).toHaveTextContent("Default");
+
+    await userEvent.click(iconField());
+    await userEvent.click(choice("Fish"));
+
+    expect(
+      screen.queryByRole("radiogroup", { name: "Icon" }),
+    ).not.toBeInTheDocument();
+    expect(iconField()).toHaveTextContent("Chosen");
+    expect(drawn()).toContain("fish.svg");
+    expect(iconField()).toHaveFocus();
+    expect(sent).toHaveLength(0);
+    await userEvent.click(save());
+    await waitFor(() => {
+      expect(onSaved).toHaveBeenCalled();
+    });
+    expect(sent).toEqual([{ icon: "fish" }]);
+  });
+
+  it("CAT-5.2: a new category is created with the icon picked for it", async () => {
+    const sent = serveCreate();
+    setup({}, pictured);
+    await userEvent.type(screen.getByLabelText("Name"), "Party");
+    await userEvent.click(iconField());
+    await userEvent.click(choice("Star"));
+    await userEvent.click(save());
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]).toMatchObject({ name: "Party", icon: "star" });
+  });
+
+  it("CAT-5.2: Default sends icon null", async () => {
+    const sent = servePatch();
+    setup({ category: one("c5") }, pictured);
+    expect(iconField()).toHaveTextContent("Chosen");
+    expect(drawn()).toContain("bread.svg");
+
+    await userEvent.click(iconField());
+    await userEvent.click(choice("Default"));
+    expect(drawn()).toContain("label.svg");
+    await userEvent.click(save());
+
+    await waitFor(() => {
+      expect(sent).toEqual([{ icon: null }]);
+    });
+  });
+
+  it.each([
+    ["c4", "Same as “Dairy & eggs”"],
+    ["c1", "The starting icon of “Dairy & eggs”"],
+    ["c5", "Neutral"],
+  ])(
+    "CAT-5.2: the hint of Default names the parent, the starting icon or the neutral one (%s)",
+    async (id, hint) => {
+      setup({ category: one(id) }, pictured);
+      await userEvent.click(iconField());
+      expect(choice("Default")).toHaveAccessibleDescription(hint);
+    },
+  );
+
+  it("CAT-5.2: a new parent changes the default icon that is shown", async () => {
+    setup({ parentId: "c1" }, pictured);
+    expect(drawn()).toContain("cheese-wedge.svg");
+
+    await userEvent.click(parentField());
+    await userEvent.click(screen.getByRole("radio", { name: "Bakery" }));
+
+    expect(drawn()).toContain("bread.svg");
+    await userEvent.click(iconField());
+    expect(choice("Default")).toHaveAccessibleDescription("Same as “Bakery”");
+  });
+
+  it.each([
+    [
+      "Back",
+      () => userEvent.click(screen.getByRole("button", { name: "Back" })),
+    ],
+    ["Esc", () => userEvent.keyboard("{Escape}")],
+  ])(
+    "CAT-5.2: %s leaves the icon as it was, and the focus returns to Icon",
+    async (name, leave) => {
+      // A phone's sheet has ✕ and no Back.
+      if (name === "Back") stubMatchMedia({ [desktopQuery]: true });
+      const sent = servePatch();
+      const { onOpenChange } = setup({ category: one("c5") }, pictured);
+      await userEvent.click(iconField());
+      await leave();
+
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("radiogroup", { name: "Icon" }),
+        ).not.toBeInTheDocument();
+      });
+      expect(drawn()).toContain("bread.svg");
+      await waitFor(() => {
+        expect(iconField()).toHaveFocus();
+      });
+      expect(sent).toHaveLength(0);
+      expect(onOpenChange).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["{Enter}", " "])(
+    "CAT-5.2: the grid opens on the chosen icon, and Enter and Space pick (%s)",
+    async (key) => {
+      setup({ category: one("c5") }, pictured);
+      await userEvent.click(iconField());
+      await waitFor(() => {
+        expect(choice("Bread")).toHaveFocus();
+      });
+      expect(choice("Bread")).toBeChecked();
+
+      choice("Fish").focus();
+      await userEvent.keyboard(key);
+      expect(drawn()).toContain("fish.svg");
+    },
+  );
+
+  it("CAT-5.8: each choice of the grid has a name", async () => {
+    setup({}, pictured);
+    await userEvent.click(iconField());
+
+    const choices = within(grid()).getAllByRole("radio");
+    // "Default" and the set.
+    expect(choices).toHaveLength(
+      1 + categoryIconGroups.flatMap((g) => g.icons).length,
+    );
+    for (const radio of choices) expect(radio).toHaveAccessibleName(/\S/);
+    expect(new Set(choices.map((r) => r.getAttribute("aria-label"))).size).toBe(
+      choices.length,
+    );
+    expect(
+      within(grid())
+        .getAllByRole("heading")
+        .map((h) => h.textContent),
+    ).toEqual([
+      "Fruit, vegetables",
+      "Food",
+      "Drinks",
+      "Home and health",
+      "Neutral",
+    ]);
   });
 });

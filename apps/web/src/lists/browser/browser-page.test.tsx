@@ -1,6 +1,6 @@
-// What is tested: the page at /lists/:id/add, opened through the real routes
-// with the API's answers replaced: ticking catalog products and adding them
-// to the list in one request.
+// What is tested: the page at /lists/:id/add and /templates/:id/add, opened
+// through the real routes with the API's answers replaced: ticking catalog
+// products and adding them to the list or template in one request.
 //
 // Cases:
 // - the catalog browser:
@@ -44,9 +44,28 @@
 //   - ITM-5.6: leaving by a link asks with 4 ticks
 //   - on a desktop the button is at the bottom of the column, with the box
 //     above it
+// - the catalog browser from a template:
+//   - TPL-2.3: the template's button opens the page, two ticks go in one
+//     request and the page returns to the template
+//   - TPL-2.3: C opens the page from the template
+//   - TPL-2.3: a product already in the template says so and cannot be ticked;
+//     opened directly, adding ends at the template's address
+//   - TPL-2.3: a full template's refusal shows and the ticks stay
+//   - TPL-2.3: the leave question speaks of a template
+//   - TPL-2.3: a template that is not there says so, with a way to Templates
+//   - TPL-2.3: the way back is to Templates while it loads and when it fails
+//   - refuses more ticks than a template holds on the screen and sends nothing
+//   - TPL-2.3: a template deleted while the page was open says so after a
+//     failed press
+//   - ticks don't go along in a jump from one add page to another
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import {
+  act,
   fireEvent,
   render,
   screen,
@@ -159,6 +178,24 @@ const tick = (user: ReturnType<typeof userEvent.setup>, name: string) =>
   user.click(box(name));
 const add = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) =>
   user.click(await screen.findByRole("button", { name }));
+
+const shelves = Array.from({ length: 501 }, (_, i) => ({
+  id: `q${String(i)}`,
+  name: `Shelf${String(Math.floor(i / 25) + 10)} thing ${String(i)}`,
+  categoryId: "c5",
+  unitId: null,
+  price: null,
+}));
+// A search per 25 products: every click renders all the rows on the page, and
+// with 501 of them the test took a minute.
+function tickShelves() {
+  for (let shelf = 10; shelf <= 30; shelf += 1) {
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: `Shelf${String(shelf)}` },
+    });
+    for (const one of screen.getAllByRole("checkbox")) fireEvent.click(one);
+  }
+}
 
 describe("the catalog browser", () => {
   it("ITM-1.3: a product's line is in the workspace's currency", async () => {
@@ -393,27 +430,14 @@ describe("the catalog browser", () => {
 
   it("refuses more ticks than a list holds on the screen and sends nothing", async () => {
     const user = userEvent.setup();
-    const many = {
-      ...smallCatalog,
-      products: Array.from({ length: 501 }, (_, i) => ({
-        id: `q${String(i)}`,
-        name: `Shelf${String(Math.floor(i / 25) + 10)} thing ${String(i)}`,
-        categoryId: "c5",
-        unitId: null,
-        price: null,
-      })),
-    };
     const { posted } = setup();
-    server.use(http.get("/api/catalog", () => HttpResponse.json(many)));
+    server.use(
+      http.get("/api/catalog", () =>
+        HttpResponse.json({ ...smallCatalog, products: shelves }),
+      ),
+    );
     await screen.findByRole("heading", { name: "Add to Party" });
-    // A search per 25 products: every click renders all the rows on the page,
-    // and with 501 of them the test took a minute.
-    for (let shelf = 10; shelf <= 30; shelf += 1) {
-      fireEvent.change(screen.getByRole("searchbox"), {
-        target: { value: `Shelf${String(shelf)}` },
-      });
-      for (const box of screen.getAllByRole("checkbox")) fireEvent.click(box);
-    }
+    tickShelves();
     await add(user, /^Add 501 items/);
     expect(
       await screen.findByText(/A list holds at most 500 items/),
@@ -819,5 +843,276 @@ describe("the catalog browser", () => {
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     });
+  });
+});
+
+const templateId = "0198c000-0000-7000-8000-000000000001";
+const templatePath = `/templates/${templateId}`;
+
+// A template with Bread and the API's answers for it.
+function setupTemplate(
+  options: {
+    path?: string;
+    // The template is deleted while the page is open.
+    gone?: () => boolean;
+    answer?: () => Response;
+    missing?: boolean;
+    catalog?: unknown;
+  } = {},
+) {
+  const posted: CreateItem[][] = [];
+  const item = (id: string, name: string) => ({
+    id,
+    name,
+    quantity: null,
+    unitId: null,
+    unitLabel: null,
+    price: null,
+    categoryId: null,
+    note: null,
+  });
+  const items = [item(bananas.id, "Bread")];
+  server.use(
+    http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
+    http.get(`/api/templates/${templateId}`, () =>
+      options.missing || options.gone?.()
+        ? HttpResponse.json(
+            { error: { code: "not_found", message: "Not found" } },
+            { status: 404 },
+          )
+        : HttpResponse.json({
+            id: templateId,
+            name: "Weekly",
+            sortByCategory: true,
+            categoryOrderId: null,
+            currency: "EUR",
+            itemCount: items.length,
+            createdAt: "2026-12-18T12:00:00.000Z",
+            items,
+            categoryOrder: null,
+          }),
+    ),
+    http.get("/api/catalog", () =>
+      HttpResponse.json(options.catalog ?? smallCatalog),
+    ),
+    http.post(
+      `/api/templates/${templateId}/items/batch`,
+      async ({ request }) => {
+        const body = (await request.json()) as { items: CreateItem[] };
+        posted.push(body.items);
+        const refused = options.answer?.();
+        if (refused) return refused;
+        const made = body.items.map(({ id, name }) => item(id, name));
+        items.push(...made);
+        return HttpResponse.json({ items: made }, { status: 201 });
+      },
+    ),
+  );
+  const queryClient = new QueryClient();
+  const router = createMemoryRouter(createRoutes(queryClient), {
+    initialEntries: [options.path ?? `${templatePath}/add`],
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return { router, posted };
+}
+
+describe("the catalog browser from a template", () => {
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
+  it("TPL-2.3: the template's button opens the page, two ticks go in one request and the page returns to the template", async () => {
+    const user = userEvent.setup();
+    const { router, posted } = setupTemplate({ path: templatePath });
+    await user.click(
+      await screen.findByRole("link", { name: "Add from the catalog" }),
+    );
+    await screen.findByRole("heading", { name: "Add to Weekly" });
+    expect(router.state.location.pathname).toBe(`${templatePath}/add`);
+    await open(user, /^Bakery/);
+    await tick(user, "Croissant");
+    await open(user, /^Dairy & eggs/);
+    await tick(user, "Eggs");
+    await add(user, /^Add 2 items/);
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(templatePath);
+    });
+    expect(posted.map((batch) => batch.map((one) => one.name))).toEqual([
+      ["Croissant", "Eggs"],
+    ]);
+    // The address changes before the browser's page is gone.
+    await screen.findByRole("textbox", { name: "Template name" });
+    expect(screen.getByText("Croissant")).toBeInTheDocument();
+    expect(screen.getByText("Eggs")).toBeInTheDocument();
+  });
+
+  it("TPL-2.3: C opens the page from the template", async () => {
+    const user = userEvent.setup();
+    const { router } = setupTemplate({ path: templatePath });
+    await screen.findByRole("link", { name: "Add from the catalog" });
+    await user.keyboard("c");
+    await screen.findByRole("heading", { name: "Add to Weekly" });
+    expect(router.state.location.pathname).toBe(`${templatePath}/add`);
+  });
+
+  it("TPL-2.3: a product already in the template says so; opened directly, adding ends at the template", async () => {
+    const user = userEvent.setup();
+    const { router } = setupTemplate();
+    await screen.findByRole("heading", { name: "Add to Weekly" });
+    await open(user, /^Bakery/);
+    expect(screen.getByText("In the template")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /^Bread/ })).toBeNull();
+    await tick(user, "Croissant");
+    await add(user, /^Add 1 item/);
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(templatePath);
+    });
+    expect(router.state.historyAction).toBe("REPLACE");
+  });
+
+  it("TPL-2.3: a full template's refusal shows and the ticks stay", async () => {
+    const user = userEvent.setup();
+    const message = "Nothing was added. This template has 500 items.";
+    setupTemplate({
+      answer: () =>
+        HttpResponse.json(
+          { error: { code: "quota_exceeded", message } },
+          { status: 409 },
+        ),
+    });
+    await screen.findByRole("heading", { name: "Add to Weekly" });
+    await open(user, /^Bakery/);
+    await tick(user, "Croissant");
+    await add(user, /^Add 1 item/);
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(box("Croissant")).toBeChecked();
+  });
+
+  it("TPL-2.3: the leave question speaks of a template", async () => {
+    const user = userEvent.setup();
+    const products = Array.from({ length: 4 }, (_, i) => ({
+      id: `q${String(i)}`,
+      name: `Thing ${String(i)}`,
+      categoryId: "c5",
+      unitId: null,
+      price: null,
+    }));
+    const { posted } = setupTemplate({
+      catalog: { ...smallCatalog, products },
+    });
+    await screen.findByRole("heading", { name: "Add to Weekly" });
+    await open(user, /^Bakery/);
+    for (let i = 0; i < 4; i += 1) await tick(user, `Thing ${String(i)}`);
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(
+      await screen.findByText(
+        "4 products are selected. They won't be added to the template.",
+      ),
+    ).toBeInTheDocument();
+    expect(posted).toEqual([]);
+  });
+
+  it("TPL-2.3: a template that is not there says so, with a way to Templates", async () => {
+    setupTemplate({ missing: true });
+    expect(
+      await screen.findByText("This template doesn't exist or was deleted."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to templates" }),
+    ).toHaveAttribute("href", "/templates");
+  });
+
+  it.each([
+    // Offline the loader asks for nothing, and the page waits on its own.
+    ["while it loads", undefined],
+    ["when it fails", 500],
+  ])("TPL-2.3: the way back is to Templates %s", async (_, status) => {
+    server.use(
+      http.get("/api/auth/get-session", () => HttpResponse.json({ ok: true })),
+      http.get(`/api/templates/${templateId}`, () => {
+        return HttpResponse.json(
+          { error: { code: "internal", message: "x" } },
+          { status: status ?? 500 },
+        );
+      }),
+      http.get("/api/catalog", () => HttpResponse.json(smallCatalog)),
+    );
+    if (!status) onlineManager.setOnline(false);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const router = createMemoryRouter(createRoutes(queryClient), {
+      initialEntries: [`${templatePath}/add`],
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    if (status) await screen.findByText("The template could not be loaded.");
+    expect(
+      await screen.findByRole("link", { name: "Back to templates" }),
+    ).toHaveAttribute("href", "/templates");
+  });
+
+  it("refuses more ticks than a template holds on the screen and sends nothing", async () => {
+    const user = userEvent.setup();
+    const { posted } = setupTemplate({
+      catalog: { ...smallCatalog, products: shelves },
+    });
+    await screen.findByRole("heading", { name: "Add to Weekly" });
+    tickShelves();
+    await add(user, /^Add 501 items/);
+    expect(
+      await screen.findByText(/A template holds at most 500 items/),
+    ).toBeInTheDocument();
+    expect(posted).toHaveLength(0);
+  });
+
+  it("TPL-2.3: a template deleted while the page was open says so after a failed press", async () => {
+    const user = userEvent.setup();
+    let gone = false;
+    setupTemplate({
+      gone: () => gone,
+      answer: () => {
+        gone = true;
+        return HttpResponse.json(
+          { error: { code: "not_found", message: "Not found" } },
+          { status: 404 },
+        );
+      },
+    });
+    await screen.findByRole("heading", { name: "Add to Weekly" });
+    await open(user, /^Bakery/);
+    await tick(user, "Croissant");
+    await add(user, /^Add 1 item/);
+    expect(
+      await screen.findByText("This template doesn't exist or was deleted."),
+    ).toBeInTheDocument();
+  });
+
+  it("ticks don't go along in a jump from one add page to another", async () => {
+    const user = userEvent.setup();
+    const { router } = setupTemplate();
+    server.use(
+      http.get(`/api/lists/${listId}`, () => HttpResponse.json(listWith())),
+    );
+    await screen.findByRole("heading", { name: "Add to Weekly" });
+    await act(() => router.navigate(addPath));
+    await screen.findByRole("heading", { name: "Add to Party" });
+    await act(() => router.navigate(-1));
+    await screen.findByRole("heading", { name: "Add to Weekly" });
+    await open(user, /^Bakery/);
+    await tick(user, "Croissant");
+
+    // Both are cached by now, so the page is not drawn from its skeleton.
+    await act(() => router.navigate(1));
+
+    await screen.findByRole("heading", { name: "Add to Party" });
+    expect(screen.getByRole("button", { name: "Add items" })).toBeDisabled();
   });
 });

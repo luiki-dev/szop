@@ -1,19 +1,20 @@
-// Purpose: the page at /lists/:id/add, where a person ticks catalog products
-// and adds them to the list in one request.
+// Purpose: the page at /lists/:id/add and /templates/:id/add, where a person
+// ticks catalog products and adds them to the list or template in one request.
 // Logic: shows the catalog as a tree with a tick on each product (ITM-5);
-// products whose name is on the list or in the haul are marked and cannot be
-// ticked. Ticks live in the page's state, so leaving clears them; leaving with
-// 4 or more asks, and so does Deselect all. Add waits for the answer, then
-// puts the products into the cached list and goes back (in history when the
-// page was opened from the list, else the address becomes the list's). A
-// refusal or a lost answer shows in a box and keeps the ticks; the box goes
-// with the next change of a tick or the next press. When the answer was lost
-// but the list then holds the batch, the page says the products were added,
-// until the next tick. More ticks than a list holds are refused on the page,
-// without a request. Offline, Add is disabled. On somebody else's list the
-// products go with the owner's categories and units, and a price only in the
-// same currency. A shopper is sent to the list, and a list I can't open shows
-// that, as the list's page does.
+// products whose name is on the list or in the haul, or in the template, are
+// marked and cannot be ticked. Ticks live in the page's state, so leaving
+// clears them; leaving with 4 or more asks, and so does Deselect all. Add
+// waits for the answer, then puts the products into the cached list and goes
+// back (in history when the page was opened from the list's screen, else the
+// address becomes the screen's). A refusal or a lost answer shows in a box and
+// keeps the ticks; the box goes with the next change of a tick or the next
+// press. When the answer was lost but the list then holds the batch, the page
+// says the products were added, until the next tick. More ticks than a list
+// holds are refused on the page, without a request. Offline, Add is disabled.
+// On somebody else's list the products go with the owner's categories and
+// units, and a price only in the same currency. A shopper is sent to the list,
+// and a list I can't open, or a template that is not there, shows what its own
+// screen shows.
 // Exports: `BrowserPage`, which the routes load as a separate chunk.
 
 import { ArrowLeft } from "lucide-react";
@@ -51,7 +52,14 @@ import { LoadError } from "@/components/ui/load-error.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { TextAction } from "@/components/ui/text-action.tsx";
 import { cn } from "@/lib/utils.ts";
-import { ApiRequestError, notSaved, refusalText } from "../../api/client.ts";
+import {
+  ApiRequestError,
+  isTemplateOwner,
+  notSaved,
+  pagePath,
+  refusalText,
+  templateOwner,
+} from "../../api/client.ts";
 import { CatalogSkeleton } from "../../catalog/catalog-skeleton.tsx";
 import { CatalogView } from "../../catalog/catalog-view.tsx";
 import { Highlighted, indentOf } from "../../catalog/catalog-tree.tsx";
@@ -65,14 +73,20 @@ import { BottomBar, ListHeader, useBarOffset } from "../list-screen.tsx";
 import { NoAccess } from "../no-access.tsx";
 import { useAddItems } from "../use-items.ts";
 import { useList } from "../use-lists.ts";
+import {
+  backToTemplates,
+  TemplateMissing,
+} from "../../templates/template-missing.tsx";
 import { useTicks } from "./use-ticks.ts";
 
 // The question that stops a leave, and the one that stops Deselect all, begin
 // at this many ticks (ITM-5.5, ITM-5.6): fewer are easy to tick again.
 const askFrom = 4;
 
-const tooMany = () =>
-  t`A list holds at most ${{ limit: itemLimits.perList }} items. Untick some products here.`;
+const tooMany = (template: boolean) =>
+  template
+    ? t`A template holds at most ${{ limit: itemLimits.perList }} items. Untick some products here.`
+    : t`A list holds at most ${{ limit: itemLimits.perList }} items. Untick some products here.`;
 
 // A product's row; the square is the Checkbox's, at the right as in the
 // pictures, and a ticked name is semibold.
@@ -151,7 +165,8 @@ function Browser({
   const location = useLocation();
   const desktop = useMediaQuery(desktopQuery);
   const barRef = useBarOffset();
-  const ticks = useTicks(catalog, list);
+  const template = isTemplateOwner(list.id);
+  const ticks = useTicks(catalog, list, template);
   const online = useOnline();
   const add = useAddItems(list.id);
   const count = ticks.ticked.length;
@@ -173,14 +188,14 @@ function Browser({
     document.title = `${t`Add to ${{ name: list.name }}`} · Szop`;
   }, [list.name]);
 
-  // Opened from the list: Back goes there. Opened from an address: there is
-  // nothing to go back to, so the address becomes the list's.
+  // Opened from the list's screen: Back goes there. Opened from an address:
+  // there is nothing to go back to, so the address becomes the screen's.
   const fromList =
     (location.state as { fromList?: boolean } | null)?.fromList === true;
   const back = () => {
     if (busy) return;
     if (fromList) void navigate(-1);
-    else void navigate(`/lists/${list.id}`, { replace: true });
+    else void navigate(pagePath(list.id), { replace: true });
   };
 
   // Once the save has settled: while it runs, the shell holds every move.
@@ -205,7 +220,7 @@ function Browser({
   const press = () => {
     if (busy) return;
     if (count > itemLimits.perList) {
-      say(tooMany());
+      say(tooMany(template));
       return;
     }
     setMessage(undefined);
@@ -355,11 +370,17 @@ function Browser({
           <AlertDialogHeader>
             <AlertDialogTitle>{t`Leave without adding?`}</AlertDialogTitle>
             <AlertDialogDescription>
-              {plural(count, {
-                one: "# product is selected. They won't be added to the list.",
-                other:
-                  "# products are selected. They won't be added to the list.",
-              })}
+              {template
+                ? plural(count, {
+                    one: "# product is selected. They won't be added to the template.",
+                    other:
+                      "# products are selected. They won't be added to the template.",
+                  })
+                : plural(count, {
+                    one: "# product is selected. They won't be added to the list.",
+                    other:
+                      "# products are selected. They won't be added to the list.",
+                  })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <ActionRow
@@ -395,12 +416,14 @@ function Browser({
   );
 }
 
-// /lists/:id/add. The route has its own header, as a list's screen does.
+// /lists/:id/add and /templates/:id/add. The route has its own header, as a
+// list's screen does.
 export function BrowserPage() {
   // Stryker disable next-line StringLiteral: the route always supplies :id; the default only satisfies the type
   const { id = "" } = useParams();
+  const template = useLocation().pathname.startsWith("/templates/");
   const valid = listSchema.shape.id.safeParse(id).success;
-  const query = useList(id, valid);
+  const query = useList(template ? templateOwner(id) : id, valid);
   const shopper = query.data?.role === "shopper";
   // A shopper adds nothing, so has no use for my catalog.
   const catalog = useCatalog(!shopper);
@@ -410,6 +433,7 @@ export function BrowserPage() {
   const missing =
     !valid ||
     (query.error instanceof ApiRequestError && query.error.status === 404);
+  if (missing && template) return <TemplateMissing />;
   if (missing) {
     return (
       <>
@@ -422,14 +446,19 @@ export function BrowserPage() {
     );
   }
   if (shopper && !saving) return <Navigate replace to={`/lists/${id}`} />;
+  const back = template ? backToTemplates() : undefined;
   if (query.isLoadingError || (catalog.isError && !catalog.data)) {
     return (
       <>
-        <h1 className="sr-only">{t`Add to list`}</h1>
-        <ListHeader field={null} />
+        <h1 className="sr-only">{template ? t`Template` : t`Add to list`}</h1>
+        <ListHeader field={null} back={back} />
         <div className="mt-4">
           <LoadError
-            title={t`The list could not be loaded.`}
+            title={
+              template
+                ? t`The template could not be loaded.`
+                : t`The list could not be loaded.`
+            }
             // Stryker disable next-line OptionalChaining: one of the two errors is set whenever this card shows
             // Stryker disable next-line StringLiteral: one of the two errors is set whenever this card shows
             message={(query.error ?? catalog.error)?.message ?? ""}
@@ -445,8 +474,8 @@ export function BrowserPage() {
   if (!query.data || !catalog.data) {
     return (
       <>
-        <h1 className="sr-only">{t`Add to list`}</h1>
-        <ListHeader field={null} />
+        <h1 className="sr-only">{template ? t`Template` : t`Add to list`}</h1>
+        <ListHeader field={null} back={back} />
         <div className="mt-4">
           <Skeleton loading>
             <CatalogSkeleton />
@@ -455,5 +484,8 @@ export function BrowserPage() {
       </>
     );
   }
-  return <Browser list={query.data} catalog={catalog.data} />;
+  // Keyed, so ticks never go along from one add page straight to another.
+  return (
+    <Browser key={query.data.id} list={query.data} catalog={catalog.data} />
+  );
 }

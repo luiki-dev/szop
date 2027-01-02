@@ -11,7 +11,15 @@
 //     transaction, so a failure leaves the account unverified
 //   - ACC-2.7: ticked, the guest's workspace with its lists, catalog and
 //     categories is the account's
+//   - CAT-5.7: a registration keeps the guest's category icon
 //   - ACC-5.2: the guest's currency goes along with the workspace
+//   - ACC-2.13: with no guest data the account starts in the chosen currency
+//   - ACC-2.13: the catalog answers the chosen currency before the first change
+//   - ACC-2.13: kept data takes the chosen currency and its lists keep theirs
+//   - ACC-2.13: kept data keeps its currency when none is sent
+//   - ACC-2.13: unticked, the new workspace takes the chosen currency and the
+//     guest's is unchanged
+//   - ACC-2.13: with no currency sent, the account's follows the language
 //   - ACC-2.7: with no workspace at sign-up and a list added before
 //     verification, the list is the account's
 //   - ACC-2.10: unticked, the account starts with the default catalog and no
@@ -235,6 +243,34 @@ describe("verify-email", () => {
     expect(await count("workspaces", account)).toBe(1);
   });
 
+  it("CAT-5.7: a registration keeps the guest's category icon", async () => {
+    start();
+    const { cookie } = await guestWithList();
+    const [category] = testCatalog.categories;
+    const chosen = await app.inject({
+      method: "PATCH",
+      url: `/api/catalog/categories/${category?.id ?? ""}`,
+      headers: { ...sameOrigin, cookie },
+      payload: { icon: "carrot" },
+    });
+    expect(chosen.statusCode).toBe(200);
+    const body = { ...register(), keepGuestData: true };
+    const { token } = await registerAndGetLink(app, fake, body, { cookie });
+
+    const response = await verify(token);
+
+    const catalog = await app.inject({
+      method: "GET",
+      url: "/api/catalog",
+      headers: { cookie: cookieOf(response) },
+    });
+    expect(
+      catalog
+        .json<{ categories: { id: string; icon: string | null }[] }>()
+        .categories.find((c) => c.id === category?.id)?.icon,
+    ).toBe("carrot");
+  });
+
   it("ACC-5.2: the guest's currency goes along with the workspace", async () => {
     start();
     const { cookie } = await guestWithList();
@@ -256,6 +292,120 @@ describe("verify-email", () => {
       headers: { cookie: cookieOf(response) },
     });
     expect(catalog.json()).toMatchObject({ currency: "PLN" });
+  });
+
+  // The first write of a signed-in user, and what their catalog then says.
+  async function currencyAfterList(cookie: string, language = "en") {
+    const added = await app.inject({
+      method: "POST",
+      url: "/api/lists",
+      headers: { ...sameOrigin, "accept-language": language, cookie },
+      payload: { id: randomUUID(), name: "Weekly" },
+    });
+    expect(added.statusCode).toBe(201);
+    const catalog = await app.inject({
+      method: "GET",
+      url: "/api/catalog",
+      headers: { cookie },
+    });
+    return catalog.json<{ currency: string }>().currency;
+  }
+
+  const listCurrency = async (listId: string) =>
+    (
+      await database.db.execute<{ currency: string }>(
+        sql`SELECT currency FROM lists WHERE id = ${listId}`,
+      )
+    ).rows[0]?.currency;
+
+  it("ACC-2.13: with no guest data the account starts in the chosen currency", async () => {
+    start();
+    const body = { ...register(), currency: "CZK" };
+    const { token } = await registerAndGetLink(app, fake, body);
+
+    const response = await verify(token);
+
+    expect(await currencyAfterList(cookieOf(response))).toBe("CZK");
+  });
+
+  it("ACC-2.13: the catalog answers the chosen currency before the first change", async () => {
+    start();
+    const body = { ...register(), currency: "CZK" };
+    const { token } = await registerAndGetLink(app, fake, body);
+
+    const response = await verify(token);
+
+    const catalog = await app.inject({
+      method: "GET",
+      url: "/api/catalog",
+      headers: { cookie: cookieOf(response) },
+    });
+    expect(catalog.json()).toMatchObject({ currency: "CZK" });
+  });
+
+  it("ACC-2.13: kept data takes the chosen currency and its lists keep theirs", async () => {
+    start();
+    const { cookie, listId } = await guestWithList();
+    const body = { ...register(), keepGuestData: true, currency: "CZK" };
+    const { token } = await registerAndGetLink(app, fake, body, { cookie });
+
+    const response = await verify(token);
+
+    const catalog = await app.inject({
+      method: "GET",
+      url: "/api/catalog",
+      headers: { cookie: cookieOf(response) },
+    });
+    expect(catalog.json()).toMatchObject({ currency: "CZK" });
+    expect(await listCurrency(listId)).toBe("EUR");
+  });
+
+  it("ACC-2.13: kept data keeps its currency when none is sent", async () => {
+    start();
+    const { cookie } = await guestWithList();
+    const changed = await app.inject({
+      method: "PATCH",
+      url: "/api/workspace",
+      headers: { ...sameOrigin, cookie },
+      payload: { currency: "USD" },
+    });
+    expect(changed.statusCode).toBeLessThan(300);
+    const body = { ...register(), keepGuestData: true };
+    const { token } = await registerAndGetLink(app, fake, body, { cookie });
+
+    const response = await verify(token);
+
+    const catalog = await app.inject({
+      method: "GET",
+      url: "/api/catalog",
+      headers: { cookie: cookieOf(response) },
+    });
+    expect(catalog.json()).toMatchObject({ currency: "USD" });
+  });
+
+  it("ACC-2.13: unticked, the new workspace takes the chosen currency and the guest's is unchanged", async () => {
+    start();
+    const { cookie, listId } = await guestWithList();
+    const guest = await workspaceOwner(listId);
+    const body = { ...register(), keepGuestData: false, currency: "CZK" };
+    const { token } = await registerAndGetLink(app, fake, body, { cookie });
+
+    const response = await verify(token);
+
+    expect(await currencyAfterList(cookieOf(response))).toBe("CZK");
+    const { rows } = await database.db.execute<{ currency: string }>(
+      sql`SELECT currency FROM workspaces WHERE user_id = ${guest}`,
+    );
+    expect(rows).toEqual([{ currency: "EUR" }]);
+  });
+
+  it("ACC-2.13: with no currency sent, the account's follows the language", async () => {
+    start();
+    const { token } = await registerAndGetLink(app, fake, register());
+
+    const response = await verify(token);
+
+    expect(await currencyAfterList(cookieOf(response), "uk")).toBe("UAH");
   });
 
   it("ACC-2.7: with no workspace at sign-up and a list added before verification, the list is the account's", async () => {
