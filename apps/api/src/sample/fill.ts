@@ -47,6 +47,8 @@ export class SampleRefused extends Error {}
 
 // For what the code above it makes sure is there.
 function found<Value>(value: Value | undefined): Value {
+  // Stryker disable next-line ConditionalExpression: it only narrows the type, no caller is left without the value
+  // Stryker disable next-line StringLiteral: the same, nothing shows the message
   if (value === undefined) throw new Error("Sample data: a row is missing.");
   return value;
 }
@@ -59,7 +61,7 @@ async function userOf(
   const [created] = await tx
     .insert(users)
     .values(values)
-    .onConflictDoNothing({ target: users.email })
+    .onConflictDoNothing()
     .returning({ id: users.id, language: users.language });
   if (created) return { ...created, created: true };
   const [row] = await tx
@@ -142,7 +144,7 @@ async function checkUntouched(tx: Executor, workspaceId: string) {
   }
   for (const table of [categories, units, products, categoryOrders]) {
     const changed = await tx
-      .select({ id: table.id })
+      .select()
       .from(workspaces)
       .innerJoin(table, eq(table.workspaceId, workspaces.id))
       .where(and(eq(workspaces.id, workspaceId), changedByGuest(table)))
@@ -221,7 +223,7 @@ async function fill(
         unitId: present(has, unitByName.get(product.unit)),
       };
     }
-    const product = found(named.get(startingId.get(item.product) ?? ""));
+    const product = found(named.get(found(startingId.get(item.product))));
     return {
       name: product.name,
       categoryId: present(has, product.categoryId),
@@ -258,11 +260,12 @@ async function fill(
     }));
 
   const currency = await readCurrency(tx, context);
-  let sharedListId = "";
-  for (const [i, list] of sample.lists.entries()) {
-    // Lists are shown newest first.
-    const id = uuidv7(start - i);
-    if (list.shared) sharedListId = id;
+  // Lists are shown newest first.
+  const listsWithId = sample.lists.map((list, i) => ({
+    ...list,
+    id: uuidv7(start - i),
+  }));
+  for (const { id, ...list } of listsWithId) {
     await tx.insert(lists).values({
       workspaceId,
       id,
@@ -324,8 +327,9 @@ async function fill(
         other.id,
       ).map((row) => ({ ...row, listId: theirListId })),
     );
+  const shared = found(listsWithId.find((list) => list.shared));
   await tx.insert(listMembers).values([
-    { userId: other.id, workspaceId, listId: sharedListId, role: "shopper" },
+    { userId: other.id, workspaceId, listId: shared.id, role: "shopper" },
     {
       userId,
       workspaceId: theirs.workspaceId,

@@ -40,6 +40,7 @@ export function iconAt(
   icons: ReadonlyMap<string, CategoryIcon>,
   categoryId: string | null,
 ): { icon: CategoryIcon; muted: boolean } {
+  // Stryker disable next-line StringLiteral: no category has either text as its ID
   const icon = icons.get(categoryId ?? "");
   return { icon: icon ?? neutralIcon, muted: !icon };
 }

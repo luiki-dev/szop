@@ -4,19 +4,23 @@
 // Cases:
 // - every product of the content is in the seed
 // - in each language the account gets 6 lists in their states, 2 templates, 3
-//   own categories, 6 own products and a second person with a shared list
+//   own categories, 6 own products and a second person with a shared list, all
+//   in the order of the content
+// - an account with no language stored is filled in English, the local one in
+//   Polish
 // - without an address the account is made, logs in with the printed password,
 //   and the second person cannot log in
 // - refused, and nothing written: a second run, an unknown address, an
 //   unverified account, one list, one template, an own category, unit, product
-//   or saved category order, and a host that is not local without an address
+//   or saved category order, an account that is not there, and a host that is
+//   not local without an address
 // - the local host names, and an address with a remote host, are accepted
 // - the local account's password counts as set only when the run made it
 // - two runs at once with an address fill the account once
 // - a failure halfway leaves nothing behind
 
-import { languages, type Language } from "@szop/shared";
-import { eq, sql } from "drizzle-orm";
+import { languages, passwordLimits, type Language } from "@szop/shared";
+import { desc, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
 import { loadSeed } from "../catalog/seed.ts";
@@ -39,6 +43,7 @@ import { testRedis } from "../test/redis.ts";
 import { fakeEmail, signInRequest } from "../test/registration.ts";
 import { friend, sample, type SampleItem } from "./content.ts";
 import {
+  fillSample,
   friendEmail,
   runSample,
   sampleAccount,
@@ -111,14 +116,17 @@ describe("the sample command", () => {
       .from(workspaces)
       .where(eq(workspaces.userId, user.id));
     const { id, currency } = found(workspace);
+    // The order the app shows them in: the newest ID first.
     const mine = await database.db
       .select()
       .from(lists)
-      .where(eq(lists.workspaceId, id));
+      .where(eq(lists.workspaceId, id))
+      .orderBy(desc(lists.id));
     const items = await database.db
       .select()
       .from(listItems)
-      .where(eq(listItems.workspaceId, id));
+      .where(eq(listItems.workspaceId, id))
+      .orderBy(listItems.id);
     const states = mine.map((list) => {
       const own = items.filter((item) => item.listId === list.id);
       const bought = own.filter((item) => item.checkedAt !== null).length;
@@ -150,16 +158,26 @@ describe("the sample command", () => {
       note: false,
       ...more,
     });
-    expect(states).toHaveLength(6);
-    expect(states).toEqual(
-      expect.arrayContaining([
-        state(0, true, "half"),
-        state(1, false, "none"),
-        state(2, true, "all"),
-        state(3, true, "empty"),
-        state(4, true, "all", { archived: true }),
-        state(5, true, "none", { note: true }),
-      ]),
+    expect(states).toEqual([
+      state(0, true, "half"),
+      state(1, false, "none"),
+      state(2, true, "all"),
+      state(3, true, "empty"),
+      state(4, true, "all", { archived: true }),
+      state(5, true, "none", { note: true }),
+    ]);
+    // A list's items stand in the order of the content.
+    expect(
+      items
+        .filter((item) => item.listId === found(mine[1]).id)
+        .map((item) => item.name),
+    ).toEqual(
+      ["Spaghetti", "Chopped tomatoes", "Olive oil", "Chicken breast"].map(
+        (name) => {
+          const product = found(seed.products.find((p) => p.name === name));
+          return found(seed.names?.get(product.id))[language];
+        },
+      ),
     );
     expect(mine.map((list) => list.currency)).toEqual(Array(6).fill(currency));
     // Starting products come under the account's language, with their
@@ -170,6 +188,7 @@ describe("the sample command", () => {
         name: found(seed.names?.get(apples.id))[language],
         categoryId: apples.categoryId,
         unitId: apples.unitId,
+        quantity: 1500,
         price: 499,
       }),
     );
@@ -192,12 +211,21 @@ describe("the sample command", () => {
         ownCategories.some((parent) => parent.id === c.parentId),
       ),
     ).toHaveLength(1);
+    // They stand after the starting ones of their level.
+    const top = seed.categories.filter((c) => c.parentId === null).length;
+    expect(
+      ownCategories.map((c) => c.position).toSorted((a, b) => a - b),
+    ).toEqual([0, top, top + 1]);
 
     const catalog = await database.db
       .select()
       .from(products)
       .where(eq(products.workspaceId, id));
     expect(catalog).toHaveLength(seed.products.length + 6);
+    const pack = found(seed.units.find((unit) => unit.name === "pack"));
+    expect(
+      catalog.find((p) => p.name === sample.products.balloons.name[language]),
+    ).toMatchObject({ unitId: pack.id });
     expect(
       await database.db
         .select()
@@ -217,6 +245,7 @@ describe("the sample command", () => {
       expect.objectContaining({
         userId: found(other).id,
         workspaceId: id,
+        listId: found(mine[0]).id,
       }),
     );
     const [toMe] = members.filter((m) => m.userId === user.id);
@@ -229,7 +258,29 @@ describe("the sample command", () => {
       workspaceId: found(toMe).workspaceId,
     });
     expect(found(theirs).workspaceId).not.toBe(id);
+    const theirItems = await database.db
+      .select()
+      .from(listItems)
+      .where(eq(listItems.listId, found(theirs).id));
+    expect(theirItems.some((i) => i.categoryId && i.unitId)).toBe(true);
   });
+
+  it.each([
+    ["en", "an address", "ola@example.com", "ola@example.com"],
+    ["pl", "the local account", sampleAccount.email, undefined],
+  ] as const)(
+    "writes in %s for %s with no language stored",
+    async (language, _name, email, address) => {
+      await newUser(null, { email });
+
+      await run(address);
+
+      const names = await database.db.select({ name: lists.name }).from(lists);
+      expect(names.map((list) => list.name)).toContain(
+        found(sample.lists[0]).name[language],
+      );
+    },
+  );
 
   it("gives an account without a workspace its chosen currency", async () => {
     await newUser("pl", { currency: "UAH" });
@@ -266,7 +317,15 @@ describe("the sample command", () => {
       .select()
       .from(users)
       .where(eq(users.email, sampleAccount.email));
-    expect(account).toMatchObject({ language: "pl", currency: "PLN" });
+    expect(account).toMatchObject({
+      name: "Sample",
+      language: "pl",
+      currency: "PLN",
+    });
+    // As long as registration asks for.
+    expect(sampleAccount.password.length).toBeGreaterThanOrEqual(
+      passwordLimits.min,
+    );
     await app.close();
   });
 
@@ -313,12 +372,18 @@ describe("the sample command", () => {
     createdAt: sql`clock_timestamp()`,
   });
 
-  it.each<[string, () => Promise<unknown>, string]>([
-    ["an unknown address", () => Promise.resolve(), "nobody@example.com"],
+  it.each<[string, () => Promise<unknown>, string, string]>([
+    [
+      "an unknown address",
+      () => Promise.resolve(),
+      "nobody@example.com",
+      "No account has that address.",
+    ],
     [
       "an unverified account",
       () => newUser("en", { emailVerified: false }),
       "ola@example.com",
+      "The account is not verified.",
     ],
     ...(
       [
@@ -365,26 +430,40 @@ describe("the sample command", () => {
           },
         ],
       ] as const
-    ).map(([name, add]): [string, () => Promise<unknown>, string] => [
+    ).map(([name, add]): [string, () => Promise<unknown>, string, string] => [
       name,
       async () => add(await withWorkspace()),
       "ola@example.com",
+      name === "a list" || name === "a template"
+        ? "The account already has a list or a template."
+        : "The account's catalog was changed.",
     ]),
-  ])("refuses %s, and writes nothing", async (_name, prepare, address) => {
+  ])("refuses %s, and writes nothing", async (_name, prepare, address, why) => {
     await prepare();
     const before = await counts();
 
-    await expect(run(address)).rejects.toThrow(SampleRefused);
+    await expect(run(address)).rejects.toThrow(new SampleRefused(why));
 
     expect(await counts()).toEqual(before);
   });
 
   it("refuses a database that is not local without an address", async () => {
     await expect(run(undefined, "db.example.com")).rejects.toThrow(
-      SampleRefused,
+      new SampleRefused(
+        "Without an address the command runs only on a local database.",
+      ),
     );
 
     expect((await counts()).users).toBe(0);
+  });
+
+  it("refuses an account that is not there", async () => {
+    await expect(
+      fillSample(database.db, seed, {
+        userId: crypto.randomUUID(),
+        language: "en",
+      }),
+    ).rejects.toThrow(SampleRefused);
   });
 
   it.each(["localhost", "::1"])(
@@ -399,7 +478,7 @@ describe("the sample command", () => {
   it("fills the account of an address on a remote database", async () => {
     await newUser("en");
 
-    await run("ola@example.com", "db.example.com");
+    expect(await run("ola@example.com", "db.example.com")).toBe(false);
 
     expect((await counts()).lists).toBe(7);
   });
