@@ -225,6 +225,13 @@ export function createAuth(options: {
           input: true,
           returned: false,
         },
+        // Checked by the sign-up hook; /update-user is not an open endpoint.
+        currency: {
+          type: "string",
+          required: false,
+          input: true,
+          returned: false,
+        },
         convertedAt: {
           type: "date",
           required: false,

@@ -9,11 +9,12 @@
 // - ACC-3.9: a used link shows Link not valid
 // - NFR-4.8: the address bar holds no token after /verify
 // - NFR-2.1: the registration pages pass axe
+// - ACC-2.13: what is typed stays over a change of language and goes on leaving
 
 import { randomUUID } from "node:crypto";
 import { expectAccessible } from "../support/accessibility.ts";
 import { guestList } from "../support/list.ts";
-import { register } from "../support/registration.ts";
+import { password, register } from "../support/registration.ts";
 import { expect, inOtherBrowser, test } from "../support/test.ts";
 
 test("ACC-2.1 ACC-2.7: a guest with a list registers, opens the link and sees that list as the account's", async ({
@@ -120,4 +121,34 @@ test("NFR-2.1: the registration pages pass axe", async ({ page }) => {
     page.getByRole("heading", { name: "Link not valid" }),
   ).toBeVisible();
   await expectAccessible(page);
+});
+
+test("ACC-2.13: what is typed stays over a change of language and goes on leaving", async ({
+  page,
+}) => {
+  await page.goto("/register");
+  await page.getByRole("textbox", { name: "Your name" }).fill("Ola");
+  await page.getByLabel("Password", { exact: true }).fill(password());
+  await page.getByRole("combobox", { name: "Language" }).selectOption("pl");
+
+  const language = page.getByRole("combobox", { name: "Język" });
+  await expect(language).toBeFocused();
+  await expect(page.getByRole("combobox", { name: "Waluta" })).toHaveValue(
+    "PLN",
+  );
+  await expect(page.getByRole("textbox", { name: "Twoje imię" })).toHaveValue(
+    "Ola",
+  );
+  await expect(page.getByLabel("Hasło", { exact: true })).not.toHaveValue("");
+  await expectAccessible(page);
+
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Zaloguj się" })
+    .click();
+  await expect(page).toHaveURL("/login");
+  await page.goBack();
+  await expect(page.getByRole("textbox", { name: "Twoje imię" })).toHaveValue(
+    "",
+  );
 });

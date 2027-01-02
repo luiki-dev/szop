@@ -2,7 +2,7 @@
 // change and delete a product.
 // Logic: reading answers the user's own catalog with how often each product is
 // listed, or the default one in the language of the request (its units in name
-// order) when there is no workspace yet, and never creates a workspace; each
+// order, its currency the language's) when there is no workspace yet, and never creates a workspace; each
 // category comes with its starting icon. Writing makes the workspace first,
 // looks everything up inside it, checks the product quota in the same
 // transaction and turns a taken name into a 409 [Conflict] outside the transaction it ended, unless the name is
@@ -15,7 +15,7 @@ import {
   catalogResponseSchema,
   compareNames,
   createProductSchema,
-  defaultCurrency,
+  currencyFor,
   updateProductSchema,
 } from "@szop/shared";
 import type { FastifyInstance, FastifyReply } from "fastify";
@@ -79,7 +79,7 @@ export function catalogRoutes(
           // In the order `readCatalog` gives.
           units: seed.units.toSorted((a, b) => compareNames(a.name, b.name)),
           timesListed: {},
-          currency: defaultCurrency,
+          currency: currencyFor(requestLanguage()),
         };
       }
       const own = await readCatalog(db, context);

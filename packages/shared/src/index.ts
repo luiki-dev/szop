@@ -63,6 +63,7 @@ export {
 export {
   currencies,
   currencySchema,
+  currencyFor,
   defaultCurrency,
   updateWorkspaceSchema,
   type CurrencyCode,

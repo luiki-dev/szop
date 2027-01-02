@@ -1,6 +1,7 @@
 // Purpose: the page at /register.
-// Logic: checks the fields on leaving them and on submit, offers to keep the
-// guest's lists when there are any, signs up, and words the errors, such as a
+// Logic: checks the fields on leaving them and on submit, asks for the language
+// and the currency, offers to keep the guest's lists when there are any, keeps
+// what was typed over a change of language, signs up, and words the errors, such as a
 // password known from a data leak.
 // Exports:
 // - `RegisterPage`: the page, through pages.ts.
@@ -8,13 +9,16 @@
 //   pages.
 // - `passwordError`: the check of a new password, also for the settings.
 
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { plural, t } from "@lingui/core/macro";
 import { flushSync } from "react-dom";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import {
+  currencyFor,
+  type CurrencyCode,
   displayNameSchema,
+  type Language,
   passwordLimits,
   registrationSchema,
 } from "@szop/shared";
@@ -26,8 +30,15 @@ import { ApiRequestError, refusalText } from "../api/client.ts";
 import { Card } from "@/components/ui/card.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Field } from "@/components/ui/field.tsx";
+import { fieldControl, FormField } from "@/components/ui/form-field.tsx";
 import { FormError } from "@/components/ui/form-error.tsx";
 import { focusRefusal, usePasswordFields } from "./form.tsx";
+import { useCatalog } from "../catalog/use-catalog.ts";
+import { currentLanguage } from "../i18n/language.ts";
+import { ownNames } from "../i18n/own-names.ts";
+import { languageMutation, useSaveLanguage } from "../i18n/use-language.ts";
+import { CurrencySelect } from "../lists/currency-dialog.tsx";
+import { clearDraft, readDraft, writeDraft } from "./register-draft.ts";
 import { saveRegisteredAddress } from "./registered-address.ts";
 import { useCancel } from "./use-cancel.ts";
 import { useOnline } from "../shell/use-online.ts";
@@ -64,12 +75,17 @@ export function RegisterPage() {
   const navigate = useNavigate();
   const cancel = useCancel();
   const location = useLocation();
+  const [draft] = useState(readDraft);
   const { values, field, check, refuse } = usePasswordFields(
     "password",
     { name: nameError, email: emailError, password: passwordError },
-    { name: (location.state as { name?: string } | null)?.name ?? "" },
+    draft ?? {
+      name: (location.state as { name?: string } | null)?.name ?? "",
+    },
   );
-  const [keep, setKeep] = useState(true);
+  const [keep, setKeep] = useState(draft?.keep ?? true);
+  // The currency picked by hand.
+  const [picked, setPicked] = useState(draft?.currency);
   const [failed, setFailed] = useState<string>();
   const [sending, setSending] = useState(false);
 
@@ -86,6 +102,27 @@ export function RegisterPage() {
     // Stryker disable next-line BooleanLiteral: a retry only repeats a failed request a second later; the page reads the same
     retry: false,
   });
+
+  const catalog = useCatalog();
+  // Without a workspace the currency follows the language at once. With one,
+  // or when that is not known, the catalog says it.
+  const currency =
+    picked ??
+    (workspace.data?.hasWorkspace === false
+      ? undefined
+      : catalog.data?.currency) ??
+    currencyFor(currentLanguage());
+
+  useEffect(() => {
+    writeDraft({ ...values, keep, currency: picked });
+  }, [values, keep, picked]);
+  useEffect(
+    () => () => {
+      // Still at this address: only a change of language draws the page anew.
+      if (!/^\/register\/?$/.test(window.location.pathname)) clearDraft();
+    },
+    [],
+  );
 
   // An account's session (after a verification, then Back): nothing to register.
   if (session.data && !session.data.user.isAnonymous) {
@@ -111,10 +148,13 @@ export function RegisterPage() {
       password: values.password,
       // No checkbox: a workspace made before the link is opened is moved too.
       keepGuestData: hasWorkspace ? keep : true,
+      // With no catalog the currency shown may not be the guest's own.
+      currency: picked ?? (catalog.data ? currency : undefined),
     });
     setSending(true);
     try {
       await signUp(body);
+      clearDraft();
       saveRegisteredAddress(body.email);
       await navigate("/register/sent", { state: { name: body.name } });
     } catch (error) {
@@ -178,6 +218,12 @@ export function RegisterPage() {
           autoComplete="new-password"
           {...field("repeat")}
         />
+        <LocaleFields
+          loading={session.isPending}
+          currency={currency}
+          currencyLoading={catalog.isPending}
+          onCurrencyChange={setPicked}
+        />
         {workspace.data?.hasWorkspace && (
           <Checkbox
             label={t`Keep this browser's lists`}
@@ -211,6 +257,68 @@ export function RegisterPage() {
         {t`Log in`}
       </CardFooterLine>
     </>
+  );
+}
+
+// The language, saved at once as in Settings, and the account's currency.
+function LocaleFields({
+  loading,
+  currency,
+  currencyLoading,
+  onCurrencyChange,
+}: {
+  // The session: before it, its language could undo the choice.
+  loading: boolean;
+  currency: CurrencyCode;
+  currencyLoading: boolean;
+  onCurrencyChange: (currency: CurrencyCode) => void;
+}) {
+  const online = useOnline();
+  const queryClient = useQueryClient();
+  const save = useSaveLanguage();
+  const field = useRef<HTMLSelectElement>(null);
+
+  // The change of language drew the page anew.
+  useEffect(() => {
+    if (queryClient.isMutating({ mutationKey: languageMutation }))
+      field.current?.focus();
+  }, [queryClient]);
+
+  return (
+    <div>
+      <div className="flex flex-col gap-3 md:flex-row">
+        <FormField label={t`Language`} htmlFor="register-language">
+          <select
+            ref={field}
+            id="register-language"
+            value={save.isPending ? save.variables : currentLanguage()}
+            disabled={!online || loading}
+            onChange={(event) => {
+              // The options are the languages' codes.
+              save.mutate(event.target.value as Language);
+            }}
+            className={fieldControl}
+          >
+            {Object.entries(ownNames).map(([code, name]) => (
+              <option key={code} value={code} lang={code}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </FormField>
+        <FormField label={t`Currency`} htmlFor="register-currency">
+          <CurrencySelect
+            id="register-currency"
+            value={currency}
+            disabled={!online || currencyLoading}
+            onChange={onCurrencyChange}
+          />
+        </FormField>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {t`For prices in the catalog and on new lists.`}
+      </p>
+    </div>
   );
 }
 

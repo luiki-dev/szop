@@ -32,6 +32,8 @@
 //   - the hook after a sign-up changes no success and no other refusal
 //   - two sign-ups at once with an image answer alike
 //   - a guest that cannot be created is an error, not a made-up account
+//   - ACC-2.13: an unknown currency answers 400 [Bad request] and the pending
+//     account of that address stays
 
 import { createHash, randomUUID } from "node:crypto";
 import { APIError } from "better-auth/api";
@@ -483,5 +485,18 @@ describe("sign-up", () => {
     expect(response.json()).toMatchObject({
       code: "FAILED_TO_CREATE_USER",
     });
+  });
+
+  it("ACC-2.13: an unknown currency answers 400 [Bad request] and the pending account of that address stays", async () => {
+    start();
+    const payload = body({ currency: "CZK" });
+    await signUp(payload);
+    const [before] = await users(payload.email);
+
+    const response = await signUp({ ...payload, currency: "XXX" });
+
+    expect(response.statusCode).toBe(400);
+    const [after] = await users(payload.email);
+    expect(after?.id).toBe(before?.id);
   });
 });

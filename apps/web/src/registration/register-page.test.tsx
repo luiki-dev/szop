@@ -35,11 +35,29 @@
 //   - OP-166: a cleared field loses its error, leaving it empty shows none,
 //     and Create account shows it
 //   - ACC-2.1: a corrected password takes the mismatch away from the repeat
+// - RegisterPage: language and currency:
+//   - ACC-2.13: a visitor gets the language in use and its currency, and both
+//     follow a change of language
+//   - ACC-2.13: a guest sees their own currency, and a change of language
+//     leaves it
+//   - ACC-2.13: a picked currency survives a change of language
+//   - ACC-2.13: what was typed survives a change of language, the focus is on
+//     Language, and no storage holds the password
+//   - ACC-2.13: leaving the page forgets what was typed
+//   - ACC-2.13: until the catalog answers, Currency is disabled and none is
+//     sent
+//   - ACC-2.13: with no catalog, Currency shows the language's and only a
+//     picked one is sent
+//   - a guest's new language stays after leaving the page
+//   - a language that is not saved gives the old one back and keeps what was
+//     typed
 
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { switchLanguage } from "../i18n/language.ts";
+import { smallCatalog } from "../test/catalog.ts";
 import { renderApp } from "../test/render-app.tsx";
 import { threeLists } from "../test/lists.ts";
 import { server } from "../test/server.ts";
@@ -55,6 +73,7 @@ const password = "a long enough phrase";
 
 beforeEach(() => {
   localStorage.clear();
+  window.history.replaceState(null, "", "/");
 });
 
 function serveWorkspace(lists = threeLists) {
@@ -162,6 +181,7 @@ describe("RegisterPage", () => {
         email: "ania@example.com",
         password,
         keepGuestData: true,
+        currency: "EUR",
       },
     ]);
     expect(registeredAddress()).toBe("ania@example.com");
@@ -568,5 +588,271 @@ describe("RegisterPage", () => {
 
     await user.type(first, "{Backspace}");
     expect(screen.queryByText("The passwords don't match.")).toBeNull();
+  });
+});
+
+describe("RegisterPage: language and currency", () => {
+  function serveGuest(currency?: "USD") {
+    server.use(
+      http.get("/api/lists", () =>
+        HttpResponse.json({
+          lists: currency ? threeLists : [],
+          hasWorkspace: currency !== undefined,
+        }),
+      ),
+      http.get("/api/catalog", () =>
+        HttpResponse.json({ ...smallCatalog, currency: currency ?? "EUR" }),
+      ),
+    );
+  }
+
+  // The memory router leaves the window's address, which tells a redraw of
+  // this page from leaving it.
+  async function open() {
+    window.history.replaceState(null, "", "/register");
+    return await renderApp("/register");
+  }
+
+  const languageField = () =>
+    screen.findByRole("combobox", { name: /Language|Język|Мова/ });
+  const currencyField = () =>
+    screen.findByRole("combobox", { name: /Currency|Waluta|Валюта/ });
+
+  async function choose(
+    user: ReturnType<typeof userEvent.setup>,
+    language: "pl" | "uk",
+  ) {
+    await user.selectOptions(await languageField(), language);
+    await screen.findByRole("heading", {
+      name: language === "pl" ? "Załóż konto" : "Створити акаунт",
+    });
+  }
+
+  const submit = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(
+      screen.getByRole("button", { name: /Create account|Załóż konto/ }),
+    );
+
+  it("ACC-2.13: a visitor gets the language in use and its currency, and both follow a change of language", async () => {
+    serveGuest();
+    const bodies = captureSignUp();
+    const user = userEvent.setup();
+    await open();
+
+    expect(await languageField()).toHaveValue("en");
+    await waitFor(async () => {
+      expect(await currencyField()).toBeEnabled();
+    });
+    expect(await currencyField()).toHaveValue("EUR");
+    expect(
+      screen.getByText("For prices in the catalog and on new lists."),
+    ).toBeVisible();
+
+    await choose(user, "uk");
+
+    expect(await currencyField()).toHaveValue("UAH");
+    await user.type(screen.getByLabelText("Ваше ім’я"), "Ola");
+    await user.type(
+      screen.getByLabelText("Електронна пошта"),
+      "ola@example.com",
+    );
+    await user.type(screen.getByLabelText("Пароль"), password);
+    await user.type(screen.getByLabelText("Повторіть пароль"), password);
+    await user.click(screen.getByRole("button", { name: "Створити акаунт" }));
+    await waitFor(() => {
+      expect(bodies).toEqual([expect.objectContaining({ currency: "UAH" })]);
+    });
+  });
+
+  it("ACC-2.13: a guest sees their own currency, and a change of language leaves it", async () => {
+    serveGuest("USD");
+    const bodies = captureSignUp();
+    const user = userEvent.setup();
+    await open();
+    await fill(user);
+    await waitFor(async () => {
+      expect(await currencyField()).toHaveValue("USD");
+    });
+
+    await choose(user, "pl");
+
+    expect(await currencyField()).toHaveValue("USD");
+    await submit(user);
+    await waitFor(() => {
+      expect(bodies).toEqual([expect.objectContaining({ currency: "USD" })]);
+    });
+  });
+
+  it("ACC-2.13: a picked currency survives a change of language", async () => {
+    serveGuest();
+    const bodies = captureSignUp();
+    const user = userEvent.setup();
+    await open();
+    await fill(user);
+    await waitFor(async () => {
+      expect(await currencyField()).toBeEnabled();
+    });
+    await user.selectOptions(await currencyField(), "CZK");
+
+    await choose(user, "pl");
+
+    expect(await currencyField()).toHaveValue("CZK");
+    await submit(user);
+    await waitFor(() => {
+      expect(bodies).toEqual([expect.objectContaining({ currency: "CZK" })]);
+    });
+  });
+
+  it("ACC-2.13: what was typed survives a change of language, the focus is on Language, and no storage holds the password", async () => {
+    serveGuest("USD");
+    const user = userEvent.setup();
+    await open();
+    await fill(user);
+    await user.click(
+      await screen.findByRole("checkbox", {
+        name: "Keep this browser's lists",
+      }),
+    );
+
+    await choose(user, "pl");
+
+    expect(await languageField()).toHaveFocus();
+    expect(screen.getByLabelText("Twoje imię")).toHaveValue("Ania");
+    expect(screen.getByLabelText("E-mail")).toHaveValue("ania@example.com");
+    expect(screen.getByLabelText("Hasło")).toHaveValue(password);
+    expect(screen.getByLabelText("Powtórz hasło")).toHaveValue(password);
+    expect(await screen.findByRole("checkbox")).not.toBeChecked();
+    const stored = JSON.stringify([
+      Object.entries(localStorage),
+      Object.entries(sessionStorage),
+      window.history.state,
+      window.location.href,
+    ]);
+    expect(stored).not.toContain(password);
+  });
+
+  it("ACC-2.13: leaving the page forgets what was typed", async () => {
+    serveGuest();
+    const user = userEvent.setup();
+    const router = await renderApp("/register");
+    await fill(user);
+
+    await act(() => router.navigate("/login"));
+    await screen.findByRole("heading", { name: "Log in" });
+    await act(() => router.navigate("/register"));
+
+    expect(await screen.findByLabelText("Your name")).toHaveValue("");
+    expect(screen.getByLabelText("Password")).toHaveValue("");
+  });
+
+  it("ACC-2.13: until the catalog answers, Currency is disabled and none is sent", async () => {
+    serveGuest("USD");
+    server.use(
+      http.get("/api/catalog", async () => {
+        await delay("infinite");
+        return HttpResponse.json(smallCatalog);
+      }),
+    );
+    const bodies = captureSignUp();
+    const user = userEvent.setup();
+    await open();
+    await fill(user);
+
+    expect(await currencyField()).toBeDisabled();
+    await submit(user);
+
+    await waitFor(() => {
+      expect(bodies).toHaveLength(1);
+    });
+    expect(bodies[0]).not.toHaveProperty("currency");
+  });
+
+  it.each([
+    ["none", undefined],
+    ["the picked one", "CZK"],
+  ])(
+    "ACC-2.13: with no catalog, Currency shows the language's and only a picked one is sent: %s",
+    async (_, picked) => {
+      serveGuest("USD");
+      server.use(
+        http.get("/api/catalog", () => new HttpResponse(null, { status: 500 })),
+      );
+      const bodies = captureSignUp();
+      const user = userEvent.setup();
+      await open();
+      await fill(user);
+      await waitFor(async () => {
+        expect(await currencyField()).toBeEnabled();
+      });
+      expect(await currencyField()).toHaveValue("EUR");
+      if (picked) await user.selectOptions(await currencyField(), picked);
+
+      await submit(user);
+
+      await waitFor(() => {
+        expect(bodies).toHaveLength(1);
+      });
+      expect((bodies[0] as { currency?: string }).currency).toBe(picked);
+    },
+  );
+
+  it("a guest's new language stays after leaving the page", async () => {
+    let saved = "en";
+    serveGuest();
+    server.use(
+      http.get("/api/auth/get-session", () =>
+        HttpResponse.json({
+          user: {
+            name: "Anonymous",
+            email: "temp@anonymous.placeholder.invalid",
+            isAnonymous: true,
+            language: saved,
+          },
+        }),
+      ),
+      http.put("/api/language", async ({ request }) => {
+        saved = ((await request.json()) as { language: string }).language;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    const router = await open();
+    await choose(user, "pl");
+    await waitFor(() => {
+      expect(saved).toBe("pl");
+    });
+
+    window.history.replaceState(null, "", "/");
+    await act(() => router.navigate("/"));
+
+    await screen.findByRole("heading", { name: "Listy" });
+    // Long enough for a cached old language to be taken.
+    await act(() => delay(50));
+    expect(screen.getByRole("heading", { name: "Listy" })).toBeVisible();
+    await act(() => switchLanguage("en"));
+  });
+
+  it("a language that is not saved gives the old one back and keeps what was typed", async () => {
+    serveGuest();
+    server.use(
+      http.put("/api/language", () => new HttpResponse(null, { status: 500 })),
+    );
+    const user = userEvent.setup();
+    await open();
+    await fill(user);
+
+    await user.selectOptions(await languageField(), "pl");
+
+    expect(
+      await screen.findAllByText(/The language wasn't changed\./),
+    ).not.toHaveLength(0);
+    expect(
+      await screen.findByRole("heading", { name: "Create account" }),
+    ).toBeVisible();
+    expect(await languageField()).toHaveValue("en");
+    expect(await languageField()).toHaveFocus();
+    expect(screen.getByLabelText("Your name")).toHaveValue("Ania");
+    expect(screen.getByLabelText("Password")).toHaveValue(password);
+    expect(screen.getByLabelText("Repeat password")).toHaveValue(password);
   });
 });

@@ -1056,6 +1056,7 @@ msgstr "Стакан із соломинкою"
 
 #: src/lists/currency-dialog.tsx
 #: src/lists/item-screen.tsx
+#: src/registration/register-page.tsx
 #: src/settings/prices-card.tsx
 msgid "Currency"
 msgstr "Валюта"
@@ -1345,6 +1346,10 @@ msgstr "Риба"
 msgid "Food"
 msgstr "Їжа"
 
+#: src/registration/register-page.tsx
+msgid "For prices in the catalog and on new lists."
+msgstr "Для цін у каталозі та в нових списках."
+
 #: src/settings/prices-card.tsx
 msgid "For the catalog and new lists."
 msgstr "Для каталогу та нових списків."
@@ -1548,6 +1553,7 @@ msgstr "Клавіатурні скорочення"
 msgid "Label"
 msgstr "Ярлик"
 
+#: src/registration/register-page.tsx
 #: src/settings/language-card.tsx
 msgid "Language"
 msgstr "Мова"

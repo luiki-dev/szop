@@ -6,6 +6,8 @@
 // - GET /api/catalog:
 //   - PRD-2.1, ACC-1.2: answers GET /api/catalog with the catalog
 //   - ACC-5.4: answers a new guest, with and without a workspace, in EUR
+//   - ACC-5.4: a first change in pl, uk and en makes a workspace in PLN, UAH
+//     and EUR, and a visitor's catalog answers the same
 //   - ACC-1.3: sets no cookie
 //   - UNT-1.8: gives a visitor the seed's units in alphabetical order
 //   - ACC-1.2: is read-only, POST, PUT and DELETE answer 404 [Not found]
@@ -94,6 +96,40 @@ describe("GET /api/catalog", () => {
     });
     return app;
   }
+
+  it.each([
+    ["pl", "PLN"],
+    ["uk", "UAH"],
+    ["en", "EUR"],
+  ])(
+    "ACC-5.4: a first change in %s makes a workspace in %s, and a visitor's catalog answers the same",
+    async (language, currency) => {
+      start();
+      const headers = { "accept-language": language };
+      const visitor = await app.inject({
+        method: "GET",
+        url: "/api/catalog",
+        headers,
+      });
+      expect(visitor.json()).toMatchObject({ currency });
+
+      const cookie = await signIn(app);
+      const added = await app.inject({
+        method: "POST",
+        url: "/api/lists",
+        headers: { ...sameOrigin, ...headers, cookie },
+        payload: { id: randomUUID(), name: "Groceries" },
+      });
+      expect(added.statusCode).toBe(201);
+      // Read in another language: the workspace keeps what it was made with.
+      const own = await app.inject({
+        method: "GET",
+        url: "/api/catalog",
+        headers: { cookie },
+      });
+      expect(own.json()).toMatchObject({ currency });
+    },
+  );
 
   it("PRD-2.1, ACC-1.2: answers GET /api/catalog with the catalog", async () => {
     const response = await start().inject({

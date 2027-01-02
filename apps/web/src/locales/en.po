@@ -1056,6 +1056,7 @@ msgstr "Cup with a straw"
 
 #: src/lists/currency-dialog.tsx
 #: src/lists/item-screen.tsx
+#: src/registration/register-page.tsx
 #: src/settings/prices-card.tsx
 msgid "Currency"
 msgstr "Currency"
@@ -1345,6 +1346,10 @@ msgstr "Fish"
 msgid "Food"
 msgstr "Food"
 
+#: src/registration/register-page.tsx
+msgid "For prices in the catalog and on new lists."
+msgstr "For prices in the catalog and on new lists."
+
 #: src/settings/prices-card.tsx
 msgid "For the catalog and new lists."
 msgstr "For the catalog and new lists."
@@ -1548,6 +1553,7 @@ msgstr "Keyboard shortcuts"
 msgid "Label"
 msgstr "Label"
 
+#: src/registration/register-page.tsx
 #: src/settings/language-card.tsx
 msgid "Language"
 msgstr "Language"
