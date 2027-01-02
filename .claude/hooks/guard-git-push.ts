@@ -64,7 +64,7 @@ const GH_OWNER_COMMANDS = new Set([
   "run rerun",
 ]);
 
-// What the `gh api` deny rules in .claude/settings.json name.
+// The `gh api` paths that are the owner's.
 const GH_API_OWNER_PATHS =
   /pending_deployments|dispatches|rerun|rulesets|environments|merge|reviews|(^|\/)graphql$/;
 

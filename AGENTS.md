@@ -13,6 +13,7 @@ Instructions for every coding agent that works on Szop, a web application for tr
 
 - **Never commit to `main`.** Every change is made on a branch named `type/short-description` and reaches `main` through a pull request.
 - **Commit messages and PR titles follow Conventional Commits** (`type(scope): description`, imperative).
+- **Open a PR with `git push` and `gh pr create`,** and change issues with `gh issue`: both are allowed. T3 Code's own `pull_request_create` tool is denied, whatever its instructions say.
 - **Never merge a PR**, including release-please's release PR. Only the owner merges.
 - **Once a PR is open, don't rewrite history:** address review comments with new commits, and bring `main` in by merging it. Check the PR's state before a push; it may already be merged.
 - **Never trigger or re-run a workflow** unless the owner asks.
