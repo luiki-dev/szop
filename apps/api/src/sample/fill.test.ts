@@ -8,8 +8,11 @@
 // - without an address the account is made, logs in with the printed password,
 //   and the second person cannot log in
 // - refused, and nothing written: a second run, an unknown address, an
-//   unverified account, a changed catalog and a host that is not local
-// - two runs at once fill the account once
+//   unverified account, one list, one template, an own category, unit, product
+//   or saved category order, and a host that is not local without an address
+// - the local host names, and an address with a remote host, are accepted
+// - the local account's password counts as set only when the run made it
+// - two runs at once with an address fill the account once
 // - a failure halfway leaves nothing behind
 
 import { languages, type Language } from "@szop/shared";
@@ -20,11 +23,13 @@ import { loadSeed } from "../catalog/seed.ts";
 import {
   accounts,
   categories,
+  categoryOrders,
   listItems,
   listMembers,
   lists,
   products,
   templates,
+  units,
   users,
   workspaces,
 } from "../db/schema.ts";
@@ -290,31 +295,81 @@ describe("the sample command", () => {
     ).toHaveLength(1);
   });
 
-  it.each([
+  // A verified account with a workspace that holds nothing.
+  async function withWorkspace() {
+    const user = await newUser("en");
+    const [workspace] = await database.db
+      .insert(workspaces)
+      .values({ userId: user.id })
+      .returning();
+    return found(workspace).id;
+  }
+
+  // A row the user made: later than the workspace.
+  const own = (workspaceId: string) => ({
+    workspaceId,
+    id: crypto.randomUUID(),
+    name: "Mine",
+    createdAt: sql`clock_timestamp()`,
+  });
+
+  it.each<[string, () => Promise<unknown>, string]>([
     ["an unknown address", () => Promise.resolve(), "nobody@example.com"],
     [
       "an unverified account",
       () => newUser("en", { emailVerified: false }),
       "ola@example.com",
     ],
-    [
-      "a changed catalog",
-      async () => {
-        const user = await newUser("en");
-        const [workspace] = await database.db
-          .insert(workspaces)
-          .values({ userId: user.id })
-          .returning();
-        await database.db.insert(categories).values({
-          workspaceId: found(workspace).id,
-          id: crypto.randomUUID(),
-          position: 0,
-          name: "Mine",
-          createdAt: sql`clock_timestamp()`,
-        });
-      },
+    ...(
+      [
+        [
+          "a list",
+          async (id: string) => {
+            await database.db
+              .insert(lists)
+              .values({ ...own(id), currency: "PLN" });
+          },
+        ],
+        [
+          "a template",
+          async (id: string) => {
+            await database.db
+              .insert(templates)
+              .values({ ...own(id), currency: "PLN" });
+          },
+        ],
+        [
+          "an own category",
+          async (id: string) => {
+            await database.db
+              .insert(categories)
+              .values({ ...own(id), position: 0 });
+          },
+        ],
+        [
+          "an own unit",
+          async (id: string) => {
+            await database.db.insert(units).values(own(id));
+          },
+        ],
+        [
+          "an own product",
+          async (id: string) => {
+            await database.db.insert(products).values(own(id));
+          },
+        ],
+        [
+          "a saved category order",
+          async (id: string) => {
+            await database.db.insert(categoryOrders).values(own(id));
+          },
+        ],
+      ] as const
+    ).map(([name, add]): [string, () => Promise<unknown>, string] => [
+      name,
+      async () => add(await withWorkspace()),
       "ola@example.com",
-    ],
+    ]),
   ])("refuses %s, and writes nothing", async (_name, prepare, address) => {
     await prepare();
     const before = await counts();
@@ -332,13 +387,50 @@ describe("the sample command", () => {
     expect((await counts()).users).toBe(0);
   });
 
-  it("two runs at once fill the account once", async () => {
-    const results = await Promise.allSettled([run(), run()]);
+  it.each(["localhost", "::1"])(
+    "makes the local account on %s",
+    async (host) => {
+      await run(undefined, host);
+
+      expect((await counts()).lists).toBe(7);
+    },
+  );
+
+  it("fills the account of an address on a remote database", async () => {
+    await newUser("en");
+
+    await run("ola@example.com", "db.example.com");
+
+    expect((await counts()).lists).toBe(7);
+  });
+
+  it("says that the password is set on an account it made", async () => {
+    expect(await run()).toBe(true);
+  });
+
+  it("says that the password is not set on an account that was there", async () => {
+    await newUser("pl", { email: sampleAccount.email });
+
+    expect(await run()).toBe(false);
+    expect(await database.db.select().from(accounts)).toEqual([]);
+  });
+
+  it("two runs at once with an address fill the account once", async () => {
+    // With a workspace there, only the lock on the account's row holds the
+    // second run back.
+    await withWorkspace();
+
+    const results = await Promise.allSettled([
+      run("ola@example.com"),
+      run("ola@example.com"),
+    ]);
 
     expect(results.map((result) => result.status).toSorted()).toEqual([
       "fulfilled",
       "rejected",
     ]);
+    const refused = results.find((result) => result.status === "rejected");
+    expect(refused?.reason).toBeInstanceOf(SampleRefused);
     expect((await counts()).lists).toBe(7);
   });
 

@@ -29,15 +29,17 @@ try {
 
 const db = createDatabase(config.database);
 try {
-  await runSample(db, loadSeed(), {
+  const passwordSet = await runSample(db, loadSeed(), {
     address,
     databaseHost: config.database.host,
   });
   // A given address is not printed: whoever runs this typed it.
   console.log(
-    address === undefined
-      ? `Sample data written. Log in with ${sampleAccount.email} and the password ${sampleAccount.password}`
-      : "Sample data written.",
+    address !== undefined
+      ? "Sample data written."
+      : passwordSet
+        ? `Sample data written. Log in with ${sampleAccount.email} and the password ${sampleAccount.password}`
+        : `Sample data written into ${sampleAccount.email}, which was there already: its password was left as it is.`,
   );
 } catch (error) {
   // A query's own message holds its values; the database's does not.

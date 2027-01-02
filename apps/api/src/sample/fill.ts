@@ -1,11 +1,13 @@
 // Purpose: writes the sample data of content.ts into one account.
 // Logic: everything is one transaction that locks the account's row, so a
 // failure leaves nothing and two runs cannot both fill it. Only a verified
-// account with no list, no template and an unchanged catalog is filled.
+// account with no list, no template, no saved category order and an unchanged
+// catalog is filled.
 // Without an address it first makes the local account, and refuses any
 // database that is not on this machine. The second person has no row in
 // `accounts`, so nobody can log in as them; they are made once.
-// Exports: `runSample` (used by sample-data.ts), `fillSample`, `SampleRefused`
+// Exports: `runSample` (used by sample-data.ts; true when it made the local
+// account, so its password is the one below), `fillSample`, `SampleRefused`
 // (what a refusal throws), `sampleAccount` (the local account's address and
 // password) and `friendEmail`.
 
@@ -18,6 +20,7 @@ import { catalogIn, type Seed } from "../catalog/seed.ts";
 import {
   accounts,
   categories,
+  categoryOrders,
   listItems,
   listMembers,
   lists,
@@ -70,13 +73,13 @@ export async function runSample(
   db: Executor,
   seed: Seed,
   { address, databaseHost }: { address?: string; databaseHost: string },
-): Promise<void> {
+): Promise<boolean> {
   if (address === undefined && !localHosts.includes(databaseHost)) {
     throw new SampleRefused(
       "Without an address the command runs only on a local database.",
     );
   }
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     if (address !== undefined) {
       const [user] = await tx
         .select({ id: users.id, language: users.language })
@@ -85,7 +88,7 @@ export async function runSample(
       if (!user) throw new SampleRefused("No account has that address.");
       const language = languageSchema.catch("en").parse(user.language);
       await fillSample(tx, seed, { userId: user.id, language });
-      return;
+      return false;
     }
     const user = await userOf(tx, {
       name: "Sample",
@@ -106,6 +109,7 @@ export async function runSample(
       userId: user.id,
       language: languageSchema.catch("pl").parse(user.language),
     });
+    return user.created;
   });
 }
 
@@ -136,7 +140,7 @@ async function checkUntouched(tx: Executor, workspaceId: string) {
   if (ownRows.length > 0) {
     throw new SampleRefused("The account already has a list or a template.");
   }
-  for (const table of [categories, units, products]) {
+  for (const table of [categories, units, products, categoryOrders]) {
     const changed = await tx
       .select({ id: table.id })
       .from(workspaces)
