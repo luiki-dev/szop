@@ -12,7 +12,10 @@ import { loadSeed } from "./catalog/seed.ts";
 import { loadConfig, type Config } from "./config.ts";
 import { createDatabase } from "./db/database.ts";
 import { runSample, sampleAccount, SampleRefused } from "./sample/fill.ts";
-import { readOptions, usage, type SampleOptions } from "./sample/options.ts";
+import { readOptions, type SampleOptions } from "./sample/options.ts";
+
+const usage =
+  "Usage: pnpm sample-data [--env app|prodlike | --db <database>] [--user <address>]";
 
 // Locally `pnpm sample-data`. Without --user it makes a local account. Reads
 // process.env like server.ts (ADR 0019, decision 10).

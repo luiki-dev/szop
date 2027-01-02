@@ -5,12 +5,9 @@
 // which has no port on this machine, so the command has to run in its
 // container.
 // Exports: `readOptions` (used by sample-data.ts; throws on a wrong option)
-// and `usage`, the line that shows them.
+// and `SampleOptions`, what it returns.
 
 import { parseArgs } from "node:util";
-
-export const usage =
-  "Usage: pnpm sample-data [--env app|prodlike | --db <database>] [--user <address>]";
 
 export interface SampleOptions {
   address: string | undefined;
