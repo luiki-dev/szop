@@ -4,9 +4,9 @@
 // account with no list, no template, no saved category order and an unchanged
 // catalog is filled.
 // Without an address it first makes the local account, and refuses any
-// database that is not on this machine. The second person has no row in
-// `accounts`, so nobody can log in as them; they are made once, and a user
-// with their address who has such a row is refused.
+// database that is not on this machine, in a local container included. The
+// second person has no row in `accounts`, so nobody can log in as them; they
+// are made once, and a user with their address who has such a row is refused.
 // Exports: `runSample` (used by sample-data.ts; true when it made the local
 // account, so its password is the one below), `fillSample`, `SampleRefused`
 // (what a refusal throws), `sampleAccount` (the local account's address and
@@ -42,7 +42,8 @@ export const sampleAccount = {
 };
 export const friendEmail = "sample-friend@szop.invalid";
 
-const localHosts = ["127.0.0.1", "localhost", "::1"];
+// postgres-tls is the production-like copy's, a name only its network has.
+const localHosts = ["127.0.0.1", "localhost", "::1", "postgres-tls"];
 
 export class SampleRefused extends Error {}
 
@@ -79,7 +80,7 @@ export async function runSample(
 ): Promise<boolean> {
   if (address === undefined && !localHosts.includes(databaseHost)) {
     throw new SampleRefused(
-      "Without an address the command runs only on a local database.",
+      "Without --user the command runs only on a local database.",
     );
   }
   return db.transaction(async (tx) => {

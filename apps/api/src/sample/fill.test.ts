@@ -467,7 +467,7 @@ describe("the sample command", () => {
   it("refuses a database that is not local without an address", async () => {
     await expect(run(undefined, "db.example.com")).rejects.toThrow(
       new SampleRefused(
-        "Without an address the command runs only on a local database.",
+        "Without --user the command runs only on a local database.",
       ),
     );
 
@@ -483,7 +483,7 @@ describe("the sample command", () => {
     ).rejects.toThrow(SampleRefused);
   });
 
-  it.each(["localhost", "::1"])(
+  it.each(["localhost", "::1", "postgres-tls"])(
     "makes the local account on %s",
     async (host) => {
       await run(undefined, host);

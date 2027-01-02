@@ -1,28 +1,48 @@
 // Purpose: a script that fills an account with sample data, to look at and to
 // test by hand.
-// Logic: only wiring: reads the settings and calls sample/fill.ts. A refusal
-// or a failure prints one line and exits with 1. Success names the database:
-// each worktree and each environment has its own.
+// Logic: only wiring: reads the options and the settings and calls
+// sample/fill.ts, or runs itself again in the production-like copy's
+// container. A refusal or a failure is printed and exits with 1. Success names
+// the database: each worktree and each environment has its own.
 // Exports: nothing; it is run as a script.
 
 // Stryker disable all: entry point, checked by hand (testing.md, Rules): it only wires the filling, which sample/fill.test.ts tests
+import { spawnSync } from "node:child_process";
 import { loadSeed } from "./catalog/seed.ts";
 import { loadConfig, type Config } from "./config.ts";
 import { createDatabase } from "./db/database.ts";
 import { runSample, sampleAccount, SampleRefused } from "./sample/fill.ts";
+import { readOptions, usage, type SampleOptions } from "./sample/options.ts";
 
-// `node src/sample-data.ts [address]`, locally `pnpm sample-data`. Without an
-// address it makes a local account. Reads process.env like server.ts (ADR
-// 0019, decision 10).
-const [address, ...rest] = process.argv.slice(2);
-if (rest.length > 0) {
-  console.error("Usage: node src/sample-data.ts [address]");
+// Locally `pnpm sample-data`. Without --user it makes a local account. Reads
+// process.env like server.ts (ADR 0019, decision 10).
+let options: SampleOptions;
+try {
+  options = readOptions(process.argv.slice(2));
+} catch (error) {
+  console.error(`${(error as Error).message}\n${usage}`);
   process.exit(1);
+}
+const { address, database, inProdlike } = options;
+
+if (inProdlike) {
+  const inContainer = ["exec", "-T", "app-prodlike", "node"];
+  const user = address === undefined ? [] : [`--user=${address}`];
+  const { status, error } = spawnSync(
+    "docker",
+    ["compose", ...inContainer, "src/sample-data.ts", ...user],
+    { stdio: "inherit" },
+  );
+  if (error) console.error(error.message);
+  process.exit(status ?? 1);
 }
 
 let config: Config;
 try {
-  config = loadConfig(process.env);
+  config = loadConfig({
+    ...process.env,
+    ...(database !== undefined && { DATABASE_NAME: database }),
+  });
 } catch (error) {
   console.error((error as Error).message);
   process.exit(1);
