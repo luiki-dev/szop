@@ -1,0 +1,358 @@
+// What is tested: the sample command's writing (fill.ts) against the real seed
+// and database.
+//
+// Cases:
+// - every product of the content is in the seed
+// - in each language the account gets 6 lists in their states, 2 templates, 3
+//   own categories, 6 own products and a second person with a shared list
+// - without an address the account is made, logs in with the printed password,
+//   and the second person cannot log in
+// - refused, and nothing written: a second run, an unknown address, an
+//   unverified account, a changed catalog and a host that is not local
+// - two runs at once fill the account once
+// - a failure halfway leaves nothing behind
+
+import { languages, type Language } from "@szop/shared";
+import { eq, sql } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import { buildApp } from "../app.ts";
+import { loadSeed } from "../catalog/seed.ts";
+import {
+  accounts,
+  categories,
+  listItems,
+  listMembers,
+  lists,
+  products,
+  templates,
+  users,
+  workspaces,
+} from "../db/schema.ts";
+import { testConfig } from "../test/config.ts";
+import { refuseNames, useTestDatabase } from "../test/database.ts";
+import { testRedis } from "../test/redis.ts";
+import { fakeEmail, signInRequest } from "../test/registration.ts";
+import { friend, sample, type SampleItem } from "./content.ts";
+import {
+  friendEmail,
+  runSample,
+  sampleAccount,
+  SampleRefused,
+} from "./fill.ts";
+
+const seed = loadSeed();
+
+// The value, which the test expects to be there.
+function found<Value>(value: Value | null | undefined): Value {
+  expect(value).toBeTruthy();
+  return value as Value;
+}
+
+describe("the sample command", () => {
+  const database = useTestDatabase();
+
+  const run = (address?: string, databaseHost = "127.0.0.1") =>
+    runSample(database.db, seed, { address, databaseHost });
+
+  async function newUser(
+    language: Language | null,
+    more: Partial<typeof users.$inferInsert> = {},
+  ) {
+    const [row] = await database.db
+      .insert(users)
+      .values({
+        name: "Ola",
+        email: "ola@example.com",
+        emailVerified: true,
+        language,
+        ...more,
+      })
+      .returning();
+    return found(row);
+  }
+
+  async function counts() {
+    const of = async (table: typeof users | typeof lists) =>
+      (await database.db.select().from(table)).length;
+    return {
+      users: await of(users),
+      workspaces: await of(workspaces as never),
+      lists: await of(lists),
+      templates: await of(templates as never),
+      categories: await of(categories as never),
+    };
+  }
+
+  it("names only products of the seed", () => {
+    const all: SampleItem[] = [
+      ...sample.lists.flatMap((list) => list.items),
+      ...sample.templates.flatMap((template) => template.items),
+      ...friend.list.items,
+    ];
+    const names = new Set(seed.products.map((product) => product.name));
+    const unknown = all.filter(
+      (item) => item.product !== undefined && !names.has(item.product),
+    );
+    expect(unknown).toEqual([]);
+  });
+
+  it.each(languages)("fills a %s account", async (language) => {
+    const user = await newUser(language);
+
+    await run("Ola@Example.com");
+
+    const [workspace] = await database.db
+      .select()
+      .from(workspaces)
+      .where(eq(workspaces.userId, user.id));
+    const { id, currency } = found(workspace);
+    const mine = await database.db
+      .select()
+      .from(lists)
+      .where(eq(lists.workspaceId, id));
+    const items = await database.db
+      .select()
+      .from(listItems)
+      .where(eq(listItems.workspaceId, id));
+    const states = mine.map((list) => {
+      const own = items.filter((item) => item.listId === list.id);
+      const bought = own.filter((item) => item.checkedAt !== null).length;
+      return {
+        name: list.name,
+        grouped: list.sortByCategory,
+        archived: list.archivedAt !== null,
+        bought:
+          own.length === 0
+            ? "empty"
+            : bought === 0
+              ? "none"
+              : bought === own.length
+                ? "all"
+                : "half",
+        note: list.note !== null,
+      };
+    });
+    const state = (
+      at: number,
+      grouped: boolean,
+      bought: string,
+      more: { archived?: true; note?: true } = {},
+    ) => ({
+      name: found(sample.lists[at]).name[language],
+      grouped,
+      bought,
+      archived: false,
+      note: false,
+      ...more,
+    });
+    expect(states).toHaveLength(6);
+    expect(states).toEqual(
+      expect.arrayContaining([
+        state(0, true, "half"),
+        state(1, false, "none"),
+        state(2, true, "all"),
+        state(3, true, "empty"),
+        state(4, true, "all", { archived: true }),
+        state(5, true, "none", { note: true }),
+      ]),
+    );
+    expect(mine.map((list) => list.currency)).toEqual(Array(6).fill(currency));
+    // Starting products come under the account's language, with their
+    // category and unit; links and prices are there.
+    const apples = found(seed.products.find((p) => p.name === "Apples"));
+    expect(items).toContainEqual(
+      expect.objectContaining({
+        name: found(seed.names?.get(apples.id))[language],
+        categoryId: apples.categoryId,
+        unitId: apples.unitId,
+        price: 499,
+      }),
+    );
+    expect(items.some((item) => item.note?.includes("https://"))).toBe(true);
+
+    const ownCategories = await database.db
+      .select()
+      .from(categories)
+      .where(
+        sql`${categories.workspaceId} = ${id} AND ${categories.createdAt} <> (SELECT created_at FROM workspaces WHERE id = ${id})`,
+      );
+    expect(ownCategories.map((c) => c.name).toSorted()).toEqual(
+      Object.values(sample.categories)
+        .map((c) => c.name[language])
+        .toSorted(),
+    );
+    expect(ownCategories.filter((c) => c.icon !== null)).toHaveLength(1);
+    expect(
+      ownCategories.filter((c) =>
+        ownCategories.some((parent) => parent.id === c.parentId),
+      ),
+    ).toHaveLength(1);
+
+    const catalog = await database.db
+      .select()
+      .from(products)
+      .where(eq(products.workspaceId, id));
+    expect(catalog).toHaveLength(seed.products.length + 6);
+    expect(
+      await database.db
+        .select()
+        .from(templates)
+        .where(eq(templates.workspaceId, id)),
+    ).toHaveLength(2);
+
+    // One of mine shared with the second person, one of theirs with me.
+    const [other] = await database.db
+      .select()
+      .from(users)
+      .where(eq(users.email, friendEmail));
+    expect(other).toMatchObject({ emailVerified: true });
+    const members = await database.db.select().from(listMembers);
+    expect(members).toHaveLength(2);
+    expect(members).toContainEqual(
+      expect.objectContaining({
+        userId: found(other).id,
+        workspaceId: id,
+      }),
+    );
+    const [toMe] = members.filter((m) => m.userId === user.id);
+    const [theirs] = await database.db
+      .select()
+      .from(lists)
+      .where(eq(lists.id, found(toMe).listId));
+    expect(theirs).toMatchObject({
+      name: friend.list.name[language],
+      workspaceId: found(toMe).workspaceId,
+    });
+    expect(found(theirs).workspaceId).not.toBe(id);
+  });
+
+  it("gives an account without a workspace its chosen currency", async () => {
+    await newUser("pl", { currency: "UAH" });
+
+    await run("ola@example.com");
+
+    const rows = await database.db
+      .select({ currency: lists.currency })
+      .from(lists)
+      .innerJoin(workspaces, eq(workspaces.id, lists.workspaceId))
+      .innerJoin(users, eq(users.id, workspaces.userId))
+      .where(eq(users.email, "ola@example.com"));
+    expect(rows.map((row) => row.currency)).toEqual(Array(6).fill("UAH"));
+  });
+
+  it("makes the local account, which logs in; the second person cannot", async () => {
+    await run();
+    const app = buildApp({
+      config: testConfig(),
+      db: database.db,
+      catalog: seed,
+      email: fakeEmail().sender,
+      breachFetch: () => Promise.resolve(new Response("")),
+      redis: testRedis(),
+    });
+    const signIn = (email: string) =>
+      signInRequest(app, { email, password: sampleAccount.password });
+
+    expect((await signIn(sampleAccount.email)).statusCode).toBe(200);
+    expect((await signIn(friendEmail)).statusCode).toBe(401);
+    const passwords = await database.db.select().from(accounts);
+    expect(passwords).toHaveLength(1);
+    const [account] = await database.db
+      .select()
+      .from(users)
+      .where(eq(users.email, sampleAccount.email));
+    expect(account).toMatchObject({ language: "pl", currency: "PLN" });
+    await app.close();
+  });
+
+  it("refuses a second run, and writes nothing", async () => {
+    await run();
+    const before = await counts();
+
+    await expect(run()).rejects.toThrow(SampleRefused);
+    await expect(run(sampleAccount.email)).rejects.toThrow(SampleRefused);
+
+    expect(await counts()).toEqual(before);
+  });
+
+  it("fills a second account with the same second person", async () => {
+    await run();
+    await newUser("en");
+
+    await run("ola@example.com");
+
+    expect(await database.db.select().from(listMembers)).toHaveLength(4);
+    expect(
+      await database.db
+        .select()
+        .from(users)
+        .where(eq(users.email, friendEmail)),
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    ["an unknown address", () => Promise.resolve(), "nobody@example.com"],
+    [
+      "an unverified account",
+      () => newUser("en", { emailVerified: false }),
+      "ola@example.com",
+    ],
+    [
+      "a changed catalog",
+      async () => {
+        const user = await newUser("en");
+        const [workspace] = await database.db
+          .insert(workspaces)
+          .values({ userId: user.id })
+          .returning();
+        await database.db.insert(categories).values({
+          workspaceId: found(workspace).id,
+          id: crypto.randomUUID(),
+          position: 0,
+          name: "Mine",
+          createdAt: sql`clock_timestamp()`,
+        });
+      },
+      "ola@example.com",
+    ],
+  ])("refuses %s, and writes nothing", async (_name, prepare, address) => {
+    await prepare();
+    const before = await counts();
+
+    await expect(run(address)).rejects.toThrow(SampleRefused);
+
+    expect(await counts()).toEqual(before);
+  });
+
+  it("refuses a database that is not local without an address", async () => {
+    await expect(run(undefined, "db.example.com")).rejects.toThrow(
+      SampleRefused,
+    );
+
+    expect((await counts()).users).toBe(0);
+  });
+
+  it("two runs at once fill the account once", async () => {
+    const results = await Promise.allSettled([run(), run()]);
+
+    expect(results.map((result) => result.status).toSorted()).toEqual([
+      "fulfilled",
+      "rejected",
+    ]);
+    expect((await counts()).lists).toBe(7);
+  });
+
+  it("leaves nothing behind when it fails halfway", async () => {
+    await refuseNames(database.db, "templates");
+
+    await expect(run()).rejects.toThrow();
+
+    expect(await counts()).toEqual({
+      users: 0,
+      workspaces: 0,
+      lists: 0,
+      templates: 0,
+      categories: 0,
+    });
+  });
+});

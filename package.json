@@ -25,6 +25,7 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose stop",
     "db:reset": "scripts/db-reset.sh",
+    "sample-data": "pnpm --filter @szop/api sample-data",
     "worktree:add": "scripts/worktree.sh add",
     "worktree:remove": "scripts/worktree.sh remove",
     "image:up": "docker compose --profile app up --build",
