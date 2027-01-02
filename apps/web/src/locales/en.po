@@ -199,6 +199,10 @@ msgstr "{count, plural, one {# of your lists has another currency. The amounts w
 msgid "{count, plural, one {# product is selected. They won't be added to the list.} other {# products are selected. They won't be added to the list.}}"
 msgstr "{count, plural, one {# product is selected. They won't be added to the list.} other {# products are selected. They won't be added to the list.}}"
 
+#: src/lists/browser/browser-page.tsx
+msgid "{count, plural, one {# product is selected. They won't be added to the template.} other {# products are selected. They won't be added to the template.}}"
+msgstr "{count, plural, one {# product is selected. They won't be added to the template.} other {# products are selected. They won't be added to the template.}}"
+
 #: src/i18n/counts.ts
 msgid "{count, plural, one {# product} other {# products}}"
 msgstr "{count, plural, one {# product} other {# products}}"
@@ -457,6 +461,10 @@ msgstr "A list holds at most {limit} items. Untick some products here."
 msgid "A row"
 msgstr "A row"
 
+#: src/lists/browser/browser-page.tsx
+msgid "A template holds at most {limit} items. Untick some products here."
+msgstr "A template holds at most {limit} items. Untick some products here."
+
 #: src/units/unit-form.tsx
 msgid "A unit named {name} already exists."
 msgstr "A unit named {name} already exists."
@@ -618,7 +626,7 @@ msgstr "Back to log in"
 msgid "Back to my lists"
 msgstr "Back to my lists"
 
-#: src/templates/template-page.tsx
+#: src/templates/template-missing.tsx
 msgid "Back to templates"
 msgstr "Back to templates"
 
@@ -1470,6 +1478,10 @@ msgstr "Import {things}"
 #: src/lists/browser/use-ticks.ts
 msgid "In the cart"
 msgstr "In the cart"
+
+#: src/lists/browser/use-ticks.ts
+msgid "In the template"
+msgstr "In the template"
 
 #: src/lists/items/edit-item.tsx
 msgid "Increase quantity"
@@ -2592,7 +2604,9 @@ msgstr "Teapot"
 msgid "Teddy bear"
 msgstr "Teddy bear"
 
+#: src/lists/browser/browser-page.tsx
 #: src/routes.tsx
+#: src/templates/template-missing.tsx
 #: src/templates/template-page.tsx
 msgid "Template"
 msgstr "Template"
@@ -2867,6 +2881,7 @@ msgstr "The starting icon of “{name}”"
 msgid "The template came in a shape this page does not know"
 msgstr "The template came in a shape this page does not know"
 
+#: src/lists/browser/browser-page.tsx
 #: src/templates/template-page.tsx
 msgid "The template could not be loaded."
 msgstr "The template could not be loaded."
@@ -2971,7 +2986,7 @@ msgstr "This password appears in known data leaks. Choose another."
 msgid "This screen"
 msgstr "This screen"
 
-#: src/templates/template-page.tsx
+#: src/templates/template-missing.tsx
 msgid "This template doesn't exist or was deleted."
 msgstr "This template doesn't exist or was deleted."
 

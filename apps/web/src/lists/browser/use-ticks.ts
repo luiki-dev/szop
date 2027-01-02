@@ -2,7 +2,8 @@
 // the batch they make.
 // Logic: keeps the ticked product IDs in the order of ticking (an untick and
 // a new tick goes last). A ticked product that left the catalog, or whose
-// name is now on the list or in the cart, loses its tick, so the counts are
+// name is now on the list or in the cart (or in the template, which has no
+// cart), loses its tick, so the counts are
 // always what would be sent. The batch makes its IDs once per set of ticks,
 // at the first press, and keeps them while the ticks stay the same, so a
 // repeat after a lost answer sends the same IDs. Item `i` gets the UUID
@@ -25,6 +26,7 @@ import { ontoList } from "../items/onto-list.ts";
 export function useTicks(
   catalog: CatalogResponse,
   list: Pick<ListWithItems, "items" | "catalog" | "currency">,
+  template = false,
 ) {
   const [ids, setIds] = useState<string[]>([]);
   const batch = useRef<{ key: string; ids: string[] }>(undefined);
@@ -33,7 +35,8 @@ export function useTicks(
   const taken = new Map<string, string>();
   for (const item of list.items) {
     const key = sameNameKey(item.name);
-    if (item.checkedAt === null) taken.set(key, t`On the list`);
+    if (item.checkedAt === null)
+      taken.set(key, template ? t`In the template` : t`On the list`);
     else if (!taken.has(key)) taken.set(key, t`In the cart`);
   }
   const takenBy = (product: CatalogProduct) =>

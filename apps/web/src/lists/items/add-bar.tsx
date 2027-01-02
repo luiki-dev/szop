@@ -17,11 +17,10 @@
 // question, the offer or the quantity's field has the focus, and waits for the
 // end of a tap before it says the focus is gone. Offline, nothing is added or
 // saved: the typed text and the quantity stay, and so does the quantity's step.
-// The catalog button is left out for a template (the browser adds to lists).
 // Exports: `AddBar`, for the list page and the template editor.
 
 import { Trans } from "@lingui/react/macro";
-import { isTemplateOwner } from "../../api/client.ts";
+import { pagePath } from "../../api/client.ts";
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { plural, t } from "@lingui/core/macro";
 import {
@@ -640,39 +639,36 @@ export function AddBar({
               />
             )}
             <div className="flex gap-2">
-              {/* The catalog browser adds to lists, not to templates. */}
-              {!isTemplateOwner(listId) && (
-                <Link
-                  ref={catalogLink}
-                  // The link is part of the bar: passing it is not leaving.
-                  onFocus={() => {
-                    reportFocus(true);
-                  }}
-                  onBlur={(event) => {
-                    if (
-                      event.relatedTarget !== field.current &&
-                      !aboveField.current?.contains(event.relatedTarget) &&
-                      !formOpen.current
-                    )
-                      reportFocus(false);
-                  }}
-                  to={`/lists/${listId}/add`}
-                  data-shortcut="browse"
-                  state={{ fromList: true }}
-                  aria-disabled={busy || undefined}
-                  onClick={(event) => {
-                    if (busy) event.preventDefault();
-                  }}
-                  aria-label={t`Add from the catalog`}
-                  title={t`Add from the catalog`}
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "icon",
-                  })}
-                >
-                  <ListTree aria-hidden="true" />
-                </Link>
-              )}
+              <Link
+                ref={catalogLink}
+                // The link is part of the bar: passing it is not leaving.
+                onFocus={() => {
+                  reportFocus(true);
+                }}
+                onBlur={(event) => {
+                  if (
+                    event.relatedTarget !== field.current &&
+                    !aboveField.current?.contains(event.relatedTarget) &&
+                    !formOpen.current
+                  )
+                    reportFocus(false);
+                }}
+                to={`${pagePath(listId)}/add`}
+                data-shortcut="browse"
+                state={{ fromList: true }}
+                aria-disabled={busy || undefined}
+                onClick={(event) => {
+                  if (busy) event.preventDefault();
+                }}
+                aria-label={t`Add from the catalog`}
+                title={t`Add from the catalog`}
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "icon",
+                })}
+              >
+                <ListTree aria-hidden="true" />
+              </Link>
               <Autocomplete.Input
                 ref={field}
                 name="item"

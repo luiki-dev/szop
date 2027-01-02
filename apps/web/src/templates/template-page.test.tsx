@@ -2,8 +2,8 @@
 // routes with MSW answering.
 //
 // Cases:
-// - TPL-2.1: shows the items with no checkboxes, no haul and no catalog link,
-//   and "order: …" under the name; the back arrow goes to Templates
+// - TPL-2.1: shows the items with no checkboxes and no haul, and "order: …"
+//   under the name; the back arrow goes to Templates
 // - ORD-2.6: a category's heading is a band with its icon
 // - TPL-2.1: an item added in the add bar is sent to the template's items
 // - TPL-2.1: Increase on an item already there sends its new quantity to the
@@ -99,9 +99,6 @@ describe("the template editor", () => {
     expect(screen.getByText("order: Biedronka")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.queryByText(/in the cart/i)).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "Add from the catalog" }),
-    ).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Template name" })).toHaveValue(
       "Weekly",
     );

@@ -199,6 +199,10 @@ msgstr "{count, plural, one {# ваш список має іншу валюту.
 msgid "{count, plural, one {# product is selected. They won't be added to the list.} other {# products are selected. They won't be added to the list.}}"
 msgstr "{count, plural, one {Вибрано # продукт. Він не потрапить до списку.} few {Вибрано # продукти. Вони не потраплять до списку.} many {Вибрано # продуктів. Вони не потраплять до списку.} other {Вибрано # продукти. Вони не потраплять до списку.}}"
 
+#: src/lists/browser/browser-page.tsx
+msgid "{count, plural, one {# product is selected. They won't be added to the template.} other {# products are selected. They won't be added to the template.}}"
+msgstr "{count, plural, one {Вибрано # продукт. Він не потрапить до шаблону.} few {Вибрано # продукти. Вони не потраплять до шаблону.} many {Вибрано # продуктів. Вони не потраплять до шаблону.} other {Вибрано # продукти. Вони не потраплять до шаблону.}}"
+
 #: src/i18n/counts.ts
 msgid "{count, plural, one {# product} other {# products}}"
 msgstr "{count, plural, one {# продукт} few {# продукти} many {# продуктів} other {# продукту}}"
@@ -457,6 +461,10 @@ msgstr "Список уміщує щонайбільше {limit} позицій.
 msgid "A row"
 msgstr "Рядок"
 
+#: src/lists/browser/browser-page.tsx
+msgid "A template holds at most {limit} items. Untick some products here."
+msgstr "Шаблон уміщує щонайбільше {limit} позицій. Зніміть тут кілька позначок."
+
 #: src/units/unit-form.tsx
 msgid "A unit named {name} already exists."
 msgstr "Одиниця «{name}» уже існує."
@@ -618,7 +626,7 @@ msgstr "Назад до входу"
 msgid "Back to my lists"
 msgstr "Назад до моїх списків"
 
-#: src/templates/template-page.tsx
+#: src/templates/template-missing.tsx
 msgid "Back to templates"
 msgstr "Назад до шаблонів"
 
@@ -1470,6 +1478,10 @@ msgstr "Імпортувати {things}"
 #: src/lists/browser/use-ticks.ts
 msgid "In the cart"
 msgstr "У кошику"
+
+#: src/lists/browser/use-ticks.ts
+msgid "In the template"
+msgstr "У шаблоні"
 
 #: src/lists/items/edit-item.tsx
 msgid "Increase quantity"
@@ -2592,7 +2604,9 @@ msgstr "Заварник"
 msgid "Teddy bear"
 msgstr "Плюшевий ведмедик"
 
+#: src/lists/browser/browser-page.tsx
 #: src/routes.tsx
+#: src/templates/template-missing.tsx
 #: src/templates/template-page.tsx
 msgid "Template"
 msgstr "Шаблон"
@@ -2867,6 +2881,7 @@ msgstr "Початковий значок категорії «{name}»"
 msgid "The template came in a shape this page does not know"
 msgstr "Ця сторінка не розпізнає вигляду, у якому надійшов шаблон"
 
+#: src/lists/browser/browser-page.tsx
 #: src/templates/template-page.tsx
 msgid "The template could not be loaded."
 msgstr "Не вдалося завантажити шаблон."
@@ -2971,7 +2986,7 @@ msgstr "Цей пароль є у відомих витоках даних. Ви
 msgid "This screen"
 msgstr "Цей екран"
 
-#: src/templates/template-page.tsx
+#: src/templates/template-missing.tsx
 msgid "This template doesn't exist or was deleted."
 msgstr "Цього шаблону немає або його видалено."
 

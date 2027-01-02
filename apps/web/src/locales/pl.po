@@ -199,6 +199,10 @@ msgstr "{count, plural, one {# twoja lista ma inną walutę. Kwoty się nie prze
 msgid "{count, plural, one {# product is selected. They won't be added to the list.} other {# products are selected. They won't be added to the list.}}"
 msgstr "{count, plural, one {Zaznaczono # produkt. Nie trafi na listę.} few {Zaznaczono # produkty. Nie trafią na listę.} many {Zaznaczono # produktów. Nie trafią na listę.} other {Zaznaczono # produkty. Nie trafią na listę.}}"
 
+#: src/lists/browser/browser-page.tsx
+msgid "{count, plural, one {# product is selected. They won't be added to the template.} other {# products are selected. They won't be added to the template.}}"
+msgstr "{count, plural, one {Zaznaczono # produkt. Nie trafi do szablonu.} few {Zaznaczono # produkty. Nie trafią do szablonu.} many {Zaznaczono # produktów. Nie trafią do szablonu.} other {Zaznaczono # produkty. Nie trafią do szablonu.}}"
+
 #: src/i18n/counts.ts
 msgid "{count, plural, one {# product} other {# products}}"
 msgstr "{count, plural, one {# produkt} few {# produkty} many {# produktów} other {# produktu}}"
@@ -457,6 +461,10 @@ msgstr "Lista mieści najwyżej {limit} pozycji. Odznacz tu kilka produktów."
 msgid "A row"
 msgstr "Wiersz"
 
+#: src/lists/browser/browser-page.tsx
+msgid "A template holds at most {limit} items. Untick some products here."
+msgstr "Szablon mieści najwyżej {limit} pozycji. Odznacz tu kilka produktów."
+
 #: src/units/unit-form.tsx
 msgid "A unit named {name} already exists."
 msgstr "Jednostka „{name}” już istnieje."
@@ -618,7 +626,7 @@ msgstr "Wróć do logowania"
 msgid "Back to my lists"
 msgstr "Wróć do moich list"
 
-#: src/templates/template-page.tsx
+#: src/templates/template-missing.tsx
 msgid "Back to templates"
 msgstr "Wróć do szablonów"
 
@@ -1470,6 +1478,10 @@ msgstr "Importuj {things}"
 #: src/lists/browser/use-ticks.ts
 msgid "In the cart"
 msgstr "W koszyku"
+
+#: src/lists/browser/use-ticks.ts
+msgid "In the template"
+msgstr "W szablonie"
 
 #: src/lists/items/edit-item.tsx
 msgid "Increase quantity"
@@ -2592,7 +2604,9 @@ msgstr "Czajniczek"
 msgid "Teddy bear"
 msgstr "Pluszowy miś"
 
+#: src/lists/browser/browser-page.tsx
 #: src/routes.tsx
+#: src/templates/template-missing.tsx
 #: src/templates/template-page.tsx
 msgid "Template"
 msgstr "Szablon"
@@ -2867,6 +2881,7 @@ msgstr "Początkowa ikona kategorii „{name}”"
 msgid "The template came in a shape this page does not know"
 msgstr "Ta strona nie rozpoznaje postaci, w jakiej przyszedł szablon"
 
+#: src/lists/browser/browser-page.tsx
 #: src/templates/template-page.tsx
 msgid "The template could not be loaded."
 msgstr "Nie udało się wczytać szablonu."
@@ -2971,7 +2986,7 @@ msgstr "To hasło występuje w znanych wyciekach danych. Wybierz inne."
 msgid "This screen"
 msgstr "Ten ekran"
 
-#: src/templates/template-page.tsx
+#: src/templates/template-missing.tsx
 msgid "This template doesn't exist or was deleted."
 msgstr "Ten szablon nie istnieje lub został usunięty."
 
