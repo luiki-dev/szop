@@ -2,7 +2,8 @@
 // change and delete a product.
 // Logic: reading answers the user's own catalog with how often each product is
 // listed, or the default one in the language of the request (its units in name
-// order, its currency the language's) when there is no workspace yet, and never creates a workspace; each
+// order, its currency the one chosen at registration, else the language's) when
+// there is no workspace yet, and never creates a workspace; each
 // category comes with its starting icon. Writing makes the workspace first,
 // looks everything up inside it, checks the product quota in the same
 // transaction and turns a taken name into a 409 [Conflict] outside the transaction it ended, unless the name is
@@ -21,7 +22,11 @@ import {
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { findOwnWorkspace, ownWorkspace } from "../access/workspace.ts";
+import {
+  chosenCurrency,
+  findOwnWorkspace,
+  ownWorkspace,
+} from "../access/workspace.ts";
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
 import type { Database } from "../db/database.ts";
@@ -73,13 +78,16 @@ export function catalogRoutes(
       const context = await findOwnWorkspace(db, request.user);
       if (!context) {
         const seed = catalogIn(catalog, requestLanguage());
+        const [chosen] = request.user
+          ? await chosenCurrency(db, request.user.id)
+          : [];
         return {
           ...seed,
           categories: withStartingIcons(catalog, seed.categories),
           // In the order `readCatalog` gives.
           units: seed.units.toSorted((a, b) => compareNames(a.name, b.name)),
           timesListed: {},
-          currency: currencyFor(requestLanguage()),
+          currency: chosen?.currency ?? currencyFor(requestLanguage()),
         };
       }
       const own = await readCatalog(db, context);

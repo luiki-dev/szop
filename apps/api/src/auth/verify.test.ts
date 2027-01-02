@@ -14,6 +14,7 @@
 //   - CAT-5.7: a registration keeps the guest's category icon
 //   - ACC-5.2: the guest's currency goes along with the workspace
 //   - ACC-2.13: with no guest data the account starts in the chosen currency
+//   - ACC-2.13: the catalog answers the chosen currency before the first change
 //   - ACC-2.13: kept data takes the chosen currency and its lists keep theirs
 //   - ACC-2.13: unticked, the new workspace takes the chosen currency and the
 //     guest's is unchanged
@@ -324,6 +325,21 @@ describe("verify-email", () => {
     const response = await verify(token);
 
     expect(await currencyAfterList(cookieOf(response))).toBe("CZK");
+  });
+
+  it("ACC-2.13: the catalog answers the chosen currency before the first change", async () => {
+    start();
+    const body = { ...register(), currency: "CZK" };
+    const { token } = await registerAndGetLink(app, fake, body);
+
+    const response = await verify(token);
+
+    const catalog = await app.inject({
+      method: "GET",
+      url: "/api/catalog",
+      headers: { cookie: cookieOf(response) },
+    });
+    expect(catalog.json()).toMatchObject({ currency: "CZK" });
   });
 
   it("ACC-2.13: kept data takes the chosen currency and its lists keep theirs", async () => {

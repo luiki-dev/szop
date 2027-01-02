@@ -15,6 +15,8 @@
 //   demand instead of a bare ID
 // - `ListContext`: the user with one list they are on, their own or shared,
 //   which the functions of one list and of its items demand
+// - `chosenCurrency`: the currency the user chose at registration, for a
+//   workspace not made yet
 // - `findOwnWorkspace`, `ownWorkspace`: look the workspace up, or also create
 //   it; used by the catalog, lists and import code
 // - `requireListAccess`: the check before every read or write of one list
@@ -94,6 +96,14 @@ export function requireAccount(user: SessionUser | null): SessionUser {
   return user;
 }
 
+// What registration chose for this user; no row value before that.
+export function chosenCurrency(db: Executor, userId: string) {
+  return db
+    .select({ currency: users.currency })
+    .from(users)
+    .where(eq(users.id, userId));
+}
+
 // The user's workspace, created on first use with a copy of the catalog.
 // Concurrent first calls end in one row: the unique user_id makes the loser's
 // insert do nothing, and only the winner copies. Run it inside a transaction
@@ -108,10 +118,7 @@ export async function ownWorkspace(
   const onUserConflict = { target: workspaces.userId };
   // What registration chose, read inside the insert so that a write to an
   // existing workspace costs no extra query.
-  const chosen = db
-    .select({ currency: users.currency })
-    .from(users)
-    .where(eq(users.id, user.id));
+  const chosen = chosenCurrency(db, user.id);
   const [created] = await db
     .insert(workspaces)
     .values({
