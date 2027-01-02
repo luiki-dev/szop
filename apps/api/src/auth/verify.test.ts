@@ -16,6 +16,7 @@
 //   - ACC-2.13: with no guest data the account starts in the chosen currency
 //   - ACC-2.13: the catalog answers the chosen currency before the first change
 //   - ACC-2.13: kept data takes the chosen currency and its lists keep theirs
+//   - ACC-2.13: kept data keeps its currency when none is sent
 //   - ACC-2.13: unticked, the new workspace takes the chosen currency and the
 //     guest's is unchanged
 //   - ACC-2.13: with no currency sent, the account's follows the language
@@ -357,6 +358,29 @@ describe("verify-email", () => {
     });
     expect(catalog.json()).toMatchObject({ currency: "CZK" });
     expect(await listCurrency(listId)).toBe("EUR");
+  });
+
+  it("ACC-2.13: kept data keeps its currency when none is sent", async () => {
+    start();
+    const { cookie } = await guestWithList();
+    const changed = await app.inject({
+      method: "PATCH",
+      url: "/api/workspace",
+      headers: { ...sameOrigin, cookie },
+      payload: { currency: "USD" },
+    });
+    expect(changed.statusCode).toBeLessThan(300);
+    const body = { ...register(), keepGuestData: true };
+    const { token } = await registerAndGetLink(app, fake, body, { cookie });
+
+    const response = await verify(token);
+
+    const catalog = await app.inject({
+      method: "GET",
+      url: "/api/catalog",
+      headers: { cookie: cookieOf(response) },
+    });
+    expect(catalog.json()).toMatchObject({ currency: "USD" });
   });
 
   it("ACC-2.13: unticked, the new workspace takes the chosen currency and the guest's is unchanged", async () => {

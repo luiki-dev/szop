@@ -1,8 +1,8 @@
 // Purpose: the page at /register.
 // Logic: checks the fields on leaving them and on submit, asks for the language
 // and the currency, offers to keep the guest's lists when there are any, keeps
-// what was typed over a change of language, signs up, and words the errors, such as a
-// password known from a data leak.
+// what was typed over a change of language, signs up, and words the errors,
+// such as a password known from a data leak.
 // Exports:
 // - `RegisterPage`: the page, through pages.ts.
 // - `emailError`: the check of an email address, also for the login and resend
@@ -141,6 +141,9 @@ export function RegisterPage() {
 
     // Stryker disable next-line ConditionalExpression: `true` is equivalent (the box is unticked only while it shows); `false` is killed by "ACC-2.7: the checkbox shows, ticked" (unticked sends keepGuestData: false), so a change that breaks that test shows up there
     const hasWorkspace = workspace.data?.hasWorkspace === true;
+    // A kept workspace has its currency, which may still change in Settings
+    // before the link is opened.
+    const startsAfresh = workspace.data?.hasWorkspace === false || !keep;
     const body = registrationSchema.parse({
       name: values.name,
       // Stryker disable next-line MethodExpression: an email field strips the spaces around its value itself, so the trim never changes what arrives
@@ -149,7 +152,7 @@ export function RegisterPage() {
       // No checkbox: a workspace made before the link is opened is moved too.
       keepGuestData: hasWorkspace ? keep : true,
       // With no catalog the currency shown may not be the guest's own.
-      currency: picked ?? (catalog.data ? currency : undefined),
+      currency: picked ?? (catalog.data && startsAfresh ? currency : undefined),
     });
     setSending(true);
     try {
@@ -223,6 +226,7 @@ export function RegisterPage() {
           currency={currency}
           currencyLoading={catalog.isPending}
           onCurrencyChange={setPicked}
+          sending={sending}
         />
         {workspace.data?.hasWorkspace && (
           <Checkbox
@@ -266,12 +270,16 @@ function LocaleFields({
   currency,
   currencyLoading,
   onCurrencyChange,
+  sending,
 }: {
   // The session: before it, its language could undo the choice.
   loading: boolean;
   currency: CurrencyCode;
   currencyLoading: boolean;
   onCurrencyChange: (currency: CurrencyCode) => void;
+  // A change of language would draw the page anew and lose the answer. The
+  // selects ignore changes rather than turn disabled, which drops the focus.
+  sending: boolean;
 }) {
   const online = useOnline();
   const queryClient = useQueryClient();
@@ -293,9 +301,10 @@ function LocaleFields({
             id="register-language"
             value={save.isPending ? save.variables : currentLanguage()}
             disabled={!online || loading}
+            aria-disabled={sending || undefined}
             onChange={(event) => {
               // The options are the languages' codes.
-              save.mutate(event.target.value as Language);
+              if (!sending) save.mutate(event.target.value as Language);
             }}
             className={fieldControl}
           >
@@ -311,7 +320,10 @@ function LocaleFields({
             id="register-currency"
             value={currency}
             disabled={!online || currencyLoading}
-            onChange={onCurrencyChange}
+            busy={sending}
+            onChange={(next) => {
+              if (!sending) onCurrencyChange(next);
+            }}
           />
         </FormField>
       </div>

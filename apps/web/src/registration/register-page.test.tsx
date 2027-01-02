@@ -39,7 +39,12 @@
 //   - ACC-2.13: a visitor gets the language in use and its currency, and both
 //     follow a change of language
 //   - ACC-2.13: a guest sees their own currency, and a change of language
-//     leaves it
+//     leaves it; none is sent, so a later change in Settings stays
+//   - ACC-2.13: a guest's currency is sent when picked by hand, or when the
+//     data is not kept
+//   - ACC-2.13: while the sign-up is sent, Language and Currency change nothing
+//     and keep the focus
+//   - ACC-2.13: a successful sign-up empties what was typed
 //   - ACC-2.13: a picked currency survives a change of language
 //   - ACC-2.13: what was typed survives a change of language, the focus is on
 //     Language, and no storage holds the password
@@ -64,6 +69,7 @@ import { server } from "../test/server.ts";
 // Loaded here, not on the first route that needs it, so that Stryker counts
 // the module's own top-level code as static and runs every test on it.
 import "./register-page.tsx";
+import { clearDraft } from "./register-draft.ts";
 import {
   registeredAddress,
   saveRegisteredAddress,
@@ -72,6 +78,7 @@ import {
 const password = "a long enough phrase";
 
 beforeEach(() => {
+  clearDraft();
   localStorage.clear();
   window.history.replaceState(null, "", "/");
 });
@@ -165,6 +172,11 @@ describe("RegisterPage", () => {
   });
 
   it("ACC-2.1: signs up, remembers the address and goes to the sent page", async () => {
+    server.use(
+      http.get("/api/lists", () =>
+        HttpResponse.json({ lists: [], hasWorkspace: false }),
+      ),
+    );
     const bodies = captureSignUp();
     const user = userEvent.setup();
     const router = await renderApp("/register");
@@ -664,7 +676,7 @@ describe("RegisterPage: language and currency", () => {
     });
   });
 
-  it("ACC-2.13: a guest sees their own currency, and a change of language leaves it", async () => {
+  it("ACC-2.13: a guest sees their own currency, and a change of language leaves it; none is sent, so a later change in Settings stays", async () => {
     serveGuest("USD");
     const bodies = captureSignUp();
     const user = userEvent.setup();
@@ -679,8 +691,87 @@ describe("RegisterPage: language and currency", () => {
     expect(await currencyField()).toHaveValue("USD");
     await submit(user);
     await waitFor(() => {
-      expect(bodies).toEqual([expect.objectContaining({ currency: "USD" })]);
+      expect(bodies).toHaveLength(1);
     });
+    expect(bodies[0]).not.toHaveProperty("currency");
+  });
+
+  it.each([
+    ["picked by hand", "CZK", false],
+    ["the data is not kept", undefined, true],
+  ])(
+    "ACC-2.13: a guest's currency is sent when %s",
+    async (_, picked, untick) => {
+      serveGuest("USD");
+      const bodies = captureSignUp();
+      const user = userEvent.setup();
+      await open();
+      await fill(user);
+      await waitFor(async () => {
+        expect(await currencyField()).toHaveValue("USD");
+      });
+      if (picked) await user.selectOptions(await currencyField(), picked);
+      if (untick) await user.click(screen.getByRole("checkbox"));
+
+      await submit(user);
+
+      await waitFor(() => {
+        expect(bodies).toEqual([
+          expect.objectContaining({ currency: picked ?? "USD" }),
+        ]);
+      });
+    },
+  );
+
+  it("ACC-2.13: while the sign-up is sent, Language and Currency change nothing and keep the focus", async () => {
+    serveGuest();
+    server.use(
+      http.post("/api/auth/sign-up/email", async () => {
+        await delay(100);
+        return HttpResponse.json(
+          { error: { code: "service_unavailable", message: "x" } },
+          { status: 503 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    await open();
+    await fill(user);
+    await waitFor(async () => {
+      expect(await currencyField()).toBeEnabled();
+    });
+    const language = await languageField();
+    language.focus();
+
+    // As a shortcut would: the focus stays where it is.
+    fireEvent.submit(language.closest("form") as HTMLFormElement);
+    expect(language).toHaveAttribute("aria-disabled", "true");
+    expect(await currencyField()).toHaveAttribute("aria-disabled", "true");
+    await user.selectOptions(language, "pl");
+    await user.selectOptions(await currencyField(), "CZK");
+
+    expect(language).toHaveValue("en");
+    expect(await currencyField()).toHaveValue("EUR");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Creating an account isn't working right now.",
+    );
+    expect(language).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("ACC-2.13: a successful sign-up empties what was typed", async () => {
+    serveGuest();
+    captureSignUp();
+    const user = userEvent.setup();
+    const router = await open();
+    await fill(user);
+
+    await submit(user);
+    // The address changes before the form is gone.
+    await screen.findByRole("heading", { name: "Check your inbox" });
+    await act(() => router.navigate("/register"));
+
+    expect(await screen.findByLabelText("Your name")).toHaveValue("");
+    expect(screen.getByLabelText("Password")).toHaveValue("");
   });
 
   it("ACC-2.13: a picked currency survives a change of language", async () => {

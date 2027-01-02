@@ -20,11 +20,14 @@ export function CurrencySelect({
   id,
   value,
   disabled,
+  busy,
   onChange,
 }: {
   id: string;
   value: CurrencyCode;
   disabled?: boolean;
+  // Looks disabled but keeps the focus; the caller ignores its changes.
+  busy?: boolean;
   onChange: (currency: CurrencyCode) => void;
 }) {
   return (
@@ -32,6 +35,7 @@ export function CurrencySelect({
       id={id}
       value={value}
       disabled={disabled}
+      aria-disabled={busy || undefined}
       onChange={(event) => {
         // The options are the list's codes.
         onChange(event.target.value as CurrencyCode);
