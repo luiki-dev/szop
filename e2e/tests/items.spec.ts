@@ -921,9 +921,29 @@ test("ITM-6.1: Quantity and Unit stand side by side at 360 px, and under each ot
   expect(wide.q.y).toBe(wide.u.y);
   // A stepper wider than its column hides + under Unit.
   expect(wide.q.x + wide.q.width).toBeLessThanOrEqual(wide.u.x);
+  // The row adds no height of its own: the same space under it as over it.
+  const [over, under] = await quantity.locator("../..").evaluate((row) => {
+    const box = (element: Element | null) =>
+      element?.getBoundingClientRect() ?? new DOMRect();
+    const fields = [...row.children].map((field) =>
+      [...field.children].map((part) => box(part)),
+    );
+    return [
+      Math.min(...fields.flat().map((part) => part.top)) -
+        box(row.previousElementSibling).bottom,
+      box(row.nextElementSibling).top -
+        Math.max(...fields.flat().map((part) => part.bottom)),
+    ].map(Math.round);
+  });
+  expect(under).toBe(over);
   // Too narrow for two fields. (320 px is on the edge: a scrollbar decides.)
   const narrow = await boxes(280);
   expect(narrow.u.y).toBeGreaterThan(narrow.q.y + narrow.q.height);
+  // 12 px between the fields, as between the others of the form.
+  const label = await dialog
+    .getByText("Unit (optional)", { exact: true })
+    .boundingBox();
+  expect(Math.round((label?.y ?? 0) - (narrow.q.y + narrow.q.height))).toBe(12);
 });
 
 test("ITM-6.1, LST-1.3: on a desktop, the dialogs are centered on the list's column, not the screen (#406)", async ({

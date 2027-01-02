@@ -41,12 +41,15 @@ export function OptionalMark() {
 }
 
 // Fields side by side, or under each other where there is no room: each field
-// takes three grid rows (label, control, error) so a label that wraps pushes the other labels' controls down with it.
+// takes three grid rows (label, control, error) so a label that wraps pushes
+// the other labels' controls down with it.
+// The space between stacked fields is a margin, not a row gap, which would add
+// height to fields side by side too.
 // min-w-0 on the controls: a grid item never gets narrower than its content,
 // and a stepper's input would push it out of its column.
 export function FieldRow({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid field-row gap-3 [&>div]:row-span-3 [&>div]:grid [&>div]:grid-rows-subgrid [&>div]:gap-y-0 [&>div>*]:min-w-0 [&>div>label]:self-end">
+    <div className="-mb-3 grid field-row gap-x-3 [&>div]:row-span-3 [&>div]:mb-3 [&>div]:grid [&>div]:grid-rows-subgrid [&>div>*]:min-w-0 [&>div>label]:self-end">
       {children}
     </div>
   );
