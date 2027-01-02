@@ -7,11 +7,11 @@
 // make a loop. A repeated ID answers the stored category. A new category or a
 // moved one goes to the end of its level. A category's icon is stored only when
 // the user chose one (null: back to the default), a change of the icon alone is
-// a change, and an answer adds the icon the category came with. A taken name, a sixth level, a move
-// inside itself and a full quota are 409 [Conflict]. An order must list the
-// parent's children exactly, and the positions of a saved order every
-// category, else 409 order_stale. A delete takes the subtree
-// with it; the usage count is a read and takes no lock.
+// a change, and an answer adds the icon the category came with. A taken name, a
+// sixth level, a move inside itself and a full quota are 409 [Conflict]. An
+// order must list the parent's children exactly, and the positions of a saved
+// order every category, else 409 order_stale. A delete takes the subtree with
+// it; the usage count is a read and takes no lock.
 // Exports: `categoryRoutes`, the plugin registered by app.ts, and
 // `lockWorkspace`, the lock every category write takes first.
 
@@ -31,7 +31,7 @@ import { and, count, eq, inArray, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { withStartingIcons, type Seed } from "./seed.ts";
+import { withStartingIcon, type Seed } from "./seed.ts";
 import { ownWorkspace, type Executor } from "../access/workspace.ts";
 import type { Auth } from "../auth/auth.ts";
 import { sessionHook } from "../auth/session.ts";
@@ -196,7 +196,7 @@ export function categoryRoutes(
       if ("refusal" in result) return refused(reply, result);
       return reply
         .code(result.created ? 201 : 200)
-        .send(answered(result.category));
+        .send(withStartingIcon(catalog, result.category));
     },
   );
 
@@ -263,7 +263,7 @@ export function categoryRoutes(
       }
       if (result === null) return notFound(reply);
       if ("refusal" in result) return refused(reply, result);
-      return answered(result);
+      return withStartingIcon(catalog, result);
     },
   );
 
@@ -401,11 +401,6 @@ export function categoryRoutes(
       return items === null ? notFound(reply) : { items };
     },
   );
-
-  function answered(category: CatalogCategory) {
-    const [row = category] = withStartingIcons(catalog, [category]);
-    return row;
-  }
 
   function nameTaken(
     error: unknown,

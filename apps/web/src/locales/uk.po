@@ -1433,7 +1433,7 @@ msgstr "Сховати: {field}"
 
 #: src/catalog/icon-grid.tsx
 msgid "Home and health"
-msgstr "Дім і здоровʼя"
+msgstr "Дім і здоров’я"
 
 #: src/catalog/icon-names.ts
 msgid "Honey"
@@ -1718,7 +1718,7 @@ msgstr "Створіть його тут або в списку через «З�
 
 #: src/catalog/icon-names.ts
 msgid "Meat"
-msgstr "Мʼясо"
+msgstr "М’ясо"
 
 #: src/shell/app-shell.tsx
 #: src/shell/menu-drawer.tsx

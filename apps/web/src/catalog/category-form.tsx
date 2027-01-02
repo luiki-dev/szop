@@ -1,15 +1,16 @@
 // Purpose: the Add category and Edit category form, in the form window.
-// Logic: Name (focused), Parent (Top level by default, or the category
-// "Add subcategory" came from) and Icon, which shows the chosen picture or the
-// default one of the chosen parent, and opens the grid in the window. The rules of the category tree are checked
-// before sending, under Name or Parent (a name taken goes under Parent when
-// the move alone causes it), as soon as a parent is picked and again on Save;
-// the server's refusals of the same rules show in the same places, and a
-// quota or a lost connection in the box above Save, with what was typed kept.
-// A new category is created at the end of its level; an edit sends only what
-// changed. While a save is on its way nothing closes the window. An edit
-// offers Delete category at the left of the buttons, off offline: it asks the
-// page, which closes this form and opens the delete dialog.
+// Logic: Name (focused), Parent (Top level by default, or the category "Add
+// subcategory" came from) and Icon, which shows the chosen picture or the
+// default one of the chosen parent, and opens the grid in the window. The rules
+// of the category tree are checked before sending, under Name or Parent (a name
+// taken goes under Parent when the move alone causes it), as soon as a parent
+// is picked and again on Save; the server's refusals of the same rules show in
+// the same places, and a quota or a lost connection in the box above Save, with
+// what was typed kept. A new category is created at the end of its level; an
+// edit sends only what changed. While a save is on its way nothing closes the
+// window. An edit offers Delete category at the left of the buttons, off
+// offline: it asks the page, which closes this form and opens the delete
+// dialog.
 // Exports: `CategoryForm`, for the catalog page's category mode.
 
 import { i18n } from "@lingui/core";

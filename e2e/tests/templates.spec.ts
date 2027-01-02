@@ -2,8 +2,9 @@
 //
 // Cases:
 // - TPL-1.5, TPL-2.1, TPL-3.4: a guest saves a list as a template, opens it
-//   from the toast, edits it, adds to it from the catalog browser, starts a list from its row and sees "from: …",
-//   then makes a new template and deletes one
+//   from the toast, edits it, adds to it from the catalog browser, starts a
+//   list from its row and sees "from: …", then makes a new template and deletes
+//   one
 // - NFR-2.1: Save as template, Templates, the editor, New list from a template
 //   and New template pass axe
 

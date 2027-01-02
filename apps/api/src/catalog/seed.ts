@@ -7,8 +7,9 @@
 // and never copied into a workspace.
 // Exports: `Seed` (the catalog in English with its names in every language),
 // `loadSeed` (reads the real file; used by server.ts), `catalogIn` (the catalog
-// in one language), `withStartingIcons` (the icons answered with categories),
-// `startingNames` (whether a row still has a name of the seed), and the parts of `loadSeed`, for the tests.
+// in one language), `withStartingIcon` and `withStartingIcons` (the icon
+// answered with one category or many), `startingNames` (whether a row still has
+// a name of the seed), and the parts of `loadSeed`, for the tests.
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -286,16 +287,18 @@ export function catalogIn(
   };
 }
 
-// Each category with the icon it came with, whatever its name or place now.
-export function withStartingIcons<Row extends { id: string }>(
+// A category with the icon it came with, whatever its name or place now.
+export function withStartingIcon<Row extends { id: string }>(
+  seed: Seed,
+  row: Row,
+) {
+  return { ...row, startingIcon: seed.icons?.get(row.id) };
+}
+
+export const withStartingIcons = <Row extends { id: string }>(
   seed: Seed,
   categories: readonly Row[],
-) {
-  return categories.map((row) => ({
-    ...row,
-    startingIcon: seed.icons?.get(row.id),
-  }));
-}
+) => categories.map((row) => withStartingIcon(seed, row));
 
 // The names of a row that came with the catalog and still has one of them, in
 // whatever language; null for a renamed row and for one the user added.

@@ -1,11 +1,12 @@
 // Purpose: the React hooks that tie the app's language to the user.
 // Logic: a choice shows at once, and one that is not saved gives the screen
-// back its old language, unless a later choice is already on it. A user who
-// was not here a moment ago (the start, a login) brings their own language;
-// a later answer about the same user changes nothing. A saved choice is also
-// written into the session already loaded, which the app may read again. It waits while a page
-// for people without a session is open, which the change would empty. The
-// catalog of a visitor comes in the app's language, so it is asked for anew.
+// back its old language, unless a later choice is already on it. A user who was
+// not here a moment ago (the start, a login) brings their own language; a later
+// answer about the same user changes nothing. Taking the user's language waits
+// while a page for people without a session is open, which the change would
+// empty. A saved choice is also written into the session already loaded, which
+// the app may read again. The catalog of a visitor comes in the app's language,
+// so it is asked for anew.
 // Exports: `useSaveLanguage` and its `languageMutation` key, for the Language
 // card; `useSessionLanguage`, for the app shell.
 
