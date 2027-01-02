@@ -13,7 +13,7 @@
 // - refused, and nothing written: a second run, an unknown address, an
 //   unverified account, one list, one template, an own category, unit, product
 //   or saved category order, an account that is not there, and a host that is
-//   not local without an address
+//   not local without an address, and a second person who can log in
 // - the local host names, and an address with a remote host, are accepted
 // - the local account's password counts as set only when the run made it
 // - two runs at once with an address fill the account once
@@ -443,6 +443,23 @@ describe("the sample command", () => {
     const before = await counts();
 
     await expect(run(address)).rejects.toThrow(new SampleRefused(why));
+
+    expect(await counts()).toEqual(before);
+  });
+
+  it("refuses a second person who can log in, and writes nothing", async () => {
+    const other = await newUser("en", { email: friendEmail });
+    await database.db.insert(accounts).values({
+      userId: other.id,
+      accountId: other.id,
+      providerId: "credential",
+      password: "hash",
+    });
+    const before = await counts();
+
+    await expect(run()).rejects.toThrow(
+      new SampleRefused("The second person's address has an account."),
+    );
 
     expect(await counts()).toEqual(before);
   });

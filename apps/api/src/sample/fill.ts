@@ -5,7 +5,8 @@
 // catalog is filled.
 // Without an address it first makes the local account, and refuses any
 // database that is not on this machine. The second person has no row in
-// `accounts`, so nobody can log in as them; they are made once.
+// `accounts`, so nobody can log in as them; they are made once, and a user
+// with their address who has such a row is refused.
 // Exports: `runSample` (used by sample-data.ts; true when it made the local
 // account, so its password is the one below), `fillSample`, `SampleRefused`
 // (what a refusal throws), `sampleAccount` (the local account's address and
@@ -308,6 +309,13 @@ async function fill(
     emailVerified: true,
     language,
   });
+  const [login] = await tx
+    .select({ id: accounts.id })
+    .from(accounts)
+    .where(eq(accounts.userId, other.id));
+  if (login) {
+    throw new SampleRefused("The second person's address has an account.");
+  }
   const theirs = await ownWorkspace(tx, { id: other.id }, seed);
   const theirCatalog = await readCatalog(tx, theirs);
   const theirListId = uuidv7();
